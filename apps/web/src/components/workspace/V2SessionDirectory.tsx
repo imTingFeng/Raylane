@@ -1,6 +1,7 @@
 import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
 import {
   parseScopedThreadKey,
+  scopedProjectKey,
   scopeProjectRef,
   scopedThreadKey,
   scopeThreadRef,
@@ -58,6 +59,7 @@ import {
   CircleDotIcon,
   Columns2Icon,
   DiffIcon,
+  FolderIcon,
   FolderPlusIcon,
   MessageSquareIcon,
   MonitorIcon,
@@ -127,7 +129,10 @@ import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { useHandleNewThread } from "~/hooks/useHandleNewThread";
 import { useProjectPin } from "~/hooks/useProjectGroupUpdate";
 import { useClientSettings } from "~/hooks/useSettings";
-import { useSidebarProjectGroups } from "~/hooks/useSidebarProjectGroups";
+import {
+  useSidebarProjectGroups,
+  useSidebarProjectSelection,
+} from "~/hooks/useSidebarProjectGroups";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import {
   canMoveThreadToNoProject,
@@ -601,6 +606,8 @@ export function V2SessionDirectory({
 
   const projects = useProjects();
   const projectGroups = useSidebarProjectGroups();
+  const selection = useSidebarProjectSelection(projectGroups);
+  const setProjectFilter = useUiStateStore((state) => state.setSidebarProjectScopeKeys);
   const orderedProjectGroups = orderProjectGroupsHierarchically(projectGroups);
   const allThreads = useQuietThreadShells();
   const delegatedUnderParent = useDelegatedUnderParent();
@@ -715,7 +722,11 @@ export function V2SessionDirectory({
     (id) => !hiddenEnvironmentIds.includes(id),
   ).length;
 
-  const scopedProjectKeys = sidebarDeviceProjectScope(projects, null, hiddenEnvironmentIds);
+  const scopedProjectKeys = sidebarDeviceProjectScope(
+    projects,
+    selection?.projectKeys ?? null,
+    hiddenEnvironmentIds,
+  );
 
   const projectByKey = new Map(
     projects.map((project) => [`${project.environmentId}:${project.id}`, project] as const),
@@ -754,7 +765,11 @@ export function V2SessionDirectory({
 
   const trimmedQuery = searchQuery.trim();
   const isSearching = trimmedQuery.length > 0;
-  const threadSearch = useThreadSearch(connectedEnvironmentIds, searchQuery, {});
+  const threadSearch = useThreadSearch(
+    connectedEnvironmentIds.filter((id) => !hiddenEnvironmentIds.includes(id)),
+    searchQuery,
+    selection === null ? {} : { projectIds: selection.refs.map((ref) => ref.projectId) },
+  );
   const messageMatchedThreadKeys = new Set(
     threadSearch.matches.map((match) => `${match.environmentId}:${match.threadId}`),
   );
@@ -798,7 +813,9 @@ export function V2SessionDirectory({
   );
   const regularProjectGroups = visibleProjectGroups.filter((group) => !group.isScratch);
   const scratchProjectGroups = visibleProjectGroups.filter(
-    (group) => group.isScratch && (threadsByGroupKey.get(group.projectKey)?.length ?? 0) > 0,
+    (group) =>
+      group.isScratch &&
+      (selection !== null || (threadsByGroupKey.get(group.projectKey)?.length ?? 0) > 0),
   );
 
   // Ordered keys across visible list for Shift+Click range selection.
@@ -878,9 +895,16 @@ export function V2SessionDirectory({
   );
 
   const handleNewSessionClick = useStableCallback((event: ReactMouseEvent<HTMLButtonElement>) => {
-    const targetRef = activeThread
+    const preferred = activeThread
       ? scopeProjectRef(activeThread.environmentId, activeThread.projectId)
       : defaultProjectRef;
+    const targetRef =
+      scopedProjectKeys === null ||
+      (preferred && scopedProjectKeys.has(scopedProjectKey(preferred)))
+        ? preferred
+        : visibleProjectGroups
+            .flatMap((group) => group.memberProjectRefs)
+            .find((ref) => scopedProjectKeys.has(scopedProjectKey(ref)));
     if (!targetRef) {
       openCommandPalette({ open: "add-project" });
       return;
@@ -904,7 +928,12 @@ export function V2SessionDirectory({
       preferredProjectRef: defaultProjectRef,
     });
     const target = entry?.targetProject ?? group;
-    void handleNewThread(scopeProjectRef(target.environmentId, target.id));
+    const preferred = scopeProjectRef(target.environmentId, target.id);
+    const ref =
+      scopedProjectKeys === null || scopedProjectKeys.has(scopedProjectKey(preferred))
+        ? preferred
+        : group.memberProjectRefs.find((member) => scopedProjectKeys.has(scopedProjectKey(member)));
+    if (ref) void handleNewThread(ref);
   });
 
   const commitRename = useStableCallback((threadRef: ScopedThreadRef, nextTitle: string) => {
@@ -1410,6 +1439,60 @@ export function V2SessionDirectory({
             >
               <XIcon className="size-2.5" aria-hidden />
             </button>
+          ) : null}
+
+          {projectGroups.length > 1 || selection !== null ? (
+            <Menu>
+              <MenuTrigger
+                render={
+                  <button
+                    type="button"
+                    aria-label={gt("Filter by project")}
+                    className={cn(
+                      "inline-flex h-5 shrink-0 cursor-pointer items-center gap-1 rounded-full px-1 text-3xs tabular-nums",
+                      selection
+                        ? "bg-(--accent-soft) text-(--accent)"
+                        : "text-(--ink-3) hover:text-(--ink)",
+                    )}
+                  />
+                }
+              >
+                <FolderIcon className="size-3" aria-hidden />
+                {selection && <span>{selection.keys.length}</span>}
+              </MenuTrigger>
+              <MenuPopup align="start">
+                <MenuCheckboxItem
+                  checked={!selection}
+                  onCheckedChange={() => {
+                    clearSelection();
+                    setProjectFilter([]);
+                  }}
+                >
+                  {gt("All projects")}
+                </MenuCheckboxItem>
+                <MenuSeparator />
+                {orderedProjectGroups
+                  .filter((group) => !group.archived)
+                  .map((group) => (
+                    <MenuCheckboxItem
+                      key={group.projectKey}
+                      checked={selection?.keys.includes(group.projectKey) ?? false}
+                      closeOnClick={false}
+                      onCheckedChange={(checked) => {
+                        clearSelection();
+                        const keys = selection?.keys ?? [];
+                        setProjectFilter(
+                          checked
+                            ? [...keys, group.projectKey]
+                            : keys.filter((key) => key !== group.projectKey),
+                        );
+                      }}
+                    >
+                      {group.displayName}
+                    </MenuCheckboxItem>
+                  ))}
+              </MenuPopup>
+            </Menu>
           ) : null}
 
           {/* Multi-machine filter: 0px when <= 1 machine connected */}

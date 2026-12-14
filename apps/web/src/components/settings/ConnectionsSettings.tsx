@@ -126,6 +126,8 @@ import {
   toDesktopPairingLinkRecord,
   toDesktopClientSessionRecord,
   selectPairingEndpoint,
+  resolveExternalTunnelAdvertisedEndpoint,
+  resolvePairingHostUrl,
   isServerNetworkAccessible,
   isTailscaleHttpsEndpoint,
   endpointDefaultPreferenceKey,
@@ -813,23 +815,31 @@ function ConnectionsSettingsContent({
       void handleRevokeOtherDesktopClients();
     }
   };
+  const externalTunnelEndpoint = resolveExternalTunnelAdvertisedEndpoint(
+    accessEnvironment?.serverConfig?.settings.externalTunnel,
+    m,
+  );
   const tailscaleHttpsEndpoint = desktopAdvertisedEndpoints.find(isTailscaleHttpsEndpoint) ?? null;
   const visibleDesktopNetworkAdvertisedEndpoints = isLocalBackendNetworkAccessible
     ? desktopAdvertisedEndpoints.filter((endpoint) => !isTailscaleHttpsEndpoint(endpoint))
     : [];
-  const visibleDesktopAdvertisedEndpoints = tailscaleHttpsEndpoint
-    ? [...visibleDesktopNetworkAdvertisedEndpoints, tailscaleHttpsEndpoint]
-    : visibleDesktopNetworkAdvertisedEndpoints;
+  const visibleDesktopAdvertisedEndpoints = [
+    ...(externalTunnelEndpoint &&
+    !visibleDesktopNetworkAdvertisedEndpoints.some(
+      (endpoint) => endpoint.httpBaseUrl === externalTunnelEndpoint.httpBaseUrl,
+    )
+      ? [externalTunnelEndpoint]
+      : []),
+    ...visibleDesktopNetworkAdvertisedEndpoints,
+    ...(tailscaleHttpsEndpoint ? [tailscaleHttpsEndpoint] : []),
+  ];
   const defaultDesktopNetworkAdvertisedEndpoint = selectPairingEndpoint(
     visibleDesktopNetworkAdvertisedEndpoints,
     defaultAdvertisedEndpointKey,
   );
   const defaultDesktopAdvertisedEndpoint =
-    defaultDesktopNetworkAdvertisedEndpoint ??
-    selectPairingEndpoint(
-      tailscaleHttpsEndpoint ? [tailscaleHttpsEndpoint] : [],
-      defaultAdvertisedEndpointKey,
-    );
+    selectPairingEndpoint(visibleDesktopAdvertisedEndpoints, defaultAdvertisedEndpointKey) ??
+    defaultDesktopNetworkAdvertisedEndpoint;
   const defaultDesktopAdvertisedEndpointKey = defaultDesktopAdvertisedEndpoint
     ? endpointDefaultPreferenceKey(defaultDesktopAdvertisedEndpoint)
     : null;
@@ -1146,6 +1156,15 @@ function ConnectionsSettingsContent({
   const newestPairingLink = visibleDesktopPairingLinks.find(
     (pairingLink) => pairingLink.id === newestPairingLinkId,
   );
+  const loopbackDesktopEndpointUrl =
+    desktopAdvertisedEndpoints.find((endpoint) => endpoint.reachability === "loopback")
+      ?.httpBaseUrl ?? null;
+  const pairingHostUrl = resolvePairingHostUrl({
+    endpointUrl: desktopServerExposureState?.endpointUrl ?? externalTunnelEndpoint?.httpBaseUrl,
+    localHttpUrl: loopbackDesktopEndpointUrl,
+    environmentDisplayUrl: accessEnvironment?.displayUrl,
+    isPrimaryAccess,
+  });
   const renderPairingClientsList = (
     pairingLinks: typeof visibleDesktopPairingLinks,
     clientSessions: typeof desktopClientSessions,
@@ -1153,6 +1172,7 @@ function ConnectionsSettingsContent({
     <PairingClientsList
       servedByEnvironment={isPrimaryAccess}
       endpointUrl={desktopServerExposureState?.endpointUrl}
+      hostUrl={pairingHostUrl}
       endpoints={visibleDesktopAdvertisedEndpoints}
       defaultEndpointKey={defaultDesktopAdvertisedEndpointKey}
       isLoading={isLoadingDesktopAccessManagement}

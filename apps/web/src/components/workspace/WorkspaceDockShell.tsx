@@ -514,7 +514,7 @@ export function WorkspaceDockShell({
 
   return (
     <div
-      className="flex h-dvh min-h-0 min-w-0 flex-1 flex-col overflow-hidden overscroll-y-none"
+      className="flex h-dvh min-h-0 min-w-0 flex-1 flex-col overflow-hidden overscroll-y-none [&:has([data-chat-composer-minimized])_[data-cobyte-quick-commands-bar]]:hidden"
       inert={background}
     >
       <div

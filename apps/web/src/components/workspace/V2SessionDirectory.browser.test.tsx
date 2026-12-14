@@ -18,6 +18,7 @@ import { registerV2ObjectDropInComposerDraft } from "~/lib/v2ComposerDropRegistr
 import { decodeV2ObjectDragPayload } from "~/lib/v2ComposerTwoLayerRefs";
 
 const mockState = vi.hoisted(() => ({
+  newThread: vi.fn(async (_ref: unknown) => null),
   environmentIdentities: [{ environmentId: "env-local", label: "Local Mac" }] as Array<{
     readonly environmentId: string;
     readonly label: string;
@@ -135,12 +136,13 @@ vi.mock(import("~/state/entities"), async (original) => ({
   readThreadShell: () => null,
 }));
 
-vi.mock(import("~/hooks/useSidebarProjectGroups"), () => ({
-  useSidebarProjectGroups: (() => [
-    {
-      ...mockState.projects[0],
-      projectKey: "env-local:proj-1",
-      displayName: "cobyte",
+vi.mock(import("~/hooks/useSidebarProjectGroups"), async (original) => ({
+  ...(await original()),
+  useSidebarProjectGroups: (() =>
+    mockState.projects.map((project) => ({
+      ...project,
+      projectKey: project.environmentId + ":" + project.id,
+      displayName: project.title,
       groupedProjectCount: 1,
       environmentPresence: "local-only",
       allRemoteMembersAreDesktopLocal: true,
@@ -152,19 +154,28 @@ vi.mock(import("~/hooks/useSidebarProjectGroups"), () => ({
       parentProjectId: null,
       memberProjects: [
         {
-          ...mockState.projects[0],
-          physicalProjectKey: "env-local:/repo/cobyte",
+          ...project,
+          physicalProjectKey: project.environmentId + ":" + project.workspaceRoot,
           environmentLabel: "Local Mac",
         },
       ],
       memberProjectRefs: [
         {
-          environmentId: EnvironmentId.make("env-local"),
-          projectId: ProjectId.make("proj-1"),
+          environmentId: EnvironmentId.make(project.environmentId),
+          projectId: ProjectId.make(project.id),
         },
       ],
-    },
-  ]) as never,
+    }))) as never,
+}));
+
+vi.mock(import("~/hooks/useHandleNewThread"), async (original) => ({
+  ...(await original()),
+  useHandleNewThread: (() => ({
+    activeThread: mockState.threads[0],
+    defaultProjectRef: { environmentId: "env-local", projectId: "proj-1" },
+    handleNewThread: mockState.newThread,
+    routeThreadRef: null,
+  })) as never,
 }));
 
 vi.mock(import("~/lib/archivedThreadsState"), () => ({
@@ -314,6 +325,44 @@ function setupDirectoryTestState(): Disposable {
 }
 
 describe("V2SessionDirectory & V2AppShellFrame", () => {
+  it("restricts the list and new session to the selected project even with a different thread open", async () => {
+    using _state = setupDirectoryTestState();
+    const other = {
+      ...mockState.projects[0]!,
+      id: "proj-2",
+      title: "Another",
+      workspaceRoot: "/repo/other",
+      cwd: "/repo/other",
+    };
+    mockState.projects.push(other);
+    mockState.threads.push({
+      ...mockState.threads[0]!,
+      projectId: other.id,
+      title: "Other issue",
+      id: "other-1",
+    });
+    const store = useUiStateStore.getState();
+    store.setProjectExpanded("env-local:proj-2", true);
+    store.setSidebarProjectScopeKeys(["env-local:proj-2"]);
+    try {
+      await using screen = await render(<V2SessionDirectory />);
+      await expect.element(screen.getByText("Other issue")).toBeVisible();
+      await expect.element(screen.getByText("Fix V2 shell cutover")).not.toBeInTheDocument();
+      await screen.getByRole("button", { name: "New session", exact: true }).click();
+      expect(mockState.newThread).toHaveBeenCalledWith({
+        environmentId: "env-local",
+        projectId: "proj-2",
+      });
+      await screen.getByRole("button", { name: "Filter by project" }).click();
+      await screen.getByRole("menuitemcheckbox", { name: "All projects" }).click();
+      await expect.element(screen.getByText("Fix V2 shell cutover")).toBeVisible();
+    } finally {
+      store.setSidebarProjectScopeKeys([]);
+      mockState.threads.pop();
+      mockState.projects.pop();
+    }
+  });
+
   it("renders Block 1 30px search pill, hidden-when-single machine chip, 6px status dots, and 32px footer with Archive · N and 4 ghost icons", async () => {
     using _state = setupDirectoryTestState();
     await using screen = await render(

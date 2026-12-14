@@ -2,10 +2,14 @@ import { type DesktopWslState, EnvironmentId } from "@cobyte/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
   applyWslEnableSelection,
+  endpointDefaultPreferenceKey,
   isServerNetworkAccessible,
   parseManualDesktopSshTarget,
   resolveAccessEnvironmentId,
+  resolveAdvertisedEndpointPairingUrl,
   resolveCurrentOriginPairingUrl,
+  resolveExternalTunnelAdvertisedEndpoint,
+  resolvePairingHostUrl,
   resolveTailscaleServeBaseUrl,
   selectQrEndpointOption,
   togglePairingScopeSelection,
@@ -235,5 +239,90 @@ describe("isServerNetworkAccessible", () => {
     { authPolicy: null, directEndpoints: served, expected: false },
   ] as const)("$authPolicy with $directEndpoints.length endpoints", (row) => {
     expect(isServerNetworkAccessible(row)).toBe(row.expected);
+  });
+});
+
+describe("resolvePairingHostUrl", () => {
+  it.each([
+    {
+      label: "falls back to localHttpUrl for primary local-only desktop backend",
+      input: {
+        endpointUrl: null,
+        localHttpUrl: "http://127.0.0.1:3773/",
+        environmentDisplayUrl: "http://127.0.0.1:3773/",
+        isPrimaryAccess: true,
+      },
+      expected: "http://127.0.0.1:3773",
+    },
+    {
+      label: "prefers endpointUrl when primary desktop backend is network-accessible",
+      input: {
+        endpointUrl: "http://192.168.1.25:3773/",
+        localHttpUrl: "http://127.0.0.1:3773",
+        environmentDisplayUrl: "http://127.0.0.1:3773/",
+        isPrimaryAccess: true,
+      },
+      expected: "http://192.168.1.25:3773",
+    },
+    {
+      label: "uses environmentDisplayUrl when viewing a non-primary remote environment",
+      input: {
+        endpointUrl: "http://192.168.1.25:3773",
+        localHttpUrl: "http://127.0.0.1:3773",
+        environmentDisplayUrl: "https://remote.example.com:3773/",
+        isPrimaryAccess: false,
+      },
+      expected: "https://remote.example.com:3773",
+    },
+    {
+      label: "returns null when no host URL is available",
+      input: {
+        endpointUrl: null,
+        localHttpUrl: null,
+        environmentDisplayUrl: "   ",
+        isPrimaryAccess: true,
+      },
+      expected: null,
+    },
+  ])("$label", ({ input, expected }) => {
+    expect(resolvePairingHostUrl(input)).toBe(expected);
+  });
+});
+
+describe("resolveExternalTunnelAdvertisedEndpoint", () => {
+  it("extracts a direct self-hosted HTTPS pairing endpoint from healthUrl", () => {
+    const endpoint = resolveExternalTunnelAdvertisedEndpoint({
+      healthUrl: "https://t3.didyou.eat/.well-known/cobyte/environment",
+    });
+
+    expect(endpoint).not.toBeNull();
+    expect(endpoint).toMatchObject({
+      id: "external-tunnel:https://t3.didyou.eat",
+      httpBaseUrl: "https://t3.didyou.eat",
+      wsBaseUrl: "wss://t3.didyou.eat",
+      reachability: "public",
+      status: "available",
+      isDefault: true,
+      compatibility: {
+        hostedHttpsApp: "unknown",
+        desktopApp: "compatible",
+      },
+    });
+    expect(endpointDefaultPreferenceKey(endpoint!)).toBe("external-tunnel:public:https");
+    expect(resolveAdvertisedEndpointPairingUrl(endpoint!, "pair-token-123")).toBe(
+      "https://t3.didyou.eat/pair#token=pair-token-123",
+    );
+  });
+
+  it.each([
+    null,
+    undefined,
+    { healthUrl: "" },
+    { healthUrl: "not-a-url" },
+    { healthUrl: "http://127.0.0.1:3773/.well-known/cobyte/environment" },
+    { healthUrl: "https://user:pass@t3.didyou.eat/.well-known/cobyte/environment" },
+    { healthUrl: "ftp://t3.didyou.eat/.well-known/cobyte/environment" },
+  ])("returns null for non-shareable or invalid tunnel config %j", (input) => {
+    expect(resolveExternalTunnelAdvertisedEndpoint(input)).toBeNull();
   });
 });
