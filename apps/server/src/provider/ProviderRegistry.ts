@@ -34,6 +34,7 @@ import * as ModelManifest from "./ModelManifest.ts";
 import { applyProviderCompatibility } from "./providerCompatibility.ts";
 import * as ServerConfig from "../config.ts";
 import { refreshPathFromLoginShell, refreshWindowsPath } from "../os-jank.ts";
+import * as ProviderInstallationGate from "./ProviderInstallationGate.ts";
 import * as ProviderInstanceRegistry from "./ProviderInstanceRegistry.ts";
 import * as ProviderInstanceRegistryMutator from "./ProviderInstanceRegistryMutator.ts";
 import {
@@ -466,6 +467,14 @@ export const layer = Layer.effect(
     const config = yield* ServerConfig.ServerConfig;
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
+    const installationGate = yield* Effect.serviceOption(
+      ProviderInstallationGate.ProviderInstallationGate,
+    );
+    const isInstanceUpdating = (instanceId: ProviderInstanceId) =>
+      Option.match(installationGate, {
+        onNone: () => Effect.succeed(false),
+        onSome: (gate) => gate.isUpdating(instanceId),
+      });
 
     const changesPubSub = yield* Effect.acquireRelease(
       PubSub.unbounded<ReadonlyArray<ServerProvider>>(),
@@ -687,6 +696,10 @@ export const layer = Layer.effect(
         readonly publish?: boolean;
       },
     ) {
+      // Package managers temporarily move shims aside mid-update; ignore transient probe results.
+      if (yield* isInstanceUpdating(provider.instanceId)) {
+        return yield* Ref.get(providersRef);
+      }
       // Latest-version status cannot resolve a failed recommended-version install.
       const resolvedUnverifiedProbe =
         provider.installed &&
@@ -795,11 +808,18 @@ export const layer = Layer.effect(
         changed
           ? Ref.get(providersRef).pipe(
               Effect.flatMap((providers) =>
-                instanceRegistryMutator.rebuild(
-                  providers
-                    .filter((provider) => provider.enabled && !provider.installed)
-                    .map((provider) => provider.instanceId),
+                Effect.filter(
+                  providers.filter((provider) => provider.enabled && !provider.installed),
+                  (provider) =>
+                    isInstanceUpdating(provider.instanceId).pipe(
+                      Effect.map((updating) => !updating),
+                    ),
                 ),
+              ),
+              Effect.flatMap((missing) =>
+                missing.length > 0
+                  ? instanceRegistryMutator.rebuild(missing.map((provider) => provider.instanceId))
+                  : Effect.void,
               ),
             )
           : Effect.void,
@@ -838,10 +858,19 @@ export const layer = Layer.effect(
             syncLiveSourcesAndContinue.pipe(
               Effect.andThen(Ref.get(liveSubsRef)),
               Effect.flatMap((instances) =>
-                Effect.forEach(instances.values(), (instance) => refreshOneSource(instance), {
-                  concurrency: "unbounded",
-                  discard: true,
-                }),
+                Effect.forEach(
+                  instances.values(),
+                  (instance) =>
+                    isInstanceUpdating(instance.instanceId).pipe(
+                      Effect.flatMap((updating) =>
+                        updating ? Effect.void : refreshOneSource(instance).pipe(Effect.asVoid),
+                      ),
+                    ),
+                  {
+                    concurrency: "unbounded",
+                    discard: true,
+                  },
+                ),
               ),
               Effect.andThen(Ref.get(providersRef)),
               Effect.tap(() => Ref.set(probedManifestUpdatedAt, updatedAt)),
@@ -868,6 +897,9 @@ export const layer = Layer.effect(
     const refreshInstance = Effect.fn("refreshInstance")(function* (
       instanceId: ProviderInstanceId,
     ) {
+      if (yield* isInstanceUpdating(instanceId)) {
+        return yield* Ref.get(providersRef);
+      }
       yield* refreshHostPath;
       yield* syncLiveSourcesAndContinue;
       const instance = (yield* Ref.get(liveSubsRef)).get(instanceId);
@@ -894,6 +926,7 @@ export const layer = Layer.effect(
           if (
             !instance.enabled ||
             instance.driverKind === "acpRegistry" ||
+            (yield* isInstanceUpdating(instance.instanceId)) ||
             !(yield* isCurrentInstance(instance))
           )
             return false;

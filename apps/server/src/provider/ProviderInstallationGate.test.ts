@@ -47,3 +47,40 @@ it.effect("queues work that starts while an update waits for in-flight work", ()
     assert.deepStrictEqual(log, ["in-flight work finished", "update ran", "later work ran"]);
   }).pipe(Effect.provide(ProviderInstallationGate.layer)),
 );
+
+it.effect("reports isUpdating only while an update body is actively running", () =>
+  Effect.gen(function* () {
+    const gate = yield* ProviderInstallationGate.ProviderInstallationGate;
+    const otherInstance = ProviderInstanceId.make("claudeAgent");
+    const entered = yield* Deferred.make<void>();
+    const release = yield* Deferred.make<void>();
+
+    assert.strictEqual(yield* gate.isUpdating(INSTANCE_ID), false);
+    assert.strictEqual(yield* gate.isUpdating(otherInstance), false);
+
+    const fiber = yield* gate
+      .update(
+        [INSTANCE_ID],
+        Deferred.succeed(entered, undefined).pipe(Effect.andThen(Deferred.await(release))),
+      )
+      .pipe(Effect.forkScoped);
+
+    yield* Deferred.await(entered);
+    assert.strictEqual(yield* gate.isUpdating(INSTANCE_ID), true);
+    assert.strictEqual(yield* gate.isUpdating(otherInstance), false);
+
+    yield* Deferred.succeed(release, undefined);
+    yield* Fiber.join(fiber);
+
+    assert.strictEqual(yield* gate.isUpdating(INSTANCE_ID), false);
+  }).pipe(Effect.provide(ProviderInstallationGate.layer)),
+);
+
+it.effect("clears isUpdating when an update fails", () =>
+  Effect.gen(function* () {
+    const gate = yield* ProviderInstallationGate.ProviderInstallationGate;
+    const exit = yield* gate.update([INSTANCE_ID], Effect.fail("boom")).pipe(Effect.exit);
+    assert.strictEqual(exit._tag, "Failure");
+    assert.strictEqual(yield* gate.isUpdating(INSTANCE_ID), false);
+  }).pipe(Effect.provide(ProviderInstallationGate.layer)),
+);
