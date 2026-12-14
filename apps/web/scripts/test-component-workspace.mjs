@@ -46,6 +46,7 @@ const { values: options } = NodeUtil.parseArgs({
     tray: { type: "boolean" },
     routes: { type: "boolean" },
     recovery: { type: "boolean" },
+    "local-import": { type: "boolean" },
   },
 });
 if (!windows || !options["client-dir"] || !options["server-dir"] || !options["web-dir"])
@@ -386,6 +387,173 @@ async function checkApproval(request) {
     .map((row) => JSON.parse(row.payload_json))
     .filter((event) => event.id === request.id && event.status !== "pending");
   NodeAssert.equal(events.length, 1, "An approval must resolve exactly once.");
+}
+
+async function checkLocalImport() {
+  const source = NodePath.join(base, "userdata");
+  const folder = NodePath.join(home, "中文 子项目");
+  const scratch = NodePath.join(base, "scratch", "temporary");
+  await NodeFSP.mkdir(source, { recursive: true });
+  await NodeFSP.mkdir(folder);
+  await NodeFSP.mkdir(scratch, { recursive: true });
+  const settings = NodePath.join(source, "settings.json");
+  await NodeFSP.writeFile(
+    settings,
+    JSON.stringify({
+      providerInstances: {
+        devReplay: { driver: "acpRegistry", displayName: "Replay (dev)", enabled: true },
+        customProfile: {
+          driver: "claudeAgent",
+          displayName: "Local testing profile",
+          enabled: true,
+          environment: [{ name: "TOKEN", value: "PRIVATE-MARKER", sensitive: true }],
+        },
+      },
+      defaultModelSelection: { instanceId: "devReplay", model: "showcase" },
+      projectSettingsFolded: true,
+      projectSettingsOverrides: {
+        parent: {
+          defaultModelSelection: { instanceId: "devReplay", model: "showcase" },
+          defaultThreadEnvMode: "local",
+          defaultAutoPull: true,
+          defaultProjectScripts: [{ command: "SHOULD-NOT-RUN" }],
+        },
+      },
+    }),
+  );
+  const file = NodePath.join(source, "statev2.sqlite");
+  const sourceDb = new NodeSqlite.DatabaseSync(file);
+  try {
+    sourceDb.exec(`PRAGMA journal_mode=WAL;
+    CREATE TABLE projection_projects(project_id TEXT PRIMARY KEY, title TEXT, workspace_root TEXT,parent_project_id TEXT,
+    default_model_selection_json TEXT,default_thread_env_mode TEXT,project_icon_json TEXT,tracked_folders_json TEXT,
+    pinned_at TEXT,archived_at TEXT,deleted_at TEXT,scripts_json TEXT);
+    CREATE TABLE projection_threads(content TEXT); INSERT INTO projection_threads VALUES ('OLD-THREAD-MARKER');`);
+    const insert = sourceDb.prepare(
+      "INSERT INTO projection_projects VALUES (?, ?, ?, ?, ?, 'local',NULL,'[]',NULL,NULL,NULL,'no-script')",
+    );
+    const model = JSON.stringify({ instanceId: "external", model: "stale" });
+    insert.run("parent", "Migrated project", project, null, model);
+    insert.run("child", "Nested project", folder, "parent", null);
+    insert.run("scratch", "Temporary project", scratch, null, null);
+    insert.run("missing", "Missing project", NodePath.join(home, "missing"), null, null);
+    const files = [settings, file, file + "-wal"];
+    const original = await Promise.all(files.map((f) => NodeFSP.readFile(f)));
+    await apply("1100000");
+    await openDesktop();
+    await button(page, "Start local Server").click();
+    await button(page, "Pair local Server").waitFor();
+    await NodeFSP.writeFile(NodePath.join(home, "consent"), "");
+    await button(page, "Pair local Server").click();
+    await button(page, "Add project").first().waitFor();
+    const envId = (await record()).environmentId;
+    const openImport = async () => {
+      await page.evaluate((id) => {
+        location.hash =
+          "/settings/bots-remote?machine=" + id + "&environmentId=" + id + "#config-sync";
+      }, envId);
+      const entry = page.getByTestId("local-workspace-import");
+      await button(entry, "Import from CoByte").click();
+      const dialog = page
+        .getByRole("dialog")
+        .filter({ has: page.getByText("Import from CoByte", { exact: true }) })
+        .last();
+      await dialog.getByText("Migrated project", { exact: true }).waitFor();
+      return page.getByRole("dialog").last();
+    };
+    const countThreads = () =>
+      query("SELECT count(*) AS n FROM orchestration_v2_projection_threads")[0].n;
+    const activeProjects = () =>
+      query(
+        "SELECT project_id AS id, title, workspace_root AS root, parent_project_id AS parent, scripts_json AS scripts FROM projection_projects WHERE deleted_at IS NULL",
+      );
+    const before = activeProjects();
+    NodeAssert.equal(countThreads(), 0);
+    let dialog = await openImport();
+    NodeAssert.equal(
+      await dialog.getByRole("checkbox", { name: "Temporary project" }).isChecked(),
+      false,
+    );
+    NodeAssert.equal(
+      await dialog.getByRole("checkbox", { name: "Missing project" }).isDisabled(),
+      true,
+    );
+    NodeAssert.doesNotMatch(await dialog.innerText(), /PRIVATE-MARKER|OLD-THREAD-MARKER/);
+    await button(dialog, "Review selection").click();
+    await button(dialog, "Confirm import").waitFor();
+    await button(dialog, "Cancel").click();
+    await dialog.waitFor({ state: "hidden" });
+    NodeAssert.deepEqual(activeProjects(), before);
+    console.log(
+      "Import preview found the active WAL, skipped scratch and missing directories and cancelled without changes.",
+    );
+    await openImport();
+    await button(dialog, "Review selection").click();
+    await button(dialog, "Confirm import").click();
+    await dialog.getByText("Import results", { exact: true }).waitFor();
+    const after = activeProjects();
+    const parent = after.find((p) => p.root === project);
+    NodeAssert.ok(parent);
+    NodeAssert.equal(after.length, before.length + 2);
+    NodeAssert.equal(after.find((p) => p.root === folder)?.parent, parent.id);
+    NodeAssert.equal(parent.scripts, "[]");
+    NodeAssert.equal(countThreads(), 0);
+    const stored = JSON.parse(
+      await NodeFSP.readFile(NodePath.join(hostHome, "userdata/settings.json"), "utf8"),
+    );
+    NodeAssert.equal(stored.providerInstances.customProfile.enabled, false);
+    NodeAssert.equal(stored.providerInstances.devReplay.enabled, true);
+    const defaults = stored.projectSettingsOverrides[parent.id];
+    NodeAssert.deepEqual(defaults.defaultModelSelection, {
+      instanceId: "devReplay",
+      model: "showcase",
+    });
+    NodeAssert.equal(defaults.defaultThreadEnvMode, "local");
+    NodeAssert.equal(defaults.defaultAutoPull, false);
+    NodeAssert.doesNotMatch(
+      JSON.stringify(stored),
+      /PRIVATE-MARKER|OLD-THREAD-MARKER|SHOULD-NOT-RUN|stale/,
+    );
+    console.log(
+      "Imported two project roots with hierarchy, a disabled template and a mapped provider. Zero old threads.",
+    );
+    await button(dialog, "New thread in Migrated project").click();
+    NodeAssert.deepEqual(
+      Object.entries(stored.providerInstances)
+        .filter(([, config]) => config.enabled !== false)
+        .map(([id]) => id),
+      ["devReplay"],
+    );
+    await submit(page, "Check the file before applying the local change.");
+    await approve(page).waitFor();
+    await approve(page).click();
+    await replay(page).waitFor();
+    await button(page, "Stop generation").first().waitFor({ state: "hidden" });
+    NodeAssert.equal(countThreads(), 1);
+    await closeDesktop();
+    await openDesktop();
+    await page.locator("[data-v2-session-row]").first().waitFor();
+    dialog = await openImport();
+    NodeAssert.equal(
+      await dialog.getByRole("checkbox", { name: "Migrated project" }).isDisabled(),
+      true,
+    );
+    await button(dialog, "Review selection").click();
+    await button(dialog, "Confirm import").click();
+    await dialog.getByText("Import results", { exact: true }).waitFor();
+    NodeAssert.deepEqual(activeProjects(), after);
+    NodeAssert.equal(countThreads(), 1);
+    NodeAssert.deepEqual(await Promise.all(files.map((f) => NodeFSP.readFile(f))), original);
+    console.log(
+      "Started one fresh thread, approved a replay turn, restarted Client and repeated import with no duplicates or source writes.",
+    );
+    await closeDesktop();
+    await NodeFSP.writeFile(NodePath.join(home, "decision"), "Interrupt");
+    NodeAssert.equal((await control("exit")).state, "exiting");
+    await apply("remove");
+  } finally {
+    sourceDb.close();
+  }
 }
 
 async function checkTray() {
@@ -800,7 +968,9 @@ try {
       "0.1.0-local.16",
     );
   }
-  if (options.recovery) {
+  if (options["local-import"]) {
+    await checkLocalImport();
+  } else if (options.recovery) {
     await checkActivationFailure(first);
   } else if (options.tray) {
     await checkTray();

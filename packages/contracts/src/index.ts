@@ -55,6 +55,7 @@ export * from "./threadTitle.ts";
 export * from "./cobyteProjectFile.ts";
 export * from "./editor.ts";
 export * from "./project.ts";
+export * from "./localWorkspaceImport.ts";
 export * from "./workspaceFolders.ts";
 export * from "./filesystem.ts";
 export * from "./agentSessions.ts";

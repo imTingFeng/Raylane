@@ -59,6 +59,7 @@ import { setPendingApprovalCount, usePluginSlotState } from "../../plugin/Plugin
 import { PluginSettingsSidebarGroup } from "../../plugin/PluginUiSlots"; // cobyte-seam-import:ui-slots-v01
 // cobyte-idea-sync:cobyte-web-ui-v2
 import { PortableConfigSyncPanel } from "../../plugin/PortableConfigSyncPanel";
+import { LocalWorkspaceImport } from "../../plugin/LocalWorkspaceImport";
 import { RemoteControlPanel } from "../../plugin/RemoteControlPanel";
 import { TokenOptimizerXRayPanel } from "../../plugin/TokenOptimizerXRayPanel";
 import { isHostedByThisApp } from "../../sidebar/useUpdateEverything";
@@ -362,7 +363,8 @@ const V2_EXTRA_SEARCH_ITEMS: ReadonlyArray<V2ExtraSearchDefinition> = [
     title: msg("Portable Git Config Sync"),
     category: "bots-remote",
     anchor: "config-sync",
-    searchTerms: "git portable config sync push pull export import backup",
+    searchTerms:
+      "git portable config sync push pull export import backup local CoByte migration projects providers 同机 迁移 导入 供应商 项目",
   },
   {
     id: "v2-remote-control",
@@ -1969,6 +1971,16 @@ function V2SettingsSurfaceInner({
                   title={m(COPY.sectionConfigSync)}
                 >
                   <div className="px-5 sm:px-6">
+                    {resolvedEnvironmentId && activeCategory === "bots-remote" ? (
+                      <LocalWorkspaceImport
+                        environmentId={resolvedEnvironmentId}
+                        onOpenProject={mode === "split" ? handleBack : undefined}
+                        onProviders={() => selectCategory("models-agents", "providers")}
+                        onImported={() =>
+                          void controlPlane.refreshControlPlane(resolvedEnvironmentId, {}, false)
+                        }
+                      />
+                    ) : null}
                     <PortableConfigSyncPanel
                       environmentId={resolvedEnvironmentId}
                       active={activeCategory === "bots-remote"}

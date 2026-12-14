@@ -28,6 +28,19 @@ If **CoByte Components Preview** is already installed, setup reuses its register
 
 When Server reports active work, **Cancel** keeps it running. **Yes** waits for work to finish. While waiting, resolve current approvals or questions, cancel work, and close terminals that must end. **Cancel pending stop** restores admission. If the manager disappears, an uncommitted wait expires after 30 seconds without a renewal. **No** opens a separate interruption confirmation. Accepting it can lose unsaved work and disconnect clients. A failed identity check or release timeout leaves the owner alone. Use the original tray for an independently started instance.
 
+## Import local projects and providers
+
+Starting with `0.1.0-local.26`, install or update **both** roles on the computer that already runs CoByte. Use the same Windows user. The combined app can remain open. The Client must be paired to the local component Server. Older Servers, remote connections and the standalone Web app do not offer this action.
+
+1. Open **Import from CoByte** on the welcome page or under **Settings → Bots & Remote → Portable Git Config Sync**. This local action does not use Git. Check the source and destination. The usual paths are `~/.cobyte/userdata` and `~/.cobyte/server/userdata`.
+2. Select providers and projects independently. Clear either section to skip it. Search large project lists by title or folder. Missing folders are unavailable. Temporary and archived projects require an explicit choice. Selecting a child includes its parent when needed. Existing roots are reused.
+3. Match ambiguous accounts to an existing instance only after checking its identity. Review the selection and choose **Confirm import**. The review expires after ten minutes. Reopen the preview after changes to the source, destination or connection. Close or cancel the review to leave the destination unchanged.
+4. Check each result. Use **Provider settings** to complete setup and **New thread** to start in an imported project. Reopening the importer will not duplicate existing roots or replace their settings. If a folder was added with incomplete metadata, correct that project in Settings.
+
+The importer reads project metadata and safe provider settings. It excludes conversation history, provider sessions, credentials, environment variables, executable paths, scripts and automatic pulls. Disabled providers stay disabled. Profiles that depend on custom accounts, commands, secrets or other runtimes may arrive as disabled templates. Review the provider and model before sending a message.
+
+The Server accesses the original working directories. Edits in a new thread affect those files. Native CLI tools can use their existing login, memory, skills and project instructions, and can write their own normal session records. A detected Codex summary and a reported skill count indicate availability only. The provider controls retrieval. Changing Windows user, Server computer, CLI home or account overlay can change the available context. No memory or skill files are transferred.
+
 ## Change components and recover
 
 You can cancel on the review page or while files are being extracted. While the cancellation question is open, the installer waits before changing the active installation. Once activation starts, use the maintenance helper's own prompts for locked files and active work.

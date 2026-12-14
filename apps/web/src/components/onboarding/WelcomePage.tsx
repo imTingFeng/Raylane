@@ -85,6 +85,7 @@ import { CodexSetupSection } from "../settings/CodexSetupSection";
 import { readCodexSetupMode } from "../settings/CodexSetupSection.logic";
 import { TerminalViewport } from "~/terminal/TerminalViewport";
 import { APP_PRODUCT_NAME } from "~/branding";
+import { LocalWorkspaceImport } from "../plugin/LocalWorkspaceImport";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { ACPRegistryIcon } from "../Icons";
 import { Button } from "../ui/button";
@@ -273,6 +274,9 @@ export function WelcomePage({
                 isPrimary={isPrimary}
                 onImportSourceEnabled={() => scans[0]?.refresh()}
               />
+              {!isImporting ? (
+                <LocalWorkspaceImport environmentId={environmentId} finish={finish} />
+              ) : null}
               <ProjectsSection
                 scan={scans[0]}
                 projectImport={projectImport}

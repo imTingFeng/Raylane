@@ -61,7 +61,7 @@ export type HostApprovalMutation =
     }
   | {
       readonly kind: "config-sync";
-      readonly action: "push" | "apply_import";
+      readonly action: "push" | "apply_import" | "import_local";
       readonly payload: Readonly<Record<string, unknown>>;
     }
   | {
@@ -95,11 +95,13 @@ export interface ControlPlaneApprovalRequest {
     readonly before: unknown;
     readonly after: unknown;
   };
-  readonly requestedBy: {
-    readonly kind: "main-thread";
-    readonly threadId: string;
-    readonly providerInstanceId?: string | undefined;
-  };
+  readonly requestedBy:
+    | { readonly kind: "local-client"; readonly sessionHash: string }
+    | {
+        readonly kind: "main-thread";
+        readonly threadId: string;
+        readonly providerInstanceId?: string | undefined;
+      };
   readonly expectedMtimeMs: number;
   readonly mutation: ApprovalMutation;
   readonly status: ApprovalStatus;
@@ -372,13 +374,19 @@ export const makePluginApprovalStore = Effect.fn("PluginApprovalStore.make")(fun
     const nowMs = yield* Clock.currentTimeMillis;
     const ttlMs = args.ttlMs ?? defaultTtlMs;
     const expiresAtMs = nowMs + ttlMs;
-    const normalizedRequestedBy: ControlPlaneApprovalRequest["requestedBy"] = {
-      kind: args.requestedBy.kind,
-      threadId: args.requestedBy.threadId,
-      ...(args.requestedBy.providerInstanceId !== undefined
-        ? { providerInstanceId: args.requestedBy.providerInstanceId }
-        : {}),
-    };
+    const normalizedRequestedBy: ControlPlaneApprovalRequest["requestedBy"] =
+      args.requestedBy.kind === "local-client"
+        ? {
+            kind: "local-client",
+            sessionHash: args.requestedBy.sessionHash,
+          }
+        : {
+            kind: args.requestedBy.kind,
+            threadId: args.requestedBy.threadId,
+            ...(args.requestedBy.providerInstanceId !== undefined
+              ? { providerInstanceId: args.requestedBy.providerInstanceId }
+              : {}),
+          };
     const request: ControlPlaneApprovalRequest = {
       requestId: NodeCrypto.randomUUID(),
       kind: args.kind,
@@ -411,7 +419,9 @@ export const makePluginApprovalStore = Effect.fn("PluginApprovalStore.make")(fun
       pluginId: request.pluginId,
       kind: request.kind,
       reasons: request.reasons,
-      threadId: request.requestedBy.threadId,
+      ...(request.requestedBy.kind === "main-thread"
+        ? { threadId: request.requestedBy.threadId }
+        : { actor: "local-client" }),
       expiresAt: request.expiresAt,
     });
     return request;
