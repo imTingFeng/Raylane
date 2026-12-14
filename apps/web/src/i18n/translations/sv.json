@@ -2151,9 +2151,25 @@
   "1f00c043a07e6794": "Parkoppla den lokala servern",
   "6df5a5badc04a75a": "Den här datorn är avstängd",
   "ae659281075cedc6": "Ingen dator ansluten",
-  "3d062d0d4fce9507": "En separat server körs på den här datorn. Parkoppla den vid behov med `cobyte pair`. Den fortsätter att köras när du avslutar CoByte.",
+  "700603d12480ac04": [
+    "En separat server körs på den här datorn. Parkoppla den vid behov med `cobyte pair`. Den fortsätter att köras när du avslutar ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
   "3ad17519c118edf8": "Slå på den igen eller anslut en annan dator.",
-  "584affd92f34add3": "Dina agenter körs på din dator. Starta CoByte där först.",
+  "3163b4d1243aa409": [
+    "Dina agenter körs på din dator. Starta ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " där först."
+  ],
   "0e2f68b7c6915c72": "Öppna Miljöer",
   "bc8ab792af1d656f": "Kör på din dator:",
   "0ba14e4e920cfa00": "Eller ladda ned skrivbordsappen",
@@ -5372,7 +5388,14 @@
   "a0fd24f965eb070b": "Kunde inte importera trådhistorik.",
   "a506c135c2183ac3": "{count, plural, one {{count} mapp} other {{count} mappar}}",
   "efc48b9736a534bc": "nu",
-  "444b045e1694afa6": "Välkommen till CoByte",
+  "ee8d164144fc4b9d": [
+    "Välkommen till ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
   "3cc77f9daa7eeafd": [
     "Konfigurerar",
     " ",

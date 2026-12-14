@@ -43,7 +43,7 @@
     "vite-plus": "catalog:"
   },
   "clientOnly": {
-    "productName": "CoByte Client",
+    "productName": "Raylane Client",
     "appId": "dev.cobyte.client"
   },
   "productName": "CoByte"

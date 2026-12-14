@@ -2151,9 +2151,25 @@
   "1f00c043a07e6794": "Parear o servidor local",
   "6df5a5badc04a75a": "Este computador está desligado",
   "ae659281075cedc6": "Nenhum computador conectado",
-  "3d062d0d4fce9507": "Um servidor independente está em execução neste computador. Se necessário, faça o pareamento com `cobyte pair`. Ele continuará em execução ao sair do CoByte.",
+  "700603d12480ac04": [
+    "Um servidor independente está em execução neste computador. Se necessário, faça o pareamento com `cobyte pair`. Ele continuará em execução ao sair do ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
   "3ad17519c118edf8": "Ligue-o novamente ou conecte outro computador.",
-  "584affd92f34add3": "Seus agentes rodam no seu computador. Inicie o CoByte nele primeiro.",
+  "3163b4d1243aa409": [
+    "Seus agentes rodam no seu computador. Inicie o ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " nele primeiro."
+  ],
   "0e2f68b7c6915c72": "Abrir Ambientes",
   "bc8ab792af1d656f": "Execute no seu computador:",
   "0ba14e4e920cfa00": "Ou baixe o app para desktop",
@@ -5371,7 +5387,14 @@
   "a0fd24f965eb070b": "Não foi possível importar o histórico de threads.",
   "a506c135c2183ac3": "{count, plural, one {{count} pasta} other {{count} pastas}}",
   "efc48b9736a534bc": "agora",
-  "444b045e1694afa6": "Boas-vindas ao CoByte",
+  "ee8d164144fc4b9d": [
+    "Boas-vindas ao ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
   "3cc77f9daa7eeafd": [
     "Configurando",
     " ",

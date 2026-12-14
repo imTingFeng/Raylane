@@ -154,12 +154,20 @@ export async function submitDraft(root) {
   await editor(root).press("Enter");
 }
 
+export async function packagedClientExecutable(directory) {
+  const names = (await NodeFSP.readdir(directory)).filter(
+    (file) => file === "Raylane Client.exe" || file === "CoByte Client.exe",
+  );
+  NodeAssert.equal(names.length, 1, "Expected one Client application.");
+  return NodePath.join(directory, names[0]);
+}
+
 export async function launchWorkspaceDesktop({ home, env, entry, relaunchMarker, packagedClient }) {
   const profile = NodePath.join(home, "electron-profile");
   await NodeFSP.mkdir(profile, { recursive: true });
   const wrapper = NodePath.join(home, "desktop-harness.cjs");
   const executablePath = packagedClient
-    ? NodePath.join(home, "test-client", packagedClient, "CoByte Client.exe")
+    ? await packagedClientExecutable(NodePath.join(home, "test-client", packagedClient))
     : NodeModule.createRequire(NodePath.join(repo, "apps/desktop/package.json"))("electron");
   if (!packagedClient) {
     NodeAssert.ok(executablePath.includes("node_modules"), "Use the development Electron runtime.");

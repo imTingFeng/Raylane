@@ -2151,9 +2151,25 @@
   "1f00c043a07e6794": "Vincular el servidor local",
   "6df5a5badc04a75a": "Este equipo está apagado",
   "ae659281075cedc6": "No hay ningún equipo conectado",
-  "3d062d0d4fce9507": "Ya hay un servidor independiente en este equipo. Si lo necesitas, vincúlalo con `cobyte pair`. Seguirá funcionando al salir de CoByte.",
+  "700603d12480ac04": [
+    "Ya hay un servidor independiente en este equipo. Si lo necesitas, vincúlalo con `cobyte pair`. Seguirá funcionando al salir de ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
   "3ad17519c118edf8": "Vuelve a encenderlo o conecta otro equipo.",
-  "584affd92f34add3": "Tus agentes se ejecutan en tu equipo. Inicia CoByte allí primero.",
+  "3163b4d1243aa409": [
+    "Tus agentes se ejecutan en tu equipo. Inicia ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " allí primero."
+  ],
   "0e2f68b7c6915c72": "Abrir Entornos",
   "bc8ab792af1d656f": "Ejecuta en tu equipo:",
   "0ba14e4e920cfa00": "O descarga la app de escritorio",
@@ -5371,7 +5387,14 @@
   "a0fd24f965eb070b": "No se pudo importar el historial de hilos.",
   "a506c135c2183ac3": "{count, plural, one {{count} carpeta} other {{count} carpetas}}",
   "efc48b9736a534bc": "ahora",
-  "444b045e1694afa6": "Te damos la bienvenida a CoByte",
+  "ee8d164144fc4b9d": [
+    "Te damos la bienvenida a ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
   "3cc77f9daa7eeafd": [
     "Configurando",
     " ",

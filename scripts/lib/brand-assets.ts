@@ -1,4 +1,5 @@
 export const BRAND_ASSET_PATHS = {
+  clientWindowsIconIco: "assets/raylane/raylane.ico",
   developmentIconComposerProject: "assets/dev/app-icon.icon",
   developmentIosIconPng: "assets/dev/cobyte-dev-ios-1024.png",
   developmentUniversalIconPng: "assets/dev/cobyte-dev-universal-1024.png",
@@ -37,7 +38,7 @@ export const BRAND_ASSET_PATHS = {
   developmentWebIcon512Png: "assets/dev/cobyte-dev-web-icon-512x512.png",
 } as const;
 
-export type WebAssetBrand = "development" | "nightly" | "production";
+export type WebAssetBrand = "development" | "nightly" | "production" | "client";
 
 export const WEB_ASSET_CHANNELS = ["latest", "nightly"] as const;
 
@@ -62,6 +63,14 @@ const WEB_ICON_TARGET_FILENAMES = {
 } as const;
 
 const WEB_ICON_SOURCE_PATHS_BY_BRAND = {
+  client: {
+    faviconIco: "assets/raylane/favicon.ico",
+    favicon16Png: "assets/raylane/favicon-16x16.png",
+    favicon32Png: "assets/raylane/favicon-32x32.png",
+    appleTouchIconPng: "assets/raylane/apple-touch-icon.png",
+    icon192Png: "assets/raylane/icon-192x192.png",
+    icon512Png: "assets/raylane/icon-512x512.png",
+  },
   development: {
     faviconIco: BRAND_ASSET_PATHS.developmentWebFaviconIco,
     favicon16Png: BRAND_ASSET_PATHS.developmentWebFavicon16Png,

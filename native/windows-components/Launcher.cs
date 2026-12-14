@@ -4,6 +4,8 @@ using System.IO;
 using System.Windows.Forms;
 using static CoByte.Components.UI;
 
+[assembly: System.Reflection.AssemblyTitle("Raylane")]
+
 namespace CoByte.Components
 {
     [Flags]
@@ -22,7 +24,7 @@ namespace CoByte.Components
                 if (args[0] == "--server")
                     return app.server != null ? Selection.Server :
                         throw new InvalidOperationException("Run setup and select Server to add this component.");
-                throw new ArgumentException("Use CoByte.exe, --client or --server.");
+                throw new ArgumentException("Use the Raylane shortcut, --client or --server.");
             }
             if (app.client == null) return Selection.Server;
             if (app.server == null) return Selection.Client;
@@ -106,7 +108,7 @@ namespace CoByte.Components
                     else
                     {
                         var selected = Choose(app, args, () => MessageBox.Show(T("Start local Server with Client?\nYes starts both. No opens Client only."),
-                            Installation.Product, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question));
+                            Installation.DisplayName, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question));
                         Start(app, selected, args.Length == 1, info => Process.Start(info).Dispose());
                     }
                 }

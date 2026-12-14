@@ -2151,9 +2151,25 @@
   "1f00c043a07e6794": "Pair the local server",
   "6df5a5badc04a75a": "This computer is off",
   "ae659281075cedc6": "No computer connected",
-  "3d062d0d4fce9507": "A separate server is running on this computer. Pair it with `cobyte pair` if needed. Quitting CoByte leaves it running.",
+  "700603d12480ac04": [
+    "A separate server is running on this computer. Pair it with `cobyte pair` if needed. Quitting ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " leaves it running."
+  ],
   "3ad17519c118edf8": "Turn it back on, or connect a different computer.",
-  "584affd92f34add3": "Your agents run on your computer. Start CoByte there first.",
+  "3163b4d1243aa409": [
+    "Your agents run on your computer. Start ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " there first."
+  ],
   "0e2f68b7c6915c72": "Open Environments",
   "bc8ab792af1d656f": "Run on your computer:",
   "0ba14e4e920cfa00": "Or download the desktop app",
@@ -5373,7 +5389,14 @@
   "a0fd24f965eb070b": "Could not import thread history.",
   "a506c135c2183ac3": "{count, plural, one {{count} folder} other {{count} folders}}",
   "efc48b9736a534bc": "now",
-  "444b045e1694afa6": "Welcome to CoByte",
+  "ee8d164144fc4b9d": [
+    "Welcome to ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
   "3cc77f9daa7eeafd": [
     "Setting up",
     " ",

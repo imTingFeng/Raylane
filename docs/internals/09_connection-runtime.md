@@ -120,7 +120,7 @@ Both packaging and first use verify the archive's length and SHA-256.
   Use the same `COBYTE_HOME` override in both terminals if you choose another data folder.
   Keep that folder separate from the combined application. Git and provider CLIs are host
   prerequisites for the features that use them.
-- **Electron** — The local, unsigned NSIS installer installs **CoByte Client**
+- **Electron** — The local, unsigned NSIS installer installs **Raylane Client**
   (`dev.cobyte.client`). It has a separate profile, no bundled host and no combined updater.
   The optional `--keep-unpacked` also saves the executable tree for local verification.
   The existing combined desktop build and installer keep their original identity.
@@ -179,7 +179,7 @@ check pairs a hidden repository Electron window, quits and reopens the same Web 
 using its encrypted catalog.
 
 To exercise the packaged builds, extract the server and Web archives into separate folders
-and supply the desktop directory containing `CoByte Client.exe`. The test copies the desktop
+and supply the desktop directory containing `Raylane Client.exe`. The test copies the desktop
 payload into its temporary home. It does not install the app or use a live account.
 
 ```powershell

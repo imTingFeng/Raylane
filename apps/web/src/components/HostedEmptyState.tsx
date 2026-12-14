@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { T } from "gt-react";
+import { T, Var } from "gt-react";
 import { type ReactNode, useState } from "react";
 
-import { APP_DISPLAY_NAME, DESKTOP_DOWNLOAD_URL } from "~/branding";
+import { APP_DISPLAY_NAME, APP_PRODUCT_NAME, DESKTOP_DOWNLOAD_URL } from "~/branding";
 import { isElectron } from "../env";
 import { isLocalEnvironmentDisabled } from "../localEnvironment";
 import { InstallCoByteCommands } from "./InstallCoByteCommands";
@@ -47,6 +47,9 @@ export function HostedEmptyState() {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden bg-background">
         <WorkspacePageHeader electron={isElectron} className="border-b border-border">
           <div className="flex items-center gap-2">
+            {import.meta.env.MODE === "client" ? (
+              <img src="/favicon-32x32.png" alt="" className="size-5" />
+            ) : null}
             <span className="text-sm font-medium text-foreground md:text-muted-foreground/60">
               {APP_DISPLAY_NAME}
             </span>
@@ -71,12 +74,15 @@ export function HostedEmptyState() {
                 {independent ? (
                   <T>
                     A separate server is running on this computer. Pair it with `cobyte pair` if
-                    needed. Quitting CoByte leaves it running.
+                    needed. Quitting <Var>{APP_PRODUCT_NAME}</Var> leaves it running.
                   </T>
                 ) : localEnvironmentOff ? (
                   <T>Turn it back on, or connect a different computer.</T>
                 ) : (
-                  <T>Your agents run on your computer. Start CoByte there first.</T>
+                  <T>
+                    Your agents run on your computer. Start <Var>{APP_PRODUCT_NAME}</Var> there
+                    first.
+                  </T>
                 )}
               </EmptyDescription>
             ) : null}

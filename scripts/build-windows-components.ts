@@ -5,6 +5,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeProcess from "node:process";
 import * as NodeUtil from "node:util";
+import { BRAND_ASSET_PATHS } from "./lib/brand-assets.ts";
 import {
   nativeDir,
   root,
@@ -29,7 +30,7 @@ if (!version || !/^\d+\.\d+\.\d+(?:-[0-9a-zA-Z.-]+)?$/.test(version))
 if (NodeProcess.platform !== "win32" || NodeProcess.arch !== "x64")
   throw new Error("Build on Windows x64.");
 const out = NodePath.resolve(values["output-dir"]);
-const name = "CoByte-Components-Preview-" + version + "-win-x64";
+const name = "Raylane-Preview-" + version + "-win-x64";
 const destination = NodePath.join(out, name + ".exe");
 if (NodeFS.existsSync(destination) || NodeFS.existsSync(NodePath.join(out, name)))
   throw new Error("Choose a new version or directory.");
@@ -57,7 +58,7 @@ const build = (kind: "desktop" | "server") => {
   });
   return NodePath.join(
     tmp,
-    "CoByte-" + (kind === "desktop" ? "Client" : "Server") + "-" + version + "-win-x64",
+    "Raylane-" + (kind === "desktop" ? "Client" : "Server") + "-" + version + "-win-x64",
   );
 };
 try {
@@ -72,7 +73,7 @@ try {
       "/DROOT=" + stage,
       "/DOUTPUT=" + setup,
       "/DVERSION=" + version,
-      "/DICON=" + NodePath.join(root, "assets/prod/cobyte-prod-windows.ico"),
+      "/DICON=" + NodePath.join(root, BRAND_ASSET_PATHS.clientWindowsIconIco),
       NodePath.join(nativeDir, "components.nsi"),
     ],
     { stdio: "inherit", windowsHide: true },

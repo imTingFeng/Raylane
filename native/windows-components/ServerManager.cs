@@ -8,6 +8,8 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using static CoByte.Components.UI;
 
+[assembly: System.Reflection.AssemblyTitle("Raylane Server")]
+
 namespace CoByte.Components
 {
     internal sealed class ServerManager : ApplicationContext
@@ -60,11 +62,11 @@ namespace CoByte.Components
 #else
             var answer = MessageBox.Show(Activity(status) + "\n\n" +
                 T("Work is active. Yes waits for work to finish. No lets you review interruption. Cancel keeps Server running."),
-                Installation.Product, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button3);
+                Installation.DisplayName, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button3);
             if (answer == DialogResult.Yes) return Decision.Finish;
             if (answer == DialogResult.No &&
                 MessageBox.Show(T("Interrupt active work and disconnect all clients now? Unsaved progress may be lost."),
-                    Installation.Product, MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+                    Installation.DisplayName, MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
                     MessageBoxDefaultButton.Button2) == DialogResult.Yes) return Decision.Interrupt;
             return Decision.Cancel;
 #endif
@@ -77,7 +79,7 @@ namespace CoByte.Components
 #else
             return MessageBox.Show(T("Allow this Client to pair with the local Server?") + "\n\n" +
                 status.origin + "\n" + status.environmentId + "\n" + status.serverVersion,
-                Installation.Product, MessageBoxButtons.YesNo, MessageBoxIcon.Question,
+                Installation.DisplayName, MessageBoxButtons.YesNo, MessageBoxIcon.Question,
                 MessageBoxDefaultButton.Button2) == DialogResult.Yes;
 #endif
         }
@@ -102,7 +104,7 @@ namespace CoByte.Components
         private void ShowStatus()
         {
             var value = control.Current;
-            Show("CoByte Server " + app.server.version + " · " + T(value.state) +
+            Show("Raylane Server " + app.server.version + " · " + T(value.state) +
                 "\n" + (value.origin ?? "") + "\n" + Activity(value) +
                 (value.reason == null ? "" : "\n\n" + T(value.reason)));
         }
@@ -110,8 +112,8 @@ namespace CoByte.Components
         private void Update()
         {
             var status = control.Current;
-            tray.Text = "CoByte Server · " + T(status.state);
-            summary.Text = "CoByte Server " + app.server.version + " · " + T(status.state);
+            tray.Text = "Raylane Server · " + T(status.state);
+            summary.Text = "Raylane Server " + app.server.version + " · " + T(status.state);
             details.Text = status.reason == null ? (status.origin == null ? T("Show status") :
                 status.origin + " · " + Activity(status).Split('\n')[0]) : T(status.reason);
             start.Enabled = !control.Active && (status.state == "stopped" || status.state == "failed" ||
@@ -158,7 +160,7 @@ namespace CoByte.Components
             if (status.state == "exiting" && !remote) End();
             else if (action == "open") ShowStatus();
             else if (status.state == "failed" && action != "tick" && action != "status")
-                tray.ShowBalloonTip(6000, "CoByte Server", T(status.reason), ToolTipIcon.Error);
+                tray.ShowBalloonTip(6000, "Raylane Server", T(status.reason), ToolTipIcon.Error);
             return status;
         }
 
@@ -302,7 +304,7 @@ namespace CoByte.Components
                         return 0;
                     }
                     if (args.Length != 1 || (args[0] != "--open" && args[0] != "--background" && args[0] != "--attach"))
-                        throw new ArgumentException("Use the CoByte Server shortcut.");
+                        throw new ArgumentException("Use the Raylane Server shortcut.");
                     var name = Files.Name(app.ServerHome + "|tray");
                     using (var mutex = new System.Threading.Mutex(true, name, out var first))
                     {

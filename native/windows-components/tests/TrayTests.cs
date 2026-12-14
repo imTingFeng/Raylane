@@ -71,7 +71,7 @@ namespace CoByte.Components
             Open();
             Check(first.Managed && first.pid > 0 && !Item("client").Available && !Item("start").Enabled &&
                 Item("stop").Enabled && Item("restart").Enabled, "Wrong Server-only menu.");
-            Check(Item("summary").Text.Contains(app.server.version) && Item("details").Text.Contains(first.origin),
+            Check(Item("summary").Text.StartsWith("Raylane Server " + app.server.version) && Item("details").Text.Contains(first.origin),
                 "Incorrect host details.");
             Check(!Item("signIn").Checked && !Item("cancel").Available, "Unexpected initial actions.");
             menu.Close();
@@ -79,10 +79,10 @@ namespace CoByte.Components
             Check(File.ReadAllText(Path.Combine(lab, "message")).Contains(first.origin), "Wrong status origin.");
             Choose("signIn");
             Check(Installation.Load(app.Root).signInServer && Registration.Read(Registration.RunKey,
-                "CoByte Components Preview Server") == Files.Quote(app.Start) + " --server", "Sign-in not enabled.");
+                "Raylane Preview Server") == Files.Quote(app.Start) + " --server", "Sign-in not enabled.");
             Choose("signIn");
             Check(!Installation.Load(app.Root).signInServer && Registration.Read(Registration.RunKey,
-                "CoByte Components Preview Server") == null, "Sign-in still enabled.");
+                "Raylane Preview Server") == null, "Sign-in still enabled.");
             CheckPairing(lab, first.origin, () => Choose("pair"));
             Choose("stop");
             await Until(control, "stopped");

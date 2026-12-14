@@ -47,7 +47,7 @@ describe("Windows component controls", () => {
           yield* files.makeTempDirectoryScoped({ prefix: "component-ipc-" }),
         );
         const directory = path.join(root, "Client", current.directory);
-        const executable = path.join(directory, "CoByte Client.exe");
+        const executable = path.join(directory, "Raylane Client.exe");
         const launcher = path.join(root, "CoByte.exe");
         const record = path.join(root, "components.json");
         const store = (clientRole: unknown, serverRole: unknown) =>

@@ -35,7 +35,7 @@ namespace CoByte.Components
 #if COMPONENT_TEST
             TestShell.Message(text);
 #else
-            MessageBox.Show(T(text), Installation.Product, MessageBoxButtons.OK, icon);
+            MessageBox.Show(T(text), Installation.DisplayName, MessageBoxButtons.OK, icon);
 #endif
         }
 

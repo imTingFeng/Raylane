@@ -29,6 +29,7 @@ import {
   host,
   launchWorkspaceDesktop,
   openProject,
+  packagedClientExecutable,
   replay,
   submit,
   windows,
@@ -65,7 +66,7 @@ const record = async () => JSON.parse(await NodeFSP.readFile(runtime, "utf8"));
 const journal = NodePath.join(root, ".components-transaction.json");
 const missing = (path) => NodeAssert.rejects(NodeFSP.access(path), { code: "ENOENT" });
 const shortcuts = async () =>
-  (await NodeFSP.readdir(NodePath.join(home, "Shell/Programs/CoByte Preview"))).sort();
+  (await NodeFSP.readdir(NodePath.join(home, "Shell/Programs/Raylane Preview"))).sort();
 const manager = async () =>
   NodePath.join(root, "Server", (await manifest()).server.directory, "CoByteServer.exe");
 const control = async (action, session) => {
@@ -135,10 +136,14 @@ async function checkSetup(first) {
   const client = await manifest();
   NodeAssert.ok(client.signInClient && !client.server);
   await missing(NodePath.join(root, "Server"));
-  NodeAssert.deepEqual(await shortcuts(), ["CoByte Client.lnk", "CoByte.lnk"]);
+  NodeAssert.deepEqual(await shortcuts(), ["Raylane Client.lnk", "Raylane.lnk"]);
   await apply("1110000", first);
   NodeAssert.equal((await manifest()).client.directory, client.client.directory);
-  NodeAssert.deepEqual(await shortcuts(), ["CoByte Client.lnk", "CoByte Server.lnk", "CoByte.lnk"]);
+  NodeAssert.deepEqual(await shortcuts(), [
+    "Raylane Client.lnk",
+    "Raylane Server.lnk",
+    "Raylane.lnk",
+  ]);
   console.log(
     "Client-only selection, adding Server, empty selection and conflicting paths verified.",
   );
@@ -191,7 +196,11 @@ async function checkRollback(before) {
   await NodeAssert.rejects(apply("0000000"), /Select Client/);
   await missing(journal);
   NodeAssert.deepEqual(await manifest(), current);
-  NodeAssert.deepEqual(await shortcuts(), ["CoByte Client.lnk", "CoByte Server.lnk", "CoByte.lnk"]);
+  NodeAssert.deepEqual(await shortcuts(), [
+    "Raylane Client.lnk",
+    "Raylane Server.lnk",
+    "Raylane.lnk",
+  ]);
   await untouched(before);
   console.log(
     "Rejected incompatible and corrupt payloads. Recovered registration after an interrupted removal.",
@@ -277,6 +286,18 @@ async function openDesktop(plannedSession) {
     await page.evaluate(() => window.desktopBridge.getLocalEnvironmentBootstraps().length),
     0,
   );
+  if ((await desktop.evaluate(() => process.execPath)).endsWith("Raylane Client.exe")) {
+    NodeAssert.equal(
+      await page.evaluate(() => window.desktopBridge.getAppBranding().baseName),
+      "Raylane Client",
+    );
+    await page.waitForFunction(async () => {
+      const image = new Image();
+      image.src = "/favicon-32x32.png";
+      await image.decode();
+      return image.naturalWidth === 32;
+    });
+  }
 }
 async function closeDesktop(mode = "quit") {
   if (!desktop) return;
@@ -297,7 +318,9 @@ async function closeDesktop(mode = "quit") {
     NodeAssert.equal(identity.root, home);
     NodeAssert.equal(
       identity.executable,
-      NodePath.join(root, "Client", (await manifest()).client.directory, "CoByte Client.exe"),
+      await packagedClientExecutable(
+        NodePath.join(root, "Client", (await manifest()).client.directory),
+      ),
     );
     const exit = NodeEvents.once(child, "exit");
     await client
@@ -422,7 +445,7 @@ async function checkRoutes() {
         const client = plan.at(-1);
         NodeAssert.equal(
           client.file,
-          NodePath.join(root, "Client", record.client.directory, "CoByte Client.exe"),
+          NodePath.join(root, "Client", record.client.directory, "Raylane Client.exe"),
         );
         NodeAssert.equal(client.args, "");
         NodeAssert.ok(client.session);
@@ -532,11 +555,8 @@ async function checkActivationFailure(first) {
 }
 
 async function checkSingleClient() {
-  const executable = NodePath.join(
-    root,
-    "Client",
-    (await manifest()).client.directory,
-    "CoByte Client.exe",
+  const executable = await packagedClientExecutable(
+    NodePath.join(root, "Client", (await manifest()).client.directory),
   );
   await desktop.evaluate(({ app, BrowserWindow }) => {
     for (const window of BrowserWindow.getAllWindows()) window.focus = () => {};
@@ -860,7 +880,7 @@ try {
       NodeAssert.notEqual(changed.client.version, previous.client.version);
     await apply("0100000");
     await missing(NodePath.join(root, "Client"));
-    NodeAssert.deepEqual(await shortcuts(), ["CoByte Server.lnk", "CoByte.lnk"]);
+    NodeAssert.deepEqual(await shortcuts(), ["Raylane Server.lnk", "Raylane.lnk"]);
     await untouched(before);
     await approve(web).waitFor();
     await apply("1100000");

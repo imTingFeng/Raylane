@@ -5,6 +5,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeProcess from "node:process";
 import * as NodeUtil from "node:util";
+import { BRAND_ASSET_PATHS } from "./lib/brand-assets.ts";
 import {
   compileComponent,
   nativeDir,
@@ -112,7 +113,7 @@ try {
       "/DROOT=" + stage,
       "/DOUTPUT=" + setup,
       "/DVERSION=" + version,
-      "/DICON=" + NodePath.join(root, "assets/prod/cobyte-prod-windows.ico"),
+      "/DICON=" + NodePath.join(root, BRAND_ASSET_PATHS.clientWindowsIconIco),
       script,
     ],
     { windowsHide: true, stdio: "inherit" },

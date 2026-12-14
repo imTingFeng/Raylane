@@ -15,11 +15,16 @@ import pkg from "./package.json" with { type: "json" };
 import { DEV_PROXIED_PATH_PREFIXES } from "@cobyte/shared/devProxy";
 
 import { resolveIdentityDomain, loadRepoEnv } from "../../scripts/lib/public-config";
+import { resolveWebIconOverrides } from "../../scripts/lib/brand-assets";
 import { resolveTaggedSourceVersion } from "../../scripts/lib/tagged-source-version";
 import { thirdPartyLicensesPlugin } from "../../scripts/lib/third-party-licenses";
 import { tailwindPlugins } from "./vite/tailwind";
 import { warmBundledDevPlugin } from "./vite/warmBundledDev";
-import { formatAppDisplayName, resolveWebAppStageLabel } from "./src/branding.logic";
+import {
+  formatAppDisplayName,
+  resolveWebAppStageLabel,
+  webProductName,
+} from "./src/branding.logic";
 
 const repoEnv = loadRepoEnv();
 Object.assign(process.env, repoEnv);
@@ -278,8 +283,9 @@ function bundledDevStableNamesPlugin(): Plugin {
 // Stamps index.html's title with the name branding.ts resolves once the app
 // loads, so a tab opens on the right channel instead of flashing another's.
 // Desktop swaps in its injected branding from an inline script in index.html.
-function bootstrapTitlePlugin(): Plugin {
+function bootstrapTitlePlugin(mode: string): Plugin {
   let development = false;
+  const baseName = webProductName(mode);
   return {
     name: "cobyte:bootstrap-title",
     configResolved(config) {
@@ -291,8 +297,26 @@ function bootstrapTitlePlugin(): Plugin {
         hostedAppChannel: configuredHostedAppChannel,
         development,
       });
-      const title = formatAppDisplayName({ baseName: "CoByte", stageLabel });
-      return html.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
+      const title = formatAppDisplayName({ baseName, stageLabel });
+      return html
+        .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
+        .replace('aria-label="CoByte splash screen"', `aria-label="${baseName} splash screen"`)
+        .replace('alt="CoByte"', `alt="${baseName}"`);
+    },
+    async writeBundle({ dir }) {
+      if (mode !== "client" || !dir) return;
+      for (const icon of resolveWebIconOverrides("client", dir)) {
+        await NodeFSP.copyFile(
+          new URL(`../../${icon.sourceRelativePath}`, import.meta.url),
+          icon.targetRelativePath,
+        );
+      }
+      const path = `${dir}/manifest.webmanifest`;
+      const manifest = JSON.parse(await NodeFSP.readFile(path, "utf8"));
+      await NodeFSP.writeFile(
+        path,
+        JSON.stringify({ ...manifest, name: baseName, short_name: baseName }),
+      );
     },
   };
 }
@@ -338,7 +362,7 @@ export default defineConfig(({ command, mode }) => {
           }
         },
       },
-      bootstrapTitlePlugin(),
+      bootstrapTitlePlugin(mode),
       devCompressionPlugin(),
       chunkCycleGuardPlugin(),
       builtDev

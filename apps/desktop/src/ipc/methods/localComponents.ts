@@ -115,7 +115,7 @@ export function findInstallation(executable: string) {
     !safe.test(installedClient.directory) ||
     (installedServer && !safe.test(installedServer.directory)) ||
     validatePath(executable) !==
-      NodePath.join(root, "Client", installedClient.directory, "CoByte Client.exe")
+      NodePath.join(root, "Client", installedClient.directory, "Raylane Client.exe")
   )
     throw unavailable();
   return {

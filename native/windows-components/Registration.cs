@@ -11,9 +11,9 @@ namespace CoByte.Components
         internal const string ProductKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\CoByte.Components.Preview";
         internal const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         internal const string Uninstall = "Uninstall CoByte Preview.exe";
-        private const string Prefix = "CoByte Components Preview ";
-        private const string DesktopName = "CoByte Preview.lnk";
-        private const string GroupName = "CoByte Preview";
+        private const string Prefix = Installation.DisplayName + " ";
+        private const string DesktopName = Installation.DisplayName + ".lnk";
+        private const string GroupName = Installation.DisplayName;
 
 #if COMPONENT_TEST
         private static string Folder(Environment.SpecialFolder folder) => TestShell.Folder(folder);
@@ -43,10 +43,10 @@ namespace CoByte.Components
         private static string Group => Path.Combine(Folder(Environment.SpecialFolder.Programs), GroupName);
         internal static string Registered => Read(ProductKey, "InstallLocation");
 
-        private static void Link(Installation app, string path, string args, bool enabled)
+        private static bool Link(Installation app, string path, string args, bool enabled)
         {
             Files.NoLinks(path);
-            if (!File.Exists(path) && !enabled) return;
+            if (!File.Exists(path) && !enabled) return false;
             string exe = Path.Combine(app.Root, Installation.Launcher);
             dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", true));
             try
@@ -60,10 +60,10 @@ namespace CoByte.Components
                     if (!owned)
                     {
                         if (enabled) throw new IOException("An unrelated shortcut already exists. Choose another shortcut location.");
-                        return;
+                        return false;
                     }
                     if (!enabled) File.Delete(path);
-                    return;
+                    return !enabled;
                 }
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
                 string temp = path + "." + Guid.NewGuid().ToString("N") + ".lnk";
@@ -73,10 +73,11 @@ namespace CoByte.Components
                     shortcut.TargetPath = exe;
                     shortcut.WorkingDirectory = app.Root;
                     shortcut.Arguments = args;
-                    shortcut.Description = Installation.Product;
+                    shortcut.Description = Installation.DisplayName;
                     shortcut.Save();
                     Marshal.FinalReleaseComObject(shortcut);
                     File.Move(temp, path);
+                    return true;
                 }
                 finally { if (File.Exists(temp)) File.Delete(temp); }
             }
@@ -85,7 +86,8 @@ namespace CoByte.Components
 
         public static void SetStartup(Installation app, bool client, bool enabled)
         {
-            var name = Prefix + (client ? "Client" : "Server");
+            var role = client ? "Client" : "Server";
+            var name = Prefix + role;
             var command = Files.Quote(Path.Combine(app.Root, Installation.Launcher)) + (client ? " --client" : " --server");
             var existing = Read(RunKey, name);
             if (existing != null && !string.Equals(command, existing, StringComparison.OrdinalIgnoreCase))
@@ -94,6 +96,9 @@ namespace CoByte.Components
                 return;
             }
             if (enabled || existing != null) Write(RunKey, name, enabled ? command : null);
+            var oldName = Installation.Product + " " + role;
+            if (string.Equals(Read(RunKey, oldName), command, StringComparison.OrdinalIgnoreCase))
+                Write(RunKey, oldName, null);
             if (Registered != null && Files.Same(app.Root, Registered))
                 Write(ProductKey, client ? "ClientLogin" : "ServerLogin", enabled ? 1 : 0);
         }
@@ -109,9 +114,9 @@ namespace CoByte.Components
             {
                 Write(ProductKey, "InstallationId", app.id);
                 Write(ProductKey, "InstallLocation", app.Root);
-                Write(ProductKey, "DisplayName", Installation.Product);
+                Write(ProductKey, "DisplayName", Installation.DisplayName);
                 Write(ProductKey, "DisplayVersion", app.version);
-                Write(ProductKey, "Publisher", "CoByte");
+                Write(ProductKey, "Publisher", "Raylane");
                 Write(ProductKey, "DisplayIcon", app.Start);
                 Write(ProductKey, "UninstallString", Files.Quote(Path.Combine(app.Root, Uninstall)));
                 Write(ProductKey, "NoModify", 1);
@@ -120,12 +125,21 @@ namespace CoByte.Components
                 Write(ProductKey, "ServerSelected", app.server != null ? 1 : 0);
                 Write(ProductKey, "DesktopShortcut", app.desktop ? 1 : 0);
             }
-            Link(app, Path.Combine(Group, "CoByte.lnk"), "", !remove);
-            Link(app, Path.Combine(Group, "CoByte Client.lnk"), "--client", !remove && app.client != null);
-            Link(app, Path.Combine(Group, "CoByte Server.lnk"), "--server", !remove && app.server != null);
+            Link(app, Path.Combine(Group, "Raylane.lnk"), "", !remove);
+            Link(app, Path.Combine(Group, "Raylane Client.lnk"), "--client", !remove && app.client != null);
+            Link(app, Path.Combine(Group, "Raylane Server.lnk"), "--server", !remove && app.server != null);
             Link(app, Path.Combine(Folder(Environment.SpecialFolder.DesktopDirectory), DesktopName), "", !remove && app.desktop);
             SetStartup(app, true, !remove && app.signInClient);
             SetStartup(app, false, !remove && app.signInServer);
+            if (id == app.id)
+            {
+                var legacy = Path.Combine(Folder(Environment.SpecialFolder.Programs), "CoByte Preview");
+                bool removed = Link(app, Path.Combine(legacy, "CoByte.lnk"), "", false);
+                removed |= Link(app, Path.Combine(legacy, "CoByte Client.lnk"), "--client", false);
+                removed |= Link(app, Path.Combine(legacy, "CoByte Server.lnk"), "--server", false);
+                Link(app, Path.Combine(Folder(Environment.SpecialFolder.DesktopDirectory), "CoByte Preview.lnk"), "", false);
+                if (removed && !Directory.EnumerateFileSystemEntries(legacy).Any()) Directory.Delete(legacy);
+            }
             if (remove)
             {
                 if (Directory.Exists(Group) && !Directory.EnumerateFileSystemEntries(Group).Any()) Directory.Delete(Group);

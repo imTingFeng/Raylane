@@ -66,7 +66,7 @@ describe("DesktopEnvironment", () => {
         },
         { COBYTE_DESKTOP_CLIENT_ONLY: "true" },
       );
-      assert.equal(environment.displayName, "CoByte Client");
+      assert.equal(environment.displayName, "Raylane Client");
       assert.equal(environment.appUserModelId, "dev.cobyte.client");
       assert.equal(environment.clientAssetsDir, "/client/resources/app.asar/apps/web/dist-client");
       assert.equal(environment.stateDir, "/Users/alice/.cobyte/client");

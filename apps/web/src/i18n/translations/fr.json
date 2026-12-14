@@ -2151,9 +2151,25 @@
   "1f00c043a07e6794": "Associer le serveur local",
   "6df5a5badc04a75a": "Cet ordinateur est éteint",
   "ae659281075cedc6": "Aucun ordinateur connecté",
-  "3d062d0d4fce9507": "Un serveur indépendant fonctionne sur cet ordinateur. Si nécessaire, associez-le avec `cobyte pair`. Il restera actif après la fermeture de CoByte.",
+  "700603d12480ac04": [
+    "Un serveur indépendant fonctionne sur cet ordinateur. Si nécessaire, associez-le avec `cobyte pair`. Il restera actif après la fermeture de ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
   "3ad17519c118edf8": "Rallumez-le ou connectez un autre ordinateur.",
-  "584affd92f34add3": "Vos agents tournent sur votre ordinateur. Lancez d’abord CoByte dessus.",
+  "3163b4d1243aa409": [
+    "Vos agents tournent sur votre ordinateur. Lancez d’abord ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " dessus."
+  ],
   "0e2f68b7c6915c72": "Ouvrir Environnements",
   "bc8ab792af1d656f": "Exécutez sur votre ordinateur :",
   "0ba14e4e920cfa00": "Ou téléchargez l’app desktop",
@@ -5372,7 +5388,14 @@
   "a0fd24f965eb070b": "Impossible d’importer l’historique des fils.",
   "a506c135c2183ac3": "{count, plural, one {{count} dossier} other {{count} dossiers}}",
   "efc48b9736a534bc": "maintenant",
-  "444b045e1694afa6": "Bienvenue dans CoByte",
+  "ee8d164144fc4b9d": [
+    "Bienvenue dans ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
   "3cc77f9daa7eeafd": [
     "Configuration de",
     " ",

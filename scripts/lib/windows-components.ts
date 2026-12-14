@@ -8,6 +8,7 @@ import * as Asar from "@electron/asar";
 import { previewBrowserRelease } from "@cobyte/shared/previewBrowserRelease";
 import { ORCHESTRATION_PROTOCOL_VERSION } from "@cobyte/contracts";
 import { verifyStandaloneFiles } from "./standalone-payload.ts";
+import { BRAND_ASSET_PATHS } from "./brand-assets.ts";
 
 export const root = NodePath.resolve(import.meta.dirname, "../..");
 export const nativeDir = NodePath.join(root, "native/windows-components");
@@ -76,7 +77,7 @@ export function compileComponent(
     "/r:System.Web.Extensions.dll",
     "/r:Microsoft.CSharp.dll",
     "/r:System.Management.dll",
-    "/win32icon:" + NodePath.join(root, "assets/prod/cobyte-prod-windows.ico"),
+    "/win32icon:" + NodePath.join(root, BRAND_ASSET_PATHS.clientWindowsIconIco),
     "/resource:" + strings + ",strings.json",
     ...(main ? ["/main:" + main] : []),
     ...(lab
@@ -145,7 +146,11 @@ function index(path: string, role: "Client" | "Server", lab: boolean) {
   )
     throw new Error("Incompatible " + role + " build. Use the current standalone build scripts.");
   if (client) {
-    checkArchitecture(NodePath.join(path, "CoByte Client.exe"));
+    const [entry, duplicate] = names.filter(
+      (name) => name === "Raylane Client.exe" || name === "CoByte Client.exe",
+    );
+    if (!entry || duplicate) throw new Error("Expected one desktop client executable.");
+    checkArchitecture(NodePath.join(path, entry));
     verifyStandaloneFiles("desktop", Asar.listPackage(archive, { isPack: false }));
     if (
       names.some((name) =>

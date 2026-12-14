@@ -17,6 +17,7 @@ import serverPackage from "../apps/server/package.json" with { type: "json" };
 import webPackage from "../apps/web/package.json" with { type: "json" };
 import { previewBrowserRelease } from "@cobyte/shared/previewBrowserRelease";
 import { ORCHESTRATION_PROTOCOL_VERSION } from "@cobyte/contracts";
+import { BRAND_ASSET_PATHS } from "./lib/brand-assets.ts";
 import {
   copyRuntimeTree,
   stageWindowsDependencies,
@@ -60,9 +61,9 @@ if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.test(version)) {
 }
 const output = NodePath.resolve(values["output-dir"]);
 const filename = {
-  server: `CoByte-Server-${version}-win-x64.zip`,
-  desktop: `CoByte-Client-Setup-${version}-win-x64.exe`,
-  web: `CoByte-Web-${version}.zip`,
+  server: `Raylane-Server-${version}-win-x64.zip`,
+  desktop: `Raylane-Client-Setup-${version}-win-x64.exe`,
+  web: `Raylane-Web-${version}.zip`,
 }[kind];
 const artifact = NodePath.join(output, filename);
 if (NodeFS.existsSync(artifact))
@@ -187,7 +188,7 @@ async function buildHost(stage: string, destination: string) {
     throw new Error(`Unexpected host version: ${actualVersion}`);
   await buildZip("server", stage, destination);
   if (values["keep-unpacked"]) {
-    NodeFS.cpSync(stage, NodePath.join(output, `CoByte-Server-${version}-win-x64`), {
+    NodeFS.cpSync(stage, NodePath.join(output, `Raylane-Server-${version}-win-x64`), {
       recursive: true,
       force: false,
       errorOnExist: true,
@@ -223,8 +224,8 @@ function buildInstaller(stage: string, temp: string) {
     productName,
     version,
     private: true,
-    description: "CoByte desktop client for independent servers",
-    author: "CoByte",
+    description: "Raylane desktop client for independent servers",
+    author: "Raylane",
     main: entry + "/boot.cjs",
     dependencies,
   });
@@ -241,6 +242,7 @@ function buildInstaller(stage: string, temp: string) {
     recursive: true,
     filter: (file) => NodePath.basename(file) !== "default_app.asar",
   });
+  const icon = NodePath.join(root, BRAND_ASSET_PATHS.clientWindowsIconIco);
   writeJson(config, {
     appId,
     productName,
@@ -251,8 +253,9 @@ function buildInstaller(stage: string, temp: string) {
     asar: true,
     asarUnpack: ["**/*.node", "**/*.dll"],
     npmRebuild: false,
+    extraResources: [{ from: icon, to: "icon.ico" }],
     win: {
-      icon: NodePath.join(root, "assets/prod/cobyte-prod-windows.ico"),
+      icon,
       signExecutable: false,
     },
     nsis: { oneClick: false, perMachine: false, runAfterFinish: false, differentialPackage: false },
@@ -287,7 +290,7 @@ function buildInstaller(stage: string, temp: string) {
     throw new Error("Unexpected client executable, server payload or update feed.");
   }
   if (values["keep-unpacked"]) {
-    NodeFS.cpSync(unpacked, NodePath.join(output, `CoByte-Client-${version}-win-x64`), {
+    NodeFS.cpSync(unpacked, NodePath.join(output, `Raylane-Client-${version}-win-x64`), {
       recursive: true,
       force: false,
       errorOnExist: true,

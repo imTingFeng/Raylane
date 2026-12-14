@@ -1,20 +1,22 @@
-# Windows component preview
+# Raylane Preview for Windows
 
-This local, unsigned Windows x64 preview installs Client and Server in a single per-user directory. The combined desktop, standalone Windows packages and static Web client keep their existing identities and build commands. No account, project or credential migration runs at setup.
+This local, unsigned Windows x64 preview installs Client and Server in a single per-user directory. The independent Client, Server and Web builds use the Raylane name and the dark cat icon where supported. The combined CoByte desktop keeps its existing name, installer and data. No account, project or credential migration runs at setup.
 
 [Implementation and acceptance](../../openspec/changes/windows-component-installation/acceptance.md) · [中文操作与验收](../../openspec/changes/windows-component-installation/design.zh-CN.md) · [Standalone deployment](../internals/09_connection-runtime.md#packaging-and-independent-upgrades)
 
 ## Install and launch
 
-Use a disposable Windows user session for preview testing. Windows x64 and .NET Framework 4.8 are required. Git and provider CLIs belong on the computer running Server. The installer selects both components initially. Leave at least one checked and use an empty folder such as `%LOCALAPPDATA%\Programs\CoByte Preview`. The optional desktop shortcut points to the default entry. Both sign-in actions are off initially. The last page offers to launch the selected components. It leaves that option off during maintenance.
+Run `Raylane-Preview-<version>-win-x64.exe` in a disposable Windows user session for preview testing. Windows x64 and .NET Framework 4.8 are required. Git and provider CLIs belong on the computer running Server. The installer selects both components initially. Leave at least one checked and use an empty folder such as `%LOCALAPPDATA%\Programs\Raylane Preview`. The optional desktop shortcut points to the default entry. Both sign-in actions are off initially. The last page offers to launch the selected components. It leaves that option off during maintenance.
 
-| Entry                                  | Client installed    | Server installed     | Both installed       |
-| -------------------------------------- | ------------------- | -------------------- | -------------------- |
-| CoByte or `CoByte.exe`                 | Client              | Server and tray      | Both by default      |
-| CoByte Client or `CoByte.exe --client` | Client              | Offer to add Client  | Client only          |
-| CoByte Server or `CoByte.exe --server` | Offer to add Server | Start or show Server | Start or show Server |
+| Entry                                   | Client installed    | Server installed     | Both installed       |
+| --------------------------------------- | ------------------- | -------------------- | -------------------- |
+| Raylane or `CoByte.exe`                 | Client              | Server and tray      | Both by default      |
+| Raylane Client or `CoByte.exe --client` | Client              | Offer to add Client  | Client only          |
+| Raylane Server or `CoByte.exe --server` | Offer to add Server | Start or show Server | Start or show Server |
 
-The **CoByte Preview** Start menu group contains only available entries. To add a missing component, reopen the installer. Explicit entries leave the default choice unchanged. In the desktop environment settings, choose both, ask each time, or Client only. Answering No at the launch question opens only Client. Cancel starts neither. A second invocation activates the existing window or tray in that profile.
+The **Raylane Preview** Start menu group contains only available entries. To add a missing component, reopen the installer. Explicit entries leave the default choice unchanged. In the desktop environment settings, choose both, ask each time, or Client only. Answering No at the launch question opens only Client. Cancel starts neither. A second invocation activates the existing window or tray in that profile.
+
+If **CoByte Components Preview** is already installed, setup reuses its registered folder and component choices. Close Client, finish pending work and select **Update or repair** for each installed role to refresh both the software and its icon. Setup replaces the shortcuts and sign-in entries that belong to this installation. Existing profiles, the `CoByte.exe` launcher, `CoByteServer.exe`, the uninstall key and the connection protocol remain compatible. Keep this folder separate from the combined CoByte installation.
 
 ## Connect and control Server
 
@@ -30,7 +32,7 @@ When Server reports active work, **Cancel** keeps it running. **Yes** waits for 
 
 You can cancel on the review page or while files are being extracted. While the cancellation question is open, the installer waits before changing the active installation. Once activation starts, use the maintenance helper's own prompts for locked files and active work.
 
-Run the same installer again, check the roles to keep, and review the selection. Checking a new component adds it. Clearing an installed one removes it. Select **Update or repair** only for a role you want to replace. To remove the final role, uninstall **CoByte Components Preview** from Windows Settings. Use this installer for all maintenance. The legacy Quick Local Update and combined-product cleanup paths refuse this installation.
+Run the same installer again, check the roles to keep, and review the selection. Checking a new component adds it. Clearing an installed one removes it. Select **Update or repair** only for a role you want to replace. To remove the final role, uninstall **Raylane Preview** from Windows Settings. Use this installer for all maintenance. The legacy Quick Local Update and combined-product cleanup paths refuse this installation.
 
 1. Close Client before replacing or removing it. If Windows still has its file open, wait for the lock to clear and choose Retry. Cancel preserves the previous selection. Client-only maintenance leaves Server, active sessions and approvals running.
 2. A Server replacement checks the proposed bundle and database history, requests a work-aware stop, then checks again with the previous owner gone. Keep the matching database snapshot and previous Server until the new generation has been verified. An incompatible protocol, failed preflight or refused stop prevents activation.
@@ -41,7 +43,7 @@ Run the same installer again, check the roles to keep, and review the selection.
 | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
 | Installation root                                                                    | `CoByte.exe`, `components.json`, maintenance helper, uninstaller, versioned `Client` and `Server` directories |
 | `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\CoByte.Components.Preview` | Per-user product registration, role and sign-in choices                                                       |
-| `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`                                 | Optional `CoByte Components Preview Client` and `CoByte Components Preview Server` entries                    |
+| `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`                                 | Optional `Raylane Preview Client` and `Raylane Preview Server` entries                                        |
 | `%USERPROFILE%\.cobyte\client`                                                       | Client profile and encrypted connection catalog                                                               |
 | `%USERPROFILE%\.cobyte\server`                                                       | Standalone host home, local port preference, database and logs under `userdata`                               |
 | `%USERPROFILE%\.cobyte\components\<installation-id>`                                 | Launch preferences, current-user protected ownership proof and `backups\<snapshot-id>`                        |

@@ -19,7 +19,7 @@ namespace CoByte.Components
             var stage = args[1];
             var file = app.ClientPath;
             var before = File.ReadAllText(Path.Combine(app.Root, Installation.Record));
-            var links = Path.Combine(TestShell.Folder(Environment.SpecialFolder.Programs), "CoByte Preview");
+            var links = Path.Combine(TestShell.Folder(Environment.SpecialFolder.Programs), "Raylane Preview");
             var shortcuts = Directory.GetFiles(links).OrderBy(path => path).Select(Files.Digest).ToArray();
             Check(Registration.Registered == app.Root && shortcuts.Length == 3, "Unexpected initial registration.");
             using (File.Open(file, FileMode.Open, FileAccess.Read, FileShare.Read))
@@ -29,7 +29,7 @@ namespace CoByte.Components
                     Maintenance.Apply(app.Root, stage, "1100010");
                     throw new InvalidOperationException("Expected a persistent file lock to block maintenance.");
                 }
-                catch (IOException error) when (error.Message.StartsWith("Close CoByte Client.exe")) { }
+                catch (IOException error) when (error.Message.StartsWith("Close " + Path.GetFileName(file))) { }
             }
             Check(File.ReadAllText(Path.Combine(app.Root, Installation.Record)) == before, "Active record changed.");
             Check(Registration.Registered == app.Root && Registration.Read(Registration.ProductKey, "InstallationId") == app.id,

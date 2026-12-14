@@ -151,7 +151,7 @@ namespace CoByte.Components
                             throw new IOException("Close " + Path.GetFileName(path) + " before changing this component.");
 #else
                         var message = UI.T("Windows is still using this file. Close the app or wait for the file to be released, then retry.");
-                        if (MessageBox.Show(message + "\n\n" + Path.GetFileName(path), Installation.Product,
+                        if (MessageBox.Show(message + "\n\n" + Path.GetFileName(path), Installation.DisplayName,
                             MessageBoxButtons.RetryCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Retry)
                             throw new OperationCanceledException();
 #endif

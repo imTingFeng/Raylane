@@ -2151,9 +2151,25 @@
   "1f00c043a07e6794": "Lokalen Server koppeln",
   "6df5a5badc04a75a": "Dieser Computer ist aus",
   "ae659281075cedc6": "Kein Computer verbunden",
-  "3d062d0d4fce9507": "Auf diesem Computer läuft ein separater Server. Koppeln Sie ihn bei Bedarf mit `cobyte pair`. Er läuft nach dem Beenden von CoByte weiter.",
+  "700603d12480ac04": [
+    "Auf diesem Computer läuft ein separater Server. Koppeln Sie ihn bei Bedarf mit `cobyte pair`. Er läuft nach dem Beenden von ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " weiter."
+  ],
   "3ad17519c118edf8": "Schalte ihn wieder ein oder verbinde einen anderen Computer.",
-  "584affd92f34add3": "Deine Agenten laufen auf deinem Computer. Starte dort zuerst CoByte.",
+  "3163b4d1243aa409": [
+    "Deine Agenten laufen auf deinem Computer. Starte dort zuerst ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "."
+  ],
   "0e2f68b7c6915c72": "Umgebungen öffnen",
   "bc8ab792af1d656f": "Auf deinem Computer ausführen:",
   "0ba14e4e920cfa00": "Oder lade die Desktop-App herunter",
@@ -5374,7 +5390,14 @@
   "a0fd24f965eb070b": "Thread-Verlauf konnte nicht importiert werden.",
   "a506c135c2183ac3": "{count, plural, one {{count} Ordner} other {{count} Ordner}}",
   "efc48b9736a534bc": "jetzt",
-  "444b045e1694afa6": "Willkommen bei CoByte",
+  "ee8d164144fc4b9d": [
+    "Willkommen bei ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
   "3cc77f9daa7eeafd": [
     {
       "t": "span",

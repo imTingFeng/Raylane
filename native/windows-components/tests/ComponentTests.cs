@@ -37,7 +37,7 @@ namespace CoByte.Components
             foreach (var key in new[] { "Client", "Server" })
             {
                 bool enabled = key == "Client" ? app.signInClient : app.signInServer;
-                string actual = Registration.Read(Registration.RunKey, "CoByte Components Preview " + key);
+                string actual = Registration.Read(Registration.RunKey, "Raylane Preview " + key);
                 string expected = enabled ? Files.Quote(app.Start) + " --" + key.ToLowerInvariant() : null;
                 Check(actual == expected, "Sign-in entry does not match " + key);
             }
@@ -63,7 +63,7 @@ namespace CoByte.Components
             {
                 Check(TestShell.Registry.OpenSubKey(Registration.ProductKey) == null, "Registration was not removed.");
                 foreach (var role in new[] { "Client", "Server" })
-                    Check(Registration.Read(Registration.RunKey, "CoByte Components Preview " + role) == null,
+                    Check(Registration.Read(Registration.RunKey, "Raylane Preview " + role) == null,
                         "Sign-in registration survived removal.");
                 Console.WriteLine("Private Windows hive has no remaining product or sign-in registration.");
                 return 0;

@@ -10,6 +10,9 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Web.Script.Serialization;
 
+[assembly: System.Reflection.AssemblyProduct("Raylane Preview")]
+[assembly: System.Reflection.AssemblyCompany("Raylane")]
+
 namespace CoByte.Components
 {
     internal static class Files
@@ -157,7 +160,7 @@ namespace CoByte.Components
             try
             {
                 if (!mutex.WaitOne(timeout))
-                    throw new IOException("CoByte is busy. Finish the other operation and try again.");
+                    throw new IOException("Raylane is busy. Finish the other operation and try again.");
             }
             catch (AbandonedMutexException) { }
         }
@@ -191,7 +194,15 @@ namespace CoByte.Components
         {
             var path = Resolve(root, role);
             var entries = Files.Index(path, digest);
-            var entry = role == "Client" ? "CoByte Client.exe" : "CoByteServer.exe";
+            var entry = "CoByteServer.exe";
+            if (role == "Client")
+            {
+                // A Server-only repair may retain the previous preview's Client.
+                bool current = entries.ContainsKey("Raylane Client.exe");
+                if (current == entries.ContainsKey("CoByte Client.exe"))
+                    throw new InvalidDataException("Expected one Client executable in the file index.");
+                entry = current ? "Raylane Client.exe" : "CoByte Client.exe";
+            }
             if (!entries.ContainsKey(entry)) throw new InvalidDataException("Missing entry in the file index.");
             var executable = Files.Check(path, entry, entries[entry]);
             if (role == "Server")
@@ -209,7 +220,9 @@ namespace CoByte.Components
         public const int Protocol = 2;
         public const string Record = "components.json";
         public const string Journal = ".components-transaction.json";
+        // Preserve the product identifier used in installed records and protected recovery journals.
         public const string Product = "CoByte Components Preview";
+        public const string DisplayName = "Raylane Preview";
         public const string Launcher = "CoByte.exe";
         public int schema { get; set; }
         public string product { get; set; }
