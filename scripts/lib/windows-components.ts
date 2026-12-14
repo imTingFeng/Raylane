@@ -2,6 +2,7 @@
 import * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
+import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeProcess from "node:process";
 import * as Asar from "@electron/asar";
@@ -99,6 +100,49 @@ export function compileComponent(
     windowsHide: true,
     stdio: "inherit",
   });
+}
+
+function compileStartup(target: string) {
+  const sdk = NodePath.join(
+    NodeProcess.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)",
+    "Windows Kits/10/bin",
+  );
+  const rc =
+    NodeProcess.env.RC ??
+    NodeFS.globSync("*/x64/rc.exe", { cwd: sdk })
+      .sort()
+      .map((name) => NodePath.join(sdk, name))
+      .at(-1);
+  if (!rc) throw new Error("Install the Windows SDK or set RC to the resource compiler.");
+  const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-startup-"));
+  try {
+    const icon = NodePath.join(root, BRAND_ASSET_PATHS.clientWindowsIconIco).replaceAll("\\", "/");
+    NodeFS.writeFileSync(NodePath.join(tmp, "icon.rc"), '1 ICON "' + icon + '"\n');
+    const options = { cwd: tmp, windowsHide: true, stdio: "inherit" } as const;
+    NodeChildProcess.execFileSync(rc, ["/nologo", "/c65001", "icon.rc"], options);
+    NodeChildProcess.execFileSync(
+      "rustc",
+      [
+        NodePath.join(nativeDir, "startup.rs"),
+        "--edition=2021",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "-O",
+        "-C",
+        "panic=abort",
+        "-C",
+        "debuginfo=0",
+        "-C",
+        "link-arg=icon.res",
+        "-o",
+        "entry.exe",
+      ],
+      options,
+    );
+    NodeFS.copyFileSync(NodePath.join(tmp, "entry.exe"), target);
+  } finally {
+    NodeFS.rmSync(tmp, { recursive: true, force: true, maxRetries: 3 });
+  }
 }
 
 function digest(path: string) {
@@ -214,13 +258,17 @@ export function stageComponents(
     files(from);
     NodeFS.cpSync(from, to, { recursive: true, errorOnExist: true, force: false });
   }
-  compileComponent(launcher, ["Launcher"], lab);
+  const launcherWorker = NodePath.join(stage, "Raylane.Launcher.exe");
+  compileStartup(launcher);
+  NodeFS.copyFileSync(launcher, NodePath.join(serverPath, "CoByteServer.exe"));
+  compileComponent(launcherWorker, ["Launcher"], lab);
   compileComponent(helper, setupSources, lab);
-  compileComponent(NodePath.join(serverPath, "CoByteServer.exe"), managerSources, lab);
+  compileComponent(NodePath.join(serverPath, "Raylane.Server.exe"), managerSources, lab);
   const bundle = {
     schema: 1,
     version,
     launcher: digest(launcher),
+    launcherWorker: digest(launcherWorker),
     maintenance: digest(helper),
     client: index(clientPath, "Client", lab),
     server: index(serverPath, "Server", lab),

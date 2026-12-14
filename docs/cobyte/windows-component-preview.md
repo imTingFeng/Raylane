@@ -65,7 +65,11 @@ The component launcher treats `COBYTE_HOME` as the parent of the three profile d
 
 ## Local builds
 
-Use the pinned Node distribution with its license, workspace dependencies, Visual Studio 2022 Roslyn targeting .NET Framework, and the local NSIS 3 toolchain. Set `COBYTE_CSC` or pass `--makensis` for a nonstandard compiler location. The following command builds both roles, verifies the offline browser and native executables, and emits a single installer under `release/components`. Use a new build version or output directory on each run.
+Use the pinned Node distribution with its license, workspace dependencies, Visual Studio 2022 Roslyn targeting .NET Framework, Rust with the x64 MSVC target, the Windows SDK and the local NSIS 3 toolchain. Set `COBYTE_CSC`, `RC` or pass `--makensis` for a nonstandard compiler location. The following command builds both roles, verifies the offline browser and native executables, and emits a single installer under `release/components`. Use a new build version or output directory on each run.
+
+The native entry points start the managed launcher and Server manager. They retry a Windows access violation at most twice during startup. Once the worker signals that it can begin handling the request, the entry point returns the worker's exit code without replaying the request. Pairing returns the verified local environment with the consent result in a single call. Existing connection catalogs require no migration.
+
+Run `node --run test:components:win:x64 -- --pairing --client-dir <extracted-client> --server-dir <extracted-server> --web-dir <web-dist>` to simulate failures on both sides of the startup signal and verify consent, pairing and reconnection in an isolated profile.
 
 ```powershell
 node --run dist:components:win:x64 -- --build-version 1.0.0-preview.1 --browser-archive C:\cache\chrome-headless-shell-win64.zip

@@ -133,10 +133,10 @@ namespace CoByte.Components
             finally { Active = false; completed.SetResult(true); }
         }
 
-        public static string IssuePairing(Installation app, Func<Status,bool> consent)
+        public static string IssuePairing(Installation app, Func<Status,bool> consent, out Status status)
         {
             var host = new LocalHost(app);
-            var status = host.Snapshot();
+            status = host.Snapshot();
             if (!status.Managed || status.state == "waiting") throw new IOException("Server is not ready.");
             if (!consent(status)) return null;
             var response = host.Request(status, "pair");

@@ -52,7 +52,8 @@ namespace CoByte.Components
                 if (!GetNamedPipeServerProcessId(pipe.SafePipeHandle, out var pid))
                     throw new IOException("Manager is unavailable.");
                 using (var process = Process.GetProcessById((int)pid))
-                    if (!Files.Same(process.MainModule.FileName, app.Manager))
+                    if (!Files.Same(process.MainModule.FileName,
+                        Path.Combine(Path.GetDirectoryName(app.Manager), Installation.ManagerWorker)))
                         throw new IOException("The running tray belongs to a different installation.");
                 using (var writer = new StreamWriter(pipe, Files.Utf8, 1024, true) {AutoFlush = true})
                 using (var reader = new StreamReader(pipe, Files.Utf8, false, 1024, true))

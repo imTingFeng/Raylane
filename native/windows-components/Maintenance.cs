@@ -23,7 +23,7 @@ namespace CoByte.Components
     internal static class Maintenance
     {
         public const string Helper = @"Maintenance\ComponentSetup.exe";
-        private static readonly string[] Common = { Installation.Launcher, Helper, Registration.Uninstall };
+        private static readonly string[] Common = { Installation.LauncherWorker, Installation.Launcher, Helper, Registration.Uninstall };
         private static string PathIn(string root, string relative)
         {
             string path = Path.Combine(root, relative);
@@ -236,6 +236,7 @@ namespace CoByte.Components
                 var bundle = Files.Read<Bundle>(Files.Required(stage, "bundle.json"));
                 if (bundle.schema != 1) throw new InvalidDataException("Unknown bundle schema.");
                 Files.Check(stage, Installation.Launcher, bundle.launcher);
+                Files.Check(stage, Installation.LauncherWorker, bundle.launcherWorker);
                 Files.Check(stage, Helper, bundle.maintenance);
                 Files.Required(stage, Registration.Uninstall);
                 var next = new Installation {

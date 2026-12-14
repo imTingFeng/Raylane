@@ -113,6 +113,7 @@ Section -Activate
   Call ReadSelection
   SetOutPath "$PLUGINSDIR\Stage"
   File "${ROOT}\CoByte.exe"
+  File "${ROOT}\Raylane.Launcher.exe"
   File "${ROOT}\bundle.json"
   WriteUninstaller "$PLUGINSDIR\Stage\Uninstall CoByte Preview.exe"
   SetOutPath "$PLUGINSDIR\Stage\Maintenance"

@@ -22,6 +22,13 @@ namespace CoByte.Components
             }
         }
         internal static string SetupLock => "CoByte.Components.Preview.Lab|" + Lab;
+        internal static void StartupFault(string phase)
+        {
+            var marker = Path.Combine(Lab, "fail-" + phase + "-startup");
+            if (!File.Exists(marker)) return;
+            File.Delete(marker);
+            Environment.Exit(unchecked((int)0xc0000005));
+        }
         public static string Folder(Environment.SpecialFolder folder) => Path.Combine(Lab, "Shell", folder.ToString());
         [DllImport("advapi32.dll", EntryPoint = "RegLoadAppKeyW", CharSet = CharSet.Unicode)]
         private static extern int RegLoadAppKey(string file, out SafeRegistryHandle key, int access, int flags, int reserved);

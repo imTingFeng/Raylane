@@ -104,6 +104,7 @@ namespace CoByte.Components
                 using (new Lease(root))
                 {
                     var app = Installation.Load(root);
+                    Files.CommitStartup();
                     if (settings) Preferences(app, args[1]);
                     else
                     {

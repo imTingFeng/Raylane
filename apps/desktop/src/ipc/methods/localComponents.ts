@@ -68,7 +68,12 @@ const Record = Schema.fromJsonString(
     server: Schema.NullOr(Directory),
   }),
 );
-const Pair = Schema.fromJsonString(Schema.Struct({ pairUrl: Schema.NullOr(Schema.String) }));
+const Pair = Schema.fromJsonString(
+  Schema.Struct({
+    pairUrl: Schema.NullOr(Schema.String),
+    context: Schema.optionalKey(Schema.Struct({ ...Options.fields, ...Observation.fields })),
+  }),
+);
 const decodeRecord = Schema.decodeSync(Record);
 const decodeOptions = Schema.decodeEffect(Schema.fromJsonString(Options));
 const decodePair = Schema.decodeEffect(Pair);
@@ -147,21 +152,30 @@ const invoke = (
   action: LocalComponentAction | "on-quit" | "settings",
 ) =>
   Effect.callback<string, ComponentUnavailable>((resume) => {
-    try {
-      NodeChildProcess.execFile(
-        validatePath(file),
-        [kind, action],
-        {
-          windowsHide: true,
-          maxBuffer: 64 * 1024,
-          encoding: "utf8",
-          timeout: action === "status" ? 16000 : 190000,
-        },
-        (error, out) => resume(error ? Effect.fail(unavailable()) : Effect.succeed(out)),
-      );
-    } catch {
-      resume(Effect.fail(unavailable()));
-    }
+    const readOnly = action === "status" || action === "settings";
+    const run = (retry: boolean) => {
+      try {
+        NodeChildProcess.execFile(
+          validatePath(file),
+          [kind, action],
+          {
+            windowsHide: true,
+            maxBuffer: 64 * 1024,
+            encoding: "utf8",
+            timeout: readOnly ? 16000 : 190000,
+          },
+          (error, out) => {
+            // Older helpers can exit with STATUS_ACCESS_VIOLATION during CLR startup.
+            if (retry && typeof error?.code === "number" && error.code >>> 0 === 0xc0000005)
+              return run(false);
+            resume(error ? Effect.fail(unavailable()) : Effect.succeed(out));
+          },
+        );
+      } catch {
+        resume(Effect.fail(unavailable()));
+      }
+    };
+    run(readOnly);
   });
 
 export const hasComponents = makeSyncIpcMethod({
@@ -181,6 +195,26 @@ const state = (raw: string) => {
   );
 };
 
+const runComponentAction = Effect.fn("desktop.ipc.runComponentAction")(function* (
+  app: NonNullable<ReturnType<typeof findInstallation>>,
+  action: LocalComponentAction,
+) {
+  const preference = preferences.some((p) => p === action);
+  const raw = yield* invoke(app.launcher, "--preferences", preference ? action : "settings");
+  const options = yield* decodeOptions(raw).pipe(Effect.mapError(unavailable));
+  if (!app.server || !options.installed) return { ...options, state: "missing" as const };
+  const server = app.server;
+  const status = yield* invoke(
+    server,
+    "--control",
+    preference || action === "pair" ? "status" : action,
+  ).pipe(
+    Effect.flatMap((response) => Effect.try({ try: () => state(response), catch: unavailable })),
+    Effect.orElseSucceed(() => ({ state: "unknown" as const }) as typeof Observation.Type),
+  );
+  return { ...options, ...status };
+});
+
 export const manageLocalComponent = makeIpcMethod({
   channel: IpcChannels.MANAGE_LOCAL_COMPONENT,
   payload: Action,
@@ -189,38 +223,33 @@ export const manageLocalComponent = makeIpcMethod({
     if (!isComponentPage(event?.senderFrame)) return yield* unavailable();
     const app = yield* installation;
     if (!app) return yield* unavailable();
-    const preference = preferences.some((p) => p === action);
-    const raw = yield* invoke(app.launcher, "--preferences", preference ? action : "settings");
-    const options = yield* decodeOptions(raw).pipe(Effect.mapError(unavailable));
-    if (!app.server || !options.installed) return { ...options, state: "missing" as const };
-    const server = app.server;
-    const status = yield* invoke(
-      server,
-      "--control",
-      preference || action === "pair" ? "status" : action,
-    ).pipe(
-      Effect.flatMap((response) => Effect.try({ try: () => state(response), catch: unavailable })),
-      Effect.orElseSucceed(() => ({ state: "unknown" as const }) as typeof Observation.Type),
-    );
-    const result: LocalComponentStatus = { ...options, ...status };
-    if (action !== "pair") return result;
+    const pair =
+      action === "pair" && app.server
+        ? yield* invoke(app.server, "--control", "pair").pipe(
+            Effect.flatMap(decodePair),
+            Effect.mapError(unavailable),
+          )
+        : undefined;
+    // Older managers return only the URL. Read their context without repeating consent.
+    const result: LocalComponentStatus = pair?.context ?? (yield* runComponentAction(app, action));
+    if (!pair?.pairUrl) return result;
+    const { pairUrl } = pair;
     if (
-      !status.origin ||
-      !status.environmentId ||
-      !/^http:\/\/127\.0\.0\.1:\d+$/u.test(status.origin)
+      !result.installed ||
+      (result.state !== "ready" && result.state !== "busy") ||
+      !result.origin ||
+      !result.environmentId ||
+      !/^http:\/\/127\.0\.0\.1:\d+$/u.test(result.origin)
     )
       return yield* unavailable();
-    const reply = yield* invoke(server, "--control", "pair");
-    const { pairUrl } = yield* decodePair(reply).pipe(Effect.mapError(unavailable));
-    if (!pairUrl) return result;
     const uri = URL.parse(pairUrl);
     if (
-      uri?.origin !== status.origin ||
+      uri?.origin !== result.origin ||
       uri.pathname !== "/" ||
       uri.username ||
       uri.password ||
       uri.search ||
-      !uri.hash.startsWith("#token=")
+      !/^#token=[^&]+$/u.test(uri.hash)
     )
       return yield* unavailable();
     return { ...result, pairUrl };

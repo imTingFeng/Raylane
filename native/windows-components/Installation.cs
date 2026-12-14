@@ -18,6 +18,20 @@ namespace CoByte.Components
     internal static class Files
     {
         public static readonly Encoding Utf8 = new UTF8Encoding(false, true);
+        public static void CommitStartup()
+        {
+            var name = Environment.GetEnvironmentVariable("RAYLANE_STARTUP_EVENT");
+            if (string.IsNullOrEmpty(name)) return;
+            Environment.SetEnvironmentVariable("RAYLANE_STARTUP_EVENT", null);
+#if COMPONENT_TEST
+            TestShell.StartupFault("before");
+#endif
+            using (var ready = EventWaitHandle.OpenExisting(name, System.Security.AccessControl.EventWaitHandleRights.Modify))
+                if (!ready.Set()) throw new IOException("Cannot acknowledge Raylane startup.");
+#if COMPONENT_TEST
+            TestShell.StartupFault("after");
+#endif
+        }
         public static string Json(object value) => new JavaScriptSerializer().Serialize(value);
         public static T Decode<T>(string value) => new JavaScriptSerializer().Deserialize<T>(value);
         public static T Read<T>(string path)
@@ -207,6 +221,8 @@ namespace CoByte.Components
             var executable = Files.Check(path, entry, entries[entry]);
             if (role == "Server")
             {
+                if (entries.TryGetValue(Installation.ManagerWorker, out var hash))
+                    Files.Check(path, Installation.ManagerWorker, hash);
                 Files.Required(path, @"runtime\node.exe");
                 Files.Required(path, @"server\bin.mjs");
             }
@@ -224,6 +240,8 @@ namespace CoByte.Components
         public const string Product = "CoByte Components Preview";
         public const string DisplayName = "Raylane Preview";
         public const string Launcher = "CoByte.exe";
+        public const string LauncherWorker = "Raylane.Launcher.exe";
+        public const string ManagerWorker = "Raylane.Server.exe";
         public int schema { get; set; }
         public string product { get; set; }
         public string id { get; set; }

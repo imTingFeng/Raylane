@@ -13,6 +13,7 @@ namespace CoByte.Components
         public int schema { get; set; }
         public string version { get; set; }
         public string launcher { get; set; }
+        public string launcherWorker { get; set; }
         public string maintenance { get; set; }
         public Payload client { get; set; }
         public Payload server { get; set; }

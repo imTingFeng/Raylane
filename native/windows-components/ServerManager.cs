@@ -86,7 +86,7 @@ namespace CoByte.Components
 
         private void ShowPairing()
         {
-            var link = ServiceControl.IssuePairing(app, ConfirmPair);
+            var link = ServiceControl.IssuePairing(app, ConfirmPair, out _);
             if (link == null) return;
             using (var dialog = new Form { Text = T("Pair Client"), StartPosition = FormStartPosition.CenterScreen,
                 Width = 540, Height = 160, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false })
@@ -278,7 +278,7 @@ namespace CoByte.Components
                     action == "maintain" && status.state == "stopped") return status;
                 if (action != "start" && action != "restart" && !status.Managed) return status;
                 Attach(app);
-                return channel.Send(action, 6500);
+                return channel.Send(action, 20000);
             }
         }
 
@@ -299,7 +299,17 @@ namespace CoByte.Components
                     if (control)
                     {
                         if (!Console.IsOutputRedirected) throw new InvalidOperationException("Use Client settings.");
-                        if (args[1] == "pair") Reply(new { pairUrl = ServiceControl.IssuePairing(app, ConfirmPair) });
+                        Files.CommitStartup();
+                        if (args[1] == "pair")
+                        {
+                            var options = app.Options();
+                            var pairUrl = ServiceControl.IssuePairing(app, ConfirmPair, out var status);
+                            // Older clients read only pairUrl. Bind new clients to the host verified at consent.
+                            Reply(new { pairUrl, context = new {
+                                installed = true, options.launch, options.stopOnQuit, app.signInClient, app.signInServer,
+                                status.state, status.origin, status.environmentId, status.serverVersion
+                            } });
+                        }
                         else Reply(Control(app, channel, args[1]));
                         return 0;
                     }
@@ -310,13 +320,17 @@ namespace CoByte.Components
                     {
                         if (!first)
                         {
+                            Files.CommitStartup();
                             if (args[0] != "--attach") channel.Send(args[0] == "--open" ? "open" : "start", 8000);
                             return 0;
                         }
                         Application.EnableVisualStyles();
                         Application.SetCompatibleTextRenderingDefault(false);
                         using (var tray = new ServerManager(app, args[0] == "--attach" ? "tick" : "start", channel))
+                        {
+                            Files.CommitStartup();
                             Application.Run(tray);
+                        }
                         mutex.ReleaseMutex();
                         return 0;
                     }

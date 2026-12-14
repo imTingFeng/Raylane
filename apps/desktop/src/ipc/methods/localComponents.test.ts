@@ -4,6 +4,7 @@ import * as HostProcess from "@cobyte/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
+import { vi } from "vite-plus/test";
 import * as DesktopEnvironment from "../../app/DesktopEnvironment.ts";
 import {
   findInstallation,
@@ -12,6 +13,12 @@ import {
   manageLocalComponent,
 } from "./localComponents.ts";
 
+const execFile = vi.hoisted(() => vi.fn());
+vi.mock("node:child_process", async (original) => ({
+  ...(await original<typeof import("node:child_process")>()),
+  execFile,
+}));
+
 const current = {
   directory: "1.0.0-local.1-0123456789abcdef",
   protocol: 2,
@@ -19,6 +26,91 @@ const current = {
 };
 
 describe("Windows component controls", () => {
+  it.effect("pairs with the verified host once and retries only crashed reads", () =>
+    Effect.gen(function* () {
+      const files = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* files.realPath(yield* files.makeTempDirectoryScoped());
+      const client = path.join(root, "Client", current.directory, "Raylane Client.exe");
+      const server = path.join(root, "Server", current.directory, "CoByteServer.exe");
+      for (const file of [client, server, path.join(root, "CoByte.exe")]) {
+        yield* files.makeDirectory(path.dirname(file), { recursive: true });
+        yield* files.writeFileString(file, "");
+      }
+      yield* files.writeFileString(
+        path.join(root, "components.json"),
+        JSON.stringify({
+          schema: 1,
+          product: "CoByte Components Preview",
+          client: current,
+          server: current,
+        }),
+      );
+      const run = (action: string) =>
+        manageLocalComponent
+          .handler(action, {
+            sender: { id: 1 },
+            senderFrame: { url: "cobyte://app/" },
+          })
+          .pipe(
+            Effect.provideService(HostProcess.ExecutablePath, client),
+            Effect.provideService(DesktopEnvironment.DesktopEnvironment, {
+              platform: "win32",
+              clientOnly: true,
+              isPackaged: true,
+            } as DesktopEnvironment.DesktopEnvironment["Service"]),
+          );
+      const options = {
+        installed: true,
+        launch: "both",
+        stopOnQuit: false,
+        signInClient: false,
+        signInServer: false,
+      };
+      const status = { state: "ready", environmentId: "lab", origin: "http://127.0.0.1:4567" };
+      const context = { ...options, ...status };
+      const pairUrl = status.origin + "/#token=fixture";
+      const commands: string[] = [];
+      const respond = (reply: object | number) => {
+        execFile.mockImplementationOnce((_file, args: string[], _settings, done) => {
+          commands.push(args.join(" "));
+          if (typeof reply === "number") done({ code: reply }, "");
+          else done(null, JSON.stringify(reply));
+        });
+      };
+      respond({ pairUrl, context });
+      assert.deepEqual(yield* run("pair"), { ...context, pairUrl });
+      assert.deepEqual(commands.splice(0), ["--control pair"]);
+      respond({ pairUrl: null, context });
+      assert.deepEqual(yield* run("pair"), context);
+      respond({ pairUrl, context: { ...context, origin: "http://127.0.0.1:1234" } });
+      assert.isTrue(yield* Effect.isFailure(run("pair")));
+      respond(0xc0000005);
+      assert.isTrue(yield* Effect.isFailure(run("pair")));
+      assert.deepEqual(commands.splice(0), Array(3).fill("--control pair"));
+
+      respond({ pairUrl });
+      respond(-1073741819);
+      respond(options);
+      respond(0xc0000005);
+      respond(status);
+      assert.deepEqual(yield* run("pair"), { ...context, pairUrl });
+      assert.deepEqual(commands.splice(0), [
+        "--control pair",
+        "--preferences settings",
+        "--preferences settings",
+        "--control status",
+        "--control status",
+      ]);
+      respond(0xc0000005);
+      respond(0xc0000005);
+      assert.isTrue(yield* Effect.isFailure(run("status")));
+      assert.equal(commands.splice(0).length, 2);
+      respond(1);
+      assert.isTrue(yield* Effect.isFailure(run("status")));
+      assert.equal(commands.length, 1);
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
   it("only accepts the packaged app origin", () => {
     assert.isTrue(isComponentPage({ url: "cobyte://app/settings/connections" }));
     for (const url of [

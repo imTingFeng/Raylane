@@ -45,6 +45,7 @@ const { values: options } = NodeUtil.parseArgs({
     lifecycle: { type: "boolean" },
     tray: { type: "boolean" },
     routes: { type: "boolean" },
+    pairing: { type: "boolean" },
     recovery: { type: "boolean" },
     "local-import": { type: "boolean" },
   },
@@ -556,6 +557,47 @@ async function checkLocalImport() {
   }
 }
 
+async function checkPairing() {
+  await apply("1110000");
+  const launcher = NodePath.join(root, "CoByte.exe");
+  const settings = () => exec(launcher, ["--preferences", "settings"], { env, windowsHide: true });
+  const failBefore = NodePath.join(home, "fail-before-startup");
+  await NodeFSP.writeFile(failBefore, "");
+  const read = await settings();
+  await missing(failBefore);
+  NodeAssert.equal(JSON.parse(read.stdout).launch, "both");
+  await NodeFSP.writeFile(NodePath.join(home, "fail-after-startup"), "");
+  await NodeAssert.rejects(settings(), (error) => error.code >>> 0 === 0xc0000005);
+  await NodeFSP.writeFile(failBefore, "");
+  NodeAssert.equal((await control("status")).state, "stopped");
+  await missing(failBefore);
+  await openDesktop();
+  await button(page, "Start local Server").click();
+  await button(page, "Pair local Server").waitFor();
+  const before = await record();
+  const denied = await control("pair");
+  NodeAssert.equal(denied.pairUrl, null);
+  NodeAssert.equal(denied.context.environmentId, before.environmentId);
+  NodeAssert.equal(denied.context.origin, before.origin);
+  NodeAssert.ok(!(await invoke("pair")).pairUrl);
+  await NodeFSP.writeFile(NodePath.join(home, "consent"), "");
+  await button(page, "Pair local Server").click();
+  await button(page, "Add project").first().waitFor();
+  await closeDesktop();
+  await NodeFSP.rm(NodePath.join(home, "consent"));
+  await openDesktop();
+  await button(page, "Add project").first().waitFor();
+  await until(
+    "authenticated Client after reopen",
+    async () => (await control("status")).clients >= 1,
+  );
+  await untouched(before);
+  await closeDesktop();
+  NodeAssert.equal((await control("exit")).state, "exiting");
+  await apply("remove");
+  console.log("Verified local pairing, denied consent and reconnect without a second pairing.");
+}
+
 async function checkTray() {
   await apply("0100000");
   const check = NodePath.join(home, "TrayChecks.exe");
@@ -626,10 +668,8 @@ async function checkRoutes() {
       NodeAssert.equal(Boolean(desktop), expectClient);
       if (expectServer) {
         const up = await waitForState("ready", "busy");
-        NodeAssert.equal(
-          Number(await NodeFSP.readFile(NodePath.join(home, "tray.pid"), "utf8")),
-          tray.pid,
-        );
+        NodeAssert.ok(Number(await NodeFSP.readFile(NodePath.join(home, "tray.pid"), "utf8")) > 0);
+        NodeAssert.equal(tray.exitCode, null);
         await untouched(up);
         if (desktop) await closeDesktop();
         await untouched(up);
@@ -777,7 +817,9 @@ async function checkIdentity(before, external) {
 async function checkCrashes() {
   const trayPid = async () =>
     Number(await NodeFSP.readFile(NodePath.join(home, "tray.pid"), "utf8").catch(() => ""));
-  const child = NodeChildProcess.spawn(await manager(), ["--attach"], {
+  // The crash test owns the tray itself, not its supervising process.
+  const worker = NodePath.join(NodePath.dirname(await manager()), "Raylane.Server.exe");
+  const child = NodeChildProcess.spawn(worker, ["--attach"], {
     env,
     cwd: root,
     windowsHide: true,
@@ -972,6 +1014,8 @@ try {
     await checkLocalImport();
   } else if (options.recovery) {
     await checkActivationFailure(first);
+  } else if (options.pairing) {
+    await checkPairing();
   } else if (options.tray) {
     await checkTray();
   } else if (options.routes) {
