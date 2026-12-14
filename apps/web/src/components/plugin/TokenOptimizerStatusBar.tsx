@@ -65,20 +65,21 @@ function parseTokenOptimizerConfig(
 }
 
 /** Syncs builtin.token-optimizer hot-reloaded settings from the connected server environment. */
-export function useTokenOptimizerObservability(threadRef: ScopedThreadRef): {
+export function useTokenOptimizerObservability(threadRef: ScopedThreadRef | null): {
   readonly summary: ThreadObservabilitySummary;
   readonly config: TokenOptimizerRuntimeConfig;
 } {
   const environmentId = useAtomValue(primaryEnvironmentIdAtom);
   const slotState = usePluginSlotState();
   const runInvoke = useAtomCommand(tokenOptimizerStatusCommand);
-  const threadState = useEnvironmentThread(threadRef.environmentId, threadRef.threadId);
+  const threadEnvironmentId = threadRef?.environmentId ?? null;
+  const threadId = threadRef?.threadId ?? null;
+  const threadState = useEnvironmentThread(threadEnvironmentId, threadId);
   const projection = Option.getOrNull(threadState.data);
-
-  const { environmentId: threadEnvironmentId, threadId } = threadRef;
 
   // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- tracks active chat thread so Control Center X-Ray targets the live thread and releases it on unmount
   useEffect(() => {
+    if (threadEnvironmentId === null || threadId === null) return;
     const scopedRef: ScopedThreadRef = { environmentId: threadEnvironmentId, threadId };
     setActiveObservabilityThread(scopedRef);
     return () => {

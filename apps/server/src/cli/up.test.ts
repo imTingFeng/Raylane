@@ -197,6 +197,17 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
       envAfter: "",
     },
     {
+      label: "live status reports a missing local runtime without installing a service",
+      installed: false,
+      reportStatus: true,
+      json: { runtime: { state: "not-found" } },
+      env: "",
+      args: ["--json", "--live"],
+      installs: 0,
+      restarts: 0,
+      envAfter: "",
+    },
+    {
       label: "status hints keep the caller's --base-dir",
       installed: true,
       reportStatus: true,

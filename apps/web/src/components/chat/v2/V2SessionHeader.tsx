@@ -6,6 +6,10 @@ import { ChevronDownIcon, SearchIcon, SquareArrowOutUpRightIcon, XIcon } from "l
 import { useGT } from "gt-react";
 import React, { memo, useEffect, useRef, useState } from "react";
 
+import { Kbd } from "~/components/ui/kbd";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
+import { SessionTitleInput } from "./SessionTitleInput";
+
 export type V2SessionStatus = "idle" | "running" | "thinking" | "approval" | "error" | "unread";
 
 export interface V2LiveBadge {
@@ -19,18 +23,22 @@ export interface V2LiveBadge {
 export interface V2BranchMenuState {
   readonly mode: "worktree" | "local";
   readonly path?: string | undefined;
-  readonly onCopyPath: () => void;
-  readonly dirty: { readonly files: number; readonly added: number; readonly removed: number };
+  readonly onCopyPath: (path: string) => void;
+  readonly dirty: {
+    readonly files: number;
+    readonly added: number;
+    readonly removed: number;
+  } | null;
   readonly onOpenDiff: () => void;
   readonly branches: ReadonlyArray<string>;
   readonly onSwitchBranch: (branch: string) => void;
   readonly onMoveToWorktree?: (() => void) | undefined;
-  readonly canCommit: boolean;
-  readonly onCommit: () => void;
-  readonly pushCount: number;
-  readonly onPush: () => void;
+  readonly canCommit?: boolean;
+  readonly onCommit?: () => void;
+  readonly pushCount?: number;
+  readonly onPush?: () => void;
   readonly pr?:
-    | { readonly number: number; readonly ciState: "passing" | "failing" | "pending" }
+    | { readonly number: number; readonly ciState?: "passing" | "failing" | "pending" }
     | undefined;
   readonly onOpenPr?: (() => void) | undefined;
 }
@@ -62,27 +70,29 @@ export interface V2SessionHeaderProps {
   readonly title: string;
   /** Unsent draft (Block 3): header shows `New Session · project ▾`, no branch trigger. */
   readonly isDraft: boolean;
-  readonly draftProjectName?: string | undefined;
-  readonly onSwitchDraftProject?: (() => void) | undefined;
+  readonly draftProjectPicker?: React.ReactNode;
   readonly onRenameTitle?: ((title: string) => void) | undefined;
+  readonly renderTitleButton?: ((startRename: () => void) => React.ReactNode) | undefined;
   readonly isSideChat: boolean;
   readonly parentTitle?: string | undefined;
   readonly onNavigateToParent?: (() => void) | undefined;
   /** Side Chat only: `[↩ Merge back]` pill. */
   readonly onMergeBack?: (() => void) | undefined;
+  readonly merging?: boolean;
   readonly branch?: string | undefined;
   readonly prNumber?: number | undefined;
   /** Absent or null hides the `⑂ branch` trigger (drafts, deleted state). */
   readonly branchMenu: V2BranchMenuState | null;
   readonly slots: V2SessionHeaderSlots;
+  readonly panelControls?: React.ReactNode;
   readonly badges: ReadonlyArray<V2LiveBadge>;
-  /** `↗ / ↙` float/dock toggle; the `⌘F` find pill is a host shortcut. */
   readonly showFloatToggle: boolean;
   readonly isDocked: boolean;
   readonly onToggleFloat: () => void;
   readonly canClose: boolean;
   readonly onPark: () => void;
   readonly onFind?: (() => void) | undefined;
+  readonly findShortcutLabel?: string | null;
 }
 
 type MenuState =
@@ -100,17 +110,19 @@ export const V2SessionHeader = memo(function V2SessionHeader({
   status,
   title,
   isDraft,
-  draftProjectName,
-  onSwitchDraftProject,
+  draftProjectPicker,
   onRenameTitle,
+  renderTitleButton,
   isSideChat,
   parentTitle,
   onNavigateToParent,
   onMergeBack,
+  merging,
   branch,
   prNumber,
   branchMenu,
   slots,
+  panelControls,
   badges,
   showFloatToggle,
   isDocked,
@@ -118,20 +130,13 @@ export const V2SessionHeader = memo(function V2SessionHeader({
   canClose,
   onPark,
   onFind,
+  findShortcutLabel,
 }: V2SessionHeaderProps) {
   const gt = useGT();
   const [menu, setMenu] = useState<MenuState>(null);
   const [renaming, setRenaming] = useState(false);
-  const [renameValue, setRenameValue] = useState(title);
   const headerRef = useRef<HTMLDivElement>(null);
-  const renameRef = useRef<HTMLInputElement>(null);
-
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- focuses and selects the DOM input when inline rename mode opens
-  useEffect(() => {
-    if (!renaming) return;
-    renameRef.current?.focus();
-    renameRef.current?.select();
-  }, [renaming]);
+  const checkoutPath = branchMenu?.path;
 
   // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- attaches outside-click and Escape listeners while a header micro-menu is open
   useEffect(() => {
@@ -152,10 +157,9 @@ export const V2SessionHeader = memo(function V2SessionHeader({
     };
   }, [menu]);
 
-  const commitRename = () => {
-    setRenaming(false);
-    const next = renameValue.trim();
-    if (next && next !== title) onRenameTitle?.(next);
+  const startRename = () => {
+    if (!onRenameTitle) return;
+    setRenaming(true);
   };
 
   const visibleBadges = badges.filter((badge) => badge.count > 0);
@@ -188,40 +192,21 @@ export const V2SessionHeader = memo(function V2SessionHeader({
       {isDraft ? (
         <>
           <span className="v2-session-title">{gt("New Session")}</span>
-          {draftProjectName ? (
-            <button
-              type="button"
-              className="v2-draft-project"
-              onClick={() => onSwitchDraftProject?.()}
-              aria-label={gt("Switch target project")}
-            >
-              · {draftProjectName} ▾
-            </button>
-          ) : null}
+          {draftProjectPicker}
         </>
       ) : renaming ? (
-        <input
-          ref={renameRef}
+        <SessionTitleInput
           className="v2-title-rename"
-          value={renameValue}
-          onChange={(event) => setRenameValue(event.target.value)}
-          onBlur={commitRename}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") commitRename();
-            if (event.key === "Escape") setRenaming(false);
+          title={title}
+          onFinish={(next) => {
+            setRenaming(false);
+            if (next !== null) onRenameTitle?.(next);
           }}
-          aria-label={gt("Rename session")}
         />
+      ) : renderTitleButton ? (
+        renderTitleButton(startRename)
       ) : (
-        <button
-          type="button"
-          className="v2-session-title"
-          onDoubleClick={() => {
-            if (!onRenameTitle) return;
-            setRenameValue(title);
-            setRenaming(true);
-          }}
-        >
+        <button type="button" className="v2-session-title" onDoubleClick={startRename}>
           {title}
         </button>
       )}
@@ -235,7 +220,7 @@ export const V2SessionHeader = memo(function V2SessionHeader({
           onClick={() => setMenu(menu?.kind === "branch" ? null : { kind: "branch", sub: false })}
         >
           <span aria-hidden>⑂</span> {branch}
-          {prNumber ? <span className="v2-mono-trigger__pr">· #{prNumber} ✓</span> : null}
+          {prNumber ? <span className="v2-mono-trigger__pr">· #{prNumber}</span> : null}
           <ChevronDownIcon size={11} aria-hidden />
         </button>
       ) : null}
@@ -269,19 +254,34 @@ export const V2SessionHeader = memo(function V2SessionHeader({
           </button>
         ))}
         {isSideChat && onMergeBack ? (
-          <button type="button" className="v2-merge-back" onClick={() => onMergeBack()}>
+          <button type="button" className="v2-merge-back" disabled={merging} onClick={onMergeBack}>
             <span aria-hidden>↩</span> {gt("Merge back")}
           </button>
         ) : null}
         {onFind ? (
-          <button
-            type="button"
-            className="v2-header-ghost"
-            onClick={() => onFind()}
-            aria-label={gt("Find in session (Command-F)")}
-          >
-            <SearchIcon size={14} aria-hidden />
-          </button>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <button
+                  type="button"
+                  className="v2-header-ghost"
+                  onClick={onFind}
+                  aria-label={gt("Find in thread")}
+                >
+                  <SearchIcon size={14} aria-hidden />
+                </button>
+              }
+            />
+            <TooltipPopup side="bottom">
+              {gt("Find in thread")}
+              {findShortcutLabel ? (
+                <>
+                  {" "}
+                  <Kbd>{findShortcutLabel}</Kbd>
+                </>
+              ) : null}
+            </TooltipPopup>
+          </Tooltip>
         ) : null}
         <button
           type="button"
@@ -315,6 +315,8 @@ export const V2SessionHeader = memo(function V2SessionHeader({
         ) : null}
       </div>
 
+      {panelControls}
+
       {menu?.kind === "branch" && branchMenu ? (
         <div
           className="v2-micro-menu"
@@ -326,8 +328,9 @@ export const V2SessionHeader = memo(function V2SessionHeader({
           <button
             type="button"
             className="v2-micro-menu__row"
+            disabled={!checkoutPath}
             onClick={() => {
-              branchMenu.onCopyPath();
+              if (checkoutPath) branchMenu.onCopyPath(checkoutPath);
               setMenu(null);
             }}
           >
@@ -349,82 +352,95 @@ export const V2SessionHeader = memo(function V2SessionHeader({
             }}
           >
             <span className="v2-micro-menu__row-label">
-              {gt("{count} files", { count: branchMenu.dirty.files })}{" "}
-              <span style={{ color: "var(--code-ok)", fontFamily: "var(--font-mono, monospace)" }}>
-                +{branchMenu.dirty.added}
-              </span>{" "}
-              <span style={{ color: "var(--code-bad)", fontFamily: "var(--font-mono, monospace)" }}>
-                -{branchMenu.dirty.removed}
-              </span>{" "}
-              · {gt("Open Diff")}
+              {branchMenu.dirty ? (
+                <>
+                  {gt("{count} files", { count: branchMenu.dirty.files })}{" "}
+                  <span
+                    style={{ color: "var(--code-ok)", fontFamily: "var(--font-mono, monospace)" }}
+                  >
+                    +{branchMenu.dirty.added}
+                  </span>{" "}
+                  <span
+                    style={{ color: "var(--code-bad)", fontFamily: "var(--font-mono, monospace)" }}
+                  >
+                    -{branchMenu.dirty.removed}
+                  </span>{" "}
+                  ·{" "}
+                </>
+              ) : null}
+              {gt("Open Diff")}
             </span>
           </button>
-          <div className="v2-micro-menu__row" role="none">
-            <button
-              type="button"
-              className="flex min-w-0 flex-1 items-center justify-between bg-transparent p-0 text-left text-inherit"
-              onClick={() =>
-                setMenu(menu.sub ? { kind: "branch", sub: false } : { kind: "branch", sub: true })
-              }
-            >
-              <span className="v2-micro-menu__row-label">{gt("Switch branch")}</span>
-              <span aria-hidden>▸</span>
-            </button>
-            {menu.sub ? (
-              <span className="v2-micro-menu__sub" role="menu">
-                {branchMenu.branches.map((name) => (
-                  <button
-                    key={name}
-                    type="button"
-                    className="v2-micro-menu__row"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      branchMenu.onSwitchBranch(name);
-                      setMenu(null);
-                    }}
-                  >
-                    <span className="v2-micro-menu__row-label">{name}</span>
-                  </button>
-                ))}
-                {branchMenu.mode === "local" && branchMenu.onMoveToWorktree ? (
-                  <button
-                    type="button"
-                    className="v2-micro-menu__row"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      branchMenu.onMoveToWorktree?.();
-                      setMenu(null);
-                    }}
-                  >
-                    <span className="v2-micro-menu__row-label">{gt("Move to Worktree")}</span>
-                  </button>
-                ) : null}
-              </span>
-            ) : null}
-          </div>
-          <div className="v2-micro-menu__duo">
-            <button
-              type="button"
-              disabled={!branchMenu.canCommit}
-              onClick={() => {
-                branchMenu.onCommit();
-                setMenu(null);
-              }}
-            >
-              {gt("Commit")}
-            </button>
-            <button
-              type="button"
-              disabled={branchMenu.pushCount === 0}
-              onClick={() => {
-                branchMenu.onPush();
-                setMenu(null);
-              }}
-            >
-              {gt("Push")} {branchMenu.pushCount > 0 ? `↑${branchMenu.pushCount}` : ""}
-            </button>
-          </div>
-          {branchMenu.pr ? (
+          {branchMenu.branches.length > 0 || branchMenu.onMoveToWorktree ? (
+            <div className="v2-micro-menu__row" role="none">
+              <button
+                type="button"
+                className="flex min-w-0 flex-1 items-center justify-between bg-transparent p-0 text-left text-inherit"
+                onClick={() =>
+                  setMenu(menu.sub ? { kind: "branch", sub: false } : { kind: "branch", sub: true })
+                }
+              >
+                <span className="v2-micro-menu__row-label">{gt("Switch branch")}</span>
+                <span aria-hidden>▸</span>
+              </button>
+              {menu.sub ? (
+                <span className="v2-micro-menu__sub" role="menu">
+                  {branchMenu.branches.map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      className="v2-micro-menu__row"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        branchMenu.onSwitchBranch(name);
+                        setMenu(null);
+                      }}
+                    >
+                      <span className="v2-micro-menu__row-label">{name}</span>
+                    </button>
+                  ))}
+                  {branchMenu.mode === "local" && branchMenu.onMoveToWorktree ? (
+                    <button
+                      type="button"
+                      className="v2-micro-menu__row"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        branchMenu.onMoveToWorktree?.();
+                        setMenu(null);
+                      }}
+                    >
+                      <span className="v2-micro-menu__row-label">{gt("Move to Worktree")}</span>
+                    </button>
+                  ) : null}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+          {branchMenu.onCommit && branchMenu.onPush ? (
+            <div className="v2-micro-menu__duo">
+              <button
+                type="button"
+                disabled={!branchMenu.canCommit}
+                onClick={() => {
+                  branchMenu.onCommit?.();
+                  setMenu(null);
+                }}
+              >
+                {gt("Commit")}
+              </button>
+              <button
+                type="button"
+                disabled={!branchMenu.pushCount}
+                onClick={() => {
+                  branchMenu.onPush?.();
+                  setMenu(null);
+                }}
+              >
+                {gt("Push")} {branchMenu.pushCount ? `↑${branchMenu.pushCount}` : ""}
+              </button>
+            </div>
+          ) : null}
+          {branchMenu.pr && branchMenu.onOpenPr ? (
             <button
               type="button"
               className="v2-micro-menu__row"
@@ -433,21 +449,23 @@ export const V2SessionHeader = memo(function V2SessionHeader({
                 setMenu(null);
               }}
             >
-              <span
-                aria-hidden
-                style={{
-                  color:
-                    branchMenu.pr.ciState === "passing"
-                      ? "var(--ok)"
-                      : branchMenu.pr.ciState === "failing"
-                        ? "var(--danger)"
-                        : "var(--warn)",
-                }}
-              >
-                ●
-              </span>
+              {branchMenu.pr.ciState ? (
+                <span
+                  aria-hidden
+                  style={{
+                    color:
+                      branchMenu.pr.ciState === "passing"
+                        ? "var(--ok)"
+                        : branchMenu.pr.ciState === "failing"
+                          ? "var(--danger)"
+                          : "var(--warn)",
+                  }}
+                >
+                  ●
+                </span>
+              ) : null}
               <span className="v2-micro-menu__row-label">
-                {gt("PR #{number}", { number: branchMenu.pr.number })} · {branchMenu.pr.ciState}
+                {gt("PR #{number}", { number: branchMenu.pr.number })} {branchMenu.pr.ciState}
               </span>
             </button>
           ) : null}

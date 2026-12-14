@@ -253,8 +253,13 @@ export function flushComposerDraftStorage() {
 }
 
 if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
-  window.addEventListener("beforeunload", () => {
-    composerDebouncedStorage.flush();
+  window.addEventListener("beforeunload", flushComposerDraftStorage);
+  window.addEventListener("pagehide", flushComposerDraftStorage);
+}
+if (typeof document !== "undefined") {
+  // A browser may suspend a background tab before the pending draft write runs.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushComposerDraftStorage();
   });
 }
 
@@ -695,6 +700,12 @@ interface ComposerDraftStoreState {
       onCapacityExceeded?: (image: ComposerImageAttachment) => void;
     },
   ) => string[];
+  /** Replaces the bytes of a still-owned draft image without breaking its inline references. */
+  replaceImage: (
+    threadRef: ComposerThreadTarget,
+    original: ComposerImageAttachment,
+    file: File,
+  ) => boolean;
   removeImage: (threadRef: ComposerThreadTarget, imageId: string) => void;
   /** Returns the ids of files appended; a re-pick that replaces a marker is not listed. */
   addFiles: (
@@ -3941,6 +3952,35 @@ const composerDraftStore = create<ComposerDraftStoreState>()(
           });
           capacityRejections.forEach((image) => options?.onCapacityExceeded?.(image));
           return acceptedIds;
+        },
+        replaceImage: (threadRef, original, file) => {
+          const threadKey = resolveComposerDraftKey(get(), threadRef);
+          if (!threadKey) return false;
+          const draft = get().draftsByThreadKey[threadKey];
+          if (!draft?.images.includes(original)) return false;
+          const image: ComposerImageAttachment = {
+            ...original,
+            name: file.name,
+            mimeType: file.type,
+            sizeBytes: file.size,
+            file,
+            previewUrl: URL.createObjectURL(file),
+          };
+          set((state) => ({
+            draftsByThreadKey: {
+              ...state.draftsByThreadKey,
+              [threadKey]: {
+                ...draft,
+                images: draft.images.map((entry) => (entry === original ? image : entry)),
+                persistedAttachments: draft.persistedAttachments.filter(
+                  ({ id }) => id !== original.id,
+                ),
+                nonPersistedImageIds: draft.nonPersistedImageIds.filter((id) => id !== original.id),
+              },
+            },
+          }));
+          revokeObjectPreviewUrl(original.previewUrl);
+          return true;
         },
         removeImage: (threadRef, imageId) => {
           const threadKey = resolveComposerDraftKey(get(), threadRef) ?? "";

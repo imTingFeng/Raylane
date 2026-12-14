@@ -39,6 +39,10 @@
   System::Call 'kernel32::SetEnvironmentVariable(t "COBYTE_NSIS_UNINSTALL_EXE", p 0)'
   System::Call 'kernel32::SetEnvironmentVariable(t "COBYTE_NSIS_APP_EXE", p 0)'
   ${If} $0 != "0"
+    ${If} $0 == "42"
+      MessageBox MB_OK|MB_ICONEXCLAMATION "Use the CoByte Preview installer to change components." /SD IDOK
+      Abort
+    ${EndIf}
     ${IfNot} ${Silent}
       MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(appCannotBeClosed)" /SD IDCANCEL IDRETRY cobyte_chk_retry_${_COBYTE_CHK_ID}
     ${EndIf}

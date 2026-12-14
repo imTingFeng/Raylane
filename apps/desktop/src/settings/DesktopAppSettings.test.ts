@@ -205,6 +205,26 @@ describe("DesktopSettings", () => {
       ),
   );
 
+  it.effect("keeps background hosting opt-in and an independent host transient", () =>
+    withSettings(
+      Effect.gen(function* () {
+        const settings = yield* DesktopAppSettings.DesktopAppSettings;
+        assert.isFalse((yield* settings.load).keepAliveOnClientExit);
+        assert.isTrue((yield* settings.setKeepAliveOnClientExit(true)).changed);
+        assert.isTrue((yield* settings.load).keepAliveOnClientExit);
+        assert.isFalse((yield* settings.setKeepAliveOnClientExit(true)).changed);
+        yield* settings.useIndependentServer("service");
+        assert.equal((yield* settings.get).independentServer, "service");
+        assert.isFalse((yield* settings.get).localEnvironmentEnabled);
+        yield* settings.setKeepAliveOnClientExit(false);
+        const persisted = yield* settings.load;
+        assert.isTrue(persisted.localEnvironmentEnabled);
+        assert.isFalse(persisted.keepAliveOnClientExit);
+        assert.isUndefined(persisted.independentServer);
+      }),
+    ),
+  );
+
   it.effect("falls back to defaults when the settings file is malformed", () =>
     withSettings(
       Effect.gen(function* () {
@@ -284,6 +304,7 @@ describe("DesktopSettings", () => {
           updateCenter: DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS.updateCenter,
           linuxPasswordStore: "auto",
           localEnvironmentEnabled: true,
+          keepAliveOnClientExit: false,
           mainWindowBounds: { x: 120, y: 80, width: 1280, height: 900 },
           mainWindowMaximized: false,
           serverExposureMode: "network-accessible",
@@ -440,6 +461,7 @@ describe("DesktopSettings", () => {
           updateCenter: DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS.updateCenter,
           linuxPasswordStore: "auto",
           localEnvironmentEnabled: true,
+          keepAliveOnClientExit: false,
           mainWindowBounds: null,
           mainWindowMaximized: false,
           serverExposureMode: "local-only",
@@ -470,6 +492,7 @@ describe("DesktopSettings", () => {
           updateCenter: DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS.updateCenter,
           linuxPasswordStore: "auto",
           localEnvironmentEnabled: true,
+          keepAliveOnClientExit: false,
           mainWindowBounds: null,
           mainWindowMaximized: false,
           serverExposureMode: "local-only",

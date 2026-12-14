@@ -343,8 +343,15 @@ describe("DesktopLifecycle", () => {
     }),
   );
 
-  it.effect("relaunches without the app link that launched it", () =>
+  it.effect("closes windows before relaunch and does not replay the initial app link", () =>
     Effect.gen(function* () {
+      const events: string[] = [];
+      const destroyAll = Effect.sync(() => {
+        events.push("destroy");
+      });
+      const flushMainWindowBounds = Effect.sync(() => {
+        events.push("flush");
+      });
       const relaunched = yield* Deferred.make<Electron.RelaunchOptions>();
       const layerEnvironment = Layer.succeed(DesktopEnvironment.DesktopEnvironment, {
         platform: "linux",
@@ -360,8 +367,8 @@ describe("DesktopLifecycle", () => {
           ),
         ),
         Layer.provideMerge(layerElectronTheme),
-        Layer.provideMerge(layerElectronWindow()),
-        Layer.provideMerge(layerDesktopWindow()),
+        Layer.provideMerge(layerElectronWindow(destroyAll)),
+        Layer.provideMerge(layerDesktopWindow({ flushMainWindowBounds })),
         Layer.provideMerge(layerEnvironment),
         Layer.provideMerge(DesktopShutdown.layer),
         Layer.provideMerge(DesktopState.layer),
@@ -369,8 +376,11 @@ describe("DesktopLifecycle", () => {
 
       const options = yield* Effect.gen(function* () {
         const lifecycle = yield* DesktopLifecycle.DesktopLifecycle;
-        yield* (yield* DesktopShutdown.DesktopShutdown).markComplete;
+        const shutdown = yield* DesktopShutdown.DesktopShutdown;
         yield* lifecycle.relaunch("network access changed");
+        yield* shutdown.awaitRequest;
+        assert.deepEqual(events, ["flush", "destroy"]);
+        yield* shutdown.markComplete;
         return yield* Deferred.await(relaunched);
       }).pipe(
         Effect.provide(layer),

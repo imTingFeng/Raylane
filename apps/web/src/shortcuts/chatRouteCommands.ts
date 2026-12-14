@@ -8,7 +8,7 @@ import { isPreviewAvailableFor } from "../browser/previewRuntime";
 import { isCommandPaletteOpen, openCommandPalette } from "../commandPaletteBus";
 import { useComposerDraftStore } from "../composerDraftStore";
 import { dispatchPreviewAction, type PreviewAction } from "../components/preview/previewActionBus";
-import { isAppModalPage } from "../components/sidebar/mainAppLocation";
+import { isAppModalPage, isSettingsPage } from "../components/sidebar/mainAppLocation";
 import { isBrowserSurfaceFocused } from "../lib/previewFocus";
 import { shouldCreateNewThreadInCurrentProject } from "../components/Sidebar.logic";
 import {
@@ -20,20 +20,17 @@ import { createScratchProjectActions } from "../hooks/useScratchProject";
 import { getClientSettings } from "../hooks/useSettings";
 import { startNewThreadFromContext } from "../lib/chatThreadActions";
 import { selectProjectGroupingSettings } from "@cobyte/client-runtime/state/project-grouping";
-import { selectActiveRightPanel, useRightPanelStore } from "../rightPanelStore";
+import { readThreadDockContext } from "../components/workspace/workspaceLayoutStore";
 import { appAtomRegistry } from "../rpc/atomRegistry";
-import { isElectron } from "../env";
 import {
-  buildSidebarProjectSnapshots,
-  resolveSidebarProjectSelection,
-} from "../sidebarProjectGrouping";
+  readSidebarProjectGroups,
+  readSidebarProjectSelection,
+} from "../hooks/useSidebarProjectGroups";
 import { readProjects, readThreadShell } from "../state/entities";
-import { defaultProjectFallbackReadyAtom, environmentProjects } from "../state/projects";
-import { allEnvironmentProjectSnapshotsReadyAtom } from "../state/shell";
+import { defaultProjectFallbackReadyAtom } from "../state/projects";
 import { environmentPresentations } from "../state/presentation";
 import { primaryEnvironmentIdAtom } from "../state/primaryEnvironment";
 import { readEnvironmentScope } from "../state/session";
-import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
 import { useThreadSelectionStore } from "../threadSelectionStore";
 import { resolveThreadRouteTarget } from "../threadRoutes";
 import { useUiStateStore } from "../uiStateStore";
@@ -70,14 +67,7 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
       ? target.threadRef.environmentId
       : (useComposerDraftStore.getState().getDraftSession(target.draftId)?.environmentId ?? null);
   };
-  const readPreviewOpen = () => {
-    const threadRef = readRouteThreadRef();
-    // Store-only on purpose: the URL-aware arbitration lives in ChatView's
-    // preview toggle, which the action bus reaches.
-    return threadRef
-      ? selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, threadRef) === "preview"
-      : false;
-  };
+  const readPreviewOpen = () => readThreadDockContext(readRouteThreadRef()).previewOpen;
   const readThreadContext = () => {
     const lastUsedProjectKey = readLastUsedProjectKey();
     const target = readRouteTarget();
@@ -101,27 +91,6 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
       handleNewThread,
     };
   };
-  // Grouped like the sidebar, so the shortcut and the New thread button agree.
-  const readProjectGroups = () =>
-    buildSidebarProjectSnapshots({
-      projects: readProjects(),
-      groupScratchProjects: true,
-      settings: selectProjectGroupingSettings(getClientSettings()),
-      primaryEnvironmentId: appAtomRegistry.get(primaryEnvironmentIdAtom),
-      resolveEnvironmentLabel: () => null,
-    });
-  const readProjectScope = () => {
-    const keys = useUiStateStore.getState().sidebarProjectScopeKeys;
-    if (isElectron || keys.length === 0) return null;
-    return resolveSidebarProjectSelection({
-      groups: readProjectGroups(),
-      keys,
-      settings: selectProjectGroupingSettings(getClientSettings()),
-      canClearMissingScope:
-        appAtomRegistry.get(allEnvironmentProjectSnapshotsReadyAtom) &&
-        appAtomRegistry.get(environmentProjects.projectConfigsReadyAtom),
-    });
-  };
   const canOperatePreview = (environmentId: EnvironmentId) =>
     readEnvironmentScope(environmentId, AuthPreviewOperateScope);
 
@@ -135,7 +104,7 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
     // With no current or open project, such as when every project is archived, pick one.
     void startNewThreadFromContext({
       ...readThreadContext(),
-      projectScope: readProjectScope()?.projectKeys ?? null,
+      projectScope: readSidebarProjectSelection(),
     }).then((started) => {
       if (!started) openCommandPalette({ open: "new-thread-in" });
     });
@@ -160,7 +129,7 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
     {
       "chat.newLocal": startNewLocal,
       "chat.newWithoutProject": (event) => {
-        const scope = readProjectScope();
+        const scope = readSidebarProjectSelection();
         if (scope && !scope.includesScratch) {
           claim(event);
           openCommandPalette({ open: "new-thread-in" });
@@ -175,7 +144,7 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
         void scratch.startScratchThread(environmentId);
       },
       "chat.new": (event) => {
-        const groups = readProjectGroups();
+        const groups = readSidebarProjectGroups();
         if (
           !shouldCreateNewThreadInCurrentProject(
             false,
@@ -223,20 +192,11 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
     {
       when: () =>
         router.state.matches.some((match) => match.routeId === CHAT_ROUTE_ID) &&
-        !router.state.matches.some((match) => isAppModalPage(match.pathname)) &&
+        !router.state.matches.some(
+          ({ pathname }) => isAppModalPage(pathname) || isSettingsPage(pathname),
+        ) &&
         !isCommandPaletteOpen(),
-      context: () => {
-        const threadRef = readRouteThreadRef();
-        return {
-          terminalOpen: threadRef
-            ? selectThreadTerminalUiState(
-                useTerminalUiStateStore.getState().terminalUiStateByThreadKey,
-                threadRef,
-              ).terminalOpen
-            : false,
-          previewOpen: readPreviewOpen(),
-        };
-      },
+      context: () => readThreadDockContext(readRouteThreadRef()),
       onKeyDown: (event) => {
         if (event.key !== "Escape") return false;
         const selection = useThreadSelectionStore.getState();

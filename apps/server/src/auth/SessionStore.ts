@@ -15,6 +15,7 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import { workAdmission } from "../localHost/workAdmission.ts";
 import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";
 import * as Ref from "effect/Ref";
@@ -565,6 +566,10 @@ const make = Effect.gen(function* () {
     yield* secretStore.getOrCreateRandom(SIGNING_SECRET_NAME, 32),
   );
   const connectedSessionsRef = yield* Ref.make(new Map<AuthSessionId, number>());
+  const admission = yield* workAdmission;
+  if (admission) {
+    admission.clients = Ref.get(connectedSessionsRef).pipe(Effect.map((sessions) => sessions.size));
+  }
   const changesPubSub = yield* PubSub.unbounded<SessionCredentialChange>();
   // Newest session per DPoP key. A live socket moves to it at expiry, so a
   // client that renews its short-lived token keeps its socket.

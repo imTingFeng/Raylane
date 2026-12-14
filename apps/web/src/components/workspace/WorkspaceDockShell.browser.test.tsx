@@ -5,11 +5,13 @@ import {
   createPresetWorkspaceLayout,
   createSessionDockPanel,
   createSessionPanelId,
+  setDirectoryMode,
   type WorkspaceDockLayoutState,
 } from "@cobyte/client-runtime/state/workspace-layout";
 import { EnvironmentId, ProjectId, ThreadId } from "@cobyte/contracts";
 import { useEffect } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
 import { render } from "../../../test/render";
 
 import type { ThreadRouteTarget } from "~/threadRoutes";
@@ -24,6 +26,7 @@ const mockShellState = vi.hoisted(() => ({
       readonly projectId: ProjectId;
       readonly title: string;
       readonly latestUserMessageAt: string | null;
+      readonly lineage: { readonly parentThreadId: string | null; readonly sideChat: boolean };
       readonly runtime: { readonly status: string } | null;
     }
   >(),
@@ -82,7 +85,74 @@ import { DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { WorkspaceDockShell } from "./WorkspaceDockShell";
 import { useWorkspaceLayoutStore } from "./workspaceLayoutStore";
 
+// Browser files share the origin's saved layout, including session and draft IDs.
+function installLayout(layout: WorkspaceDockLayoutState) {
+  const previous = useWorkspaceLayoutStore.getState().layout;
+  useWorkspaceLayoutStore.setState({ layout });
+  return { [Symbol.dispose]: () => useWorkspaceLayoutStore.setState({ layout: previous }) };
+}
+
 describe("WorkspaceDockShell V2 session host stability and Side Chat exit sync", () => {
+  it("uses a drawer on narrow screens and restores the original dock when widened", async () => {
+    const original = setDirectoryMode(createPresetWorkspaceLayout("single"), "docked");
+    using _layout = installLayout(original);
+    const { innerWidth, innerHeight } = window;
+    await page.viewport(412, 915);
+    try {
+      await using screen = await render(
+        <WorkspaceDockShell
+          target={{
+            kind: "server",
+            threadRef: scopeThreadRef(EnvironmentId.make("env-local"), ThreadId.make("narrow")),
+          }}
+          renderMain={() => (
+            <>
+              <input data-testid="narrow-draft" />
+              <iframe
+                data-testid="interactive-card"
+                title="Preview"
+                srcDoc="<button>Start</button>"
+              />
+            </>
+          )}
+        />,
+      );
+      const arena = () => screen.container.querySelector<HTMLElement>("[data-cobyte-dockview]");
+      const trigger = () =>
+        screen.container.querySelector<HTMLButtonElement>("[data-v2-arc-drawer-trigger]");
+      const drawer = () => screen.container.querySelector<HTMLElement>("[data-v2-arc-drawer]");
+      await expect.poll(() => arena()?.dataset.directoryMode).toBe("arc-drawer");
+      expect(drawer()?.inert).toBe(true);
+      expect(arena()?.dataset.dockGroupCount).toBe("1");
+      const input = screen.getByTestId("narrow-draft").element() as HTMLInputElement;
+      input.value = "unsent";
+      const card = screen.getByTestId("interactive-card").element() as HTMLIFrameElement;
+      await expect.poll(() => card.contentDocument?.body.textContent).toBe("Start");
+      const frame = card.contentDocument;
+      trigger()!.click();
+      await expect.poll(() => drawer()?.inert).toBe(false);
+      drawer()?.querySelector<HTMLButtonElement>('[aria-label="Close drawer"]')?.click();
+      await expect.poll(() => drawer()?.inert).toBe(true);
+      expect(useWorkspaceLayoutStore.getState().layout).toEqual(original);
+      await page.viewport(768, 915);
+      await expect.poll(() => arena()?.dataset.directoryMode).toBe("docked");
+      expect(trigger()).toBeNull();
+      expect(useWorkspaceLayoutStore.getState().layout).toEqual(original);
+      expect(screen.getByTestId("narrow-draft").element()).toBe(input);
+      expect(input.value).toBe("unsent");
+      expect(card.contentDocument === frame).toBe(true);
+      await page.viewport(767, 915);
+      await expect.poll(() => arena()?.dataset.directoryMode).toBe("arc-drawer");
+      expect(card.contentDocument === frame).toBe(true);
+      trigger()!.click();
+      await expect.poll(() => drawer()?.inert).toBe(false);
+      drawer()?.querySelector<HTMLButtonElement>('[aria-label="Dock session directory"]')?.click();
+      await expect.poll(() => arena()?.dataset.directoryMode).toBe("docked");
+    } finally {
+      await page.viewport(innerWidth, innerHeight);
+    }
+  });
+
   it("keeps mount count === 1 and session identity intact across split -> float tear-off -> re-dock for BOTH 1st and 2nd sessions in pair preset", async () => {
     mockShellState.mountsByTargetKey.clear();
     const envId = EnvironmentId.make("env-local");
@@ -103,7 +173,7 @@ describe("WorkspaceDockShell V2 session host stability and Side Chat exit sync",
       directoryMode: "arc-drawer",
       sessions: [panelA, panelB],
     });
-    useWorkspaceLayoutStore.setState({ layout: pairLayout });
+    using _layout = installLayout(pairLayout);
 
     const renderMain = vi.fn(() => <div data-testid="unexpected-render-main" />);
 
@@ -204,6 +274,7 @@ describe("WorkspaceDockShell V2 session host stability and Side Chat exit sync",
       id: parentId,
       projectId: ProjectId.make("proj-1"),
       title: "Parent Session",
+      lineage: { parentThreadId: null, sideChat: false },
       latestUserMessageAt: "2026-01-01T00:00:00.000Z",
       runtime: { status: "idle" },
     });
@@ -212,6 +283,7 @@ describe("WorkspaceDockShell V2 session host stability and Side Chat exit sync",
       id: sideId,
       projectId: ProjectId.make("proj-1"),
       title: "Sole Side Chat",
+      lineage: { parentThreadId: parentId, sideChat: true },
       latestUserMessageAt: "2026-01-01T00:01:00.000Z",
       runtime: { status: "idle" },
     });
@@ -239,7 +311,7 @@ describe("WorkspaceDockShell V2 session host stability and Side Chat exit sync",
       quickCommandsBarVisible: false,
       showSinglePaneHeader: true,
     };
-    useWorkspaceLayoutStore.setState({ layout: soleLayout });
+    using _layout = installLayout(soleLayout);
 
     await using screen = await render(
       <div style={{ width: 1000, height: 600 }}>
@@ -280,6 +352,7 @@ describe("WorkspaceDockShell V2 session host stability and Side Chat exit sync",
       id: sideId,
       projectId: ProjectId.make("proj-1"),
       title: "Orphan Side Chat",
+      lineage: { parentThreadId: "parent-deleted", sideChat: true },
       latestUserMessageAt: "2026-01-01T00:01:00.000Z",
       runtime: { status: "idle" },
     });
@@ -307,7 +380,7 @@ describe("WorkspaceDockShell V2 session host stability and Side Chat exit sync",
       quickCommandsBarVisible: false,
       showSinglePaneHeader: true,
     };
-    useWorkspaceLayoutStore.setState({ layout: soleLayout });
+    using _layout = installLayout(soleLayout);
 
     await using screen = await render(
       <div style={{ width: 1000, height: 600 }}>

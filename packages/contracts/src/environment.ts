@@ -9,6 +9,7 @@ import {
   TrimmedNonEmptyString,
 } from "./baseSchemas.ts";
 import { SourceControlProviderKind } from "./sourceControl.ts";
+import { ServerRuntimeMode } from "./serverRuntime.ts"; // cobyte-seam-import:capability-plugins
 import { PluginRuntimeDescriptorSchema } from "./plugins.ts"; // cobyte-seam-import:capability-plugins
 
 export const ORCHESTRATION_PROTOCOL_VERSION = 2;
@@ -240,6 +241,10 @@ export const ExecutionEnvironmentDescriptor = Schema.Struct({
   platform: ExecutionEnvironmentPlatform,
   serverVersion: TrimmedNonEmptyString,
   orchestrationProtocolVersion: Schema.optionalKey(Schema.Int),
+  // cobyte-seam:capability-plugins
+  runtimeMode: Schema.optionalKey(ServerRuntimeMode),
+  minV2ClientVersion: Schema.optionalKey(TrimmedNonEmptyString),
+  // end-cobyte-seam:capability-plugins
   /** Highest migration this server's database holds; absent on older servers. */
   databaseMigration: Schema.optionalKey(Schema.Int),
   capabilities: ExecutionEnvironmentCapabilities,

@@ -182,7 +182,7 @@ export interface DockviewAdapterProps {
   readonly layout: WorkspaceDockLayoutState;
   readonly api: DockviewAdapterApi;
   readonly renderPanel: (context: DockviewPanelRenderContext) => ReactNode;
-  readonly renderArcDrawer?: (() => ReactNode) | undefined;
+  readonly renderArcDrawer?: ((closeDrawer: () => void) => ReactNode) | undefined;
   readonly resolvePanelTitle?: (panel: DockPanelDescriptor) => string;
   readonly reserveTrafficLightInset?: boolean | undefined;
   readonly glassTier?: V2ResolvedGlassTier | undefined;

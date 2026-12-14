@@ -131,7 +131,17 @@ const browserTestProject = {
       enabled: true,
       headless: true,
       // UI assertions use English even when the host's system language differs.
-      provider: playwright({ contextOptions: { locale: "en-US" } }),
+      provider: playwright({
+        contextOptions: { locale: "en-US" },
+        ...(process.env.COBYTE_TEST_BROWSER_CHANNEL
+          ? {
+              launchOptions: {
+                channel: process.env.COBYTE_TEST_BROWSER_CHANNEL,
+                args: ["--disable-gpu"],
+              },
+            }
+          : {}),
+      }),
       instances: [{ browser: "chromium" }],
       screenshotFailures: false,
       commands: {
@@ -294,7 +304,8 @@ const configuredAllowedHosts = (process.env.COBYTE_DEV_ALLOWED_HOSTS ?? "")
   .filter((entry) => entry.length > 0);
 const allowedHosts = [".ts.net", ...configuredAllowedHosts];
 
-export default defineConfig(({ command }) => {
+export default defineConfig(({ command, mode }) => {
+  const clientOnly = mode === "client";
   // `vp dev` and `--built` dev pair this client with a server run from source, which reports the
   // manifest version. Only a production build is paired with a packed server.
   const configuredAppVersion =
@@ -339,7 +350,9 @@ export default defineConfig(({ command }) => {
               { bundle: "web", path: new URL("./package.json", import.meta.url) },
               { bundle: "web", path: new URL("../remote/package.json", import.meta.url) },
               { bundle: "desktop", path: new URL("../remote/package.json", import.meta.url) },
-              { bundle: "server", path: new URL("../server/package.json", import.meta.url) },
+              ...(clientOnly
+                ? []
+                : [{ bundle: "server", path: new URL("../server/package.json", import.meta.url) }]),
               { bundle: "desktop", path: new URL("../desktop/package.json", import.meta.url) },
             ],
           }),
@@ -361,9 +374,9 @@ export default defineConfig(({ command }) => {
       ],
     },
     define: {
-      "import.meta.env.VITE_WS_URL": JSON.stringify(configuredWsUrl ?? ""),
+      "import.meta.env.VITE_WS_URL": JSON.stringify(clientOnly ? "" : (configuredWsUrl ?? "")),
       // Override .env URLs with empty values in single-origin dev so clients use window.location.origin.
-      "import.meta.env.VITE_HTTP_URL": JSON.stringify(configuredHttpUrl ?? ""),
+      "import.meta.env.VITE_HTTP_URL": JSON.stringify(clientOnly ? "" : (configuredHttpUrl ?? "")),
       "import.meta.env.VITE_COBYTE_RELAY_URL": JSON.stringify(configuredRelayUrl),
       "import.meta.env.VITE_IDENTITY_PUBLISHABLE_KEY": JSON.stringify(
         configuredIdentityPublishableKey,
@@ -406,7 +419,7 @@ export default defineConfig(({ command }) => {
         clientFiles: ["./src/main.tsx"],
       },
       watch: { exclude: rolldownWatchExclude },
-      ...(devProxyTarget
+      ...(!clientOnly && devProxyTarget
         ? {
             // Share prefixes with the backend catch-all so the proxy and 404 lists cannot drift.
             proxy: Object.fromEntries(
@@ -439,7 +452,7 @@ export default defineConfig(({ command }) => {
       devSourcemap: buildSourcemap !== false,
     },
     build: {
-      outDir: "dist",
+      outDir: clientOnly ? "dist-client" : "dist",
       emptyOutDir: true,
       manifest: true,
       sourcemap: buildSourcemap,

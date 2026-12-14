@@ -726,6 +726,34 @@ describe("composerDraftStore context persistence", () => {
     }
   });
 
+  it("saves the last keystroke when the page is hidden before the deferred write", async () => {
+    const storage = createMemoryStorage();
+    const page = Object.assign(new EventTarget(), { visibilityState: "visible" });
+    vi.stubGlobal("localStorage", storage);
+    vi.stubGlobal("window", new EventTarget());
+    vi.stubGlobal("document", page);
+    vi.useFakeTimers();
+    vi.resetModules();
+    try {
+      const { useComposerDraftStore: tab } = await import("./composerDraftStore");
+      const saved = () => storage.getItem(COMPOSER_DRAFT_STORAGE_KEY);
+      tab.getState().setPrompt(threadRef, "first draft");
+      page.dispatchEvent(new Event("visibilitychange"));
+      expect(saved()).toBeNull();
+      page.visibilityState = "hidden";
+      page.dispatchEvent(new Event("visibilitychange"));
+      expect(saved()).toContain("first draft");
+      tab.getState().setPrompt(threadRef, "updated draft");
+      window.dispatchEvent(new Event("pagehide"));
+      expect(saved()).toContain("updated draft");
+      expect(saved()).not.toContain("first draft");
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
+  });
+
   // regression: #35010 typing a draft in one tab erased drafts another tab saved after it loaded
   it("keeps a draft another tab saved after this tab loaded", async () => {
     const sharedStorage = createMemoryStorage();

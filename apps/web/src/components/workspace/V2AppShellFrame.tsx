@@ -12,6 +12,8 @@ import { isCommandPaletteOpen } from "~/commandPaletteBus";
 import { BackgroundThreadAnnouncer } from "~/components/BackgroundThreadAnnouncer";
 import { isAppModalPage } from "~/components/sidebar/mainAppLocation";
 import { isElectron } from "~/env";
+import { useV2Host } from "~/v2/host/useV2Host";
+import { V2WindowControls } from "~/v2/host/V2WindowControls";
 import {
   releaseThreadUndoShortcut,
   threadUndoClaimsShortcut,
@@ -33,13 +35,11 @@ import {
   usePanelAnimationSettings,
   usePanelNavigationSuppression,
 } from "~/panelAnimations";
-import { selectActiveRightPanel, useRightPanelStore } from "~/rightPanelStore";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
-import { registerCommands, registerMenuAction } from "~/shortcuts/dispatcher";
+import { isCompositionKey, registerCommands, registerMenuAction } from "~/shortcuts/dispatcher";
 import { primaryServerKeybindingsAtom } from "~/state/server";
-import { selectThreadTerminalUiState, useTerminalUiStateStore } from "~/terminalUiStateStore";
 import { resolveThreadRouteRef } from "~/threadRoutes";
-import { useWorkspaceLayoutStore } from "./workspaceLayoutStore";
+import { readThreadDockContext, useWorkspaceLayoutStore } from "./workspaceLayoutStore";
 
 const MACOS_TRAFFIC_LIGHTS_LEFT_INSET = "var(--desktop-window-controls-inset, 90px)";
 const MODIFIER_KEYS = new Set(["Alt", "Control", "Meta", "Shift"]);
@@ -89,21 +89,14 @@ function isKeybindingCaptureTarget(event: KeyboardEvent) {
 
 function readRoutePanelsOpen(router: AnyRouter) {
   const routeThreadRef = resolveThreadRouteRef(router.state.matches.at(-1)?.params ?? {});
-  if (!routeThreadRef) return { terminalOpen: false, previewOpen: false };
-  return {
-    terminalOpen: selectThreadTerminalUiState(
-      useTerminalUiStateStore.getState().terminalUiStateByThreadKey,
-      routeThreadRef,
-    ).terminalOpen,
-    previewOpen:
-      selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, routeThreadRef) ===
-      "preview",
-  };
+  return readThreadDockContext(routeThreadRef);
 }
 
 function isV2DirectoryVisible(): boolean {
-  if (useWorkspaceLayoutStore.getState().layout.directoryMode === "docked") return true;
-  return document.querySelector('.v2-arc-drawer[data-open="true"]') !== null;
+  const trigger = document.querySelector("[data-v2-arc-drawer-trigger]");
+  return trigger
+    ? trigger.getAttribute("aria-expanded") === "true"
+    : useWorkspaceLayoutStore.getState().layout.directoryMode === "docked";
 }
 
 function registerNavigationHistoryCommands(router: AnyRouter): () => void {
@@ -130,7 +123,6 @@ function registerNavigationHistoryCommands(router: AnyRouter): () => void {
 // Capture phase so F6 leaves widgets that swallow keys, such as the terminal.
 function registerWorkspaceFocusCommands(router: AnyRouter): () => void {
   const move = (direction: 1 | -1) => (event: KeyboardEvent) => {
-    if (event.isComposing) return false;
     event.preventDefault();
     event.stopPropagation();
     moveWorkspaceFocus(direction);
@@ -157,7 +149,7 @@ function registerPullRequestsEscapeCommand(router: AnyRouter): () => void {
     {},
     {
       observe: (event, consumed) => {
-        if (consumed || event.repeat || event.isComposing || event.key !== "Escape") return;
+        if (consumed || event.repeat || event.key !== "Escape") return;
         if (router.state.location.pathname !== "/pull-requests") return;
         event.preventDefault();
         const activeElement = document.activeElement;
@@ -251,10 +243,15 @@ function V2ShellCommandHost({ showSidebar }: { readonly showSidebar: boolean }) 
   useEffect(() => {
     if (!showSidebar) return;
     const toggleDirectory = () => {
+      const trigger = document.querySelector<HTMLButtonElement>("[data-v2-arc-drawer-trigger]");
+      if (trigger?.dataset.compact === "true") {
+        trigger.click();
+        return;
+      }
       useWorkspaceLayoutStore.getState().toggleDirectoryMode();
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
+      if (event.defaultPrevented || isCompositionKey(event)) return;
       if (isKeybindingCaptureTarget(event)) return;
       if (
         isRichTextBoldShortcut(event, window.getSelection()) &&
@@ -314,8 +311,9 @@ export function V2AppShellFrame({ children, showSidebar = true }: V2AppShellFram
   const pathname = useLocation({ select: (location) => location.pathname });
   const panelAnimationsSuppressed = usePanelNavigationSuppression(pathname);
   const routePanelAnimationsActive = panelAnimationsActive && !panelAnimationsSuppressed;
-  const isMacosDesktop = isElectron && isMacPlatform(navigator.platform);
-  const isWindowsDesktop = isElectron && !isMacosDesktop && /Win/i.test(navigator.platform);
+  const host = useV2Host();
+  const isMacosDesktop = host.reserveTrafficLights;
+  const isWindowsDesktop = host.kind === "electron" && /Win/i.test(navigator.platform);
   const isWindowFullscreen = useSyncExternalStore(
     subscribeToWindowFullscreen,
     readWindowFullscreen,
@@ -342,12 +340,17 @@ export function V2AppShellFrame({ children, showSidebar = true }: V2AppShellFram
   return (
     <PanelAnimationSuppressionProvider value={panelAnimationsSuppressed}>
       <div
+        data-v2-root="true"
+        data-v2-host={host.kind}
         data-v2-app-shell-frame=""
         data-panel-animations={routePanelAnimationsActive ? "true" : "false"}
         className="flex h-dvh min-h-0 w-full overflow-hidden"
         style={frameStyle}
       >
         {children}
+        {host.windowControl && !isWindowFullscreen ? (
+          <V2WindowControls windowControl={host.windowControl} />
+        ) : null}
         <BackgroundThreadAnnouncer />
         <V2ShellCommandHost showSidebar={showSidebar} />
       </div>

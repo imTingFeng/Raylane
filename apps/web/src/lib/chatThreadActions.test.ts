@@ -1,6 +1,14 @@
-import { ProviderInstanceId, type ModelSelection } from "@cobyte/contracts";
-import { describe, expect, it } from "vite-plus/test";
-import { resolveNewThreadModelSelectionOverride } from "./chatThreadActions";
+import {
+  EnvironmentId,
+  ProjectId,
+  ProviderInstanceId,
+  type ModelSelection,
+} from "@cobyte/contracts";
+import { describe, expect, it, vi } from "vite-plus/test";
+import {
+  resolveNewThreadModelSelectionOverride,
+  startNewThreadFromContext,
+} from "./chatThreadActions";
 
 const PROJECT_DEFAULT_SELECTION: ModelSelection = {
   instanceId: ProviderInstanceId.make("codex"),
@@ -12,6 +20,33 @@ const CARRIED_SELECTION: ModelSelection = {
 };
 
 describe("chatThreadActions", () => {
+  it("uses the only selected project and waits for a choice if the scope is ambiguous", async () => {
+    const environmentId = EnvironmentId.make("local");
+    const active = { environmentId, projectId: ProjectId.make("active") };
+    const selected = { environmentId, projectId: ProjectId.make("selected") };
+    const handleNewThread = vi.fn().mockResolvedValue(undefined);
+    const context = {
+      activeThread: active,
+      activeDraftThread: null,
+      defaultProjectRef: active,
+      handleNewThread,
+    };
+    const selection = {
+      keys: ["selected"],
+      refs: [selected],
+      projectKeys: new Set(["local:selected"]),
+    };
+    expect(await startNewThreadFromContext({ ...context, projectScope: selection })).toBe(true);
+    expect(handleNewThread).toHaveBeenCalledWith(selected);
+    expect(
+      await startNewThreadFromContext({
+        ...context,
+        projectScope: { ...selection, keys: ["selected", "loading"] },
+      }),
+    ).toBe(false);
+    expect(handleNewThread).toHaveBeenCalledOnce();
+  });
+
   it("does not carry a non-explicit model from the destination draft back into itself", () => {
     expect(
       resolveNewThreadModelSelectionOverride({

@@ -14,6 +14,7 @@ export interface V2AuxPanelHeaderProps {
   readonly kind: "terminal" | "diff" | "preview";
   readonly shellTabs?: ReadonlyArray<V2AuxShellTab> | undefined;
   readonly activeShellId?: string | undefined;
+  readonly onCloseShell?: ((id: string) => void) | undefined;
   readonly onSwitchShell?: ((id: string) => void) | undefined;
   readonly onNewShell?: (() => void) | undefined;
   readonly onClearTerminal?: (() => void) | undefined;
@@ -50,6 +51,7 @@ export const V2AuxPanelHeader = memo(function V2AuxPanelHeader({
   shellTabs,
   activeShellId,
   onSwitchShell,
+  onCloseShell,
   onNewShell,
   onClearTerminal,
   hasErrorSelection,
@@ -97,11 +99,11 @@ export const V2AuxPanelHeader = memo(function V2AuxPanelHeader({
 
   const hoverCluster = (
     <span className="v2-aux-hover">
-      {kind === "terminal" ? (
+      {kind === "terminal" && onClearTerminal ? (
         <button
           type="button"
           className="v2-aux-ghost"
-          onClick={() => onClearTerminal?.()}
+          onClick={onClearTerminal}
           aria-label={gt("Clear terminal")}
         >
           ⌫ {gt("Clear")}
@@ -220,31 +222,32 @@ export const V2AuxPanelHeader = memo(function V2AuxPanelHeader({
           {shellTabs && shellTabs.length > 0 ? (
             <div className="v2-aux-tabs" role="tablist">
               {shellTabs.map((tab) => (
-                <button
+                <span
                   key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab.id === activeShellId}
                   className="v2-aux-tab"
                   data-active={tab.id === activeShellId || undefined}
-                  onClick={() => onSwitchShell?.(tab.id)}
+                  role="presentation"
                 >
-                  <span aria-hidden>{">_"}</span> {tab.label}
-                  {shellTabs.length > 1 ? (
-                    <span
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tab.id === activeShellId}
+                    className="v2-aux-tab__select"
+                    onClick={() => onSwitchShell?.(tab.id)}
+                  >
+                    <span aria-hidden>{">_"}</span> {tab.label}
+                  </button>
+                  {onCloseShell ? (
+                    <button
+                      type="button"
                       className="v2-aux-tab__close"
-                      role="button"
-                      tabIndex={0}
                       aria-label={gt("Close shell {label}", { label: tab.label })}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onSwitchShell?.(tab.id);
-                      }}
+                      onClick={() => onCloseShell(tab.id)}
                     >
                       ×
-                    </span>
+                    </button>
                   ) : null}
-                </button>
+                </span>
               ))}
             </div>
           ) : null}

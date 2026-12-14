@@ -1,4 +1,9 @@
-import { scopeProjectRef, scopeThreadRef } from "@cobyte/client-runtime/environment";
+import {
+  scopeProjectRef,
+  scopeThreadRef,
+  scopedThreadKey,
+} from "@cobyte/client-runtime/environment";
+import { threadRuntimeIsActive } from "@cobyte/client-runtime/state/shell";
 import {
   dockPanelDefaultTitle,
   type DockDirectoryMode,
@@ -17,10 +22,12 @@ import { projectScriptCwd, projectScriptRuntimeEnv } from "@cobyte/shared/projec
 import { resolveTerminalSessionLabel } from "@cobyte/shared/terminalLabelsCopy";
 import { useAtomValue } from "@effect/atom-react";
 import * as Schema from "effect/Schema";
+import { Atom } from "effect/reactivity";
 import { T, useGT, useMessages } from "gt-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { TYPOGRAPHY_ADVANCED_STORAGE_KEY } from "~/appearanceFonts";
+import V2SideThreadPane from "~/components/chat/v2/V2SideThreadPane";
 import { V2AuxPanelHeader } from "~/components/chat/v2/V2AuxPanelHeader";
 import DiffPanel from "~/components/DiffPanel";
 import FileBrowserPanel from "~/components/files/FileBrowserPanel";
@@ -31,31 +38,38 @@ import { useThreadTerminalActions } from "~/components/terminal/useThreadTermina
 import { ThreadRouteView } from "~/components/ThreadRouteView";
 import { Button } from "~/components/ui/button";
 import { DraftId, useComposerDraftStore } from "~/composerDraftStore";
+import { useWorkspaceRevision } from "~/hooks/useWorkspaceRevision";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { updateClientSettings, useClientSettings } from "~/hooks/useSettings";
+import { confirmTerminalClose, isTerminalCloseConfirmPending } from "~/lib/terminalCloseConfirm";
 import { focusTerminal } from "~/lib/terminalFocus";
 import { ensureLocalApi } from "~/localApi";
 import { useThreadPreviewState } from "~/previewStateStore";
-import { useProject, useQuietThreadShell } from "~/state/entities";
+import { selectThreadRightPanelState, useRightPanelStore } from "~/rightPanelStore";
+import { useProject, useQuietThreadShell, useThreadStatus } from "~/state/entities";
+import { environmentThreadDetails } from "~/state/threads";
 import { primaryServerKeybindingsAtom, serverEnvironment } from "~/state/server";
-import { useEnvironmentScope } from "~/state/session";
+import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
 import { terminalEnvironment } from "~/state/terminal";
-import { useKnownTerminalSessions } from "~/state/terminalSessions";
+import { useTerminalDrawerSessions } from "~/state/terminalSessions";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { TerminalViewport } from "~/terminal/TerminalViewport";
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "~/terminalUiStateStore";
 import type { ThreadRouteTarget } from "~/threadRoutes";
+import { useTerminalContextTarget } from "./activeChatActionsBridge";
 import { DockPanelKindIcon } from "./quickCommandIcons";
 import { V2SessionDirectory } from "./V2SessionDirectory";
 import { useWorkspaceLayoutStore } from "./workspaceLayoutStore";
 
 export function V2SessionDirectoryPane({
   directoryMode,
+  onSessionActivated,
   onToggleDirectoryMode,
   onOpenPanel,
   onApplyPreset,
 }: {
   readonly directoryMode: DockDirectoryMode;
+  readonly onSessionActivated?: (() => void) | undefined;
   readonly onToggleDirectoryMode: () => void;
   readonly onOpenPanel: (kind: Exclude<DockPanelKind, "workspace-main">) => void;
   readonly onApplyPreset: (preset: WorkspaceLayoutPresetId) => void;
@@ -67,6 +81,7 @@ export function V2SessionDirectoryPane({
     >
       <V2SessionDirectory
         directoryMode={directoryMode}
+        onSessionActivated={onSessionActivated}
         onToggleDirectoryMode={onToggleDirectoryMode}
         onOpenPanel={onOpenPanel}
         onApplyPreset={onApplyPreset}
@@ -135,7 +150,9 @@ function V2TerminalAuxPane({
 }) {
   const gt = useGT();
   const messages = useMessages();
-  const { threadRef, project, worktreePath, cwd, runtimeEnv } = useResolvedThreadContext(target);
+  const { threadRef, project, worktreePath, cwd, runtimeEnv } = useResolvedThreadContext(
+    resolveSessionPanelTarget(panel, target),
+  );
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const canOperateTerminal = useEnvironmentScope(
     threadRef?.environmentId ?? null,
@@ -153,21 +170,27 @@ function V2TerminalAuxPane({
   const storeSetActiveTerminal = useTerminalUiStateStore((state) => state.setActiveTerminal);
   const storeCloseTerminal = useTerminalUiStateStore((state) => state.closeTerminal);
   const terminalActions = useThreadTerminalActions(threadRef);
+  const addTerminalContext = useTerminalContextTarget(threadRef);
   const clearTerminalCommand = useAtomCommand(terminalEnvironment.clear, { reportFailure: false });
-  const knownSessions = useKnownTerminalSessions({
-    environmentId: threadRef?.environmentId ?? null,
-    threadId: threadRef?.threadId ?? null,
-  });
-
-  const knownIds = (knownSessions ?? []).map((entry) => entry.target.terminalId);
-  const terminalIds =
-    terminalUiState.terminalIds.length > 0 ? terminalUiState.terminalIds : knownIds;
+  const environmentId = threadRef?.environmentId ?? null;
+  const threadId = threadRef?.threadId ?? null;
+  const feed = useTerminalDrawerSessions(environmentId, threadId);
+  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- reconcile host PTY snapshots with pending local launches and closes
+  useEffect(() => {
+    if (!feed || !environmentId || !threadId) return;
+    useTerminalUiStateStore.getState().reconcileTerminalIds(
+      scopeThreadRef(environmentId, threadId),
+      feed.sessions.map((session) => session.target.terminalId),
+      feed.snapshotId,
+    );
+  }, [environmentId, feed, threadId]);
+  const terminalIds = terminalUiState.terminalIds;
   const activeTerminalId = terminalIds.includes(terminalUiState.activeTerminalId)
     ? terminalUiState.activeTerminalId
     : (terminalIds[0] ?? "");
 
   const labelById = new Map<string, string>();
-  for (const session of knownSessions ?? []) {
+  for (const session of feed?.sessions ?? []) {
     labelById.set(
       session.target.terminalId,
       resolveTerminalSessionLabel(session.target.terminalId, session.state.summary, messages),
@@ -195,6 +218,20 @@ function V2TerminalAuxPane({
     if (isActive) focusTerminal(threadRef, terminalId);
   };
 
+  const handleCloseShell = async (terminalId: string) => {
+    if (!threadRef || isTerminalCloseConfirmPending()) return;
+    const tab = shellTabs.find((entry) => entry.id === terminalId);
+    if (!tab || !(await confirmTerminalClose([tab.label]))) return;
+    if (!readEnvironmentScope(threadRef.environmentId, AuthTerminalOperateScope)) return;
+    const current = selectThreadTerminalUiState(
+      useTerminalUiStateStore.getState().terminalUiStateByThreadKey,
+      threadRef,
+    );
+    if (!current.terminalIds.includes(terminalId)) return;
+    terminalActions.closeTerminalSession(terminalId, threadRef);
+    storeCloseTerminal(threadRef, terminalId);
+  };
+
   const handleClearTerminal = () => {
     if (!threadRef || !activeTerminalId || !canOperateTerminal) return;
     void clearTerminalCommand({
@@ -206,6 +243,7 @@ function V2TerminalAuxPane({
   return (
     <div
       data-v2-panel-kind="terminal"
+      data-terminal-owner="drawer"
       data-v2-panel-id={panel.id}
       className="flex h-full min-h-0 w-full flex-col overflow-hidden"
     >
@@ -214,8 +252,9 @@ function V2TerminalAuxPane({
         shellTabs={shellTabs}
         activeShellId={activeTerminalId}
         onSwitchShell={handleSwitchShell}
+        onCloseShell={canOperateTerminal ? handleCloseShell : undefined}
         onNewShell={threadRef && cwd && canOperateTerminal ? handleNewShell : undefined}
-        onClearTerminal={activeTerminalId ? handleClearTerminal : undefined}
+        onClearTerminal={canOperateTerminal && activeTerminalId ? handleClearTerminal : undefined}
         diffViewMode="split"
         onToggleDiffViewMode={() => undefined}
         isDocked={isDocked}
@@ -233,6 +272,7 @@ function V2TerminalAuxPane({
             cwd={cwd}
             worktreePath={worktreePath}
             {...(runtimeEnv ? { runtimeEnv } : {})}
+            {...(addTerminalContext ? { onAddTerminalContext: addTerminalContext } : {})}
             onSessionExited={() => {
               terminalActions.closeTerminalSession(activeTerminalId);
               storeCloseTerminal(threadRef, activeTerminalId);
@@ -255,6 +295,27 @@ function V2TerminalAuxPane({
       </div>
     </div>
   );
+}
+
+const noWorkspaceMutation = Atom.make<string | null>(null);
+
+// A dock can outlive its route. Subscribe to the owner and never request history for a reserved draft id.
+function usePanelWorkspaceRevision(ref: ScopedThreadRef | null) {
+  const thread = useQuietThreadShell(ref);
+  const owner = thread ? ref : null;
+  const status = useThreadStatus(owner);
+  const mutationId = useAtomValue(
+    owner ? environmentThreadDetails.workspaceMutationIdAtom(owner) : noWorkspaceMutation,
+  );
+  return useWorkspaceRevision({
+    threadKey: owner ? scopedThreadKey(owner) : null,
+    unloaded:
+      owner !== null &&
+      status !== "live" &&
+      status !== "deleted" &&
+      !threadRuntimeIsActive(thread?.runtime),
+    mutationId,
+  }).revision;
 }
 
 function V2DiffAuxPane({
@@ -294,6 +355,7 @@ function V2DiffAuxPane({
         }
       : null;
   const effectiveComposerDraftTarget = boundThreadRef ?? composerDraftTarget;
+  const revision = usePanelWorkspaceRevision(boundThreadRef ?? threadRef);
 
   return (
     <div
@@ -323,7 +385,7 @@ function V2DiffAuxPane({
             boundThreadRef={boundThreadRef}
             boundToolDiff={boundToolDiff}
             boundFilePath={boundFilePath}
-            workspaceMutationId={null}
+            workspaceMutationId={revision}
             visible={isActive}
           />
         ) : (
@@ -351,7 +413,7 @@ function V2PreviewAuxPane({
   readonly onToggleFloat?: (() => void) | undefined;
   readonly onPark: () => void;
 }) {
-  const { threadRef } = useResolvedThreadContext(target);
+  const { threadRef } = useResolvedThreadContext(resolveSessionPanelTarget(panel, target));
   const previewState = useThreadPreviewState(threadRef);
   const activeTabId = previewState.activeTabId;
   const activeSession = activeTabId ? previewState.sessions[activeTabId] : previewState.snapshot;
@@ -406,14 +468,21 @@ function V2FilesAuxPane({
   readonly isActive: boolean;
 }) {
   const { threadRef, project, cwd, composerDraftTarget } = useResolvedThreadContext(target);
+  const revision = usePanelWorkspaceRevision(threadRef);
+  const owner =
+    threadRef && panel.parentThreadId
+      ? scopeThreadRef(threadRef.environmentId, ThreadId.make(panel.parentThreadId))
+      : threadRef;
+  const selected = useRightPanelStore((state) =>
+    selectThreadRightPanelState(state.byThreadKey, owner).surfaces.find(
+      (entry) => entry.id === panel.targetId,
+    ),
+  );
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const serverConfig = useAtomValue(
     serverEnvironment.configValueAtom(threadRef?.environmentId ?? null),
   );
-  const [selectedPath, setSelectedPath] = useState<string | null>(null);
-  const [folderTrail, setFolderTrail] = useState<string | undefined>(undefined);
-  const [revealRequestId, setRevealRequestId] = useState(0);
-  const [selectedFilePending, setSelectedFilePending] = useState(false);
+  const [pendingPath, setPendingPath] = useState<string | null>(null);
 
   if (!threadRef || !project || !cwd || !composerDraftTarget) {
     return (
@@ -427,51 +496,54 @@ function V2FilesAuxPane({
     );
   }
 
+  const openFile = (path: string) => useRightPanelStore.getState().openFile(threadRef, path);
   return (
     <div
+      data-v2-files-thread-id={threadRef.threadId}
       data-v2-panel-kind="files"
       data-v2-panel-id={panel.id}
       className="flex h-full min-h-0 w-full flex-col overflow-hidden"
     >
-      {selectedPath !== null ? (
+      {selected?.kind === "file" ||
+      (selected?.kind === "files" && selected.folderTrail !== undefined) ? (
         <FilePreviewPanel
           environmentId={threadRef.environmentId}
           cwd={cwd}
           projectName={project.title}
           projectId={project.id}
-          relativePath={selectedPath}
+          relativePath={selected.kind === "file" ? selected.relativePath : null}
+          {...(selected.kind === "file" && selected.attachment
+            ? { attachment: selected.attachment }
+            : {})}
           threadRef={threadRef}
           composerDraftTarget={composerDraftTarget}
           keybindings={keybindings}
           availableEditors={serverConfig?.availableEditors ?? []}
           openInShortcutEnabled={isActive}
-          revealLine={null}
-          revealRequestId={revealRequestId}
-          onOpenFile={(nextPath) => {
-            setSelectedPath(nextPath);
-            setRevealRequestId((count) => count + 1);
+          revealLine={selected.kind === "file" ? selected.revealLine : null}
+          revealRequestId={selected.kind === "file" ? selected.revealRequestId : 0}
+          onOpenFile={openFile}
+          onNavigateFolder={(path, trail, keepSource) => {
+            useRightPanelStore
+              .getState()
+              .navigateFolder(threadRef, selected.id, path, trail, keepSource);
           }}
-          onNavigateFolder={(nextPath, nextTrail) => {
-            setSelectedPath(nextPath.length > 0 ? nextPath : null);
-            setFolderTrail(nextTrail);
-          }}
-          folderTrail={folderTrail}
-          onPendingChange={(_path, pending) => setSelectedFilePending(pending)}
-          selectedFilePending={selectedFilePending}
-          workspaceMutationId={null}
+          folderTrail={selected.folderTrail}
+          onPendingChange={(path, pending) =>
+            setPendingPath((current) => (pending ? path : current === path ? null : current))
+          }
+          selectedFilePending={selected.kind === "file" && pendingPath === selected.relativePath}
+          workspaceMutationId={revision}
         />
       ) : (
         <FileBrowserPanel
           environmentId={threadRef.environmentId}
           cwd={cwd}
           projectName={project.title}
-          selectedPath={selectedPath}
-          selectedPathRevealId={revealRequestId}
-          onOpenFile={(nextPath) => {
-            setSelectedPath(nextPath);
-            setRevealRequestId((count) => count + 1);
-          }}
-          workspaceMutationId={null}
+          selectedPath={null}
+          selectedPathRevealId={0}
+          onOpenFile={openFile}
+          workspaceMutationId={revision}
         />
       )}
     </div>
@@ -563,6 +635,26 @@ export function V2EqualCitizenPaneHost({
   }
 
   if (panel.kind === "session") {
+    if (
+      panel.parentThreadId &&
+      panel.environmentId &&
+      panel.threadId &&
+      panel.parentThreadId !== panel.threadId
+    ) {
+      return (
+        <V2SideThreadPane
+          key={panel.id}
+          panelId={panel.id}
+          parentRef={scopeThreadRef(
+            EnvironmentId.make(panel.environmentId),
+            ThreadId.make(panel.parentThreadId),
+          )}
+          threadId={ThreadId.make(panel.threadId)}
+          isActive={isActive}
+          onClose={parkPanel}
+        />
+      );
+    }
     return <V2SessionPaneHost panel={panel} fallbackTarget={target} isActive={isActive} />;
   }
 
@@ -606,7 +698,9 @@ export function V2EqualCitizenPaneHost({
   }
 
   if (panel.kind === "files") {
-    return <V2FilesAuxPane panel={panel} target={target} isActive={isActive} />;
+    const session = resolveSessionPanelTarget(panel, target);
+    const key = session.kind === "server" ? scopedThreadKey(session.threadRef) : session.draftId;
+    return <V2FilesAuxPane key={key} panel={panel} target={session} isActive={isActive} />;
   }
 
   const title = panel.title ?? dockPanelDefaultTitle(panel.kind, messages);

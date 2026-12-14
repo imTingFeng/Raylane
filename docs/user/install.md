@@ -20,7 +20,9 @@ On Windows, in PowerShell:
 irm https://cobyte.didyou.eat/install.ps1 | iex
 ```
 
-This installs the `cobyte` command to `~/.local/bin`. If that folder is not on your
+The shell installers add a `t3` launcher to `~/.local/bin`. The launcher runs the
+CoByte binary under `~/.cobyte/runtime/versions` by default. Set `COBYTE_HOME`
+to use a separate data directory. If the launcher folder is not on your
 `PATH` yet, the installer says so and, for zsh, bash on Linux, and fish, prints
 a command to add it. On Windows, `t3` works in the same PowerShell window right
 away; add the folder to your `PATH` for new windows. If a `t3` that the
@@ -83,6 +85,10 @@ or use a package manager:
 | Arch Linux         | `yay -S cobyte-bin`                                          |
 | Arch Linux nightly | `yay -S cobyte-nightly-bin`                                  |
 | Nix                | `nix profile add github:NixOS/nixpkgs/nixos-unstable#cobyte` |
+
+With the Windows desktop's native local environment enabled, you can
+[keep the server running after you quit](./background-service.md#keep-a-windows-desktop-session-running).
+This option is off by default.
 
 ### Linux
 

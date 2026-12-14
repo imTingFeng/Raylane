@@ -8,6 +8,8 @@ const CLI_RELEASE_REPOSITORY = COBYTE_GITHUB_REPOSITORY;
 export const CLI_RELEASES_PAGE_URL = `https://github.com/${CLI_RELEASE_REPOSITORY}/releases`;
 export const CLI_RELEASE_CHECKSUMS_FILE = "SHA256SUMS";
 export const CLI_RELEASE_BASE_URL_ENV = "COBYTE_RELEASE_BASE_URL";
+// WSL and SSH select a compatible Node before invoking the host's development CLI.
+export const CLI_NODE_ENGINE_RANGE = "^22.16 || ^23.11 || >=24.10";
 
 // Keep archive keys aligned with the Linux matrix, Windows ARM64 build, and cli_archive rows in release.yml,
 // and with the SSH runner's host check in packages/ssh/src/tunnel.ts.

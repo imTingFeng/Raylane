@@ -69,6 +69,35 @@ function Get-DirectoryExeNames([string]$RootDir) {
     }
 }
 
+# Also reject nested targets and ancestor swaps before any executable or process scan.
+function Test-ComponentTarget([string]$Directory) {
+    if ([string]::IsNullOrWhiteSpace($Directory)) { return $false }
+    try {
+        $cursor = [IO.DirectoryInfo]::new([IO.Path]::GetFullPath($Directory))
+        $target = $cursor.FullName.TrimEnd('\') + '\'
+        while ($null -ne $cursor) {
+            if ([IO.File]::Exists([IO.Path]::Combine($cursor.FullName, 'components.json')) -or
+                [IO.File]::Exists([IO.Path]::Combine($cursor.FullName, '.components-transaction.json'))) {
+                return $true
+            }
+            if ($cursor.Exists -and ($cursor.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $true }
+            $cursor = $cursor.Parent
+        }
+        $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\CoByte.Components.Preview'
+        $preview = Get-ItemPropertyValue -LiteralPath $key -Name InstallLocation -ErrorAction SilentlyContinue
+        if ($preview) {
+            $preview = [IO.Path]::GetFullPath($preview).TrimEnd('\') + '\'
+            if ($target.StartsWith($preview, [StringComparison]::OrdinalIgnoreCase) -or
+                $preview.StartsWith($target, [StringComparison]::OrdinalIgnoreCase)) { return $true }
+        }
+    } catch { return $true }
+    return $false
+}
+
+if ((Test-ComponentTarget $installRoot) -or (Test-ComponentTarget $stagedDirectory)) {
+    Write-UpdateLog 'Use the CoByte Preview installer to change components.'
+    exit 42
+}
 $installCandidateNames = Get-DirectoryExeNames $installRoot
 
 function Get-InstalledProcesses {
@@ -335,6 +364,9 @@ try {
                 Stop-AllInstalledProcesses $procs "CoByte shutdown-ready observed; terminating remaining installed processes after grace period"
                 $script:lastReapWatch = [Diagnostics.Stopwatch]::StartNew()
             }
+        } elseif (-not [string]::IsNullOrWhiteSpace($shutdownReadyPath)) {
+            # A desktop-managed server can outlive its window. Wait for clean exit or time out.
+            return $false
         } elseif ($null -ne $parentPidInt -and -not $parentPresent -and -not $anyWindowed) {
             if ($null -eq $script:parentGoneWatch) { $script:parentGoneWatch = [Diagnostics.Stopwatch]::StartNew() }
             if ($script:parentGoneWatch.Elapsed.TotalSeconds -ge 5) {

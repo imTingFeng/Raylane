@@ -5,6 +5,7 @@ import { defineConfig, mergeConfig } from "vite-plus";
 
 import baseConfig from "../../vite.config.ts";
 import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
+import { thirdPartyLicensesPlugin } from "../../scripts/lib/third-party-licenses.ts";
 import { resolveTaggedSourceVersion } from "../../scripts/lib/tagged-source-version.ts";
 import rootPackageJson from "../../package.json" with { type: "json" };
 import packageJson from "./package.json" with { type: "json" };
@@ -73,6 +74,8 @@ const packExecutableTargets = packExecutableTarget
     ]
   : undefined;
 
+const serverOnlyBuild = process.env.COBYTE_SERVER_ONLY_BUILD === "true";
+
 // The root config's `projects` route repo-root runs to package configs,
 // including this one. Inheriting them would make this config a container.
 const { projects: _rootTestProjects, ...baseTestConfig } = baseConfig.test ?? {};
@@ -84,6 +87,10 @@ export default mergeConfig(
   defineConfig({
     run: {
       tasks: {
+        "build:server": {
+          command: "node scripts/cli.ts build --server-only",
+          cache: false,
+        },
         build: {
           command: "node scripts/cli.ts build",
           dependsOn: ["@cobyte/web#build", "@cobyte/remote#build"],
@@ -98,6 +105,16 @@ export default mergeConfig(
     },
     pack: {
       plugins: [
+        // Combined builds include server notices in their Web client.
+        ...(serverOnlyBuild && !packBootstrap && !packExecutable
+          ? [
+              thirdPartyLicensesPlugin({
+                bundleName: "server",
+                configFile: new URL("../../third-party-licenses.config.json", import.meta.url),
+                packageManifests: [{ bundle: "server", path: serverManifestPath }],
+              }),
+            ]
+          : []),
         {
           // Every server module reads its version from this manifest import.
           name: "cobyte:build-version",
@@ -116,7 +133,13 @@ export default mergeConfig(
         : packExecutable
           ? ["src/binMain.ts"]
           : ["src/bin.ts", "src/claude-history-worker.ts", "src/process-launcher.ts"],
-      outDir: packBootstrap ? "dist-exe" : packExecutable ? cliAssetDir : "dist",
+      outDir: packBootstrap
+        ? "dist-exe"
+        : packExecutable
+          ? cliAssetDir
+          : serverOnlyBuild
+            ? "dist-server"
+            : "dist",
       sourcemap: !packExecutable,
       clean: true,
       // SEA can only resolve built-ins; keep dynamic imports inside each emitted module.
@@ -150,6 +173,7 @@ export default mergeConfig(
         js: "#!/usr/bin/env node\n",
       },
       define: {
+        __COBYTE_SERVER_ONLY__: JSON.stringify(serverOnlyBuild),
         __COBYTE_BUILD_CHANNEL__: JSON.stringify(cliBuildChannel),
         __COBYTE_TELEMETRY_CHANNEL__: JSON.stringify(telemetryChannel),
         __COBYTE_BUILD_RELAY_URL__: JSON.stringify(repoEnv.COBYTE_RELAY_URL?.trim() ?? ""),

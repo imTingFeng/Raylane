@@ -1334,7 +1334,7 @@ function V2SettingsSurfaceInner({
   // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- keyboard shortcuts: Esc returns/closes, / or Cmd+F focuses cross-category search
   useEffect(() => {
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing) return;
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       const target = event.target;
       const inModalOrCapture =
         target instanceof HTMLElement &&

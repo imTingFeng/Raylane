@@ -1,4 +1,5 @@
 import * as HostProcess from "@cobyte/shared/HostProcess";
+import { probeLocalServer } from "@cobyte/shared/localServerDiscovery";
 import * as Config from "effect/Config";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Console from "effect/Console";
@@ -12,6 +13,8 @@ import packageJson from "../../package.json" with { type: "json" };
 import * as BootService from "../service/bootService.ts";
 import { compareExactServiceVersions } from "../service/serviceProtocol.ts";
 import * as ServerConfig from "../config.ts";
+import { matchesRuntimeOwner } from "../serverOwnership.ts";
+import { readLiveServerRuntimeState } from "../serverRuntimeState.ts";
 import { projectLocationFlags, resolveCliAuthConfig } from "./config.ts";
 import { resolveHostCliCommand } from "./invocation.ts";
 import * as CliService from "./service.ts";
@@ -312,10 +315,31 @@ export const upCommand = Command.make("up", {
   ),
 );
 
-/** `t3 status --json`, for scripts and agents. */
-const setupJson = (setup: Setup) =>
+const readRuntimeStatus = Effect.fn("cli.status.readRuntime")(function* (
+  config: ServerConfig.ServerConfig["Service"],
+) {
+  const record = yield* readLiveServerRuntimeState(config.serverRuntimeStatePath);
+  if (Option.isNone(record)) return { state: "not-found" } as const;
+  const live = yield* probeLocalServer(record.value);
+  if (!live || !(yield* matchesRuntimeOwner(config, record.value)))
+    return { state: "unverified" } as const;
+  const { environmentId, runtimeMode, orchestrationProtocolVersion, serverVersion } =
+    live.descriptor;
+  return {
+    state: "verified",
+    environmentId,
+    runtimeMode,
+    orchestrationProtocolVersion,
+    serverVersion,
+    pid: record.value.pid,
+    origin: live.origin,
+  } as const;
+});
+
+const setupJson = (setup: Setup, runtime?: Effect.Success<ReturnType<typeof readRuntimeStatus>>) =>
   JSON.stringify(
     {
+      ...(runtime === undefined ? {} : { runtime }),
       service: {
         supported: setup.service.supported,
         installed: setup.service.installed,
@@ -335,15 +359,22 @@ const setupJson = (setup: Setup) =>
 
 export const statusCommand = Command.make("status", {
   ...projectLocationFlags,
+  live: Flag.Boolean("live").pipe(
+    Flag.withDescription("Verify the local server's identity and protocol over loopback."),
+    Flag.withDefault(false),
+  ),
   json: Flag.Boolean("json").pipe(
-    Flag.withDescription("Print the settings as JSON. Does not test connections."),
+    Flag.withDescription("Print settings as JSON. Add --live to probe the local server."),
     Flag.withDefault(false),
   ),
 }).pipe(
   Command.withDescription("Show service setup and remote access settings."),
   Command.withExamples([
-    { command: "t3 status", description: "Show the settings." },
-    { command: "t3 status --json", description: "Print them for scripts and agents." },
+    { command: "cobyte status", description: "Show the settings." },
+    {
+      command: "cobyte status --json --live",
+      description: "Verify the local runtime for scripts and agents.",
+    },
   ]),
   Command.withHandler(
     Effect.fn("cli.status")(function* (flags) {
@@ -355,7 +386,14 @@ export const statusCommand = Command.make("status", {
           CliService.layer(config).pipe(Layer.provideMerge(ServerConfig.layer(config))),
         ),
       );
-      if (flags.json) return yield* Console.log(setupJson(setup));
+      const runtime = flags.live ? yield* readRuntimeStatus(config) : undefined;
+      if (flags.json) return yield* Console.log(setupJson(setup, runtime));
+      if (runtime)
+        yield* Console.log(
+          runtime.state === "verified"
+            ? `Local server: ${runtime.runtimeMode} ${runtime.serverVersion} at ${runtime.origin} (PID ${runtime.pid})`
+            : `Local server: ${runtime.state}`,
+        );
       const hints = yield* resolveHints(flags.baseDir);
       yield* Console.log(
         setup.service.otherBaseDir !== undefined

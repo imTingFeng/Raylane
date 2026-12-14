@@ -7,8 +7,8 @@
 #   COBYTE_CHANNEL           release train to follow: stable, nightly, or preview
 #                            (default: stable; preview is a maintainers' test train)
 #   COBYTE_VERSION           exact version to install (overrides COBYTE_CHANNEL)
-#   COBYTE_HOME              T3 home directory (default: ~\.t3)
-#   COBYTE_INSTALL_BIN_DIR   where cobyte.exe is linked (default: ~\.local\bin)
+#   COBYTE_HOME              CoByte home directory (default: ~\.cobyte)
+#   COBYTE_INSTALL_BIN_DIR   where the t3.cmd launcher goes (default: ~\.local\bin)
 #   COBYTE_RELEASE_BASE_URL  mirror for releases/download (default: GitHub)
 #
 # The archive is unpacked into $COBYTE_HOME\runtime\versions\<version>, the
@@ -22,10 +22,20 @@ $cobyteHome = if ($env:COBYTE_HOME) { $env:COBYTE_HOME } else { Join-Path $HOME 
 $binDir = if ($env:COBYTE_INSTALL_BIN_DIR) { $env:COBYTE_INSTALL_BIN_DIR } else { Join-Path $HOME ".local\bin" }
 # Absolute, so PATH never gets a folder that changes with the working directory.
 $binDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($binDir)
+$cobyteHome = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($cobyteHome)
 
 function Fail([string] $message) {
   Write-Error "t3 install: $message"
   exit 1
+}
+
+# Prefer the current executable when a cached release also contains a legacy alias.
+function Resolve-CoByteRuntimeEntry([string] $directory) {
+  foreach ($entry in @("cobyte.exe", "t3.exe")) {
+    $candidate = Join-Path $directory $entry
+    if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
+  }
+  throw "missing CoByte executable in $directory"
 }
 
 $terminal = -not [Console]::IsErrorRedirected -and $env:TERM -ne "dumb"
@@ -169,6 +179,7 @@ if (-not $version) {
   if (-not $tag) { Fail "could not find a $channel release; set COBYTE_VERSION" }
   $version = $tag.Substring(1)
 }
+if ($version -notmatch '^[0-9][A-Za-z0-9.+-]*[A-Za-z0-9]$') { Fail "invalid CoByte version" }
 if ($version -match '-preview\.') {
   Write-Warning "t3 $version is a preview build. Preview builds are cut by maintainers from unreleased branches to exercise the release pipeline. They can be broken, receive no fixes, and are never offered as updates. Set COBYTE_CHANNEL=stable (the default) for a supported build."
   if ($channel -ne "preview" -and -not $env:COBYTE_VERSION) {
@@ -182,7 +193,7 @@ $versionsDir = Join-Path $cobyteHome "runtime\versions"
 $targetDir = Join-Path $versionsDir $version
 $marker = Join-Path $targetDir ".install-complete"
 
-if ((Test-Path $marker) -and ((Get-Content $marker -Raw).Trim() -eq $version)) {
+if ((Test-Path -LiteralPath $marker) -and ((Get-Content -LiteralPath $marker -Raw).Trim() -eq $version)) {
   Step "Version $version is already downloaded."
 } else {
   New-Item -ItemType Directory -Force -Path $versionsDir | Out-Null
@@ -205,10 +216,10 @@ if ((Test-Path $marker) -and ((Get-Content $marker -Raw).Trim() -eq $version)) {
 
     Step "Verifying the download..."
 
-    $expected = (Get-Content (Join-Path $staging "SHA256SUMS") | Where-Object { $_ -match "\s\*?$([regex]::Escape($archive))$" } | Select-Object -First 1)
+    $expected = (Get-Content -LiteralPath (Join-Path $staging "SHA256SUMS") | Where-Object { $_ -match "\s\*?$([regex]::Escape($archive))$" } | Select-Object -First 1)
     if (-not $expected) { Fail "$archive is not listed in SHA256SUMS" }
     $expected = ($expected -split "\s+")[0].ToLowerInvariant()
-    $actual = (Get-FileHash -Algorithm SHA256 (Join-Path $staging $archive)).Hash.ToLowerInvariant()
+    $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $staging $archive)).Hash.ToLowerInvariant()
     if ($actual -ne $expected) { Fail "checksum mismatch for $archive" }
 
     Step "Extracting CoByte..."
@@ -216,23 +227,24 @@ if ((Test-Path $marker) -and ((Get-Content $marker -Raw).Trim() -eq $version)) {
     $savedProgress = $global:ProgressPreference
     try {
       $global:ProgressPreference = "SilentlyContinue"
-      Expand-Archive -Path (Join-Path $staging $archive) -DestinationPath $staging -Force
+      Expand-Archive -LiteralPath (Join-Path $staging $archive) -DestinationPath $staging -Force
     } finally { $global:ProgressPreference = $savedProgress }
-    Get-ChildItem (Join-Path $staging $stem) | Move-Item -Destination $staging
-    Remove-Item (Join-Path $staging $stem), (Join-Path $staging $archive), (Join-Path $staging "SHA256SUMS") -Recurse -Force
+    Get-ChildItem -LiteralPath (Join-Path $staging $stem) | Move-Item -Destination $staging
+    Remove-Item -LiteralPath (Join-Path $staging $stem), (Join-Path $staging $archive), (Join-Path $staging "SHA256SUMS") -Recurse -Force
 
-    & (Join-Path $staging "cobyte.exe") --version | Out-Null
+    & (Resolve-CoByteRuntimeEntry $staging) --version | Out-Null
     if ($LASTEXITCODE -ne 0) { Fail "the downloaded executable does not run" }
-    Set-Content -Path (Join-Path $staging ".install-complete") -Value $version -NoNewline
+    Set-Content -LiteralPath (Join-Path $staging ".install-complete") -Value $version -NoNewline
 
-    if (Test-Path $targetDir) { Remove-Item $targetDir -Recurse -Force }
-    Move-Item $staging $targetDir
+    if (Test-Path -LiteralPath $targetDir) { Remove-Item -LiteralPath $targetDir -Recurse -Force }
+    Move-Item -LiteralPath $staging -Destination $targetDir
   } catch {
-    if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
+    if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }
     throw
   }
 }
 
+$executable = Resolve-CoByteRuntimeEntry $targetDir
 Step "Setting up the t3 command..."
 New-Item -ItemType Directory -Force -Path $binDir | Out-Null
 $shim = Join-Path $binDir "t3.cmd"
@@ -246,20 +258,20 @@ if (Test-Path -LiteralPath $shim) {
   # Full paths, so a target like versions\..\other cannot pass as ours.
   $ownedPrefix = [System.IO.Path]::GetFullPath($versionsDir).TrimEnd('\', '/') + [System.IO.Path]::DirectorySeparatorChar
   if ($existingTarget) { $existingTarget = [System.IO.Path]::GetFullPath($existingTarget) }
-  # Exactly <version>\cobyte.exe, never another program inside a version.
+  # Match only launchers for a known executable directly inside a version.
   $owned = $existingTarget.StartsWith($ownedPrefix, [System.StringComparison]::OrdinalIgnoreCase) -and
-    ($existingTarget.Substring($ownedPrefix.Length) -match '^[^\\/]+\\t3\.exe$')
+    ($existingTarget.Substring($ownedPrefix.Length) -match '^[^\\/]+\\(?:cobyte|t3)\.exe$')
   if (-not $owned) {
-    Fail "another t3 is already at $shim. Remove it and run this again, or run $(Join-Path $targetDir 'cobyte.exe') directly."
+    Fail "another t3 is already at $shim. Remove it and run this again, or run $executable directly."
   }
 }
 # UTF-8 without a BOM: cmd.exe reads the shim as-is, and ASCII would corrupt
 # non-ASCII characters in the user's home path.
-[System.IO.File]::WriteAllText($shim, "@echo off`r`n`"$(Join-Path $targetDir 'cobyte.exe')`" %*", (New-Object System.Text.UTF8Encoding $false))
+[System.IO.File]::WriteAllText($shim, "@echo off`r`n`"$executable`" %*", (New-Object System.Text.UTF8Encoding $false))
 # Pruning keeps what this shim points at; a background service cannot see $binDir otherwise.
 $launchers = Join-Path $cobyteHome "runtime\launchers"
 $shimPath = (Resolve-Path -LiteralPath $shim).Path
-if (-not ((Test-Path $launchers) -and ((Get-Content $launchers) -contains $shimPath))) {
+if (-not ((Test-Path -LiteralPath $launchers) -and ((Get-Content -LiteralPath $launchers -Encoding UTF8) -contains $shimPath))) {
   [System.IO.File]::AppendAllText($launchers, "$shimPath`r`n", (New-Object System.Text.UTF8Encoding $false))
 }
 if ($interactive) { [Console]::Error.Write("`r$esc[2K") }

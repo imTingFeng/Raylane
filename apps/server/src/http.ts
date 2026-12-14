@@ -851,6 +851,14 @@ const handleStaticAndDevRequest = Effect.fn("handleStaticAndDevRequest")(
       return HttpServerResponse.text("Not Found", { status: 404 });
     }
 
+    if (ServerConfig.serverOnlyBuild) {
+      return url.value.pathname === "/"
+        ? HttpServerResponse.text(
+            "CoByte API server is running. Open the Web or desktop client to pair with this server.",
+          )
+        : HttpServerResponse.text("Not Found", { status: 404 });
+    }
+
     if (config.devUrl && isLoopbackHostname(url.value.hostname)) {
       return HttpServerResponse.redirect(resolveDevRedirectUrl(config.devUrl, url.value), {
         status: 302,

@@ -1,0 +1,61 @@
+# Windows component preview
+
+This local, unsigned Windows x64 preview installs Client and Server in a single per-user directory. The combined desktop, standalone Windows packages and static Web client keep their existing identities and build commands. No account, project or credential migration runs at setup.
+
+[Implementation and acceptance](../../openspec/changes/windows-component-installation/acceptance.md) · [中文操作与验收](../../openspec/changes/windows-component-installation/design.zh-CN.md) · [Standalone deployment](../internals/09_connection-runtime.md#packaging-and-independent-upgrades)
+
+## Install and launch
+
+Use a disposable Windows user session for preview testing. Windows x64 and .NET Framework 4.8 are required. Git and provider CLIs belong on the computer running Server. The installer selects both components initially. Leave at least one checked and use an empty folder such as `%LOCALAPPDATA%\Programs\CoByte Preview`. The optional desktop shortcut points to the default entry. Both sign-in actions are off initially. The last page offers to launch the selected components. It leaves that option off during maintenance.
+
+| Entry                                  | Client installed    | Server installed     | Both installed       |
+| -------------------------------------- | ------------------- | -------------------- | -------------------- |
+| CoByte or `CoByte.exe`                 | Client              | Server and tray      | Both by default      |
+| CoByte Client or `CoByte.exe --client` | Client              | Offer to add Client  | Client only          |
+| CoByte Server or `CoByte.exe --server` | Offer to add Server | Start or show Server | Start or show Server |
+
+The **CoByte Preview** Start menu group contains only available entries. To add a missing component, reopen the installer. Explicit entries leave the default choice unchanged. In the desktop environment settings, choose both, ask each time, or Client only. Answering No at the launch question opens only Client. Cancel starts neither. A second invocation activates the existing window or tray in that profile.
+
+## Connect and control Server
+
+- Start the local host from the connection screen, environment settings, or the Server shortcut. Starting it leaves the active remote project selected. Client can connect remotely even if the local host is unavailable.
+- The local tray starts the API on loopback. On the first connection choose **Pair local Server**, check the origin, environment ID and version, then accept or decline the native prompt. Future connections use the encrypted Client catalog. The tray can also show a single-use local pairing link valid for two minutes. Keep the link private. A loopback link is only usable on the same computer.
+- Use **Show status** to check the version, address, active work, approval and question counts, connected clients or the reason a check failed. Use **Open logs** for diagnostics. An unknown count must never be interpreted as zero.
+- **Stop** keeps the tray available. **Restart** waits for the previous process to release the data directory. **Exit Server** stops the verified host and closes its tray. Use the individual sign-in switches in Client settings or the Server switch in the tray. Unchecking one leaves the other unchanged.
+- Closing Client preserves Server by default. The optional stop-on-quit setting only covers a normal explicit quit of the Client session that started that Server. Last-window close, a crash, an update or a later Client reusing the host do not trigger that policy. The tray lives in the signed-in Windows session. Signing out can stop it.
+
+When Server reports active work, **Cancel** keeps it running. **Yes** waits for work to finish. While waiting, resolve current approvals or questions, cancel work, and close terminals that must end. **Cancel pending stop** restores admission. If the manager disappears, an uncommitted wait expires after 30 seconds without a renewal. **No** opens a separate interruption confirmation. Accepting it can lose unsaved work and disconnect clients. A failed identity check or release timeout leaves the owner alone. Use the original tray for an independently started instance.
+
+## Change components and recover
+
+You can cancel on the review page or while files are being extracted. While the cancellation question is open, the installer waits before changing the active installation. Once activation starts, use the maintenance helper's own prompts for locked files and active work.
+
+Run the same installer again, check the roles to keep, and review the selection. Checking a new component adds it. Clearing an installed one removes it. Select **Update or repair** only for a role you want to replace. To remove the final role, uninstall **CoByte Components Preview** from Windows Settings. Use this installer for all maintenance. The legacy Quick Local Update and combined-product cleanup paths refuse this installation.
+
+1. Close Client before replacing or removing it. If Windows still has its file open, wait for the lock to clear and choose Retry. Cancel preserves the previous selection. Client-only maintenance leaves Server, active sessions and approvals running.
+2. A Server replacement checks the proposed bundle and database history, requests a work-aware stop, then checks again with the previous owner gone. Keep the matching database snapshot and previous Server until the new generation has been verified. An incompatible protocol, failed preflight or refused stop prevents activation.
+3. If setup is interrupted, rerun it as the same Windows user in the same folder. Its protected journal restores the original selection before commit, or finishes cleanup after commit. Do not move the journal, edit the manifest or delete the prior generation by hand.
+4. After an upgrade startup error, inspect the tray and Server logs first. Check for another owner, a port conflict, a missing file, or incompatible migrations. Prefer a compatible repair. Rolling back a migrated database requires a matching backup. Stop all owners, preserve the current database including its WAL and SHM files, and use the previous manifest alongside the matching SQLite snapshot for an operator-managed recovery. Never open newer data with an unverified older executable. Automatic database restore is outside this preview.
+
+| Location                                                                             | Purpose                                                                                                       |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Installation root                                                                    | `CoByte.exe`, `components.json`, maintenance helper, uninstaller, versioned `Client` and `Server` directories |
+| `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\CoByte.Components.Preview` | Per-user product registration, role and sign-in choices                                                       |
+| `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`                                 | Optional `CoByte Components Preview Client` and `CoByte Components Preview Server` entries                    |
+| `%USERPROFILE%\.cobyte\client`                                                       | Client profile and encrypted connection catalog                                                               |
+| `%USERPROFILE%\.cobyte\server`                                                       | Standalone host home, local port preference, database and logs under `userdata`                               |
+| `%USERPROFILE%\.cobyte\components\<installation-id>`                                 | Launch preferences, current-user protected ownership proof and `backups\<snapshot-id>`                        |
+
+The component launcher treats `COBYTE_HOME` as the parent of the three profile directories. The standalone ZIP's CLI accepts a Server home directly. For a lab, set a separate parent before starting the component launcher and use its `server` child for the ZIP. Do not aim either at a live combined profile. Ordinary uninstall preserves these data directories. A fresh install has a new identity and control key. Its saved port helps the retained catalog reconnect and grants no authority over a listener already there.
+
+## Local builds
+
+Use the pinned Node distribution with its license, workspace dependencies, Visual Studio 2022 Roslyn targeting .NET Framework, and the local NSIS 3 toolchain. Set `COBYTE_CSC` or pass `--makensis` for a nonstandard compiler location. The following command builds both roles, verifies the offline browser and native executables, and emits a single installer under `release/components`. Use a new build version or output directory on each run.
+
+```powershell
+node --run dist:components:win:x64 -- --build-version 1.0.0-preview.1 --browser-archive C:\cache\chrome-headless-shell-win64.zip
+```
+
+To use independently versioned outputs, build each standalone role with `--keep-unpacked`, then add `--client-dir <extracted-client> --server-dir <extracted-server>`. Both inputs must declare compatible orchestration and local control protocols. The new package uses the same validated role files plus the Server manager. The static Web archive stays separate. Retain the previous combined and split artifacts for independent deployments. No publication, update notification or installation occurs in this build command.
+
+Run `node --run test:components:wizard -- --client-dir <extracted-client> --server-dir <extracted-server>` to test selection, cancellation while unpacking, maintenance and uninstall. The test compiles a lab-only installer and uses a private desktop, registry hive and shell folders. Append `--solid` for the slower production compression mode. Use the [clean Windows rehearsal](../../openspec/changes/windows-component-installation/acceptance.md#remaining-clean-windows-rehearsal) for real-user integration.

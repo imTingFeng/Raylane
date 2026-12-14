@@ -21,10 +21,12 @@ CoByte as a [background service](./background-service.md).
 `t3 connect` is the same as `t3 up --connect`. Run `t3 up` again to change your
 choice, and `t3 status` to see it.
 
-Instead of the background service, you can keep the desktop app running with
-its local environment enabled. Closing the desktop app's last window stops its
-local server. Saving your sign-in alone does not start a server or make the
-machine reachable.
+You can also run the local environment from the desktop app. By default,
+quitting the app stops the server it started. On Windows, enable
+[Keep server running on exit](./background-service.md#keep-a-windows-desktop-session-running)
+to leave that server running after you quit. Changing the setting restarts the
+local server. An independent server stays running when a client quits.
+Saving your sign-in alone does not start a server or make the machine reachable.
 
 On your other device, sign in to the same CoByte Connect account and choose the
 environment. On the app.cobyte.didyou.eat home page with no computer added yet, signing
@@ -102,7 +104,9 @@ For a command-line host, choose the local network in `t3 up`, or run:
 t3 up --lan
 ```
 
-For a server in a terminal, run `t3 serve --lan`. Either way, CoByte then
+In a terminal, `cobyte serve` listens on `127.0.0.1` by default. Use
+`cobyte serve --lan` for local network access or `--host` to specify the bind address.
+With local network access enabled, CoByte
 accepts connections from your local network and tailnet, so a pairing code is
 all that keeps other devices on them out.
 
@@ -116,6 +120,12 @@ Scan the QR code on your phone or paste the pairing URL into **Add environment**
 in the receiving app. Connection settings are under **Settings → Environments**
 on web and desktop and **Settings → Environments** on mobile. A loopback address
 such as `127.0.0.1` reaches only the device opening the link.
+
+If the host runs the API-only build, open the Web client separately on the
+receiving device and use **Add pairing link**. Paste the complete pairing URL.
+The host address alone only shows connection instructions. A Mac using the Web
+client needs no server or provider installation. Use a reachable HTTPS host
+when the client is served over HTTPS. See [Hosted web app](#hosted-web-app).
 
 On a computer with the desktop app, you can open the printed `cobyte://pair`
 app link instead. The desktop app asks you to confirm the server address, then

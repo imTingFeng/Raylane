@@ -7,6 +7,7 @@ import * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
 
 import { forkParked } from "../serverActivation.ts";
+import { workAdmission } from "../localHost/workAdmission.ts";
 
 export class Scheduler extends Context.Service<
   Scheduler,
@@ -19,6 +20,7 @@ export class Scheduler extends Context.Service<
 >()("cobyte/scheduling/Scheduler") {}
 
 const make = Effect.gen(function* () {
+  const admission = yield* workAdmission;
   const sources = yield* Ref.make(new Map<symbol, Effect.Effect<void>>());
   const register: Scheduler["Service"]["register"] = Effect.fn("Scheduler.register")(function* <
     E,
@@ -27,7 +29,13 @@ const make = Effect.gen(function* () {
     const scope = yield* Effect.scope;
     const context = yield* Effect.context<R>();
     const permit = yield* Semaphore.make(1);
-    const run = runDueWork.pipe(
+    // Pause before sources claim work. Their persisted due rows stay eligible on resume.
+    const accepted = admission
+      ? Effect.suspend(() =>
+          admission.blocked ? Effect.void : admission.track(runDueWork, () => undefined, true),
+        )
+      : runDueWork;
+    const run = accepted.pipe(
       Effect.provideContext(context),
       Effect.catchCause((cause) =>
         Cause.hasInterruptsOnly(cause)

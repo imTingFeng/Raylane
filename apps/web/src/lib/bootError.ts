@@ -26,7 +26,7 @@ function launcherCommand(launcherPath: string) {
 /** Desktop can run its bundled launcher without Node; everything else falls back to npx. */
 export async function resolveDoctorCommand(bridge: DesktopBridge | undefined) {
   try {
-    const state = await bridge?.cliCommand.getState();
+    const state = await bridge?.cliCommand?.getState();
     // Windows reports onPath from its PATH entry alone; only an existing launcher proves it runs.
     if (state?.launcherPath) {
       return state.onPath ? "cobyte doctor" : `${launcherCommand(state.launcherPath)} doctor`;

@@ -18,9 +18,9 @@ import {
 } from "@cobyte/client-runtime/state/runtime";
 import {
   threadRuntimeCanArchive,
-  threadRuntimeIsActive,
   type EnvironmentThreadShell,
 } from "@cobyte/client-runtime/state/models";
+import { isShownUnderParent } from "@cobyte/client-runtime/state/threads";
 import { threadChipCopyTarget } from "@cobyte/client-runtime/thread-reference";
 import { canSnooze, effectiveSnoozed } from "@cobyte/client-runtime/state/thread-settled";
 import { sortSettledThreads } from "@cobyte/client-runtime/state/thread-sort";
@@ -32,6 +32,7 @@ import {
   findDockGroupById,
   findGroupContainingPanel,
   V2_OBJECT_DRAG_MIME,
+  WORKSPACE_MAIN_PANEL_ID,
   workspaceLayoutPresetLabel,
   type DockDirectoryMode,
   type DockPanelKind,
@@ -75,15 +76,13 @@ import {
 } from "lucide-react";
 import {
   memo,
-  useEffect,
-  useRef,
   useState,
   type DragEvent as ReactDragEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
 
-import { openCommandPalette } from "~/commandPaletteBus";
+import { isCommandPaletteOpen, openCommandPalette } from "~/commandPaletteBus";
 import { resolveDesktopUpdateButtonAction } from "~/components/desktopUpdate.logic";
 import { readIssueListPreferences } from "~/components/issue/issueListPreferences";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
@@ -126,7 +125,15 @@ import { contextMenuSourceOf } from "~/contextMenuSource";
 import { isElectron } from "~/env";
 import { useThreadUndoNotice } from "~/hooks/showThreadUndoNotice";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
+import {
+  findForMessageMatch,
+  openThreadFind,
+  openThreadFindOnQuery,
+} from "~/components/chat/threadFindStore";
+import { SessionTitleInput } from "~/components/chat/v2/SessionTitleInput";
+import { V2ConnectionMenu } from "~/v2/directory/V2ConnectionMenu";
 import { useHandleNewThread } from "~/hooks/useHandleNewThread";
+import { useRenameThread } from "~/hooks/useRenameThread";
 import { useProjectPin } from "~/hooks/useProjectGroupUpdate";
 import { useClientSettings } from "~/hooks/useSettings";
 import {
@@ -146,7 +153,11 @@ import { m } from "~/i18n/messages";
 import { useArchivedThreadSnapshots } from "~/lib/archivedThreadsState";
 import { copyThreadReference } from "~/lib/copyThreadReference";
 import { isEditableFocused } from "~/lib/editableFocus";
-import { cn } from "~/lib/utils";
+import { isPreviewFocused } from "~/lib/previewFocus";
+import { isTerminalFocused } from "~/lib/terminalFocus";
+import { cn, isMacPlatform } from "~/lib/utils";
+import { isModelPickerOpen } from "~/modelPickerVisibility";
+import { hasCommandForKeyDown, registerCommands } from "~/shortcuts/dispatcher";
 import {
   clearActiveV2ObjectDragPayload,
   encodeV2ObjectDragPayload,
@@ -185,7 +196,10 @@ import { threadTriagePermitted, useOrchestrationCommand } from "~/state/use-orch
 import { buildThreadRouteParams } from "~/threadRoutes";
 import { useThreadSelectionStore } from "~/threadSelectionStore";
 import { resolveProjectExpanded, useUiStateStore } from "~/uiStateStore";
+import { useRightPanelStore } from "~/rightPanelStore";
+import { useTerminalUiStateStore } from "~/terminalUiStateStore";
 import { useWorkspaceLayoutStore } from "./workspaceLayoutStore";
+import { V2SessionLinks } from "./V2SessionLinks";
 
 const V2_PRESET_IDS: readonly WorkspaceLayoutPresetId[] = [
   "underdir",
@@ -199,16 +213,68 @@ const V2_PRESET_IDS: readonly WorkspaceLayoutPresetId[] = [
 type V2DotTone = "running" | "thinking" | "attention" | "error" | "unread" | "idle";
 type V2DirectoryMenuId = "split-right" | ThreadActionMenuId;
 
+type ChildrenByThread = ReadonlyMap<string, readonly EnvironmentThreadShell[]>;
+
 interface V2SessionChildItem {
-  readonly kind: "subagent" | "side-chat" | "terminal";
+  readonly kind: "subtask" | "subagent" | "side-chat" | "terminal";
   readonly id: string;
   readonly label: string;
-  readonly threadRef?: ScopedThreadRef | undefined;
-  readonly active?: boolean | undefined;
+  readonly depth: number;
+  readonly thread?: EnvironmentThreadShell;
+  readonly parent: EnvironmentThreadShell;
+  readonly threadRef?: ScopedThreadRef;
+}
+
+function directoryThreadKey(thread: EnvironmentThreadShell) {
+  return scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
+}
+
+/** Only expand a family on demand. A remote delegated child can itself own a task tree. */
+function listSessionChildren(
+  root: EnvironmentThreadShell,
+  children: ChildrenByThread,
+  terminalIds: readonly string[],
+): V2SessionChildItem[] {
+  const result: V2SessionChildItem[] = [];
+  const seen = new Set([directoryThreadKey(root)]);
+  const stack = [{ parent: root, host: root, depth: 0 }];
+  while (stack.length > 0) {
+    const { parent, host, depth } = stack.pop()!;
+    const next = children.get(directoryThreadKey(parent)) ?? [];
+    if (parent !== root) {
+      const kind =
+        parent.lineage.sideChat === true
+          ? "side-chat"
+          : parent.lineage.relationshipToParent === "subagent"
+            ? "subagent"
+            : "subtask";
+      result.push({
+        kind,
+        id: kind + ":" + parent.id,
+        label: parent.title,
+        depth,
+        parent: host,
+        thread: parent,
+        threadRef: scopeThreadRef(parent.environmentId, parent.id),
+      });
+    }
+    for (let index = next.length - 1; index >= 0; index--) {
+      const child = next[index]!;
+      const key = directoryThreadKey(child);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      stack.push({ parent: child, host: parent, depth: depth + 1 });
+    }
+  }
+  for (const id of terminalIds) {
+    result.push({ kind: "terminal", id: "terminal:" + id, label: id, depth: 1, parent: root });
+  }
+  return result;
 }
 
 export interface V2SessionDirectoryProps {
   readonly directoryMode?: DockDirectoryMode | undefined;
+  readonly onSessionActivated?: (() => void) | undefined;
   readonly onToggleDirectoryMode?: (() => void) | undefined;
   readonly onOpenPanel?: ((kind: Exclude<DockPanelKind, "workspace-main">) => void) | undefined;
   readonly onApplyPreset?: ((preset: WorkspaceLayoutPresetId) => void) | undefined;
@@ -309,8 +375,8 @@ const V2SessionRow = memo(function V2SessionRow({
   isFocused,
   isSelected,
   isRenaming,
-  subagents,
-  sideChats,
+  childrenByThread,
+  onActivate,
   onSelect,
   onOpenChildThread,
   onOpenTerminal,
@@ -324,14 +390,17 @@ const V2SessionRow = memo(function V2SessionRow({
   readonly isFocused: boolean;
   readonly isSelected: boolean;
   readonly isRenaming: boolean;
-  readonly subagents: readonly EnvironmentThreadShell[];
-  readonly sideChats: readonly EnvironmentThreadShell[];
+  readonly childrenByThread: ChildrenByThread;
+  readonly onActivate: (thread: EnvironmentThreadShell) => void;
   readonly onSelect: (
     event: ReactMouseEvent<HTMLButtonElement>,
     thread: EnvironmentThreadShell,
   ) => void;
-  readonly onOpenChildThread: (thread: EnvironmentThreadShell) => void;
-  readonly onOpenTerminal: (thread: EnvironmentThreadShell) => void;
+  readonly onOpenChildThread: (
+    thread: EnvironmentThreadShell,
+    parent: EnvironmentThreadShell,
+  ) => void;
+  readonly onOpenTerminal: (thread: EnvironmentThreadShell, id: string) => void;
   readonly onContextMenu: (
     event: ReactMouseEvent<HTMLElement>,
     thread: EnvironmentThreadShell,
@@ -342,7 +411,6 @@ const V2SessionRow = memo(function V2SessionRow({
 }) {
   const gt = useGT();
   const [childrenExpanded, setChildrenExpanded] = useState(false);
-  const [draftTitle, setDraftTitle] = useState(thread.title);
   const threadRef = scopeThreadRef(thread.environmentId, thread.id);
   const threadKey = scopedThreadKey(threadRef);
   const localLastVisitedAt = useUiStateStore((s) => s.threadLastVisitedAtById[threadKey]);
@@ -351,11 +419,11 @@ const V2SessionRow = memo(function V2SessionRow({
     threadId: thread.id,
   });
 
-  const liveSubagents = subagents.filter((entry) => threadRuntimeIsActive(entry.runtime));
-  const subagentCount = liveSubagents.length;
+  const children = childrenByThread.get(threadKey) ?? [];
+  const sideChatCount = children.filter((child) => child.lineage.sideChat === true).length;
+  const subagentCount = children.length - sideChatCount;
   const terminalCount = runningTerminalIds.length;
-  const sideChatCount = sideChats.length;
-  const hasLiveBadges = subagentCount > 0 || terminalCount > 0 || sideChatCount > 0;
+  const hasChildren = children.length > 0 || terminalCount > 0;
 
   const dotTone = resolveV2DotTone(thread, localLastVisitedAt);
   const panelId = createSessionPanelId(thread.environmentId, thread.id);
@@ -379,37 +447,20 @@ const V2SessionRow = memo(function V2SessionRow({
   };
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
-    if (event.key === "F2") {
+    if (
+      event.key === "F2" &&
+      !event.nativeEvent.isComposing &&
+      event.keyCode !== 229 &&
+      readEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope)
+    ) {
       event.preventDefault();
       event.stopPropagation();
-      setDraftTitle(thread.title);
       onStartRename(thread);
     }
   };
 
-  const childItems: V2SessionChildItem[] = childrenExpanded
-    ? [
-        ...liveSubagents.map((child) => ({
-          kind: "subagent" as const,
-          id: `subagent:${child.id}`,
-          label: child.title,
-          threadRef: scopeThreadRef(child.environmentId, child.id),
-          active: true,
-        })),
-        ...runningTerminalIds.map((terminalId) => ({
-          kind: "terminal" as const,
-          id: `terminal:${terminalId}`,
-          label: terminalId,
-          active: true,
-        })),
-        ...sideChats.map((child) => ({
-          kind: "side-chat" as const,
-          id: `side-chat:${child.id}`,
-          label: child.title,
-          threadRef: scopeThreadRef(child.environmentId, child.id),
-          active: threadRuntimeIsActive(child.runtime),
-        })),
-      ]
+  const childItems = childrenExpanded
+    ? listSessionChildren(thread, childrenByThread, runningTerminalIds)
     : [];
 
   return (
@@ -444,21 +495,11 @@ const V2SessionRow = memo(function V2SessionRow({
         />
 
         {isRenaming ? (
-          <input
-            autoFocus
-            type="text"
-            value={draftTitle}
-            aria-label={gt("Rename session")}
-            onChange={(event) => setDraftTitle(event.currentTarget.value)}
-            onBlur={() => onCommitRename(threadRef, draftTitle)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                onCommitRename(threadRef, draftTitle);
-              } else if (event.key === "Escape") {
-                event.preventDefault();
-                onCancelRename();
-              }
+          <SessionTitleInput
+            title={thread.title}
+            onFinish={(next) => {
+              if (next === null) onCancelRename();
+              else onCommitRename(threadRef, next);
             }}
             className="min-w-0 flex-1 rounded bg-(--pill-glass) px-1 py-0.5 text-xs text-(--ink) outline-none ring-1 ring-(--accent)"
           />
@@ -473,7 +514,14 @@ const V2SessionRow = memo(function V2SessionRow({
           </button>
         )}
 
-        {hasLiveBadges && !isRenaming ? (
+        {!isRenaming &&
+        (thread.issues?.length ||
+          thread.pullRequests.length ||
+          thread.branchPullRequest ||
+          thread.linkedPullRequest) ? (
+          <V2SessionLinks thread={thread} isFocused={isFocused} onActivate={onActivate} />
+        ) : null}
+        {hasChildren && !isRenaming ? (
           <button
             type="button"
             aria-expanded={childrenExpanded}
@@ -509,60 +557,80 @@ const V2SessionRow = memo(function V2SessionRow({
       {childrenExpanded && childItems.length > 0 ? (
         <ul className="mt-0.5 ml-3 flex flex-col gap-0.5 pl-2 border-l border-(--ink-3)/15">
           {childItems.map((child) => (
-            <li key={child.id} className="list-none">
-              <button
-                type="button"
-                data-v2-session-child-row={child.id}
-                draggable={child.threadRef !== undefined}
-                onDragStart={(event) => {
-                  if (!child.threadRef) return;
-                  event.stopPropagation();
-                  const childPayload: V2ObjectDragPayload = {
-                    objectKind: child.kind === "subagent" ? "subagent" : "thread",
-                    label: child.label.trim() || child.threadRef.threadId,
-                    environmentId: child.threadRef.environmentId,
-                    threadId: child.threadRef.threadId,
-                  };
-                  setActiveV2ObjectDragPayload(childPayload);
-                  event.dataTransfer.effectAllowed = "copyMove";
-                  if (child.kind === "side-chat") {
-                    event.dataTransfer.setData(
-                      DOCK_PANEL_DRAG_MIME,
-                      createSessionPanelId(child.threadRef.environmentId, child.threadRef.threadId),
-                    );
+            <li
+              key={child.thread ? directoryThreadKey(child.thread) : child.id}
+              className="list-none"
+              style={{ marginInlineStart: Math.min(child.depth - 1, 3) * 10 }}
+            >
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <button
+                      type="button"
+                      data-v2-session-child-row={child.id}
+                      data-child-depth={child.depth}
+                      data-thread-key={child.thread ? directoryThreadKey(child.thread) : undefined}
+                      draggable={child.threadRef !== undefined}
+                      onDragStart={(event) => {
+                        if (!child.threadRef) return;
+                        event.stopPropagation();
+                        const childPayload: V2ObjectDragPayload = {
+                          objectKind: child.kind === "subagent" ? "subagent" : "thread",
+                          label: child.label.trim() || child.threadRef.threadId,
+                          environmentId: child.threadRef.environmentId,
+                          threadId: child.threadRef.threadId,
+                        };
+                        setActiveV2ObjectDragPayload(childPayload);
+                        event.dataTransfer.effectAllowed = "copyMove";
+                        if (child.kind !== "terminal") {
+                          event.dataTransfer.setData(
+                            DOCK_PANEL_DRAG_MIME,
+                            createSessionPanelId(
+                              child.threadRef.environmentId,
+                              child.threadRef.threadId,
+                            ),
+                          );
+                        }
+                        event.dataTransfer.setData(
+                          V2_OBJECT_DRAG_MIME,
+                          encodeV2ObjectDragPayload(childPayload),
+                        );
+                      }}
+                      onDragEnd={handleDragEnd}
+                      onClick={() => {
+                        if (child.thread) onOpenChildThread(child.thread, child.parent);
+                        else onOpenTerminal(thread, child.label);
+                      }}
+                      className="flex h-6 w-full min-w-0 items-center gap-1.5 rounded px-1.5 text-left text-2xs text-(--ink-2) transition-colors hover:bg-(--row-hover) hover:text-(--ink) cursor-pointer"
+                    />
                   }
-                  event.dataTransfer.setData(
-                    V2_OBJECT_DRAG_MIME,
-                    encodeV2ObjectDragPayload(childPayload),
-                  );
-                }}
-                onDragEnd={handleDragEnd}
-                onClick={() => {
-                  if (child.kind === "terminal") {
-                    onOpenTerminal(thread);
-                    return;
-                  }
-                  const match = [...liveSubagents, ...sideChats].find(
-                    (candidate) =>
-                      candidate.environmentId === child.threadRef?.environmentId &&
-                      candidate.id === child.threadRef?.threadId,
-                  );
-                  if (match) onOpenChildThread(match);
-                }}
-                className="flex h-6 w-full min-w-0 items-center gap-1.5 rounded px-1.5 text-left text-2xs text-(--ink-2) transition-colors hover:bg-(--row-hover) hover:text-(--ink) cursor-pointer"
-              >
-                {child.kind === "subagent" ? (
-                  <BotIcon className="size-3 shrink-0 text-(--think)" aria-hidden />
-                ) : child.kind === "terminal" ? (
-                  <TerminalIcon className="size-3 shrink-0 text-(--ok)" aria-hidden />
-                ) : (
-                  <MessageSquareIcon
-                    className="size-3 shrink-0 text-(--sidechat-violet)"
-                    aria-hidden
-                  />
-                )}
-                <span className="min-w-0 flex-1 truncate">{child.label}</span>
-              </button>
+                >
+                  {child.thread && (
+                    <span
+                      aria-hidden
+                      data-child-status={resolveV2DotTone(child.thread, undefined)}
+                      className="size-1.5 shrink-0 rounded-full"
+                      style={dotStyleForTone(resolveV2DotTone(child.thread, undefined), false)}
+                    />
+                  )}
+                  {child.kind === "subtask" ? (
+                    <span aria-hidden className="shrink-0">
+                      ↳
+                    </span>
+                  ) : child.kind === "subagent" ? (
+                    <BotIcon className="size-3 shrink-0 text-(--think)" aria-hidden />
+                  ) : child.kind === "terminal" ? (
+                    <TerminalIcon className="size-3 shrink-0 text-(--ok)" aria-hidden />
+                  ) : (
+                    <MessageSquareIcon
+                      className="size-3 shrink-0 text-(--sidechat-violet)"
+                      aria-hidden
+                    />
+                  )}
+                  <span className="min-w-0 flex-1 truncate">{child.label}</span>
+                </TooltipTrigger>
+                <TooltipPopup side="right">{child.label}</TooltipPopup>
+              </Tooltip>
             </li>
           ))}
         </ul>
@@ -571,6 +639,58 @@ const V2SessionRow = memo(function V2SessionRow({
   );
 });
 
+function registerDirectorySearch(input: HTMLInputElement | null) {
+  if (!input) return;
+  return registerCommands(
+    {},
+    {
+      capture: true,
+      when: (event) => {
+        if (event.altKey) return false;
+        const slash = event.key === "/" && !event.metaKey && !event.ctrlKey;
+        const modP =
+          event.key.toLowerCase() === "p" &&
+          !event.shiftKey &&
+          event.metaKey !== event.ctrlKey &&
+          (isMacPlatform(navigator.platform) ? event.metaKey : event.ctrlKey);
+        if (!slash && !modP) return false;
+
+        const target = event.target;
+        if (
+          !(target instanceof Element) ||
+          target.closest(
+            '[role="dialog"], [role="alertdialog"], [role="menu"], [data-slot$="popup"], [data-v2-settings-surface]',
+          )
+        )
+          return false;
+        if (
+          isCommandPaletteOpen() ||
+          isModelPickerOpen() ||
+          isTerminalFocused() ||
+          isPreviewFocused()
+        )
+          return false;
+        if (input.closest('[data-v2-arc-drawer][data-open="false"], [inert]')) return false;
+
+        // Mod+P belongs to the file picker outside this directory. A custom slash binding wins too.
+        if (modP)
+          return (
+            target.closest('[data-v2-panel-kind="session-directory"]')?.contains(input) === true
+          );
+        return !isEditableFocused(target) && !hasCommandForKeyDown(event);
+      },
+      onKeyDown: (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        // Moving focus also commits the inline rename.
+        if (event.target !== input && isEditableFocused(event.target)) return;
+        input.focus();
+        input.select();
+      },
+    },
+  );
+}
+
 /**
  * CoByte V2 Block 1 Session Directory (`220px` default, `tone-1`), rendered
  * identically inside both the docked `session-directory` pane and the floating
@@ -578,6 +698,7 @@ const V2SessionRow = memo(function V2SessionRow({
  */
 export function V2SessionDirectory({
   directoryMode: directoryModeProp,
+  onSessionActivated,
   onToggleDirectoryMode: onToggleDirectoryModeProp,
   onOpenPanel: onOpenPanelProp,
   onApplyPreset: onApplyPresetProp,
@@ -630,7 +751,6 @@ export function V2SessionDirectory({
 
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
   const timestampFormat = useClientSettings((s) => s.timestampFormat);
-  const confirmThreadDelete = useClientSettings((s) => s.confirmThreadDelete);
   const confirmThreadArchive = useClientSettings((s) => s.confirmThreadArchive);
   const logicalProjectKeyByPhysicalKey = buildPhysicalToLogicalProjectKeyMap({
     projects,
@@ -642,7 +762,8 @@ export function V2SessionDirectory({
   const {
     archiveThread,
     unarchiveThread,
-    deleteThread,
+    confirmAndDeleteThread,
+    confirmAndDeleteThreads,
     settleThread,
     unsettleThread,
     snoozeThread,
@@ -657,9 +778,7 @@ export function V2SessionDirectory({
     moveThreadToNoProject,
   } = useThreadActions();
   const { canPinProjectGroup, toggleProjectGroupPin } = useProjectPin();
-  const updateThreadMetadata = useOrchestrationCommand(threadEnvironment.updateMetadata, {
-    reportFailure: false,
-  });
+  const renameThread = useRenameThread();
   const regenerateThreadTitle = useOrchestrationCommand(threadEnvironment.regenerateTitle, {
     reportFailure: false,
   });
@@ -680,40 +799,6 @@ export function V2SessionDirectory({
   );
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [presetsOpen, setPresetsOpen] = useState(false);
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
-
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- global '/' and Cmd/Ctrl+P listener focusing the directory inline search pill
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing) return;
-      if (
-        event.target instanceof HTMLElement &&
-        event.target.closest("[data-keybinding-capture]")
-      ) {
-        return;
-      }
-      const isCmdP =
-        (event.metaKey || event.ctrlKey) &&
-        !event.altKey &&
-        !event.shiftKey &&
-        event.key.toLowerCase() === "p";
-      const isSlash =
-        event.key === "/" &&
-        !event.metaKey &&
-        !event.ctrlKey &&
-        !event.altKey &&
-        !isEditableFocused(event.target);
-      if (!isCmdP && !isSlash) return;
-      if (!searchInputRef.current) return;
-      event.preventDefault();
-      event.stopPropagation();
-      searchInputRef.current.focus();
-      searchInputRef.current.select();
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, []);
-
   const environmentLabelById = new Map<string, string>(
     environmentIdentities.map((env) => [env.environmentId, env.label] as const),
   );
@@ -738,23 +823,26 @@ export function V2SessionDirectory({
     projectByKey,
   );
 
-  // Index child subagents & side chats per parent thread for live-only tail badges.
-  const subagentsByParentKey = new Map<string, EnvironmentThreadShell[]>();
-  const sideChatsByParentKey = new Map<string, EnvironmentThreadShell[]>();
-  for (const thread of allThreads) {
-    if (thread.archivedAt !== null || thread.deletedAt !== null) continue;
-    const parentId = thread.lineage.parentThreadId;
-    if (!parentId) continue;
-    const parentKey = `${thread.environmentId}:${parentId}`;
-    if (thread.lineage.sideChat === true) {
-      const list = sideChatsByParentKey.get(parentKey);
-      if (list) list.push(thread);
-      else sideChatsByParentKey.set(parentKey, [thread]);
-    } else if (!isListedThreadLineage(thread.lineage)) {
-      const list = subagentsByParentKey.get(parentKey);
-      if (list) list.push(thread);
-      else subagentsByParentKey.set(parentKey, [thread]);
-    }
+  const childrenByThread = new Map<string, EnvironmentThreadShell[]>();
+  for (const child of allThreads) {
+    if (
+      child.archivedAt !== null ||
+      child.deletedAt !== null ||
+      hiddenEnvironmentIds.includes(child.environmentId)
+    )
+      continue;
+    const ref = scopeThreadRef(child.environmentId, child.id);
+    if (!isShownUnderParent(ref, child.lineage, delegatedUnderParent)) continue;
+    const parent = isListedThreadLineage(child.lineage)
+      ? child.delegatedFrom
+      : child.lineage.parentThreadId
+        ? scopeThreadRef(child.environmentId, child.lineage.parentThreadId)
+        : undefined;
+    if (!parent) continue;
+    const parentKey = scopedThreadKey(parent);
+    const siblings = childrenByThread.get(parentKey);
+    if (siblings) siblings.push(child);
+    else childrenByThread.set(parentKey, [child]);
   }
 
   const routeThreadKey = routeThreadRef ? scopedThreadKey(routeThreadRef) : null;
@@ -850,19 +938,23 @@ export function V2SessionDirectory({
   const showConditionalStrip = undoNotice !== null || showUpdateBanner;
 
   const activateOrOpenSession = useStableCallback((thread: EnvironmentThreadShell) => {
+    onSessionActivated?.();
     const panelId = createSessionPanelId(thread.environmentId, thread.id);
-    const existingGroup = findGroupContainingPanel(layout.root, panelId);
-    if (existingGroup) {
-      storeActivatePanel(existingGroup.id, panelId);
-      storeFocusGroup(existingGroup.id);
+    const existing = findGroupContainingPanel(layout.root, panelId);
+    const main = findGroupContainingPanel(layout.root, WORKSPACE_MAIN_PANEL_ID);
+    if (existing) {
+      storeActivatePanel(existing.id, panelId);
+      storeFocusGroup(existing.id);
+      if (main) return;
+    } else if (main) {
+      storeActivatePanel(main.id, WORKSPACE_MAIN_PANEL_ID);
+      storeFocusGroup(main.id);
     } else {
       storeOpenPanel(
         createSessionDockPanel({
           environmentId: thread.environmentId,
           threadId: thread.id,
           title: thread.title,
-          parentThreadId: thread.lineage.parentThreadId ?? undefined,
-          isSideChat: thread.lineage.sideChat === true,
         }),
         { groupId: layout.activeGroupId, position: "center" },
       );
@@ -872,6 +964,29 @@ export function V2SessionDirectory({
       params: buildThreadRouteParams(scopeThreadRef(thread.environmentId, thread.id)),
     });
   });
+
+  const openChildThread = useStableCallback(
+    (child: EnvironmentThreadShell, parent: EnvironmentThreadShell) => {
+      if (child.lineage.sideChat || child.lineage.relationshipToParent === "subagent") {
+        activateOrOpenSession(parent);
+        useRightPanelStore
+          .getState()
+          .openThread(scopeThreadRef(parent.environmentId, parent.id), child.id);
+      } else {
+        activateOrOpenSession(child);
+      }
+    },
+  );
+
+  const openRunningTerminal = useStableCallback(
+    (parent: EnvironmentThreadShell, terminalId: string) => {
+      const ref = scopeThreadRef(parent.environmentId, parent.id);
+      useTerminalUiStateStore
+        .getState()
+        .ensureTerminal(ref, terminalId, { active: true, open: true });
+      storeOpenPanel({ kind: "terminal", ...ref });
+    },
+  );
 
   const handleRowSelect = useStableCallback(
     (event: ReactMouseEvent<HTMLButtonElement>, thread: EnvironmentThreadShell) => {
@@ -891,6 +1006,15 @@ export function V2SessionDirectory({
       }
       setSelectionAnchor(key);
       activateOrOpenSession(thread);
+      const match = threadSearch.matches.find(
+        (row) => row.environmentId === thread.environmentId && row.threadId === thread.id,
+      );
+      if (isSearching && match && threadSearch.query) {
+        openThreadFindOnQuery(
+          scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)),
+          findForMessageMatch(match, threadSearch.query),
+        );
+      }
     },
   );
 
@@ -937,19 +1061,8 @@ export function V2SessionDirectory({
   });
 
   const commitRename = useStableCallback((threadRef: ScopedThreadRef, nextTitle: string) => {
-    const trimmed = nextTitle.trim();
     setRenamingKey(null);
-    if (trimmed.length === 0) return;
-    const current = readThreadShell(threadRef);
-    if (current && current.title === trimmed) return;
-    void updateThreadMetadata({
-      environmentId: threadRef.environmentId,
-      input: { threadId: threadRef.threadId, title: trimmed },
-    }).then((result) => {
-      if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-        failureToast(m(msg("Failed to rename thread")), squashAtomCommandFailure(result));
-      }
-    });
+    void renameThread(threadRef, nextTitle);
   });
 
   const handleThreadContextMenu = useStableCallback(
@@ -971,13 +1084,22 @@ export function V2SessionDirectory({
       const snoozePresets = resolveSnoozePresets(now, timestampFormat, threadRef.environmentId);
       const moveWithinFamilyTargets = listMoveThreadInFamilyTargets(threadRef);
       const moveToProjectTargets = listMoveThreadToProjectTargets(threadRef);
+      const group = projectGroups.find(
+        (candidate) =>
+          !candidate.archived &&
+          candidate.memberProjectRefs.some(
+            (ref) =>
+              ref.environmentId === thread.environmentId && ref.projectId === thread.projectId,
+          ),
+      );
+      const onlyThisGroup = selection?.keys.length === 1 && selection.keys[0] === group?.projectKey;
       const baseItems = buildThreadActionMenuItems({
         canOperate: readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope),
         canTriage: threadTriagePermitted(threadRef.environmentId),
-        canFind: false,
+        canFind: true,
         canRename: true,
         branch: thread.branch ?? null,
-        projectFilter: null,
+        projectFilter: group ? { label: group.displayName, isActive: onlyThisGroup } : null,
         isPinned: thread.pinnedAt != null,
         isSettled: supports.settlement && thread.settledOverride === "settled",
         autoSettleEnabled: thread.autoSettleDisabledAt == null,
@@ -1016,7 +1138,10 @@ export function V2SessionDirectory({
               environmentId: thread.environmentId,
               threadId: thread.id,
               title: thread.title,
-              parentThreadId: thread.lineage.parentThreadId ?? undefined,
+              parentThreadId:
+                thread.lineage.sideChat || thread.lineage.relationshipToParent === "subagent"
+                  ? (thread.lineage.parentThreadId ?? undefined)
+                  : undefined,
               isSideChat: thread.lineage.sideChat === true,
             }),
           );
@@ -1072,6 +1197,16 @@ export function V2SessionDirectory({
 
         const project = projectByKey.get(`${thread.environmentId}:${thread.projectId}`);
         switch (clicked) {
+          case "find":
+            activateOrOpenSession(thread);
+            openThreadFind(threadKey);
+            return;
+          case "filter-by-project":
+            if (group) {
+              clearSelection();
+              setProjectFilter(onlyThisGroup ? [] : [group.projectKey]);
+            }
+            return;
           case "new-thread-on-branch": {
             const result = await settlePromise(() =>
               handleNewThread(scopeProjectRef(threadRef.environmentId, thread.projectId), {
@@ -1170,13 +1305,7 @@ export function V2SessionDirectory({
             return;
           }
           case "delete": {
-            if (confirmThreadDelete) {
-              const confirmed = await api.dialogs.confirm(
-                m(msg('Delete thread "{title}"?', { title: thread.title })),
-              );
-              if (!confirmed) return;
-            }
-            const result = await deleteThread(threadRef);
+            const result = await confirmAndDeleteThread(threadRef, thread.title);
             if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
               failureToast(m(msg("Failed to delete thread")), squashAtomCommandFailure(result));
             }
@@ -1244,18 +1373,18 @@ export function V2SessionDirectory({
     if (refs.length === 0) return;
     void (async () => {
       if (action === "delete") {
-        const api = readLocalApi();
-        if (api && confirmThreadDelete) {
-          const ok = await api.dialogs.confirm(
-            m(msg("Delete {count} selected sessions?", { count: refs.length })),
-          );
-          if (!ok) return;
+        const result = await confirmAndDeleteThreads(refs);
+        if (result._tag === "Failure") {
+          if (!isAtomCommandInterrupted(result)) {
+            failureToast(m(msg("Failed to delete thread")), squashAtomCommandFailure(result));
+          }
+          return;
         }
-      }
-      for (const ref of refs) {
-        if (action === "settle") await settleThread(ref);
-        else if (action === "archive") await archiveThread(ref);
-        else await deleteThread(ref);
+      } else {
+        for (const ref of refs) {
+          if (action === "settle") await settleThread(ref);
+          else await archiveThread(ref);
+        }
       }
       clearSelection();
     })();
@@ -1317,14 +1446,11 @@ export function V2SessionDirectory({
                   isFocused={focusedCanvasKey === key}
                   isSelected={selectedThreadKeys.has(key)}
                   isRenaming={renamingKey === key}
-                  subagents={subagentsByParentKey.get(key) ?? []}
-                  sideChats={sideChatsByParentKey.get(key) ?? []}
+                  childrenByThread={childrenByThread}
+                  onActivate={activateOrOpenSession}
                   onSelect={handleRowSelect}
-                  onOpenChildThread={activateOrOpenSession}
-                  onOpenTerminal={(parentThread) => {
-                    activateOrOpenSession(parentThread);
-                    openPanel("terminal");
-                  }}
+                  onOpenChildThread={openChildThread}
+                  onOpenTerminal={openRunningTerminal}
                   onContextMenu={handleThreadContextMenu}
                   onStartRename={(target) => setRenamingKey(`${target.environmentId}:${target.id}`)}
                   onCommitRename={commitRename}
@@ -1369,14 +1495,11 @@ export function V2SessionDirectory({
                           isFocused={focusedCanvasKey === key}
                           isSelected={selectedThreadKeys.has(key)}
                           isRenaming={renamingKey === key}
-                          subagents={subagentsByParentKey.get(key) ?? []}
-                          sideChats={sideChatsByParentKey.get(key) ?? []}
+                          childrenByThread={childrenByThread}
+                          onActivate={activateOrOpenSession}
                           onSelect={handleRowSelect}
-                          onOpenChildThread={activateOrOpenSession}
-                          onOpenTerminal={(parentThread) => {
-                            activateOrOpenSession(parentThread);
-                            openPanel("terminal");
-                          }}
+                          onOpenChildThread={openChildThread}
+                          onOpenTerminal={openRunningTerminal}
                           onContextMenu={handleThreadContextMenu}
                           onStartRename={(target) =>
                             setRenamingKey(`${target.environmentId}:${target.id}`)
@@ -1416,12 +1539,14 @@ export function V2SessionDirectory({
         <div className="[-webkit-app-region:no-drag] flex h-6 min-w-0 flex-1 items-center gap-1 rounded-full bg-(--row-hover) px-2 focus-within:ring-1 focus-within:ring-inset focus-within:ring-(--accent)/60">
           <SearchIcon className="size-3 shrink-0 text-(--ink-3)" aria-hidden />
           <input
-            ref={searchInputRef}
+            ref={registerDirectorySearch}
             type="search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.currentTarget.value)}
             onKeyDown={(event) => {
               if (event.key === "Escape" && searchQuery.length > 0) {
+                event.stopPropagation();
+                if (event.nativeEvent.isComposing || event.keyCode === 229) return;
                 event.preventDefault();
                 setSearchQuery("");
               }
@@ -1608,10 +1733,17 @@ export function V2SessionDirectory({
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1.5 py-1">
           {isSearching ? (
             <section aria-label={gt("Search results")} className="flex flex-col gap-0.5">
-              {searchResultThreads.length === 0 ? (
-                <p className="px-2 py-4 text-center text-xs text-(--ink-3)">
-                  {threadSearch.isPending ? <T>Searching…</T> : <T>No matching sessions</T>}
+              {threadSearch.failed ? (
+                <p role="alert" className="px-2 py-1 text-xs text-(--danger)">
+                  {gt("Search failed")}
                 </p>
+              ) : null}
+              {searchResultThreads.length === 0 ? (
+                threadSearch.failed ? null : (
+                  <p className="px-2 py-4 text-center text-xs text-(--ink-3)">
+                    {threadSearch.isPending ? <T>Searching…</T> : <T>No matching sessions</T>}
+                  </p>
+                )
               ) : (
                 <ul className="flex flex-col gap-0.5">
                   {searchResultThreads.map((thread) => {
@@ -1624,14 +1756,11 @@ export function V2SessionDirectory({
                         isFocused={focusedCanvasKey === key}
                         isSelected={selectedThreadKeys.has(key)}
                         isRenaming={renamingKey === key}
-                        subagents={subagentsByParentKey.get(key) ?? []}
-                        sideChats={sideChatsByParentKey.get(key) ?? []}
+                        childrenByThread={childrenByThread}
+                        onActivate={activateOrOpenSession}
                         onSelect={handleRowSelect}
-                        onOpenChildThread={activateOrOpenSession}
-                        onOpenTerminal={(parentThread) => {
-                          activateOrOpenSession(parentThread);
-                          openPanel("terminal");
-                        }}
+                        onOpenChildThread={openChildThread}
+                        onOpenTerminal={openRunningTerminal}
                         onContextMenu={handleThreadContextMenu}
                         onStartRename={(target) =>
                           setRenamingKey(`${target.environmentId}:${target.id}`)
@@ -1666,14 +1795,11 @@ export function V2SessionDirectory({
                           isFocused={focusedCanvasKey === key}
                           isSelected={selectedThreadKeys.has(key)}
                           isRenaming={renamingKey === key}
-                          subagents={subagentsByParentKey.get(key) ?? []}
-                          sideChats={sideChatsByParentKey.get(key) ?? []}
+                          childrenByThread={childrenByThread}
+                          onActivate={activateOrOpenSession}
                           onSelect={handleRowSelect}
-                          onOpenChildThread={activateOrOpenSession}
-                          onOpenTerminal={(parentThread) => {
-                            activateOrOpenSession(parentThread);
-                            openPanel("terminal");
-                          }}
+                          onOpenChildThread={openChildThread}
+                          onOpenTerminal={openRunningTerminal}
                           onContextMenu={handleThreadContextMenu}
                           onStartRename={(target) =>
                             setRenamingKey(`${target.environmentId}:${target.id}`)
@@ -1815,7 +1941,7 @@ export function V2SessionDirectory({
                             <button
                               type="button"
                               aria-label={gt("Delete {title}", { title: thread.title })}
-                              onClick={() => void deleteThread(ref)}
+                              onClick={() => void confirmAndDeleteThread(ref, thread.title)}
                               className="inline-flex size-5 shrink-0 items-center justify-center rounded text-(--danger) opacity-0 transition-opacity hover:bg-(--row-hover) group-hover/arch:opacity-100 focus-visible:opacity-100 cursor-pointer"
                             />
                           }
@@ -1846,7 +1972,7 @@ export function V2SessionDirectory({
         </ul>
       ) : null}
 
-      {/* Bottom 32px footer: Archive · N on left + 4 ghost icons on right */}
+      {/* Keep host, terminal and changes reachable without opening the command palette. */}
       <footer className="flex h-8 shrink-0 items-center justify-between gap-1 px-2 select-none">
         <button
           type="button"
@@ -1866,6 +1992,7 @@ export function V2SessionDirectory({
         </button>
 
         <div className="flex items-center gap-0.5">
+          <V2ConnectionMenu />
           <Tooltip>
             <TooltipTrigger
               render={

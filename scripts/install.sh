@@ -8,7 +8,7 @@
 #   COBYTE_CHANNEL           release train to follow: stable, nightly, or preview
 #                            (default: stable; preview is a maintainers' test train)
 #   COBYTE_VERSION           exact version to install (overrides COBYTE_CHANNEL)
-#   COBYTE_HOME              T3 home directory (default: ~/.cobyte)
+#   COBYTE_HOME              CoByte home directory (default: ~/.cobyte)
 #   COBYTE_INSTALL_BIN_DIR   where the `t3` command goes (default: ~/.local/bin)
 #   COBYTE_RELEASE_BASE_URL  mirror for releases/download (default: GitHub)
 #
@@ -19,7 +19,7 @@ set -eu
 
 repo="kaku1210/CoByte"
 base_url="${COBYTE_RELEASE_BASE_URL:-https://github.com/${repo}/releases/download}"
-cobyte_home="${COBYTE_HOME:-$HOME/.t3}"
+cobyte_home="${COBYTE_HOME:-$HOME/.cobyte}"
 case "$cobyte_home" in
   /*) ;;
   *)
@@ -208,6 +208,11 @@ if [ -z "$version" ]; then
   rm -f "$tmp_index"
   [ -n "$version" ] || fail "could not find a ${channel} release; set COBYTE_VERSION"
 fi
+
+# A version names exactly one subdirectory of the runtime store.
+case "$version" in
+  [!0-9]*|*[!A-Za-z0-9.+-]*|*[!A-Za-z0-9]) fail "invalid CoByte version" ;;
+esac
 case "$version" in
   *-preview.*)
     printf '%s\n' \
@@ -225,6 +230,14 @@ stem="t3-${version}-${platform}-${arch}"
 archive="${stem}.tar.gz"
 versions_dir="${cobyte_home}/runtime/versions"
 target_dir="${versions_dir}/${version}"
+
+# Current archives and older cached releases use different executable names.
+runtime_entry() {
+  entry="$1/cobyte"
+  if [ ! -f "$entry" ]; then entry="$1/t3"; fi
+  [ -f "$entry" ] && [ -x "$entry" ] || fail "missing CoByte executable in $1"
+  printf '%s' "$entry"
+}
 
 if [ -f "${target_dir}/.install-complete" ] && [ "$(cat "${target_dir}/.install-complete")" = "$version" ]; then
   step "Version ${version} is already downloaded."
@@ -257,7 +270,8 @@ else
   step "Extracting CoByte..."
   tar -xzf "${staging}/${archive}" -C "$staging" --strip-components=1
   rm -f "${staging}/${archive}" "${staging}/SHA256SUMS"
-  "${staging}/t3" --version >/dev/null || fail "the downloaded executable does not run"
+  downloaded="$(runtime_entry "$staging")"
+  "$downloaded" --version >/dev/null || fail "the downloaded executable does not run"
   printf '%s\n' "$version" > "${staging}/.install-complete"
 
   rm -rf "$target_dir"
@@ -267,6 +281,7 @@ else
   trap - EXIT
 fi
 
+executable="$(runtime_entry "$target_dir")"
 step "Setting up the t3 command..."
 mkdir -p "$bin_dir"
 # Exec by absolute path: through a symlink, argv0 is the link, and the Cursor SDK looks for its
@@ -294,10 +309,10 @@ script_t3() {
 }
 # Replace only this home's own t3 launchers: into its versions, or the desktop app's launcher.
 # Anything else (a user's script, a copied binary) belongs to someone else.
-# Exactly <versions>/<version>/t3 ($1 under $2), never another program inside a version.
+# Exactly <versions>/<version>/{cobyte,t3} ($1 under $2), never another program inside a version.
 version_t3() {
   case "$1" in "$2"/*) ;; *) return 1 ;; esac
-  case "${1#"$2"/}" in */*/*) return 1 ;; */t3) return 0 ;; *) return 1 ;; esac
+  case "${1#"$2"/}" in */*/*) return 1 ;; */cobyte | */t3) return 0 ;; *) return 1 ;; esac
 }
 slot_empty=true
 if [ -e "${bin_dir}/t3" ] || [ -L "${bin_dir}/t3" ]; then
@@ -311,7 +326,7 @@ if [ -e "${bin_dir}/t3" ] || [ -L "${bin_dir}/t3" ]; then
     existing="$(script_t3 "${bin_dir}/t3")"
   fi
   if [ -n "$existing" ]; then
-    # Through a symlinked T3 home the path names the alias; resolve its folder to compare.
+    # Through a symlinked CoByte home the path names the alias; resolve its folder to compare.
     existing_dir="$(CDPATH='' cd -P -- "$(dirname -- "$existing")" 2>/dev/null && pwd || true)"
     # The text alone counts only without . or .. segments (a pruned version leaves a dangling path).
     case "$existing" in
@@ -325,13 +340,13 @@ if [ -e "${bin_dir}/t3" ] || [ -L "${bin_dir}/t3" ]; then
       owned=true
     fi
   fi
-  "$owned" || fail "another t3 is already at ${bin_dir}/t3. Remove it and run this again, or run ${target_dir}/t3 directly."
+  "$owned" || fail "another t3 is already at ${bin_dir}/t3. Remove it and run this again, or run ${executable} directly."
 fi
 launcher_tmp="$(mktemp "${bin_dir}/.t3.XXXXXX")"
 trap 'rm -f "$launcher_tmp"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-launcher_script "${target_dir}/t3" > "$launcher_tmp"
+launcher_script "$executable" > "$launcher_tmp"
 chmod 755 "$launcher_tmp"
 # An empty spot is hard-linked without -f, so a file that appears after the check above is kept.
 if "$slot_empty"; then

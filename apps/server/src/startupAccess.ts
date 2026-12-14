@@ -249,6 +249,10 @@ export const renderTerminalQrCode = (value: string, margin = 2): string => {
   return rows.join("\n");
 };
 
+export const pairingClientInstructions = ServerConfig.serverOnlyBuild
+  ? ["Paste the full pairing URL into the CoByte Web or desktop client."]
+  : [];
+
 export const formatHeadlessServeOutput = (accessInfo: HeadlessServeAccessInfo): string =>
   [
     "CoByte server is ready.",
@@ -256,6 +260,7 @@ export const formatHeadlessServeOutput = (accessInfo: HeadlessServeAccessInfo): 
     `Token: ${accessInfo.token}`,
     `Pairing URL: ${accessInfo.pairingUrl}`,
     `App link: ${buildPairingAppLink(accessInfo.pairingUrl)}`,
+    ...pairingClientInstructions,
     ...(isLoopbackHost(new URL(accessInfo.connectionString).hostname)
       ? []
       : [

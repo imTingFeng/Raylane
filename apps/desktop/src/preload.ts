@@ -30,15 +30,21 @@ function isSnapShotEvent(value: unknown): value is DesktopSnapShotEvent {
   );
 }
 
-// Runs before any app script reads localStorage. See DesktopLegacyLocalStorage.
-try {
-  const legacyItems: unknown = ipcRenderer.sendSync(IpcChannels.TAKE_LEGACY_LOCAL_STORAGE_CHANNEL);
-  if (typeof legacyItems === "object" && legacyItems !== null) {
-    if (mergeLegacyLocalStorage(window.localStorage, legacyItems as Record<string, string>)) {
-      void ipcRenderer.invoke(IpcChannels.COMPLETE_LEGACY_LOCAL_STORAGE_CHANNEL);
+const clientOnly =
+  ipcRenderer.sendSync(IpcChannels.GET_LOCAL_SERVER_MODE_CHANNEL) === "client-only";
+if (!clientOnly) {
+  // Runs before any app script reads localStorage. See DesktopLegacyLocalStorage.
+  try {
+    const legacyItems: unknown = ipcRenderer.sendSync(
+      IpcChannels.TAKE_LEGACY_LOCAL_STORAGE_CHANNEL,
+    );
+    if (typeof legacyItems === "object" && legacyItems !== null) {
+      if (mergeLegacyLocalStorage(window.localStorage, legacyItems as Record<string, string>)) {
+        void ipcRenderer.invoke(IpcChannels.COMPLETE_LEGACY_LOCAL_STORAGE_CHANNEL);
+      }
     }
-  }
-} catch {}
+  } catch {}
+}
 
 // oxlint-disable-next-line cobyte/no-global-process-runtime -- Electron exposes the client platform in its sandboxed preload process.
 const clientPlatform = process.platform;
@@ -100,9 +106,58 @@ function unwrapEnsureSshEnvironmentResult(result: unknown) {
   return result as Awaited<ReturnType<DesktopBridge["ensureSshEnvironment"]>>;
 }
 
+// Required methods keep the same bridge shape for older renderers. Local handlers
+// are absent in the standalone client, so reject here before sending an IPC request.
+const invokeLocalServer = (channel: string, ...args: unknown[]) =>
+  clientOnly
+    ? Promise.reject(new Error("Local server controls are unavailable in the standalone client."))
+    : ipcRenderer.invoke(channel, ...args);
+
+const hostControls = clientOnly
+  ? {}
+  : ({
+      getDatabaseMigrationProgress: () =>
+        ipcRenderer.invoke(IpcChannels.GET_DATABASE_MIGRATION_PROGRESS_CHANNEL),
+      setKeepAliveOnClientExit: (enabled) =>
+        ipcRenderer.invoke(IpcChannels.SET_KEEP_ALIVE_ON_CLIENT_EXIT_CHANNEL, enabled),
+      updateCenter: {
+        getState: () => ipcRenderer.invoke(IpcChannels.UPDATE_CENTER_GET_CHANNEL),
+        configure: (change) =>
+          ipcRenderer.invoke(IpcChannels.UPDATE_CENTER_CONFIGURE_CHANNEL, change),
+        chooseSource: () => ipcRenderer.invoke(IpcChannels.UPDATE_CENTER_CHOOSE_CHANNEL),
+        check: () => ipcRenderer.invoke(IpcChannels.UPDATE_CENTER_CHECK_CHANNEL),
+        install: () => ipcRenderer.invoke(IpcChannels.UPDATE_CENTER_INSTALL_CHANNEL),
+        onState: (listener) => {
+          const wrapped = (_event: Electron.IpcRendererEvent, state: unknown) =>
+            listener(state as Parameters<typeof listener>[0]);
+          ipcRenderer.on(IpcChannels.UPDATE_CENTER_STATE_CHANNEL, wrapped);
+          return () => ipcRenderer.removeListener(IpcChannels.UPDATE_CENTER_STATE_CHANNEL, wrapped);
+        },
+      },
+      cliCommand: {
+        getState: () => ipcRenderer.invoke(IpcChannels.CLI_COMMAND_GET_STATE_CHANNEL),
+        install: () => ipcRenderer.invoke(IpcChannels.CLI_COMMAND_INSTALL_CHANNEL),
+        uninstall: () => ipcRenderer.invoke(IpcChannels.CLI_COMMAND_UNINSTALL_CHANNEL),
+        addToPath: () => ipcRenderer.invoke(IpcChannels.CLI_COMMAND_ADD_TO_PATH_CHANNEL),
+      },
+      windowsDefenderExclusions: {
+        getState: () =>
+          ipcRenderer.invoke(IpcChannels.WINDOWS_DEFENDER_EXCLUSIONS_GET_STATE_CHANNEL),
+        apply: (options) =>
+          ipcRenderer.invoke(IpcChannels.WINDOWS_DEFENDER_EXCLUSIONS_APPLY_CHANNEL, options),
+        dismissPrompt: () =>
+          ipcRenderer.invoke(IpcChannels.WINDOWS_DEFENDER_EXCLUSIONS_DISMISS_PROMPT_CHANNEL),
+      },
+    } satisfies Partial<DesktopBridge>);
+
 contextBridge.exposeInMainWorld("desktopBridge", {
-  getDatabaseMigrationProgress: () =>
-    ipcRenderer.invoke(IpcChannels.GET_DATABASE_MIGRATION_PROGRESS_CHANNEL),
+  ...hostControls,
+  ...(clientOnly && ipcRenderer.sendSync(IpcChannels.HAS_LOCAL_COMPONENTS) === true
+    ? {
+        manageLocalComponent: (action) =>
+          ipcRenderer.invoke(IpcChannels.MANAGE_LOCAL_COMPONENT, action),
+      }
+    : {}),
   getAppBranding: () => {
     const result = ipcRenderer.sendSync(IpcChannels.GET_APP_BRANDING_CHANNEL);
     if (typeof result !== "object" || result === null) {
@@ -116,6 +171,7 @@ contextBridge.exposeInMainWorld("desktopBridge", {
   },
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
   getClientPlatform: () => clientPlatform,
+  windowControl: (action) => ipcRenderer.invoke(IpcChannels.WINDOW_CONTROL_CHANNEL, action),
   relaunchApp: (reason?: string) => ipcRenderer.invoke(IpcChannels.RELAUNCH_APP_CHANNEL, reason),
   setNotificationBadge: (badge) =>
     ipcRenderer.invoke(IpcChannels.SET_NOTIFICATION_BADGE_CHANNEL, badge),
@@ -154,11 +210,12 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     return result as ReturnType<DesktopBridge["getLocalEnvironmentBootstraps"]>;
   },
   getLocalEnvironmentBearerToken: () =>
-    ipcRenderer.invoke(IpcChannels.GET_LOCAL_ENVIRONMENT_BEARER_TOKEN_CHANNEL),
+    invokeLocalServer(IpcChannels.GET_LOCAL_ENVIRONMENT_BEARER_TOKEN_CHANNEL),
   getLocalEnvironmentEnabled: () =>
     ipcRenderer.sendSync(IpcChannels.GET_LOCAL_ENVIRONMENT_ENABLED_CHANNEL) !== false,
   setLocalEnvironmentEnabled: (enabled) =>
     ipcRenderer.invoke(IpcChannels.SET_LOCAL_ENVIRONMENT_ENABLED_CHANNEL, enabled),
+  getLocalServerMode: () => ipcRenderer.sendSync(IpcChannels.GET_LOCAL_SERVER_MODE_CHANNEL),
   getHostEnvironmentId: () => ipcRenderer.invoke(IpcChannels.GET_HOST_ENVIRONMENT_ID_CHANNEL),
   getClientSettings: () => ipcRenderer.invoke(IpcChannels.GET_CLIENT_SETTINGS_CHANNEL),
   setClientSettings: (settings) =>
@@ -228,17 +285,17 @@ contextBridge.exposeInMainWorld("desktopBridge", {
   },
   resolveSshPasswordPrompt: (requestId, password) =>
     ipcRenderer.invoke(IpcChannels.RESOLVE_SSH_PASSWORD_PROMPT_CHANNEL, { requestId, password }),
-  getServerExposureState: () => ipcRenderer.invoke(IpcChannels.GET_SERVER_EXPOSURE_STATE_CHANNEL),
+  getServerExposureState: () => invokeLocalServer(IpcChannels.GET_SERVER_EXPOSURE_STATE_CHANNEL),
   setServerExposureMode: (mode) =>
-    ipcRenderer.invoke(IpcChannels.SET_SERVER_EXPOSURE_MODE_CHANNEL, mode),
+    invokeLocalServer(IpcChannels.SET_SERVER_EXPOSURE_MODE_CHANNEL, mode),
   setTailscaleServeEnabled: (input) =>
-    ipcRenderer.invoke(IpcChannels.SET_TAILSCALE_SERVE_ENABLED_CHANNEL, input),
-  getAdvertisedEndpoints: () => ipcRenderer.invoke(IpcChannels.GET_ADVERTISED_ENDPOINTS_CHANNEL),
+    invokeLocalServer(IpcChannels.SET_TAILSCALE_SERVE_ENABLED_CHANNEL, input),
+  getAdvertisedEndpoints: () => invokeLocalServer(IpcChannels.GET_ADVERTISED_ENDPOINTS_CHANNEL),
   getWslState: () => ipcRenderer.invoke(IpcChannels.GET_WSL_STATE_CHANNEL),
   setWslBackendEnabled: (enabled) =>
-    ipcRenderer.invoke(IpcChannels.SET_WSL_BACKEND_ENABLED_CHANNEL, enabled),
-  setWslDistro: (distro) => ipcRenderer.invoke(IpcChannels.SET_WSL_DISTRO_CHANNEL, distro),
-  setWslOnly: (enabled) => ipcRenderer.invoke(IpcChannels.SET_WSL_ONLY_CHANNEL, enabled),
+    invokeLocalServer(IpcChannels.SET_WSL_BACKEND_ENABLED_CHANNEL, enabled),
+  setWslDistro: (distro) => invokeLocalServer(IpcChannels.SET_WSL_DISTRO_CHANNEL, distro),
+  setWslOnly: (enabled) => invokeLocalServer(IpcChannels.SET_WSL_ONLY_CHANNEL, enabled),
   pickFolder: (options) => ipcRenderer.invoke(IpcChannels.PICK_FOLDER_CHANNEL, options),
   toLocalBackendPath: (backendId, path) =>
     ipcRenderer.invoke(IpcChannels.TO_LOCAL_BACKEND_PATH_CHANNEL, { backendId, path }),
@@ -323,19 +380,6 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     };
   },
   getUpdateState: () => ipcRenderer.invoke(IpcChannels.UPDATE_GET_STATE_CHANNEL),
-  updateCenter: {
-    getState: () => ipcRenderer.invoke(IpcChannels.UPDATE_CENTER_GET_CHANNEL),
-    configure: (change) => ipcRenderer.invoke(IpcChannels.UPDATE_CENTER_CONFIGURE_CHANNEL, change),
-    chooseSource: () => ipcRenderer.invoke(IpcChannels.UPDATE_CENTER_CHOOSE_CHANNEL),
-    check: () => ipcRenderer.invoke(IpcChannels.UPDATE_CENTER_CHECK_CHANNEL),
-    install: () => ipcRenderer.invoke(IpcChannels.UPDATE_CENTER_INSTALL_CHANNEL),
-    onState: (listener) => {
-      const wrapped = (_event: Electron.IpcRendererEvent, state: unknown) =>
-        listener(state as Parameters<typeof listener>[0]);
-      ipcRenderer.on(IpcChannels.UPDATE_CENTER_STATE_CHANNEL, wrapped);
-      return () => ipcRenderer.removeListener(IpcChannels.UPDATE_CENTER_STATE_CHANNEL, wrapped);
-    },
-  },
   setUpdateChannel: (channel, minimumVersion) =>
     ipcRenderer.invoke(IpcChannels.UPDATE_SET_CHANNEL_CHANNEL, { channel, minimumVersion }),
   checkForUpdate: () => ipcRenderer.invoke(IpcChannels.UPDATE_CHECK_CHANNEL),
@@ -348,19 +392,6 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     ipcRenderer.invoke(IpcChannels.UPDATE_REGISTER_INTERNAL_DEVICE_CHANNEL, input),
   clearInternalDeviceRegistration: (options) =>
     ipcRenderer.invoke(IpcChannels.UPDATE_CLEAR_INTERNAL_REGISTRATION_CHANNEL, options),
-  cliCommand: {
-    getState: () => ipcRenderer.invoke(IpcChannels.CLI_COMMAND_GET_STATE_CHANNEL),
-    install: () => ipcRenderer.invoke(IpcChannels.CLI_COMMAND_INSTALL_CHANNEL),
-    uninstall: () => ipcRenderer.invoke(IpcChannels.CLI_COMMAND_UNINSTALL_CHANNEL),
-    addToPath: () => ipcRenderer.invoke(IpcChannels.CLI_COMMAND_ADD_TO_PATH_CHANNEL),
-  },
-  windowsDefenderExclusions: {
-    getState: () => ipcRenderer.invoke(IpcChannels.WINDOWS_DEFENDER_EXCLUSIONS_GET_STATE_CHANNEL),
-    apply: (options) =>
-      ipcRenderer.invoke(IpcChannels.WINDOWS_DEFENDER_EXCLUSIONS_APPLY_CHANNEL, options),
-    dismissPrompt: () =>
-      ipcRenderer.invoke(IpcChannels.WINDOWS_DEFENDER_EXCLUSIONS_DISMISS_PROMPT_CHANNEL),
-  },
   onUpdateState: (listener) => {
     const wrappedListener = (_event: Electron.IpcRendererEvent, state: unknown) => {
       if (typeof state !== "object" || state === null) return;

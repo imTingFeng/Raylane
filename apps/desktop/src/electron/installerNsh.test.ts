@@ -49,6 +49,7 @@ describe("installer.nsh", () => {
           'MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(appCannotBeClosed)"',
         );
         assert.include(content, "Abort");
+        assert.include(content, '$0 == "42"');
 
         // Use nsExec::Exec (always pushes exactly 1 value) and save/restore only $0 across all paths.
         assert.notInclude(
@@ -105,6 +106,47 @@ describe("installer.nsh", () => {
 
   // oxlint-disable-next-line cobyte/no-global-process-runtime -- Selects the Windows-only PowerShell validation suite.
   describe.runIf(process.platform === "win32")("Windows PowerShell validation", () => {
+    it.live("refuses a component folder before doing any process cleanup", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-legacy-guard-" });
+        const script = yield* path.fromFileUrl(closeRunningAppScriptUrl);
+        const nested = path.join(root, "Client", "1.0.0");
+        yield* fs.makeDirectory(nested, { recursive: true });
+        for (const [marker, target] of [
+          ["components.json", root],
+          [".components-transaction.json", nested],
+        ] as const) {
+          const file = path.join(root, marker);
+          yield* fs.writeFileString(file, "{}");
+          const checker = yield* spawner.spawn(
+            ChildProcess.make(
+              "powershell.exe",
+              [
+                "-NoLogo",
+                "-NoProfile",
+                "-NonInteractive",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                script,
+              ],
+              {
+                stdin: "ignore",
+                extendEnv: true,
+                env: { COBYTE_NSIS_INSTDIR: target, COBYTE_NSIS_SKIP_REGISTRY: "1" },
+              },
+            ),
+          );
+          assert.equal(Number(yield* checker.exitCode), 42);
+          assert.equal(yield* fs.readFileString(file), "{}");
+          yield* fs.remove(file);
+        }
+      }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
+    );
+
     it.live("parses close-running-app.ps1 with zero PowerShell syntax errors", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;

@@ -7,6 +7,7 @@ import {
 import {
   createSessionDockPanel,
   dockPanelDefaultTitle,
+  type DockDirectoryMode,
   type DockPanelDescriptor,
   type DockPanelKind,
 } from "@cobyte/client-runtime/state/workspace-layout";
@@ -26,9 +27,11 @@ import { Button } from "~/components/ui/button";
 import { toastManager } from "~/components/ui/toast";
 import { DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { readLastUsedProjectKey, resolveDefaultProjectRef } from "~/hooks/useHandleNewThread";
+import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { observeResize } from "~/lib/observeResize";
 import { newDraftId, newThreadId } from "~/lib/utils";
 import { executeV2SideChatClose } from "~/lib/v2SideChatLifecycle";
+import { useRightPanelStore } from "~/rightPanelStore";
 import { readProjects, readThreadShell } from "~/state/entities";
 import { readEnvironmentScope } from "~/state/session";
 import { threadEnvironment } from "~/state/threads";
@@ -45,6 +48,7 @@ import {
 import { PluginDockPanelHost } from "../plugin/PluginUiSlots"; // cobyte-seam-import:ui-slots-v01
 // cobyte-idea-sync:cobyte-web-ui-v2
 import { DockMainPaneWidthContext } from "./activeChatActionsBridge";
+import { directoryDrawerLayout } from "./directoryDrawerLayout";
 import {
   DockviewAdapter,
   type DockviewAdapterApi,
@@ -141,14 +145,30 @@ export function WorkspaceDockShell({
   const gt = useGT();
   const messages = useMessages();
   const router = useRouter();
-  const layout = useWorkspaceLayoutStore((store) => store.layout);
+  const savedLayout = useWorkspaceLayoutStore((store) => store.layout);
+  const saveSizes = useWorkspaceLayoutStore((store) => store.resizeSplit);
+  const narrow = useMediaQuery("max-md");
+  const [pinnedOnNarrowScreen, setPinnedOnNarrowScreen] = useState(false);
+  const hasFloatingDirectory = savedLayout.floats.some((floatGroup) =>
+    floatGroup.tabs.some((tab) => tab.kind === "session-directory"),
+  );
+  if (pinnedOnNarrowScreen && (!narrow || savedLayout.directoryMode !== "docked")) {
+    setPinnedOnNarrowScreen(false);
+  }
+  // Resizing must not rewrite the user's splits or saved directory position.
+  const { layout, resizeSplit } =
+    narrow &&
+    !pinnedOnNarrowScreen &&
+    !hasFloatingDirectory &&
+    savedLayout.directoryMode === "docked"
+      ? directoryDrawerLayout(savedLayout, saveSizes)
+      : { layout: savedLayout, resizeSplit: saveSizes };
   const openPanel = useWorkspaceLayoutStore((store) => store.openPanel);
   const closePanel = useWorkspaceLayoutStore((store) => store.closePanel);
   const activatePanel = useWorkspaceLayoutStore((store) => store.activatePanel);
   const focusGroup = useWorkspaceLayoutStore((store) => store.focusGroup);
   const splitGroup = useWorkspaceLayoutStore((store) => store.splitGroup);
   const movePanel = useWorkspaceLayoutStore((store) => store.movePanel);
-  const resizeSplit = useWorkspaceLayoutStore((store) => store.resizeSplit);
   const tearOffPanelToFloat = useWorkspaceLayoutStore((store) => store.tearOffPanelToFloat);
   const dockFloatingGroupToTree = useWorkspaceLayoutStore((store) => store.dockFloatingGroupToTree);
   const dockPanelToRootPerimeter = useWorkspaceLayoutStore(
@@ -160,8 +180,13 @@ export function WorkspaceDockShell({
   const focusFloatingGroup = useWorkspaceLayoutStore((store) => store.focusFloatingGroup);
   const activateFloatingPanel = useWorkspaceLayoutStore((store) => store.activateFloatingPanel);
   const closeFloatingPanel = useWorkspaceLayoutStore((store) => store.closeFloatingPanel);
-  const setDirectoryMode = useWorkspaceLayoutStore((store) => store.setDirectoryMode);
-  const toggleDirectoryMode = useWorkspaceLayoutStore((store) => store.toggleDirectoryMode);
+  const saveDirectoryMode = useWorkspaceLayoutStore((store) => store.setDirectoryMode);
+  const setDirectoryMode = (mode: DockDirectoryMode) => {
+    setPinnedOnNarrowScreen(narrow && mode === "docked");
+    saveDirectoryMode(mode);
+  };
+  const toggleDirectoryMode = () =>
+    setDirectoryMode(layout.directoryMode === "docked" ? "arc-drawer" : "docked");
   const toggleMaximizeGroup = useWorkspaceLayoutStore((store) => store.toggleMaximizeGroup);
   const applyPreset = useWorkspaceLayoutStore((store) => store.applyPreset);
   const setQuickCommandsBarVisible = useWorkspaceLayoutStore(
@@ -183,9 +208,6 @@ export function WorkspaceDockShell({
 
   const hasDockedDirectory = Object.values(layout.panels).some(
     (panel) => panel.kind === "session-directory",
-  );
-  const hasFloatingDirectory = layout.floats.some((floatGroup) =>
-    floatGroup.tabs.some((tab) => tab.kind === "session-directory"),
   );
 
   // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- ensures the docked V2 Session Directory (tone-1) is mounted on initial workspace load when directoryMode is docked
@@ -286,6 +308,11 @@ export function WorkspaceDockShell({
       (shell.latestUserMessageAt !== null ||
         (shell.runtime !== null && shell.runtime.status !== "idle"));
 
+    if (envId && parentThreadId && threadId) {
+      useRightPanelStore
+        .getState()
+        .closeSurface(scopeThreadRef(envId, parentThreadId), "thread:" + threadId);
+    }
     void executeV2SideChatClose(
       {
         panelId,
@@ -293,7 +320,7 @@ export function WorkspaceDockShell({
         environmentId: panel.environmentId,
         threadId: panel.threadId,
         parentThreadId: panel.parentThreadId,
-        isSideChat: Boolean(panel.isSideChat),
+        isSideChat: shell?.lineage.sideChat ?? Boolean(panel.isSideChat),
         canOperateOrchestration,
         hasMessagesOrRuns,
         parentThreadExists,
@@ -529,10 +556,11 @@ export function WorkspaceDockShell({
           layout={layout}
           api={dockApi}
           renderPanel={renderPanel}
-          renderArcDrawer={() => (
+          renderArcDrawer={(closeDrawer) => (
             <V2SessionDirectoryPane
               directoryMode={layout.directoryMode}
               onToggleDirectoryMode={toggleDirectoryMode}
+              onSessionActivated={closeDrawer}
               onOpenPanel={(kind) => openPanel({ kind }, { position: "right" })}
               onApplyPreset={applyPreset}
             />

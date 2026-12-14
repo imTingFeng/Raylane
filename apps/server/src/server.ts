@@ -198,6 +198,7 @@ import * as RunFinalizationService from "./orchestration-v2/RunFinalizationServi
 import * as ProjectionMaintenance from "./orchestration-v2/ProjectionMaintenance.ts";
 import * as ProjectionStoreV2 from "./orchestration-v2/ProjectionStore.ts";
 import { makePersistedServerRuntimeState } from "./serverRuntimeState.ts";
+import { listenForManager } from "./localHost/management.ts"; // cobyte-seam-import:kernel-mount
 import { closeNonPrivateNetworkConnections, loopbackUrlHostForAddress } from "./startupAccess.ts";
 import * as OrchestrationHttp from "./orchestration-v2/http.ts";
 import * as ProjectHttp from "./project/http.ts";
@@ -858,6 +859,13 @@ const layerMakeServer = Layer.unwrap(
     const awaitActivation = Deferred.await(activation);
     const layerActivation = Layer.succeed(ServerActivation.ServerActivation, awaitActivation);
     const runtimeStateParked = yield* Deferred.make<void>();
+    // cobyte-seam:kernel-mount
+    // These hosts must remain discoverable after the client that launched them exits.
+    const discoveryReady =
+      config.desktopBackground || ServerConfig.serverOnlyBuild
+        ? yield* Deferred.make<void>()
+        : undefined;
+    // end-cobyte-seam:kernel-mount
     const tailscaleParked = yield* Deferred.make<void>();
     const routesReady = yield* Deferred.make<void>();
     const layerLauncher = ServiceLauncherClient.layer;
@@ -891,15 +899,33 @@ const layerMakeServer = Layer.unwrap(
         const server = yield* HttpServer.HttpServer;
         const address = server.address;
         if (typeof address === "string" || !("port" in address)) {
+          // cobyte-seam:kernel-mount
+          if (discoveryReady) {
+            return yield* Effect.die(new Error("Local discovery requires a TCP listener."));
+          }
+          // end-cobyte-seam:kernel-mount
           return;
         }
 
         const launcher = yield* ServiceLauncherClient.ServiceLauncherClient;
         const state = yield* makePersistedServerRuntimeState({
+          // cobyte-seam:kernel-mount
+          descriptor: yield* (yield* ServerEnvironment.ServerEnvironment).getDescriptor,
+          // end-cobyte-seam:kernel-mount
           config,
           port: address.port,
           serviceManaged: launcher.managed,
         });
+        // cobyte-seam:kernel-mount
+        if (discoveryReady) {
+          yield* listenForManager(
+            { ...state, ownerId: ownership.ownerId },
+            config.serverRuntimeStatePath,
+          );
+          yield* ownership.publish(state);
+          return yield* Deferred.succeed(discoveryReady, undefined);
+        }
+        // end-cobyte-seam:kernel-mount
         yield* ownership
           .publish(state)
           .pipe(
@@ -1054,6 +1080,9 @@ const layerMakeServer = Layer.unwrap(
         ).pipe(Layer.provide(NetService.layer))
       : Layer.empty;
     const layerRuntimeServices = ServerRuntimeStartup.layerWithOptions({
+      // cobyte-seam:kernel-mount
+      ...(discoveryReady && { awaitDiscovery: Deferred.await(discoveryReady) }),
+      // end-cobyte-seam:kernel-mount
       activate: Deferred.succeed(activation, undefined).pipe(Effect.asVoid),
       abort: (error) => Deferred.die(activation, error).pipe(Effect.asVoid),
       awaitAuxiliaryParked: Effect.all(

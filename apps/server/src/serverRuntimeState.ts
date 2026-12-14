@@ -4,25 +4,13 @@ import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
+import { type ExecutionEnvironmentDescriptor, ServerRuntimeRecord } from "@cobyte/contracts";
 import { writeFileStringAtomically } from "@cobyte/shared/atomicWrite";
 import { formatHostForUrl, isWildcardHost } from "@cobyte/shared/hostClassification";
 import packageJson from "../package.json" with { type: "json" };
 import type * as ServerConfig from "./config.ts";
 
-export const PersistedServerRuntimeState = Schema.Struct({
-  version: Schema.Literal(1),
-  pid: Schema.Int,
-  ownerId: Schema.optional(Schema.String),
-  host: Schema.optional(Schema.String),
-  privateNetworkOnly: Schema.optional(Schema.Boolean),
-  port: Schema.Int,
-  origin: Schema.String,
-  // Dev is single-origin: browsers must pair through this URL, not `origin`.
-  devUrl: Schema.optional(Schema.String),
-  startedAt: Schema.String,
-  serviceManaged: Schema.optional(Schema.Boolean),
-  serverVersion: Schema.optional(Schema.String),
-});
+export const PersistedServerRuntimeState = ServerRuntimeRecord;
 export type PersistedServerRuntimeState = typeof PersistedServerRuntimeState.Type;
 
 export class ServerRuntimeStateError extends Schema.TaggedError<ServerRuntimeStateError>()(
@@ -42,7 +30,7 @@ const decodePersistedServerRuntimeState = Schema.decodeUnknownEffect(
   Schema.fromJsonString(PersistedServerRuntimeState),
 );
 
-const runtimeOriginForConfig = (
+export const runtimeOriginForConfig = (
   config: Pick<ServerConfig.ServerConfig["Service"], "host">,
   port: number,
 ): PersistedServerRuntimeState["origin"] => {
@@ -54,10 +42,14 @@ const runtimeOriginForConfig = (
 export const makePersistedServerRuntimeState = (input: {
   readonly config: Pick<
     ServerConfig.ServerConfig["Service"],
-    "host" | "privateNetworkOnly" | "devUrl"
+    "host" | "privateNetworkOnly" | "devUrl" | "desktopBackground"
   >;
   readonly port: number;
   readonly serviceManaged?: boolean;
+  readonly descriptor?: Pick<
+    ExecutionEnvironmentDescriptor,
+    "environmentId" | "orchestrationProtocolVersion" | "runtimeMode"
+  >;
 }): Effect.Effect<PersistedServerRuntimeState> =>
   Effect.map(DateTime.now, (now) => ({
     version: 1,
@@ -69,7 +61,13 @@ export const makePersistedServerRuntimeState = (input: {
     ...(input.config.devUrl ? { devUrl: input.config.devUrl.toString() } : {}),
     startedAt: DateTime.formatIso(now),
     ...(input.serviceManaged ? { serviceManaged: true } : {}),
+    ...(input.config.desktopBackground ? { desktopBackground: true } : {}),
     serverVersion: packageJson.version,
+    ...(input.descriptor && { environmentId: input.descriptor.environmentId }),
+    ...(input.descriptor?.runtimeMode && { runtimeMode: input.descriptor.runtimeMode }),
+    ...(input.descriptor?.orchestrationProtocolVersion !== undefined && {
+      orchestrationProtocolVersion: input.descriptor.orchestrationProtocolVersion,
+    }),
   }));
 
 export const persistServerRuntimeState = (input: {

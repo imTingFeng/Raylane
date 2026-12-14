@@ -124,7 +124,7 @@ import { cn, isMacPlatform } from "~/lib/utils";
 import { isThreadNavigationShortcut } from "~/keybindings";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { primaryServerKeybindingsAtom } from "~/state/server";
-import { hasCommandForKeyDown } from "~/shortcuts/dispatcher";
+import { hasCommandForKeyDown, isCompositionKey } from "~/shortcuts/dispatcher";
 import { basenameOfPath } from "~/pierre-icons";
 import { WorkspaceEntryTooltip } from "./chat/WorkspaceEntryIcon";
 import { FileTagChipContent } from "./chat/FileTagChip";
@@ -1291,9 +1291,13 @@ function ComposerPromptEditorTiptapInner(
       editorProps: {
         attributes: editorAttributes,
         handleDOMEvents: {
-          // Composer commands keep precedence; otherwise true skips the editor's keymaps without
-          // preventDefault, so a bound app command still runs.
           keydown: (_view, event) => {
+            // A DOM handler can skip editor keymaps without cancelling the IME's native action.
+            if (isCompositionKey(event)) {
+              event.stopPropagation();
+              return true;
+            }
+            // Composer commands take precedence over app shortcuts, then editor formatting.
             if (!isRichTextFormattingShortcut(event)) return false;
             if (readCallbacks().onCommandKeyDown?.(event.key, event)) {
               event.preventDefault();
@@ -1315,13 +1319,7 @@ function ComposerPromptEditorTiptapInner(
             : event.key === "Home" || event.key === "End"
               ? "lineboundary"
               : null;
-          if (
-            isMacPlatform(navigator.platform) &&
-            boundary &&
-            !event.altKey &&
-            !event.ctrlKey &&
-            !event.isComposing
-          ) {
+          if (isMacPlatform(navigator.platform) && boundary && !event.altKey && !event.ctrlKey) {
             if (
               isThreadNavigationShortcut(event, appAtomRegistry.get(primaryServerKeybindingsAtom), {
                 context: { editableFocus: true },
@@ -1369,7 +1367,6 @@ function ComposerPromptEditorTiptapInner(
             !event.altKey &&
             !event.metaKey &&
             !event.ctrlKey &&
-            !event.isComposing &&
             view.state.selection.empty
           ) {
             const { $from } = view.state.selection;
@@ -1432,10 +1429,6 @@ function ComposerPromptEditorTiptapInner(
               }
             }
           }
-          if (event.key === "Enter" && (event.isComposing || event.keyCode === 229)) {
-            event.stopPropagation();
-            return true;
-          }
           if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
             event.preventDefault();
             return true;
@@ -1452,13 +1445,7 @@ function ComposerPromptEditorTiptapInner(
               view.dispatch(tr),
             );
           }
-          if (
-            event.key === "Enter" &&
-            richText &&
-            !event.metaKey &&
-            !event.ctrlKey &&
-            !event.isComposing
-          ) {
+          if (event.key === "Enter" && richText && !event.metaKey && !event.ctrlKey) {
             if (selectionInOneCodeBlock(view.state)) {
               event.preventDefault();
               event.stopPropagation();

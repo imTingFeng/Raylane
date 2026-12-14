@@ -12,15 +12,43 @@ import {
   type SidebarProjectSnapshot,
 } from "../sidebarProjectGrouping";
 import { useEnvironmentIdentities, usePrimaryEnvironmentId } from "../state/environments";
+import { appAtomRegistry } from "../rpc/atomRegistry";
+import { primaryEnvironmentIdAtom } from "../state/primaryEnvironment";
 import { environmentProjects } from "../state/projects";
+import { allEnvironmentProjectSnapshotsReadyAtom } from "../state/shell";
 import {
+  readProjects,
   useAllEnvironmentProjectSnapshotsReady,
   useDelegatedUnderParent,
   useProjects,
   useQuietThreadShells,
 } from "../state/entities";
 import { legacyProjectCwdPreferenceKey, useUiStateStore } from "../uiStateStore";
-import { useClientSettings } from "./useSettings";
+import { getClientSettings, useClientSettings } from "./useSettings";
+
+// Commands read the current filter at invocation, including after a change in another panel.
+export function readSidebarProjectGroups() {
+  return buildSidebarProjectSnapshots({
+    projects: readProjects(),
+    groupScratchProjects: true,
+    settings: selectProjectGroupingSettings(getClientSettings()),
+    primaryEnvironmentId: appAtomRegistry.get(primaryEnvironmentIdAtom),
+    resolveEnvironmentLabel: () => null,
+  });
+}
+
+export function readSidebarProjectSelection() {
+  const keys = useUiStateStore.getState().sidebarProjectScopeKeys;
+  if (keys.length === 0) return null;
+  return resolveSidebarProjectSelection({
+    groups: readSidebarProjectGroups(),
+    keys,
+    settings: selectProjectGroupingSettings(getClientSettings()),
+    canClearMissingScope:
+      appAtomRegistry.get(allEnvironmentProjectSnapshotsReadyAtom) &&
+      appAtomRegistry.get(environmentProjects.projectConfigsReadyAtom),
+  });
+}
 
 export function useSidebarProjectSelection(groups: readonly SidebarProjectSnapshot[]) {
   const keys = useUiStateStore((store) => store.sidebarProjectScopeKeys);

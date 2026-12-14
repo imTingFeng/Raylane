@@ -15,8 +15,7 @@ import { CheckIcon, CopyIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { APP_DISPLAY_NAME, APP_VERSION } from "../branding";
-import { V2AppShellFrame } from "../components/workspace/V2AppShellFrame";
-import { CommandPalette } from "../components/CommandPalette";
+import { V2RootApp } from "../v2/shell/V2RootApp";
 import { AddProjectToMachineDialogHost } from "../components/AddProjectToMachineDialog";
 import { ConfirmDialogHost } from "../components/ConfirmDialogHost";
 import { WorktreeLayoutApprovalDialogHost } from "../components/WorktreeLayoutApprovalDialogHost";
@@ -188,12 +187,9 @@ function RootRouteBranch() {
     </>
   );
   const appShell = (
-    <CommandPalette>
-      {/* Setup starts with an empty workspace, so the Welcome page has no thread list. */}
-      <V2AppShellFrame showSidebar={!isWelcome}>
-        <Outlet />
-      </V2AppShellFrame>
-    </CommandPalette>
+    <V2RootApp showSidebar={!isWelcome}>
+      <Outlet />
+    </V2RootApp>
   );
 
   return (

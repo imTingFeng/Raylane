@@ -184,6 +184,7 @@ vi.mock("../lib/composerDraftUploads", () => ({
 }));
 vi.mock("../localApi", () => ({
   readLocalApi: () => ({ dialogs: { confirm: state.confirm } }),
+  ensureLocalApi: () => ({ dialogs: { confirm: state.confirm } }),
 }));
 vi.mock("../threadRoutes", () => ({
   resolveThreadRouteRef: () => null,

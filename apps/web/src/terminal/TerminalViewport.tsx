@@ -584,6 +584,9 @@ function TerminalSessionViewport({
   const synchronizeTerminalStatus = useEffectEvent(
     (terminal: GhosttyTerminalSurface, status: TerminalSessionState["status"], version: number) => {
       const synchronized = synchronizedStatusRef.current;
+      const busy = String(version === 0);
+      if (terminal.input.getAttribute("aria-busy") !== busy)
+        terminal.input.setAttribute("aria-busy", busy);
       if (version > 0 && status === "running") {
         hasHandledExitRef.current = false;
       } else if (

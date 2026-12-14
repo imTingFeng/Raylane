@@ -158,5 +158,23 @@ describe("Block 7 V2SettingsSurface", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /Appearance & Layout/i }));
     await expect.element(screen.getByText("Appearance & Layout")).toBeVisible();
+
+    await userEvent.keyboard("/");
+    const search = screen.getByRole("combobox", { name: "Search settings across all categories" });
+    await expect.element(search).toHaveFocus();
+    await search.fill("Privacy");
+    await act(() => {
+      search.element().dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          keyCode: 229,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+    await expect.element(search).toHaveValue("Privacy");
+    await userEvent.keyboard("{Escape}");
+    await expect.element(search).toHaveValue("");
   });
 });

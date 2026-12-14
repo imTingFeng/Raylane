@@ -26,8 +26,11 @@ const IGNORED_DIRS = new Set([
   "archive",
   "coverage",
   "dist",
+  "dist-client",
   "dist-electron",
+  "dist-electron-client",
   "dist-exe",
+  "dist-server",
   "node_modules",
 ]);
 

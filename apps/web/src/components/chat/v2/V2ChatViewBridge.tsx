@@ -4,8 +4,13 @@
  * V2SeparatedApprovalRibbons to live server/plugin/layout state.
  */
 import type { ContextWindowSnapshot } from "@cobyte/client-runtime/state/context-window";
-import { createEnvironmentRpcCommand } from "@cobyte/client-runtime/state/runtime";
+import {
+  createEnvironmentRpcCommand,
+  isAtomCommandInterrupted,
+} from "@cobyte/client-runtime/state/runtime";
 import type { ThreadStructure } from "@cobyte/client-runtime/state/shell";
+import { resolveMergeBackTargetThreadId } from "@cobyte/client-runtime/state/thread-relationships";
+import { resolveLatestMergeBackRun } from "@cobyte/client-runtime/state/thread-workflows";
 import type { ThreadPendingApproval } from "@cobyte/client-runtime/state/thread-requests";
 import {
   WS_METHODS,
@@ -14,7 +19,6 @@ import {
   type ProjectScript,
   type ProviderApprovalDecision,
   type ResolvedKeybindingsConfig,
-  type RunId,
   type RuntimeRequestId,
   type ScopedThreadRef,
   type ThreadId,
@@ -25,6 +29,12 @@ import { useGT } from "gt-react";
 import React, { memo, useEffect, useState } from "react";
 
 import { connectionAtomRuntime } from "~/connection/runtime";
+import { contextMenuSourceOf } from "~/contextMenuSource";
+import { isTrailingDoubleClick } from "~/components/Sidebar.logic";
+import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
+import { useRenameThread } from "~/hooks/useRenameThread";
+import { useThreadActionMenu } from "~/hooks/useThreadActionMenu";
+import { shortcutLabelForCommand } from "~/keybindings";
 import {
   assertValidControlPlaneDecision,
   buildControlPlaneApprovalSurfaceSnapshot,
@@ -41,8 +51,11 @@ import ProjectScriptsControl, {
 } from "~/components/ProjectScriptsControl";
 import { toastManager } from "~/components/ui/toast";
 import { useWorkspaceLayoutStore } from "~/components/workspace/workspaceLayoutStore";
+import { useRightPanelStore } from "~/rightPanelStore";
+import { useQuietThreadShells } from "~/state/entities";
 import { threadEnvironment } from "~/state/threads";
 import { useAtomCommand } from "~/state/use-atom-command";
+import { useOrchestrationCommand } from "~/state/use-orchestration-command";
 import { vcsEnvironment } from "~/state/vcs";
 import { OpenInPicker } from "../OpenInPicker";
 import { ThreadAutomationsPanel } from "../ThreadAutomationsPanel";
@@ -216,6 +229,7 @@ function useV2ControlPlaneApprovals(environmentId: EnvironmentId) {
 }
 
 export interface V2SessionHeaderBridgeProps {
+  readonly panelControls?: React.ReactNode;
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
   readonly threadRef: ScopedThreadRef | null;
@@ -226,24 +240,18 @@ export interface V2SessionHeaderBridgeProps {
   readonly parentTitle?: string | undefined;
   readonly parentThreadId?: ThreadId | undefined;
   readonly onNavigateToParent?: (() => void) | undefined;
-  readonly draftProjectName?: string | undefined;
-  readonly onSwitchDraftProject?: (() => void) | undefined;
+  readonly draftProjectPicker?: React.ReactNode;
   readonly branch: string | null;
   readonly worktreePath: string | null;
   readonly gitCwd: string | null;
+  readonly projectCwd: string | null;
   readonly isGitRepo: boolean;
-  readonly dirtyFilesCount: number;
-  readonly dirtyAdded: number;
-  readonly dirtyRemoved: number;
-  readonly pushCount: number;
+  readonly changes: V2BranchMenuState["dirty"];
   readonly prNumber?: number | undefined;
-  readonly prCiState?: "passing" | "failing" | "pending" | undefined;
   readonly onOpenDiff: () => void;
   readonly onOpenPr?: (() => void) | undefined;
   readonly onSwitchBranch?: ((branch: string) => void) | undefined;
   readonly onMoveToWorktree?: (() => void) | undefined;
-  readonly onCommit?: (() => void) | undefined;
-  readonly onPush?: (() => void) | undefined;
   readonly availableEditors: ReadonlyArray<EditorId>;
   readonly keybindings: ResolvedKeybindingsConfig;
   readonly showOpenInPicker: boolean;
@@ -261,18 +269,60 @@ export interface V2SessionHeaderBridgeProps {
   readonly isWorking: boolean;
   readonly hasPendingApproval: boolean;
   readonly hasError: boolean;
-  readonly activeSubagentCount: number;
-  readonly subagentPreviewLines: ReadonlyArray<string>;
   readonly activeTerminalCount: number;
   readonly terminalPreviewLines: ReadonlyArray<string>;
-  readonly activeSideChatCount: number;
-  readonly sideChatPreviewLines: ReadonlyArray<string>;
   readonly hasMessagesOrRuns: boolean;
   readonly canOperateThread: boolean;
-  readonly latestMergeBackRunId?: RunId | undefined;
+  readonly sideChatProjection: ThreadStructure | null;
   readonly onOpenFind?: (() => void) | undefined;
   readonly onOpenTerminal: () => void;
-  readonly onOpenSideChat?: (() => void) | undefined;
+}
+
+function ThreadTitleButton({
+  threadRef,
+  title,
+  projectCwd,
+  onStartRename,
+  onFind,
+}: {
+  readonly threadRef: ScopedThreadRef;
+  readonly title: string;
+  readonly projectCwd: string | null;
+  readonly onStartRename: (() => void) | undefined;
+  readonly onFind: (() => void) | undefined;
+}) {
+  const gt = useGT();
+  const { openMenu, closeMenu } = useThreadActionMenu({
+    threadRef,
+    projectCwd,
+    onStartRename,
+    onFind,
+  });
+  return (
+    <button
+      type="button"
+      aria-label={gt("Thread actions for {title}", { title })}
+      aria-haspopup="menu"
+      className="v2-session-title"
+      onClick={(event) => {
+        if (isTrailingDoubleClick(event.detail)) return;
+        const rect = event.currentTarget.getBoundingClientRect();
+        openMenu({ x: rect.left, y: rect.bottom + 4 }, contextMenuSourceOf(event));
+      }}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        openMenu({ x: event.clientX, y: event.clientY }, contextMenuSourceOf(event));
+      }}
+      onDoubleClick={(event) => {
+        if (!onStartRename || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+          return;
+        closeMenu();
+        onStartRename();
+      }}
+    >
+      {title}
+    </button>
+  );
 }
 
 export const V2SessionHeaderBridge = memo(function V2SessionHeaderBridge(
@@ -280,8 +330,18 @@ export const V2SessionHeaderBridge = memo(function V2SessionHeaderBridge(
 ) {
   const gt = useGT();
   const layout = useWorkspaceLayoutStore((state) => state.layout);
-  const updateMetadata = useAtomCommand(threadEnvironment.updateMetadata, { reportFailure: false });
-  const mergeBack = useAtomCommand(threadEnvironment.mergeBack, { reportFailure: false });
+  const renameThread = useRenameThread();
+  const { copyToClipboard: copyPath } = useCopyToClipboard({
+    onCopy: () => toastManager.add({ type: "success", title: gt("Copied") }),
+    onError: (error) =>
+      toastManager.add({
+        type: "error",
+        title: gt("Failed to copy path"),
+        description: error.message,
+      }),
+  });
+  const mergeBack = useOrchestrationCommand(threadEnvironment.mergeBack, { reportFailure: false });
+  const [merging, setMerging] = useState(false);
   const deleteThread = useAtomCommand(threadEnvironment.delete, { reportFailure: false });
   const switchRef = useAtomCommand(vcsEnvironment.switchRef, { reportFailure: false });
 
@@ -322,18 +382,10 @@ export const V2SessionHeaderBridge = memo(function V2SessionHeaderBridge(
       : {
           mode: props.worktreePath ? "worktree" : "local",
           path: props.worktreePath ?? props.gitCwd ?? undefined,
-          onCopyPath: () => {
-            const targetPath = props.worktreePath ?? props.gitCwd;
-            if (!targetPath || !navigator.clipboard?.writeText) return;
-            void navigator.clipboard.writeText(targetPath);
-          },
-          dirty: {
-            files: props.dirtyFilesCount,
-            added: props.dirtyAdded,
-            removed: props.dirtyRemoved,
-          },
+          onCopyPath: copyPath,
+          dirty: props.changes,
           onOpenDiff: props.onOpenDiff,
-          branches: [props.branch],
+          branches: [],
           onSwitchBranch: (nextBranch) => {
             if (props.onSwitchBranch) {
               props.onSwitchBranch(nextBranch);
@@ -346,47 +398,53 @@ export const V2SessionHeaderBridge = memo(function V2SessionHeaderBridge(
             });
           },
           onMoveToWorktree: props.onMoveToWorktree,
-          canCommit: props.dirtyFilesCount > 0 && props.onCommit !== undefined,
-          onCommit: () => props.onCommit?.(),
-          pushCount: props.pushCount,
-          onPush: () => props.onPush?.(),
           ...(props.prNumber !== undefined
             ? {
                 pr: {
                   number: props.prNumber,
-                  ciState: props.prCiState ?? "pending",
                 },
                 onOpenPr: props.onOpenPr,
               }
             : {}),
         };
 
-  const badges: V2LiveBadge[] = [
-    {
-      kind: "subagents",
-      count: props.activeSubagentCount,
-      previewLines: props.subagentPreviewLines,
-      onOpen: () => {
-        useWorkspaceLayoutStore.getState().openPanel({
-          kind: "workspace-inspector",
-          environmentId: props.environmentId,
-          threadId: props.threadId,
-        });
-      },
-    },
-    {
-      kind: "processes",
-      count: props.activeTerminalCount,
-      previewLines: props.terminalPreviewLines,
-      onOpen: props.onOpenTerminal,
-    },
-    {
-      kind: "sidechats",
-      count: props.activeSideChatCount,
-      previewLines: props.sideChatPreviewLines,
-      onOpen: () => props.onOpenSideChat?.(),
-    },
-  ];
+  const children = useQuietThreadShells()
+    .filter(
+      (thread) =>
+        thread.environmentId === props.environmentId &&
+        thread.lineage.parentThreadId === props.threadId &&
+        thread.archivedAt === null &&
+        thread.deletedAt === null,
+    )
+    .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+  const badges: V2LiveBadge[] = [];
+  const addThreadBadge = (kind: "subagents" | "sidechats", threads: typeof children) => {
+    const child = threads[0];
+    const host = props.threadRef;
+    if (!child || !host) return;
+    badges.push({
+      kind,
+      count: threads.length,
+      previewLines: threads.map((thread) => thread.title),
+      onOpen: () => useRightPanelStore.getState().openThread(host, child.id),
+    });
+  };
+  addThreadBadge(
+    "subagents",
+    children.filter(
+      (thread) => !thread.lineage.sideChat && thread.lineage.relationshipToParent === "subagent",
+    ),
+  );
+  badges.push({
+    kind: "processes",
+    count: props.activeTerminalCount,
+    previewLines: props.terminalPreviewLines,
+    onOpen: props.onOpenTerminal,
+  });
+  addThreadBadge(
+    "sidechats",
+    children.filter((thread) => thread.lineage.sideChat),
+  );
 
   const contextPct =
     props.contextWindow?.maxTokens != null && props.contextWindow.maxTokens > 0
@@ -396,29 +454,36 @@ export const V2SessionHeaderBridge = memo(function V2SessionHeaderBridge(
   const usageFootnoteText =
     contextPct !== null ? gt("Context {pct}% ·", { pct: contextPct }) : gt("Context ·");
 
-  const handleRenameTitle = props.isServerThread
-    ? (nextTitle: string) => {
-        void updateMetadata({
-          environmentId: props.environmentId,
-          input: {
-            threadId: props.threadId,
-            title: nextTitle,
-          },
-        });
-      }
-    : undefined;
+  const menuThread = props.isServerThread ? props.threadRef : null;
+  const handleRenameTitle =
+    menuThread && props.canOperateThread
+      ? (nextTitle: string) => void renameThread(menuThread, nextTitle)
+      : undefined;
 
+  const { parentThreadId, sideChatProjection } = props;
+  const latestMergeBackRunId =
+    sideChatProjection && resolveMergeBackTargetThreadId(sideChatProjection) === parentThreadId
+      ? resolveLatestMergeBackRun(sideChatProjection)?.id
+      : undefined;
   const handleMergeBack =
-    props.isSideChat && props.parentThreadId && props.latestMergeBackRunId
-      ? () => {
-          void mergeBack({
+    props.canOperateThread && props.isSideChat && parentThreadId && latestMergeBackRunId
+      ? async () => {
+          if (merging) return;
+          setMerging(true);
+          const result = await mergeBack({
             environmentId: props.environmentId,
             input: {
               sourceThreadId: props.threadId,
-              targetThreadId: props.parentThreadId!,
-              runId: props.latestMergeBackRunId!,
+              targetThreadId: parentThreadId,
+              runId: latestMergeBackRunId,
             },
           });
+          setMerging(false);
+          if (result._tag === "Success") {
+            props.onNavigateToParent?.();
+          } else if (!isAtomCommandInterrupted(result)) {
+            toastManager.add({ type: "error", title: gt("Could not merge back") });
+          }
         }
       : undefined;
 
@@ -467,16 +532,31 @@ export const V2SessionHeaderBridge = memo(function V2SessionHeaderBridge(
 
   return (
     <V2SessionHeader
+      key={props.environmentId + "/" + props.threadId}
       status={status}
+      panelControls={props.panelControls}
       title={props.title}
       isDraft={props.isDraft}
-      draftProjectName={props.draftProjectName}
-      onSwitchDraftProject={props.onSwitchDraftProject}
+      draftProjectPicker={props.draftProjectPicker}
       onRenameTitle={handleRenameTitle}
+      renderTitleButton={
+        menuThread
+          ? (startRename) => (
+              <ThreadTitleButton
+                threadRef={menuThread}
+                title={props.title}
+                projectCwd={props.projectCwd}
+                onStartRename={handleRenameTitle ? startRename : undefined}
+                onFind={props.onOpenFind}
+              />
+            )
+          : undefined
+      }
       isSideChat={props.isSideChat}
       parentTitle={props.parentTitle}
       onNavigateToParent={props.onNavigateToParent}
       onMergeBack={handleMergeBack}
+      merging={merging}
       branch={props.branch ?? undefined}
       prNumber={props.prNumber}
       branchMenu={branchMenu}
@@ -502,20 +582,19 @@ export const V2SessionHeaderBridge = memo(function V2SessionHeaderBridge(
               ? gt("{count} scripts", { count: props.projectScripts.length })
               : gt("Project scripts"),
           onOpen: () => undefined,
-          menuSlot:
-            props.projectScripts.length > 0 ? (
-              <div className="p-1">
-                <ProjectScriptsControl
-                  environmentId={props.environmentId}
-                  scripts={props.projectScripts}
-                  preferredScriptId={props.preferredScriptId}
-                  onRunScript={props.onRunProjectScript}
-                  onAddScript={props.onAddProjectScript}
-                  onUpdateScript={props.onUpdateProjectScript}
-                  onDeleteScript={props.onDeleteProjectScript}
-                />
-              </div>
-            ) : undefined,
+          menuSlot: props.canOperateThread ? (
+            <div className="p-1">
+              <ProjectScriptsControl
+                environmentId={props.environmentId}
+                scripts={props.projectScripts}
+                preferredScriptId={props.preferredScriptId}
+                onRunScript={props.onRunProjectScript}
+                onAddScript={props.onAddProjectScript}
+                onUpdateScript={props.onUpdateProjectScript}
+                onDeleteScript={props.onDeleteProjectScript}
+              />
+            </div>
+          ) : undefined,
         },
         threadUtilities: {
           onOpen: () => undefined,
@@ -543,6 +622,7 @@ export const V2SessionHeaderBridge = memo(function V2SessionHeaderBridge(
       canClose={panelId !== null}
       onPark={handlePark}
       onFind={props.onOpenFind}
+      findShortcutLabel={shortcutLabelForCommand(props.keybindings, "chat.find")}
     />
   );
 });

@@ -1,7 +1,12 @@
 import type { KeybindingCommand, ResolvedKeybindingsConfig } from "@cobyte/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { dispatchMenuAction, registerCommands, registerMenuAction } from "./dispatcher";
+import {
+  dispatchMenuAction,
+  hasCommandForKeyDown,
+  registerCommands,
+  registerMenuAction,
+} from "./dispatcher";
 
 function bindings(entries: ReadonlyArray<[string, KeybindingCommand]>): ResolvedKeybindingsConfig {
   return entries.map(([key, command]) => ({
@@ -80,6 +85,32 @@ describe("command dispatcher", () => {
     press("k");
     expect(upper).toHaveBeenCalledOnce();
     expect(lower).toHaveBeenCalledOnce();
+  });
+
+  it("leaves IME input untouched during capture, shortcut lookup and bubbling", () => {
+    using stack = new DisposableStack();
+    const capture = vi.fn(() => false);
+    const command = vi.fn();
+    const observe = vi.fn();
+    stack.defer(registerCommands({}, { onKeyDown: capture, keybindings, capture: true }));
+    stack.defer(registerCommands({ "chat.new": command }, { keybindings }));
+    stack.defer(registerCommands({}, { observe }));
+    for (const flags of [{ isComposing: true }, { keyCode: 229 }]) {
+      const event = new KeyboardEvent("keydown", {
+        key: "k",
+        bubbles: true,
+        cancelable: true,
+        ...flags,
+      });
+      window.dispatchEvent(event);
+      expect(hasCommandForKeyDown(event)).toBe(false);
+      expect(event.defaultPrevented).toBe(false);
+    }
+    expect(capture).not.toHaveBeenCalled();
+    expect(command).not.toHaveBeenCalled();
+    expect(observe).not.toHaveBeenCalled();
+    press("k");
+    expect(command).toHaveBeenCalledOnce();
   });
 
   it("lets a scope claim raw keys before command lookup", () => {

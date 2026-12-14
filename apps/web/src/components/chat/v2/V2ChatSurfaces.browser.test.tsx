@@ -7,7 +7,7 @@ import {
 } from "@cobyte/shared/composerContextReferences";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { buildMessageContext } from "~/lib/composerContextRecords";
@@ -18,7 +18,7 @@ import {
   decodeV2ObjectDragPayload,
   removeSourceAndStripAllInlineRefs,
 } from "~/lib/v2ComposerTwoLayerRefs";
-import { render } from "../../../../test/render";
+import { act, render } from "../../../../test/render";
 import {
   V2ComposerFourInOnePopover,
   V2RunningQueueAndStopControls,
@@ -163,6 +163,38 @@ describe("V2ChatSurfaces (Blocks 2-5 Chromium verification)", () => {
     );
   });
 
+  it("keeps an annotation draft through IME confirmation until an ordinary Enter", async () => {
+    const onSaveNote = vi.fn();
+    await using screen = await render(
+      <V2ComposerTopShelf
+        sources={[{ contextId: "diff-1", kind: "diff", label: "entry.ts", refCount: 1 }]}
+        onRemoveSource={() => undefined}
+        onInsertAtCaret={() => undefined}
+        onSaveNote={onSaveNote}
+      />,
+    );
+    await screen.getByRole("button", { name: "Edit note for entry.ts" }).click();
+    const note = screen.getByRole("textbox", { name: "Annotation note" });
+    await note.fill("修改这行");
+    for (const event of [
+      { key: "Enter", keyCode: 229 },
+      { key: "Escape", isComposing: true },
+    ]) {
+      await act(() =>
+        note
+          .element()
+          .dispatchEvent(
+            new KeyboardEvent("keydown", { ...event, bubbles: true, cancelable: true }),
+          ),
+      );
+    }
+    expect(onSaveNote).not.toHaveBeenCalled();
+    await expect.element(note).toHaveValue("修改这行");
+    await userEvent.keyboard("{Enter}");
+    expect(onSaveNote).toHaveBeenCalledExactlyOnceWith("diff-1", "修改这行");
+    await expect.element(note).not.toBeInTheDocument();
+  });
+
   it("wires Block 2 V2SessionHeader micro-menus and Block 5 4-in-1 popover + separated queue/stop controls", async () => {
     const onOpenDiff = vi.fn();
     const onSelectModel = vi.fn();
@@ -233,6 +265,7 @@ describe("V2ChatSurfaces (Blocks 2-5 Chromium verification)", () => {
           canClose
           onPark={() => undefined}
           onFind={() => undefined}
+          findShortcutLabel="Ctrl+G"
         />
 
         <div style={{ position: "relative", marginTop: 340 }}>
@@ -277,6 +310,11 @@ describe("V2ChatSurfaces (Blocks 2-5 Chromium verification)", () => {
         />
       </div>,
     );
+
+    await screen.getByRole("button", { name: "Find in thread" }).hover();
+    await expect
+      .element(page.getByText("Ctrl+G", { exact: true }), { timeout: 5_000 })
+      .toBeVisible();
 
     // Block 2: pruned branch menu -> Open Diff.
     await screen.getByRole("button", { name: /feat\/web-ui-v2/i }).click();

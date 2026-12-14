@@ -1,3 +1,4 @@
+import * as HostProcess from "@cobyte/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -141,6 +142,11 @@ const registerDesktopSchemePrivileges = Effect.sync(registerDesktopSchemePrivile
 
 export const layerSchemePrivileges = Layer.effectDiscard(registerDesktopSchemePrivileges);
 
+class DesktopHttpCacheOpenError extends Schema.TaggedError<DesktopHttpCacheOpenError>()(
+  "DesktopHttpCacheOpenError",
+  { cause: Schema.Defect() },
+) {}
+
 class ElectronProtocolFetchError extends Schema.TaggedError<ElectronProtocolFetchError>()(
   "ElectronProtocolFetchError",
   { cause: Schema.Defect() },
@@ -250,6 +256,20 @@ export const make = Effect.gen(function* () {
   const registerDesktopProtocol = Effect.fn("desktop.electron.protocol.registerDesktopProtocol")(
     function* (input: DesktopProtocolRegistrationInput) {
       if (yield* Ref.get(registered)) return;
+
+      if ("assetDirectory" in input && (yield* HostProcess.Platform) === "win32") {
+        // Chromium can wait for its disk cache even on the first CORS preflight. Start
+        // opening it alongside the bundled UI so pairing retains its network timeout.
+        yield* Effect.tryPromise({
+          try: () => Electron.session.defaultSession.getCacheSize(),
+          catch: (cause) => new DesktopHttpCacheOpenError({ cause }),
+        }).pipe(
+          Effect.catch((error) =>
+            Effect.logWarning("Could not prepare the desktop HTTP cache.", error),
+          ),
+          Effect.forkScoped,
+        );
+      }
 
       const contentSecurityPolicy = makeDesktopContentSecurityPolicy(input);
 

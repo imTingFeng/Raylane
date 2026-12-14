@@ -103,15 +103,19 @@ describe("electron development launcher", () => {
     assert.notInclude(script, "node_modules/electron");
   });
 
-  it("restores execute permissions on an unchanged launcher", () => {
+  it("restores launcher permissions even when the script is unchanged", () => {
     const directory = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-launcher-"));
     const launcherPath = NodePath.join(directory, "launcher");
     try {
       writeDevelopmentLauncherScript(launcherPath, "/runtime/Electron");
-      NodeFS.chmodSync(launcherPath, 0o644);
+      // oxlint-disable-next-line cobyte/no-global-process-runtime -- Windows chmod only toggles read-only.
+      const windows = NodeOS.platform() === "win32";
+      const mask = windows ? 0o200 : 0o777;
+      NodeFS.chmodSync(launcherPath, windows ? 0o444 : 0o644);
+      assert.equal(NodeFS.statSync(launcherPath).mode & mask, windows ? 0 : 0o644);
 
       assert.isFalse(writeDevelopmentLauncherScript(launcherPath, "/runtime/Electron"));
-      assert.equal(NodeFS.statSync(launcherPath).mode & 0o777, 0o755);
+      assert.equal(NodeFS.statSync(launcherPath).mode & mask, windows ? 0o200 : 0o755);
     } finally {
       NodeFS.rmSync(directory, { recursive: true, force: true });
     }

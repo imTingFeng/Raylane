@@ -22,6 +22,7 @@ import {
 import { Button } from "~/components/ui/button";
 import { PanelTabCloseButton } from "~/components/ui/panel-tab-close-button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
+import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { cn } from "~/lib/utils";
 import { DockPanelKindIcon } from "./quickCommandIcons";
 
@@ -455,25 +456,52 @@ export function DockArcDrawerOverlay({
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly onPinDirectory: () => void;
-  readonly renderArcDrawer?: (() => ReactNode) | undefined;
+  readonly renderArcDrawer?: ((closeDrawer: () => void) => ReactNode) | undefined;
 }) {
   const gt = useGT();
+  const narrow = useMediaQuery("max-md");
+  const trigger = useRef<HTMLButtonElement>(null);
+  const closeDrawer = () => onOpenChange(false);
   return (
     <>
       <button
+        ref={trigger}
         type="button"
         className="v2-arc-drawer-trigger"
         data-v2-arc-drawer-trigger="true"
+        data-compact={narrow ? "true" : undefined}
         aria-label={gt("Open session directory drawer")}
         aria-expanded={open}
-        onMouseEnter={() => onOpenChange(true)}
+        onPointerEnter={(event) => {
+          if (!narrow && event.pointerType === "mouse") onOpenChange(true);
+        }}
         onClick={() => onOpenChange(!open)}
-      />
+      >
+        {narrow ? <PanelLeftIcon className="size-4" /> : null}
+      </button>
+      {narrow && open ? (
+        <button
+          className="absolute inset-0 z-[6] bg-black/25"
+          tabIndex={-1}
+          type="button"
+          aria-label={gt("Close drawer")}
+          onClick={closeDrawer}
+        />
+      ) : null}
       <aside
         className="v2-arc-drawer flex flex-col"
         data-v2-arc-drawer="true"
         data-open={open ? "true" : "false"}
-        onMouseLeave={() => onOpenChange(false)}
+        inert={!open}
+        onPointerLeave={(event) => {
+          if (!narrow && event.pointerType === "mouse") closeDrawer();
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || event.defaultPrevented) return;
+          event.stopPropagation();
+          closeDrawer();
+          trigger.current?.focus();
+        }}
       >
         <div className="flex h-9 shrink-0 items-center justify-between gap-1.5 px-2.5">
           <div className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-foreground">
@@ -515,7 +543,7 @@ export function DockArcDrawerOverlay({
         </div>
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           {renderArcDrawer ? (
-            renderArcDrawer()
+            renderArcDrawer(closeDrawer)
           ) : (
             <div className="flex flex-1 items-center justify-center p-4 text-center text-xs text-muted-foreground">
               <T>Pin the directory to dock it alongside your sessions.</T>

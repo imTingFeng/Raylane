@@ -501,7 +501,7 @@ function PullRequestBadge({
   );
 }
 
-function ThreadLinkBadge({
+export function ThreadLinkBadge({
   control,
   Icon,
   toneClassName,

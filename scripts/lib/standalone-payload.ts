@@ -1,0 +1,149 @@
+// @effect-diagnostics nodeBuiltinImport:off -- Build tooling copies physical files from the local dependency tree.
+import * as NodeFS from "node:fs";
+import * as NodeModule from "node:module";
+import * as NodePath from "node:path";
+import { selectCliRuntimeExternalDependencies } from "./cli-external-packages.ts";
+import { selectDesktopRuntimeExternalDependencies } from "./desktop-external-packages.ts";
+
+type PackageManifest = {
+  readonly name: string;
+  readonly version: string;
+  readonly dependencies?: Record<string, string>;
+  readonly optionalDependencies?: Record<string, string>;
+  readonly os?: readonly string[];
+  readonly cpu?: readonly string[];
+};
+
+const readPackage = (directory: string): PackageManifest =>
+  JSON.parse(NodeFS.readFileSync(NodePath.join(directory, "package.json"), "utf8"));
+
+const normalized = (path: string) => path.replaceAll("\\", "/");
+
+export function copyRuntimeTree(from: string, to: string) {
+  NodeFS.cpSync(from, to, {
+    recursive: true,
+    filter: (file) => {
+      const relative = normalized(NodePath.relative(from, file));
+      if (
+        /(^|\/)(node_modules|\.vite|\.bin|\.git|__tests__|test|tests|patches)(\/|$)/.test(
+          relative,
+        ) ||
+        /\.(map|pdb|glb|patch|d\.ts)$/i.test(relative) ||
+        /^prebuilds\/(?!win32-x64(?:\/|$))/.test(relative)
+      )
+        return false;
+      if (NodeFS.lstatSync(file).isSymbolicLink()) {
+        throw new Error(`Standalone packages cannot link to the checkout: ${file}`);
+      }
+      return true;
+    },
+  });
+}
+
+// Resolve from each real package directory. Copying pnpm junctions would bind an installation to this checkout.
+export function stageWindowsDependencies(
+  kind: "server" | "desktop",
+  appDirectory: string,
+  destination: string,
+) {
+  const versions = new Map<string, string>();
+  const roots =
+    kind === "server"
+      ? selectCliRuntimeExternalDependencies
+      : selectDesktopRuntimeExternalDependencies;
+  const visit = (name: string, parent: string, optional = false) => {
+    if (optional && /-win32-(?:ia32|arm64)(?:-|$)/.test(name)) return;
+    const resolver = NodeModule.createRequire(NodePath.join(parent, "package.json"));
+    const paths = resolver.resolve.paths(name) ?? [];
+    const location = paths
+      .map((base) => NodePath.join(base, name))
+      .find((dir) => NodeFS.existsSync(NodePath.join(dir, "package.json")));
+    if (!location) {
+      if (optional && !name.includes("win32-x64")) return;
+      throw new Error(`Missing ${kind} runtime dependency ${name} required by ${parent}`);
+    }
+    const source = NodeFS.realpathSync(location);
+    const pkg = readPackage(source);
+    if ((pkg.os && !pkg.os.includes("win32")) || (pkg.cpu && !pkg.cpu.includes("x64"))) {
+      if (optional) return;
+      throw new Error(`Unsupported Windows x64 dependency: ${name}`);
+    }
+    if (name.startsWith("@cobyte/") || pkg.name !== name || !pkg.version) {
+      throw new Error(`Unresolved standalone dependency ${name} at ${source}`);
+    }
+    const existing = versions.get(name);
+    if (existing !== undefined) {
+      if (existing !== pkg.version) {
+        throw new Error(`Conflicting runtime versions of ${name}: ${existing} and ${pkg.version}`);
+      }
+      return;
+    }
+    versions.set(name, pkg.version);
+    copyRuntimeTree(source, NodePath.join(destination, "node_modules", name));
+    for (const child of Object.keys(pkg.dependencies ?? {})) visit(child, source);
+    for (const child of Object.keys(pkg.optionalDependencies ?? {})) visit(child, source, true);
+  };
+  for (const name of Object.keys(roots(readPackage(appDirectory).dependencies ?? {}))) {
+    visit(name, appDirectory);
+  }
+  // outboundHttp loads undici via createRequire on Node 26, outside the ESM dependency graph.
+  if (kind === "server") visit("undici", appDirectory);
+  return Object.fromEntries(versions);
+}
+
+export type Distribution = "server" | "desktop" | "web";
+
+const required: Record<Distribution, readonly string[]> = {
+  server: [
+    "serve.cmd",
+    "cobyte.cmd",
+    "runtime/node.exe",
+    "runtime/LICENSE",
+    "server/bin.mjs",
+    "server/third-party-licenses.json",
+    "server/chrome-headless-shell-win64.zip",
+    "node_modules/undici/package.json",
+    "node_modules/playwright-core/browsers.json",
+    "node_modules/node-pty/prebuilds/win32-x64/conpty.node",
+    "node_modules/@ff-labs/fff-bin-win32-x64/fff_c.dll",
+    "node_modules/@esbuild/win32-x64/esbuild.exe",
+  ],
+  desktop: [
+    "package.json",
+    "apps/desktop/dist-electron-client/boot.cjs",
+    "apps/desktop/dist-electron-client/main.cjs",
+    "apps/desktop/dist-electron-client/preload.cjs",
+    "apps/web/dist-client/index.html",
+    "apps/web/dist-client/cobyte-client.json",
+    "node_modules/@napi-rs/keyring-win32-x64-msvc/keyring.win32-x64-msvc.node",
+  ],
+  web: ["index.html", "cobyte-client.json", "third-party-licenses.json"],
+};
+
+export function verifyStandaloneFiles(kind: Distribution, paths: readonly string[]) {
+  const entries = new Set(paths.map((path) => normalized(path).replace(/^\/+/, "")));
+  for (const name of entries) {
+    if (
+      /(^|\/)(?:\.\.|\.git|\.pnpm|userdata|server\.asar|@cobyte|@clerk|@statsig)(?:\/|$)|\.(pdb|glb|map|patch)$/i.test(
+        name,
+      ) ||
+      (kind !== "server" &&
+        /(^|\/)(?:server|dist-server|bin\.mjs|node\.exe|chrome-headless-shell-[^/]+\.zip|DesktopBackendRecoveryWorker\.cjs|serverCompileCache\.cjs)(?:\/|$)/i.test(
+          name,
+        )) ||
+      (kind === "server" &&
+        /^(?:apps\/|client\/|index\.html$|server\/client\/)|(?:^|\/)electron\.exe$/i.test(name)) ||
+      (kind === "web" && /(?:^|\/)node_modules\/|\.(?:node|dll|exe|cjs|cmd|asar)$/i.test(name))
+    )
+      throw new Error(`Unexpected file in ${kind} payload: ${name}`);
+  }
+  for (const name of required[kind]) {
+    if (!entries.has(name)) throw new Error(`Missing ${kind} runtime file: ${name}`);
+  }
+  if (kind !== "server") {
+    const prefix = kind === "web" ? "assets/" : "apps/web/dist-client/assets/";
+    if (![...entries].some((name) => name.startsWith(prefix) && name.endsWith(".js"))) {
+      throw new Error(`Missing ${kind} JavaScript assets`);
+    }
+  }
+}

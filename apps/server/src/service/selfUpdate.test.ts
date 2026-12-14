@@ -388,6 +388,7 @@ it.layer(NodeServices.layer)("pruning runtimes on start", (it) => {
 
   const pruneOnStart = Effect.fn("test.prune_on_start")(function* (input: {
     readonly executable: "own runtime" | "elsewhere";
+    readonly executableName?: "cobyte" | "t3";
     readonly managed?: boolean;
     readonly symlinkedHome?: boolean;
     readonly servicePlistStarts?: string;
@@ -399,11 +400,15 @@ it.layer(NodeServices.layer)("pruning runtimes on start", (it) => {
     const realHome = path.join(tempDir, "home");
     const baseDir = input.symlinkedHome ? path.join(tempDir, "linked-home") : realHome;
     const versionsDir = path.join(baseDir, "runtime", "versions");
+    const executableName = input.executableName ?? "t3";
     yield* TestClock.setTime(24 * 60 * 60 * 1000);
     for (const version of [staleVersion, packageJson.version]) {
       const directory = path.join(realHome, "runtime", "versions", version);
       yield* fs.makeDirectory(directory, { recursive: true });
-      yield* fs.writeFileString(path.join(directory, "t3"), "");
+      yield* fs.writeFileString(
+        path.join(directory, version === packageJson.version ? executableName : "t3"),
+        "",
+      );
       const sentinel = path.join(directory, ".install-complete");
       yield* fs.writeFileString(sentinel, `${version}\n`);
       yield* fs.utimes(sentinel, 0, 0);
@@ -426,7 +431,7 @@ it.layer(NodeServices.layer)("pruning runtimes on start", (it) => {
     // Like `process.execPath`, the running runtime is reported by its real path.
     const executablePath =
       input.executable === "own runtime"
-        ? yield* fs.realPath(path.join(versionsDir, packageJson.version, "t3"))
+        ? yield* fs.realPath(path.join(versionsDir, packageJson.version, executableName))
         : "/usr/local/bin/node";
     const removed = yield* ServerSelfUpdate.pruneRuntimesOnStart({
       baseDir,
@@ -442,12 +447,17 @@ it.layer(NodeServices.layer)("pruning runtimes on start", (it) => {
   });
 
   // The SSH launcher runs `t3 serve` straight from the pinned runtime, with no boot service.
-  it.effect("prunes for a server started from its home's pinned runtime", () =>
-    Effect.gen(function* () {
-      const { removed, remaining } = yield* pruneOnStart({ executable: "own runtime" });
-      expect(removed).toEqual([staleVersion]);
-      expect(remaining).toEqual([packageJson.version]);
-    }),
+  it.effect.each(["cobyte", "t3"] as const)(
+    "prunes for a server started from its home's pinned %s runtime",
+    (executableName) =>
+      Effect.gen(function* () {
+        const { removed, remaining } = yield* pruneOnStart({
+          executable: "own runtime",
+          executableName,
+        });
+        expect(removed).toEqual([staleVersion]);
+        expect(remaining).toEqual([packageJson.version]);
+      }),
   );
 
   it.effect("recognizes its runtime through a symlinked T3 home", () =>

@@ -6,12 +6,16 @@ import * as HostProcess from "@cobyte/shared/HostProcess";
 import * as Digest from "effect/crypto/Digest";
 import type * as Duration from "effect/Duration";
 import * as DateTime from "effect/DateTime";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Hex from "effect/encoding/Hex";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as PlatformError from "effect/PlatformError";
 import * as Stream from "effect/Stream";
+import * as TestClock from "effect/testing/TestClock";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import * as NodeZlib from "node:zlib";
 
@@ -77,6 +81,8 @@ const makeHarness = Effect.fn("test.makePreviewBrowser")(function* (
   options: {
     readonly version?: string;
     readonly archive?: Buffer;
+    readonly bundled?: Buffer;
+    readonly platform?: NodeJS.Platform;
     readonly sha256?: string;
     readonly body?: Stream.Stream<Uint8Array>;
     readonly wait?: Duration.Input;
@@ -87,12 +93,16 @@ const makeHarness = Effect.fn("test.makePreviewBrowser")(function* (
   const path = yield* Path.Path;
   const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-preview-browser-test-" });
   const archive = options.archive ?? browserArchive;
+  if (options.bundled) {
+    yield* fs.writeFile(path.join(baseDir, "chrome-headless-shell-fixture.zip"), options.bundled);
+  }
   const digest = yield* Digest.Digest;
   const sha256 =
     options.sha256 ?? Hex.encode(yield* digest.digest(Digest.sha256, archive).pipe(Effect.orDie));
   const requests: Array<string> = [];
   const browser = yield* PreviewBrowser.makePreviewBrowser({
     baseDir,
+    bundledArchiveDirectory: baseDir,
     release: options.unsupported
       ? null
       : {
@@ -104,7 +114,7 @@ const makeHarness = Effect.fn("test.makePreviewBrowser")(function* (
         },
     ...(options.wait === undefined ? {} : { wait: options.wait }),
   }).pipe(
-    Effect.provideService(HostProcess.Platform, hostPlatform),
+    Effect.provideService(HostProcess.Platform, options.platform ?? hostPlatform),
     Effect.provideService(HostProcess.Architecture, "x64"),
     Effect.provideService(
       HttpClient.HttpClient,
@@ -124,8 +134,100 @@ const makeHarness = Effect.fn("test.makePreviewBrowser")(function* (
 });
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("PreviewBrowser", (it) => {
+  it.effect("installs a verified sidecar on first use without making an HTTP request", () =>
+    Effect.gen(function* () {
+      const { browser, requests } = yield* makeHarness({ bundled: browserArchive });
+      expect(yield* browser.installed).toEqual(Option.none());
+      const executable = yield* browser.executable;
+      expect(yield* browser.installed).toEqual(Option.some(executable));
+      expect(requests).toEqual([]);
+    }),
+  );
+
+  it.effect("rejects a corrupt sidecar without silently switching to the network", () =>
+    Effect.gen(function* () {
+      const { browser, requests, fs, installRoot } = yield* makeHarness({
+        bundled: Buffer.alloc(browserArchive.length),
+      });
+      expect((yield* Effect.flip(browser.executable)).message).toContain("SHA-256");
+      expect(yield* fs.readDirectory(installRoot)).toEqual([]);
+      expect(requests).toEqual([]);
+    }),
+  );
+
+  it.effect("retries only the final rename when Windows briefly locks the staged browser", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const locked = yield* Deferred.make<void>();
+      let attempts = 0;
+      const archive = makeZip([
+        { name: `${ROOT}chrome-headless-shell.exe`, data: "fixture", mode: 0o100755 },
+      ]);
+      const { browser, requests } = yield* makeHarness({ platform: "win32", archive }).pipe(
+        Effect.provideService(FileSystem.FileSystem, {
+          ...fs,
+          rename: (from, to) =>
+            Effect.suspend(() => {
+              attempts += 1;
+              if (attempts > 1) return fs.rename(from, to);
+              return Deferred.succeed(locked, undefined).pipe(
+                Effect.andThen(
+                  Effect.fail(
+                    PlatformError.systemError({
+                      _tag: "PermissionDenied",
+                      module: "FileSystem",
+                      method: "rename",
+                      pathOrDescriptor: from,
+                      cause: Object.assign(new Error("File locked"), { code: "EPERM" }),
+                    }),
+                  ),
+                ),
+              );
+            }),
+        }),
+      );
+      const caller = yield* Effect.forkChild(browser.executable);
+      yield* Deferred.await(locked);
+      yield* TestClock.adjust("100 millis");
+      const executable = yield* Fiber.join(caller);
+      expect(yield* browser.installed).toEqual(Option.some(executable));
+      expect(attempts).toBe(2);
+      expect(requests).toHaveLength(1);
+    }),
+  );
+
+  it.effect("returns progress while the same download continues for the next caller", () =>
+    Effect.gen(function* () {
+      const started = yield* Deferred.make<void>();
+      const finish = yield* Deferred.make<Uint8Array>();
+      const { browser, requests } = yield* makeHarness({
+        body: Stream.make(browserArchive.subarray(0, 40)).pipe(
+          Stream.concat(
+            Stream.fromEffect(
+              Deferred.succeed(started, undefined).pipe(Effect.andThen(Deferred.await(finish))),
+            ),
+          ),
+        ),
+      });
+      const caller = yield* Effect.forkChild(Effect.flip(browser.executable));
+      yield* Deferred.await(started);
+      yield* TestClock.adjust("20 seconds");
+      expect(yield* Fiber.join(caller)).toMatchObject({
+        _tag: "PreviewBrowserInstallingError",
+        downloadedBytes: 40,
+        totalBytes: browserArchive.length,
+      });
+      yield* Deferred.succeed(finish, browserArchive.subarray(40));
+      const executable = yield* browser.executable;
+      expect(yield* browser.installed).toEqual(Option.some(executable));
+      expect(requests).toHaveLength(1);
+    }),
+  );
+
   it.effect.each(["0.8.0", "1.2.3"])("retains another version when installing %s", (current) =>
     Effect.gen(function* () {
+      // Keep the simulated stale mtime after the Unix epoch on Windows.
+      yield* TestClock.setTime(Date.parse("2026-01-01T12:00:00Z"));
       const { browser, fs, path, installRoot, requests } = yield* makeHarness({ version: current });
       yield* fs.makeDirectory(path.join(installRoot, "0.9.0"), { recursive: true });
       yield* fs.makeDirectory(path.join(installRoot, "0.10.0"));
@@ -172,7 +274,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("PreviewBrowser",
       const error = yield* browser.executable.pipe(Effect.flip);
 
       expect(error._tag).toBe("PreviewBrowserInstallError");
-      expect(error.message).toMatch(/^T3 could not install its headless browser: .+ Try again\.$/);
+      expect(error.message).toMatch(
+        /^CoByte could not install its headless browser: .+ Try again\.$/,
+      );
       expect(yield* fs.readDirectory(installRoot)).toEqual([]);
       yield* browser.executable.pipe(Effect.flip);
       expect(requests).toHaveLength(2);

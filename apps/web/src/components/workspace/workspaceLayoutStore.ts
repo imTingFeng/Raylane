@@ -6,6 +6,10 @@ import {
   closeOrRestoreLastDockPanel,
   createDefaultWorkspaceLayout,
   createDockPanelDescriptor,
+  createSessionDockPanel,
+  findGroupContainingPanel,
+  WORKSPACE_MAIN_PANEL_ID,
+  createSessionPanelId,
   createPresetWorkspaceLayout,
   decodePersistedWorkspaceLayout,
   dockFloatingGroupToTree,
@@ -41,6 +45,7 @@ import {
   type WorkspaceDockLayoutState,
   type WorkspaceLayoutPresetId,
 } from "@cobyte/client-runtime/state/workspace-layout";
+import type { ScopedThreadRef, ThreadId } from "@cobyte/contracts";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
@@ -370,3 +375,108 @@ export const useWorkspaceScratchpadStore = create<WorkspaceScratchpadStoreState>
     },
   ),
 );
+
+type ThreadTool = "terminal" | "diff" | "files" | "preview";
+
+/** A parked tab, a tab behind another tab, or another thread's shell is not open here. */
+export function visibleThreadPanel(
+  layout: WorkspaceDockLayoutState,
+  ref: ScopedThreadRef | null,
+  kind: ThreadTool,
+): DockPanelDescriptor | null {
+  if (!ref) return null;
+  const id = kind === "diff" ? createDockPanelDescriptor({ kind, ...ref }).id : kind;
+  const active = (id: string) => {
+    const floating = layout.floats.find((group) => group.activeTabId === id);
+    if (floating) return floating.tabs.find((tab) => tab.id === id);
+    const panel = layout.panels[id];
+    if (!panel) return undefined;
+    const group = findGroupContainingPanel(layout.root, id);
+    return group?.activePanelId === id &&
+      (!layout.maximizedGroupId || group.id === layout.maximizedGroupId)
+      ? panel
+      : undefined;
+  };
+  // Presets provide an unbound diff which follows the main route.
+  const panel = active(id) ?? (kind === "diff" ? active(kind) : undefined);
+  return panel?.kind === kind &&
+    (!panel.environmentId || panel.environmentId === ref.environmentId) &&
+    (!panel.threadId || panel.threadId === ref.threadId)
+    ? panel
+    : null;
+}
+
+/** Commands operate on the focused tool first and leave the other visible splits alone. */
+export function activeThreadTool(layout: WorkspaceDockLayoutState, ref: ScopedThreadRef | null) {
+  let first: "files" | "diff" | "preview" | null = null;
+  for (const kind of ["files", "diff", "preview"] as const) {
+    const panel = visibleThreadPanel(layout, ref, kind);
+    if (!panel) continue;
+    if (findGroupContainingPanel(layout.root, panel.id)?.id === layout.activeGroupId) return kind;
+    first ??= kind;
+  }
+  return first;
+}
+
+export function activeThreadToolGroup(
+  layout: WorkspaceDockLayoutState,
+  ref: ScopedThreadRef | null,
+) {
+  const kind = activeThreadTool(layout, ref);
+  const panel = kind ? visibleThreadPanel(layout, ref, kind) : null;
+  return panel ? (findGroupContainingPanel(layout.root, panel.id)?.id ?? null) : null;
+}
+
+export function readThreadDockContext(threadRef: ScopedThreadRef | null) {
+  const { layout } = useWorkspaceLayoutStore.getState();
+  return {
+    terminalOpen: visibleThreadPanel(layout, threadRef, "terminal") !== null,
+    previewOpen: visibleThreadPanel(layout, threadRef, "preview") !== null,
+  };
+}
+
+/** Reveal the existing dock or float. Only a newly created terminal goes below the chat. */
+export function openThreadDockPanel(ref: ScopedThreadRef, kind: ThreadTool) {
+  const { layout, openPanel } = useWorkspaceLayoutStore.getState();
+  const exists =
+    layout.panels[kind] || layout.floats.some((group) => group.tabs.some((tab) => tab.id === kind));
+  openPanel(
+    {
+      kind,
+      environmentId: ref.environmentId,
+      threadId: ref.threadId,
+    },
+    kind === "terminal" && !exists ? { position: "bottom" } : undefined,
+  );
+}
+
+/** Open siblings as tabs in one split without moving an existing or floating tab. */
+export function openSideThreadPanel(host: ScopedThreadRef, threadId: ThreadId) {
+  const { layout, openPanel } = useWorkspaceLayoutStore.getState();
+  const { environmentId } = host;
+  const id = createSessionPanelId(environmentId, threadId);
+  const prior =
+    layout.panels[id] ?? layout.floats.flatMap((group) => group.tabs).find((tab) => tab.id === id);
+  const panel = createSessionDockPanel({
+    ...prior,
+    environmentId,
+    threadId,
+    parentThreadId: host.threadId,
+  });
+  if (prior) {
+    openPanel(panel);
+    return;
+  }
+  const sibling = Object.values(layout.panels).find(
+    (other) =>
+      other.kind === "session" &&
+      other.environmentId === environmentId &&
+      other.parentThreadId === host.threadId,
+  );
+  const parentId = createSessionPanelId(environmentId, host.threadId);
+  const group =
+    findGroupContainingPanel(layout.root, sibling?.id ?? parentId) ??
+    findGroupContainingPanel(layout.root, WORKSPACE_MAIN_PANEL_ID);
+  const narrow = typeof window !== "undefined" && window.innerWidth < 800;
+  openPanel(panel, { groupId: group?.id, position: sibling || narrow ? "center" : "right" });
+}

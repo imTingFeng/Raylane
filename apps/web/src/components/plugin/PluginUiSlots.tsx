@@ -482,7 +482,14 @@ export function PluginTimelineCardHost({ rowId }: { readonly rowId: string }) {
  * Compact bottom status strip exposing live TTFT/TPS/Cache metrics, anti-stall Watchdog,
  * Egress Guard shield, Plugins, Legacy Import trigger, and AI UI notifications.
  */
-export function PluginStatusBarStrip({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
+export function PluginStatusBarStrip({
+  environmentId,
+  threadRef,
+}: {
+  readonly environmentId: EnvironmentId;
+  /** Drafts can review host approvals before a thread exists on the server. */
+  readonly threadRef: ScopedThreadRef | null;
+}) {
   const gt = useGT();
   const { environments } = useEnvironments();
   const {
@@ -524,11 +531,11 @@ export function PluginStatusBarStrip({ threadRef }: { readonly threadRef: Scoped
   return (
     <div
       data-cobyte-slot="statusBarItem"
-      data-cobyte-thread-id={threadRef.threadId}
+      data-cobyte-thread-id={threadRef?.threadId}
       className="mt-1.5 flex flex-col gap-1 px-1 text-2xs text-muted-foreground"
     >
       <PluginControlBusBridge />
-      <TokenOptimizerWatchdogBanner threadRef={threadRef} summary={summary} />
+      {threadRef ? <TokenOptimizerWatchdogBanner threadRef={threadRef} summary={summary} /> : null}
       {latestPendingApproval ? (
         <div
           data-cobyte-pending-approval-alert={latestPendingApproval.requestId}
@@ -550,7 +557,7 @@ export function PluginStatusBarStrip({ threadRef }: { readonly threadRef: Scoped
                   "approvals",
                   "chat",
                   threadRef,
-                  latestPendingApproval.environmentId ?? threadRef.environmentId,
+                  latestPendingApproval.environmentId ?? environmentId,
                 )
               }
             >
@@ -647,7 +654,9 @@ export function PluginStatusBarStrip({ threadRef }: { readonly threadRef: Scoped
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center">
-          <TokenOptimizerMetricsPill threadRef={threadRef} summary={summary} config={config} />
+          {threadRef ? (
+            <TokenOptimizerMetricsPill threadRef={threadRef} summary={summary} config={config} />
+          ) : null}
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <button
@@ -657,7 +666,7 @@ export function PluginStatusBarStrip({ threadRef }: { readonly threadRef: Scoped
                 totalApprovals > 0 ? "approvals" : "plugins",
                 "chat",
                 threadRef,
-                threadRef.environmentId,
+                environmentId,
               )
             }
             className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground"
@@ -677,7 +686,7 @@ export function PluginStatusBarStrip({ threadRef }: { readonly threadRef: Scoped
           </button>
           <button
             type="button"
-            onClick={() => openCoByteModal("bots", "chat", threadRef)}
+            onClick={() => openCoByteModal("bots", "chat", threadRef, environmentId)}
             className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground"
           >
             <BotIcon className="size-3 text-primary" />
@@ -695,7 +704,7 @@ export function PluginStatusBarStrip({ threadRef }: { readonly threadRef: Scoped
           </button>
           <button
             type="button"
-            onClick={() => openCoByteModal("import", "chat", threadRef)}
+            onClick={() => openCoByteModal("import", "chat", threadRef, environmentId)}
             className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground"
           >
             <DownloadIcon className="size-3" />

@@ -5,6 +5,8 @@ node_modules
 *.log
 *.tsbuildinfo
 apps/*/dist
+apps/server/dist-server/
+apps/web/dist-client/
 apps/*/dist-exe
 infra/*/dist
 .astro
@@ -31,6 +33,7 @@ squashfs-root/
 .plans/
 /audits/
 dist-electron/
+dist-electron-client/
 .electron-runtime/
 .showcase/
 apps/mobile/.showcase/

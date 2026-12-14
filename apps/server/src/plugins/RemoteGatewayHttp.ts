@@ -65,7 +65,7 @@ import {
 import { ServerSecretStore } from "../auth/ServerSecretStore.ts";
 import { SessionStore } from "../auth/SessionStore.ts";
 import { deriveAuthClientMetadata } from "../auth/utils.ts";
-import { ServerConfig } from "../config.ts";
+import { ServerConfig, serverOnlyBuild } from "../config.ts";
 import { DirectEndpoints } from "../environment/DirectEndpoints.ts";
 import { ServerEnvironment, ServerEnvironmentIdentity } from "../environment/ServerEnvironment.ts";
 import { OrchestrationEventStore } from "../persistence/OrchestrationEventStore.ts";
@@ -3311,6 +3311,7 @@ const routes = Effect.gen(function* () {
     "GET",
     "/remote/*",
     Effect.gen(function* () {
+      if (serverOnlyBuild) return Response.empty({ status: 404 });
       yield* Effect.promise(() => waitForStartupRestore());
       if (!current) return Response.empty({ status: 404 });
       const req = yield* HttpServerRequest.HttpServerRequest;

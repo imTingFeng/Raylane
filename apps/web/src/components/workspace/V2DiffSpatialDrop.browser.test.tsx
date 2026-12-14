@@ -74,13 +74,17 @@ vi.mock("~/components/settings/v2/V2SettingsSurface", () => ({
   V2SettingsSurface: () => null,
 }));
 
-vi.mock("~/state/server", () => ({
-  serverEnvironment: {
-    configValueAtom: () => harnessState.configAtom,
-    reclaimDatabaseSpace: { permissionAtom: () => Atom.make(false) },
-  },
-  primaryServerKeybindingsAtom: Atom.make([]),
-}));
+vi.mock("~/state/server", async (original) => {
+  const server = await original<typeof import("~/state/server")>();
+  return {
+    ...server,
+    serverEnvironment: {
+      ...server.serverEnvironment,
+      configValueAtom: () => harnessState.configAtom,
+    },
+    primaryServerKeybindingsAtom: Atom.make([]),
+  };
+});
 
 vi.mock("~/state/review", () => ({
   reviewEnvironment: {
@@ -395,6 +399,7 @@ describe("WorkspaceDockShell real V2DiffAuxPane + DiffPanel spatial drop", () =>
       directoryMode: "arc-drawer",
       sessions: [sessionPanel],
     });
+    const previousLayout = useWorkspaceLayoutStore.getState().layout;
     useWorkspaceLayoutStore.setState({ layout: focusLayout });
 
     const registry = AtomRegistry.make();
@@ -410,6 +415,7 @@ describe("WorkspaceDockShell real V2DiffAuxPane + DiffPanel spatial drop", () =>
       registry,
       [Symbol.dispose]() {
         clearActiveV2ObjectDragPayload();
+        useWorkspaceLayoutStore.setState({ layout: previousLayout });
         registry.dispose();
         useDiffPanelStore.setState({ byThreadKey: {}, branchBaseRefByThreadKey: {} });
         useDiffPanelSessionStore.setState({
