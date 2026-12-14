@@ -1032,32 +1032,38 @@ export function ProviderInstanceCard({
         ? gt("Unsupported")
         : gt("Limited support")
     : summary.detail;
-  const editorStatusNode =
-    isAuthenticated && authEmail ? (
-      <>
-        {needsAttention ? statusDotNode : null}
-        <span className="min-w-0 max-w-full">
-          <T>
-            Authenticated as{" "}
-            <Var>
-              <ProviderAuthEmail email={authEmail} />
-            </Var>
-          </T>
-        </span>
-        {authLabel ? <span>· {authLabel}</span> : null}
-        {inlineStatusDetail ? (
-          <span className="min-w-0 [overflow-wrap:anywhere]">· {inlineStatusDetail}</span>
-        ) : null}
-      </>
-    ) : (
-      <>
-        {statusDotNode}
-        <span>{summary.headline}</span>
-        {inlineStatusDetail ? (
-          <span className="min-w-0 [overflow-wrap:anywhere]">· {inlineStatusDetail}</span>
-        ) : null}
-      </>
-    );
+  const editorStatusNode = updateProgress ? (
+    <>
+      <Spinner size="sm" tone="muted" />
+      <span className="min-w-0 [overflow-wrap:anywhere]">
+        {gt("Updating · {progress}", { progress: updateProgress })}
+      </span>
+    </>
+  ) : isAuthenticated && authEmail ? (
+    <>
+      {needsAttention ? statusDotNode : null}
+      <span className="min-w-0 max-w-full">
+        <T>
+          Authenticated as{" "}
+          <Var>
+            <ProviderAuthEmail email={authEmail} />
+          </Var>
+        </T>
+      </span>
+      {authLabel ? <span>· {authLabel}</span> : null}
+      {inlineStatusDetail ? (
+        <span className="min-w-0 [overflow-wrap:anywhere]">· {inlineStatusDetail}</span>
+      ) : null}
+    </>
+  ) : (
+    <>
+      {statusDotNode}
+      <span>{summary.headline}</span>
+      {inlineStatusDetail ? (
+        <span className="min-w-0 [overflow-wrap:anywhere]">· {inlineStatusDetail}</span>
+      ) : null}
+    </>
+  );
   const versionAdvisoryNode = versionAdvisory ? (
     <Popover>
       <Tooltip>

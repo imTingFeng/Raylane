@@ -2414,6 +2414,135 @@ it.layer(
           ),
         ),
       );
+
+      it.effect(
+        "skips probing an instance while ProviderInstallationGate is actively updating it",
+        () =>
+          Effect.gen(function* () {
+            const instanceId = ProviderInstanceId.make("codex");
+            const readySnapshot: ServerProvider = {
+              instanceId,
+              driver: ProviderDriverKind.make("codex"),
+              status: "ready",
+              enabled: true,
+              installed: true,
+              auth: { status: "authenticated" },
+              checkedAt: "2026-12-14T10:55:00.000Z",
+              version: "0.176.0",
+              models: [],
+              slashCommands: [],
+              skills: [],
+            };
+            const missingMidUpdateSnapshot: ServerProvider = {
+              ...readySnapshot,
+              status: "error",
+              installed: false,
+              version: null,
+              checkedAt: "2026-12-14T11:09:00.000Z",
+              message: "Could not start Codex CLI (`codex`).",
+            };
+            const updatedSnapshot: ServerProvider = {
+              ...readySnapshot,
+              version: "0.177.4",
+              checkedAt: "2026-12-14T11:12:38.000Z",
+            };
+            const currentSnapshotRef = yield* Ref.make<ServerProvider>(readySnapshot);
+            const streamPubSub = yield* PubSub.unbounded<ServerProvider>();
+            let probeCalls = 0;
+
+            const instance = {
+              instanceId,
+              driverKind: ProviderDriverKind.make("codex"),
+              enabled: true,
+              snapshot: {
+                getSnapshot: Ref.get(currentSnapshotRef),
+                refresh: Effect.sync(() => {
+                  probeCalls += 1;
+                }),
+                streamChanges: Stream.fromPubSub(streamPubSub),
+                resolveMaintenance: () =>
+                  Effect.succeed(
+                    makeManualOnlyProviderMaintenanceCapabilities({
+                      provider: ProviderDriverKind.make("codex"),
+                      packageName: "@openai/codex",
+                    }),
+                  ),
+              },
+            } as unknown as ProviderInstance;
+
+            const layerInstanceRegistry = Layer.succeed(
+              ProviderInstanceRegistry.ProviderInstanceRegistry,
+              {
+                getInstance: (id) => Effect.succeed(id === instanceId ? instance : undefined),
+                listInstances: Effect.succeed([instance]),
+                listUnavailable: Effect.succeed([]),
+                streamChanges: Stream.empty,
+                subscribeChanges: Effect.flatMap(PubSub.unbounded<void>(), PubSub.subscribe),
+              },
+            );
+
+            const services = yield* Layer.build(
+              Layer.mergeAll(ProviderRegistry.layer, ProviderInstallationGate.layer).pipe(
+                Layer.provide(layerInstanceRegistry),
+                Layer.provide(layerUnusedMutator),
+                Layer.provideMerge(ProviderInstallationGate.layer),
+              ),
+            );
+            const registry = yield* ProviderRegistry.ProviderRegistry.pipe(
+              Effect.provide(services),
+            );
+            const gate = yield* ProviderInstallationGate.ProviderInstallationGate.pipe(
+              Effect.provide(services),
+            );
+
+            const enteredUpdate = yield* Deferred.make<void>();
+            const finishUpdate = yield* Deferred.make<void>();
+            const updateFiber = yield* gate
+              .update(
+                [instanceId],
+                Deferred.succeed(enteredUpdate, undefined).pipe(
+                  Effect.andThen(Deferred.await(finishUpdate)),
+                ),
+              )
+              .pipe(Effect.forkScoped);
+            yield* Deferred.await(enteredUpdate);
+
+            // Simulate npm moving shims aside mid-update: refreshes and stray stream emissions
+            // must not clobber the cached ready snapshot with a transient "not found" error.
+            yield* Ref.set(currentSnapshotRef, missingMidUpdateSnapshot);
+            yield* registry.refresh();
+            yield* registry.refreshInstance(instanceId);
+            yield* PubSub.publish(streamPubSub, missingMidUpdateSnapshot);
+            yield* Effect.yieldNow.pipe(Effect.repeat({ times: 10 }));
+
+            assert.strictEqual(probeCalls, 0);
+            const duringUpdate = (yield* registry.getProviders).find(
+              (provider) => provider.instanceId === instanceId,
+            );
+            assert.strictEqual(duringUpdate?.installed, true);
+            assert.strictEqual(duringUpdate?.status, "ready");
+            assert.strictEqual(duringUpdate?.version, "0.176.0");
+
+            // Once the update finishes and releases the gate, post-update refresh probes normally.
+            yield* Ref.set(currentSnapshotRef, updatedSnapshot);
+            yield* Deferred.succeed(finishUpdate, undefined);
+            yield* Fiber.join(updateFiber);
+
+            yield* registry.refreshAfterUpdate(ProviderDriverKind.make("codex"), instanceId);
+            assert.strictEqual(probeCalls, 1);
+            const afterUpdate = (yield* registry.getProviders).find(
+              (provider) => provider.instanceId === instanceId,
+            );
+            assert.strictEqual(afterUpdate?.version, "0.177.4");
+            assert.strictEqual(afterUpdate?.status, "ready");
+          }).pipe(
+            Effect.provide(
+              ServerConfig.layerTest(process.cwd(), {
+                prefix: "cobyte-mid-update-refresh-",
+              }).pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+            ),
+          ),
+      );
     });
 
     describe("Antigravity model inventories", () => {

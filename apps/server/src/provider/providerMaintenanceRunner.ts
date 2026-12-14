@@ -8,13 +8,17 @@ import {
   type ServerProviderUpdateState,
 } from "@cobyte/contracts";
 import { resolveSpawnCommand } from "@cobyte/shared/shell";
+import * as HostProcess from "@cobyte/shared/HostProcess";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Path from "effect/Path";
 import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
@@ -46,6 +50,257 @@ const UPDATE_PROGRESS_INTERVAL = Duration.seconds(1);
 const UPDATE_PROGRESS_MAX_LENGTH = 200;
 // An installer may write for minutes without a line ending; only its tail matters.
 const UPDATE_PARTIAL_LINE_MAX_LENGTH = 4_096;
+
+const NPM_GLOBAL_DEFAULT_ENV: ReadonlyArray<readonly [string, string]> = [
+  ["npm_config_audit", "false"],
+  ["npm_config_fund", "false"],
+  ["npm_config_update_notifier", "false"],
+  ["npm_config_loglevel", "http"],
+];
+
+const NpmPackageBinManifest = Schema.fromJsonString(
+  Schema.Struct({
+    bin: Schema.optional(
+      Schema.Union([Schema.String, Schema.Record(Schema.String, Schema.String)]),
+    ),
+  }),
+);
+const decodeNpmPackageBinManifest = Schema.decodeUnknownOption(NpmPackageBinManifest);
+
+interface NpmGlobalUpdateTarget {
+  readonly npmPrefix: string;
+  readonly packageName: string;
+  readonly scope: string | null;
+  readonly pkgBase: string;
+}
+
+interface NpmGlobalUpdateContext extends NpmGlobalUpdateTarget {
+  readonly packageParentDirs: ReadonlyArray<string>;
+  readonly binDirs: ReadonlyArray<string>;
+  readonly binNames: ReadonlyArray<string>;
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function resolveNpmGlobalUpdateTarget(
+  capabilities: ProviderMaintenanceCapabilities,
+  command: ProviderMaintenanceCommandAction,
+): NpmGlobalUpdateTarget | null {
+  if (!command.lockKey.startsWith("npm-global:") || !capabilities.packageName) {
+    return null;
+  }
+  let npmPrefix: string | null = null;
+  for (let index = 0; index < command.args.length; index++) {
+    const arg = command.args[index];
+    if (arg === "--prefix") {
+      const next = command.args[index + 1]?.trim();
+      if (next) {
+        npmPrefix = next;
+      }
+      break;
+    }
+    if (arg?.startsWith("--prefix=")) {
+      const inline = arg.slice("--prefix=".length).trim();
+      if (inline) {
+        npmPrefix = inline;
+      }
+      break;
+    }
+  }
+  if (!npmPrefix) {
+    return null;
+  }
+  const packageName = capabilities.packageName.trim();
+  const slashIndex = packageName.indexOf("/");
+  const scope =
+    packageName.startsWith("@") && slashIndex > 1 ? packageName.slice(0, slashIndex) : null;
+  const pkgBase = scope ? packageName.slice(slashIndex + 1) : packageName;
+  if (!pkgBase) {
+    return null;
+  }
+  return { npmPrefix, packageName, scope, pkgBase };
+}
+
+function withNpmGlobalCommandEnv(
+  command: ProviderMaintenanceCommandAction,
+  hostEnv: NodeJS.ProcessEnv,
+): ProviderMaintenanceCommandAction {
+  const existingKeys = new Set(
+    [...Object.keys(hostEnv), ...Object.keys(command.env ?? {})].map((key) => key.toLowerCase()),
+  );
+  const additions: Record<string, string> = {};
+  for (const [key, value] of NPM_GLOBAL_DEFAULT_ENV) {
+    if (!existingKeys.has(key.toLowerCase())) {
+      additions[key] = value;
+    }
+  }
+  if (Object.keys(additions).length === 0) {
+    return command;
+  }
+  return {
+    ...command,
+    env: {
+      ...additions,
+      ...command.env,
+    },
+  };
+}
+
+function makeArboristTempPattern(baseName: string, withWinShimSuffixes = false): RegExp {
+  const escaped = escapeRegExp(baseName);
+  const suffix = withWinShimSuffixes ? "(?:\\.(?:cmd|ps1|exe))?" : "";
+  return new RegExp(`^\\.${escaped}${suffix}-[A-Za-z0-9]{8}$`, "i");
+}
+
+const prepareNpmGlobalUpdate = Effect.fn("ProviderMaintenanceRunner.prepareNpmGlobalUpdate")(
+  function* (
+    target: NpmGlobalUpdateTarget,
+    fileSystem: FileSystem.FileSystem,
+    path: Path.Path,
+  ): Effect.fn.Return<NpmGlobalUpdateContext> {
+    const scopeSegments = target.scope ? [target.scope] : [];
+    const packageParentDirs = [
+      path.join(target.npmPrefix, "node_modules", ...scopeSegments),
+      path.join(target.npmPrefix, "lib", "node_modules", ...scopeSegments),
+    ];
+    const binDirs = [target.npmPrefix, path.join(target.npmPrefix, "bin")];
+
+    const binNameSet = new Set<string>();
+    let hasInstalledManifest = false;
+    for (const parentDir of packageParentDirs) {
+      const manifestPath = path.join(parentDir, target.pkgBase, "package.json");
+      const content = yield* fileSystem
+        .readFileString(manifestPath)
+        .pipe(Effect.orElseSucceed(() => null));
+      if (content === null) {
+        continue;
+      }
+      hasInstalledManifest = true;
+      const decoded = decodeNpmPackageBinManifest(content);
+      if (Option.isSome(decoded) && decoded.value.bin !== undefined) {
+        if (typeof decoded.value.bin === "string") {
+          binNameSet.add(target.pkgBase);
+        } else {
+          for (const key of Object.keys(decoded.value.bin)) {
+            const trimmed = key.trim();
+            if (trimmed.length > 0) {
+              binNameSet.add(trimmed);
+            }
+          }
+        }
+      }
+    }
+    if (binNameSet.size === 0) {
+      binNameSet.add(target.pkgBase);
+    }
+    const binNames = Array.from(binNameSet);
+
+    // Only remove orphaned arborist temp artifacts when the active package is intact,
+    // so an interrupted previous run's only backup is never discarded.
+    if (hasInstalledManifest) {
+      const pkgTempPattern = makeArboristTempPattern(target.pkgBase);
+      for (const parentDir of packageParentDirs) {
+        const entries = yield* fileSystem
+          .readDirectory(parentDir)
+          .pipe(Effect.orElseSucceed(() => [] as ReadonlyArray<string>));
+        for (const entry of entries) {
+          if (!pkgTempPattern.test(entry)) continue;
+          yield* fileSystem
+            .remove(path.join(parentDir, entry), { recursive: true, force: true })
+            .pipe(Effect.ignore);
+        }
+      }
+      const binTempPatterns = binNames.map((binName) => makeArboristTempPattern(binName, true));
+      for (const binDir of binDirs) {
+        const entries = yield* fileSystem
+          .readDirectory(binDir)
+          .pipe(Effect.orElseSucceed(() => [] as ReadonlyArray<string>));
+        for (const entry of entries) {
+          if (!binTempPatterns.some((pattern) => pattern.test(entry))) continue;
+          yield* fileSystem
+            .remove(path.join(binDir, entry), { recursive: true, force: true })
+            .pipe(Effect.ignore);
+        }
+      }
+    }
+
+    return {
+      ...target,
+      packageParentDirs,
+      binDirs,
+      binNames,
+    };
+  },
+);
+
+const restoreRetiredNpmGlobalInstall = Effect.fn(
+  "ProviderMaintenanceRunner.restoreRetiredNpmGlobalInstall",
+)(function* (context: NpmGlobalUpdateContext, fileSystem: FileSystem.FileSystem, path: Path.Path) {
+  let restoredCount = 0;
+  const pkgTempPattern = makeArboristTempPattern(context.pkgBase);
+  for (const parentDir of context.packageParentDirs) {
+    const pkgDir = path.join(parentDir, context.pkgBase);
+    const hasManifest = yield* fileSystem
+      .exists(path.join(pkgDir, "package.json"))
+      .pipe(Effect.orElseSucceed(() => false));
+    if (hasManifest) continue;
+    const entries = yield* fileSystem
+      .readDirectory(parentDir)
+      .pipe(Effect.orElseSucceed(() => [] as ReadonlyArray<string>));
+    for (const entry of entries) {
+      if (!pkgTempPattern.test(entry)) continue;
+      const backupDir = path.join(parentDir, entry);
+      const backupHasManifest = yield* fileSystem
+        .exists(path.join(backupDir, "package.json"))
+        .pipe(Effect.orElseSucceed(() => false));
+      if (!backupHasManifest) continue;
+      yield* fileSystem.remove(pkgDir, { recursive: true, force: true }).pipe(Effect.ignore);
+      const renamed = yield* fileSystem.rename(backupDir, pkgDir).pipe(
+        Effect.as(true),
+        Effect.orElseSucceed(() => false),
+      );
+      if (renamed) {
+        restoredCount += 1;
+        break;
+      }
+    }
+  }
+
+  for (const binDir of context.binDirs) {
+    const entries = yield* fileSystem
+      .readDirectory(binDir)
+      .pipe(Effect.orElseSucceed(() => [] as ReadonlyArray<string>));
+    if (entries.length === 0) continue;
+    for (const binName of context.binNames) {
+      for (const suffix of ["", ".cmd", ".ps1", ".exe"]) {
+        const targetFile = `${binName}${suffix}`;
+        const targetPath = path.join(binDir, targetFile);
+        const exists = yield* fileSystem.exists(targetPath).pipe(Effect.orElseSucceed(() => false));
+        if (exists) continue;
+        const backupPattern = makeArboristTempPattern(targetFile);
+        const backupEntry = entries.find((entry) => backupPattern.test(entry));
+        if (!backupEntry) continue;
+        const renamed = yield* fileSystem.rename(path.join(binDir, backupEntry), targetPath).pipe(
+          Effect.as(true),
+          Effect.orElseSucceed(() => false),
+        );
+        if (renamed) {
+          restoredCount += 1;
+        }
+      }
+    }
+  }
+
+  if (restoredCount > 0) {
+    yield* Effect.logWarning("Restored retired npm global package artifacts after failed update", {
+      packageName: context.packageName,
+      npmPrefix: context.npmPrefix,
+      restoredCount,
+    });
+  }
+});
 
 export interface ProviderMaintenanceCommandResult {
   readonly stdout: string;
@@ -316,6 +571,9 @@ export const make = Effect.fn("ProviderMaintenanceRunner.make")(function* (optio
   const latestVersions = yield* ProviderLatestVersions.ProviderLatestVersions;
   const serviceScope = yield* Effect.scope;
   const installationGate = yield* ProviderInstallationGate.ProviderInstallationGate;
+  const fileSystemOption = yield* Effect.serviceOption(FileSystem.FileSystem);
+  const pathOption = yield* Effect.serviceOption(Path.Path);
+  const hostEnvOption = yield* Effect.serviceOption(HostProcess.Environment);
   const runMaintenanceCommand = (
     update: ProviderMaintenanceCommandAction,
     onProgress: (line: string) => Effect.Effect<void>,
@@ -576,12 +834,44 @@ export const make = Effect.fn("ProviderMaintenanceRunner.make")(function* (optio
               provider,
               update.lockKey,
             );
+            const npmGlobalTarget = resolveNpmGlobalUpdateTarget(fresh, command);
+            const effectiveCommand = npmGlobalTarget
+              ? withNpmGlobalCommandEnv(
+                  command,
+                  Option.getOrElse(hostEnvOption, () => ({})),
+                )
+              : command;
             yield* setRunningMessage("Waiting for running provider work to finish.");
             const result = yield* installationGate.update(
               sharingInstances,
-              setRunningMessage(`Running ${describeCommand(command)}`).pipe(
-                Effect.andThen(runMaintenanceCommand(command, setRunningMessage)),
-              ),
+              Effect.gen(function* () {
+                const npmGlobalContext =
+                  npmGlobalTarget && Option.isSome(fileSystemOption) && Option.isSome(pathOption)
+                    ? yield* prepareNpmGlobalUpdate(
+                        npmGlobalTarget,
+                        fileSystemOption.value,
+                        pathOption.value,
+                      )
+                    : null;
+                yield* setRunningMessage(`Running ${describeCommand(command)}`);
+                const commandResult = yield* runMaintenanceCommand(
+                  effectiveCommand,
+                  setRunningMessage,
+                );
+                if (
+                  commandResult.exitCode !== 0 &&
+                  npmGlobalContext &&
+                  Option.isSome(fileSystemOption) &&
+                  Option.isSome(pathOption)
+                ) {
+                  yield* restoreRetiredNpmGlobalInstall(
+                    npmGlobalContext,
+                    fileSystemOption.value,
+                    pathOption.value,
+                  );
+                }
+                return commandResult;
+              }),
             );
             const finishedAt = yield* nowIso;
             if (result.exitCode !== 0) {

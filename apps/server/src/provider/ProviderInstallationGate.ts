@@ -26,12 +26,15 @@ export class ProviderInstallationGate extends Context.Service<
       instanceIds: ReadonlyArray<ProviderInstanceId>,
       effect: Effect.Effect<A, E, R>,
     ) => Effect.Effect<A, E, R>;
+    /** Reports whether an installation update is actively replacing the instance's binaries. */
+    readonly isUpdating: (instanceId: ProviderInstanceId) => Effect.Effect<boolean>;
   }
 >()("cobyte/provider/ProviderInstallationGate") {}
 
 export const layer = Layer.sync(ProviderInstallationGate, () => {
   // Instances are few and configured, so their gates are kept for the server's lifetime.
   const gates = new Map<ProviderInstanceId, InstanceGate>();
+  const activeUpdates = new Map<ProviderInstanceId, number>();
   const gateFor = (instanceId: ProviderInstanceId) =>
     Effect.sync(() => {
       const existing = gates.get(instanceId);
@@ -58,10 +61,30 @@ export const layer = Layer.sync(ProviderInstallationGate, () => {
     effect: Effect.Effect<A, E, R>,
   ) {
     // A stable order keeps two updates that share instances from deadlocking.
-    const instanceGates = yield* Effect.forEach(Array.from(new Set(instanceIds)).sort(), gateFor);
+    const uniqueIds = Array.from(new Set(instanceIds)).sort();
+    const instanceGates = yield* Effect.forEach(uniqueIds, gateFor);
+    const tracked = Effect.acquireUseRelease(
+      Effect.sync(() => {
+        for (const id of uniqueIds) {
+          activeUpdates.set(id, (activeUpdates.get(id) ?? 0) + 1);
+        }
+      }),
+      () => effect,
+      () =>
+        Effect.sync(() => {
+          for (const id of uniqueIds) {
+            const remaining = (activeUpdates.get(id) ?? 1) - 1;
+            if (remaining <= 0) {
+              activeUpdates.delete(id);
+            } else {
+              activeUpdates.set(id, remaining);
+            }
+          }
+        }),
+    );
     const drained = instanceGates.reduceRight(
       (inner, gate) => gate.room.withPermits(ROOM_PERMITS)(inner),
-      effect,
+      tracked,
     );
     return yield* instanceGates.reduceRight(
       (inner, gate) => gate.turnstile.withPermits(1)(inner),
@@ -69,5 +92,8 @@ export const layer = Layer.sync(ProviderInstallationGate, () => {
     );
   });
 
-  return ProviderInstallationGate.of({ execute, update });
+  const isUpdating = (instanceId: ProviderInstanceId) =>
+    Effect.sync(() => (activeUpdates.get(instanceId) ?? 0) > 0);
+
+  return ProviderInstallationGate.of({ execute, update, isUpdating });
 });
