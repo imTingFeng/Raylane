@@ -6,8 +6,10 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeProcess from "node:process";
 import * as NodeUtil from "node:util";
+import * as Effect from "effect/Effect";
 
 const root = NodePath.resolve(import.meta.dirname, "..");
+export const localClientVersion = "0.1.0-local.28";
 export function localUiDirectory(version: string) {
   const defaultHome = NodePath.join(NodeOS.homedir(), ".cobyte");
   const home = NodeProcess.env.COBYTE_HOME || defaultHome;
@@ -61,7 +63,7 @@ function publish(version: string, directory: string) {
 if (import.meta.main) {
   const { values } = NodeUtil.parseArgs({
     options: {
-      version: { type: "string", default: "0.1.0-local.27" },
+      version: { type: "string", default: localClientVersion },
       reset: { type: "boolean" },
       watch: { type: "boolean" },
     },
@@ -84,7 +86,7 @@ if (import.meta.main) {
       publish(version, dir);
     };
     if (values.watch) {
-      let timer: ReturnType<typeof setTimeout>;
+      let pending: AbortController | undefined;
       const rebuild = () => {
         try {
           build();
@@ -93,8 +95,11 @@ if (import.meta.main) {
         }
       };
       NodeFS.watch(NodePath.join(root, "apps/web/src"), { recursive: true }, () => {
-        clearTimeout(timer);
-        timer = setTimeout(rebuild, 350);
+        pending?.abort();
+        pending = new AbortController();
+        Effect.runFork(Effect.delay(Effect.sync(rebuild), "350 millis"), {
+          signal: pending.signal,
+        });
       });
       rebuild();
     } else build();

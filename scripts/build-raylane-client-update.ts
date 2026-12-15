@@ -6,20 +6,19 @@ import * as NodePath from "node:path";
 import * as NodeProcess from "node:process";
 import * as NodeUtil from "node:util";
 import * as Asar from "@electron/asar";
-import { localUiKey } from "./raylane-ui.ts";
+import { localClientVersion, localUiKey } from "./raylane-ui.ts";
 import { BRAND_ASSET_PATHS } from "./lib/brand-assets.ts";
 import {
-  compileComponent,
+  compileClientUpdate,
   indexComponent,
   nativeDir,
   root,
-  setupSources,
   windowsInstallerCompiler,
 } from "./lib/windows-components.ts";
 
 const { values } = NodeUtil.parseArgs({
   options: {
-    "build-version": { type: "string", default: "0.1.0-local.27" },
+    "build-version": { type: "string", default: localClientVersion },
     "output-dir": { type: "string", default: "release/client-updates" },
     "client-dir": { type: "string" },
   },
@@ -62,7 +61,7 @@ try {
     throw new Error("Client does not trust the current local UI key.");
   if (payload.version !== version) throw new Error("Client version mismatch.");
   NodeFS.writeFileSync(NodePath.join(stage, "client.json"), JSON.stringify(payload));
-  compileComponent(NodePath.join(stage, "ClientUpdate.exe"), setupSources);
+  compileClientUpdate(stage);
   const setup = NodePath.join(temp, "update.exe");
   NodeChildProcess.execFileSync(
     windowsInstallerCompiler(),

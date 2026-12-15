@@ -31,11 +31,16 @@ Section
   SetOutPath "$PLUGINSDIR\Stage"
   File "${ROOT}\client.json"
   File "${ROOT}\ClientUpdate.exe"
+  File "${ROOT}\Raylane.ClientUpdate.exe"
   SetOutPath "$PLUGINSDIR\Stage\Client"
   File /r "${ROOT}\Client\*"
+  ClearErrors
   ExecWait '"$PLUGINSDIR\Stage\ClientUpdate.exe" apply "$INSTDIR" "$PLUGINSDIR\Stage" client-only' $0
-  StrCmp $0 0 +3
+  IfErrors failed
+  StrCmp $0 0 done
+  failed:
     SetErrorLevel 1
     Abort
+  done:
   MessageBox MB_OK "$(Done)"
 SectionEnd

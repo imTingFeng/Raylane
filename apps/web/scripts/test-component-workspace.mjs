@@ -13,6 +13,7 @@ import * as NodeUtil from "node:util";
 import { chromium } from "playwright";
 import { preview } from "vite-plus";
 import {
+  compileClientUpdate,
   compileComponent,
   managerSources,
   setupSources,
@@ -48,6 +49,7 @@ const { values: options } = NodeUtil.parseArgs({
     pairing: { type: "boolean" },
     recovery: { type: "boolean" },
     "local-import": { type: "boolean" },
+    "client-update": { type: "boolean" },
   },
 });
 if (!windows || !options["client-dir"] || !options["server-dir"] || !options["web-dir"])
@@ -557,6 +559,46 @@ async function checkLocalImport() {
   }
 }
 
+async function checkClientUpdate(first) {
+  await apply("1110100", first);
+  const original = await manifest();
+  const { client } = JSON.parse(
+    await NodeFSP.readFile(NodePath.join(stage, "bundle.json"), "utf8"),
+  );
+  await NodeFSP.writeFile(NodePath.join(stage, "client.json"), JSON.stringify(client));
+  compileClientUpdate(stage, true);
+  const update = () =>
+    exec(NodePath.join(stage, "ClientUpdate.exe"), ["apply", root, stage, "client-only"], {
+      env,
+      windowsHide: true,
+      timeout: 90000,
+    });
+  const after = NodePath.join(home, "fail-after-startup");
+  await NodeFSP.writeFile(after, "");
+  await NodeAssert.rejects(update(), (error) => error.code >>> 0 === 0xc0000005);
+  await missing(after);
+  NodeAssert.deepEqual(await manifest(), original);
+  await missing(journal);
+
+  for (const fault of ["access", "clr"]) {
+    const before = NodePath.join(home, "fail-before-startup");
+    const previous = await manifest();
+    await NodeFSP.writeFile(before, fault);
+    await update();
+    await missing(before);
+    const next = await manifest();
+    NodeAssert.notEqual(next.client.directory, previous.client.directory);
+    NodeAssert.deepEqual(next, {
+      ...original,
+      version: client.version,
+      client: { ...client, directory: next.client.directory },
+    });
+    await missing(journal);
+    await missing(NodePath.join(home, "maintenance.log"));
+  }
+  console.log("Client update recovered both startup faults without replay or Server maintenance.");
+}
+
 async function checkPairing() {
   await apply("1110000");
   const launcher = NodePath.join(root, "CoByte.exe");
@@ -1010,7 +1052,9 @@ try {
       "0.1.0-local.16",
     );
   }
-  if (options["local-import"]) {
+  if (options["client-update"]) {
+    await checkClientUpdate(first);
+  } else if (options["local-import"]) {
     await checkLocalImport();
   } else if (options.recovery) {
     await checkActivationFailure(first);

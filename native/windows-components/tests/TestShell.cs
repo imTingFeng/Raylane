@@ -26,8 +26,9 @@ namespace CoByte.Components
         {
             var marker = Path.Combine(Lab, "fail-" + phase + "-startup");
             if (!File.Exists(marker)) return;
+            var code = File.ReadAllText(marker) == "clr" ? 0x80131506u : 0xc0000005u;
             File.Delete(marker);
-            Environment.Exit(unchecked((int)0xc0000005));
+            Environment.Exit(unchecked((int)code));
         }
         public static string Folder(Environment.SpecialFolder folder) => Path.Combine(Lab, "Shell", folder.ToString());
         [DllImport("advapi32.dll", EntryPoint = "RegLoadAppKeyW", CharSet = CharSet.Unicode)]
