@@ -32,6 +32,7 @@ import {
   assistantItem,
   dispatchedCommands,
   installFakeEnvironment,
+  rejectPendingCommand,
   threadWithHistory,
 } from "../../test/fakeEnvironment";
 import { render } from "../../test/render";
@@ -189,6 +190,164 @@ it("splits a persistent subtask from assistant text on L0, allows split on L1, a
   await expect
     .element(page.getByRole("button", { name: "Split selection into subtask" }))
     .not.toBeInTheDocument();
+
+  const parent = page.getByRole("button", {
+    name: `Navigate to parent session ${l1Existing.title}`,
+  });
+  await expect.element(parent, { timeout: 5_000 }).toBeVisible();
+  await parent.click();
+  await vi.waitFor(() =>
+    expect(router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${l1Existing.id}`),
+  );
+});
+
+it.each(["retry", "switch"])(
+  "handles delayed child permissions without losing the parent or its draft (%s)",
+  async (action) => {
+    const parent = threadWithHistory("permission-parent", 1);
+    const other = threadWithHistory("next-thread", 1);
+    let shouldReject = action === "retry";
+    using _environment = installFakeEnvironment([parent, other], {
+      acceptCommands: true,
+      holdCommand: (command) => shouldReject && command.type === "thread.runtime-mode.set",
+    });
+    enableTestSettings();
+    await page.viewport(1400, 900);
+    const parentRef = scopeThreadRef(ENVIRONMENT_ID, parent.id);
+    useComposerDraftStore.getState().setRuntimeMode(parentRef, "approval-required");
+    const parentPath = `/${ENVIRONMENT_ID}/${parent.id}`;
+    const router = getRouter(createMemoryHistory({ initialEntries: [parentPath] }));
+    await router.load();
+    await using screen = await render(<AppRoot router={router} />, { router: false });
+    const answer = screen.getByText(`Answer 0 for ${parent.id}.`, { exact: true });
+    const split = async () => {
+      await userEvent.tripleClick(answer);
+      await page.getByRole("button", { name: "Split selection into subtask" }).click();
+    };
+    const forks = () => dispatchedCommands().filter((command) => command.type === "thread.fork");
+    const modes = () =>
+      dispatchedCommands().filter((command) => command.type === "thread.runtime-mode.set");
+    await split();
+    await vi.waitFor(() => expect(forks()).toHaveLength(1));
+    const fork = forks()[0]!;
+    const childRef = scopeThreadRef(ENVIRONMENT_ID, fork.targetThreadId);
+    const otherPath = `/${ENVIRONMENT_ID}/${other.id}`;
+    if (action === "switch") {
+      await router.navigate({ to: otherPath });
+      await expect
+        .element(screen.getByText(`Answer 0 for ${other.id}.`, { exact: true }))
+        .toBeVisible();
+    }
+    await addEnvironmentThread({
+      ...threadWithHistory(fork.targetThreadId, 0),
+      subtaskOf: parent.id,
+    });
+    await vi.waitFor(() =>
+      expect(modes()).toMatchObject([
+        { threadId: fork.targetThreadId, runtimeMode: "approval-required" },
+      ]),
+    );
+    if (action === "retry") {
+      await rejectPendingCommand("Child permissions unavailable");
+      await expect
+        .element(page.getByText(/Child permissions unavailable/).first(), { timeout: 5_000 })
+        .toBeVisible();
+      expect(router.state.location.pathname).toBe(parentPath);
+      shouldReject = false;
+      await split();
+      await vi.waitFor(() =>
+        expect(router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${fork.targetThreadId}`),
+      );
+      expect(forks().map((entry) => entry.commandId)).toEqual([fork.commandId, fork.commandId]);
+      expect(modes()).toHaveLength(2);
+    } else {
+      expect(router.state.location.pathname).toBe(otherPath);
+    }
+    expect(
+      collectAssistantCitations(
+        useComposerDraftStore.getState().getComposerDraft(childRef)?.prompt ?? "",
+      ),
+    ).toHaveLength(1);
+    expect(dispatchedCommands().some((command) => command.type === "message.dispatch")).toBe(false);
+  },
+);
+
+it("keeps an older result out of merge-back while a side chat is working", async () => {
+  const parent = threadWithHistory("side-parent", 1);
+  const history = threadWithHistory("side-running", 2);
+  const child: FakeThread = {
+    ...history,
+    sideChatOf: parent.id,
+    runs: [history.runs[0]!, { ...history.runs[1]!, status: "running", completedAt: null }],
+  };
+  using _environment = installFakeEnvironment([parent, child], { acceptCommands: true });
+  enableTestSettings();
+  await page.viewport(1400, 900);
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${child.id}`] }),
+  );
+  await router.load();
+  await using screen = await render(<AppRoot router={router} />, { router: false });
+  await expect
+    .element(screen.getByText(`Answer 0 for ${child.id}.`, { exact: true }))
+    .toBeVisible();
+  await expect
+    .element(page.getByRole("button", { name: "Merge back", exact: true }), { timeout: 3_000 })
+    .not.toBeInTheDocument();
+  const up = page.getByRole("button", { name: `Navigate to parent session ${parent.title}` });
+  await expect.element(up, { timeout: 5_000 }).toBeVisible();
+  await up.click();
+  await vi.waitFor(() =>
+    expect(router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${parent.id}`),
+  );
+});
+
+it("keeps a pending side chat merge on its source and opens the parent after a successful retry", async () => {
+  const parent = threadWithHistory("return-parent", 1);
+  const history = threadWithHistory("return-side", 2);
+  const child: FakeThread = {
+    ...history,
+    sideChatOf: parent.id,
+    runs: [history.runs[0]!, { ...history.runs[1]!, status: "waiting", completedAt: null }],
+  };
+  let rejectFirst = true;
+  using _environment = installFakeEnvironment([parent, child], {
+    acceptCommands: true,
+    holdCommand: (command) => rejectFirst && command.type === "thread.merge_back",
+  });
+  enableTestSettings();
+  await page.viewport(1400, 900);
+  const childPath = `/${ENVIRONMENT_ID}/${child.id}`;
+  const router = getRouter(createMemoryHistory({ initialEntries: [childPath] }));
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+  const merge = page.getByRole("button", { name: "Merge back", exact: true });
+  await expect.element(merge, { timeout: 10_000 }).toBeVisible();
+  await merge.click();
+  const transfers = () =>
+    dispatchedCommands().filter((command) => command.type === "thread.merge_back");
+  await vi.waitFor(() =>
+    expect(transfers()).toMatchObject([
+      {
+        sourceThreadId: child.id,
+        targetThreadId: parent.id,
+        sourcePoint: { type: "run", runId: child.runs[1]!.id },
+      },
+    ]),
+  );
+  await expect.element(merge).toBeDisabled();
+  await rejectPendingCommand("Could not transfer this reply.");
+  await expect
+    .element(page.getByText("Could not merge back", { exact: true }), { timeout: 5_000 })
+    .toBeVisible();
+  expect(router.state.location.pathname).toBe(childPath);
+  rejectFirst = false;
+  await expect.element(merge).toBeEnabled();
+  await merge.click();
+  await vi.waitFor(() =>
+    expect(router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${parent.id}`),
+  );
+  expect(transfers()).toHaveLength(2);
 });
 
 it("supports active report-to-parent and passive merge-back from an L1 subtask lineage panel", async () => {
@@ -674,19 +833,11 @@ it("opens L0 root-scoped side chat from an isolated-worktree L2, blocks nesting,
     await expect.element(workGroupToggle).toBeVisible();
     await workGroupToggle.click();
 
-    const fileChangeTrigger = page.getByRole("button", { name: /Changed 1 file/ }).first();
+    const fileChangeTrigger = page
+      .elementLocator(sideChatPane!)
+      .getByRole("button", { name: /render\/src\/root-helper\.ts/ });
     await expect.element(fileChangeTrigger).toBeVisible();
     await fileChangeTrigger.click();
-
-    // V2ItemInspector formats against Side Chat's checkout (/workspace/render -> render/src/root-helper.ts),
-    // NOT L2's isolated worktree (/workspace/wt-l2).
-    await expect
-      .element(page.getByText("render/src/root-helper.ts", { exact: true }).first())
-      .toBeVisible();
-
-    const openDiffButton = page.getByRole("button", { name: "Open diff", exact: true }).first();
-    await expect.element(openDiffButton).toBeVisible();
-    await openDiffButton.click();
 
     await vi.waitFor(() => {
       expect(getTurnItemCalls).toContainEqual({

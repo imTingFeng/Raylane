@@ -6,6 +6,7 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
+import * as NodeTimersPromises from "node:timers/promises";
 import * as NodeUtil from "node:util";
 import { acquireServiceSelectionLock } from "./service/serviceSelectionLock.ts";
 import { RESTORE_OOMD_WATCH_SCRIPT } from "./service/userManagerOom.ts";
@@ -76,13 +77,16 @@ interface ManagedChild {
 
 const runtimePaths = (baseDir: string, version: string) => {
   const versionDir = NodePath.join(baseDir, "runtime", "versions", version);
+  // Existing POSIX releases still unpack a t3 executable. Prefer the CoByte name when present.
   // oxlint-disable-next-line cobyte/no-global-process-runtime -- Standalone launcher has no Effect runtime.
-  const executableName = process.platform === "win32" ? "cobyte.exe" : "t3";
+  const windows = process.platform === "win32";
+  const name = windows || NodeFS.existsSync(NodePath.join(versionDir, "cobyte")) ? "cobyte" : "t3";
   return {
     versionDir,
-    entryPath: NodePath.join(versionDir, executableName),
+    name,
+    entryPath: NodePath.join(versionDir, windows ? "cobyte.exe" : name),
     sentinelPath: NodePath.join(versionDir, ".install-complete"),
-  };
+  } as const;
 };
 
 const runtimeSpawnArguments = (paths: ReturnType<typeof runtimePaths>) => ({
@@ -254,12 +258,12 @@ async function serviceUnitFromEnvironment(
 }
 
 // systemd's ExecStart value, or the plist string or task argument before __service-launcher.
-// Only the version segment changes, so quoted or escaped paths stay as rendered.
+// Preserve quoting and escaping outside the version and executable name.
 // The launch agent's PATH names a versions directory without the executable; leave it.
 const SERVICE_UNIT_PROGRAMS = [
-  /^(ExecStart=.*?[\\/]runtime[\\/]versions[\\/])([^\\/\s"]+)([\\/]t3)(?=["\s])/m,
-  /(<string>[^<]*?[\\/]runtime[\\/]versions[\\/])([^\\/<]+)([\\/]t3<\/string>\s*<string>__service-launcher<\/string>)/,
-  /(<Arguments>--headless "[^"<]*?[\\/]runtime[\\/]versions[\\/])([^\\/"<]+)([\\/]t3\.exe" "__service-launcher")/,
+  /^(ExecStart=.*?[\\/]runtime[\\/]versions[\\/])([^\\/\s"]+)([\\/])(?:cobyte|t3)(?=["\s])/m,
+  /(<string>[^<]*?[\\/]runtime[\\/]versions[\\/])([^\\/<]+)([\\/])(?:cobyte|t3)(?=<\/string>\s*<string>__service-launcher<\/string>)/,
+  /(<Arguments>--headless "[^"<]*?[\\/]runtime[\\/]versions[\\/])([^\\/"<]+)([\\/])(?:cobyte|t3)(?=\.exe" "__service-launcher")/,
 ] as const;
 
 /**
@@ -267,15 +271,19 @@ const SERVICE_UNIT_PROGRAMS = [
  * already at that version or a newer one is returned unchanged: `t3 update`
  * may have repointed it to a later version while this commit was in flight.
  */
-function repointServiceUnit(contents: string, version: string): string {
+export function repointServiceUnit(
+  contents: string,
+  version: string,
+  name: "cobyte" | "t3",
+): string {
   for (const program of SERVICE_UNIT_PROGRAMS) {
     const match = program.exec(contents);
     if (match === null) continue;
-    const [, prefix = "", current = "", suffix = ""] = match;
+    const [, prefix = "", current = "", separator = ""] = match;
     if (isExactServiceVersion(current) && compareExactServiceVersions(current, version) >= 0) {
       return contents;
     }
-    return contents.replace(program, () => `${prefix}${version}${suffix}`);
+    return contents.replace(program, () => `${prefix}${version}${separator}${name}`);
   }
   return contents;
 }
@@ -420,7 +428,15 @@ const CLONED_BACKUP_HEADROOM_FRACTION = 0.1;
 // While the online backup holds its snapshot, the live WAL and its copy can each reach the server's 128 MiB gate.
 const ONLINE_BACKUP_WAL_HEADROOM_BYTES = 2 * 128 * 1024 ** 2;
 
-async function statDatabaseFiles(dbPath: string): Promise<ReadonlyArray<NodeFS.Stats>> {
+// SQLite's Windows VFS keeps the WAL and shared memory beside the opened path.
+// On POSIX they follow the symlink target, including when a failed trial removed it.
+async function sqliteDatabasePath(path: string): Promise<string> {
+  // oxlint-disable-next-line cobyte/no-global-process-runtime -- Standalone launcher has no Effect runtime.
+  return process.platform === "win32" ? path : restoreTarget(path);
+}
+
+async function statDatabaseFiles(path: string): Promise<ReadonlyArray<NodeFS.Stats>> {
+  const dbPath = await sqliteDatabasePath(path);
   const stats: Array<NodeFS.Stats> = [];
   for (const suffix of DB_FILE_SUFFIXES) {
     const stat = await NodeFSP.stat(`${dbPath}${suffix}`).catch((cause: unknown) => {
@@ -512,6 +528,24 @@ export async function databaseBackupBlocker(
   return `Not enough free disk space to back up the database before updating: ${gb(needed)} GB needed, ${gb(free)} GB free. Free up disk space and try again. The server was not stopped.`;
 }
 
+// Windows readers can briefly deny a rename even after our handle is closed.
+// Retry the atomic rename itself so the last complete copy remains in place.
+async function renameStagedPath(source: string, target: string, signal?: AbortSignal) {
+  for (let attempt = 0; ; attempt++) {
+    signal?.throwIfAborted();
+    try {
+      await NodeFSP.rename(source, target);
+      return;
+    } catch (cause) {
+      const code = (cause as NodeJS.ErrnoException).code;
+      const busy = code === "EPERM" || code === "EACCES" || code === "EBUSY";
+      // oxlint-disable-next-line cobyte/no-global-process-runtime -- Standalone launcher has no Effect runtime.
+      if (process.platform !== "win32" || !busy || attempt >= 4) throw cause;
+      await NodeTimersPromises.setTimeout(25 * 2 ** attempt, undefined, { signal });
+    }
+  }
+}
+
 // A child-process copy: closing any descriptor this process opens on the database drops the snapshot's POSIX locks.
 async function copyWithoutOpening(source: string, destination: string): Promise<void> {
   // oxlint-disable-next-line cobyte/no-global-process-runtime -- Standalone launcher has no Effect runtime.
@@ -547,7 +581,6 @@ async function startOnlineDatabaseBackup(
     return undefined;
   };
   let snapshot: InstanceType<typeof NodeSqlite.DatabaseSync> | undefined;
-  // SQLite keeps -wal beside the resolved file, not beside a symlink to it.
   let dbPath = pending.dbPath;
   const release = () => {
     try {
@@ -558,7 +591,7 @@ async function startOnlineDatabaseBackup(
   try {
     await discardStaging();
     await NodeFSP.mkdir(stagingDir, { recursive: true, mode: 0o700 });
-    dbPath = await NodeFSP.realpath(pending.dbPath);
+    dbPath = await sqliteDatabasePath(pending.dbPath);
     snapshot = new NodeSqlite.DatabaseSync(dbPath, { readOnly: true });
     const mode = String(snapshot.prepare("PRAGMA journal_mode").get()?.journal_mode);
     if (mode.toLowerCase() !== "wal") throw new Error(`journal_mode is ${mode}, not wal.`);
@@ -580,7 +613,7 @@ async function startOnlineDatabaseBackup(
       await copyWithoutOpening(wal, walCopy);
       await syncFile(walCopy);
       release();
-      await NodeFSP.rename(stagingDir, backupDir);
+      await renameStagedPath(stagingDir, backupDir);
       await syncDirectory(NodePath.dirname(backupDir));
     } catch (cause) {
       release();
@@ -602,15 +635,16 @@ async function backupDatabaseOnce(
   await NodeFSP.rm(stagingDir, { recursive: true, force: true });
   await NodeFSP.mkdir(stagingDir, { recursive: true, mode: 0o700 });
   try {
+    const dbPath = await sqliteDatabasePath(pending.dbPath);
     for (const suffix of DB_FILE_SUFFIXES) {
       signal.throwIfAborted();
-      const source = `${pending.dbPath}${suffix}`;
+      const source = `${dbPath}${suffix}`;
       if (suffix !== "" && !(await pathExists(source))) continue;
       const destination = databaseBackupFile(stagingDir, suffix);
       await copyDatabaseFile(source, destination, signal);
       await syncFile(destination);
     }
-    await NodeFSP.rename(stagingDir, backupDir);
+    await renameStagedPath(stagingDir, backupDir, signal);
     await syncDirectory(NodePath.dirname(backupDir));
   } catch (cause) {
     await NodeFSP.rm(stagingDir, { recursive: true, force: true }).catch(() => undefined);
@@ -670,8 +704,7 @@ async function restoreDatabaseBackup(
 
   await markDatabaseRestorePending(backupDir);
   const directories = new Set([NodePath.dirname(pending.dbPath)]);
-  // SQLite keeps -wal and -shm beside the resolved database file, not beside a symlink to it.
-  const mainTarget = await restoreTarget(pending.dbPath);
+  const mainTarget = await sqliteDatabasePath(pending.dbPath);
   for (const suffix of DB_FILE_SUFFIXES) {
     const livePath = suffix === "" ? pending.dbPath : `${mainTarget}${suffix}`;
     if (livePath !== `${pending.dbPath}${suffix}`) {
@@ -731,7 +764,7 @@ async function replaceFileDurably(filePath: string, contents: string | Uint8Arra
     await handle.sync();
     await handle.close();
     handle = undefined;
-    await NodeFSP.rename(tempPath, filePath);
+    await renameStagedPath(tempPath, filePath);
     await syncDirectory(directory);
   } finally {
     await handle?.close().catch(() => undefined);
@@ -1426,7 +1459,11 @@ export class Launcher {
         ) {
           return;
         }
-        const repointed = repointServiceUnit(contents, version);
+        const repointed = repointServiceUnit(
+          contents,
+          version,
+          runtimePaths(this.#baseDir, version).name,
+        );
         if (repointed !== contents) {
           await replaceFileDurably(
             unit.path,

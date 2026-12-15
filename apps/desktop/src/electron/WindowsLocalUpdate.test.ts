@@ -12,6 +12,7 @@ import { describe } from "vite-plus/test";
 import { LocalUpdateRequest, startLocalUpdateCoordinator } from "./WindowsLocalUpdate.ts";
 
 const encodeRequest = Schema.encodeEffect(Schema.fromJsonString(LocalUpdateRequest));
+const encodeUntrustedRequest = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 const coordinator = new URL("../../resources/local-update.ps1", import.meta.url);
 
 const runCoordinator = Effect.fn("test.runCoordinator")(function* (requestPath: string) {
@@ -74,6 +75,36 @@ const resolvePowerShellExe = Effect.fn("test.resolvePowerShellExe")(function* ()
 
 // oxlint-disable-next-line cobyte/no-global-process-runtime -- Select the native Windows tests during collection, before an Effect runtime exists.
 describe.runIf(process.platform === "win32")("Windows local update", () => {
+  it.live("rejects Preview destinations and staged components before the directory swap", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-component-update-" });
+      const request = path.join(root, "request.json");
+      const target = path.join(root, "Preview");
+      const nested = path.join(target, "Server", "1.0.0");
+      const unrelated = path.join(root, "Legacy");
+      yield* fs.makeDirectory(nested, { recursive: true });
+      yield* fs.makeDirectory(unrelated);
+      yield* fs.writeFileString(path.join(target, "components.json"), "{}");
+      for (const [installDirectory, stagedDirectory] of [
+        [target, unrelated],
+        [nested, unrelated],
+        [unrelated, target],
+      ] as const) {
+        yield* fs.writeFileString(
+          request,
+          yield* encodeUntrustedRequest({
+            installDirectory,
+            stagedDirectory,
+          }),
+        );
+        assert.equal(yield* runCoordinator(request), 42);
+        assert.equal(yield* fs.readFileString(path.join(target, "components.json")), "{}");
+      }
+    }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
+  );
+
   it.live("installs into the current folder and verifies the installed version", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

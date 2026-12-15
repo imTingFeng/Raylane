@@ -1,3 +1,4 @@
+import { useWorkspaceLayoutStore, visibleThreadPanel } from "./workspace/workspaceLayoutStore";
 import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
 import { decodeMsg, msg, T, useGT, useMessages, Var } from "gt-react";
 import { m, type MessageResolver } from "../i18n/messages";
@@ -169,11 +170,7 @@ import {
   useCommandPaletteMount,
   useCommandPaletteStore,
 } from "../commandPaletteStore";
-import {
-  PULL_REQUESTS_PANEL_REF,
-  selectActiveRightPanel,
-  useRightPanelStore,
-} from "../rightPanelStore";
+import { PULL_REQUESTS_PANEL_REF, useRightPanelStore } from "../rightPanelStore";
 import { getLatestThreadForProject, sortThreads } from "@cobyte/client-runtime/state/thread-sort";
 import { effectiveSnoozed } from "@cobyte/client-runtime/state/thread-settled";
 import {
@@ -574,6 +571,7 @@ function OpenCommandPaletteDialog(props: {
     activeDraftThread,
     activeThread: activeThread ?? undefined,
     defaultProjectRef,
+    projectScope: scope,
     handleNewThread,
   });
   const projectPickerEntries = buildSidebarProjectPickerEntries({
@@ -731,8 +729,8 @@ function OpenCommandPaletteDialog(props: {
     : activeDraftThread
       ? scopeThreadRef(activeDraftThread.environmentId, activeDraftThread.threadId)
       : null;
-  const activeThreadPreviewOpen = useRightPanelStore(
-    (state) => selectActiveRightPanel(state.byThreadKey, previewPanelThreadRef) === "preview",
+  const activeThreadPreviewOpen = useWorkspaceLayoutStore(
+    (state) => visibleThreadPanel(state.layout, previewPanelThreadRef, "preview") !== null,
   );
   const supportsThreadFind =
     environments.find((environment) => environment.environmentId === activeThread?.environmentId)
@@ -1085,7 +1083,7 @@ function OpenCommandPaletteDialog(props: {
 
   const openSourceControlSettings = () => {
     setOpen(false);
-    void navigate({ to: "/settings/source-control" });
+    void navigate({ to: "/settings/$", params: { _splat: "source-control" } });
   };
 
   const buildAddProjectSourceGroups = (
@@ -1267,7 +1265,7 @@ function OpenCommandPaletteDialog(props: {
 
   const openConnectionSettings = () => {
     setOpen(false);
-    void navigate({ to: "/settings/connections" });
+    void navigate({ to: "/settings/$", params: { _splat: "connections" } });
   };
   const addProjectEntry =
     addProjectParentRef !== null
@@ -1364,6 +1362,7 @@ function OpenCommandPaletteDialog(props: {
             activeDraftThread,
             activeThread: activeThread ?? undefined,
             defaultProjectRef,
+            projectScope: scope,
             handleNewThread,
           });
         },
@@ -1801,8 +1800,10 @@ function OpenCommandPaletteDialog(props: {
     ...(item.secondary ? { secondary: true } : {}),
     icon: <SettingsIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
+      const splat = item.to.replace(/^\/settings\/?/, "");
       await navigate({
-        to: item.to,
+        to: "/settings/$",
+        params: { _splat: splat },
         hash: item.targetId ?? item.id,
         replace: pathname === item.to,
         hashScrollIntoView: false,

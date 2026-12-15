@@ -32,6 +32,7 @@ function originFromUrl(value: string): string | null {
 }
 
 export function isHostedStaticApp(url?: URL): boolean {
+  if (import.meta.env.MODE === "client") return true;
   if (configuredBackendUrl()) {
     return false;
   }

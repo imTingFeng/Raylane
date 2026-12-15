@@ -2,6 +2,10 @@
 
 > Authoritative repository status tracker. Updated on major milestones, upstream content evaluations, and releases. All primary entries are maintained in English.
 
+## Windows component preview · 2026-12-14
+
+The [local Windows x64 preview](./windows-component-preview.md) combines selectable desktop Client and background Server payloads under a separate per-user installer identity. The original combined, standalone and Web distribution paths remain available. See the [acceptance matrix](../../openspec/changes/windows-component-installation/acceptance.md) for isolated results and the remaining clean Windows wizard, notification area and sign-in checks. No release or update feed was published.
+
 ## 1. Current Snapshot (2026-12-08)
 
 | Dimension                  | Current State                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |

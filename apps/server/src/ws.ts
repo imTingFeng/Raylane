@@ -315,6 +315,7 @@ import { PluginRpcError } from "@cobyte/contracts"; // cobyte-seam-import:plugin
 import * as BuiltinPluginRuntime from "./plugins/BuiltinPluginRuntime.ts"; // cobyte-seam-import:plugins-rpc-handlers
 import * as PluginControlPlane from "./plugins/PluginControlPlane.ts"; // cobyte-seam-import:plugins-rpc-handlers
 import * as PluginInstallClient from "./plugins/PluginInstallClient.ts"; // cobyte-seam-import:plugins-rpc-handlers
+import { management } from "./localHost/management.ts"; // cobyte-seam-import:plugins-rpc-handlers
 
 const CONFIG_DISCOVERY_TIMEOUT = Duration.seconds(5);
 const isProviderUploadFeedbackError = Schema.is(ProviderUploadFeedbackError);
@@ -1561,6 +1562,22 @@ export const layerWsRpc = (
       // cobyte-seam:plugins-rpc-handlers
       const maybeControlPlane = yield* Effect.serviceOption(PluginControlPlane.PluginControlPlane);
       const canInstallCatalogPlugin = yield* PluginInstallClient.CanInstallCatalogPlugin;
+      const localImport =
+        canInstallCatalogPlugin &&
+        currentSession.subject === "one-time-token" &&
+        currentSession.scopes.includes(AuthProvidersManageScope) &&
+        currentSession.scopes.includes(AuthOrchestrationOperateScope) &&
+        (yield* management)
+          ? {
+              stateDir: config.stateDir,
+              codexHome:
+                (yield* HostProcess.Environment).CODEX_HOME?.trim() ||
+                (yield* Path.Path).join(yield* HostProcess.HomeDirectory, ".codex"),
+              projects: projectService,
+              settings: serverSettings,
+              providers: providerRegistry.getProviders,
+            }
+          : undefined;
       const controlPlane = Option.getOrUndefined(maybeControlPlane);
       const maybePluginKernel = yield* Effect.serviceOption(PluginKernel.PluginKernel);
       const pluginKernel = controlPlane
@@ -3819,6 +3836,7 @@ export const layerWsRpc = (
             method: input.method,
             payload: input.payload,
             hostActorId: currentSessionId,
+            localImport,
           });
           return {
             revision: active.rev,

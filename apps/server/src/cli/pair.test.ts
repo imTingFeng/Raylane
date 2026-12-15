@@ -6,7 +6,12 @@ import * as NodePath from "node:path";
 
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { AuthStandardClientScopes, ORCHESTRATION_PROTOCOL_VERSION } from "@cobyte/contracts";
+import {
+  AuthStandardClientScopes,
+  EnvironmentId,
+  ORCHESTRATION_PROTOCOL_VERSION,
+} from "@cobyte/contracts";
+import * as FileSystem from "effect/FileSystem";
 import * as NetService from "@cobyte/shared/Net";
 import * as HostProcess from "@cobyte/shared/HostProcess";
 import { assert, describe, expect, it } from "@effect/vitest";
@@ -356,6 +361,114 @@ describe("t3 pair", () => {
         assert.include(output, "Pairing URL: http://localhost:5733/pair#token=");
       }),
     ).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+  );
+
+  it.effect("does not open a pairing database when the live port belongs to a different host", () =>
+    withDescriptorServer((origin) =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-pair-identity-" });
+        const state = yield* makePersistedServerRuntimeState({
+          config: { host: "127.0.0.1", devUrl: undefined },
+          port: Number(new URL(origin).port),
+          descriptor: {
+            environmentId: EnvironmentId.make("different-environment"),
+            runtimeMode: "standalone",
+          },
+        });
+        yield* persistServerRuntimeState({
+          path: NodePath.join(baseDir, "userdata", "server-runtime.json"),
+          state,
+        });
+        const exit = yield* provideCliTestLayers(
+          runCli(["pair", "--base-dir", baseDir]).pipe(Effect.exit),
+        );
+        assert.isTrue(Exit.isFailure(exit));
+        if (Exit.isFailure(exit)) {
+          assert.include(String(Cause.squash(exit.cause)), "No running CoByte server found.");
+        }
+        assert.deepEqual(yield* fs.readDirectory(NodePath.join(baseDir, "userdata")), [
+          "server-runtime.json",
+        ]);
+      }),
+    ).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+  );
+
+  const writeOwnerRecord = Effect.fn(function* (
+    origin: string,
+    overrides: Partial<PersistedServerRuntimeState> = {},
+    identity: string = testDescriptor.environmentId,
+  ) {
+    const fs = yield* FileSystem.FileSystem;
+    const home = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-pair-owner-" });
+    const dir = NodePath.join(home, "userdata");
+    const path = NodePath.join(dir, "server-runtime.json");
+    const state = yield* makePersistedServerRuntimeState({
+      config: { host: "127.0.0.1", devUrl: undefined },
+      port: Number(new URL(origin).port),
+      descriptor: {
+        environmentId: EnvironmentId.make(testDescriptor.environmentId),
+        runtimeMode: "standalone",
+        orchestrationProtocolVersion: ORCHESTRATION_PROTOCOL_VERSION,
+      },
+    });
+    yield* persistServerRuntimeState({
+      path,
+      state: { ...state, ownerId: "test-owner", ...overrides },
+    });
+    yield* fs.writeFileString(NodePath.join(dir, "environment-id"), identity);
+    return { home, dir, path };
+  });
+
+  it.effect("verifies and pairs a live owner, then refuses the same PID after lock release", () =>
+    withDescriptorServer(
+      (origin) =>
+        Effect.gen(function* () {
+          const { home, path } = yield* writeOwnerRecord(origin);
+          // A live owner has already migrated the database. The pairing CLI must not do so under its lock.
+          yield* captureStdout(runCli(["auth", "pairing", "list", "--base-dir", home, "--json"]));
+          const status = captureStdout(runCli(["status", "--json", "--live", "--base-dir", home]));
+          yield* Effect.gen(function* () {
+            yield* ServerOwnership.holdServerOwnershipLock(path);
+            expect(JSON.parse(yield* status)).toMatchObject({
+              runtime: { state: "verified", environmentId: testDescriptor.environmentId, origin },
+            });
+            const output = yield* captureStdout(runCli(["pair", "--base-dir", home]));
+            assert.include(output, `Pairing URL: ${origin}/pair#token=`);
+          }).pipe(Effect.scoped);
+          expect(JSON.parse(yield* status)).toMatchObject({ runtime: { state: "unverified" } });
+        }),
+      "127.0.0.1",
+      { ...testDescriptor, serverVersion: packageJson.version, runtimeMode: "standalone" },
+    ).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+  );
+
+  it.effect.each([
+    { label: "released ownership lock", hold: false, record: {} },
+    { label: "different home identity", hold: true, record: {}, identity: "another-home" },
+    { label: "mismatched listener port", hold: true, record: { port: 0 } },
+    { label: "changed protocol", hold: true, record: { orchestrationProtocolVersion: 1 } },
+    { label: "different launcher", hold: true, record: { runtimeMode: "service" as const } },
+    { label: "different binary", hold: true, record: { serverVersion: "9.9.9" } },
+  ])("withholds pairing when discovery reports a $label", ({ hold, record, identity }) =>
+    withDescriptorServer(
+      (origin) =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const { home, path, dir } = yield* writeOwnerRecord(origin, record, identity);
+          if (hold) yield* ServerOwnership.holdServerOwnershipLock(path);
+          const result = yield* provideCliTestLayers(
+            runCli(["pair", "--base-dir", home]).pipe(Effect.exit),
+          );
+          assert.isTrue(Exit.isFailure(result));
+          if (Exit.isFailure(result)) {
+            assert.include(String(Cause.squash(result.cause)), "No running CoByte server found.");
+          }
+          assert.isFalse(yield* fs.exists(NodePath.join(dir, "statev2.sqlite")));
+        }),
+      "127.0.0.1",
+      { ...testDescriptor, serverVersion: packageJson.version, runtimeMode: "standalone" },
+    ).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
 
   it.effect("ignores runtime state whose recorded pid is no longer alive", () =>

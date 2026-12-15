@@ -7,9 +7,12 @@ import {
   RunId,
   TextGenerationError,
   ThreadId,
+  TurnItemId,
   WS_METHODS,
   type IssueDetail,
   type IssueRef,
+  type OrchestrationV2TurnItem,
+  type TerminalOpenInput,
   type ThreadIssueLink,
   type ThreadPromptSuggestionInput,
   type ThreadPromptSuggestionResult,
@@ -20,15 +23,17 @@ import {
   mergeWithDefaultKeybindings,
 } from "@cobyte/shared/keybindings";
 import type * as Context from "effect/Context";
+import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 import * as Effect from "effect/Effect";
 import { expect, it, vi } from "vite-plus/test";
-import { cdp, page, userEvent } from "vite-plus/test/browser";
+import { cdp, commands, page, userEvent } from "vite-plus/test/browser";
 
 import { AppRoot } from "~/AppRoot";
 // The route loads ChatView lazily, and its first transform (React Compiler over ~4k lines)
 // takes 6-11s; importing it here keeps that out of the test's timeout.
 import "~/components/ChatView";
+import { getPluginSlotSnapshot } from "~/components/plugin/PluginSlotStore";
 import { DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { selectThreadDiffPanelSelection, useDiffPanelStore } from "~/diffPanelStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
@@ -65,7 +70,7 @@ const PNG = Uint8Array.from(
 );
 
 /** Accepts every attachment upload without sending its bytes, until disposed. */
-function acceptAttachmentUploads(): Disposable {
+function acceptAttachmentUploads(onUpload?: (data: unknown) => void): Disposable {
   const mint = answerRpc(WS_METHODS.attachmentsCreateUploadUrl, () =>
     Effect.succeed({ attachmentId: "upload-1", relativeUrl: "/upload", expiresAt: 0 }),
   );
@@ -76,7 +81,9 @@ function acceptAttachmentUploads(): Disposable {
   const status = vi.spyOn(XMLHttpRequest.prototype, "status", "get").mockReturnValue(200);
   const send = vi.spyOn(XMLHttpRequest.prototype, "send").mockImplementation(function (
     this: XMLHttpRequest,
+    body,
   ) {
+    onUpload?.(body);
     queueMicrotask(() => this.dispatchEvent(new ProgressEvent("load")));
   });
   return {
@@ -261,8 +268,6 @@ it("opens a linked Linear issue from an inactive thread's sidebar badge", async 
   });
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
-    // Folder rows show the linked PR badge on their second line.
-    boringSidebarMultilineRows: true,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
   });
   await page.viewport(1400, 900);
@@ -313,7 +318,11 @@ it("opens a linked Linear issue from an inactive thread's sidebar badge", async 
   await userEvent.click(issueRow);
   expect(router.history.location.pathname).toBe(`/${ENVIRONMENT_ID}/${linked.id}`);
   await expect.element(page.getByRole("heading", { name: liveTitle })).toBeVisible();
-  await act(() => useRightPanelStore.getState().close(scopeThreadRef(ENVIRONMENT_ID, linked.id)));
+  const linkedPanel = page.getByRole("dialog", { name: "Workspace panel" });
+  await linkedPanel.getByRole("button", { name: "Back", exact: true }).click();
+  await expect.element(issueRow).toBeVisible();
+  await linkedPanel.getByRole("button", { name: "Close", exact: true }).click();
+  await expect.element(linkedPanel).not.toBeInTheDocument();
   await expect
     .element(
       page.getByRole("region", { name: "Thread details" }).getByRole("link", {
@@ -440,6 +449,10 @@ it("a new draft does not load its reserved thread before the server lists it", a
   // AppRoot shares its registry, so release the connection before the next fixture.
   using _registry = { [Symbol.dispose]: () => appAtomRegistry.reset() };
   using _environment = installFakeEnvironment([]);
+  using launch = holdRpc(
+    ORCHESTRATION_V2_WS_METHODS.launchThread,
+    Effect.fail(new LaunchRefused()),
+  );
   using fetchSpy = vi.spyOn(globalThis, "fetch");
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
@@ -461,11 +474,32 @@ it("a new draft does not load its reserved thread before the server lists it", a
   // The shell snapshot has arrived once the sidebar lists the project, so the connection is up.
   await expect.element(page.getByText("render", { exact: true }).first()).toBeVisible();
 
-  const threadRequests = fetchSpy.mock.calls
-    .map(([input]) => String(input instanceof Request ? input.url : input))
-    .filter((url) => url.includes(`/api/orchestration/threads/${threadId}/`));
+  const threadRequests = () =>
+    fetchSpy.mock.calls
+      .map(([input]) => String(input instanceof Request ? input.url : input))
+      .filter((url) => url.includes(`/api/orchestration/threads/${threadId}/`));
   // A 404 here marks the thread deleted, and the view never loads it once the send creates it.
-  expect(threadRequests).toEqual([]);
+  expect(threadRequests()).toEqual([]);
+  await expect.element(page.getByRole("button", { name: "CoByte Guard" })).toBeVisible();
+  expect(getPluginSlotSnapshot().activeThread).toBeNull();
+
+  const plan = page.getByRole("button", { name: "Plan", exact: true });
+  await plan.click();
+  await expect.element(plan).toHaveAttribute("aria-pressed", "true");
+  await userEvent.click(page.getByTestId("composer-editor"));
+  await insertText("Plan this change");
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(launch.calls).toHaveLength(1));
+  expect(launch.calls[0]).toMatchObject({
+    threadId,
+    interactionMode: "plan",
+    initialMessage: { text: "Plan this change" },
+  });
+  expect(getPluginSlotSnapshot().activeThread).toBeNull();
+  expect(threadRequests()).toEqual([]);
+  launch.release();
+  await expect.element(page.getByTestId("composer-editor")).toHaveTextContent("Plan this change");
+  await expect.element(plan).toHaveAttribute("aria-pressed", "true");
 });
 
 it("shows the running reason while the current reply is not ready for suggestions", async () => {
@@ -668,6 +702,121 @@ it("omits suggestion preference input and exposes a direct side chat control in 
       }),
     ),
   );
+});
+
+it("markup replaces the image uploaded for a draft without duplicating its thumbnail or references", async () => {
+  const style = document.createElement("style");
+  style.textContent = stylesheet;
+  document.head.append(style);
+  using _style = { [Symbol.dispose]: () => style.remove() };
+  await page.viewport(1280, 800);
+  const thread = threadWithHistory("image-markup", 1);
+  const ref = scopeThreadRef(ENVIRONMENT_ID, thread.id);
+  using _environment = installFakeEnvironment([thread]);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+  const uploads: unknown[] = [];
+  using _uploads = acceptAttachmentUploads((data) => uploads.push(data));
+  const editor = page.getByTestId("composer-editor");
+  await userEvent.click(editor);
+  expect(getPluginSlotSnapshot().activeThread).toEqual(ref);
+  await userEvent.keyboard("Keep these words");
+  const canvas = document.createElement("canvas");
+  canvas.width = 240;
+  canvas.height = 160;
+  const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+  const clipboardData = new DataTransfer();
+  clipboardData.items.add(new File([png!], "sketch.png", { type: "image/png" }));
+  editor
+    .element()
+    .dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+  const thumb = page.getByRole("img", { name: "sketch.png" });
+  await expect.element(thumb).toBeVisible();
+  await vi.waitFor(() => expect(uploads).toHaveLength(1), { timeout: 15_000 });
+  const draft = () => useComposerDraftStore.getState().getComposerDraft(ref);
+  const original = draft()!.images[0]!;
+  const insert = page.getByRole("button", { name: "Insert at caret", exact: true });
+  const initialCount = Number(insert.element().getAttribute("data-count"));
+  for (let inserted = 1; inserted <= 2; inserted++) {
+    await insert.click();
+    await expect.element(insert).toHaveAttribute("data-count", String(initialCount + inserted));
+  }
+  const prompt = draft()!.prompt;
+  expect(prompt).toContain("Keep these words");
+  await page.getByRole("button", { name: "Open markup canvas for sketch.png" }).click();
+  const modal = page.getByRole("dialog", { name: "Markup canvas" });
+  await expect.element(modal).toBeVisible();
+  const svg = modal.element().querySelector("svg")!;
+  await vi.waitFor(() => expect(svg.getBoundingClientRect().width).toBeGreaterThan(0));
+  const surface = page.elementLocator(svg);
+  await modal.getByRole("button", { name: "text tool" }).click();
+  await surface.click({ position: { x: 15, y: 15 } });
+  const caption = modal.getByRole("textbox", { name: "Markup text" });
+  await expect.element(caption, { timeout: 5_000 }).toHaveFocus();
+  await caption.fill("绘制");
+  await act(() =>
+    caption.element().dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        keyCode: 229,
+        bubbles: true,
+        cancelable: true,
+      }),
+    ),
+  );
+  await expect.element(caption).toHaveValue("绘制");
+  await userEvent.keyboard("{Escape}");
+  await expect.element(caption).not.toBeInTheDocument();
+  await expect.element(modal.getByRole("button", { name: "Undo last mark" })).toBeDisabled();
+  await modal.getByRole("button", { name: "mosaic tool" }).click();
+  const bounds = svg.getBoundingClientRect();
+  await userEvent.hover(surface, { position: { x: 10, y: 10 } });
+  await commands.pointerDown();
+  await userEvent.hover(surface, { position: { x: 80, y: 60 } });
+  await commands.pointerUp();
+  await expect.element(modal.getByRole("button", { name: "Undo last mark" })).toBeEnabled();
+  await modal.getByRole("button", { name: "Save markup" }).click();
+  await expect.element(modal).not.toBeInTheDocument();
+  await expect.element(thumb).toBeVisible();
+  await vi.waitFor(() => expect(uploads).toHaveLength(2), { timeout: 15_000 });
+  expect(draft()!.images).toHaveLength(1);
+  const updated = draft()!.images[0]!;
+  expect(updated.id).toBe(original.id);
+  expect(draft()!.prompt).toBe(prompt);
+  expect(updated.file).not.toBe(original.file);
+  expect(uploads[1]).toBe(updated.file);
+  const rendered = await createImageBitmap(updated.file);
+  const ctx = canvas.getContext("2d")!;
+  ctx.drawImage(rendered, 0, 0);
+  rendered.close();
+  const x = Math.floor((45 / bounds.width) * canvas.width);
+  const y = Math.floor((35 / bounds.height) * canvas.height);
+  expect(ctx.getImageData(x, y, 1, 1).data[3]).toBe(255);
+  expect(ctx.getImageData(canvas.width - 1, canvas.height - 1, 1, 1).data[3]).toBe(0);
+  const remove = page.getByRole("button", { name: "Remove sketch.png" });
+  const confirmation = page.getByRole("alertdialog");
+  await remove.click();
+  await expect.element(confirmation).toBeVisible();
+  expect(confirmation.element().textContent).toContain("removes every reference");
+  await confirmation.getByRole("button", { name: "Cancel" }).click();
+  await expect.element(confirmation).not.toBeInTheDocument();
+  await expect.element(thumb).toBeVisible();
+  expect(draft()!.images[0]?.file).toBe(updated.file);
+  expect(draft()!.prompt).toBe(prompt);
+
+  await remove.click();
+  await confirmation.getByRole("button", { name: "Confirm" }).click();
+  await expect.element(confirmation).not.toBeInTheDocument();
+  await expect.element(thumb).not.toBeInTheDocument();
+  expect(draft()!.images).toHaveLength(0);
+  expect(draft()!.prompt.trim()).toBe("Keep these words");
 });
 
 it("a failed image-only first send of a new thread keeps the new draft", async () => {
@@ -926,9 +1075,56 @@ it("a file picked after the phone composer collapses still attaches", async () =
   await expect.element(page.getByRole("img", { name: "picked.png" })).toBeVisible();
 });
 
-it("opens the thread actions menu for an older settled thread the shell leaves out", async () => {
-  const thread = { ...threadWithHistory("older-settled", 1), olderSettled: true as const };
+it("copies the active worktree from the header without the clipboard API and surfaces a refused copy", async () => {
+  const thread = {
+    ...threadWithHistory("copy-path", 1),
+    branch: "fix/headers",
+    worktreePath: "/worktrees/header changes",
+  };
   using _environment = installFakeEnvironment([thread]);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+  const copy = async () => {
+    await page
+      .getByRole("button", { name: /fix\/headers/ })
+      .first()
+      .click();
+    await page.getByRole("button", { name: /Copy path/ }).click();
+  };
+  const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
+  try {
+    let text: string | undefined;
+    using exec = vi.spyOn(document, "execCommand").mockImplementation((command) => {
+      if (command !== "copy" || !(document.activeElement instanceof HTMLTextAreaElement))
+        return false;
+      text = document.activeElement.value;
+      return true;
+    });
+    await copy();
+    expect(text).toBe(thread.worktreePath);
+    exec.mockReturnValue(false);
+    await copy();
+    await expect.element(page.getByText("Failed to copy path", { exact: true })).toBeVisible();
+  } finally {
+    if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
+    else Reflect.deleteProperty(navigator, "clipboard");
+  }
+});
+
+it("opens the menu and reports a rejected rename on a settled thread outside the shell", async () => {
+  const thread = { ...threadWithHistory("older-settled", 1), olderSettled: true as const };
+  using _environment = installFakeEnvironment([thread], {
+    acceptCommands: true,
+    holdCommand: (command) => command.type === "thread.metadata.update",
+  });
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
@@ -945,9 +1141,23 @@ it("opens the thread actions menu for an older settled thread the shell leaves o
   await expect.element(page.getByText("older-settled: question 0")).toBeVisible();
 
   await page.getByRole("button", { name: `Thread actions for ${thread.title}` }).click();
-  // Without a bound the poll runs to the test deadline and reports a bare timeout.
+  const rename = page.getByRole("menuitem", { name: "Rename thread" });
+  await expect.element(rename, { timeout: 5_000 }).toBeVisible();
+  await rename.click();
+  const input = page.getByRole("textbox", { name: "Rename session" });
+  await input.fill("  Local edit  ");
+  await userEvent.tab();
+  await vi.waitFor(() =>
+    expect(
+      dispatchedCommands().filter((command) => command.type === "thread.metadata.update"),
+    ).toMatchObject([{ threadId: thread.id, title: "Local edit" }]),
+  );
+  await rejectPendingCommand("This session is locked.");
   await expect
-    .element(page.getByRole("menuitem", { name: "Rename thread" }), { timeout: 5_000 })
+    .element(page.getByText("Failed to rename thread", { exact: true }), { timeout: 5_000 })
+    .toBeVisible();
+  await expect
+    .element(page.getByRole("button", { name: `Thread actions for ${thread.title}` }))
     .toBeVisible();
 });
 
@@ -996,7 +1206,7 @@ it("retains each thread's diff selection when returning from another thread or S
   });
 
   await act(() => useDiffPanelStore.getState().selectTurn(aRef, a.runs[0]!.id));
-  await act(() => router.navigate({ to: "/settings/general" }));
+  await act(() => router.navigate({ to: "/settings/$", params: { _splat: "general" } }));
   await expect
     .element(page.getByRole("heading", { name: "Time format", exact: true }))
     .toBeVisible();
@@ -1049,6 +1259,57 @@ it("a stashed prompt ending in a file chip restores with the chip", async () => 
   await expect.element(chip).toBeVisible();
 });
 
+it.each(["queue", "steer"] as const)(
+  "sends one %s follow-up from the active conversation without stopping the current turn",
+  async (followUpBehavior) => {
+    const history = threadWithHistory(`follow-up-${followUpBehavior}`, 1);
+    const thread = {
+      ...history,
+      runs: [{ ...history.runs[0]!, status: "running" as const, completedAt: null }],
+    };
+    using _environment = installFakeEnvironment([thread], { acceptCommands: true });
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+      followUpBehavior,
+    });
+    const router = getRouter(
+      createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+    );
+    await router.load();
+    await using _app = await render(<AppRoot router={router} />, { router: false });
+    await expect
+      .element(page.getByRole("button", { name: "Stop generation" }).first())
+      .toBeVisible();
+    const editor = page.getByTestId("composer-editor");
+    await userEvent.click(editor);
+    const prompt = "Also check the failing assertion";
+    await insertText(prompt);
+    if (followUpBehavior === "queue") {
+      await page.getByRole("button", { name: "Queue message", exact: true }).click();
+    } else {
+      await expect
+        .element(page.getByRole("button", { name: "Steer message", exact: true }))
+        .toBeEnabled();
+      await userEvent.keyboard("{Enter}");
+    }
+    await vi.waitFor(() =>
+      expect(
+        dispatchedCommands().filter((command) => command.type === "message.dispatch"),
+      ).toMatchObject([
+        {
+          threadId: thread.id,
+          text: prompt,
+          ...(followUpBehavior === "queue"
+            ? { dispatchMode: { type: "queue_after_active" } }
+            : { dispatchMode: { type: "start_immediately" }, deliveryIntent: "steer" }),
+        },
+      ]),
+    );
+    expect(dispatchedCommands().map((command) => command.type)).not.toContain("run.interrupt");
+  },
+);
+
 it("a rejected send leaves the timeline when a new draft was typed meanwhile", async () => {
   const thread = threadWithHistory("rejected-send", 1);
   using _environment = installFakeEnvironment([thread], {
@@ -1070,10 +1331,18 @@ it("a rejected send leaves the timeline when a new draft was typed meanwhile", a
   await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
 
   const editor = page.getByTestId("composer-editor");
+  await page.getByRole("button", { name: "Plan", exact: true }).click();
   await userEvent.click(editor);
   await userEvent.keyboard("Failed prompt{Enter}");
   await vi.waitFor(() =>
     expect(dispatchedCommands().map((command) => command.type)).toContain("message.dispatch"),
+  );
+  expect(dispatchedCommands()).toContainEqual(
+    expect.objectContaining({
+      type: "thread.interaction-mode.set",
+      threadId: thread.id,
+      interactionMode: "plan",
+    }),
   );
   await expect.element(page.getByText("Failed prompt")).toBeVisible();
   await userEvent.keyboard("Next draft");
@@ -1211,6 +1480,164 @@ it("a mounted thread view lets go of the thread structures it has replaced", asy
   expect(kept).toEqual([]);
 });
 
+it("a project file stays in the originating checkout until a link from another thread replaces it", async () => {
+  using _registry = { [Symbol.dispose]: () => appAtomRegistry.reset() };
+  const style = document.createElement("style");
+  style.textContent = stylesheet;
+  document.head.append(style);
+  using _style = { [Symbol.dispose]: () => style.remove() };
+  const first = threadWithHistory("file-source", 1);
+  const second = { ...threadWithHistory("file-other", 1), worktreePath: "/workspace/other" };
+  using _environment = installFakeEnvironment([first, second]);
+  let saved = "original";
+  const readFile = vi.fn(({ relativePath, cwd }: { relativePath: string; cwd: string }) => {
+    const contents = cwd === "/workspace/render" ? saved : "another-checkout";
+    return Effect.succeed({
+      relativePath,
+      contents,
+      byteLength: contents.length,
+      truncated: false,
+    });
+  });
+  using _read = answerRpc(WS_METHODS.projectsReadFile, readFile);
+  await page.viewport(1360, 900);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${first.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+  await expect.element(page.getByTestId("composer-editor")).toBeVisible();
+  const relativePath = "source.txt";
+  const open = (id: ThreadId) =>
+    act(() =>
+      useRightPanelStore.getState().openFile(scopeThreadRef(ENVIRONMENT_ID, id), relativePath, 1),
+    );
+  await open(first.id);
+  await vi.waitFor(() =>
+    expect(readFile).toHaveBeenCalledWith(
+      expect.objectContaining({ relativePath, cwd: "/workspace/render" }),
+    ),
+  );
+  const expectFile = (contents: string) =>
+    vi.waitFor(
+      () => {
+        const panel = document.querySelector('[data-v2-panel-kind="files"]');
+        const preview = panel?.querySelector("diffs-container")?.shadowRoot;
+        expect(preview, panel?.textContent ?? "File panel missing").toBeTruthy();
+        expect(preview?.querySelector("[data-content]")?.textContent).toContain(contents);
+      },
+      { timeout: 15_000 },
+    );
+  await expectFile("original");
+  const at = DateTime.makeUnsafe("2026-03-17T19:12:29.000Z");
+  saved = "edited-by-agent";
+  const change: OrchestrationV2TurnItem = {
+    id: TurnItemId.make("saved-source"),
+    threadId: first.id,
+    runId: RunId.make("file-source-run-0"),
+    nodeId: null,
+    providerThreadId: null,
+    providerTurnId: null,
+    nativeItemRef: null,
+    parentItemId: null,
+    ordinal: 2,
+    status: "completed",
+    title: null,
+    startedAt: at,
+    completedAt: at,
+    updatedAt: at,
+    type: "file_change",
+    fileName: "/workspace/render/source.txt",
+    additions: 1,
+    deletions: 1,
+    oldStr: "original",
+    newStr: saved,
+  };
+  await act(() => emitThreadEvent(first.id, { type: "turn-item.updated", payload: change }));
+  await expectFile(saved);
+  await act(() =>
+    router.navigate({
+      to: "/$environmentId/$threadId",
+      params: { environmentId: ENVIRONMENT_ID, threadId: second.id },
+    }),
+  );
+  await expect.element(page.getByText(`Answer 0 for ${second.id}.`)).toBeVisible();
+  const fileOwners = () =>
+    readFile.mock.calls
+      .filter(([input]) => input.relativePath === relativePath)
+      .map(([input]) => input.cwd);
+  const paneOwner = () =>
+    document.querySelector("[data-v2-files-thread-id]")?.getAttribute("data-v2-files-thread-id");
+  expect(paneOwner()).toBe(first.id);
+  await expectFile(saved);
+  expect([...new Set(fileOwners())]).toEqual(["/workspace/render"]);
+  await open(second.id);
+  await vi.waitFor(() =>
+    expect(readFile).toHaveBeenCalledWith(
+      expect.objectContaining({ relativePath, cwd: second.worktreePath }),
+    ),
+  );
+  expect(paneOwner()).toBe(second.id);
+  await expectFile("another-checkout");
+  expect(fileOwners().at(-1)).toBe(second.worktreePath);
+  expect(document.querySelectorAll('[data-v2-panel-kind="files"]')).toHaveLength(1);
+});
+
+it("parks and reopens a thread terminal, then closes only the requested shell", async () => {
+  using _registry = { [Symbol.dispose]: () => appAtomRegistry.reset() };
+  const thread = threadWithHistory("terminal-dock", 1);
+  using _environment = installFakeEnvironment([thread]);
+  const open = vi.fn((input: TerminalOpenInput) => Effect.succeed(input.terminalId));
+  const close = vi.fn(() => Effect.void);
+  using _open = answerRpc(WS_METHODS.terminalOpen, open);
+  using _close = answerRpc(WS_METHODS.terminalClose, close);
+  await page.viewport(1280, 840);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+    confirmTerminalClose: false,
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+  await expect.element(page.getByTestId("composer-editor")).toBeVisible();
+  const toggle = page.getByRole("button", { name: "Terminal", exact: true });
+  await toggle.click();
+  await vi.waitFor(() => expect(open).toHaveBeenCalledTimes(1));
+  expect(open.mock.calls[0]![0]).toMatchObject({ threadId: thread.id, cwd: "/workspace/render" });
+  const add = page.getByRole("button", { name: "New shell", exact: true });
+  await expect.element(add).toBeVisible();
+  await toggle.click();
+  await expect.element(add).not.toBeInTheDocument();
+  expect(close).not.toHaveBeenCalled();
+  await toggle.click();
+  await add.click();
+  await vi.waitFor(() => expect(open).toHaveBeenCalledTimes(2));
+  const [first, second] = open.mock.calls;
+  expect(first![0].terminalId).not.toBe(second![0].terminalId);
+  await page
+    .getByRole("button", { name: /^Close shell / })
+    .first()
+    .click();
+  await vi.waitFor(() => expect(close).toHaveBeenCalledTimes(1));
+  expect(close).toHaveBeenCalledWith(
+    expect.objectContaining({
+      threadId: thread.id,
+      terminalId: first![0].terminalId,
+      deleteHistory: true,
+    }),
+  );
+  await expect
+    .element(page.getByRole("tab", { name: /Shell 1/ }))
+    .toHaveAttribute("aria-selected", "true");
+});
+
 it("a shortcut conditioned on rightPanelOpen sees the thread's open right panel", async () => {
   await page.viewport(1280, 800);
   const thread = threadWithHistory("thread-panel-shortcut", 1);
@@ -1238,11 +1665,17 @@ it("a shortcut conditioned on rightPanelOpen sees the thread's open right panel"
   const toggle = page.getByRole("button", { name: "Toggle right panel", exact: true });
   await expect.element(toggle).toHaveAttribute("aria-pressed", "false");
   await toggle.click();
-  await page.getByRole("button", { name: /^Files/ }).click();
+  await page.getByRole("menuitem", { name: "Files", exact: true }).click();
+  const files = () => document.querySelector('[data-v2-panel-kind="files"]');
+  await vi.waitFor(() => expect(files()).toBeVisible());
   await composer.click();
   await userEvent.keyboard("{Control>}t{/Control}");
   await expect.element(page.getByRole("menuitem", { name: /Files/ })).toBeVisible();
   await expect.element(toggle).toHaveAttribute("aria-pressed", "true");
+  await userEvent.keyboard("{Escape}");
+  await toggle.click();
+  await vi.waitFor(() => expect(files()).toBeNull());
+  await expect.element(toggle).toHaveAttribute("aria-pressed", "false");
 });
 
 it("shows the side chat entry as an icon in the composer footer", async () => {
@@ -1304,7 +1737,7 @@ it("selecting a side-chat tab focuses that side chat's composer", async () => {
   await userEvent.click(mainEditor);
   await userEvent.keyboard("main draft");
 
-  await userEvent.click(screen.getByRole("button", { name: otherSide.title, exact: true }));
+  await userEvent.click(screen.getByRole("tab", { name: otherSide.title, exact: true }));
   const otherEditor = screen.getByRole("textbox", {
     name: `Message ${otherSide.title}`,
     exact: true,
@@ -1313,7 +1746,7 @@ it("selecting a side-chat tab focuses that side chat's composer", async () => {
   await userEvent.keyboard("other draft");
   await expect.element(otherEditor).toHaveTextContent("other draft");
 
-  await userEvent.click(screen.getByRole("button", { name: side.title, exact: true }));
+  await userEvent.click(screen.getByRole("tab", { name: side.title, exact: true }));
   await expect.element(sideEditor).toHaveFocus();
   await expect.element(mainEditor).toHaveTextContent("main draft");
 });
@@ -1394,7 +1827,7 @@ it("/side sends the draft's attachments and context, and keeps them when it does
     await expect.element(image).not.toBeInTheDocument();
   };
   // The tab opens once the start finished; until then `/side` refuses another side chat.
-  const sideChatTabs = page.getByRole("button", { name: "Side chat", exact: true });
+  const sideChatTabs = page.getByRole("tab", { name: "Side chat", exact: true });
   const sentMessage = async (fields: Record<string, unknown>, openTabs: number) => {
     await vi.waitFor(() =>
       expect(dispatchedCommands()).toContainEqual(
@@ -1456,6 +1889,11 @@ it("opening Settings without a page event closes the composer model picker and p
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
   });
+  await page.viewport(1440, 900);
+  const style = document.createElement("style");
+  style.textContent = stylesheet;
+  document.head.append(style);
+  using _style = { [Symbol.dispose]: () => style.remove() };
   const draftId = DraftId.make("draft-29219");
   useComposerDraftStore
     .getState()
@@ -1478,15 +1916,17 @@ it("opening Settings without a page event closes the composer model picker and p
 
   // The desktop menu's open-settings accelerator navigates with no key or pointer event in the page.
   await act(() => router.navigate({ to: "/settings" }));
-  await expect.element(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+  await expect.element(page.getByRole("region", { name: "Settings", exact: true })).toBeVisible();
   await expect.element(search).not.toBeInTheDocument();
 
   await act(() => router.navigate({ to: "/draft/$draftId", params: { draftId } }));
-  await page.getByRole("button", { name: /^Permissions: / }).click();
-  // The modal Settings dialog aria-hides everything outside it, so match text, not role.
+  await expect.element(page.getByTestId("composer-editor")).toBeVisible();
+  const modeChip = page.getByRole("button", { name: /^Permissions: / });
+  await expect.element(modeChip).toBeVisible();
+  await modeChip.click();
   const permissions = page.getByText("Allow commands and edits without prompts.").last();
   await expect.element(permissions).toBeVisible();
   await act(() => router.navigate({ to: "/settings" }));
-  await expect.element(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+  await expect.element(page.getByRole("region", { name: "Settings", exact: true })).toBeVisible();
   await expect.element(permissions).not.toBeInTheDocument();
 });

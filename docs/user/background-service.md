@@ -3,6 +3,25 @@
 On Linux, macOS, and Windows, CoByte can run as a service for your user so you
 do not need to keep a terminal open.
 
+## Keep a Windows desktop session running
+
+The standard Windows desktop normally stops its own local server when you quit.
+To leave local agents and terminals running, open Settings and turn on **Keep server
+running on exit** under **Local environment**. Finish active work before confirming.
+Changing the setting restarts the local server and interrupts running tasks.
+Reopen CoByte with the same Windows account and profile to reconnect. Turn the
+setting off and confirm the restart to restore the default behavior.
+
+Background hosting applies to an ordinary quit. Finish any running tasks before
+changing network access or Tailscale Serve settings, or installing a desktop
+update. These operations stop the desktop-managed server.
+
+This option applies to the native Windows backend. It does not install a service
+or start CoByte at sign-in. The host needs to stay awake. A separately started
+server keeps running when the desktop quits, regardless of this setting. Web,
+client-only desktop and remote connections do not own that server. Use the
+instructions below if the host should start independently of the desktop.
+
 ## Manage the service
 
 Install the `t3` CLI first ([Install CoByte](./install.md#command-line)), then

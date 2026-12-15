@@ -66,6 +66,18 @@ export function pinnedRuntimePaths(
   };
 }
 
+/** Older POSIX archives unpack `t3`. Select the same executable as the standalone launcher. */
+export const resolvePinnedRuntimePaths = Effect.fn("cloud.pinned_runtime.resolve_paths")(function* (
+  fs: FileSystem.FileSystem,
+  path: Path.Path,
+  platform: NodeJS.Platform,
+  paths: PinnedRuntimePaths,
+) {
+  if (platform === "win32") return paths;
+  const entryPath = path.join(paths.versionDir, "cobyte");
+  return (yield* fs.exists(entryPath)) ? { ...paths, entryPath } : paths;
+});
+
 export class PinnedRuntimeInstallError extends Schema.TaggedError<PinnedRuntimeInstallError>()(
   "PinnedRuntimeInstallError",
   {
@@ -310,7 +322,7 @@ const installFromArchive = Effect.fn("cloud.pinned_runtime.install_archive")(fun
     );
   input.onProgress?.({ stage: "extract" });
   const extractStep = "extracting the t3 release archive";
-  // Strip the archive's stem directory so the executable lands at <versionDir>/t3.
+  // Strip the archive's stem directory so the executable lands directly in the version directory.
   yield* input.runner
     .run({
       command: cliArchiveTarCommand(input.platform, process.env),
@@ -372,7 +384,14 @@ const installPinnedRuntime = Effect.fn("cloud.pinned_runtime.ensure_installed")(
   input: PinnedRuntimeInstallInput,
 ) {
   const { fs } = input;
-  const paths = pinnedRuntimePaths(input.path, input.baseDir, input.version, input.platform);
+  const defaults = pinnedRuntimePaths(input.path, input.baseDir, input.version, input.platform);
+  const resolvePaths = (paths: PinnedRuntimePaths) =>
+    resolvePinnedRuntimePaths(fs, input.path, input.platform, paths).pipe(
+      Effect.mapError(
+        (cause) => new PinnedRuntimeInstallError({ step: "locating the pinned runtime", cause }),
+      ),
+    );
+  const paths = yield* resolvePaths(defaults);
   const [versionDirExists, entryExists, sentinel] = yield* Effect.all([
     fs.exists(paths.versionDir),
     fs.exists(paths.entryPath),
@@ -437,16 +456,15 @@ const installPinnedRuntime = Effect.fn("cloud.pinned_runtime.ensure_installed")(
           }),
       ),
     );
-  const stagingPaths: PinnedRuntimePaths = {
-    versionDir: stagingDir,
-    entryPath: input.path.join(stagingDir, input.path.relative(paths.versionDir, paths.entryPath)),
-    sentinelPath: input.path.join(stagingDir, ".install-complete"),
-  };
-
   return yield* Effect.gen(function* () {
     yield* installFromArchive(input, stagingDir, archive);
 
     input.onProgress?.({ stage: "validate" });
+    const stagingPaths = yield* resolvePaths({
+      versionDir: stagingDir,
+      entryPath: input.path.join(stagingDir, input.path.basename(defaults.entryPath)),
+      sentinelPath: input.path.join(stagingDir, ".install-complete"),
+    });
     yield* input.validate(stagingPaths);
     yield* fs
       .writeFileString(stagingPaths.sentinelPath, `${input.version}\n`)
@@ -456,37 +474,35 @@ const installPinnedRuntime = Effect.fn("cloud.pinned_runtime.ensure_installed")(
             new PinnedRuntimeInstallError({ step: "recording the completed install", cause }),
         ),
       );
-    const published = yield* fs.rename(stagingDir, paths.versionDir).pipe(
-      Effect.as(true),
-      Effect.catch((cause) =>
-        Effect.all([
-          fs.exists(paths.entryPath),
-          fs.readFileString(paths.sentinelPath).pipe(Effect.option),
-        ]).pipe(
-          Effect.mapError(
-            (checkCause) =>
-              new PinnedRuntimeInstallError({
-                step: "checking a concurrently published pinned runtime",
-                cause: checkCause,
-              }),
-          ),
-          Effect.flatMap(([publishedEntryExists, publishedSentinel]) =>
-            publishedEntryExists &&
-            Option.isSome(publishedSentinel) &&
-            publishedSentinel.value.trim() === input.version
-              ? Effect.succeed(false)
-              : Effect.fail(
-                  new PinnedRuntimeInstallError({
-                    step: "publishing the pinned runtime",
-                    cause,
-                  }),
-                ),
-          ),
-        ),
+    const published = yield* fs.rename(stagingDir, paths.versionDir).pipe(Effect.result);
+    if (published._tag === "Success") {
+      return {
+        ...paths,
+        entryPath: input.path.join(paths.versionDir, input.path.basename(stagingPaths.entryPath)),
+      };
+    }
+    // Another installer can publish a different archive layout during the download.
+    const current = yield* resolvePaths(defaults);
+    const [exists, recorded] = yield* Effect.all([
+      fs.exists(current.entryPath),
+      fs.readFileString(current.sentinelPath).pipe(Effect.option),
+    ]).pipe(
+      Effect.mapError(
+        (cause) =>
+          new PinnedRuntimeInstallError({
+            step: "checking a concurrently published pinned runtime",
+            cause,
+          }),
       ),
     );
-    if (!published) yield* input.validate(paths);
-    return paths;
+    if (!exists || Option.isNone(recorded) || recorded.value.trim() !== input.version) {
+      return yield* new PinnedRuntimeInstallError({
+        step: "publishing the pinned runtime",
+        cause: published.failure,
+      });
+    }
+    yield* input.validate(current);
+    return current;
   }).pipe(
     Effect.ensuring(fs.remove(stagingDir, { recursive: true, force: true }).pipe(Effect.ignore)),
   );

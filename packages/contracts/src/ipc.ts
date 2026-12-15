@@ -97,6 +97,7 @@ export type DesktopUpdateStatus =
 export type DesktopRuntimeArch = "arm64" | "x64" | "other";
 export type DesktopTheme = "light" | "dark" | "system";
 export type DesktopAppStageLabel = "Alpha" | "Beta" | "Dev" | "Nightly";
+export type DesktopWindowControlAction = "minimize" | "toggle-maximize" | "close";
 
 export const DesktopUpdateStatusSchema = Schema.Literals([
   "disabled",
@@ -1146,6 +1147,49 @@ export type DesktopMediaRead = typeof DesktopMediaReadSchema.Type;
 export const SystemSettingsPaneSchema = Schema.Literals(["full-disk-access"]);
 export type SystemSettingsPane = typeof SystemSettingsPaneSchema.Type;
 
+export type LocalComponentAction =
+  | "status"
+  | "start"
+  | "stop"
+  | "restart"
+  | "cancel"
+  | "pair"
+  | "both"
+  | "client"
+  | "ask"
+  | "stop-on-quit"
+  | "keep"
+  | "client-login-on"
+  | "client-login-off"
+  | "server-login-on"
+  | "server-login-off";
+
+export interface LocalComponentStatus {
+  readonly installed: boolean;
+  readonly launch: "both" | "client" | "ask";
+  readonly stopOnQuit: boolean;
+  readonly signInClient: boolean;
+  readonly signInServer: boolean;
+  readonly state:
+    | "missing"
+    | "stopped"
+    | "starting"
+    | "ready"
+    | "busy"
+    | "waiting"
+    | "stopping"
+    | "failed"
+    | "external"
+    | "unknown";
+  readonly origin?: string;
+  readonly environmentId?: string;
+  readonly serverVersion?: string;
+  readonly running?: number;
+  readonly approvals?: number;
+  readonly queued?: number;
+  readonly pairUrl?: string;
+}
+
 export interface DesktopBridge {
   readonly updateCenter?: DesktopUpdateCenterBridge;
   getAppBranding: () => DesktopAppBranding | null;
@@ -1154,6 +1198,7 @@ export interface DesktopBridge {
   getRelayTelemetryEnabled: () => boolean | null;
   getPathForFile: (file: File) => string;
   getClientPlatform: () => string;
+  windowControl?: (action: DesktopWindowControlAction) => Promise<void>;
   relaunchApp?: (reason?: string) => Promise<boolean>;
   setNotificationBadge: (badge: { count: number; image: string | null }) => Promise<void>;
   onNotificationBadgeClear: (listener: () => void) => () => void;
@@ -1178,7 +1223,17 @@ export interface DesktopBridge {
   getLocalEnvironmentBootstraps: () => readonly DesktopEnvironmentBootstrap[];
   getLocalEnvironmentEnabled: () => boolean;
   setLocalEnvironmentEnabled: (enabled: boolean) => Promise<void>;
-  /** The environment ID recorded in this app's T3 home, such as its own machine's background service. */
+  /** Null for hosts without native Windows background controls, including WSL and remote-only. */
+  getLocalServerMode?: () =>
+    | "foreground"
+    | "background"
+    | "service"
+    | "standalone"
+    | "client-only"
+    | null;
+  setKeepAliveOnClientExit?: (enabled: boolean) => Promise<void>;
+  manageLocalComponent?: (action: LocalComponentAction) => Promise<LocalComponentStatus>;
+  /** The environment ID recorded in this app's CoByte home, such as its own machine's background service. */
   getHostEnvironmentId?: () => Promise<string | null>;
   getLocalEnvironmentBearerToken: () => Promise<string>;
   getClientSettings: () => Promise<ClientSettings | null>;
@@ -1276,7 +1331,8 @@ export interface DesktopBridge {
     readonly revokeRemote?: boolean;
   }) => Promise<InternalDeviceRegistrationState>;
   onUpdateState: (listener: (state: DesktopUpdateState) => void) => () => void;
-  cliCommand: {
+  /** Available only in distributions that include a local server and its CLI. */
+  cliCommand?: {
     getState: () => Promise<DesktopCliCommandState>;
     install: () => Promise<DesktopCliCommandState>;
     uninstall: () => Promise<DesktopCliCommandState>;

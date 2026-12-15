@@ -370,6 +370,7 @@ export interface PluginControlPlaneService {
     readonly decision: "approve" | "reject";
     readonly actor: ControlPlaneActor;
     readonly note?: string | undefined;
+    readonly localImportExecutor?: HostMutationExecutor;
   }) => Effect.Effect<ControlPlaneApprovalResolution, ControlPlaneError>;
   readonly reloadFromDisk: (options?: {
     readonly reason?: string | undefined;
@@ -408,6 +409,7 @@ const CONTROL_PLANE_METHODS: ReadonlyArray<{
   { method: "configSyncPush", minScopes: [AuthOrchestrationOperateScope] },
   { method: "configSyncPullInspect", minScopes: [AuthOrchestrationReadScope] },
   { method: "configSyncApplyImport", minScopes: [AuthOrchestrationOperateScope] },
+  { method: "localWorkspaceImport", minScopes: [AuthOrchestrationOperateScope] },
   { method: "quickLocalUpdateStatus", minScopes: [AuthOrchestrationReadScope] },
   { method: "quickLocalUpdateTrigger", minScopes: [AuthOrchestrationOperateScope] },
 ];
@@ -1984,6 +1986,20 @@ export const makePluginControlPlane = Effect.fn("PluginControlPlane.make")(funct
           ),
         );
 
+        const localImport =
+          pending.mutation.kind === "config-sync" && pending.mutation.action === "import_local";
+        if (
+          localImport !== Boolean(input.localImportExecutor) ||
+          (localImport &&
+            (pending.requestedBy.kind !== "local-client" ||
+              pending.requestedBy.sessionHash !==
+                NodeCrypto.createHash("sha256").update(input.actor.actorId).digest("hex")))
+        ) {
+          return yield* new ControlPlaneError({
+            code: "host_client_required",
+            message: "Review this request in the original local import window.",
+          });
+        }
         if (input.decision === "reject") {
           const rejected = yield* approvals
             .finalizeResolution({
@@ -2040,7 +2056,7 @@ export const makePluginControlPlane = Effect.fn("PluginControlPlane.make")(funct
           );
         } else {
           const hostActorId = input.actor.actorId;
-          const executor = hostMutationExecutor;
+          const executor = localImport ? input.localImportExecutor : hostMutationExecutor;
           if (!executor) {
             return yield* new ControlPlaneError({
               code: "service_unavailable",

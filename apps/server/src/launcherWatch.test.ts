@@ -1,11 +1,14 @@
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { markDesktopBackendShutdown } from "@cobyte/shared/desktopShutdown";
 import { assert, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
+import * as FileSystem from "effect/FileSystem";
 import * as TestClock from "effect/testing/TestClock";
 import * as HostProcess from "@cobyte/shared/HostProcess";
 
-import { awaitLauncherLoss, stopOnLauncherLoss } from "./launcherWatch.ts";
+import { awaitDesktopShutdown, awaitLauncherLoss, stopOnLauncherLoss } from "./launcherWatch.ts";
 
 const launcherPid = 4100;
 // Orphans are adopted by init or a subreaper, so the new parent is not always 1.
@@ -15,6 +18,16 @@ const watch = (getParentPid: () => number, platform: NodeJS.Platform, startPid =
   awaitLauncherLoss({ launcherPid: startPid, getParentPid }).pipe(
     Effect.provideService(HostProcess.Platform, platform),
   );
+
+it.effect("honors a desktop stop issued before the server finished loading", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const home = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-stop-" });
+    yield* markDesktopBackendShutdown(home, process.pid);
+    yield* TestClock.adjust("1 millis");
+    yield* awaitDesktopShutdown(home);
+  }).pipe(Effect.provide(NodeServices.layer)),
+);
 
 it.effect("notices a launcher that was already gone when the watch began", () =>
   Effect.gen(function* () {

@@ -795,6 +795,12 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
       }
 
       if (mutation.kind === "config-sync") {
+        if (mutation.action === "import_local") {
+          return yield* new ControlPlaneError({
+            code: "host_client_required",
+            message: "Local imports require the original paired client.",
+          });
+        }
         const syncDeps: PortableConfigSyncService.PortableConfigSyncDependencies = {
           stateDir: controlPlane.stateDir,
           controlPlane,

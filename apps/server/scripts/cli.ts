@@ -70,6 +70,10 @@ const applyDevelopmentIconOverrides = Effect.fn("applyDevelopmentIconOverrides")
 const buildCmd = Command.make(
   "build",
   {
+    serverOnly: Flag.Boolean("server-only").pipe(
+      Flag.withDefault(false),
+      Flag.withDescription("Build the API host in dist-server without any Web application."),
+    ),
     verbose: Flag.Boolean("verbose").pipe(Flag.withDefault(false)),
   },
   (config) =>
@@ -79,31 +83,38 @@ const buildCmd = Command.make(
       const repoRoot = yield* RepoRoot;
       const serverDir = path.join(repoRoot, "apps/server");
 
+      const output = config.serverOnly ? "dist-server" : "dist";
       yield* Effect.log("[cli] Running tsdown...");
       yield* runCommand(
         ChildProcess.make(process.execPath, ["--run", "build:bundle"], {
           cwd: serverDir,
+          env: { COBYTE_SERVER_ONLY_BUILD: String(config.serverOnly) },
+          extendEnv: true,
           stdout: config.verbose ? "inherit" : "ignore",
           stderr: "inherit",
           shell: false,
         }),
       );
 
-      const webDist = path.join(repoRoot, "apps/web/dist");
-      const clientTarget = path.join(serverDir, "dist/client");
-
-      if (yield* fs.exists(webDist)) {
+      if (!config.serverOnly) {
+        const webDist = path.join(repoRoot, "apps/web/dist");
+        const remoteDist = path.join(repoRoot, "apps/remote/dist");
+        const clientTarget = path.join(serverDir, output, "client");
+        for (const root of [webDist, remoteDist]) {
+          const assetPath = path.join(root, "index.html");
+          if (!(yield* fs.exists(assetPath))) {
+            return yield* new ServerCliBuildAssetMissingError({ assetPath });
+          }
+        }
         yield* fs.copy(webDist, clientTarget);
-        yield* fs.copy(path.join(repoRoot, "apps/remote/dist"), path.join(clientTarget, "remote"));
+        yield* fs.copy(remoteDist, path.join(clientTarget, "remote"));
         yield* applyDevelopmentIconOverrides(repoRoot, serverDir);
         yield* Effect.log("[cli] Bundled web app into dist/client");
-      } else {
-        yield* Effect.logWarning("[cli] Web dist not found. Skipping client bundle.");
       }
 
       // Stage signed on-demand remote UI module sources alongside dist/ so packaged servers can serve them.
       const uiModulesSource = path.join(repoRoot, "packages/ui-modules");
-      const uiModulesTarget = path.join(serverDir, "dist/ui-modules");
+      const uiModulesTarget = path.join(serverDir, output, "ui-modules");
       for (const moduleDir of ["diff-viewer", "quick-commands", "media-viewer", "terminal-lite"]) {
         const srcEntry = path.join(uiModulesSource, moduleDir, "index.mjs");
         if (!(yield* fs.exists(srcEntry))) {
@@ -113,7 +124,7 @@ const buildCmd = Command.make(
         yield* fs.makeDirectory(dstDir, { recursive: true });
         yield* fs.copyFile(srcEntry, path.join(dstDir, "index.mjs"));
       }
-      yield* Effect.log("[cli] Staged on-demand UI modules into dist/ui-modules");
+      yield* Effect.log(`[cli] Staged on-demand UI modules into ${output}/ui-modules`);
     }),
 ).pipe(Command.withDescription("Build the server package (tsdown + bundle web client)."));
 

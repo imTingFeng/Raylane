@@ -53,6 +53,7 @@ import * as Deferred from "effect/Deferred";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import { workAdmission } from "../localHost/workAdmission.ts";
 import * as Base64Url from "effect/encoding/Base64Url";
 import * as Equal from "effect/Equal";
 import * as Exit from "effect/Exit";
@@ -2042,6 +2043,17 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
   };
 
   const readManagerState = SynchronizedRef.get(managerStateRef);
+  const admission = yield* workAdmission;
+  if (admission) {
+    admission.terminals = readManagerState.pipe(
+      Effect.map(
+        ({ sessions }) =>
+          Array.from(sessions.values()).filter(
+            (session) => session.process !== null && session.process !== undefined,
+          ).length,
+      ),
+    );
+  }
 
   const modifyManagerState = <A>(
     f: (state: TerminalManagerState) => readonly [A, TerminalManagerState],
@@ -2808,9 +2820,10 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
               .join(":"),
           };
     // POSIX node-pty can return a PTY before exec fails, so validate before accepting a candidate.
-    const shellCommand = candidate.shell.includes("/")
-      ? path.resolve(session.cwd, candidate.shell)
-      : candidate.shell;
+    const shellCommand =
+      candidate.shell.includes("/") && !candidate.shell.startsWith("/")
+        ? path.resolve(session.cwd, candidate.shell)
+        : candidate.shell;
     const executable =
       platform !== "win32"
         ? yield* Effect.promise(async () => resolveExecutable(shellCommand, platform, lookupEnv))
@@ -3440,11 +3453,13 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
     return snapshot(liveSession);
   });
 
-  const openLocked = (input: TerminalOpenInput) =>
-    withWorkspaceLease(
+  const openLocked = (input: TerminalOpenInput) => {
+    const start = withWorkspaceLease(
       path.resolve(input.worktreePath ?? input.cwd),
       openWithWorkspaceLease(input),
     );
+    return admission ? admission.track(start, () => new TerminalNotRunningError(input)) : start;
+  };
 
   const open: TerminalManager["Service"]["open"] = (input) =>
     withThreadLock(

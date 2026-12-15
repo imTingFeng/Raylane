@@ -154,6 +154,21 @@ describe("DesktopUpdates", () => {
     }),
   );
 
+  it.effect("keeps the standalone client off the bundled desktop update feed", () => {
+    const harness = makeHarness({ env: { COBYTE_DESKTOP_CLIENT_ONLY: "true" } });
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        const state = yield* updates.getState;
+        assert.equal(state.status, "disabled");
+        assert.isFalse(state.enabled);
+        assert.include(state.message ?? "", "bundled server");
+        assert.equal(harness.checkCount(), 0);
+      }),
+    ).pipe(Effect.provide(harness.layer));
+  });
+
   it.effect("keeps the disabled reason available after configuration and channel changes", () => {
     const harness = makeHarness({ env: { COBYTE_DISABLE_AUTO_UPDATE: "true" } });
     const reason = "Automatic updates are disabled by the COBYTE_DISABLE_AUTO_UPDATE setting.";

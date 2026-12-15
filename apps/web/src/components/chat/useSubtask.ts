@@ -17,7 +17,7 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@cobyte/client-runtime/state/runtime";
-import { useNavigate } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { msg } from "gt-react";
 import { useRef } from "react";
 
@@ -30,7 +30,7 @@ import { readThreadShell, useQuietThreadShell, waitForThreadShell } from "../../
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
-import { buildThreadRouteParams } from "../../threadRoutes";
+import { buildThreadRouteParams, isThreadRoutePathname } from "../../threadRoutes";
 
 async function runWithFinally<T>(run: () => Promise<T>, cleanup: () => void): Promise<T> {
   try {
@@ -156,7 +156,7 @@ export function useSubtask(input: {
   };
   readonly onError: (message: string) => void;
 }) {
-  const navigate = useNavigate();
+  const router = useRouter();
   const pendingRef = useRef(false);
   const pendingIntentRef = useRef<PendingSplitIntent | null>(null);
   const pendingEscalationIntentRef = useRef<PendingEscalationIntent | null>(null);
@@ -175,6 +175,51 @@ export function useSubtask(input: {
     if (isAtomCommandInterrupted(failure)) return;
     const error = squashAtomCommandFailure(failure);
     input.onError(error instanceof Error ? error.message : fallback);
+  };
+
+  const prepareDraft = async (
+    targetRef: ScopedThreadRef,
+    runtimeMode: RuntimeMode,
+    modelSelection: ModelSelection | undefined,
+    citation: AssistantCitation | undefined,
+    missingShellMessage: string,
+  ) => {
+    const drafts = useComposerDraftStore.getState();
+    if (modelSelection !== undefined && !drafts.getComposerDraft(targetRef)?.activeProvider) {
+      drafts.setModelSelection(targetRef, modelSelection);
+    }
+    if (citation !== undefined) appendCitationDraft(targetRef, citation);
+
+    // Keep the persistent draft and its original request ID if synchronization or setup fails.
+    const shell = (await waitForThreadShell(targetRef)) ? readThreadShell(targetRef) : null;
+    if (!shell) {
+      input.onError(missingShellMessage);
+      return false;
+    }
+    if (runtimeMode !== shell.runtimeMode) {
+      const mode = await setThreadRuntimeMode({
+        environmentId: targetRef.environmentId,
+        input: {
+          threadId: targetRef.threadId,
+          runtimeMode,
+          createdAt: new Date().toISOString(),
+        },
+      });
+      if (mode._tag === "Failure") {
+        reportFailure(mode, m(msg("Could not set the subtask's permission mode.")));
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const openFromSource = async (sourceRef: ScopedThreadRef, targetRef: ScopedThreadRef) => {
+    if (!isThreadRoutePathname(router.state.location.pathname, sourceRef)) return false;
+    await router.navigate({
+      to: "/$environmentId/$threadId",
+      params: buildThreadRouteParams(targetRef),
+    });
+    return true;
   };
 
   const split = async (options?: {
@@ -225,40 +270,20 @@ export function useSubtask(input: {
           reportFailure(created, m(msg("Could not create subtask.")));
           return false;
         }
-        if (modelSelection !== undefined) {
-          useComposerDraftStore.getState().setModelSelection(targetRef, modelSelection);
-        }
-        if (citation !== undefined) {
-          appendCitationDraft(targetRef, citation);
-        }
-        // Persistent draft: never delete on client timeout; user can reconnect and open it.
-        if (!(await waitForThreadShell(targetRef))) {
-          input.onError(
-            m(
-              msg(
-                "The subtask was created, but its thread data did not reach this client yet. Reconnect or retry to open it.",
-              ),
+        const ready = await prepareDraft(
+          targetRef,
+          runtimeMode,
+          modelSelection,
+          citation,
+          m(
+            msg(
+              "The subtask was created, but its thread data did not reach this client yet. Reconnect or retry to open it.",
             ),
-          );
-          return false;
-        }
-        const subtaskShell = readThreadShell(targetRef);
-        if (subtaskShell !== null && runtimeMode !== subtaskShell.runtimeMode) {
-          await setThreadRuntimeMode({
-            environmentId: threadRef.environmentId,
-            input: {
-              threadId: intent.targetThreadId,
-              runtimeMode,
-              createdAt: new Date().toISOString(),
-            },
-          });
-        }
+          ),
+        );
+        if (!ready) return false;
         pendingIntentRef.current = null;
-        await navigate({
-          to: "/$environmentId/$threadId",
-          params: buildThreadRouteParams(targetRef),
-        });
-        return true;
+        return openFromSource(threadRef, targetRef);
       },
       () => {
         pendingRef.current = false;
@@ -310,39 +335,20 @@ export function useSubtask(input: {
         }
         const targetThreadId = created.value.childThreadId;
         const targetRef = scopeThreadRef(threadRef.environmentId, targetThreadId);
-        if (modelSelection !== undefined) {
-          useComposerDraftStore.getState().setModelSelection(targetRef, modelSelection);
-        }
-        if (citation !== undefined) {
-          appendCitationDraft(targetRef, citation);
-        }
-        if (!(await waitForThreadShell(targetRef))) {
-          input.onError(
-            m(
-              msg(
-                "The escalated L1 subtask was created, but its thread data did not reach this client yet. Reconnect or retry to open it.",
-              ),
+        const ready = await prepareDraft(
+          targetRef,
+          runtimeMode,
+          modelSelection,
+          citation,
+          m(
+            msg(
+              "The escalated L1 subtask was created, but its thread data did not reach this client yet. Reconnect or retry to open it.",
             ),
-          );
-          return false;
-        }
-        const escalatedShell = readThreadShell(targetRef);
-        if (escalatedShell !== null && runtimeMode !== escalatedShell.runtimeMode) {
-          await setThreadRuntimeMode({
-            environmentId: threadRef.environmentId,
-            input: {
-              threadId: targetThreadId,
-              runtimeMode,
-              createdAt: new Date().toISOString(),
-            },
-          });
-        }
+          ),
+        );
+        if (!ready) return false;
         pendingEscalationIntentRef.current = null;
-        await navigate({
-          to: "/$environmentId/$threadId",
-          params: buildThreadRouteParams(targetRef),
-        });
-        return true;
+        return openFromSource(threadRef, targetRef);
       },
       () => {
         pendingRef.current = false;

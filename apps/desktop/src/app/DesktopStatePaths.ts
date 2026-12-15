@@ -1,5 +1,9 @@
 import * as Option from "effect/Option";
 
+declare const __COBYTE_DESKTOP_CLIENT_ONLY__: boolean;
+export const clientOnlyBuild =
+  typeof __COBYTE_DESKTOP_CLIENT_ONLY__ !== "undefined" && __COBYTE_DESKTOP_CLIENT_ONLY__;
+
 export type JoinPath = (first: string, ...segments: string[]) => string;
 
 function normalizeConfiguredBaseDir(cobyteHome: Option.Option<string>): Option.Option<string> {
@@ -16,7 +20,6 @@ export function resolveDesktopBaseDir(input: {
   readonly cobyteHome: Option.Option<string>;
 }): string {
   return Option.getOrElse(normalizeConfiguredBaseDir(input.cobyteHome), () =>
-    // Isolated from ~/.cobyte and ~/.cobyte so CoByte can run side by side without touching existing T3 data.
     input.joinPath(input.homeDirectory, ".cobyte"),
   );
 }
@@ -24,9 +27,12 @@ export function resolveDesktopBaseDir(input: {
 export function resolveDesktopStateDir(input: {
   readonly baseDir: string;
   readonly isDevelopment: boolean;
+  readonly clientOnly: boolean;
   readonly joinPath: JoinPath;
   readonly cobyteHome: Option.Option<string>;
 }): string {
+  // The connection catalog must use the same profile as its encrypted credentials.
+  if (input.clientOnly) return input.joinPath(input.baseDir, "client");
   const useDevSubdir =
     input.isDevelopment && Option.isNone(normalizeConfiguredBaseDir(input.cobyteHome));
   return input.joinPath(input.baseDir, useDevSubdir ? "dev" : "userdata");

@@ -1,5 +1,7 @@
 // @effect-diagnostics nodeBuiltinImport:off - Probes the server's native SQLite ownership lock.
 import * as NodeSqlite from "node:sqlite";
+import { ServerRuntimeRecord } from "@cobyte/contracts";
+import { probeLocalServer } from "@cobyte/shared/localServerDiscovery";
 
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -11,6 +13,7 @@ import { msg } from "gt-i18n";
 
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import { m } from "../i18n/messages.ts";
+import { isProcessAlive } from "./DesktopBackgroundProcess.ts";
 import { BACKEND_QUIT_STOP_TIMEOUT } from "./DesktopBackendManager.ts";
 
 // The fields of the server's `server-runtime.json` that identify the owner of a T3 home.
@@ -23,17 +26,6 @@ const HomeOwnerRuntimeState = Schema.Struct({
 export type HomeOwner = typeof HomeOwnerRuntimeState.Type;
 
 const decodeHomeOwner = Schema.decodeUnknownOption(Schema.fromJsonString(HomeOwnerRuntimeState));
-
-/** Signal 0 only probes existence; EPERM still means alive. */
-const isProcessAlive = (pid: number): boolean => {
-  if (!Number.isInteger(pid) || pid <= 0) return false;
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return error instanceof Error && "code" in error && error.code === "EPERM";
-  }
-};
 
 /**
  * Whether a server holds the T3 home's ownership lock (an exclusive transaction on
@@ -63,6 +55,27 @@ const isHomeOwnershipLocked = Effect.fn("DesktopHomeOwner.isHomeOwnershipLocked"
 // A quitting app's backend holds the lock until it exits, which can outlast the relaunch of an update.
 const HOME_OWNERSHIP_RELEASE_GRACE = Duration.sum(BACKEND_QUIT_STOP_TIMEOUT, Duration.seconds(3));
 const HOME_OWNERSHIP_RELEASE_POLL_INTERVAL = Duration.millis(250);
+
+const decodeRecord = Schema.decodeUnknownOption(Schema.fromJsonString(ServerRuntimeRecord));
+
+/** A self-reported descriptor alone cannot prove that this is the owner of our home. */
+export const discoverLocalServer = Effect.fn("DesktopHomeOwner.discoverLocalServer")(function* () {
+  if (!(yield* isHomeOwnershipLocked())) return null;
+  const fs = yield* FileSystem.FileSystem;
+  const { stateDir, path } = yield* DesktopEnvironment.DesktopEnvironment;
+  const recordPath = path.join(stateDir, "server-runtime.json");
+  const read = fs.readFileString(recordPath).pipe(Effect.orElseSucceed(() => ""));
+  const raw = yield* read;
+  const record = Option.getOrNull(decodeRecord(raw));
+  if (!record?.ownerId || !record.environmentId || !isProcessAlive(record.pid)) return null;
+  const identity = yield* fs
+    .readFileString(path.join(stateDir, "environment-id"))
+    .pipe(Effect.orElseSucceed(() => ""));
+  if (identity.trim() !== record.environmentId) return null;
+  const live = yield* probeLocalServer(record);
+  if (!live || raw !== (yield* read) || !(yield* isHomeOwnershipLocked())) return null;
+  return { record, origin: live.origin };
+});
 
 /** Whether the ownership lock is free, or frees within the grace a shutting-down server needs. */
 export const awaitHomeOwnershipRelease = Effect.fn("DesktopHomeOwner.awaitHomeOwnershipRelease")(

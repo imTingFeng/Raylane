@@ -20,6 +20,7 @@ import {
   renderBootServiceTask,
   renderBootServiceUnit,
 } from "./service/bootService.ts";
+import { posixServiceDirectory } from "./service/posixServiceFixture.ts";
 import {
   databaseBackupBlocker,
   Launcher,
@@ -28,6 +29,7 @@ import {
   type BackupSpaceProbe,
   readServiceState,
   registerServiceTask,
+  repointServiceUnit,
   serviceLauncherIsRunning,
   serviceLauncherIsServing,
   serviceLauncherLockPath,
@@ -47,6 +49,7 @@ import {
 } from "./service/serviceProtocol.ts";
 
 const spawnedChildren = vi.hoisted((): Array<NodeChildProcess.ChildProcess> => []);
+const runtimeScripts = vi.hoisted(() => new Map<string, string>());
 const spawnHook = vi.hoisted(() => ({
   current: undefined as ((child: NodeChildProcess.ChildProcess) => void) | undefined,
 }));
@@ -65,12 +68,30 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 vi.mock("node:child_process", async (importOriginal) => {
   const actual = await importOriginal<typeof NodeChildProcess>();
   const spawn = (...args: Parameters<typeof actual.spawn>) => {
-    const child = actual.spawn(...args);
+    // Windows cannot run the test runtime's shebang. Keep the actual IPC child and launcher arguments.
+    const script = runtimeScripts.get(args[0]);
+    const child = script
+      ? actual.spawn(process.execPath, [script, ...args[1]], args[2])
+      : actual.spawn(...args);
     spawnedChildren.push(child);
     spawnHook.current?.(child);
     return child;
   };
-  return { ...actual, spawn: spawn as typeof actual.spawn };
+  // The launcher uses promisified execFile for busctl. The Windows fixture runs it via Node.
+  const { promisify } = await import("node:util");
+  const execFile = Object.assign(actual.execFile.bind(actual), {
+    [promisify.custom]: (
+      command: string,
+      args: string[],
+      options: NodeChildProcess.ExecFileOptions,
+    ) => {
+      const script = runtimeScripts.get(command);
+      return script
+        ? promisify(actual.execFile)(process.execPath, [script, ...args], options)
+        : promisify(actual.execFile)(command, args, options);
+    },
+  });
+  return { ...actual, execFile, spawn: spawn as typeof actual.spawn };
 });
 
 const writeSparseFile = (filePath: string, size: number) =>
@@ -142,11 +163,47 @@ it("rejects contradictory service state", () => {
   );
 });
 
-const unitPlan = (root: string, version: string) => ({
-  program: [`${root}/runtime/versions/${version}/t3`, "__service-launcher"],
-  baseDir: root,
-  logPath: `${root}/logs/boot-service.log`,
-  unitPath: `${root}/unit/cobyte.service`,
+const windows = HostProcess.Platform.defaultValue() === "win32";
+const unitPlan = (directory: string, version: string, name = windows ? "cobyte" : "t3") => {
+  const root = directory.replaceAll("\\", "/");
+  return {
+    program: [`${root}/runtime/versions/${version}/${name}`, "__service-launcher"],
+    baseDir: root,
+    logPath: `${root}/logs/boot-service.log`,
+    unitPath: `${root}/unit/cobyte.service`,
+  };
+};
+
+it("repoints a Windows task rendered with the CoByte binary, without downgrading it", () => {
+  const render = (version: string) => {
+    const plan = unitPlan("C:\\Test Home", version);
+    return renderBootServiceTask(
+      {
+        ...plan,
+        program: [`C:\\Test Home\\runtime\\versions\\${version}\\cobyte.exe`, "__service-launcher"],
+      },
+      { userId: "PC\\theo", homeDir: "C:\\Users\\theo", conhostPath: "conhost.exe" },
+    );
+  };
+  assert.equal(repointServiceUnit(render("1.0.0"), "1.1.0", "cobyte"), render("1.1.0"));
+  assert.equal(repointServiceUnit(render("1.2.0"), "1.1.0", "cobyte"), render("1.2.0"));
+});
+
+it("repoints a POSIX unit across executable renames", () => {
+  const plan = unitPlan("/home/user", "1.0.0", "t3");
+  const next = {
+    ...plan,
+    program: ["/home/user/runtime/versions/1.1.0/cobyte", "__service-launcher"],
+  };
+  const renderPlist = (input: typeof plan) =>
+    renderBootServicePlist(input, { homeDir: "/home/user", environmentPath: "/usr/local/bin" });
+  for (const render of [renderBootServiceUnit, renderPlist]) {
+    assert.equal(repointServiceUnit(render(plan), "1.1.0", "cobyte"), render(next));
+    assert.equal(
+      repointServiceUnit(render(next), "1.2.0", "t3"),
+      render(unitPlan(plan.baseDir, "1.2.0", "t3")),
+    );
+  }
 });
 
 const writeFakeRuntime = (
@@ -156,10 +213,25 @@ const writeFakeRuntime = (
   childSource: string,
 ) =>
   Effect.gen(function* () {
-    const entryPath = path.join(versionDir, "t3");
+    const entryPath = path.join(versionDir, windows ? "cobyte.exe" : "t3");
     yield* fs.makeDirectory(versionDir, { recursive: true });
-    yield* fs.writeFileString(entryPath, `#!${process.execPath}\n${childSource}`);
-    yield* fs.chmod(entryPath, 0o755);
+    if (windows) {
+      const script = path.join(versionDir, "runtime.js");
+      yield* fs.writeFileString(entryPath, "");
+      yield* fs.writeFileString(
+        script,
+        `${childSource}
+process.on("message", (message) => {
+  if (message.type === "stop" && !process.emit("SIGTERM")) process.exit(0);
+});
+process.on("disconnect", () => process.exit(1));
+`,
+      );
+      runtimeScripts.set(entryPath, script);
+    } else {
+      yield* fs.writeFileString(entryPath, `#!${process.execPath}\n${childSource}`);
+      yield* fs.chmod(entryPath, 0o755);
+    }
     yield* fs.writeFileString(
       path.join(versionDir, ".install-complete"),
       `${path.basename(versionDir)}\n`,
@@ -203,6 +275,34 @@ const fakeServiceUnit = (
   });
 
 it.layer(NodeServices.layer)("service state persistence", (it) => {
+  it.effect("preserves the last complete selection across Windows rename conflicts", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-selection-" });
+      const file = path.join(root, "service-state.json");
+      const original = { protocol: SERVICE_LAUNCHER_PROTOCOL, activeVersion: "1.0.0" } as const;
+      const next = { ...original, activeVersion: "1.1.0" };
+      yield* Effect.promise(() => writeServiceState(file, original));
+      using rename = vi.spyOn(NodeFSP, "rename");
+      const blocked = Object.assign(new Error("File in use"), { code: "EPERM" });
+      rename.mockRejectedValueOnce(blocked);
+      if (windows) {
+        yield* Effect.promise(() => writeServiceState(file, next));
+        assert.deepEqual(yield* Effect.promise(() => readServiceState(file)), next);
+      } else {
+        yield* Effect.promise(() => expect(writeServiceState(file, next)).rejects.toBe(blocked));
+      }
+      rename.mockRejectedValue(blocked);
+      yield* Effect.promise(() => expect(writeServiceState(file, original)).rejects.toBe(blocked));
+      assert.deepEqual(
+        yield* Effect.promise(() => readServiceState(file)),
+        windows ? next : original,
+      );
+      assert.deepEqual(yield* fs.readDirectory(root), ["service-state.json"]);
+    }),
+  );
+
   it.effect.each([
     "startup",
     "log write fails",
@@ -532,9 +632,9 @@ setInterval(() => {}, 1_000);
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-launcher-xdg-" });
+        const root = yield* posixServiceDirectory(fs, "t3-service-launcher-xdg-");
         const home = path.join(root, "home");
-        const managerUnitDir = path.join(home, ".config", "systemd", "user");
+        const managerUnitDir = path.join(home, ".config", "systemd", "user").replaceAll("\\", "/");
         const unitPath = path.join(managerUnitDir, "cobyte.service");
         const render = (version: string) =>
           renderBootServiceUnit({ ...unitPlan(root, version), unitPath });
@@ -547,16 +647,22 @@ setInterval(() => {}, 1_000);
           type: "as",
           data: [`${managerUnitDir}.control`, managerUnitDir, "/usr/lib/systemd/user"],
         });
-        yield* fs.writeFileString(
-          path.join(bin, "busctl"),
-          `#!/bin/sh\nprintf '%s\\n' '${unitPathJson}'\n`,
-        );
-        yield* fs.writeFileString(
-          path.join(bin, "systemctl"),
-          `#!/bin/sh\n[ "$*" = "--user daemon-reload" ] && echo reload >> '${path.join(root, "reloads")}'\n`,
-        );
-        yield* fs.chmod(path.join(bin, "busctl"), 0o755);
-        yield* fs.chmod(path.join(bin, "systemctl"), 0o755);
+        for (const [command, source] of [
+          ["busctl", `console.log(${JSON.stringify(unitPathJson)});`],
+          [
+            "systemctl",
+            `if (process.argv.slice(2).join(" ") !== "--user daemon-reload") process.exit(1);
+require("node:fs").appendFileSync(${JSON.stringify(path.join(root, "reloads"))}, "reload\\n");`,
+          ],
+        ] as const) {
+          const file = path.join(bin, command);
+          yield* fs.writeFileString(file, `#!${process.execPath}\n${source}\n`);
+          yield* fs.chmod(file, 0o755);
+          if (windows) {
+            runtimeScripts.set(command, file);
+            yield* Effect.addFinalizer(() => Effect.sync(() => runtimeScripts.delete(command)));
+          }
+        }
         yield* writeFakeRuntime(
           fs,
           path,
@@ -1206,7 +1312,9 @@ process.exit(0);
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service 100% & <test>-" });
+      const root = yield* fs.makeTempDirectoryScoped({
+        prefix: windows ? "t3-service 100% & (test)-" : "t3-service 100% & <test>-",
+      });
       const statePath = path.join(root, "runtime", "service-state.json");
       const databasePath = path.join(root, "userdata", "state.sqlite");
       const activatedPath = path.join(root, "activated");
@@ -1457,7 +1565,8 @@ if (context.update?.status === "pending") {
         const databasePath = path.join(root, "userdata", "state.sqlite");
         const databaseFile =
           kind === "file" ? databasePath : path.join(root, "data", "original.sqlite");
-        const linkTarget = kind === "dangling symlink" ? "../original.sqlite" : databaseFile;
+        const linkTarget =
+          kind === "dangling symlink" ? path.join("..", "original.sqlite") : databaseFile;
         const original = "database before migration";
         yield* fs.makeDirectory(path.dirname(databaseFile), { recursive: true });
         if (kind === "dangling symlink") {
@@ -1513,7 +1622,7 @@ if (context.update?.status === "pending") {
 
         const state = yield* Effect.promise(() => readServiceState(statePath));
         assert.equal(state.activeVersion, "1.0.0");
-        assert.equal(state.update?.status, "rolled-back");
+        assert.equal(state.update?.status, "rolled-back", JSON.stringify(state.update));
         assert.equal(yield* fs.readFileString(databaseFile), original);
         if (kind !== "file") assert.equal(yield* fs.readLink(databasePath), linkTarget);
         assert.isFalse(yield* fs.exists(path.join(root, "original.sqlite")));
@@ -1536,7 +1645,7 @@ if (context.update?.status === "pending") {
         const databasePath = path.join(root, "userdata", "state.sqlite");
         const observationsPath = path.join(root, "observations.json");
         yield* fs.makeDirectory(path.dirname(databasePath), { recursive: true });
-        // SQLite keeps -wal beside the symlink's target, so the backup must restore it there.
+        // The WAL belongs to the opened link on Windows and to its resolved target on POSIX.
         yield* fs.symlink("actual.sqlite", databasePath);
         const seed = new NodeSqlite.DatabaseSync(databasePath);
         seed.exec(`

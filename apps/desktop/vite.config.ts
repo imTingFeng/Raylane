@@ -13,7 +13,6 @@ const domTests = ["src/preview/PickPreload.test.ts"];
 // Install only bundle externals; the server bundle already carries its dependency tree.
 const isMainProcessExternal = (id: string) =>
   id === "electron" || id.startsWith("electron/") || isDesktopRuntimeExternalDependency(id);
-const shouldLaunchElectronAfterPack = process.env.COBYTE_DESKTOP_DEV === "1";
 // tsdown runs onSuccess through a shell. dash forks instead of exec'ing the last command, which
 // would leave an `sh` between `vp pack` and the supervisor and hide `vp pack` dying from it.
 const devElectronCommand =
@@ -24,7 +23,11 @@ const devElectronCommand =
 const desktopTarget = repoEnv.COBYTE_DESKTOP_PLATFORM?.trim();
 // oxlint-disable-next-line cobyte/no-global-process-runtime -- A local build defaults to its host platform.
 const macPasskeys = desktopTarget ? desktopTarget === "mac" : NodeOS.platform() === "darwin";
+const clientOnly = process.env.COBYTE_DESKTOP_CLIENT_ONLY === "true";
+const shouldLaunchElectronAfterPack = !clientOnly && process.env.COBYTE_DESKTOP_DEV === "1";
+const shellOutDir = clientOnly ? "dist-electron-client" : "dist-electron";
 const publicConfigDefine = {
+  __COBYTE_DESKTOP_CLIENT_ONLY__: JSON.stringify(clientOnly),
   __COBYTE_MAC_PASSKEYS__: JSON.stringify(macPasskeys),
   __COBYTE_BUILD_IDENTITY_PUBLISHABLE_KEY__: JSON.stringify(
     repoEnv.COBYTE_IDENTITY_PUBLISHABLE_KEY?.trim() ?? "",
@@ -62,6 +65,12 @@ export default defineConfig({
         dependsOn: ["cobyte#build"],
         cache: false,
       },
+      "build:client": {
+        command:
+          "node scripts/build-browser-secret.mjs && node scripts/build-preview-annotation-css.mjs && cross-env COBYTE_DESKTOP_CLIENT_ONLY=true vp pack",
+        dependsOn: ["@cobyte/web#build:client"],
+        cache: false,
+      },
       // CI bundle jobs skip the Linux browser secret helper; packaging stages one per arch.
       "build:bundle": {
         command: "node scripts/build-preview-annotation-css.mjs && vp pack",
@@ -94,7 +103,7 @@ export default defineConfig({
   pack: [
     {
       format: "cjs",
-      outDir: "dist-electron",
+      outDir: shellOutDir,
       dts: false,
       sourcemap: true,
       outExtensions: () => ({ js: ".cjs" }),
@@ -111,13 +120,13 @@ export default defineConfig({
     },
     {
       format: "cjs",
-      outDir: "dist-electron",
+      outDir: shellOutDir,
       dts: false,
       sourcemap: true,
       outExtensions: () => ({ js: ".cjs" }),
       define: publicConfigDefine,
       entry: [
-        "src/backend/DesktopBackendRecoveryWorker.ts",
+        ...(clientOnly ? [] : ["src/backend/DesktopBackendRecoveryWorker.ts"]),
         "src/electron/WindowsForegroundFocusWorker.ts",
         "src/snapShot/GlobalShiftShortcutWorker.ts",
         "src/snapShot/RegionSnapShotWorker.ts",
@@ -131,13 +140,17 @@ export default defineConfig({
       },
     },
     {
-      // boot.cjs requires the other two at runtime, so all three stay separate files.
+      // Boot requires the client cache. Only combined packages prepare the server cache.
       format: "cjs",
-      outDir: "dist-electron",
+      outDir: shellOutDir,
       dts: false,
       sourcemap: true,
       outExtensions: () => ({ js: ".cjs" }),
-      entry: ["src/boot.ts", "src/compileCache.ts", "src/serverCompileCache.ts"],
+      entry: [
+        "src/boot.ts",
+        "src/compileCache.ts",
+        ...(clientOnly ? [] : ["src/serverCompileCache.ts"]),
+      ],
       clean: false,
       deps: {
         neverBundle: (id) => id === "./main.cjs" || id === "./compileCache.cjs",
@@ -145,7 +158,7 @@ export default defineConfig({
     },
     {
       format: "cjs",
-      outDir: "dist-electron",
+      outDir: shellOutDir,
       dts: false,
       sourcemap: true,
       outExtensions: () => ({ js: ".cjs" }),
@@ -154,7 +167,7 @@ export default defineConfig({
     },
     {
       format: "cjs",
-      outDir: "dist-electron",
+      outDir: shellOutDir,
       dts: false,
       sourcemap: true,
       outExtensions: () => ({ js: ".cjs" }),
@@ -166,7 +179,7 @@ export default defineConfig({
     },
     {
       format: "cjs",
-      outDir: "dist-electron",
+      outDir: shellOutDir,
       dts: false,
       sourcemap: true,
       outExtensions: () => ({ js: ".cjs" }),
@@ -175,7 +188,7 @@ export default defineConfig({
     {
       // Sandboxed preloads must be self-contained, without shared runtime chunks.
       format: "cjs",
-      outDir: "dist-electron",
+      outDir: shellOutDir,
       dts: false,
       sourcemap: true,
       outExtensions: () => ({ js: ".cjs" }),

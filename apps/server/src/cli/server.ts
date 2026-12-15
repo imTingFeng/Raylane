@@ -1,4 +1,7 @@
 import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as Deferred from "effect/Deferred";
+import { bootstrapManager, management } from "../localHost/management.ts";
+import { workAdmission } from "../localHost/workAdmission.ts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
@@ -8,7 +11,7 @@ import * as CliError from "effect/cli/CliError";
 
 import { awaitServiceLauncherStop } from "../service/serviceLauncherClient.ts";
 import * as ServerConfig from "../config.ts";
-import { stopOnLauncherLoss } from "../launcherWatch.ts";
+import { awaitDesktopShutdown, stopOnLauncherLoss } from "../launcherWatch.ts";
 import * as DatabaseMaintenance from "../persistence/DatabaseMaintenance.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as AutomaticPort from "./automaticPort.ts";
@@ -29,9 +32,27 @@ const runServerCommand = Effect.fn("server.runServerCommand")(function* (
   const logLevel = yield* GlobalFlag.LogLevel;
   const selectAutomaticPort = yield* AutomaticPort.make.pipe(Effect.provide(ProcessRunner.layer));
   const config = yield* resolveServerConfig(flags, logLevel, { ...options, selectAutomaticPort });
+  const desktopOwned = config.mode === "desktop" && config.desktopBootstrapToken !== undefined;
+  const manager =
+    ServerConfig.serverOnlyBuild &&
+    options?.startupPresentation === "headless" &&
+    (yield* HostProcess.Platform) === "win32"
+      ? yield* bootstrapManager
+      : undefined;
+  // Terminating a Windows child bypasses Node signal handlers. Only the owning desktop
+  // can request a graceful exit through its per-process marker.
+  const stopSignal = manager
+    ? Deferred.await(manager.stopped)
+    : config.desktopBackground || (desktopOwned && (yield* HostProcess.Platform) === "win32")
+      ? awaitDesktopShutdown(config.baseDir)
+      : awaitServiceLauncherStop();
   const run = Effect.raceFirst(
-    runServer.pipe(Effect.provideService(ServerConfig.ServerConfig, config)),
-    awaitServiceLauncherStop().pipe(Effect.andThen(Effect.interrupt)),
+    runServer.pipe(
+      Effect.provideService(ServerConfig.ServerConfig, config),
+      Effect.provideService(management, manager),
+      Effect.provideService(workAdmission, manager?.admission),
+    ),
+    stopSignal.pipe(Effect.andThen(Effect.interrupt)),
   ).pipe(
     // Settings' Reclaim stops the server; repair once the database is closed, before the restart.
     Effect.ensuring(
@@ -40,7 +61,7 @@ const runServerCommand = Effect.fn("server.runServerCommand")(function* (
       ),
     ),
   );
-  if (config.mode !== "desktop" || config.desktopBootstrapToken === undefined) return yield* run;
+  if (config.desktopBackground || !desktopOwned) return yield* run;
   return yield* stopOnLauncherLoss(run);
 });
 
@@ -79,7 +100,9 @@ const { autoBootstrapProjectFromCwd: _, ...serveCommandFlags } = sharedServerCom
 export const serveCommand = Command.make("serve", serveCommandFlags).pipe(
   Command.withShortDescription("Run CoByte in this terminal, with no browser."),
   Command.withDescription(
-    "Run CoByte in this terminal without opening a browser, and print pairing details. The background service runs this. To set up access from your other devices, run `t3 up`.",
+    ServerConfig.serverOnlyBuild
+      ? "Run the CoByte API server without hosting the Web app. Use the pairing details in a separate Web or desktop client."
+      : "Run CoByte in this terminal without opening a browser, and print pairing details. The background service runs this. To set up access from your other devices, run `t3 up`.",
   ),
   Command.withHandler((flags) =>
     runServerCommand(

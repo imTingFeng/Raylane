@@ -10,6 +10,7 @@ import {
   type LinuxPasswordStorePreference,
 } from "../linuxSecretStorage.ts";
 import {
+  clientOnlyBuild,
   resolveDesktopBaseDir,
   resolveDesktopStateDir,
   type JoinPath,
@@ -45,15 +46,18 @@ const EarlyDesktopSettingsJson = fromLenientJson(
 );
 const decodeEarlyDesktopSettingsJson = Schema.decodeSync(EarlyDesktopSettingsJson);
 
+const isClientOnlyEnvironment = (env: NodeJS.ProcessEnv): boolean =>
+  clientOnlyBuild || trimNonEmpty(env.COBYTE_DESKTOP_CLIENT_ONLY)?.toLowerCase() === "true";
+
 const isDevelopmentEnvironment = (env: NodeJS.ProcessEnv): boolean =>
-  trimNonEmpty(env.VITE_DEV_SERVER_URL) !== null;
+  !isClientOnlyEnvironment(env) && trimNonEmpty(env.VITE_DEV_SERVER_URL) !== null;
 
 function resolveEarlyDesktopSettingsPath(input: {
   readonly env: NodeJS.ProcessEnv;
   readonly homeDirectory: string;
   readonly joinPath: JoinPath;
 }): string {
-  const cobyteHome = Option.fromUndefinedOr(input.env.COBYTE_HOME ?? input.env.COBYTE_HOME);
+  const cobyteHome = Option.fromUndefinedOr(input.env.COBYTE_HOME);
   const baseDir = resolveDesktopBaseDir({
     homeDirectory: input.homeDirectory,
     joinPath: input.joinPath,
@@ -61,6 +65,7 @@ function resolveEarlyDesktopSettingsPath(input: {
   });
   const stateDir = resolveDesktopStateDir({
     baseDir,
+    clientOnly: isClientOnlyEnvironment(input.env),
     isDevelopment: isDevelopmentEnvironment(input.env),
     joinPath: input.joinPath,
     cobyteHome,

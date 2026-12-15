@@ -25,6 +25,19 @@ describe("DesktopEarlyElectronStartup", () => {
     assert.equal(preference, "kwallet6");
   });
 
+  it("reads standalone settings before readiness even with a dev server in the shell", () => {
+    const preference = resolveEarlyLinuxPasswordStorePreference({
+      env: { COBYTE_DESKTOP_CLIENT_ONLY: "true", VITE_DEV_SERVER_URL: "http://localhost:5173" },
+      homeDirectory: "/home/user",
+      joinPath,
+      readFileString: (path) => {
+        assert.equal(path, "/home/user/.cobyte/client/desktop-settings.json");
+        return JSON.stringify({ linuxPasswordStore: "kwallet6" });
+      },
+    });
+    assert.equal(preference, "kwallet6");
+  });
+
   it("accepts JSONC in the early desktop settings file", () => {
     const preference = resolveEarlyLinuxPasswordStorePreference({
       env: { COBYTE_HOME: "/home/user/.t3-test" },

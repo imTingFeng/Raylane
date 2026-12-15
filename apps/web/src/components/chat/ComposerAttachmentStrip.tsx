@@ -8,7 +8,7 @@ import type {
 import { formatAttachmentSize } from "@cobyte/client-runtime/state/attachments";
 import { T, useGT, useMessages } from "gt-react";
 import { CircleAlertIcon, ImageIcon, PaperclipIcon, PlayIcon, XIcon } from "lucide-react";
-import { type ComponentProps, type Ref, useLayoutEffect, useRef } from "react";
+import { type ComponentProps, type ReactNode, type Ref, useLayoutEffect, useRef } from "react";
 
 import {
   type ComposerFileAttachment,
@@ -158,6 +158,7 @@ export function ComposerAttachmentMediaRow({
   onFileOpen,
   onRemoveImage,
   onRemoveFile,
+  renderSourceActions,
 }: {
   readonly images: ReadonlyArray<ComposerImageAttachment>;
   readonly expandedImages: ReadonlyArray<ComposerImageAttachment>;
@@ -178,6 +179,7 @@ export function ComposerAttachmentMediaRow({
   readonly onFileOpen: (attachment: ChatFileAttachment) => void;
   readonly onRemoveImage: (imageId: string) => void;
   readonly onRemoveFile: (fileId: string) => void;
+  readonly renderSourceActions?: (kind: "image" | "file", id: string) => ReactNode;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -328,6 +330,11 @@ export function ComposerAttachmentMediaRow({
                   </TooltipPopup>
                 </Tooltip>
               )}
+              {ready && renderSourceActions ? (
+                <span className="absolute bottom-0.5 left-0.5 flex gap-0.5">
+                  {renderSourceActions("image", image.id)}
+                </span>
+              ) : null}
               <span
                 className={cn(
                   "absolute right-1 top-1 flex",
@@ -428,6 +435,11 @@ export function ComposerAttachmentMediaRow({
                 </TooltipPopup>
               </Tooltip>
             )}
+            {renderSourceActions ? (
+              <span className="absolute bottom-0.5 left-0.5 flex">
+                {renderSourceActions("file", file.id)}
+              </span>
+            ) : null}
             <Button
               variant="media-close"
               size="icon-xs"
@@ -456,6 +468,7 @@ export function ComposerAttachmentFileList({
   canOperateThread,
   onPreviewFile,
   onRemoveFile,
+  renderSourceActions,
 }: {
   readonly files: ReadonlyArray<ComposerFileAttachment>;
   readonly resolvedTheme: "light" | "dark";
@@ -467,6 +480,7 @@ export function ComposerAttachmentFileList({
   readonly canOperateThread: boolean;
   readonly onPreviewFile: (fileId: string) => void;
   readonly onRemoveFile: (fileId: string) => void;
+  readonly renderSourceActions?: (kind: "image" | "file", id: string) => ReactNode;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -495,6 +509,7 @@ export function ComposerAttachmentFileList({
             >
               {file.name}
             </button>
+            {!needsReattach ? renderSourceActions?.("file", file.id) : null}
             <span className="shrink-0 text-xs text-secondary-label">
               {needsReattach ? (
                 canReattachFile ? (

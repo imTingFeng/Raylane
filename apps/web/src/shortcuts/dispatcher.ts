@@ -27,7 +27,7 @@ export interface CommandScopeOptions {
    */
   readonly capture?: boolean;
   /**
-   * Hear every bubbling keydown after the scopes ran, with whether one of them
+   * Hear each non-IME bubbling keydown after the scopes ran, with whether one of them
    * (or the page) consumed it. Observers never consume. For listeners that react to keys other
    * scopes may also handle, such as scroll keys.
    */
@@ -84,11 +84,17 @@ function runScope(scope: CommandScope, event: KeyboardEvent): boolean {
   return handler(event) !== false;
 }
 
+/** Some IMEs report only 229 on the keystroke that finishes composition. */
+export function isCompositionKey(event: KeyboardEvent): boolean {
+  return event.isComposing || event.keyCode === 229;
+}
+
 /**
  * Whether a bubble-phase command is bound to this keydown, for widgets that would otherwise
  * consume it. Capture scopes have already run (and declined) by the time a widget sees it.
  */
 export function hasCommandForKeyDown(event: KeyboardEvent): boolean {
+  if (isCompositionKey(event)) return false;
   return globalScopes.some(
     (scope) =>
       (!scope.options.when || scope.options.when(event)) &&
@@ -106,11 +112,12 @@ function runScopes(scopes: readonly CommandScope[], event: KeyboardEvent): boole
 }
 
 function dispatchCaptureKeyDown(event: KeyboardEvent): void {
-  if (isInsideKeybindingCapture(event.target)) return;
+  if (isCompositionKey(event) || isInsideKeybindingCapture(event.target)) return;
   runScopes(captureScopes, event);
 }
 
 function dispatchKeyDown(event: KeyboardEvent): void {
+  if (isCompositionKey(event)) return;
   const consumed = runScopes(globalScopes, event) || event.defaultPrevented;
   for (const scope of observerScopes.slice()) scope.options.observe?.(event, consumed);
 }

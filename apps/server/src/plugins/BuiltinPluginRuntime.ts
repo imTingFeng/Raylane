@@ -20,6 +20,7 @@ import type * as Keybindings from "../keybindings.ts";
 import type * as ServerSettingsModule from "../serverSettings.ts";
 import { loadLegacyImporter } from "./LegacyWorkspaceImporter.ts";
 import * as PortableConfigSyncService from "./PortableConfigSyncService.ts";
+import { runLocalImport, type LocalImportDependencies } from "./LocalWorkspaceImport.ts";
 import * as QuickLocalUpdateBridge from "./QuickLocalUpdateBridge.ts";
 import {
   CONTROL_PLANE_PLUGIN_ID,
@@ -83,6 +84,7 @@ export const invokeBuiltinPluginMethod = Effect.fn(
   readonly method: string;
   readonly payload: unknown;
   readonly hostActorId?: string | undefined;
+  readonly localImport?: LocalImportDependencies | undefined;
   readonly callerKind?: "host-client" | "mcp" | undefined;
 }): Effect.fn.Return<unknown, PluginRpcError> {
   const callerKind = input.callerKind ?? "host-client";
@@ -109,7 +111,32 @@ export const invokeBuiltinPluginMethod = Effect.fn(
     const body = (input.payload ?? {}) as Record<string, unknown>;
 
     if (input.method === "getState") {
-      return yield* input.controlPlane.getState();
+      const state = yield* input.controlPlane.getState();
+      return input.localImport ? { ...state, localWorkspaceImport: true } : state;
+    }
+    if (input.method === "localWorkspaceImport") {
+      if (!input.localImport || !input.hostActorId) {
+        return yield* new PluginRpcError({
+          code: "unauthorized",
+          pluginId: input.pluginId,
+          message: "Pair with the local Windows component Server to import a workspace.",
+        });
+      }
+      return yield* runLocalImport(
+        input.localImport,
+        input.controlPlane,
+        input.hostActorId,
+        body,
+      ).pipe(
+        Effect.mapError(
+          (err) =>
+            new PluginRpcError({
+              code: "invoke_failed",
+              pluginId: input.pluginId,
+              message: err.message,
+            }),
+        ),
+      );
     }
     if (input.method === "listApprovals") {
       return yield* input.controlPlane.approvals.listApprovals();

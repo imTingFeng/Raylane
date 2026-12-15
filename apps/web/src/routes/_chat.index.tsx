@@ -37,7 +37,9 @@ function ChatIndexRouteView() {
 
   if (authGateState.status === "hosted-static") {
     if (!isReady) return null;
-    if (environments.length === 0) return <HostedEmptyState />;
+    if (!environments.some((env) => env.connection.phase === "connected")) {
+      return <HostedEmptyState />;
+    }
   }
 
   return <IndexDraftLanding />;
@@ -54,8 +56,7 @@ function IndexDraftLanding() {
   const startedAttemptRef = useRef<number | null>(null);
   const [startState, setStartState] = useState({ failed: false, retryRequest: 0 });
 
-  const selection = useSidebarProjectSelection(useSidebarProjectGroups());
-  const scope = isElectron ? null : selection;
+  const scope = useSidebarProjectSelection(useSidebarProjectGroups());
   const [lastUsed] = useLocalStorage(LAST_USED_PROJECT_STORAGE_KEY, null, lastUsedProjectKeySchema);
   const candidates = projects.filter(
     (project) =>

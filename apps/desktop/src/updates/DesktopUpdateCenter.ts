@@ -156,7 +156,7 @@ export const make = Effect.gen(function* () {
       };
   const stateRef = yield* Ref.make<DesktopUpdateCenterState>({
     supported: environment.platform === "win32",
-    localAllowed: supportsLocalUpdate(build, environment.isPackaged),
+    localAllowed: !environment.clientOnly && supportsLocalUpdate(build, environment.isPackaged),
     preferences: (yield* settings.get).updateCenter,
     build,
     upstream: updateSource(build.upstreamVersion),
@@ -583,6 +583,19 @@ export const make = Effect.gen(function* () {
 
     // NSIS installs into the directory that holds the running executable.
     const installDirectory = path.dirname(executable);
+    for (let target = installDirectory; ; target = path.dirname(target)) {
+      if (
+        (yield* fs
+          .exists(path.join(target, "components.json"))
+          .pipe(Effect.orElseSucceed(() => true))) ||
+        (yield* fs
+          .exists(path.join(target, ".components-transaction.json"))
+          .pipe(Effect.orElseSucceed(() => true)))
+      ) {
+        return yield* fail("Use the CoByte Preview installer to change components.");
+      }
+      if (path.dirname(target) === target) break;
+    }
     const scriptSource = yield* assets.resolveResourcePath("local-update.ps1");
     if (Option.isNone(scriptSource))
       return yield* fail(
@@ -594,14 +607,14 @@ export const make = Effect.gen(function* () {
       if (!options.unattended) {
         const owner = Option.getOrUndefined(yield* windows.focusedMainOrFirst);
         const fastSwitchNote = unpackedDir
-          ? "CoByte will prepare the new files while staying open, then restart briefly to switch versions and relaunch automatically."
-          : "CoByte and locally managed tasks will exit cleanly, a separate window will show installer progress, and the updated app will relaunch automatically.";
+          ? "CoByte will prepare the new files while staying open, then restart to switch versions."
+          : "A separate window will show installer progress. The updated app will relaunch automatically.";
         const answer = yield* dialog.showMessageBox(
           {
             type: "question",
             title: "Update CoByte",
             message: `Quit and update to ${local.version}?`,
-            detail: `Current version: ${build.artifactVersion}\nInstall directory: ${installDirectory}\nInstaller: ${installer}\n\n${fastSwitchNote}`,
+            detail: `Current version: ${build.artifactVersion}\nInstall directory: ${installDirectory}\nInstaller: ${installer}\n\nUpdating stops the desktop-managed server and its running tasks, even if “Keep server running on exit” is on.\n\n${fastSwitchNote}`,
             buttons: ["Cancel", "Quit & Update"],
             defaultId: 0,
             cancelId: 0,

@@ -15,11 +15,16 @@ import pkg from "./package.json" with { type: "json" };
 import { DEV_PROXIED_PATH_PREFIXES } from "@cobyte/shared/devProxy";
 
 import { resolveIdentityDomain, loadRepoEnv } from "../../scripts/lib/public-config";
+import { resolveWebIconOverrides } from "../../scripts/lib/brand-assets";
 import { resolveTaggedSourceVersion } from "../../scripts/lib/tagged-source-version";
 import { thirdPartyLicensesPlugin } from "../../scripts/lib/third-party-licenses";
 import { tailwindPlugins } from "./vite/tailwind";
 import { warmBundledDevPlugin } from "./vite/warmBundledDev";
-import { formatAppDisplayName, resolveWebAppStageLabel } from "./src/branding.logic";
+import {
+  formatAppDisplayName,
+  resolveWebAppStageLabel,
+  webProductName,
+} from "./src/branding.logic";
 
 const repoEnv = loadRepoEnv();
 Object.assign(process.env, repoEnv);
@@ -131,7 +136,17 @@ const browserTestProject = {
       enabled: true,
       headless: true,
       // UI assertions use English even when the host's system language differs.
-      provider: playwright({ contextOptions: { locale: "en-US" } }),
+      provider: playwright({
+        contextOptions: { locale: "en-US" },
+        ...(process.env.COBYTE_TEST_BROWSER_CHANNEL
+          ? {
+              launchOptions: {
+                channel: process.env.COBYTE_TEST_BROWSER_CHANNEL,
+                args: ["--disable-gpu"],
+              },
+            }
+          : {}),
+      }),
       instances: [{ browser: "chromium" }],
       screenshotFailures: false,
       commands: {
@@ -268,8 +283,9 @@ function bundledDevStableNamesPlugin(): Plugin {
 // Stamps index.html's title with the name branding.ts resolves once the app
 // loads, so a tab opens on the right channel instead of flashing another's.
 // Desktop swaps in its injected branding from an inline script in index.html.
-function bootstrapTitlePlugin(): Plugin {
+function bootstrapTitlePlugin(mode: string): Plugin {
   let development = false;
+  const baseName = webProductName(mode);
   return {
     name: "cobyte:bootstrap-title",
     configResolved(config) {
@@ -281,8 +297,26 @@ function bootstrapTitlePlugin(): Plugin {
         hostedAppChannel: configuredHostedAppChannel,
         development,
       });
-      const title = formatAppDisplayName({ baseName: "CoByte", stageLabel });
-      return html.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
+      const title = formatAppDisplayName({ baseName, stageLabel });
+      return html
+        .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
+        .replace('aria-label="CoByte splash screen"', `aria-label="${baseName} splash screen"`)
+        .replace('alt="CoByte"', `alt="${baseName}"`);
+    },
+    async writeBundle({ dir }) {
+      if (mode !== "client" || !dir) return;
+      for (const icon of resolveWebIconOverrides("client", dir)) {
+        await NodeFSP.copyFile(
+          new URL(`../../${icon.sourceRelativePath}`, import.meta.url),
+          icon.targetRelativePath,
+        );
+      }
+      const path = `${dir}/manifest.webmanifest`;
+      const manifest = JSON.parse(await NodeFSP.readFile(path, "utf8"));
+      await NodeFSP.writeFile(
+        path,
+        JSON.stringify({ ...manifest, name: baseName, short_name: baseName }),
+      );
     },
   };
 }
@@ -294,7 +328,8 @@ const configuredAllowedHosts = (process.env.COBYTE_DEV_ALLOWED_HOSTS ?? "")
   .filter((entry) => entry.length > 0);
 const allowedHosts = [".ts.net", ...configuredAllowedHosts];
 
-export default defineConfig(({ command }) => {
+export default defineConfig(({ command, mode }) => {
+  const clientOnly = mode === "client";
   // `vp dev` and `--built` dev pair this client with a server run from source, which reports the
   // manifest version. Only a production build is paired with a packed server.
   const configuredAppVersion =
@@ -327,7 +362,7 @@ export default defineConfig(({ command }) => {
           }
         },
       },
-      bootstrapTitlePlugin(),
+      bootstrapTitlePlugin(mode),
       devCompressionPlugin(),
       chunkCycleGuardPlugin(),
       builtDev
@@ -339,7 +374,9 @@ export default defineConfig(({ command }) => {
               { bundle: "web", path: new URL("./package.json", import.meta.url) },
               { bundle: "web", path: new URL("../remote/package.json", import.meta.url) },
               { bundle: "desktop", path: new URL("../remote/package.json", import.meta.url) },
-              { bundle: "server", path: new URL("../server/package.json", import.meta.url) },
+              ...(clientOnly
+                ? []
+                : [{ bundle: "server", path: new URL("../server/package.json", import.meta.url) }]),
               { bundle: "desktop", path: new URL("../desktop/package.json", import.meta.url) },
             ],
           }),
@@ -361,9 +398,9 @@ export default defineConfig(({ command }) => {
       ],
     },
     define: {
-      "import.meta.env.VITE_WS_URL": JSON.stringify(configuredWsUrl ?? ""),
+      "import.meta.env.VITE_WS_URL": JSON.stringify(clientOnly ? "" : (configuredWsUrl ?? "")),
       // Override .env URLs with empty values in single-origin dev so clients use window.location.origin.
-      "import.meta.env.VITE_HTTP_URL": JSON.stringify(configuredHttpUrl ?? ""),
+      "import.meta.env.VITE_HTTP_URL": JSON.stringify(clientOnly ? "" : (configuredHttpUrl ?? "")),
       "import.meta.env.VITE_COBYTE_RELAY_URL": JSON.stringify(configuredRelayUrl),
       "import.meta.env.VITE_IDENTITY_PUBLISHABLE_KEY": JSON.stringify(
         configuredIdentityPublishableKey,
@@ -406,7 +443,7 @@ export default defineConfig(({ command }) => {
         clientFiles: ["./src/main.tsx"],
       },
       watch: { exclude: rolldownWatchExclude },
-      ...(devProxyTarget
+      ...(!clientOnly && devProxyTarget
         ? {
             // Share prefixes with the backend catch-all so the proxy and 404 lists cannot drift.
             proxy: Object.fromEntries(
@@ -439,7 +476,7 @@ export default defineConfig(({ command }) => {
       devSourcemap: buildSourcemap !== false,
     },
     build: {
-      outDir: "dist",
+      outDir: clientOnly ? "dist-client" : "dist",
       emptyOutDir: true,
       manifest: true,
       sourcemap: buildSourcemap,

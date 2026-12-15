@@ -1,5 +1,8 @@
+import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Schedule from "effect/Schedule";
+import { isDesktopBackendShuttingDown } from "@cobyte/shared/desktopShutdown";
 import * as HostProcess from "@cobyte/shared/HostProcess";
 
 const DEFAULT_POLL_INTERVAL = Duration.seconds(2);
@@ -8,6 +11,16 @@ const DEFAULT_SHUTDOWN_GRACE = Duration.seconds(5);
 
 // Capture before config and bootstrap reads to detect launcher loss during startup.
 const startupParentPid = process.ppid;
+
+/** A deliberate stop can arrive while the CLI is still importing the server or reading its pipe. */
+export const awaitDesktopShutdown = Effect.fn("launcherWatch.awaitDesktopShutdown")(function* (
+  baseDir: string,
+) {
+  const processStartedAt = Math.floor((yield* Clock.currentTimeMillis) - process.uptime() * 1_000);
+  yield* isDesktopBackendShuttingDown(baseDir, process.pid, processStartedAt).pipe(
+    Effect.repeat({ while: (stopping) => !stopping, schedule: Schedule.spaced("500 millis") }),
+  );
+});
 
 interface LauncherWatchOptions {
   readonly launcherPid?: number;

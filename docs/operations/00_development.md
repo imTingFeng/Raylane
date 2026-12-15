@@ -45,6 +45,20 @@ With `origin` on the mirror, use `src` instead of `gh`. PRs into `main` still me
 - **Sharing:** `vp run dev --share` exposes the web port over Tailscale and prints a pairing URL. Add `--built` to serve `apps/web/dist` via `vp build --watch` (no HMR, faster over slow links). Never set `VITE_HTTP_URL` or `VITE_WS_URL` in dev—Vite proxies `/api` and `/ws` single-origin.
 - **Startup profiling:** `vp run profile:startup` captures the first 20 s of Node processes under `.t3/startup-profiles/<timestamp>`.
 
+### Independent Web and Electron clients
+
+For V2 work, use the [independent build and pairing guide](../internals/09_connection-runtime.md#running-the-independent-builds).
+Build the API with `vp run build:server`. Set `COBYTE_HOME` to a dedicated development directory
+before running `vp run start:server`. In a second terminal run `vp run dev:client` and pair from
+the browser. The API port serves a connection hint. The Vite port serves the workspace.
+
+For the desktop path, use `vp run build:client:desktop` and `vp run start:client:desktop`
+with a separate development home. Use `vp run test:client:desktop` after building both targets
+for an isolated Web and desktop exercise with the local replay provider.
+To test the local Windows hosting switch, run `vp run build:desktop` followed by
+`vp run test:desktop:hosting`. See [local acceptance checks](../internals/09_connection-runtime.md#local-acceptance-checks)
+for the independent host and combined desktop scenario.
+
 ### Replay provider
 
 `vp run dev` registers `Replay (dev)` ([dev-replay-agent.ts](../../apps/server/scripts/dev-replay-agent.ts)), a local ACP agent that streams recorded transcripts without calling a paid model. Add scenarios under `SCENARIOS` pointing at a generic ACP fixture (`registry_transcript.ndjson`) or a file in `apps/server/scripts/dev-replay`.

@@ -8,6 +8,11 @@ import { msg } from "gt-react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
+import {
+  openSideThreadPanel,
+  openThreadDockPanel,
+  useWorkspaceLayoutStore,
+} from "./components/workspace/workspaceLayoutStore";
 import { useClosedViewStore } from "./closedViewStore";
 import { m } from "./i18n/messages";
 import { resolveStorage } from "./lib/storage";
@@ -339,6 +344,21 @@ const terminalSurface = (terminalId: string): RightPanelSurface => ({
   terminalIds: [terminalId],
   activeTerminalId: terminalId,
 });
+
+export type LinkedItemsSurface = Extract<
+  RightPanelSurface,
+  { kind: "pull-request" | "issue" | "pull-requests" }
+>;
+
+export function isLinkedItemsSurface(
+  surface: RightPanelSurface | null,
+): surface is LinkedItemsSurface {
+  return (
+    surface?.kind === "issue" ||
+    surface?.kind === "pull-request" ||
+    surface?.kind === "pull-requests"
+  );
+}
 
 export type PullRequestSurface = Extract<RightPanelSurface, { kind: "pull-request" }>;
 
@@ -777,6 +797,20 @@ export function migratePersistedRightPanelState(persistedState: unknown): {
   return { byThreadKey, threadPanelVisibilityByThreadKey };
 }
 
+// A side chat shares its parent's file history, but reads the file from its own checkout.
+function revealWorkspaceFile(ref: ScopedThreadRef, state: RightPanelStoreState) {
+  const owner = rightPanelHostRef(ref);
+  const surface = selectSelectedRightPanelSurface(state.byThreadKey, owner);
+  if (surface?.kind !== "file" && surface?.kind !== "files") return;
+  useWorkspaceLayoutStore.getState().openPanel({
+    kind: "files",
+    id: "files",
+    ...ref,
+    ...(owner.threadId !== ref.threadId ? { parentThreadId: owner.threadId } : {}),
+    targetId: surface.id,
+  });
+}
+
 export const useRightPanelStore = create<RightPanelStoreState>()(
   persist(
     (set, get) => ({
@@ -843,7 +877,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
         });
         return opened;
       },
-      open: (ref, kind) =>
+      open: (ref, kind) => {
         set((state) =>
           userAction(state, scopedThreadKey(ref), (current) => {
             if (kind === "preview") {
@@ -852,7 +886,10 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             }
             return upsertSurface(current, singletonSurface(kind));
           }),
-        ),
+        );
+        if (kind === "files" || kind === "diff" || kind === "preview")
+          openThreadDockPanel(ref, kind);
+      },
       openDevice: (ref, target, automatic = false) =>
         set((state) =>
           (automatic ? automaticUpdate : userAction)(state, scopedThreadKey(ref), (current) => {
@@ -876,14 +913,16 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             );
           }),
         ),
-      openThread: (ref, threadId) =>
+      openThread: (ref, threadId) => {
+        const host = rightPanelHostRef(ref);
+        if (host.threadId === threadId) return;
         set((state) =>
-          rightPanelHostRef(ref).threadId === threadId
-            ? state
-            : userAction(state, scopedThreadKey(ref), (current) =>
-                upsertSurface(current, threadSurface(threadId)),
-              ),
-        ),
+          userAction(state, scopedThreadKey(ref), (current) =>
+            upsertSurface(current, threadSurface(threadId)),
+          ),
+        );
+        openSideThreadPanel(host, threadId);
+      },
       openLinkedThread: (ref, target) =>
         set((state) =>
           userAction(state, scopedThreadKey(ref), (current) => {
@@ -933,7 +972,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             ),
           })),
         ),
-      openBrowser: (ref, tabId) =>
+      openBrowser: (ref, tabId) => {
         set((state) =>
           userAction(state, scopedThreadKey(ref), (current) => {
             const surface = browserSurface(tabId);
@@ -942,7 +981,9 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               : current.surfaces;
             return upsertSurface({ ...current, surfaces: withoutPlaceholder }, surface);
           }),
-        ),
+        );
+        openThreadDockPanel(rightPanelHostRef(ref), "preview");
+      },
       openPullRequest: (ref, target) =>
         set((state) =>
           userAction(state, scopedThreadKey(ref), (current) => {
@@ -1007,7 +1048,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             ),
           }));
         }),
-      openFile: (ref, requestedPath, line) =>
+      openFile: (ref, requestedPath, line) => {
         set((state) =>
           userAction(state, scopedThreadKey(ref), (current) => {
             if (requestedPath === ".") {
@@ -1041,8 +1082,10 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
                 : [...withoutStandaloneExplorer, surface],
             };
           }),
-        ),
-      navigateFolder: (ref, surfaceId, relativePath, folderTrail, keepSource = false) =>
+        );
+        revealWorkspaceFile(ref, get());
+      },
+      navigateFolder: (ref, surfaceId, relativePath, folderTrail, keepSource = false) => {
         set((state) =>
           userAction(state, scopedThreadKey(ref), (current) => {
             const index = current.surfaces.findIndex((surface) => surface.id === surfaceId);
@@ -1067,8 +1110,10 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             });
             return { ...current, isOpen: true, activeSurfaceId: target.id, surfaces };
           }),
-        ),
-      openAttachment: (ref, attachment) =>
+        );
+        revealWorkspaceFile(ref, get());
+      },
+      openAttachment: (ref, attachment) => {
         set((state) =>
           userAction(state, scopedThreadKey(ref), (current) => {
             const withoutStandaloneExplorer = current.surfaces.filter(
@@ -1079,7 +1124,9 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               attachmentSurface(attachment),
             );
           }),
-        ),
+        );
+        revealWorkspaceFile(ref, get());
+      },
       openTerminal: (ref, terminalId) =>
         set((state) =>
           userAction(state, scopedThreadKey(ref), (current) =>

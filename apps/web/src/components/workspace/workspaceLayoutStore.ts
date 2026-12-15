@@ -1,79 +1,190 @@
 import {
   activateDockPanel,
+  activateFloatingPanel,
   closeDockPanel,
+  closeFloatingPanel,
+  closeOrRestoreLastDockPanel,
   createDefaultWorkspaceLayout,
   createDockPanelDescriptor,
+  createSessionDockPanel,
+  findGroupContainingPanel,
+  WORKSPACE_MAIN_PANEL_ID,
+  createSessionPanelId,
   createPresetWorkspaceLayout,
   decodePersistedWorkspaceLayout,
+  dockFloatingGroupToTree,
+  dockPanelToRootPerimeter,
   focusDockGroup,
+  focusFloatingGroup,
+  insertOrMoveDockPanelAtZone,
+  LEGACY_WORKSPACE_DOCK_LAYOUT_STORAGE_KEY,
   moveDockPanel,
+  moveFloatingGroup,
   openOrFocusDockPanel,
   resetWorkspaceLayout,
   resizeDockSplit,
+  resizeFloatingGroup,
+  setDirectoryMode,
   setQuickCommandsBarVisible,
   setShowSinglePaneHeader,
   splitDockGroup,
+  tearOffPanelToFloat,
+  toggleDirectoryMode,
   toggleMaximizeDockGroup,
   WORKSPACE_DOCK_LAYOUT_STORAGE_KEY,
   WORKSPACE_DOCK_LAYOUT_VERSION,
+  type DockArenaBounds,
+  type DockDirectoryMode,
   type DockDropPosition,
   type DockPanelDescriptor,
   type DockPanelKind,
+  type DockPerimeterSide,
+  type DockRect,
+  type DockSpatialDropTarget,
   type DockSplitDirection,
   type WorkspaceDockLayoutState,
   type WorkspaceLayoutPresetId,
 } from "@cobyte/client-runtime/state/workspace-layout";
+import type { ScopedThreadRef, ThreadId } from "@cobyte/contracts";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-import { resolveStorage } from "~/lib/storage";
+import { resolveStorage, type StateStorage } from "~/lib/storage";
+
+export type OpenDockPanelInput =
+  | DockPanelDescriptor
+  | {
+      readonly id?: string | undefined;
+      readonly kind: DockPanelKind;
+      readonly pluginId?: string | undefined;
+      readonly targetId?: string | undefined;
+      readonly diffItemId?: string | undefined;
+      readonly diffRevision?: string | undefined;
+      readonly title?: string | undefined;
+      readonly environmentId?: string | undefined;
+      readonly threadId?: string | undefined;
+      readonly parentThreadId?: string | undefined;
+      readonly isSideChat?: boolean | undefined;
+      readonly draftId?: string | undefined;
+      readonly closable?: boolean | undefined;
+    };
 
 interface WorkspaceLayoutStoreState {
   layout: WorkspaceDockLayoutState;
   openPanel: (
-    panel:
-      | DockPanelDescriptor
-      | {
-          readonly id?: string | undefined;
-          readonly kind: DockPanelKind;
-          readonly pluginId?: string | undefined;
-          readonly title?: string | undefined;
-          readonly closable?: boolean | undefined;
-        },
+    panel: OpenDockPanelInput,
     target?: {
       readonly groupId?: string | undefined;
       readonly position?: DockDropPosition | undefined;
     },
   ) => void;
   closePanel: (panelId: string) => void;
+  closeOrRestoreLastPanel: (
+    panelId: string,
+    createFallbackDraftPanel?: (() => DockPanelDescriptor) | undefined,
+  ) => void;
   activatePanel: (groupId: string, panelId: string) => void;
   focusGroup: (groupId: string) => void;
-  splitGroup: (
-    groupId: string,
-    direction: DockSplitDirection,
-    panel: {
-      readonly id?: string | undefined;
-      readonly kind: DockPanelKind;
-      readonly pluginId?: string | undefined;
-      readonly title?: string | undefined;
-    },
-  ) => void;
+  splitGroup: (groupId: string, direction: DockSplitDirection, panel: OpenDockPanelInput) => void;
   movePanel: (
     sourcePanelId: string,
     targetGroupId: string,
     position: DockDropPosition,
     targetTabIndex?: number,
   ) => void;
-  resizeSplit: (splitId: string, sizes: readonly number[]) => void;
+  resizeSplit: (
+    splitId: string,
+    sizes: readonly number[],
+    containerSpanPx?: number | undefined,
+    minSpanPx?: number | undefined,
+  ) => void;
+  tearOffPanelToFloat: (
+    panelId: string,
+    rect?: Partial<DockRect> | undefined,
+    arena?: DockArenaBounds | undefined,
+  ) => void;
+  dockFloatingGroupToTree: (
+    floatId: string,
+    targetGroupId: string,
+    position: DockDropPosition,
+    targetTabIndex?: number,
+  ) => void;
+  dockPanelToRootPerimeter: (
+    panelId: string,
+    side: DockPerimeterSide,
+    ratioPct?: number | undefined,
+    descriptor?: DockPanelDescriptor | undefined,
+  ) => void;
+  insertOrMovePanelAtZone: (panel: OpenDockPanelInput, target: DockSpatialDropTarget) => void;
+  moveFloatingGroup: (
+    floatId: string,
+    x: number,
+    y: number,
+    arena?: DockArenaBounds | undefined,
+  ) => void;
+  resizeFloatingGroup: (
+    floatId: string,
+    rect: Partial<DockRect>,
+    arena?: DockArenaBounds | undefined,
+  ) => void;
+  focusFloatingGroup: (floatId: string) => void;
+  activateFloatingPanel: (floatId: string, panelId: string) => void;
+  closeFloatingPanel: (floatId: string, panelId: string) => void;
+  setDirectoryMode: (mode: DockDirectoryMode) => void;
+  toggleDirectoryMode: () => void;
   toggleMaximizeGroup: (groupId: string) => void;
-  applyPreset: (preset: WorkspaceLayoutPresetId) => void;
+  applyPreset: (
+    preset: WorkspaceLayoutPresetId,
+    options?: {
+      readonly directoryMode?: DockDirectoryMode | undefined;
+      readonly sessions?: readonly DockPanelDescriptor[] | undefined;
+    },
+  ) => void;
   setQuickCommandsBarVisible: (visible: boolean) => void;
   setShowSinglePaneHeader: (show: boolean) => void;
   resetLayout: () => void;
 }
 
-function resolveBrowserStorage() {
+function resolveBrowserStorage(): StateStorage {
   return resolveStorage(typeof window !== "undefined" ? window.localStorage : undefined);
+}
+
+/**
+ * Migrates V1 persisted dock layouts (`cobyte:workspace-dock-layout:v1`) into V2
+ * on first read when the V2 key is absent, without deleting or mutating V1 storage.
+ */
+function resolveWorkspaceLayoutStorage(): StateStorage {
+  const base = resolveBrowserStorage();
+  return {
+    getItem: (name) => {
+      const current = base.getItem(name);
+      if (current !== null || name !== WORKSPACE_DOCK_LAYOUT_STORAGE_KEY) {
+        return current;
+      }
+      const legacy = base.getItem(LEGACY_WORKSPACE_DOCK_LAYOUT_STORAGE_KEY);
+      if (typeof legacy !== "string" || legacy.length === 0) {
+        return null;
+      }
+      try {
+        const parsed = JSON.parse(legacy) as {
+          readonly state?: { readonly layout?: unknown } | undefined;
+          readonly layout?: unknown;
+        };
+        const rawLayout = parsed?.state?.layout ?? parsed?.layout ?? parsed;
+        const migrated = decodePersistedWorkspaceLayout(rawLayout);
+        const serialized = JSON.stringify({
+          state: { layout: migrated },
+          version: WORKSPACE_DOCK_LAYOUT_VERSION,
+        });
+        base.setItem(WORKSPACE_DOCK_LAYOUT_STORAGE_KEY, serialized);
+        return serialized;
+      } catch {
+        return null;
+      }
+    },
+    setItem: (name, value) => base.setItem(name, value),
+    removeItem: (name) => base.removeItem(name),
+  };
 }
 
 export const useWorkspaceLayoutStore = create<WorkspaceLayoutStoreState>()(
@@ -89,6 +200,11 @@ export const useWorkspaceLayoutStore = create<WorkspaceLayoutStoreState>()(
       closePanel: (panelId) =>
         set((state) => {
           const next = closeDockPanel(state.layout, panelId);
+          return next === state.layout ? state : { layout: next };
+        }),
+      closeOrRestoreLastPanel: (panelId, createFallbackDraftPanel) =>
+        set((state) => {
+          const next = closeOrRestoreLastDockPanel(state.layout, panelId, createFallbackDraftPanel);
           return next === state.layout ? state : { layout: next };
         }),
       activatePanel: (groupId, panelId) =>
@@ -118,9 +234,71 @@ export const useWorkspaceLayoutStore = create<WorkspaceLayoutStoreState>()(
           );
           return next === state.layout ? state : { layout: next };
         }),
-      resizeSplit: (splitId, sizes) =>
+      resizeSplit: (splitId, sizes, containerSpanPx, minSpanPx) =>
         set((state) => {
-          const next = resizeDockSplit(state.layout, splitId, sizes);
+          const next = resizeDockSplit(state.layout, splitId, sizes, containerSpanPx, minSpanPx);
+          return next === state.layout ? state : { layout: next };
+        }),
+      tearOffPanelToFloat: (panelId, rect, arena) =>
+        set((state) => {
+          const next = tearOffPanelToFloat(state.layout, panelId, rect, arena);
+          return next === state.layout ? state : { layout: next };
+        }),
+      dockFloatingGroupToTree: (floatId, targetGroupId, position, targetTabIndex) =>
+        set((state) => {
+          const next = dockFloatingGroupToTree(
+            state.layout,
+            floatId,
+            targetGroupId,
+            position,
+            targetTabIndex,
+          );
+          return next === state.layout ? state : { layout: next };
+        }),
+      dockPanelToRootPerimeter: (panelId, side, ratioPct, descriptor) =>
+        set((state) => {
+          const next = dockPanelToRootPerimeter(state.layout, panelId, side, ratioPct, descriptor);
+          return next === state.layout ? state : { layout: next };
+        }),
+      insertOrMovePanelAtZone: (panel, target) =>
+        set((state) => {
+          const descriptor = createDockPanelDescriptor(panel);
+          const next = insertOrMoveDockPanelAtZone(state.layout, descriptor, target);
+          return next === state.layout ? state : { layout: next };
+        }),
+      moveFloatingGroup: (floatId, x, y, arena) =>
+        set((state) => {
+          const next = moveFloatingGroup(state.layout, floatId, x, y, arena);
+          return next === state.layout ? state : { layout: next };
+        }),
+      resizeFloatingGroup: (floatId, rect, arena) =>
+        set((state) => {
+          const next = resizeFloatingGroup(state.layout, floatId, rect, arena);
+          return next === state.layout ? state : { layout: next };
+        }),
+      focusFloatingGroup: (floatId) =>
+        set((state) => {
+          const next = focusFloatingGroup(state.layout, floatId);
+          return next === state.layout ? state : { layout: next };
+        }),
+      activateFloatingPanel: (floatId, panelId) =>
+        set((state) => {
+          const next = activateFloatingPanel(state.layout, floatId, panelId);
+          return next === state.layout ? state : { layout: next };
+        }),
+      closeFloatingPanel: (floatId, panelId) =>
+        set((state) => {
+          const next = closeFloatingPanel(state.layout, floatId, panelId);
+          return next === state.layout ? state : { layout: next };
+        }),
+      setDirectoryMode: (mode) =>
+        set((state) => {
+          const next = setDirectoryMode(state.layout, mode);
+          return next === state.layout ? state : { layout: next };
+        }),
+      toggleDirectoryMode: () =>
+        set((state) => {
+          const next = toggleDirectoryMode(state.layout);
           return next === state.layout ? state : { layout: next };
         }),
       toggleMaximizeGroup: (groupId) =>
@@ -128,11 +306,13 @@ export const useWorkspaceLayoutStore = create<WorkspaceLayoutStoreState>()(
           const next = toggleMaximizeDockGroup(state.layout, groupId);
           return next === state.layout ? state : { layout: next };
         }),
-      applyPreset: (preset) =>
+      applyPreset: (preset, options) =>
         set((state) => ({
           layout: createPresetWorkspaceLayout(preset, {
             quickCommandsBarVisible: state.layout.quickCommandsBarVisible,
             showSinglePaneHeader: state.layout.showSinglePaneHeader,
+            directoryMode: options?.directoryMode,
+            sessions: options?.sessions,
           }),
         })),
       setQuickCommandsBarVisible: (visible) =>
@@ -153,7 +333,7 @@ export const useWorkspaceLayoutStore = create<WorkspaceLayoutStoreState>()(
     {
       name: WORKSPACE_DOCK_LAYOUT_STORAGE_KEY,
       version: WORKSPACE_DOCK_LAYOUT_VERSION,
-      storage: createJSONStorage(resolveBrowserStorage),
+      storage: createJSONStorage(resolveWorkspaceLayoutStorage),
       partialize: (state) => ({ layout: state.layout }),
       merge: (persisted, current) => ({
         ...current,
@@ -195,3 +375,108 @@ export const useWorkspaceScratchpadStore = create<WorkspaceScratchpadStoreState>
     },
   ),
 );
+
+type ThreadTool = "terminal" | "diff" | "files" | "preview";
+
+/** A parked tab, a tab behind another tab, or another thread's shell is not open here. */
+export function visibleThreadPanel(
+  layout: WorkspaceDockLayoutState,
+  ref: ScopedThreadRef | null,
+  kind: ThreadTool,
+): DockPanelDescriptor | null {
+  if (!ref) return null;
+  const id = kind === "diff" ? createDockPanelDescriptor({ kind, ...ref }).id : kind;
+  const active = (id: string) => {
+    const floating = layout.floats.find((group) => group.activeTabId === id);
+    if (floating) return floating.tabs.find((tab) => tab.id === id);
+    const panel = layout.panels[id];
+    if (!panel) return undefined;
+    const group = findGroupContainingPanel(layout.root, id);
+    return group?.activePanelId === id &&
+      (!layout.maximizedGroupId || group.id === layout.maximizedGroupId)
+      ? panel
+      : undefined;
+  };
+  // Presets provide an unbound diff which follows the main route.
+  const panel = active(id) ?? (kind === "diff" ? active(kind) : undefined);
+  return panel?.kind === kind &&
+    (!panel.environmentId || panel.environmentId === ref.environmentId) &&
+    (!panel.threadId || panel.threadId === ref.threadId)
+    ? panel
+    : null;
+}
+
+/** Commands operate on the focused tool first and leave the other visible splits alone. */
+export function activeThreadTool(layout: WorkspaceDockLayoutState, ref: ScopedThreadRef | null) {
+  let first: "files" | "diff" | "preview" | null = null;
+  for (const kind of ["files", "diff", "preview"] as const) {
+    const panel = visibleThreadPanel(layout, ref, kind);
+    if (!panel) continue;
+    if (findGroupContainingPanel(layout.root, panel.id)?.id === layout.activeGroupId) return kind;
+    first ??= kind;
+  }
+  return first;
+}
+
+export function activeThreadToolGroup(
+  layout: WorkspaceDockLayoutState,
+  ref: ScopedThreadRef | null,
+) {
+  const kind = activeThreadTool(layout, ref);
+  const panel = kind ? visibleThreadPanel(layout, ref, kind) : null;
+  return panel ? (findGroupContainingPanel(layout.root, panel.id)?.id ?? null) : null;
+}
+
+export function readThreadDockContext(threadRef: ScopedThreadRef | null) {
+  const { layout } = useWorkspaceLayoutStore.getState();
+  return {
+    terminalOpen: visibleThreadPanel(layout, threadRef, "terminal") !== null,
+    previewOpen: visibleThreadPanel(layout, threadRef, "preview") !== null,
+  };
+}
+
+/** Reveal the existing dock or float. Only a newly created terminal goes below the chat. */
+export function openThreadDockPanel(ref: ScopedThreadRef, kind: ThreadTool) {
+  const { layout, openPanel } = useWorkspaceLayoutStore.getState();
+  const exists =
+    layout.panels[kind] || layout.floats.some((group) => group.tabs.some((tab) => tab.id === kind));
+  openPanel(
+    {
+      kind,
+      environmentId: ref.environmentId,
+      threadId: ref.threadId,
+    },
+    kind === "terminal" && !exists ? { position: "bottom" } : undefined,
+  );
+}
+
+/** Open siblings as tabs in one split without moving an existing or floating tab. */
+export function openSideThreadPanel(host: ScopedThreadRef, threadId: ThreadId) {
+  const { layout, openPanel } = useWorkspaceLayoutStore.getState();
+  const { environmentId } = host;
+  const id = createSessionPanelId(environmentId, threadId);
+  const prior =
+    layout.panels[id] ?? layout.floats.flatMap((group) => group.tabs).find((tab) => tab.id === id);
+  const panel = createSessionDockPanel({
+    ...prior,
+    environmentId,
+    threadId,
+    parentThreadId: host.threadId,
+  });
+  if (prior) {
+    openPanel(panel);
+    return;
+  }
+  const sibling = Object.values(layout.panels).find(
+    (other) =>
+      other.kind === "session" &&
+      other.environmentId === environmentId &&
+      other.parentThreadId === host.threadId,
+  );
+  const parentId = createSessionPanelId(environmentId, host.threadId);
+  const group =
+    findGroupContainingPanel(layout.root, sibling?.id ?? parentId) ??
+    findGroupContainingPanel(layout.root, WORKSPACE_MAIN_PANEL_ID);
+  const narrow = typeof window !== "undefined" && window.innerWidth < 800;
+  openPanel(panel, { groupId: group?.id, position: sibling || narrow ? "center" : "right" });
+}

@@ -1191,6 +1191,10 @@ export const make = Effect.gen(function* () {
   );
 
   const resolveDisabledReason = Effect.gen(function* () {
+    if (environment.clientOnly)
+      return Option.some(
+        "The desktop update feed contains a bundled server and cannot update this client.",
+      );
     const hasFeedConfig = yield* hasUpdateFeedConfig;
     return Option.fromNullishOr(
       getAutoUpdateDisabledReason({
@@ -3264,6 +3268,14 @@ export const make = Effect.gen(function* () {
     emitState,
     disabledReason: resolveDisabledReason,
     configure: Effect.gen(function* () {
+      // Never consume a combined install's pending marker or replace the client with that package.
+      if (environment.clientOnly) {
+        yield* Ref.set(desktopState.canInstallUpdates, false);
+        yield* setState(
+          createBaseUpdateState(buildChannel, yield* resolveDisabledReason, environment),
+        );
+        return;
+      }
       const context = yield* Effect.context<never>();
       // Track each event handler under its captured channel epoch so checks/downloads wait for
       // async DB probes while stale-epoch probes never block or overwrite a new channel.

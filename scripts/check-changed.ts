@@ -360,7 +360,10 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
     const dir = path.dirname(file);
     const prefix = `${path.basename(file).replace(CODE, "")}.`;
     for (const entry of yield* fs.readDirectory(inRoot(dir))) {
-      if (entry.startsWith(prefix) && TEST.test(entry)) tests.add(path.join(dir, entry));
+      if (entry.startsWith(prefix) && TEST.test(entry)) {
+        // Git uses forward slashes, including when a Windows checkout lists the same test.
+        tests.add(path.join(dir, entry).replaceAll(path.sep, "/"));
+      }
     }
   }
   for (const test of docReaderTests(files)) tests.add(test);
@@ -491,9 +494,9 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
     }),
   ).pipe(Effect.catch((error) => Effect.succeed({ ok: false, output: error.message })));
 
-  // CI's Lint job checks that generated GraphQL operations match their sources.
-  const graphql = ["apps/server", "packages/source-control-github"].filter((dir) =>
-    files.some((file) => file.startsWith(`${dir}/`)),
+  // The GitHub package owns the generated operations used by the server.
+  const checkGithubOperations = files.some(
+    (file) => file.startsWith("apps/server/") || file.startsWith("packages/source-control-github/"),
   );
   const filters = (names: ReadonlyArray<string>) => names.flatMap((name) => ["--filter", name]);
   const typecheckWorkers = Math.min(concurrency, affected.length);
@@ -517,9 +520,17 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
     ...(runKnip
       ? knipPasses.map((args, index) => command(`knip ${index + 1}/${knipPasses.length}`, args))
       : []),
-    ...graphql.map((dir) =>
-      command(`graphql (${dir})`, ["run", "--filter", `./${dir}`, "generate", "--check"]),
-    ),
+    ...(checkGithubOperations
+      ? [
+          command("graphql (packages/source-control-github)", [
+            "run",
+            "--filter",
+            "@cobyte/source-control-github",
+            "generate",
+            "--check",
+          ]),
+        ]
+      : []),
     ...(affected.length > 0
       ? [
           {

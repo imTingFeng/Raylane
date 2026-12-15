@@ -264,10 +264,13 @@ const terminalDrawerSessionsFamily = Atom.family((key: string) => {
   );
 });
 
-export function useTerminalDrawerSessions(environmentId: EnvironmentId, threadId: ThreadId) {
+export function useTerminalDrawerSessions(
+  environmentId: EnvironmentId | null,
+  threadId: ThreadId | null,
+) {
   const canRead = useEnvironmentScope(environmentId, AuthTerminalReadScope);
   return useAtomValue(
-    canRead
+    canRead && environmentId !== null && threadId !== null
       ? terminalDrawerSessionsFamily(JSON.stringify([environmentId, threadId]))
       : noTerminalDrawerSessions,
   );

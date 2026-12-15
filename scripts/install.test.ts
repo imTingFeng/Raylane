@@ -95,6 +95,9 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chan
     try {
       // An existing completed install isolates release resolution from archive downloads.
       await NodeFSP.mkdir(target, { recursive: true });
+      await NodeFSP.writeFile(NodePath.join(target, "cobyte"), "#!/bin/sh\nexit 0\n", {
+        mode: 0o755,
+      });
       await NodeFSP.writeFile(NodePath.join(target, ".install-complete"), `${version}\n`);
       await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
       const address = server.address();
@@ -200,6 +203,11 @@ async function installOver(input: {
   const target = NodePath.join(input.home, "runtime", "versions", "1.2.3");
   await NodeFSP.mkdir(target, { recursive: true });
   await NodeFSP.writeFile(NodePath.join(target, ".install-complete"), "1.2.3\n");
+  if (input.script === "install.sh") {
+    await NodeFSP.writeFile(NodePath.join(target, "t3"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+  } else {
+    await NodeFSP.writeFile(NodePath.join(target, "cobyte.exe"), "");
+  }
   const installer = NodePath.resolve(import.meta.dirname, input.script);
   const [command, args] =
     input.script === "install.sh"
@@ -222,6 +230,33 @@ async function installOver(input: {
 }
 
 describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("install.sh t3 command", () => {
+  it("uses the CoByte home by default and prefers the current executable on reinstall", async () => {
+    const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-default-home-"));
+    try {
+      const home = NodePath.join(root, ".cobyte");
+      const binDir = NodePath.join(root, "bin");
+      const target = NodePath.join(home, "runtime/versions/1.2.3/cobyte");
+      await NodeFSP.mkdir(NodePath.dirname(target), { recursive: true });
+      await NodeFSP.writeFile(target, "#!/bin/sh\necho 'cobyte v1.2.3'\n", { mode: 0o755 });
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const result = await installOver({
+          script: "install.sh",
+          home,
+          binDir,
+          env: { HOME: root, COBYTE_HOME: "" },
+        });
+        expect(result.code, result.output).toBe(0);
+        const launcher = NodePath.join(binDir, "t3");
+        expect(await NodeFSP.readFile(launcher, "utf8")).toBe(launcherScript(target));
+        expect(
+          NodeChildProcess.execFileSync(launcher, ["--version"], { encoding: "utf8" }).trim(),
+        ).toBe("cobyte v1.2.3");
+      }
+      expect((await NodeFSP.readdir(root)).sort()).toEqual([".cobyte", "bin"]);
+    } finally {
+      await NodeFSP.rm(root, { recursive: true, force: true });
+    }
+  });
   it("replaces only this home's own launchers and prints a PATH command", async () => {
     const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-install-link-"));
     try {
@@ -376,6 +411,15 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "win32")("install.ps1 t3
 
       const again = await installOver({ script: "install.ps1", home, binDir });
       expect(again.code, again.output).toBe(0);
+      await NodeFSP.writeFile(
+        shim,
+        (await NodeFSP.readFile(shim, "utf8")).replace("cobyte.exe", "t3.exe"),
+      );
+      const legacy = await installOver({ script: "install.ps1", home, binDir });
+      expect(legacy.code, legacy.output).toBe(0);
+      expect(await NodeFSP.readFile(shim, "utf8")).toContain(
+        NodePath.join(legacy.target, "cobyte.exe"),
+      );
 
       // Another t3 first on PATH still runs, so the installer names this one in full.
       const otherBin = NodePath.join(root, "other");
@@ -468,8 +512,8 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chec
           }
           await NodeFSP.mkdir(NodePath.join(root, stem));
           await NodeFSP.writeFile(
-            NodePath.join(root, stem, "t3"),
-            "#!/bin/sh\necho 't3 v1.2.3'\n",
+            NodePath.join(root, stem, "cobyte"),
+            "#!/bin/sh\necho 'cobyte v1.2.3'\n",
             { mode: 0o755 },
           );
           const archivePath = NodePath.join(root, archiveName);
@@ -520,7 +564,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chec
               NodeChildProcess.execFileSync(NodePath.join(root, "bin/t3"), ["--version"], {
                 encoding: "utf8",
               }).trim(),
-            ).toBe("t3 v1.2.3");
+            ).toBe("cobyte v1.2.3");
           } else {
             expect(code).not.toBe(0);
             expect(output).toContain("checksum mismatch");
