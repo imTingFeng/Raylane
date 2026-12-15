@@ -9,7 +9,7 @@ import * as NodeUtil from "node:util";
 import * as Effect from "effect/Effect";
 
 const root = NodePath.resolve(import.meta.dirname, "..");
-export const localClientVersion = "0.1.0-local.28";
+export const localClientVersion = "0.1.0-local.29";
 export function localUiDirectory(version: string) {
   const defaultHome = NodePath.join(NodeOS.homedir(), ".cobyte");
   const home = NodeProcess.env.COBYTE_HOME || defaultHome;

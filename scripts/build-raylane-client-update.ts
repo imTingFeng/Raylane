@@ -1,5 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Local Client-only installer assembly.
 import * as NodeChildProcess from "node:child_process";
+import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
@@ -9,7 +10,6 @@ import * as Asar from "@electron/asar";
 import { localClientVersion, localUiKey } from "./raylane-ui.ts";
 import { BRAND_ASSET_PATHS } from "./lib/brand-assets.ts";
 import {
-  compileClientUpdate,
   indexComponent,
   nativeDir,
   root,
@@ -60,8 +60,30 @@ try {
   if (!main.includes(localUiKey()))
     throw new Error("Client does not trust the current local UI key.");
   if (payload.version !== version) throw new Error("Client version mismatch.");
-  NodeFS.writeFileSync(NodePath.join(stage, "client.json"), JSON.stringify(payload));
-  compileClientUpdate(stage);
+  const manifest = JSON.stringify(payload);
+  NodeFS.writeFileSync(NodePath.join(stage, "client.json"), manifest);
+  const target = "x86_64-pc-windows-msvc";
+  const updater = NodePath.join(nativeDir, "client-update");
+  const build = NodePath.join(updater, "target");
+  NodeChildProcess.execFileSync(
+    "cargo",
+    [
+      "build",
+      "--release",
+      "--locked",
+      "--target",
+      target,
+      "--target-dir",
+      build,
+      "--manifest-path",
+      NodePath.join(updater, "Cargo.toml"),
+    ],
+    options,
+  );
+  const entry = NodePath.join(stage, "ClientUpdate.exe");
+  NodeFS.copyFileSync(NodePath.join(build, target, "release/raylane-client-update.exe"), entry);
+  const digest = NodeCrypto.createHash("sha256").update(manifest).digest("hex");
+  NodeChildProcess.execFileSync(entry, ["--verify", digest], options);
   const setup = NodePath.join(temp, "update.exe");
   NodeChildProcess.execFileSync(
     windowsInstallerCompiler(),
@@ -70,6 +92,7 @@ try {
       "/INPUTCHARSET",
       "UTF8",
       "/DROOT=" + stage,
+      "/DMANIFEST_SHA256=" + digest,
       "/DOUTPUT=" + setup,
       "/DVERSION=" + version,
       "/DICON=" + NodePath.join(root, BRAND_ASSET_PATHS.clientWindowsIconIco),

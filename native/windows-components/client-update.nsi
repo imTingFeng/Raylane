@@ -1,7 +1,6 @@
 Unicode true
 RequestExecutionLevel user
-SetCompressor /SOLID lzma
-SetCompressorDictSize 32
+SetCompressor /SOLID zlib
 ManifestDPIAware true
 Name "Raylane Client ${VERSION}"
 OutFile "${OUTPUT}"
@@ -18,6 +17,8 @@ LangString Done ${LANG_ENGLISH} "Client updated. You can now reopen Raylane Clie
 LangString Done ${LANG_SIMPCHINESE} "客户端已更新，可以重新打开 Raylane 客户端。"
 LangString Missing ${LANG_ENGLISH} "Install Raylane Preview first."
 LangString Missing ${LANG_SIMPCHINESE} "请先安装 Raylane Preview。"
+LangString StartFailed ${LANG_ENGLISH} "Could not start ClientUpdate.exe."
+LangString StartFailed ${LANG_SIMPCHINESE} "无法启动客户端更新程序。"
 Function .onInit
   ReadRegStr $INSTDIR HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\CoByte.Components.Preview" "InstallLocation"
   StrCmp $INSTDIR "" 0 +3
@@ -31,12 +32,13 @@ Section
   SetOutPath "$PLUGINSDIR\Stage"
   File "${ROOT}\client.json"
   File "${ROOT}\ClientUpdate.exe"
-  File "${ROOT}\Raylane.ClientUpdate.exe"
   SetOutPath "$PLUGINSDIR\Stage\Client"
   File /r "${ROOT}\Client\*"
   ClearErrors
-  ExecWait '"$PLUGINSDIR\Stage\ClientUpdate.exe" apply "$INSTDIR" "$PLUGINSDIR\Stage" client-only' $0
-  IfErrors failed
+  ExecWait '"$PLUGINSDIR\Stage\ClientUpdate.exe" --apply ${MANIFEST_SHA256}' $0
+  IfErrors 0 +3
+    MessageBox MB_ICONSTOP "$(StartFailed)"
+    Goto failed
   StrCmp $0 0 done
   failed:
     SetErrorLevel 1

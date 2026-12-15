@@ -213,8 +213,6 @@ namespace CoByte.Components
 #endif
             using (new Lease(root))
             {
-                // Recovery can write immediately. Client-only updates first validate the entire request.
-                if (selection != "client-only") Files.CommitStartup();
                 var journal = PathIn(root, Installation.Journal);
                 if (File.Exists(journal))
                 {
@@ -244,7 +242,6 @@ namespace CoByte.Components
                     updated.client = Choose(previous.client, offered, true, true);
                     updated.version = updated.client.version;
                     updated.Check(root);
-                    Files.CommitStartup();
                     Modify(root, stage, previous, updated, true);
                     return;
                 }

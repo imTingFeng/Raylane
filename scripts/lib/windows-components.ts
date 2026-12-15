@@ -241,11 +241,6 @@ export const managerSources = [
 ];
 export const setupSources = ["PayloadFiles", "ServerCompatibility", "Maintenance"];
 
-export function compileClientUpdate(stage: string, lab = false) {
-  compileStartup(NodePath.join(stage, "ClientUpdate.exe"));
-  compileComponent(NodePath.join(stage, "Raylane.ClientUpdate.exe"), setupSources, lab);
-}
-
 export function stageComponents(
   stage: string,
   client: string,

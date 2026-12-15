@@ -27,7 +27,6 @@ fn launch() -> io::Result<i32> {
     let worker = match exe.file_name().and_then(|s| s.to_str()) {
         Some(name) if name.eq_ignore_ascii_case("CoByte.exe") => "Raylane.Launcher.exe",
         Some(name) if name.eq_ignore_ascii_case("CoByteServer.exe") => "Raylane.Server.exe",
-        Some(name) if name.eq_ignore_ascii_case("ClientUpdate.exe") => "Raylane.ClientUpdate.exe",
         _ => return Err(io::Error::other("Unexpected Raylane entry point.")),
     };
     let name = format!("Local\\Raylane.Startup.{}", process::id());
