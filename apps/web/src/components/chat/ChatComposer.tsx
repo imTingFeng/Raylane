@@ -1,4 +1,5 @@
 import { copySnapshot } from "./copySnapshot";
+import { ReadingMode } from "../workspace/readingMode";
 import type { ContextWindowSnapshot } from "@cobyte/client-runtime/state/context-window";
 import {
   clearActiveV2ObjectDragPayload,
@@ -86,6 +87,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useContext,
 } from "react";
 import { msg, useGT, useMessages } from "gt-react";
 import { flushSync } from "react-dom";
@@ -559,6 +561,7 @@ const NO_PROVIDER_SLASH_COMMANDS: ServerProvider["slashCommands"] = [];
 
 export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps) {
   const gt = useGT();
+  const reading = useContext(ReadingMode)?.showTools === false;
   const m = useMessages();
   const {
     composerDraftTarget,
@@ -4214,7 +4217,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                               ? gt("Enable a provider in Settings to send a message")
                               : (offeredPromptSuggestion ??
                                 (settings.composerPlaceholder.trim() ||
-                                  m(DEFAULT_COMPOSER_PLACEHOLDER)))
+                                  (reading
+                                    ? gt("Ask anything...")
+                                    : m(DEFAULT_COMPOSER_PLACEHOLDER))))
                     }
                     placeholderSuffix={
                       offeredPromptSuggestion !== null ? (

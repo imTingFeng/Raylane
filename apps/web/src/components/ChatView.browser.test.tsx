@@ -34,6 +34,8 @@ import { AppRoot } from "~/AppRoot";
 // takes 6-11s; importing it here keeps that out of the test's timeout.
 import "~/components/ChatView";
 import { getPluginSlotSnapshot } from "~/components/plugin/PluginSlotStore";
+import { restoreReadingLayout } from "./workspace/readingMode";
+import { useWorkspaceLayoutStore } from "./workspace/workspaceLayoutStore";
 import { DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { selectThreadDiffPanelSelection, useDiffPanelStore } from "~/diffPanelStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
@@ -727,9 +729,6 @@ it("switches between reading and tools without replacing the draft editor", asyn
   await userEvent.click(editor);
   await insertText("Keep this draft");
   await page.getByRole("button", { name: "Focus", exact: true }).click();
-  await expect
-    .element(page.getByRole("button", { name: "Quick Commands & Dock", exact: true }))
-    .toBeVisible();
   expect(document.querySelector("[data-reading-mode]")).not.toBeNull();
   expect(document.querySelector("[data-cobyte-quick-commands-bar]")?.getClientRects().length).toBe(
     0,
@@ -741,6 +740,19 @@ it("switches between reading and tools without replacing the draft editor", asyn
     "[data-single-kind='workspace-main'] [data-dock-group-header]",
   );
   expect(header?.getClientRects().length ?? 0).toBe(0);
+  expect(shell.querySelector("[data-plugin-shortcuts]")).not.toBeVisible();
+  expect(shell.querySelector("[data-cobyte-token-metrics]")).toBeVisible();
+  expect(shell.querySelector("[data-directory-settings]")).toBeVisible();
+  const store = useWorkspaceLayoutStore.getState();
+  await act(() => store.openPanel({ kind: "files" }, { position: "right" }));
+  const split = useWorkspaceLayoutStore.getState().layout;
+  expect(split.panels.files).toBeDefined();
+  expect(restoreReadingLayout(split).panels.files).toBeUndefined();
+  expect(shell.hasAttribute("data-reading-mode")).toBe(true);
+  expect(shell.querySelector("[data-cobyte-quick-commands-bar]")).not.toBeVisible();
+  expect(shell.querySelector("[data-cobyte-token-metrics]")).toBeVisible();
+  await act(() => store.closePanel("files"));
+  await page.getByRole("button", { name: "Session menu", exact: true }).click();
   await page.getByRole("button", { name: "Quick Commands & Dock", exact: true }).click();
   expect(document.querySelector("[data-reading-mode]")).toBeNull();
   expect(editor.element()).toBe(original);

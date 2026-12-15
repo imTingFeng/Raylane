@@ -51,9 +51,11 @@ installation with Client already present. Quit only Client and run the update. K
 running. The installer has no Server payload, component selection or server stop step.
 The installed launcher and the trusted desktop origin stay unchanged.
 
-The independent client opens a single conversation in reading mode. Use the panel icon
-in the session header to reveal Quick Commands & Dock, or the focus icon to return.
-Split workspaces retain the full controls. The choice persists locally.
+The desktop client opens a single conversation in reading mode with performance metrics
+below the composer. Use **Session menu (…) → Quick Commands & Dock** to reveal all
+controls, or the focus icon to return. The choice persists locally. Opening files keeps
+reading mode active. On reload, a lone file pane next to the main chat starts closed.
+The file remains available in the thread. Custom multi-tool layouts are preserved.
 
 Use `node --run ui:push` once or `node --run ui:watch` while editing Web sources.
 After a successful build, the same Windows user signs a renderer snapshot with a

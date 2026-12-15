@@ -27,7 +27,10 @@ export function V2SessionTools({
   const gt = useGT();
   const label = gt("Toggle right panel");
   return (
-    <div className="flex shrink-0 items-center gap-1 [-webkit-app-region:no-drag]">
+    <div
+      data-session-tools=""
+      className="flex shrink-0 items-center gap-1 [-webkit-app-region:no-drag]"
+    >
       <PanelLayoutControls
         {...controls}
         showRightPanelControl={false}

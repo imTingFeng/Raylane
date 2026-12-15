@@ -663,9 +663,10 @@ export function PluginStatusBarStrip({
             <TokenOptimizerMetricsPill threadRef={threadRef} summary={summary} config={config} />
           ) : null}
         </div>
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div data-plugin-shortcuts="" className="ml-auto flex shrink-0 items-center gap-2">
           <button
             type="button"
+            data-approval-entry={totalApprovals > 0 || undefined}
             onClick={() =>
               openCoByteModal(
                 totalApprovals > 0 ? "approvals" : "plugins",
@@ -691,6 +692,7 @@ export function PluginStatusBarStrip({
           </button>
           <button
             type="button"
+            data-decision-entry={pendingDecisionGateCount > 0 || undefined}
             onClick={() => openCoByteModal("bots", "chat", threadRef, environmentId)}
             className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground"
           >

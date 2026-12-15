@@ -479,7 +479,7 @@ const V2SessionRow = memo(function V2SessionRow({
         className={cn(
           "group/sess-row flex h-7 min-w-0 items-center gap-1.5 rounded-md px-2 text-xs transition-colors select-none",
           isFocused
-            ? "bg-(--accent-soft) text-(--accent)"
+            ? "bg-(--accent-soft) text-(--ink)"
             : isSelected
               ? "bg-(--accent-soft)/60 text-(--ink)"
               : isOpenOnCanvas
@@ -1988,22 +1988,24 @@ export function V2SessionDirectory({
 
       {/* Keep host, terminal and changes reachable without opening the command palette. */}
       <footer className="flex h-8 shrink-0 items-center justify-between gap-1 px-2 select-none">
-        <button
-          type="button"
-          aria-expanded={archiveOpen}
-          onClick={() => setArchiveOpen((prev) => !prev)}
-          className={cn(
-            "inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-2xs transition-colors cursor-pointer",
-            archiveOpen
-              ? "bg-(--accent-soft) text-(--accent)"
-              : "text-(--ink-3) hover:bg-(--row-hover) hover:text-(--ink-2)",
-          )}
-        >
-          <ArchiveIcon className="size-3 shrink-0" aria-hidden />
-          <span className="tabular-nums">
-            {gt("Archive · {count}", { count: archivedThreads.length })}
-          </span>
-        </button>
+        {!reading || archiveOpen ? (
+          <button
+            type="button"
+            aria-expanded={archiveOpen}
+            onClick={() => setArchiveOpen((prev) => !prev)}
+            className={cn(
+              "inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-2xs transition-colors cursor-pointer",
+              archiveOpen
+                ? "bg-(--accent-soft) text-(--accent)"
+                : "text-(--ink-3) hover:bg-(--row-hover) hover:text-(--ink-2)",
+            )}
+          >
+            <ArchiveIcon className="size-3 shrink-0" aria-hidden />
+            <span className="tabular-nums">
+              {gt("Archive · {count}", { count: archivedThreads.length })}
+            </span>
+          </button>
+        ) : null}
 
         <div className="flex items-center gap-0.5">
           <V2ConnectionMenu />
@@ -2139,12 +2141,14 @@ export function V2SessionDirectory({
                 <button
                   type="button"
                   aria-label={gt("Settings")}
+                  data-directory-settings=""
                   onClick={() => void router.navigate({ to: "/settings" })}
                   className="inline-flex size-6 items-center justify-center rounded-md text-(--ink-2) transition-colors hover:bg-(--row-hover) hover:text-(--ink) cursor-pointer"
                 />
               }
             >
               <SettingsIcon className="size-3.5" aria-hidden />
+              {reading ? <span>{gt("Settings")}</span> : null}
             </TooltipTrigger>
             <TooltipPopup side="top">
               <T>Settings</T>

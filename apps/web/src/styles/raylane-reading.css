@@ -11,8 +11,7 @@
   cursor: pointer;
   -webkit-app-region: no-drag;
 }
-.raylane-tools-toggle:hover,
-.raylane-tools-toggle[aria-pressed="true"] {
+.raylane-tools-toggle:hover {
   background: var(--accent-soft);
   color: var(--ink);
 }
@@ -25,77 +24,99 @@ html.dark .v2-dock-shell[data-reading-mode] {
   --reading-accent: #94bcff;
 }
 .v2-dock-shell[data-reading-mode]:not([data-maximized]) {
-  padding: 8px;
-  border-radius: 22px;
-}
-html:not([data-v2-glass-tier="t0"]) .v2-dock-shell[data-reading-mode] {
-  --reading-light:
-    radial-gradient(ellipse 54% 64% at 0 0, #ff9656a8, transparent 78%),
-    radial-gradient(ellipse 52% 58% at 97% 4%, #519dffc9, transparent 72%),
-    radial-gradient(ellipse 56% 64% at 23% 110%, #a47bff9c, transparent 72%),
-    radial-gradient(ellipse 42% 58% at 99% 99%, #40dab5aa, transparent 76%);
-  background:
-    linear-gradient(var(--frame-bg), var(--frame-bg)), var(--reading-light), var(--v2-ambient);
-}
-html.dark:not([data-v2-glass-tier="t0"]) .v2-dock-shell[data-reading-mode] {
-  --reading-light:
-    radial-gradient(ellipse at 0 0, #05cfb389, transparent 48%),
-    radial-gradient(ellipse at 97% 4%, #567fffc2, transparent 51%),
-    radial-gradient(ellipse at 40% 105%, #9665ffc4, transparent 52%);
-}
-html[data-v2-material="titanium-obsidian"]:not([data-v2-glass-tier="t0"])
-  .v2-dock-shell[data-reading-mode] {
-  --reading-light: linear-gradient(130deg, #a4afc326, transparent);
+  padding: 0;
+  border-radius: 0;
+  background: var(--win-main-bg);
+  & .v2-dock-arena {
+    border-radius: 0;
+    box-shadow: none;
+  }
 }
 
 [data-reading-mode]:has([data-v2-session-header]) {
   & [data-single-kind="workspace-main"] [data-dock-group-header],
   & [data-single-kind="session-directory"] [data-dock-group-header],
   & [data-cobyte-quick-commands-bar],
-  & [data-plugin-summary="idle"],
+  & [data-plugin-summary="idle"] [data-plugin-shortcuts],
+  & [data-plugin-shortcuts] > button:not([data-approval-entry], [data-decision-entry]),
+  & [data-plugin-summary="idle"]:not(:has([data-cobyte-token-metrics])),
   & [data-plan-control][aria-pressed="false"],
   & [data-coordinator-enabled="false"],
-  & [data-testid="composer-prompt-suggestion-control"][aria-disabled="true"] {
+  & [data-testid="composer-side-chat-control"],
+  &
+    [data-testid="composer-prompt-suggestion-control"]:not(
+      [data-state="failed"],
+      [data-state="blocked"]
+    ) {
     display: none;
   }
-  & [data-cobyte-slot="statusBarItem"]:not(:has(> :not([data-plugin-summary="idle"]))) {
+  &
+    [data-cobyte-slot="statusBarItem"]:not(
+      :has([data-cobyte-token-metrics], > :not([data-plugin-summary="idle"]))
+    ) {
     margin: 0;
+  }
+  & [data-cobyte-slot="statusBarItem"]:has([data-cobyte-token-metrics]) {
+    margin-top: 5px;
+    padding-inline: 3px;
   }
   & [data-chat-header] {
     background: transparent;
+    padding-inline-end: 0;
+  }
+  & [data-caption-corner][data-single-kind="workspace-main"] [data-chat-header] {
     padding-inline-end: var(--v2-wco-inset-right);
   }
   & [data-workspace-area="conversation"] {
     background-color: transparent;
   }
   & .v2-session-header {
-    padding-inline: 18px 10px;
+    padding-inline: 22px 16px;
     gap: 9px;
-    min-height: 46px;
+    min-height: 52px;
   }
   & .v2-session-title {
     font-size: 14px;
     font-weight: 650;
   }
-  & .v2-header-hover:not(:hover):has(.v2-header-badge) {
+  & .v2-header-hover {
     opacity: 1;
+    order: 2;
+    margin-inline-start: 0;
   }
-  & .v2-mono-trigger {
-    color: var(--ink-2);
+  & [data-session-tools] {
+    margin-inline-start: auto;
+  }
+  &
+    .v2-session-header:not(:hover)
+    [data-session-tools]:not(:focus-within, :has([aria-pressed="true"], [aria-expanded="true"])) {
+    opacity: 0;
+  }
+  & [data-v2-more-trigger] {
+    width: 30px;
+    height: 30px;
+  }
+  & .v2-micro-menu {
+    max-width: min(280px, calc(100% - 16px));
+    min-width: min(232px, calc(100% - 16px));
+  }
+  & .v2-micro-menu__row {
+    padding: 8px 10px;
+    gap: 9px;
   }
   & [data-v2-panel-kind="session-directory"] {
     background: linear-gradient(155deg, var(--v2-pg-bg-1), var(--v2-pg-bg-2) 83%);
-    padding-inline: 5px;
+    padding-inline: 9px;
   }
   & [data-v2-panel-kind="session-directory"] > div:first-child {
-    height: 46px;
-    padding-inline: 9px 3px;
+    height: 52px;
+    padding-inline: 5px 1px;
   }
   & [data-v2-panel-kind="session-directory"] input[type="search"] {
     font-size: 12px;
   }
   & [data-v2-panel-kind="session-directory"] > div:first-child > div:first-child {
-    height: 29px;
+    height: 31px;
     border-radius: 9px;
     background: color-mix(in srgb, var(--ink) 5%, transparent);
   }
@@ -110,7 +131,7 @@ html[data-v2-material="titanium-obsidian"]:not([data-v2-glass-tier="t0"])
   }
   & [data-v2-session-row] {
     font-size: 13px;
-    height: 34px;
+    height: 36px;
     gap: 9px;
     padding-inline: 11px;
     border-radius: 9px;
@@ -119,22 +140,26 @@ html[data-v2-material="titanium-obsidian"]:not([data-v2-glass-tier="t0"])
     color: var(--ink-2);
   }
   & [data-v2-session-row][data-focused] {
-    background: color-mix(in srgb, var(--reading-accent) 11%, transparent);
-    color: var(--reading-accent);
+    background: color-mix(in srgb, var(--reading-accent) 10%, transparent);
+    color: var(--ink);
+    & > button:first-of-type {
+      color: inherit;
+      font-weight: 600;
+    }
   }
   & [data-v2-panel-kind="session-directory"] footer {
-    height: 43px;
+    height: 50px;
     padding-inline: 3px;
   }
-  & [data-v2-panel-kind="session-directory"] footer > button {
-    overflow: hidden;
-    min-width: 23px;
-    white-space: nowrap;
-    color: var(--ink-2);
+  & [data-v2-panel-kind="session-directory"] footer > div > :not([data-directory-settings]) {
+    display: none;
   }
-  & [data-v2-panel-kind="session-directory"] footer > button span {
-    text-overflow: ellipsis;
-    overflow: hidden;
+  & [data-directory-settings] {
+    gap: 9px;
+    width: auto;
+    height: 32px;
+    padding-inline: 9px;
+    font-size: 13px;
   }
   & [data-message-role="user"] {
     padding-bottom: 4px;
@@ -153,7 +178,7 @@ html[data-v2-material="titanium-obsidian"]:not([data-v2-glass-tier="t0"])
   & [data-slot="composer-shell"] {
     --chat-composer-glass-surface: color-mix(in srgb, var(--ink) 4%, var(--v2-pg-bg));
     --chat-composer-outline: var(--reading-edge);
-    margin-bottom: 6px;
+    margin-bottom: 0;
   }
   & [data-slot="composer-host"] {
     background: var(--chat-composer-glass-surface);

@@ -23,7 +23,7 @@ import { T, useGT, useMessages } from "gt-react";
 import { PuzzleIcon } from "lucide-react";
 import * as Schema from "effect/Schema";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
-import { ReadingMode } from "./readingMode";
+import { ReadingMode, workspaceToolsKey } from "./readingMode";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { Button } from "~/components/ui/button";
@@ -541,17 +541,12 @@ export function WorkspaceDockShell({
 
   const isDesktop = typeof window !== "undefined" && Boolean(window.desktopBridge);
   const [showTools, setShowTools] = useLocalStorage(
-    "raylane.workspace.tools.v1",
+    workspaceToolsKey,
     import.meta.env.MODE !== "client",
     Schema.Boolean,
   );
   const canSimplify =
-    !narrow &&
-    layout.floats.length === 0 &&
-    layout.maximizedGroupId === null &&
-    Object.values(layout.panels).every(
-      (panel) => panel.kind === "workspace-main" || panel.kind === "session-directory",
-    );
+    !narrow && layout.maximizedGroupId === null && Boolean(layout.panels["workspace-main"]);
   const reading = canSimplify && !showTools;
   const shellFullBleed = !isDesktop || layout.maximizedGroupId !== null;
 

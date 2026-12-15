@@ -50,6 +50,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { resolveStorage, type StateStorage } from "~/lib/storage";
+import { restoreReadingLayout, workspaceToolsKey } from "./readingMode";
 
 export type OpenDockPanelInput =
   | DockPanelDescriptor
@@ -335,12 +336,17 @@ export const useWorkspaceLayoutStore = create<WorkspaceLayoutStoreState>()(
       version: WORKSPACE_DOCK_LAYOUT_VERSION,
       storage: createJSONStorage(resolveWorkspaceLayoutStorage),
       partialize: (state) => ({ layout: state.layout }),
-      merge: (persisted, current) => ({
-        ...current,
-        layout: decodePersistedWorkspaceLayout(
+      merge: (persisted, current) => {
+        const layout = decodePersistedWorkspaceLayout(
           (persisted as { readonly layout?: unknown } | undefined)?.layout,
-        ),
-      }),
+        );
+        const reading =
+          import.meta.env.MODE === "client" &&
+          typeof window !== "undefined" &&
+          window.matchMedia("(min-width: 768px)").matches &&
+          resolveBrowserStorage().getItem(workspaceToolsKey) !== "true";
+        return { ...current, layout: reading ? restoreReadingLayout(layout) : layout };
+      },
     },
   ),
 );

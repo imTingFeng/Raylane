@@ -510,6 +510,7 @@ function DockGroupView({
       ref={sectionRef}
       data-dock-group={group.id}
       data-single-kind={group.panelIds.length === 1 ? activePanel?.kind : undefined}
+      data-caption-corner={isTopRightCorner || undefined}
       data-dock-group-active={isGroupActive ? "true" : "false"}
       data-tone={tone}
       data-breathing-cards={isBreathingCard ? "true" : undefined}

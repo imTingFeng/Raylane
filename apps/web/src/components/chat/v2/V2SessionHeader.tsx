@@ -4,6 +4,7 @@
  */
 import {
   ChevronDownIcon,
+  EllipsisIcon,
   PanelsTopLeftIcon,
   ScanIcon,
   SearchIcon,
@@ -172,6 +173,7 @@ export const V2SessionHeader = memo(function V2SessionHeader({
 
   const visibleBadges = badges.filter((badge) => badge.count > 0);
   const mode = React.useContext(ReadingMode);
+  const reading = mode?.showTools === false;
 
   return (
     <div
@@ -220,7 +222,7 @@ export const V2SessionHeader = memo(function V2SessionHeader({
         </button>
       )}
 
-      {isDraft ? null : branchMenu && branch ? (
+      {isDraft || reading ? null : branchMenu && branch ? (
         <button
           type="button"
           className="v2-mono-trigger"
@@ -267,7 +269,7 @@ export const V2SessionHeader = memo(function V2SessionHeader({
             <span aria-hidden>↩</span> {gt("Merge back")}
           </button>
         ) : null}
-        {onFind ? (
+        {onFind && !reading ? (
           <Tooltip>
             <TooltipTrigger
               render={
@@ -300,7 +302,7 @@ export const V2SessionHeader = memo(function V2SessionHeader({
           onClick={() => setMenu(menu?.kind === "more" ? null : { kind: "more", sub: null })}
           aria-label={gt("Session menu")}
         >
-          <span aria-hidden>⋯</span>
+          <EllipsisIcon size={17} aria-hidden />
         </button>
         {showFloatToggle ? (
           <button
@@ -325,28 +327,21 @@ export const V2SessionHeader = memo(function V2SessionHeader({
       </div>
 
       {panelControls}
-      {mode ? (
+      {mode?.showTools ? (
         <Tooltip>
           <TooltipTrigger
             render={
               <button
                 className="raylane-tools-toggle"
                 type="button"
-                aria-label={mode.showTools ? gt("Focus") : gt("Quick Commands & Dock")}
-                aria-pressed={mode.showTools}
-                onClick={() => mode.setShowTools(!mode.showTools)}
+                aria-label={gt("Focus")}
+                onClick={() => mode.setShowTools(false)}
               >
-                {mode.showTools ? (
-                  <ScanIcon size={15} aria-hidden />
-                ) : (
-                  <PanelsTopLeftIcon size={15} aria-hidden />
-                )}
+                <ScanIcon size={15} aria-hidden />
               </button>
             }
           />
-          <TooltipPopup side="bottom">
-            {mode.showTools ? gt("Focus") : gt("Quick Commands & Dock")}
-          </TooltipPopup>
+          <TooltipPopup side="bottom">{gt("Focus")}</TooltipPopup>
         </Tooltip>
       ) : null}
 
@@ -513,6 +508,46 @@ export const V2SessionHeader = memo(function V2SessionHeader({
           style={{ right: 8 }}
           data-sub={menu.sub || undefined}
         >
+          {reading ? (
+            <>
+              <button
+                type="button"
+                className="v2-micro-menu__row"
+                onClick={() => {
+                  setMenu(null);
+                  mode.setShowTools(true);
+                }}
+              >
+                <PanelsTopLeftIcon size={14} aria-hidden />
+                {gt("Quick Commands & Dock")}
+              </button>
+              {onFind ? (
+                <button
+                  type="button"
+                  className="v2-micro-menu__row"
+                  onClick={() => {
+                    setMenu(null);
+                    onFind();
+                  }}
+                >
+                  <SearchIcon size={14} aria-hidden />
+                  <span className="v2-micro-menu__row-label">{gt("Find in thread")}</span>
+                  {findShortcutLabel ? <Kbd>{findShortcutLabel}</Kbd> : null}
+                </button>
+              ) : null}
+              {!isDraft && branch && branchMenu ? (
+                <button
+                  type="button"
+                  className="v2-micro-menu__row"
+                  onClick={() => setMenu({ kind: "branch", sub: false })}
+                >
+                  <span aria-hidden>⑂</span>
+                  <span className="v2-micro-menu__row-label">{branch}</span>
+                  <span aria-hidden>▸</span>
+                </button>
+              ) : null}
+            </>
+          ) : null}
           <div className="v2-micro-menu__row" role="none">
             <button
               type="button"
