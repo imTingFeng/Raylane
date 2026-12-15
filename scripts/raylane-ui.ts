@@ -8,6 +8,14 @@ import * as NodeProcess from "node:process";
 import * as NodeUtil from "node:util";
 
 const root = NodePath.resolve(import.meta.dirname, "..");
+export function localUiDirectory(version: string) {
+  const defaultHome = NodePath.join(NodeOS.homedir(), ".cobyte");
+  const home = NodeProcess.env.COBYTE_HOME || defaultHome;
+  // Commands run by the standalone Server inherit its own profile, one level below Client's parent.
+  const inherited = NodePath.relative(NodePath.join(defaultHome, "server"), home) === "";
+  return NodePath.join(inherited ? defaultHome : home, "client", "ui", version);
+}
+
 export function localUiKey(digest?: string) {
   return NodeChildProcess.execFileSync(
     "powershell.exe",
@@ -61,12 +69,7 @@ if (import.meta.main) {
   const version = values.version;
   if (!/^\d+\.\d+\.\d+-local\.\d+$/.test(version))
     throw new Error("Expected a local preview version.");
-  const dir = NodePath.join(
-    NodeProcess.env.COBYTE_HOME || NodePath.join(NodeOS.homedir(), ".cobyte"),
-    "client",
-    "ui",
-    version,
-  );
+  const dir = localUiDirectory(version);
   if (values.reset) {
     NodeFS.rmSync(NodePath.join(dir, "current.ui"), { force: true });
     NodeProcess.stdout.write("Restored bundled renderer.\n");
