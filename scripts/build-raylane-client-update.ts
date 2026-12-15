@@ -56,7 +56,7 @@ try {
   const payload = indexComponent(client, "Client", false);
   const main = Asar.extractFile(
     NodePath.join(client, "resources/app.asar"),
-    "apps/desktop/dist-electron-client/main.cjs",
+    NodePath.join("apps", "desktop", "dist-electron-client", "main.cjs"),
   );
   if (!main.includes(localUiKey()))
     throw new Error("Client does not trust the current local UI key.");
