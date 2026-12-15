@@ -4297,6 +4297,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                       type="button"
                       className="shrink-0 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent aria-pressed:bg-primary/10 aria-pressed:text-primary"
                       aria-pressed={interactionMode === "plan"}
+                      data-plan-control=""
                       disabled={!canOperateThread || isSendBusy}
                       onClick={() =>
                         props.onSetInteractionMode?.(

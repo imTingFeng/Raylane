@@ -32,6 +32,17 @@ function isSnapShotEvent(value: unknown): value is DesktopSnapShotEvent {
 
 const clientOnly =
   ipcRenderer.sendSync(IpcChannels.GET_LOCAL_SERVER_MODE_CHANNEL) === "client-only";
+if (clientOnly && location.protocol === "cobyte:") {
+  window.addEventListener(
+    "raylane-ui-ready",
+    () =>
+      ipcRenderer.send(
+        "raylane:ui-ready",
+        document.querySelector<HTMLMetaElement>('meta[name="raylane-ui"]')?.content,
+      ),
+    { once: true },
+  );
+}
 if (!clientOnly) {
   // Runs before any app script reads localStorage. See DesktopLegacyLocalStorage.
   try {

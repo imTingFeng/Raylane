@@ -704,6 +704,49 @@ it("omits suggestion preference input and exposes a direct side chat control in 
   );
 });
 
+it("switches between reading and tools without replacing the draft editor", async () => {
+  const style = document.createElement("style");
+  style.textContent = stylesheet;
+  document.head.append(style);
+  using _style = { [Symbol.dispose]: () => style.remove() };
+  await page.viewport(1102, 811);
+  const thread = { ...threadWithHistory("reading-tools", 1), title: "Raylane workspace" };
+  using _environment = installFakeEnvironment([thread]);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+  const editor = page.getByTestId("composer-editor");
+  await expect.element(editor).toBeVisible();
+  const original = editor.element();
+  await userEvent.click(editor);
+  await insertText("Keep this draft");
+  await page.getByRole("button", { name: "Focus", exact: true }).click();
+  await expect
+    .element(page.getByRole("button", { name: "Quick Commands & Dock", exact: true }))
+    .toBeVisible();
+  expect(document.querySelector("[data-reading-mode]")).not.toBeNull();
+  expect(document.querySelector("[data-cobyte-quick-commands-bar]")?.getClientRects().length).toBe(
+    0,
+  );
+  const shell = document.querySelector<HTMLElement>("[data-reading-mode]")!;
+  const focused = shell.querySelector<HTMLElement>("[data-v2-session-row][data-focused]")!;
+  expect(getComputedStyle(focused).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+  const header = shell.querySelector(
+    "[data-single-kind='workspace-main'] [data-dock-group-header]",
+  );
+  expect(header?.getClientRects().length ?? 0).toBe(0);
+  await page.getByRole("button", { name: "Quick Commands & Dock", exact: true }).click();
+  expect(document.querySelector("[data-reading-mode]")).toBeNull();
+  expect(editor.element()).toBe(original);
+  await expect.element(editor).toHaveTextContent("Keep this draft");
+});
+
 it("markup replaces the image uploaded for a draft without duplicating its thumbnail or references", async () => {
   const style = document.createElement("style");
   style.textContent = stylesheet;

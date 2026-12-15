@@ -15,7 +15,21 @@ import.meta.hot?.dispose(stopTrackingKeyboardLayout);
 
 const router = startAppServices();
 
-const app = <AppRoot router={router} />;
+function ClientReady() {
+  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Acknowledge the mounted renderer to the native rollback timer.
+  React.useEffect(() => {
+    if (document.querySelector('meta[name="raylane-ui"]'))
+      window.dispatchEvent(new Event("raylane-ui-ready"));
+  }, []);
+  return null;
+}
+
+const app = (
+  <>
+    <AppRoot router={router} />
+    <ClientReady />
+  </>
+);
 
 export const startup = router
   .load()

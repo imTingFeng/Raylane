@@ -2,13 +2,21 @@
  * CoByte V2 Block 2 — 36px trough-free session header and pruned micro-menus.
  * Right hover cluster stays blank at rest and fades in on hover/focus.
  */
-import { ChevronDownIcon, SearchIcon, SquareArrowOutUpRightIcon, XIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  PanelsTopLeftIcon,
+  ScanIcon,
+  SearchIcon,
+  SquareArrowOutUpRightIcon,
+  XIcon,
+} from "lucide-react";
 import { useGT } from "gt-react";
 import React, { memo, useEffect, useRef, useState } from "react";
 
 import { Kbd } from "~/components/ui/kbd";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { SessionTitleInput } from "./SessionTitleInput";
+import { ReadingMode } from "../../workspace/readingMode";
 
 export type V2SessionStatus = "idle" | "running" | "thinking" | "approval" | "error" | "unread";
 
@@ -163,6 +171,7 @@ export const V2SessionHeader = memo(function V2SessionHeader({
   };
 
   const visibleBadges = badges.filter((badge) => badge.count > 0);
+  const mode = React.useContext(ReadingMode);
 
   return (
     <div
@@ -316,6 +325,30 @@ export const V2SessionHeader = memo(function V2SessionHeader({
       </div>
 
       {panelControls}
+      {mode ? (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <button
+                className="raylane-tools-toggle"
+                type="button"
+                aria-label={mode.showTools ? gt("Focus") : gt("Quick Commands & Dock")}
+                aria-pressed={mode.showTools}
+                onClick={() => mode.setShowTools(!mode.showTools)}
+              >
+                {mode.showTools ? (
+                  <ScanIcon size={15} aria-hidden />
+                ) : (
+                  <PanelsTopLeftIcon size={15} aria-hidden />
+                )}
+              </button>
+            }
+          />
+          <TooltipPopup side="bottom">
+            {mode.showTools ? gt("Focus") : gt("Quick Commands & Dock")}
+          </TooltipPopup>
+        </Tooltip>
+      ) : null}
 
       {menu?.kind === "branch" && branchMenu ? (
         <div

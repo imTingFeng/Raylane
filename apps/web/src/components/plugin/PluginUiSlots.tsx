@@ -652,7 +652,12 @@ export function PluginStatusBarStrip({
           </button>
         </div>
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div
+        data-plugin-summary={
+          totalApprovals === 0 && pendingDecisionGateCount === 0 ? "idle" : "active"
+        }
+        className="flex flex-wrap items-center justify-between gap-2"
+      >
         <div className="flex min-w-0 items-center">
           {threadRef ? (
             <TokenOptimizerMetricsPill threadRef={threadRef} summary={summary} config={config} />

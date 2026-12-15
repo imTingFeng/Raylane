@@ -76,6 +76,7 @@ import {
 } from "lucide-react";
 import {
   memo,
+  useContext,
   useState,
   type DragEvent as ReactDragEvent,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -123,6 +124,7 @@ import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { contextMenuSourceOf } from "~/contextMenuSource";
 import { isElectron } from "~/env";
+import { ReadingMode } from "./readingMode";
 import { useThreadUndoNotice } from "~/hooks/showThreadUndoNotice";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import {
@@ -739,6 +741,8 @@ export function V2SessionDirectory({
   const issuesSupported = useIssuesSupported();
 
   const projectExpandedById = useUiStateStore((s) => s.projectExpandedById);
+  const reading = useContext(ReadingMode)?.showTools === false;
+  const [collapsedFocus, setCollapsedFocus] = useState<string | null>(null);
   const setProjectExpanded = useUiStateStore((s) => s.setProjectExpanded);
   const hiddenEnvironmentIds = useUiStateStore((s) => s.sidebarHiddenEnvironmentIds);
   const setHiddenEnvironmentIds = useUiStateStore((s) => s.setSidebarHiddenEnvironmentIds);
@@ -1392,8 +1396,15 @@ export function V2SessionDirectory({
 
   const renderProjectGroup = (group: SidebarProjectSnapshot) => {
     const expansionKeys = sidebarFolderExpansionKeys(group);
-    const expanded = resolveProjectExpanded(projectExpandedById, expansionKeys);
     const groupThreads = threadsByGroupKey.get(group.projectKey) ?? [];
+    const revealFocus =
+      reading &&
+      focusedCanvasKey !== null &&
+      collapsedFocus !== focusedCanvasKey &&
+      groupThreads.some(
+        (t) => scopedThreadKey(scopeThreadRef(t.environmentId, t.id)) === focusedCanvasKey,
+      );
+    const expanded = revealFocus || resolveProjectExpanded(projectExpandedById, expansionKeys);
     const activeThreads = sortThreadsForSidebar(
       groupThreads.filter((thread) => thread.settledOverride !== "settled"),
     );
@@ -1411,7 +1422,10 @@ export function V2SessionDirectory({
           <button
             type="button"
             aria-expanded={expanded}
-            onClick={() => setProjectExpanded(expansionKeys, !expanded)}
+            onClick={() => {
+              if (revealFocus) setCollapsedFocus(focusedCanvasKey);
+              setProjectExpanded(expansionKeys, !expanded);
+            }}
             className="flex min-w-0 flex-1 items-center gap-1 bg-transparent text-left outline-none cursor-pointer"
           >
             {expanded ? (

@@ -27,6 +27,9 @@ const clientOnly = process.env.COBYTE_DESKTOP_CLIENT_ONLY === "true";
 const shouldLaunchElectronAfterPack = !clientOnly && process.env.COBYTE_DESKTOP_DEV === "1";
 const shellOutDir = clientOnly ? "dist-electron-client" : "dist-electron";
 const publicConfigDefine = {
+  __RAYLANE_LOCAL_UI_KEY__: JSON.stringify(
+    clientOnly ? (process.env.RAYLANE_LOCAL_UI_KEY ?? "") : "",
+  ),
   __COBYTE_DESKTOP_CLIENT_ONLY__: JSON.stringify(clientOnly),
   __COBYTE_MAC_PASSKEYS__: JSON.stringify(macPasskeys),
   __COBYTE_BUILD_IDENTITY_PUBLISHABLE_KEY__: JSON.stringify(

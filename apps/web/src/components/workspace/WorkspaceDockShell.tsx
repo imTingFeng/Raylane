@@ -21,6 +21,9 @@ import {
 import { useRouter } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
 import { PuzzleIcon } from "lucide-react";
+import * as Schema from "effect/Schema";
+import { useLocalStorage } from "~/hooks/useLocalStorage";
+import { ReadingMode } from "./readingMode";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { Button } from "~/components/ui/button";
@@ -537,6 +540,19 @@ export function WorkspaceDockShell({
   };
 
   const isDesktop = typeof window !== "undefined" && Boolean(window.desktopBridge);
+  const [showTools, setShowTools] = useLocalStorage(
+    "raylane.workspace.tools.v1",
+    import.meta.env.MODE !== "client",
+    Schema.Boolean,
+  );
+  const canSimplify =
+    !narrow &&
+    layout.floats.length === 0 &&
+    layout.maximizedGroupId === null &&
+    Object.values(layout.panels).every(
+      (panel) => panel.kind === "workspace-main" || panel.kind === "session-directory",
+    );
+  const reading = canSimplify && !showTools;
   const shellFullBleed = !isDesktop || layout.maximizedGroupId !== null;
 
   return (
@@ -551,23 +567,26 @@ export function WorkspaceDockShell({
             : "v2-dock-shell v2-dock-shell-web flex min-h-0 flex-1 flex-col"
         }
         data-maximized={shellFullBleed ? "true" : undefined}
+        data-reading-mode={reading || undefined}
       >
-        <DockviewAdapter
-          layout={layout}
-          api={dockApi}
-          renderPanel={renderPanel}
-          renderArcDrawer={(closeDrawer) => (
-            <V2SessionDirectoryPane
-              directoryMode={layout.directoryMode}
-              onToggleDirectoryMode={toggleDirectoryMode}
-              onSessionActivated={closeDrawer}
-              onOpenPanel={(kind) => openPanel({ kind }, { position: "right" })}
-              onApplyPreset={applyPreset}
-            />
-          )}
-          resolvePanelTitle={resolvePanelTitle}
-          reserveTrafficLightInset={!hasDockedDirectory}
-        />
+        <ReadingMode value={canSimplify ? { showTools, setShowTools } : null}>
+          <DockviewAdapter
+            layout={layout}
+            api={dockApi}
+            renderPanel={renderPanel}
+            renderArcDrawer={(closeDrawer) => (
+              <V2SessionDirectoryPane
+                directoryMode={layout.directoryMode}
+                onToggleDirectoryMode={toggleDirectoryMode}
+                onSessionActivated={closeDrawer}
+                onOpenPanel={(kind) => openPanel({ kind }, { position: "right" })}
+                onApplyPreset={applyPreset}
+              />
+            )}
+            resolvePanelTitle={resolvePanelTitle}
+            reserveTrafficLightInset={!hasDockedDirectory}
+          />
+        </ReadingMode>
 
         <PinnedQuickCommandsBar
           layout={layout}

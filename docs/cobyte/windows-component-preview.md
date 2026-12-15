@@ -43,6 +43,33 @@ The Server accesses the original working directories. Edits in a new thread affe
 
 ## Change components and recover
 
+### Local Client-only UI builds
+
+Run `node --run dist:client:update` on the Windows account that will build local UI updates.
+The maintenance package under `release/client-updates` requires a registered Raylane Preview
+installation with Client already present. Quit only Client and run the update. Keep Server
+running. The installer has no Server payload, component selection or server stop step.
+The installed launcher and the trusted desktop origin stay unchanged.
+
+The independent client opens a single conversation in reading mode. Use the panel icon
+in the session header to reveal Quick Commands & Dock, or the focus icon to return.
+Split workspaces retain the full controls. The choice persists locally.
+
+Use `node --run ui:push` once or `node --run ui:watch` while editing Web sources.
+After a successful build, the same Windows user signs a renderer snapshot with a
+non-exportable local key. The matching preview shell verifies it and reloads its UI.
+The normal draft store and recent timeline anchors survive a reload. Transient menus,
+selections and operations in progress in the renderer can be interrupted. Finish
+uploads before pushing. Use `node --run ui:reset` to return to the bundled UI.
+Pass `-- --version <version>` to the UI commands when targeting a different local build.
+The account key authenticates local builds only. It does not isolate processes running
+as the same user. Only run builds from a trusted checkout.
+
+For Vite module refresh use `vp run dev:client` in a separate Web profile. Changes to
+main, preload or native code still require a Client update.
+
+### Full installer maintenance
+
 You can cancel on the review page or while files are being extracted. While the cancellation question is open, the installer waits before changing the active installation. Once activation starts, use the maintenance helper's own prompts for locked files and active work.
 
 Run the same installer again, check the roles to keep, and review the selection. Checking a new component adds it. Clearing an installed one removes it. Select **Update or repair** only for a role you want to replace. To remove the final role, uninstall **Raylane Preview** from Windows Settings. Use this installer for all maintenance. The legacy Quick Local Update and combined-product cleanup paths refuse this installation.

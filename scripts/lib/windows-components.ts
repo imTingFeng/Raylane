@@ -54,6 +54,11 @@ const compiler = () => {
     );
     if (NodeFS.existsSync(path)) return path;
   }
+  const tools = NodePath.join(
+    NodeProcess.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)",
+    "Microsoft Visual Studio/2022/BuildTools/MSBuild/Current/Bin/Roslyn/csc.exe",
+  );
+  if (NodeFS.existsSync(tools)) return tools;
   throw new Error("Set COBYTE_CSC to Visual Studio's Roslyn csc.exe for .NET Framework.");
 };
 
@@ -165,7 +170,7 @@ function checkArchitecture(path: string) {
     throw new Error("Expected a Windows x64 executable at " + path);
 }
 
-function index(path: string, role: "Client" | "Server", lab: boolean) {
+export function indexComponent(path: string, role: "Client" | "Server", lab: boolean) {
   const client = role === "Client";
   const names = files(path);
   const archive = NodePath.join(path, "resources/app.asar");
@@ -270,8 +275,8 @@ export function stageComponents(
     launcher: digest(launcher),
     launcherWorker: digest(launcherWorker),
     maintenance: digest(helper),
-    client: index(clientPath, "Client", lab),
-    server: index(serverPath, "Server", lab),
+    client: indexComponent(clientPath, "Client", lab),
+    server: indexComponent(serverPath, "Server", lab),
   };
   NodeFS.writeFileSync(
     NodePath.join(stage, "bundle.json"),

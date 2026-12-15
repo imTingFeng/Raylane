@@ -10,6 +10,7 @@ import * as NodeStreamPromises from "node:stream/promises";
 import * as NodeUtil from "node:util";
 import * as Asar from "@electron/asar";
 import JSZip from "jszip";
+import { localUiKey } from "./raylane-ui.ts";
 
 import rootPackage from "../package.json" with { type: "json" };
 import desktopPackage from "../apps/desktop/package.json" with { type: "json" };
@@ -35,6 +36,8 @@ const { values, positionals } = NodeUtil.parseArgs({
     "build-version": { type: "string" },
     "browser-archive": { type: "string" },
     "keep-unpacked": { type: "boolean" },
+    "local-ui": { type: "boolean" },
+    "unpacked-only": { type: "boolean" },
   },
 });
 const [kind] = positionals;
@@ -53,6 +56,8 @@ if (kind !== "server" && values["browser-archive"])
   throw new Error("--browser-archive is server-only.");
 if (kind === "web" && values["keep-unpacked"])
   throw new Error("--keep-unpacked requires a Windows target.");
+if (values["unpacked-only"] && (kind !== "desktop" || !values["keep-unpacked"]))
+  throw new Error("--unpacked-only requires desktop --keep-unpacked.");
 const version =
   values["build-version"] ??
   { server: serverPackage, desktop: desktopPackage, web: webPackage }[kind].version;
@@ -209,7 +214,9 @@ function stageWeb(directory: string) {
 }
 
 function buildInstaller(stage: string, temp: string) {
-  run(["--run", "build:client:desktop"], root);
+  run(["--run", "build:client:desktop"], root, {
+    RAYLANE_LOCAL_UI_KEY: values["local-ui"] ? localUiKey() : "",
+  });
   const entry = "apps/desktop/dist-electron-client";
   copyRuntimeTree(
     NodePath.join(app("desktop"), "dist-electron-client"),
@@ -265,7 +272,7 @@ function buildInstaller(stage: string, temp: string) {
     [
       desktopRequire.resolve("electron-builder/cli.js"),
       "--win",
-      "nsis",
+      ...(values["unpacked-only"] ? ["--dir"] : ["nsis"]),
       "--x64",
       "--publish",
       "never",
@@ -313,8 +320,10 @@ try {
     stageWeb(stage);
     await buildZip("web", stage, destination);
   }
-  NodeFS.copyFileSync(destination, artifact, NodeFS.constants.COPYFILE_EXCL);
-  NodeProcess.stdout.write(`Created ${artifact}\n`);
+  if (!values["unpacked-only"]) {
+    NodeFS.copyFileSync(destination, artifact, NodeFS.constants.COPYFILE_EXCL);
+    NodeProcess.stdout.write(`Created ${artifact}\n`);
+  }
 } finally {
   NodeFS.rmSync(temp, { recursive: true, force: true, maxRetries: 3 });
 }

@@ -155,11 +155,13 @@ namespace CoByte.Components
             PayloadFiles.RemoveEmpty(root);
         }
 
-        private static void Modify(string root, string stage, Installation previous, Installation next)
+        private static void Modify(string root, string stage, Installation previous, Installation next, bool clientOnly = false)
         {
             var tx = new Transaction { previous = previous, next = next };
             var changeClient = Changed(previous?.client, next?.client);
             var changeServer = Changed(previous?.server, next?.server);
+            if (clientOnly && (changeServer || previous?.client == null || next?.client == null))
+                throw new InvalidDataException("This update requires an installed Client and cannot change Server.");
             Save(root, tx);
             try
             {
@@ -191,7 +193,7 @@ namespace CoByte.Components
                 }
                 else
                 {
-                    foreach (var name in Common) CopyCommon(stage, root, name);
+                    if (!clientOnly) foreach (var name in Common) CopyCommon(stage, root, name);
                     Files.Write(PathIn(root, Installation.Record), Files.Json(next));
                     Registration.Apply(next, false);
                 }
@@ -212,7 +214,11 @@ namespace CoByte.Components
             using (new Lease(root))
             {
                 var journal = PathIn(root, Installation.Journal);
-                if (File.Exists(journal)) Recover(root, ReadJournal(root));
+                if (File.Exists(journal))
+                {
+                    if (selection == "client-only") throw new InvalidDataException("Finish the pending component setup first.");
+                    Recover(root, ReadJournal(root));
+                }
                 ValidateTarget(root);
                 Installation previous = null;
                 if (File.Exists(PathIn(root, Installation.Record)))
@@ -221,10 +227,22 @@ namespace CoByte.Components
                     if (Registration.Read(Registration.ProductKey, "InstallationId") != previous.id)
                         throw new InvalidDataException("This folder does not match the registered Preview.");
                 }
+                if (stage == null && selection == "client-only") throw new InvalidDataException("Missing Client package.");
                 if (stage == null)
                 {
                     if (previous == null) throw new InvalidDataException("No component installation was found.");
                     Modify(root, null, previous, null);
+                    return;
+                }
+                if (selection == "client-only")
+                {
+                    if (previous?.client == null) throw new InvalidDataException("Install Raylane Preview Client first.");
+                    var offered = Files.Read<Payload>(Files.Required(stage, "client.json"));
+                    var updated = Files.Decode<Installation>(Files.Json(previous));
+                    updated.client = Choose(previous.client, offered, true, true);
+                    updated.version = updated.client.version;
+                    updated.Check(root);
+                    Modify(root, stage, previous, updated, true);
                     return;
                 }
                 // Seven booleans: Client, Server, desktop, sign-in C/S, replace C/S.

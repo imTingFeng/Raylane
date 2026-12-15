@@ -257,7 +257,14 @@ const startLocalBackend = Effect.gen(function* () {
     scheme: ElectronProtocol.getDesktopScheme(environment.isDevelopment),
     ...(environment.isDevelopment
       ? { targetOrigin: Option.getOrThrow(environment.devServerUrl) }
-      : { assetDirectory: environment.clientAssetsDir }),
+      : {
+          assetDirectory: environment.clientAssetsDir,
+          ...(environment.clientOnly && environment.isPackaged
+            ? {
+                localUi: { stateDir: environment.stateDir, version: environment.appVersion },
+              }
+            : {}),
+        }),
     identityFrontendApiHostname: undefined,
   });
   yield* installDesktopIpcHandlers({ clientOnly: environment.clientOnly });
