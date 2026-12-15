@@ -30,6 +30,7 @@ import {
 import { StrictMode, useEffect, useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { render } from "../../../test/render";
+import "~/index.css";
 
 import {
   clearActiveV2ObjectDragPayload,
@@ -54,7 +55,9 @@ function StatefulProbe({
   }, [onMount]);
   return (
     <div data-testid={testId} className="h-full w-full" style={{ minHeight: 400 }}>
-      <input data-testid={inputTestId} defaultValue="" />
+      <div data-v2-session-header={includeComposerZone ? "true" : undefined}>
+        <input data-testid={inputTestId} defaultValue="" />
+      </div>
       {includeComposerZone ? (
         <div data-testid="composer-drop-zone" className="composer-drop-zone h-16 w-full" />
       ) : null}
@@ -182,6 +185,49 @@ function DockviewHarness({
 }
 
 describe("DockviewAdapter V2 optical portal engine and pane-body events", () => {
+  it("moves the desktop caption from the session to each top-row tab strip", async () => {
+    await using screen = await render(
+      <div data-v2-host="electron">
+        <DockviewHarness onMainMount={vi.fn()} onFocusGroup={vi.fn()} />
+      </div>,
+    );
+    const input = screen.getByTestId("uncontrolled-composer").element();
+    const session = input.closest("[data-v2-session-header]")!;
+    expect(getComputedStyle(session).getPropertyValue("-webkit-app-region")).toBe("drag");
+    expect(getComputedStyle(input).getPropertyValue("-webkit-app-region")).toBe("no-drag");
+    await screen.getByTestId("btn-three-col").click();
+    expect(getComputedStyle(session).getPropertyValue("-webkit-app-region")).not.toBe("drag");
+    const headers = screen.container.querySelectorAll(
+      '[data-window-header="tabs"] > [data-dock-group-header]',
+    );
+    expect(headers).toHaveLength(3);
+    for (const header of headers) {
+      const tabs = header.querySelector('[role="tablist"]')!;
+      expect(getComputedStyle(header).getPropertyValue("-webkit-app-region")).toBe("drag");
+      expect(getComputedStyle(tabs).getPropertyValue("-webkit-app-region")).toBe("no-drag");
+      expect(
+        header.lastElementChild!.getBoundingClientRect().left - tabs.getBoundingClientRect().right,
+      ).toBeGreaterThanOrEqual(16);
+    }
+  });
+
+  it("leaves lower panes out of the window caption", async () => {
+    const layout = createDefaultWorkspaceLayout();
+    const split = splitDockGroup(
+      layout,
+      layout.activeGroupId,
+      "vertical",
+      createDockPanelDescriptor({ kind: "workspace-scratchpad" }),
+    );
+    await using screen = await render(
+      <DockviewHarness initialLayout={split} onMainMount={vi.fn()} onFocusGroup={vi.fn()} />,
+    );
+    const headers = screen.container.querySelectorAll("[data-dock-group-header]");
+    expect(headers).toHaveLength(2);
+    expect(headers[0]?.closest('[data-window-header="tabs"]')).not.toBeNull();
+    expect(headers[1]?.closest("[data-window-header]")).toBeNull();
+  });
+
   it("preserves workspace-main mount identity and uncontrolled input value across splits, presets, and reset under StrictMode", async () => {
     const onMainMount = vi.fn();
     const onFocusGroup = vi.fn();

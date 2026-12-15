@@ -400,6 +400,7 @@ function DockGroupView({
   api,
   groupCount,
   tone,
+  isTopEdge,
   isTopLeftCorner,
   isTopRightCorner,
   reserveTrafficLightInset,
@@ -417,6 +418,7 @@ function DockGroupView({
   readonly api: DockviewAdapterApi;
   readonly groupCount: number;
   readonly tone: DockToneIndex;
+  readonly isTopEdge: boolean;
   readonly isTopLeftCorner: boolean;
   readonly isTopRightCorner: boolean;
   readonly reserveTrafficLightInset: boolean;
@@ -512,7 +514,10 @@ function DockGroupView({
       data-breathing-cards={isBreathingCard ? "true" : undefined}
       className="v2-panel-group @container h-full w-full overflow-hidden"
     >
-      <div className="v2-panel flex h-full min-h-0 min-w-0 flex-1 flex-col">
+      <div
+        className="v2-panel flex h-full min-h-0 min-w-0 flex-1 flex-col"
+        data-window-header={isTopEdge ? (showHeader ? "tabs" : "session") : undefined}
+      >
         {showHeader ? (
           <div
             data-dock-group-header={group.id}
@@ -527,7 +532,7 @@ function DockGroupView({
                 ? "calc(0.375rem + var(--v2-wco-inset-right, 0px))"
                 : undefined,
             }}
-            className="relative z-[1] flex h-9 shrink-0 items-center gap-1 px-1.5 [-webkit-app-region:no-drag]"
+            className="relative z-[1] flex h-9 shrink-0 items-center gap-1 px-1.5"
           >
             <div
               role="tablist"
@@ -934,6 +939,7 @@ function DockLayoutBranch({
         api={api}
         groupCount={groupCount}
         tone={toneMap[node.id] ?? 0}
+        isTopEdge={isTopEdge}
         isTopLeftCorner={isTopEdge && isLeftEdge}
         isTopRightCorner={isTopEdge && isRightEdge}
         reserveTrafficLightInset={reserveTrafficLightInset}

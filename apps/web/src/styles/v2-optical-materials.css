@@ -457,6 +457,30 @@ html[data-v2-glass-tier="t0"] .v2-dock-shell {
   border-radius: 0;
 }
 
+/* Only the top row owns the native caption. Keep tab dragging and title editing in the renderer. */
+[data-v2-host="electron"] [data-window-header="tabs"] > [data-dock-group-header],
+[data-v2-host="electron"] [data-window-header="session"] [data-v2-session-header] {
+  -webkit-app-region: drag;
+
+  & > * {
+    -webkit-app-region: no-drag;
+  }
+}
+
+/* Leave a grip even when the tab strip overflows. */
+[data-v2-host="electron"] [data-window-header="tabs"] > [data-dock-group-header] {
+  column-gap: clamp(16px, 6%, 48px);
+
+  & > [role="tablist"] {
+    flex: 0 1 auto;
+    margin-inline-end: auto;
+  }
+}
+
+[data-v2-host="electron"] [data-window-header="session"] [data-v2-session-header] {
+  min-height: 36px;
+}
+
 /* ---- Panel groups: 0px seam at rest, tone-stepped paper separation ----
    Resting groups have zero gap, zero inner radius, and zero 1px borders;
    adjacent panes separate purely via stepped paper/mica backgrounds. */
