@@ -2490,6 +2490,8 @@ describe("ClaudeAdapterV2 attachments", () => {
       "retained-documents",
       "later-images",
       "partial-images",
+      "visual",
+      "visual-overflow",
       "cancelled-send",
       "cancelled-steer",
     ].map((budget) => ({
@@ -2691,6 +2693,62 @@ describe("ClaudeAdapterV2 attachments", () => {
           }),
           nativeThreadHasTurns: resumed,
         };
+        if (budget === "visual" || budget === "visual-overflow") {
+          const overflow = budget === "visual-overflow";
+          const image = {
+            ...attachment,
+            sizeBytes: overflow ? 7 * 1024 * 1024 : attachment.sizeBytes,
+          };
+          if (overflow) {
+            // Three 7 MiB inputs exceed the 28 MiB envelope after base64 and message framing.
+            yield* fileSystem.writeFile(
+              path.join(attachmentsDir, attachmentRelativePath(image)!),
+              Buffer.alloc(image.sizeBytes),
+            );
+          }
+          const input = {
+            ...turnInput,
+            appThread: {
+              ...turnInput.appThread,
+              approvalPolicy: "never" as const,
+              sandboxPolicy: { type: "readOnly" as const, networkAccess: false },
+            },
+            message: {
+              ...turnInput.message,
+              text: "Compare.",
+              attachments: overflow ? [image, image, image] : [image],
+            },
+          };
+          if (overflow) {
+            const failure = yield* runtime.startTurn(input).pipe(Effect.flip);
+            assert.equal(failure._tag, "ProviderAdapterTurnStartError");
+            assert.include(makeProviderFailure({ cause: failure }).message, "NEEDS_EVIDENCE");
+            assert.lengthOf(offeredMessages, 0);
+            return;
+          }
+          yield* runtime.startTurn(input);
+          yield* runtime.steerTurn({
+            threadId,
+            runId: input.runId,
+            providerThread,
+            providerTurnId: idAllocator.derive.providerTurn({
+              driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+              nativeTurnId: `turn:${attemptId}`,
+            }),
+            message: { ...input.message, messageId: MessageId.make("message-visual-steer") },
+          });
+          assert.lengthOf(offeredMessages, 2);
+          for (const offered of offeredMessages) {
+            assert.deepEqual(offered.message.content, [
+              {
+                type: "image",
+                source: { type: "base64", media_type: "image/png", data: "AQIDBA==" },
+              },
+              { type: "text", text: "Compare." },
+            ]);
+          }
+          return;
+        }
         if (budget === "cancelled-send" || budget === "cancelled-steer") {
           const documentPath = path.join(attachmentsDir, attachmentRelativePath(document)!);
           const pages = Buffer.from(

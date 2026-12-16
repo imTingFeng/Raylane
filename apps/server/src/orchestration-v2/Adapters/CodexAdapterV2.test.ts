@@ -18,6 +18,8 @@ import {
   type OrchestrationV2ProviderSession,
   type OrchestrationV2ProviderThread,
   type OrchestrationV2ProviderTurn,
+  ChatAttachmentId,
+  ChatImageAttachment,
   type OrchestrationV2RuntimeRequest,
   type OrchestrationV2Subagent,
   type OrchestrationV2TurnItem,
@@ -47,7 +49,7 @@ import * as Predicate from "effect/Predicate";
 import * as FileSystem from "effect/FileSystem";
 import { MCP_APP_OUTPUT_KEY, readMcpAppReference } from "@cobyte/shared/mcpApp";
 import { toolOutputImages } from "@cobyte/shared/toolOutput";
-import { resolveAttachmentPathById } from "../../attachmentStore.ts";
+import { resolveAttachmentPath, resolveAttachmentPathById } from "../../attachmentStore.ts";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as PubSub from "effect/PubSub";
@@ -699,6 +701,7 @@ function codexReplayPreamble(input: {
   readonly nativeTurnId: string;
   readonly prompt: string;
   readonly sentPrompt?: string;
+  readonly sentInput?: (typeof CodexClient.V2TurnStartParams.Type)["input"];
   readonly effort?: string;
   readonly turnPolicy?: Pick<
     typeof CodexClient.V2TurnStartParams.Type,
@@ -795,7 +798,7 @@ function codexReplayPreamble(input: {
         method: "turn/start",
         params: {
           threadId: input.nativeThreadId,
-          input: [{ type: "text", text: input.sentPrompt ?? input.prompt }],
+          input: input.sentInput ?? [{ type: "text", text: input.sentPrompt ?? input.prompt }],
           cwd: "/workspace",
           model: "gpt-5.4",
           approvalPolicy: "never",
@@ -2560,6 +2563,93 @@ describe("CodexAdapterV2 post-settle continuation", () => {
         ),
       ),
     ),
+  );
+
+  it.effect.each([true, false])(
+    "requires native visual evidence without attachment paths (available=%s)",
+    (available) =>
+      Effect.gen(function* () {
+        const nativeThreadId = "visual-thread";
+        const nativeTurnId = "visual-turn";
+        const prompt = "Compare.";
+        const harness = yield* makeCodexReplayHarness(
+          makeCodexReplayTranscript({
+            scenario: "visual-evidence",
+            entries: [
+              ...codexReplayPreamble({
+                nativeThreadId,
+                nativeTurnId,
+                prompt,
+                sentInput: [
+                  { type: "text", text: prompt },
+                  { type: "image", url: "data:image/png;base64,AQIDBA==" },
+                ],
+              }),
+              {
+                type: "emit_inbound",
+                label: "complete",
+                frame: {
+                  method: "turn/completed",
+                  params: {
+                    threadId: nativeThreadId,
+                    turn: makeCodexReplayTurn({ id: nativeTurnId, status: "completed" }),
+                  },
+                },
+              },
+            ],
+          }),
+        );
+        const attachment = ChatImageAttachment.make({
+          type: "image",
+          id: ChatAttachmentId.make("visual-thread-12345678-1234-1234-1234-123456789abc"),
+          name: "A.png",
+          mimeType: "image/png",
+          sizeBytes: 4,
+        });
+        if (available) {
+          const fs = yield* FileSystem.FileSystem;
+          const attachmentsDir = harness.serverConfig.attachmentsDir;
+          yield* fs.makeDirectory(attachmentsDir, { recursive: true });
+          yield* fs.writeFile(
+            resolveAttachmentPath({ attachmentsDir, attachment })!,
+            Uint8Array.from([1, 2, 3, 4]),
+          );
+        }
+        const turn = makeCodexTestTurnInput({
+          threadId: harness.threadId,
+          providerThread: harness.providerThread,
+          now: yield* DateTime.now,
+          attemptId: RunAttemptId.make("visual-attempt"),
+          text: prompt,
+        });
+        const send = harness.runtime.startTurn({
+          ...turn,
+          appThread: {
+            ...turn.appThread,
+            approvalPolicy: "never",
+            sandboxPolicy: { type: "readOnly", networkAccess: false },
+          },
+          message: { ...turn.message, attachments: [attachment] },
+        });
+        if (!available) {
+          const failure = yield* send.pipe(Effect.flip);
+          assert.equal(failure._tag, "ProviderAdapterTurnStartError");
+          assert.include(makeProviderFailure({ cause: failure }).message, "NEEDS_EVIDENCE");
+          return;
+        }
+        yield* send;
+        yield* harness.firstTerminal;
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(
+          Layer.mergeAll(
+            IdAllocator.layer,
+            McpProviderSessions.layer,
+            NodeServices.layer,
+            NodeCrypto.layer,
+          ),
+        ),
+      ),
   );
 
   it.effect("keeps native image views available to the clients", () =>

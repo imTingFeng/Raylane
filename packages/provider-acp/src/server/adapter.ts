@@ -10046,9 +10046,8 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
           const evaluating = isReadOnlyDelegate(turnInput.appThread);
           const messageText = yield* providerMessageTextWithAttachmentPaths({
             text: userText,
-            attachments: evaluating
-              ? turnInput.message.attachments.filter((item) => item.type !== "image")
-              : turnInput.message.attachments,
+            attachments: turnInput.message.attachments,
+            omitImagePaths: evaluating,
             resolveAttachmentPath: host.resolveAttachmentPath,
             resolveExtractedTextPath: host.resolveExtractedTextPath,
           });
@@ -10063,11 +10062,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
             attachmentBlocks.filter((block) => block.type === "image").length !==
               turnInput.message.attachments.filter((item) => item.type === "image").length
           ) {
-            return yield* new ProviderAdapter.ProviderAdapterProtocolError({
-              driver,
-              detail: "The agent cannot receive all visual evidence as native image blocks",
-              reason: "visual_evidence_missing",
-            });
+            return yield* ProviderAdapter.missingVisualEvidence(driver);
           }
           // Read delivery state after the awaits above, so a compaction that lands
           // while the prompt is prepared still resends the notes in this prompt.

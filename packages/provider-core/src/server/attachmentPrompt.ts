@@ -162,14 +162,18 @@ export const providerMessageTextWithAttachmentPaths = Effect.fn(
 )(function* (input: {
   readonly text: string;
   readonly attachments: ReadonlyArray<ChatAttachment>;
+  readonly omitImagePaths?: boolean;
   readonly resolveAttachmentPath: (attachment: ChatAttachment) => string | null;
   readonly resolveExtractedTextPath?:
     | ((path: string) => Effect.Effect<string | undefined>)
     | undefined;
 }) {
   let text = input.text;
+  const attachments = input.omitImagePaths
+    ? input.attachments.filter((attachment) => attachment.type !== "image")
+    : input.attachments;
   // The text-input budget must never hide the existence of an attachment.
-  for (const attachment of input.attachments) {
+  for (const attachment of attachments) {
     const path = input.resolveAttachmentPath(attachment);
     const extracted =
       path === null || !input.resolveExtractedTextPath
@@ -195,7 +199,7 @@ export const providerMessageTextWithAttachmentPaths = Effect.fn(
     }
   };
 
-  for (const attachment of input.attachments) {
+  for (const attachment of attachments) {
     const source =
       attachment.type === "image" ? (attachment as ChatImageAttachment).source : undefined;
     const accessibility =

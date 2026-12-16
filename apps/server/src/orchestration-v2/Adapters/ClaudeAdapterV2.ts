@@ -88,6 +88,7 @@ import { AgentScope } from "@cobyte/shared/AgentScope";
 import * as ProviderProcesses from "../../process/providerProcesses.ts";
 import * as SpawnWorker from "../../process/SpawnWorker.ts";
 import * as HostProcess from "@cobyte/shared/HostProcess";
+import { isReadOnlyDelegate } from "@cobyte/shared/coordinatorSpecialists";
 import { applyClaudePromptEffortPrefix } from "@cobyte/shared/model";
 import { compareSemverVersions } from "@cobyte/shared/semver";
 import {
@@ -3474,6 +3475,7 @@ const withClaudeAppContext = (
 
 const makeClaudeUserMessageWithAttachments = Effect.fnUntraced(function* (input: {
   readonly text: string;
+  readonly evaluating: boolean;
   readonly attachments: ReadonlyArray<ChatAttachment>;
   readonly priority?: SDKUserMessage["priority"];
   readonly uuid?: SDKUserMessage["uuid"];
@@ -3502,6 +3504,7 @@ const makeClaudeUserMessageWithAttachments = Effect.fnUntraced(function* (input:
   const textWithAttachmentPaths = yield* providerMessageTextWithAttachmentPaths({
     text: input.text,
     attachments: input.attachments,
+    omitImagePaths: input.evaluating,
     resolveExtractedTextPath: (path) =>
       DocumentText.resolveExtractedTextPath(path).pipe(
         Effect.provideService(FileSystem.FileSystem, input.fileSystem),
@@ -3543,6 +3546,7 @@ const makeClaudeUserMessageWithAttachments = Effect.fnUntraced(function* (input:
   for (const [index, attachment] of input.attachments.entries()) {
     if (attachment.type !== "image") continue;
     if (!isSupportedClaudeImageMimeType(attachment.mimeType)) {
+      if (input.evaluating) return yield* ProviderAdapter.missingVisualEvidence(CLAUDE_PROVIDER);
       return yield* new ProviderAdapter.ProviderAdapterProtocolError({
         driver: CLAUDE_PROVIDER,
         detail: `Unsupported Claude image attachment type '${attachment.mimeType}'`,
@@ -3553,6 +3557,7 @@ const makeClaudeUserMessageWithAttachments = Effect.fnUntraced(function* (input:
       attachment,
     });
     if (attachmentPath === null) {
+      if (input.evaluating) return yield* ProviderAdapter.missingVisualEvidence(CLAUDE_PROVIDER);
       return yield* new ProviderAdapter.ProviderAdapterProtocolError({
         driver: CLAUDE_PROVIDER,
         detail: `Invalid attachment id '${attachment.id}'`,
@@ -3564,13 +3569,19 @@ const makeClaudeUserMessageWithAttachments = Effect.fnUntraced(function* (input:
           new ProviderAdapter.ProviderAdapterProtocolError({
             driver: CLAUDE_PROVIDER,
             detail: `Failed to read attachment '${attachment.id}'`,
-            reason: "attachment_unreadable",
+            reason: input.evaluating ? "visual_evidence_missing" : "attachment_unreadable",
             payload: cause,
           }),
       ),
     );
     const retainedBytes = 4 * Math.ceil(bytes.length / 3) + 128;
-    if (retainedBytes > input.pdfReservation.budget.remainingBytes) continue;
+    if (
+      retainedBytes > input.pdfReservation.budget.remainingBytes ||
+      (input.evaluating && bytes.length === 0)
+    ) {
+      if (input.evaluating) return yield* ProviderAdapter.missingVisualEvidence(CLAUDE_PROVIDER);
+      continue;
+    }
     input.pdfReservation.budget.pending.bytes += retainedBytes;
     input.pdfReservation.bytes += retainedBytes;
     const block: ClaudeUserContentBlock = {
@@ -14363,6 +14374,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                     }
                   : yield* makeClaudeUserMessageWithAttachments({
                       text: promptText,
+                      evaluating: isReadOnlyDelegate(turnInput.appThread),
                       // Mentions in inline handoff history are history, not this turn's skill.
                       ...(turnInput.inlineContextLength === undefined
                         ? {}
@@ -14927,6 +14939,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                 ? steerSelection
                 : undefined;
             const steerMessage = yield* makeClaudeUserMessageWithAttachments({
+              evaluating: isReadOnlyDelegate(currentTurn.input.appThread),
               text: applyClaudePromptEffortPrefix(
                 turnInput.message.text,
                 (
