@@ -16,6 +16,7 @@ import {
 } from "@cobyte/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import { pendingUploadsLayer } from "./DelegatedImages.ts";
 import * as Option from "effect/Option";
 import { McpSchema, McpServer } from "effect/ai";
 
@@ -116,7 +117,7 @@ const layerLaunches = Layer.effect(
 );
 
 const layerTools = Layer.mergeAll(
-  McpHttpServer.layerOrchestratorToolkit,
+  McpHttpServer.layerOrchestratorToolkit.pipe(Layer.provide(pendingUploadsLayer)),
   McpHttpServer.layerThreadToolkit,
   McpHttpServer.layerProjectRegistration,
 ).pipe(

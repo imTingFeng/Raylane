@@ -111,7 +111,7 @@ import {
   visualFeedback,
 } from "@cobyte/shared/coordinatorSpecialists";
 import { supportsDeepReviewSandboxEnforcement } from "@cobyte/shared/aiReview";
-import { PendingUploads, pendingUploadsLayer, withDelegatedImages } from "./DelegatedImages.ts";
+import { PendingUploads, withDelegatedImages } from "./DelegatedImages.ts";
 import * as ServerConfig from "../config.ts";
 import { collectRunAttemptEvidence } from "@cobyte/shared/coordinatorEvidence";
 import { getProviderOptionCurrentValue, withLegacyUltracodeEffort } from "@cobyte/shared/model";
@@ -5598,4 +5598,5 @@ export const layer: Layer.Layer<
   | SecretRequests.SecretRequests
   | ServerSettings.ServerSettingsService
   | RemoteDelegation.RemoteDelegation
-> = Layer.effect(OrchestratorMcpService, make).pipe(Layer.provide(pendingUploadsLayer));
+  | PendingUploads
+> = Layer.effect(OrchestratorMcpService, make);

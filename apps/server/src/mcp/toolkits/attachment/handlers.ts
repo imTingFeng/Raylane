@@ -15,7 +15,7 @@ import * as McpToolAccess from "../../McpToolAccess.ts";
 import { isThreadManagementError, threadManagementFailure } from "../../OrchestratorMcpService.ts";
 import { dispatchFailure, newCommandId, readThread, unavailable } from "../../threadAccess.ts";
 import { AttachmentToolkit } from "./tools.ts";
-import { PendingUploads, pendingUploadsLayer, UPLOAD_OWNER_TTL_MS } from "../../DelegatedImages.ts";
+import { PendingUploads, UPLOAD_OWNER_TTL_MS } from "../../DelegatedImages.ts";
 
 export function resolveAttachmentReferences(
   requested: ReadonlyArray<ChatAttachment>,
@@ -154,4 +154,4 @@ export const layer = McpToolAccess.toLayer(
       ),
     };
   }),
-).provide(pendingUploadsLayer);
+);

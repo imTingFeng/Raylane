@@ -217,6 +217,7 @@ import * as RemoteGatewayHttp from "./plugins/RemoteGatewayHttp.ts"; // cobyte-s
 import * as PluginClientAssetsHttp from "./plugins/PluginClientAssetsHttp.ts"; // cobyte-seam-import:kernel-mount
 import * as PluginWebhookHttp from "./plugins/PluginWebhookHttp.ts"; // cobyte-seam-import:kernel-mount
 import * as ScmPluginBridge from "./plugins/ScmPluginBridge.ts"; // cobyte-seam-import:kernel-mount
+import { pendingUploadsLayer } from "./mcp/DelegatedImages.ts"; // cobyte-seam-import:kernel-mount
 
 // Escaped MCP handoff provenance can exceed find-my-way's 100-character segment default.
 const HTTP_ROUTER_CONFIG = {
@@ -754,6 +755,8 @@ const layerRuntimeDependencies = layerRuntimeCoreDependencies.pipe(
   // fetch interval goes in context here, before the first build captures it.
   Layer.provideMerge(VcsAutomaticFetchInterval.layer.pipe(Layer.provide(layerServerSettings))),
   // cobyte-seam:kernel-mount
+  // Attachment preparation and delegation share one upload registry for the lifetime of this server.
+  Layer.provideMerge(pendingUploadsLayer),
   Layer.provideMerge(ProviderPluginDrivers.layer),
   Layer.provideMerge(
     PluginControlPlane.layer.pipe(

@@ -86,7 +86,13 @@ import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts
 import * as ServerSettings from "../serverSettings.ts";
 import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as RemoteDelegation from "../peer/RemoteDelegation.ts";
-import type { McpInvocationScope } from "./McpInvocationContext.ts";
+import { McpInvocationContext, type McpInvocationScope } from "./McpInvocationContext.ts";
+import * as AssetSigner from "../assets/AssetSigner.ts";
+import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+import * as DocumentText from "../provider/DocumentText.ts";
+import * as McpToolAccess from "./McpToolAccess.ts";
+import * as AttachmentHandlers from "./toolkits/attachment/handlers.ts";
+import { AttachmentToolkit } from "./toolkits/attachment/tools.ts";
 import { idleThreadProjection, liveThreadShell } from "./McpToolAccess.testkit.ts";
 import * as OrchestratorMcpService from "./OrchestratorMcpService.ts";
 import { resolveRuntimeMode } from "./delegatedTaskModes.ts";
@@ -100,6 +106,7 @@ import type * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdap
 const decodeTarget = Schema.decodeUnknownEffect(OrchestratorMcpTarget);
 
 const layerOrchestratorService = OrchestratorMcpService.layer.pipe(
+  Layer.provideMerge(pendingUploadsLayer),
   Layer.provide(Layer.mock(ThreadLaunchService.ThreadLaunchService)({})),
   Layer.provide(Layer.mock(GitVcsDriver.GitVcsDriver)({})),
 );
@@ -2837,6 +2844,7 @@ describe("OrchestratorMcpService provider resolution", () => {
           detail: "fatal: not a git repository (or any of the parent directories): .git",
         });
       const layerService = OrchestratorMcpService.layer.pipe(
+        Layer.provide(pendingUploadsLayer),
         Layer.provide(
           Layer.mock(ThreadLaunchService.ThreadLaunchService)({
             isNonGitProject: () => Effect.succeed(true),
@@ -2963,7 +2971,14 @@ describe("OrchestratorMcpService provider resolution", () => {
             "release",
             "the child's workspace names only the parent's commit, so other repositories fall back to their default branch",
           );
-        }).pipe(Effect.provide(OrchestratorMcpService.layer.pipe(Layer.provide(dependencies))));
+        }).pipe(
+          Effect.provide(
+            OrchestratorMcpService.layer.pipe(
+              Layer.provide(pendingUploadsLayer),
+              Layer.provide(dependencies),
+            ),
+          ),
+        );
       }).pipe(
         Effect.provide(
           Layer.mergeAll(
@@ -3413,6 +3428,7 @@ describe("OrchestratorMcpService provider resolution", () => {
           ServerSettings.layerTest(),
         );
         const layerService = OrchestratorMcpService.layer.pipe(
+          Layer.provide(pendingUploadsLayer),
           Layer.provide(
             Layer.mock(ThreadLaunchService.ThreadLaunchService)({
               prepareRun: (input) =>
@@ -3628,7 +3644,6 @@ describe("OrchestratorMcpService provider resolution", () => {
       );
       const layerTest = layerOrchestratorService.pipe(
         Layer.provideMerge(layerThreads),
-        Layer.provideMerge(pendingUploadsLayer),
         Layer.provideMerge(ServerConfig.layerTest(cwd, { prefix: "mcp-visual-" })),
         Layer.provide(
           Layer.mergeAll(
@@ -3663,7 +3678,29 @@ describe("OrchestratorMcpService provider resolution", () => {
           const { attachmentsDir } = yield* ServerConfig.ServerConfig;
           const owners = yield* PendingUploads;
           yield* fs.makeDirectory(attachmentsDir, { recursive: true });
-          const makeImage = (id: string, name: string, color: string) =>
+          const prepare = (name: string, sizeBytes: number) =>
+            Effect.gen(function* () {
+              const toolkit = yield* AttachmentToolkit;
+              const parts = yield* toolkit
+                .handle("cobyte_attachment_prepare_upload", {
+                  upload: { name, mimeType: "image/png", sizeBytes },
+                })
+                .pipe(Stream.unwrap, Stream.runCollect);
+              const result = parts.at(-1)!.result;
+              if (!("attachmentId" in result)) return yield* Effect.die(result);
+              return result.attachmentId;
+            }).pipe(
+              Effect.provide(
+                McpToolAccess.HandlersLayer.layer(AttachmentHandlers.layer).pipe(
+                  Layer.provide(AssetSigner.layer),
+                  Layer.provide(DocumentText.layer),
+                  Layer.provideMerge(ServerSecretStore.layer),
+                  Layer.provideMerge(NodeCrypto.layer),
+                ),
+              ),
+              Effect.provideService(McpInvocationContext, scope),
+            );
+          const makeImage = (id: string | undefined, name: string, color: string) =>
             Effect.gen(function* () {
               const data = yield* Effect.promise(() =>
                 sharp({ create: { width: 12, height: 18, channels: 3, background: color } })
@@ -3672,7 +3709,7 @@ describe("OrchestratorMcpService provider resolution", () => {
                   .toBuffer(),
               );
               const attachment = {
-                id,
+                id: id ?? (yield* prepare(name, data.length)),
                 name,
                 type: "image" as const,
                 mimeType: "image/png" as const,
@@ -3686,9 +3723,7 @@ describe("OrchestratorMcpService provider resolution", () => {
             "old-by-author.png",
             "red",
           );
-          const pending = yield* makeImage(createPendingAttachmentId(), "new-v20.png", "blue");
           const now = DateTime.toEpochMillis(yield* DateTime.now);
-          owners.set(pending.id, { issuedAt: now, owner: parentThreadId, upload: pending });
           const other = yield* makeImage(createPendingAttachmentId(), "unrelated.png", "white");
           owners.set(other.id, { issuedAt: now, owner: "different-thread", upload: other });
           yield* orchestrator.dispatch({
@@ -3721,6 +3756,7 @@ describe("OrchestratorMcpService provider resolution", () => {
             attachments: [first],
             dispatchMode: { type: "start_immediately" },
           });
+          const pending = yield* makeImage(undefined, "new-v20.png", "blue");
           const request = {
             role: "compare" as const,
             images: [pending.id, "1"],
@@ -4423,6 +4459,7 @@ describe("OrchestratorMcpService provider resolution", () => {
       created?: Ref.Ref<ReadonlyArray<ScheduledTask>>,
     ) =>
       OrchestratorMcpService.layer.pipe(
+        Layer.provide(pendingUploadsLayer),
         Layer.provide(Layer.mock(ThreadLaunchService.ThreadLaunchService)({})),
         Layer.provide(
           Layer.mock(GitVcsDriver.GitVcsDriver)({
@@ -4706,6 +4743,7 @@ describe("OrchestratorMcpService provider resolution", () => {
       } = { project: existing.modelSelection },
     ) =>
       OrchestratorMcpService.layer.pipe(
+        Layer.provide(pendingUploadsLayer),
         Layer.provide(Layer.mock(ThreadLaunchService.ThreadLaunchService)({})),
         Layer.provide(Layer.mock(GitVcsDriver.GitVcsDriver)(git)),
         Layer.provide(
