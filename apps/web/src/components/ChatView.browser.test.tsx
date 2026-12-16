@@ -713,7 +713,7 @@ it("switches between reading and tools without replacing the draft editor", asyn
   using _style = { [Symbol.dispose]: () => style.remove() };
   await page.viewport(1102, 811);
   const thread = { ...threadWithHistory("reading-tools", 1), title: "Raylane workspace" };
-  using _environment = installFakeEnvironment([thread]);
+  using _environment = installFakeEnvironment([thread], { acceptCommands: true });
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
@@ -743,12 +743,28 @@ it("switches between reading and tools without replacing the draft editor", asyn
   expect(shell.querySelector("[data-plugin-shortcuts]")).not.toBeVisible();
   expect(shell.querySelector("[data-cobyte-token-metrics]")).toBeVisible();
   expect(shell.querySelector("[data-directory-settings]")).toBeVisible();
+  const collaboration = page.getByTestId("coordinator-mode-trigger");
+  await expect.element(collaboration).toBeVisible();
+  await expect.element(collaboration).toHaveTextContent("Collaboration");
+  await collaboration.click();
+  await page.getByTestId("coordinator-strategy-option-auto").click();
+  await vi.waitFor(() =>
+    expect(dispatchedCommands()).toContainEqual(
+      expect.objectContaining({
+        type: "thread.coordinator-mode.set",
+        threadId: thread.id,
+        coordinatorMode: expect.objectContaining({ enabled: true, strategy: "auto" }),
+      }),
+    ),
+  );
+  await userEvent.keyboard("{Escape}");
   const store = useWorkspaceLayoutStore.getState();
   await act(() => store.openPanel({ kind: "files" }, { position: "right" }));
   const split = useWorkspaceLayoutStore.getState().layout;
   expect(split.panels.files).toBeDefined();
   expect(restoreReadingLayout(split).panels.files).toBeUndefined();
   expect(shell.hasAttribute("data-reading-mode")).toBe(true);
+  await expect.element(collaboration).toBeVisible();
   expect(shell.querySelector("[data-cobyte-quick-commands-bar]")).not.toBeVisible();
   expect(shell.querySelector("[data-cobyte-token-metrics]")).toBeVisible();
   await act(() => store.closePanel("files"));

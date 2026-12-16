@@ -62,9 +62,10 @@ import {
   XCircleIcon,
   XIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useContext, useState } from "react";
 
 import { cn, randomUUID } from "~/lib/utils";
+import { ReadingMode } from "../workspace/readingMode";
 import {
   canCreateCoordinatorRoleTemplate,
   slugifyCoordinatorTemplateId,
@@ -979,6 +980,7 @@ export function CoordinatorModeControl({
   const locale = useLocale();
   const formatTemplateName = useTemplateDisplayName();
   const navigate = useNavigate();
+  const reading = useContext(ReadingMode)?.showTools === false;
   const composerFloatingLayerProps = useComposerMenuProps();
   const [open, setOpen] = useState(false);
   const [saveAsOpen, setSaveAsOpen] = useState(false);
@@ -1522,7 +1524,9 @@ export function CoordinatorModeControl({
     ? gt("Sub-Coordinator")
     : state.enabled
       ? `${compactModePrefix} · ${compactTemplateName}`
-      : gt("Normal");
+      : reading
+        ? gt("Collaboration")
+        : gt("Normal");
 
   const baseEnabledAriaLabel = gt("Collaboration: {strategy}", { strategy: strategyLabel });
   const triggerAriaLabel = state.enabled

@@ -41,7 +41,6 @@ html.dark .v2-dock-shell[data-reading-mode] {
   & [data-plugin-shortcuts] > button:not([data-approval-entry], [data-decision-entry]),
   & [data-plugin-summary="idle"]:not(:has([data-cobyte-token-metrics])),
   & [data-plan-control][aria-pressed="false"],
-  & [data-coordinator-enabled="false"],
   & [data-testid="composer-side-chat-control"],
   &
     [data-testid="composer-prompt-suggestion-control"]:not(
@@ -197,6 +196,9 @@ html.dark .v2-dock-shell[data-reading-mode] {
   }
   & .v2-composer-rail {
     gap: 6px;
+  }
+  & [data-coordinator-enabled] [data-composer-control-label] {
+    max-width: clamp(4rem, 22cqi, 10rem);
   }
 }
 [data-v2-host="electron"] [data-reading-mode] [data-window-header] [data-v2-session-header] {

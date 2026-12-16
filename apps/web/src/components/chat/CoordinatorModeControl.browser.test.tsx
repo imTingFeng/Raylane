@@ -203,7 +203,10 @@ describe("CoordinatorModeControl", () => {
 
     // Click Manage templates -> navigates to /settings/threads
     await userEvent.click(page.getByTestId("coordinator-manage-templates"));
-    expect(routerMocks.navigate).toHaveBeenCalledWith({ to: "/settings/threads" });
+    expect(routerMocks.navigate).toHaveBeenCalledWith({
+      to: "/settings/$",
+      params: { _splat: "threads" },
+    });
   });
 
   it("renders natural Chinese copy in zh-CN mode without legacy model_relay copy", async () => {
@@ -276,6 +279,13 @@ describe("CoordinatorModeControl", () => {
     const onChangeRootModelSelection = vi.fn();
     const onUpdateSettings = vi.fn<(patch: ServerSettingsPatch) => void>();
     const rootModelSelection = createModelSelection(ALPHA_INSTANCE_ID, "vendor-flagship-pro");
+    const secondary = {
+      ...makeProvider({
+        instanceId: "inst-secondary",
+        models: [{ slug: "alternate-worker", name: "Alternate worker" }],
+      }),
+      driver: ProviderDriverKind.make("claudeAgent"),
+    };
 
     await using screen = await render(
       <EnWrapper>
@@ -286,7 +296,7 @@ describe("CoordinatorModeControl", () => {
             templateId: DEFAULT_COORDINATOR_ROLE_TEMPLATE_ID,
           }}
           settings={SETTINGS_WITH_CUSTOM_TEMPLATE}
-          providers={PROVIDERS}
+          providers={[...PROVIDERS, secondary]}
           projectId={null}
           rootModelSelection={rootModelSelection}
           onChange={onChange}
@@ -322,8 +332,14 @@ describe("CoordinatorModeControl", () => {
       .element(page.getByTestId("coordinator-preview-option-L1-follow"))
       .toHaveTextContent("Follow L0");
     await userEvent.click(
-      page.getByTestId(`coordinator-preview-option-L1-${ALPHA_INSTANCE_ID}-vendor-fast-mini`),
+      page.getByTestId("coordinator-preview-option-L1-inst-secondary-alternate-worker"),
     );
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        tierModelOverrides: { L1: createModelSelection(secondary.instanceId, "alternate-worker") },
+      }),
+    );
+    expect(onChangeRootModelSelection).toHaveBeenCalledTimes(1);
     expect(onUpdateSettings).not.toHaveBeenCalled();
 
     // Re-render with session override on built-in template -> shows Session only badge; Save opens Save-As form.

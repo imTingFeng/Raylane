@@ -52,7 +52,10 @@ running. The installer has no Server payload, component selection or server stop
 The installed launcher and the trusted desktop origin stay unchanged.
 
 The desktop client opens a single conversation in reading mode with performance metrics
-below the composer. Use **Session menu (…) → Quick Commands & Dock** to reveal all
+below the composer. Choose **Collaboration → Auto** next to the model picker to route
+work across models. Select a template or set each tier's model in the same panel.
+Choose **Normal chat** to turn collaboration off for this conversation.
+Use **Session menu (…) → Quick Commands & Dock** to reveal all
 controls, or the focus icon to return. The choice persists locally. Opening files keeps
 reading mode active. On reload, a lone file pane next to the main chat starts closed.
 The file remains available in the thread. Custom multi-tool layouts are preserved.
