@@ -39,7 +39,7 @@ html.dark .v2-dock-shell[data-reading-mode] {
   & [data-cobyte-quick-commands-bar],
   & [data-plugin-summary="idle"] [data-plugin-shortcuts],
   & [data-plugin-shortcuts] > button:not([data-approval-entry], [data-decision-entry]),
-  & [data-plugin-summary="idle"]:not(:has([data-cobyte-token-metrics])),
+  & [data-plugin-summary="idle"]:not(:has([data-cobyte-token-metrics], [data-subscription-quota])),
   & [data-plan-control][aria-pressed="false"],
   & [data-testid="composer-side-chat-control"],
   &
@@ -51,11 +51,15 @@ html.dark .v2-dock-shell[data-reading-mode] {
   }
   &
     [data-cobyte-slot="statusBarItem"]:not(
-      :has([data-cobyte-token-metrics], > :not([data-plugin-summary="idle"]))
+      :has(
+        [data-cobyte-token-metrics],
+        [data-subscription-quota],
+        > :not([data-plugin-summary="idle"])
+      )
     ) {
     margin: 0;
   }
-  & [data-cobyte-slot="statusBarItem"]:has([data-cobyte-token-metrics]) {
+  & [data-cobyte-slot="statusBarItem"]:has([data-cobyte-token-metrics], [data-subscription-quota]) {
     margin-top: 5px;
     padding-inline: 3px;
   }

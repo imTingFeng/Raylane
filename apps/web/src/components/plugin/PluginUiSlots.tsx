@@ -32,7 +32,8 @@ import { connectionAtomRuntime } from "../../connection/runtime";
 import { syncClientSettingsFromControlPlane } from "../../hooks/useSettings";
 import { m } from "../../i18n/messages";
 import { cn } from "../../lib/utils";
-import { useEnvironments } from "../../state/environments";
+import { useEnvironmentProviders, useEnvironments } from "../../state/environments";
+import { SubscriptionQuotas } from "../usage/SubscriptionQuotas";
 import { environmentSummaries } from "../../state/presentation";
 import { primaryEnvironmentIdAtom } from "../../state/primaryEnvironment";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -501,6 +502,7 @@ export function PluginStatusBarStrip({
   } = usePluginSlotState();
   const [busyRelayApprovalId, setBusyRelayApprovalId] = useState<string | null>(null);
   const { summary, config } = useTokenOptimizerObservability(threadRef);
+  const providers = useEnvironmentProviders().get(environmentId);
   const totalApprovals = pendingApprovalCount + relayPendingApprovals.length;
 
   const latestApprovalHostLabel = latestPendingApproval?.environmentId
@@ -658,10 +660,11 @@ export function PluginStatusBarStrip({
         }
         className="flex flex-wrap items-center justify-between gap-2"
       >
-        <div className="flex min-w-0 items-center">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
           {threadRef ? (
             <TokenOptimizerMetricsPill threadRef={threadRef} summary={summary} config={config} />
           ) : null}
+          {providers && <SubscriptionQuotas environmentId={environmentId} providers={providers} />}
         </div>
         <div data-plugin-shortcuts="" className="ml-auto flex shrink-0 items-center gap-2">
           <button
