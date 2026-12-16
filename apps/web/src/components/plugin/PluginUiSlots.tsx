@@ -13,6 +13,8 @@ import {
   type ScopedThreadRef,
 } from "@cobyte/contracts";
 import * as Effect from "effect/Effect";
+import * as Duration from "effect/Duration";
+import { resolveServerBackgroundActivitySettings } from "@cobyte/shared/backgroundActivitySettings";
 import { AsyncResult, Atom } from "effect/reactivity";
 import * as Stream from "effect/Stream";
 import { msg, T, useGT } from "gt-react";
@@ -34,6 +36,7 @@ import { m } from "../../i18n/messages";
 import { cn } from "../../lib/utils";
 import { useEnvironmentProviders, useEnvironments } from "../../state/environments";
 import { SubscriptionQuotas } from "../usage/SubscriptionQuotas";
+import { useQuotaRefresh } from "../usage/useQuotaRefresh";
 import { environmentSummaries } from "../../state/presentation";
 import { primaryEnvironmentIdAtom } from "../../state/primaryEnvironment";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -503,6 +506,16 @@ export function PluginStatusBarStrip({
   const [busyRelayApprovalId, setBusyRelayApprovalId] = useState<string | null>(null);
   const { summary, config } = useTokenOptimizerObservability(threadRef);
   const providers = useEnvironmentProviders().get(environmentId);
+  const settings = environments.find((entry) => entry.environmentId === environmentId)?.serverConfig
+    ?.settings;
+  useQuotaRefresh(
+    environmentId,
+    providers,
+    !!settings &&
+      Duration.toMillis(
+        resolveServerBackgroundActivitySettings(settings).providerHealthRefreshInterval,
+      ) > 0,
+  );
   const totalApprovals = pendingApprovalCount + relayPendingApprovals.length;
 
   const latestApprovalHostLabel = latestPendingApproval?.environmentId

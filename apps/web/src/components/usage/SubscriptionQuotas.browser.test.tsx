@@ -13,6 +13,7 @@ import "../../index.css";
 import { render } from "../../../test/render";
 import { readLocalApi } from "../../localApi";
 import { SubscriptionQuotas } from "./SubscriptionQuotas";
+import { quotaRefreshRequest } from "./useQuotaRefresh";
 
 const checkedAt = "2026-01-01T00:00:00.000Z";
 function quota(
@@ -146,6 +147,48 @@ it("keeps two incomplete Gemini families separate and abbreviates whole balances
   );
   expect(screen.container.querySelectorAll("svg")).toHaveLength(2);
   expect(screen.container.textContent).toBe("GeminiGPT10w");
+});
+it("keeps both gray placeholders on failure, then restores live values", async () => {
+  const failed: ServerProvider = {
+    ...gemini,
+    usageLimits: { checkedAt, windows: [], unavailable: { reason: "probeFailed" } },
+  };
+  await using screen = await render(bar([gemini]));
+  await screen.rerender(bar([failed]));
+  expect(screen.container.querySelectorAll("[data-quota-unavailable]")).toHaveLength(2);
+  await userEvent.hover(screen.getByRole("button", { name: "Gemini · Unavailable" }));
+  await expect.element(page.getByText("Gemini · Unavailable")).toBeVisible();
+  await screen.rerender(bar([failed], "cold"));
+  expect(screen.container.querySelectorAll("[data-quota-unavailable]")).toHaveLength(1);
+  await screen.rerender(bar([gemini]));
+  expect(screen.container.querySelectorAll("[data-quota-unavailable]")).toHaveLength(0);
+  expect(screen.container.querySelectorAll("[data-quota-window]")).toHaveLength(4);
+});
+it("renews an expired CLI session but uses ordinary status probes for stale limits", () => {
+  const now = Date.parse(checkedAt);
+  expect(quotaRefreshRequest(gemini, now)).toBeUndefined();
+  expect(quotaRefreshRequest(gemini, now + 600000)).toEqual({ instanceId: gemini.instanceId });
+  const expired: ServerProvider = {
+    ...gemini,
+    usageLimits: {
+      checkedAt,
+      windows: [],
+      unavailable: { reason: "probeFailed", message: "Antigravity's saved sign-in has expired." },
+    },
+  };
+  expect(quotaRefreshRequest(expired, now)).toEqual({
+    instanceId: gemini.instanceId,
+    refreshModels: true,
+  });
+  expect(
+    quotaRefreshRequest({ ...expired, auth: { status: "unauthenticated" } }, now),
+  ).toBeUndefined();
+  expect(
+    quotaRefreshRequest(
+      { ...expired, auth: { status: "authenticated", type: "customEndpoint" } },
+      now,
+    ),
+  ).toBeUndefined();
 });
 it("keeps credit-only subscriptions and restores hidden items per environment", async () => {
   const account = provider("codex", [], "10000");

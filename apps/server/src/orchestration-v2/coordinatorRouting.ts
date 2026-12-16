@@ -1,6 +1,7 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Stage handoff file verification checks referenced workspace paths on disk.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
+import { serverLogic } from "../hot/serverHot.ts";
 
 import {
   DEFAULT_COORDINATOR_REVIEW_SETTINGS,
@@ -352,20 +353,6 @@ export interface EvaluatedCoordinatorModeSwitch {
   readonly coordinatorMode: ThreadCoordinatorMode | null;
   readonly switchReceipt: CoordinatorSwitchReceipt | null;
   readonly steeringInstruction: string | null;
-}
-
-function defaultRouteForStrategy(strategy: CoordinatorStrategy): CoordinatorExecutionRoute {
-  switch (strategy) {
-    case "model_relay":
-      return "model_relay";
-    case "background_split":
-      return "background_split";
-    case "split_and_relay":
-      return "split_and_relay";
-    case "auto":
-    case "off":
-      return "direct";
-  }
 }
 
 function stripCoordinatorSessionOverrides(mode: ThreadCoordinatorMode): ThreadCoordinatorMode {
@@ -783,7 +770,7 @@ export function evaluateCoordinatorModeSwitch(
       ? nextMode.activeRoute
       : !strategyChanged && isRouteCompatibleWithStrategy(previousMode?.activeRoute, nextStrategy)
         ? previousMode.activeRoute
-        : defaultRouteForStrategy(nextStrategy);
+        : serverLogic.defaultRouteForStrategy(nextStrategy);
 
   const preserveLegacySemantics = rawNextStrategy === "legacy";
   const resolvedMode: ThreadCoordinatorMode = {

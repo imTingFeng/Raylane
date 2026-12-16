@@ -9,7 +9,7 @@ import { formatResetsIn } from "@cobyte/shared/usageLimitsCopy";
 import * as Schema from "effect/Schema";
 import { useGT, useMessages } from "gt-react";
 import { GaugeIcon } from "lucide-react";
-import type { MouseEvent } from "react";
+import { useState, type MouseEvent } from "react";
 
 import { contextMenuSourceOf, openContextMenuFromKeyboard } from "../../contextMenuSource";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
@@ -129,6 +129,56 @@ function QuotaRing({
   );
 }
 
+function QuotaPlaceholder({
+  failed,
+  count,
+  title,
+  onMenu,
+}: {
+  readonly failed: boolean;
+  readonly count: number;
+  readonly title: string;
+  readonly onMenu: (event: MouseEvent) => void;
+}) {
+  const gt = useGT();
+  // Preserve only the layout. No account values survive a failed probe.
+  const [lastCount, setLastCount] = useState(count);
+  if (!failed && lastCount !== count) setLastCount(count);
+  if (!failed) return null;
+  const text = `${title} · ${gt("Unavailable")}`;
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        aria-label={text}
+        delay={150}
+        onKeyDown={openContextMenuFromKeyboard}
+        onContextMenu={onMenu}
+        className="cursor-context-menu"
+      >
+        <span className="inline-flex gap-1">
+          {Array.from({ length: count || lastCount || 1 }, (_, index) => (
+            <svg
+              key={index}
+              data-quota-unavailable=""
+              aria-hidden="true"
+              viewBox="0 0 20 20"
+              className="size-5 text-muted-foreground"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              opacity=".55"
+            >
+              <circle cx="10" cy="10" r="8.5" strokeDasharray="3 2" />
+              <circle cx="10" cy="10" r="5.25" opacity=".65" />
+            </svg>
+          ))}
+        </span>
+      </TooltipTrigger>
+      <TooltipPopup>{text}</TooltipPopup>
+    </Tooltip>
+  );
+}
+
 export function SubscriptionQuotas({
   environmentId,
   providers,
@@ -204,9 +254,10 @@ export function SubscriptionQuotas({
         compact: `↻${limits.resetCredits?.availableCount}`,
       },
     ].filter((extra) => extra.value != null && extra.value !== 0 && !hidden.includes(extra.id));
-    if (!windows.length && !extras.length) return [];
     const stale = limits.unavailable?.reason === "probeFailed";
-    const groups = pairWindows(windows).map((pair) => {
+    if (!windows.length && !extras.length && (!stale || limits.windows.length > 0)) return [];
+    const pairs = pairWindows(windows);
+    const groups = (stale ? [] : pairs).map((pair) => {
       const id = pair[0]!.id;
       const colors = ringColors(provider, id);
       const rows = pair.map((window) => {
@@ -232,7 +283,7 @@ export function SubscriptionQuotas({
     });
     return (
       <div
-        key={key}
+        key={JSON.stringify([environmentId, provider.instanceId])}
         data-subscription-quota={provider.instanceId}
         className="inline-flex max-w-full flex-wrap items-center gap-1 border-l border-border pl-2 tabular-nums"
       >
@@ -242,6 +293,12 @@ export function SubscriptionQuotas({
         >
           {label}
         </span>
+        <QuotaPlaceholder
+          failed={stale}
+          count={pairs.length}
+          title={title}
+          onMenu={(event) => void menu(event, [subscription])}
+        />
         {groups.length > 0 && (
           <Tooltip>
             {groups.map(({ id, pair, colors, rows }) => (
@@ -293,27 +350,26 @@ export function SubscriptionQuotas({
                   </div>
                 ))}
               </div>
-              {stale && <span>{gt("May be stale")}</span>}
             </TooltipPopup>
           </Tooltip>
         )}
-        {extras.map((extra) => (
-          <Tooltip key={extra.id}>
-            <TooltipTrigger
-              delay={150}
-              className="cursor-context-menu"
-              aria-label={`${title} · ${extra.label} ${extra.value}`}
-              onKeyDown={openContextMenuFromKeyboard}
-              onContextMenu={(event) => void menu(event, [extra, subscription])}
-            >
-              {extra.compact}
-            </TooltipTrigger>
-            <TooltipPopup>
-              {title} · {extra.label} {extra.value}
-              {stale && ` · ${gt("May be stale")}`}
-            </TooltipPopup>
-          </Tooltip>
-        ))}
+        {!stale &&
+          extras.map((extra) => (
+            <Tooltip key={extra.id}>
+              <TooltipTrigger
+                delay={150}
+                className="cursor-context-menu"
+                aria-label={`${title} · ${extra.label} ${extra.value}`}
+                onKeyDown={openContextMenuFromKeyboard}
+                onContextMenu={(event) => void menu(event, [extra, subscription])}
+              >
+                {extra.compact}
+              </TooltipTrigger>
+              <TooltipPopup>
+                {title} · {extra.label} {extra.value}
+              </TooltipPopup>
+            </Tooltip>
+          ))}
       </div>
     );
   });

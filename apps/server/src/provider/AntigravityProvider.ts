@@ -276,7 +276,7 @@ export const makeAntigravityProvider = Effect.fn("makeAntigravityProvider")(func
     Effect.flatMap((state) => options.stampIdentity(withCompactionCapability(state.draft))),
   );
 
-  // The quota read can take 30 seconds, so it never blocks readiness or a session start.
+  // A quota read may renew the CLI session, so it never blocks readiness or a session start.
   // One read runs at a time; sign-in and sign-out interrupt it so a stale account never lands.
   const usageRead = yield* FiberHandle.make();
   const republish = yield* Deferred.make<Effect.Effect<ServerProvider>>();
@@ -291,10 +291,13 @@ export const makeAntigravityProvider = Effect.fn("makeAntigravityProvider")(func
             ...state,
             draft: {
               ...state.draft,
-              usageLimits: resolveUsageLimitsAfterProbe({
-                published: state.draft.usageLimits,
-                probed,
-              }),
+              usageLimits:
+                probed?.unavailable?.reason === "probeFailed"
+                  ? probed
+                  : resolveUsageLimitsAfterProbe({
+                      published: state.draft.usageLimits,
+                      probed,
+                    }),
             },
           })),
         ),

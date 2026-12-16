@@ -72,6 +72,7 @@ const fixture = Effect.fn("AntigravityUsageTest.fixture")(function* (
     missingToken?: boolean;
     authMethod?: "oauth-personal" | "oauth-business" | "gemini-api-key";
     readKeyringToken?: Effect.Effect<string | undefined>;
+    renewSession?: Effect.Effect<boolean>;
     loadCodeAssistProject?: string;
     keyringSecret?: string;
     /** Reads the OS keyring instead of `keyringSecret`. */
@@ -159,6 +160,7 @@ const fixture = Effect.fn("AntigravityUsageTest.fixture")(function* (
     profileDirectory,
     authMethod: options.authMethod ?? "oauth-personal",
     ...(options.readKeyringToken ? { readKeyringToken: options.readKeyringToken } : {}),
+    ...(options.renewSession ? { renewSession: options.renewSession } : {}),
     ...(options.nativeKeyring ? {} : { readKeyringSecret: Effect.succeed(options.keyringSecret) }),
   }).pipe(Effect.provideService(HttpClient.HttpClient, http));
   return { ...usage, requests, writeToken, tokenPath };
@@ -707,6 +709,38 @@ describe("Antigravity subscription limits", () => {
         "Sign in with Google to see Antigravity limits.",
       );
       expect(limits.unavailable?.reason).not.toBe("unsupported");
+    }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+  );
+
+  it.effect("renews expired sessions once and backs off if the saved token stays expired", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(DateTime.toEpochMillis(DateTime.makeUnsafe("2026-10-09T12:00:00Z")));
+      let attempts = 0;
+      const usage = yield* fixture({
+        missingToken: true,
+        userId: "google-user-1",
+        readKeyringToken: Effect.sync(() =>
+          JSON.stringify({
+            token: {
+              access_token: "access-token",
+              refresh_token: "r",
+              expiry: attempts < 2 ? "2026-10-09T12:00:00Z" : "2026-10-09T14:00:00Z",
+            },
+          }),
+        ),
+        renewSession: Effect.sync(() => {
+          attempts++;
+          return true;
+        }),
+      });
+      expect((yield* usage.probe).unavailable?.reason).toBe("probeFailed");
+      expect((yield* usage.probe).unavailable?.reason).toBe("probeFailed");
+      expect(attempts).toBe(1);
+      yield* TestClock.adjust("5 minutes");
+      expect((yield* usage.probe).windows).toHaveLength(4);
+      expect(attempts).toBe(2);
+      expect((yield* usage.probe).windows).toHaveLength(4);
+      expect(attempts).toBe(2);
     }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
 

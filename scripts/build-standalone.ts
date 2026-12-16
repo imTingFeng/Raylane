@@ -38,6 +38,7 @@ const { values, positionals } = NodeUtil.parseArgs({
     slim: { type: "boolean" },
     "keep-unpacked": { type: "boolean" },
     "local-ui": { type: "boolean" },
+    "local-hot": { type: "boolean" },
     "unpacked-only": { type: "boolean" },
   },
 });
@@ -68,6 +69,8 @@ if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.test(version)) {
   throw new Error("Expected a product version such as 1.2.3 or 1.2.3-preview.1.");
 }
 const output = NodePath.resolve(values["output-dir"]);
+if (values["local-hot"] && (kind !== "server" || !/^\d+\.\d+\.\d+-local\.\d+$/.test(version)))
+  throw new Error("--local-hot requires a local preview server version.");
 const filename = {
   server: `Raylane-Server-${version}-win-x64.zip`,
   desktop: `Raylane-Client-Setup-${version}-win-x64.exe`,
@@ -145,7 +148,10 @@ async function buildHost(stage: string, destination: string) {
     NodePath.join(runtime, "LICENSE"),
   );
   if (!values.slim) await bundleBrowser(server);
-  run(["--run", "build:server"], root);
+  run(["--run", "build:server"], root, {
+    RAYLANE_SERVER_HOT_KEY: values["local-hot"] ? localUiKey() : "",
+    RAYLANE_SERVER_HOT_VERSION: values["local-hot"] ? version : "",
+  });
   copyRuntimeTree(NodePath.join(app("server"), "dist-server"), server);
   const dependencies = stageWindowsDependencies("server", app("server"), stage);
   writeJson(NodePath.join(stage, "package.json"), {

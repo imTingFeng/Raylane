@@ -174,6 +174,12 @@ export default mergeConfig(
       },
       define: {
         __COBYTE_SERVER_ONLY__: JSON.stringify(serverOnlyBuild),
+        __RAYLANE_SERVER_HOT_KEY__: JSON.stringify(
+          serverOnlyBuild ? (process.env.RAYLANE_SERVER_HOT_KEY ?? "") : "",
+        ),
+        __RAYLANE_SERVER_HOT_VERSION__: JSON.stringify(
+          serverOnlyBuild ? (process.env.RAYLANE_SERVER_HOT_VERSION ?? "") : "",
+        ),
         __COBYTE_BUILD_CHANNEL__: JSON.stringify(cliBuildChannel),
         __COBYTE_TELEMETRY_CHANNEL__: JSON.stringify(telemetryChannel),
         __COBYTE_BUILD_RELAY_URL__: JSON.stringify(repoEnv.COBYTE_RELAY_URL?.trim() ?? ""),

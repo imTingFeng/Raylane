@@ -199,6 +199,7 @@ import * as ProjectionMaintenance from "./orchestration-v2/ProjectionMaintenance
 import * as ProjectionStoreV2 from "./orchestration-v2/ProjectionStore.ts";
 import { makePersistedServerRuntimeState } from "./serverRuntimeState.ts";
 import { listenForManager } from "./localHost/management.ts"; // cobyte-seam-import:kernel-mount
+import { watchServerLogic } from "./hot/serverHot.ts"; // cobyte-seam-import:kernel-mount
 import { closeNonPrivateNetworkConnections, loopbackUrlHostForAddress } from "./startupAccess.ts";
 import * as OrchestrationHttp from "./orchestration-v2/http.ts";
 import * as ProjectHttp from "./project/http.ts";
@@ -863,6 +864,10 @@ const layerMakeServer = Layer.unwrap(
     const layerActivation = Layer.succeed(ServerActivation.ServerActivation, awaitActivation);
     const runtimeStateParked = yield* Deferred.make<void>();
     // cobyte-seam:kernel-mount
+    yield* Effect.acquireRelease(
+      Effect.sync(() => watchServerLogic(config.baseDir)),
+      (stop) => Effect.sync(stop),
+    );
     // These hosts must remain discoverable after the client that launched them exits.
     const discoveryReady =
       config.desktopBackground || ServerConfig.serverOnlyBuild

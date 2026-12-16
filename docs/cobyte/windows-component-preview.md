@@ -73,6 +73,30 @@ as the same user. Only run builds from a trusted checkout.
 For Vite module refresh use `vp run dev:client` in a separate Web profile. Changes to
 main, preload or native code still require a Client update.
 
+## Local Server hot updates
+
+Build the standalone preview once with `node scripts/build-standalone.ts server --slim --local-hot --build-version 0.1.0-local.32 --output-dir release`.
+Install that Server during an idle window. Earlier versions need one restart to load the watcher.
+Standard builds have the watcher disabled. Use these commands from the same Windows account and a trusted checkout.
+
+| Command                   | Effect                                                                |
+| ------------------------- | --------------------------------------------------------------------- |
+| `node --run server:push`  | Build and sign the local logic module once.                           |
+| `node --run server:watch` | Publish changes to the module and its imports while the command runs. |
+| `node --run server:reset` | Restore bundled behavior in the running process.                      |
+
+The entry is `apps/server/src/hot/logic.ts`. It covers quota family labels, renewal cooldown and default routes on collaboration strategy changes.
+Updates apply on the next call. They leave existing sessions and running tasks intact.
+Other changes including provider startup, database, transport, contracts and native dependencies still need a Server update.
+Pass `-- --version <version> --base-dir <server-profile>` for another target. The defaults are `0.1.0-local.32` and `COBYTE_HOME` (otherwise `~/.cobyte/server`).
+Check `hot/<version>/status.json` in that profile for the PID, active digest and state. Bad signatures, incompatible versions and invalid modules keep the previous logic. Runtime faults restore the bundled implementation.
+Signing authenticates local builds. Only publish trusted source code.
+
+When the status strip is visible and online, it checks subscribed providers every minute.
+It requests an update after ten minutes, after a quota reset or after five minutes on a failed read.
+Disabled provider health checks and read-only connections skip automatic requests.
+Gray rings indicate an unavailable reading. An expired Gemini session can be retried in the background without sending a prompt.
+
 ### Full installer maintenance
 
 You can cancel on the review page or while files are being extracted. While the cancellation question is open, the installer waits before changing the active installation. Once activation starts, use the maintenance helper's own prompts for locked files and active work.
