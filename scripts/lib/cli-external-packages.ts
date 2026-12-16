@@ -20,8 +20,10 @@ const CLI_RUNTIME_EXTERNAL_PREFIXES = [
 
 export function isRuntimeExternalCliDependency(id: string): boolean {
   return (
-    ["sharp", "detect-libc", "semver"].some((name) => id === name || id.startsWith(name + "/")) ||
-    CLI_RUNTIME_EXTERNAL_PREFIXES.some((prefix) => id.startsWith(prefix))
+    // outboundHttp loads undici via createRequire, so it must ship in the runtime tree.
+    ["sharp", "detect-libc", "semver", "undici"].some(
+      (name) => id === name || id.startsWith(name + "/"),
+    ) || CLI_RUNTIME_EXTERNAL_PREFIXES.some((prefix) => id.startsWith(prefix))
   );
 }
 
