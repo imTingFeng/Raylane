@@ -629,6 +629,47 @@ describe("legacy coordinator mode compatibility & panel-aligned delegation targe
     model: "a-premium",
   };
 
+  it("constrains both review methods to the active specialist template without changing ordinary reviews", () => {
+    const source = settingsWithPinned.coordinatorRoleTemplates[pinnedTplId]!;
+    const settings = {
+      ...settingsWithPinned,
+      coordinatorRoleTemplates: {
+        [pinnedTplId]: {
+          ...source,
+          conditionalRoutes: [
+            {
+              id: "expert",
+              enabled: true,
+              condition: "[cobyte:reasoning] Analyze",
+              target: rootPremium,
+            },
+          ],
+        },
+      },
+    };
+    for (const method of ["single_turn", "deep"] as const) {
+      const request = {
+        method,
+        settings,
+        providers: [providerA, providerB],
+        projectId: null,
+        rootModelSelection: rootPremium,
+      };
+      expect(
+        resolveCoordinatorReviewTarget({
+          ...request,
+          coordinatorMode: { enabled: true, strategy: "auto", templateId: pinnedTplId },
+        }),
+      ).toMatchObject({ ok: false, blockedCode: "binding_disabled" });
+      expect(
+        resolveCoordinatorReviewTarget({
+          ...request,
+          coordinatorMode: { enabled: false, strategy: "off", templateId: pinnedTplId },
+        }),
+      ).toMatchObject({ ok: true });
+    }
+  });
+
   it("1.1: decodes and resolves all four legacy ThreadCoordinatorMode shapes without forcing auto strategy", () => {
     const decodeMode = Schema.decodeUnknownSync(ThreadCoordinatorMode);
 

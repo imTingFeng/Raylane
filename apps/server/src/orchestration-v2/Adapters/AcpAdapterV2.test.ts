@@ -7,6 +7,7 @@ import {
   makeAcpRegistryAdapterV2,
 } from "@cobyte/provider-acp-registry/testing";
 import { AcpRegistrySettings } from "@cobyte/provider-acp-registry/settings";
+import { makeProviderFailure } from "@cobyte/provider-core/server/failure";
 import { AcpRegistryCatalog } from "@cobyte/provider-acp-registry/server/AcpRegistrySupport";
 import {
   decodeAcpReplayTranscript,
@@ -12883,6 +12884,19 @@ describe("AcpAdapterV2", () => {
         blocks.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n"),
         `[Attached image "screenshot.png" is saved at: ${screenshotPath}]`,
       );
+      const rejected = yield* runtime
+        .startTurn({
+          ...base,
+          appThread: {
+            ...base.appThread,
+            sandboxPolicy: { type: "readOnly", networkAccess: false },
+            approvalPolicy: "never",
+          },
+          message: { ...base.message, attachments: [screenshot] },
+        })
+        .pipe(Effect.flip);
+      assert.include(makeProviderFailure({ cause: rejected }).message, "NEEDS_EVIDENCE");
+      assert.lengthOf(sent, 1);
     }).pipe(Effect.provide(layerTest)),
   );
 

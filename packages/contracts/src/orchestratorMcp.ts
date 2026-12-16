@@ -63,6 +63,7 @@ import {
   CoordinatorDelegationStrategy,
   CoordinatorExecutionRoute,
   CoordinatorReviewSettings,
+  CoordinatorVisualEvaluation,
   CoordinatorRoleTemplateId,
   CoordinatorSceneMode,
   CoordinatorStrategy,
@@ -171,6 +172,10 @@ export const OrchestratorMcpTaskRole = Schema.Literals([
   "design",
   "test",
   "general",
+  "visual",
+  "compare",
+  "engineering",
+  "reasoning",
 ]);
 export type OrchestratorMcpTaskRole = typeof OrchestratorMcpTaskRole.Type;
 
@@ -203,6 +208,14 @@ export const OrchestratorMcpDelegateTaskInput = Schema.Struct({
   ),
   title: Schema.optional(OrchestratorMcpTitle),
   role: Schema.optional(OrchestratorMcpTaskRole),
+  images: Schema.optional(
+    Schema.Array(Schema.Union([PositiveInt, TrimmedNonEmptyString.check(Schema.isMaxLength(128))]))
+      .check(Schema.isMinLength(1), Schema.isMaxLength(8))
+      .annotate({
+        description:
+          "Local only. Current-turn image numbers (1-based) or your pending image upload IDs. For role compare: [reference?, A, B].",
+      }),
+  ),
   isolation: Schema.optional(
     Schema.Literals(["shared", "worktree"]).annotate({
       description:
@@ -252,6 +265,12 @@ const OrchestratorMcpExecutedModel = Schema.NullOr(Schema.String).annotate({
 });
 
 export const OrchestratorMcpDelegateTaskResult = Schema.Struct({
+  visualEvaluation: Schema.optional(
+    Schema.Struct({
+      ...CoordinatorVisualEvaluation.fields,
+      evidence: Schema.Literals(["pending", "advice", "observations", "needs_evidence"]),
+    }),
+  ),
   taskId: NodeId,
   /** Null for a task that runs in a linked environment; see `remoteChild`. */
   childThreadId: Schema.NullOr(ThreadId),

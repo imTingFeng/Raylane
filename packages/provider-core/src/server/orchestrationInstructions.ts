@@ -9,6 +9,12 @@ import {
   type ResolvedCoordinatorTierModel,
   type ThreadCoordinatorMode,
 } from "@cobyte/contracts";
+import { domainChecks } from "@cobyte/shared/coordinatorDomains";
+import {
+  specialistRole,
+  specialistCondition,
+  usesSpecialists,
+} from "@cobyte/shared/coordinatorSpecialists";
 import { AI_REVIEW_SPECIALIST_STYLE_GUARDRAIL } from "@cobyte/shared/aiReview";
 import {
   buildPayAsYouGoAntiFragmentationRules,
@@ -97,11 +103,20 @@ function formatCoordinatorTierLine(label: string, tier: ResolvedCoordinatorTierM
 function formatConditionalRouteParts(
   index: number,
   route: CoordinatorConditionalRoute,
+  bindRole: boolean,
 ): {
   readonly prefix: string;
   readonly condition: string;
   readonly suffix: string;
 } {
+  const role = bindRole ? specialistRole(route.condition) : undefined;
+  if (role) {
+    return {
+      prefix: "  " + (index + 1) + ". role=" + role + " ",
+      condition: specialistCondition(route.condition),
+      suffix: " (" + route.target.instanceId + "/" + route.target.model + ")",
+    };
+  }
   const targetJson = JSON.stringify({
     providerInstanceId: route.target.instanceId,
     model: route.target.model,
@@ -117,6 +132,8 @@ function formatConditionalRouteParts(
 }
 
 export interface BuildCoordinatorInstructionsOptions {
+  readonly taskText?: string | undefined;
+  readonly imageCount?: number | undefined;
   readonly tierView?: "L0" | "L1" | undefined;
   readonly coordinatorMode?: ThreadCoordinatorMode | null | undefined;
   readonly interactionMode?: ProviderInteractionMode | undefined;
@@ -135,8 +152,7 @@ export interface BuildCoordinatorInstructionsOptions {
 }
 
 /**
- * Renders dynamic L0 coordinator or L1 sub-coordinator instructions guaranteed to fit below
- * Codex's 4,000-byte per-entry cap without hardcoding concrete model names.
+ * Render collaboration policy first. Optional domain checks only use space left after template guidance.
  */
 export function buildCoordinatorInstructions(
   config: ResolvedCoordinatorConfiguration,
@@ -155,6 +171,10 @@ export function buildCoordinatorInstructions(
     config.conditionalRoutes ??
     []
   ).filter((route) => route.enabled);
+  const specialists =
+    tierView === "L0" &&
+    (strategy === "auto" || strategy === "background_split") &&
+    usesSpecialists(activeConditionalRoutes);
   const activeReviewSettings = resolveEffectiveCoordinatorReviewSettings({
     coordinatorMode,
     template,
@@ -196,27 +216,51 @@ export function buildCoordinatorInstructions(
           ]
       : !isLegacy
         ? [
-            `- Active strategy: \`${strategy}\`${
-              coordinatorMode.activeRoute &&
-              !(strategy === "auto" && coordinatorMode.activeRoute === "direct")
-                ? ` (current route: \`${coordinatorMode.activeRoute}\`)`
-                : ""
-            }. Decide the execution route up front within this turn with zero extra routing calls:`,
-            "  1. `direct`: Complete in this main session (0 subagents) for quick Q&A/ideation, small localized single-module edits (up to ~6 targeted reads/edits), and fixing small/localized review findings directly in L0 without spawning a rework subagent.",
-            sceneMode === "general"
-              ? "  2. `background_split`: Delegate independent recon, analysis, drafting, specialist, or external-tool subtasks (`L0 -> L1 -> L2`, max depth 2) via `delegate_task` with explicit acceptance criteria and concise structured output budgets."
-              : "  2. `background_split`: Delegate independent parallel or specialist subtasks (`L0 -> L1 -> L2`, max depth 2) via `delegate_task` with explicit acceptance criteria, `plannedPaths`, and non-overlapping write scopes.",
-            ...(strategy === "auto"
+            ...(specialists
               ? [
-                  template.preferDelegation
-                    ? "- Auto rule: do NOT stay in `direct` by inertia. Use `direct` for quick Q&A, small localized edits, or small review fixes; delegate via `background_split` (`delegate_task`) when recon exceeds > 6 reads/searches or involves multi-file changes, heavy test/build loops, substantial multi-file review rework, parallel branches, or specialist routes. Prefer delegating recon and execution to L1/L2 while keeping scoping, review, and synthesis in L0."
-                    : "- Auto rule: do NOT stay in `direct` by inertia. Use `direct` for quick Q&A, small localized edits, or small review fixes; pick `background_split` via `delegate_task` when recon exceeds > 6 reads/searches, or for multi-file changes, heavy test/build loops, substantial multi-file review rework, parallel branches, or specialist routes.",
+                  "- Active strategy: " +
+                    strategy +
+                    ". Decide per deliverable. Keep quick answers, small fixes and coupled production direct. Keep one owner per asset, generator, editor and output directory.",
+                  "- Use background_split via delegate_task for independent work, specialist checks or heavy investigation (> 6 reads/searches). " +
+                    (template.preferDelegation || strategy === "background_split"
+                      ? "Prefer delegating independent execution. "
+                      : "") +
+                    "Use plannedPaths for writes. Verify each result. Do not expand the requested scope.",
+                  "- Load orchestrator_capabilities once. Pass role alone for bound specialists. The host selects the model and options. Omit role and target for tier defaults. Report unavailable specialists.",
+                  ...(activeConditionalRoutes.some((r) => specialistRole(r.condition) === "visual")
+                    ? [
+                        "- Invite visual critique for art direction and key milestones, separate from formal review. Select evidence via images (" +
+                          (options?.imageCount
+                            ? "current image positions 1.." + options.imageCount + " or "
+                            : "") +
+                          "own pending IDs from cobyte_attachment_prepare_upload).",
+                        "- For a matched blind test use role=compare, images=[reference?,A,B] in shuffled candidate order. Keep mapping private. Require observations for each image. Missing evidence or dispatch alone proves nothing.",
+                      ]
+                    : []),
                 ]
               : [
-                  "- Strategy preference: prefer `background_split` via `delegate_task` for delegable work while keeping this main session as coordinator; verify every child result directly before final delivery.",
+                  `- Active strategy: \`${strategy}\`${
+                    coordinatorMode.activeRoute &&
+                    !(strategy === "auto" && coordinatorMode.activeRoute === "direct")
+                      ? ` (current route: \`${coordinatorMode.activeRoute}\`)`
+                      : ""
+                  }. Decide the execution route up front within this turn with zero extra routing calls:`,
+                  "  1. `direct`: Complete in this main session (0 subagents) for quick Q&A/ideation, small localized single-module edits (up to ~6 targeted reads/edits), and fixing small/localized review findings directly in L0 without spawning a rework subagent.",
+                  sceneMode === "general"
+                    ? "  2. `background_split`: Delegate independent recon, analysis, drafting, specialist, or external-tool subtasks (`L0 -> L1 -> L2`, max depth 2) via `delegate_task` with explicit acceptance criteria and concise structured output budgets."
+                    : "  2. `background_split`: Delegate independent parallel or specialist subtasks (`L0 -> L1 -> L2`, max depth 2) via `delegate_task` with explicit acceptance criteria, `plannedPaths`, and non-overlapping write scopes.",
+                  ...(strategy === "auto"
+                    ? [
+                        template.preferDelegation
+                          ? "- Auto rule: do NOT stay in `direct` by inertia. Use `direct` for quick Q&A, small localized edits, or small review fixes; delegate via `background_split` (`delegate_task`) when recon exceeds > 6 reads/searches or involves multi-file changes, heavy test/build loops, substantial multi-file review rework, parallel branches, or specialist routes. Prefer delegating recon and execution to L1/L2 while keeping scoping, review, and synthesis in L0."
+                          : "- Auto rule: do NOT stay in `direct` by inertia. Use `direct` for quick Q&A, small localized edits, or small review fixes; pick `background_split` via `delegate_task` when recon exceeds > 6 reads/searches, or for multi-file changes, heavy test/build loops, substantial multi-file review rework, parallel branches, or specialist routes.",
+                      ]
+                    : [
+                        "- Strategy preference: prefer `background_split` via `delegate_task` for delegable work while keeping this main session as coordinator; verify every child result directly before final delivery.",
+                      ]),
+                  "- Return early with failure evidence + open decisions if an assumption breaks instead of burning rework loops. Direct parents request missing easy evidence from the original owner before invoking independent review, and escalate cross-module conflicts to the common parent.",
+                  "- Call `orchestrator_capabilities` once to read `coordinator.tiers`; if `orchestrator_capabilities`, `delegate_task`, or `cobyte_coordinator_route` are deferred tools, load them first (e.g. via `ToolSearch`) before starting multi-file or multi-step work. Omit `target` to follow pinned tier defaults or pass an explicit target for matched specialist routes. Never use review-only connections for routine execution.",
                 ]),
-            "- Return early with failure evidence + open decisions if an assumption breaks instead of burning rework loops. Direct parents request missing easy evidence from the original owner before invoking independent review, and escalate cross-module conflicts to the common parent.",
-            "- Call `orchestrator_capabilities` once to read `coordinator.tiers`; if `orchestrator_capabilities`, `delegate_task`, or `cobyte_coordinator_route` are deferred tools, load them first (e.g. via `ToolSearch`) before starting multi-file or multi-step work. Omit `target` to follow pinned tier defaults or pass an explicit target for matched specialist routes. Never use review-only connections for routine execution.",
             ...(hasExplicitReviewPolicy
               ? [
                   `- Independent AI Review policies: At design sign-off=\`${activeReviewSettings.planReview}\`, Before feature delivery=\`${activeReviewSettings.deliveryReview}\`${activeReviewSettings.oneTimeOverride && !activeReviewSettings.oneTimeOverride.consumedAt ? ` (one-time override pending for ${activeReviewSettings.oneTimeOverride.stage})` : ""} (auto caps: design<=1, delivery<=2). Use \`cobyte_coordinator_route\` (\`dispatch_review\` / \`record_review\` / \`update_review_policy\`): supply missing evidence first, pass \`deltaDiff\` on Round 2 (host reuses the Deep session + Prior Review Ledger), fix non-blocking notes locally with 0 re-review, and stop + escalate to the user on \`stopRedispatching\`/\`escalatedToUser\`.`,
@@ -311,10 +355,11 @@ export function buildCoordinatorInstructions(
   const conditionalRouteLines: ReadonlyArray<string> =
     tierView === "L0" && activeConditionalRoutes.length > 0
       ? (() => {
-          const routesHeader =
-            "- Conditional specialist routes (match in order before default L1/L2; dispatch a structured brief <=8000 chars preserving critical context, constraints, edge cases, exact `file:line`, no raw full-file dumps via `delegate_task` with the exact `target`):";
+          const routesHeader = specialists
+            ? "- Match each brief in order. Use the listed role or exact target. Supply scope and acceptance criteria in <=8000 chars:"
+            : "- Conditional specialist routes (match in order before default L1/L2; dispatch a structured brief <=8000 chars preserving critical context, constraints, edge cases, exact `file:line`, no raw full-file dumps via `delegate_task` with the exact `target`):";
           const routeParts = activeConditionalRoutes.map((route, idx) =>
-            formatConditionalRouteParts(idx, route),
+            formatConditionalRouteParts(idx, route, specialists),
           );
           const routesFixedBytes =
             1 +
@@ -357,23 +402,37 @@ export function buildCoordinatorInstructions(
     config.effectiveInstructions ??
     template.instructions
   ).trim();
-  if (customInstructions === "") {
-    return utf8ByteLength(baseText) <= COORDINATOR_INSTRUCTIONS_MAX_BYTES
-      ? baseText
-      : clampUtf8(baseText, COORDINATOR_INSTRUCTIONS_MAX_BYTES);
-  }
   const guidancePrefix = "\n\nTemplate guidance:\n";
   const remainingBytes =
     COORDINATOR_INSTRUCTIONS_MAX_BYTES - utf8ByteLength(baseText) - utf8ByteLength(guidancePrefix);
-  if (remainingBytes <= 24) {
-    return utf8ByteLength(baseText) <= COORDINATOR_INSTRUCTIONS_MAX_BYTES
-      ? baseText
-      : clampUtf8(baseText, COORDINATOR_INSTRUCTIONS_MAX_BYTES);
+  const guidance =
+    customInstructions && remainingBytes > 24
+      ? guidancePrefix + clampUtf8(customInstructions, remainingBytes)
+      : "";
+  let text = clampUtf8(baseText + guidance, COORDINATOR_INSTRUCTIONS_MAX_BYTES);
+  if (specialists && options?.taskText) {
+    for (const rule of domainChecks(options.taskText)) {
+      if (utf8ByteLength(text) + 1 + utf8ByteLength(rule) > COORDINATOR_INSTRUCTIONS_MAX_BYTES)
+        break;
+      text += "\n" + rule;
+    }
   }
-  return clampUtf8(
-    `${baseText}${guidancePrefix}${clampUtf8(customInstructions, remainingBytes)}`,
-    COORDINATOR_INSTRUCTIONS_MAX_BYTES,
-  );
+  return text;
+}
+
+export function previewCoordinatorBudget(config: ResolvedCoordinatorConfiguration) {
+  const text = buildCoordinatorInstructions(config, {
+    coordinatorMode: { enabled: true, strategy: "auto", templateId: config.template.id },
+  });
+  const custom = config.effectiveInstructions.trim();
+  const truncated =
+    (custom !== "" && !text.endsWith("\n\nTemplate guidance:\n" + custom)) ||
+    config.conditionalRoutes.some(
+      (route) =>
+        route.enabled &&
+        !text.includes(specialistCondition(route.condition).replace(/\s+/g, " ").trim()),
+    );
+  return { bytes: utf8ByteLength(text), maxBytes: COORDINATOR_INSTRUCTIONS_MAX_BYTES, truncated };
 }
 
 export function wrapInlineCoordinatorInstructions(instructions: string): string {

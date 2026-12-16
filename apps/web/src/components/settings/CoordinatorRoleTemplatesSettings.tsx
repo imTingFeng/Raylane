@@ -1,5 +1,4 @@
 import {
-  COORDINATOR_CONDITIONAL_ROUTE_CONDITION_MAX_LENGTH,
   COORDINATOR_CONDITIONAL_ROUTE_MAX_COUNT,
   DEFAULT_COORDINATOR_ROLE_TEMPLATE_ID,
   type CoordinatorChildRuntimeMode,
@@ -34,6 +33,8 @@ import { providerInstanceEntriesFor } from "../../providerInstances";
 import { useEnvironmentProviders } from "../../state/environments";
 import { EMPTY_SERVER_PROVIDERS } from "../../state/server";
 import { cn, randomUUID } from "~/lib/utils";
+import { previewCoordinatorBudget } from "@cobyte/provider-core/server/orchestrationInstructions";
+import { CoordinatorRouteCondition } from "../chat/CoordinatorRouteCondition";
 import { CoordinatorTierPreviewList } from "../chat/CoordinatorModeControl";
 import {
   buildCoordinatorTierModelSelection,
@@ -138,6 +139,7 @@ function CoordinatorRoleTemplateEditorDialog({
     rootModelSelection: settings.defaultModelSelection,
   });
 
+  const budget = previewCoordinatorBudget(draftPreview);
   const instanceEntries = providerInstanceEntriesFor(providers, settings, null);
   const hasAvailableProviderModels = providers.some((provider) => provider.models.length > 0);
 
@@ -558,6 +560,11 @@ function CoordinatorRoleTemplateEditorDialog({
                   {gt("Add rule")}
                 </Button>
               </div>
+              <p className="text-2xs text-muted-foreground">
+                {gt(
+                  "Assign a role to load task-specific guidance and restrict local delegation to template models. Visual critique is read-only and separate from formal review.",
+                )}
+              </p>
               {draft.conditionalRoutes.length > 0 ? (
                 <div className="space-y-2 rounded-lg border border-border/80 bg-muted/20 p-2.5">
                   {draft.conditionalRoutes.map((route, index) => {
@@ -595,27 +602,18 @@ function CoordinatorRoleTemplateEditorDialog({
                               }))
                             }
                           />
-                          <Input
-                            size="sm"
-                            maxLength={COORDINATOR_CONDITIONAL_ROUTE_CONDITION_MAX_LENGTH}
-                            value={route.condition}
-                            placeholder={gt(
-                              "e.g. UI aesthetics / 0-to-1 gameplay ideation / art style",
-                            )}
-                            aria-label={gt("Route condition {index}", { index: index + 1 })}
-                            data-testid={`coordinator-template-conditional-route-condition-${index}`}
-                            className="min-w-0 flex-1"
-                            onChange={(event) => {
-                              const nextCondition = event.target.value;
+                          <CoordinatorRouteCondition
+                            index={index}
+                            route={route}
+                            routes={draft.conditionalRoutes}
+                            onChange={(condition) =>
                               setDraft((current) => ({
                                 ...current,
                                 conditionalRoutes: current.conditionalRoutes.map((item) =>
-                                  item.id === route.id
-                                    ? { ...item, condition: nextCondition }
-                                    : item,
+                                  item.id === route.id ? { ...item, condition } : item,
                                 ),
-                              }));
-                            }}
+                              }))
+                            }
                           />
                           <Button
                             type="button"
@@ -1130,6 +1128,22 @@ function CoordinatorRoleTemplateEditorDialog({
                 }
                 data-testid="coordinator-template-instructions-input"
               />
+              <p
+                data-testid="coordinator-template-budget"
+                className="text-2xs text-muted-foreground"
+              >
+                {gt("Auto preview uses {used} of {limit} bytes before task-specific guidance.", {
+                  used: budget.bytes,
+                  limit: budget.maxBytes,
+                })}
+              </p>
+              {budget.truncated ? (
+                <p role="alert" className="text-2xs text-destructive">
+                  {gt(
+                    "Some instructions or conditions will be cut off. Shorten them to keep the complete rules.",
+                  )}
+                </p>
+              ) : null}
             </div>
 
             <div className="space-y-1.5 border-t border-border/70 pt-3">

@@ -538,7 +538,10 @@ export interface ThreadManagementServiceShape {
     readonly instanceId: ProviderInstanceId;
   }) => Effect.Effect<boolean>;
   /** Receipt replays start no work; skip enablement checks with the same command id so settings cannot reject accepted retries. */
-  readonly hasReceipt: (commandId: CommandId) => Effect.Effect<boolean>;
+  readonly hasReceipt: (
+    commandId: CommandId,
+    status?: "accepted" | "rejected",
+  ) => Effect.Effect<boolean>;
   readonly waitForThread: (
     input: ThreadManagementWaitInput,
   ) => Effect.Effect<ThreadManagementWaitResult, ThreadManagementError>;
@@ -729,10 +732,12 @@ const make = Effect.gen(function* () {
         ),
       );
 
-  const hasReceipt: ThreadManagementServiceShape["hasReceipt"] = (commandId) =>
+  const hasReceipt: ThreadManagementServiceShape["hasReceipt"] = (commandId, status) =>
     receipts.getByCommandId(commandId).pipe(
       Effect.orElseSucceed(() => Option.none()),
-      Effect.map(Option.isSome),
+      Effect.map(
+        (entry) => Option.isSome(entry) && (status === undefined || entry.value.status === status),
+      ),
     );
 
   const ensureLegacyTranscript = Effect.fn(

@@ -94,6 +94,8 @@ const CODEX_ACCESS_REQUIREMENT_REJECTION =
 const PROVIDER_FAILURE_REASONS: Record<ProviderAdapterFailureReason, string> = {
   previous_turn_active: "the previous turn is still running",
   attachment_unreadable: "an attachment could not be read",
+  visual_evidence_missing:
+    "NEEDS_EVIDENCE · the connection could not send all images for visual evaluation",
 };
 
 const ACP_METHOD_STAGES: Record<string, string> = {

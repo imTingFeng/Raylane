@@ -1,0 +1,49 @@
+# Specialist roles in automatic collaboration
+
+A single template can cover implementation, visual direction and verification. Start in **Settings → Threads → Coordinator role templates** and edit a conditional route. The role selector is also available on the thread's route editor. Keep free-text conditions on **Prompt only** for the existing behavior. Saving a template does not rewrite existing thread overrides.
+
+## Choose the owner of each deliverable
+
+| Role in the editor | Local delegation                             | Intended use                                                                  |
+| ------------------ | -------------------------------------------- | ----------------------------------------------------------------------------- |
+| Prompt only        | Existing tier defaults or an explicit target | Primary implementation, coupled changes and other work                        |
+| Visual critique    | `role: "visual"`                             | Read-only art direction, layout, gameplay experience and inspection           |
+| Visual critique    | `role: "compare"`                            | Independent, anonymous comparison of two images with an optional reference    |
+| Engineering        | `role: "engineering"`                        | Independently verifiable features, tools, tests and measurements              |
+| Expert reasoning   | `role: "reasoning"`                          | A second analysis after normal investigation leaves a difficult question open |
+
+In Auto the main agent still decides whether to delegate. It should keep a small edit local and separate a mixed request into independently verifiable outputs. For example, keep one writer for a character mesh, source scripts and editor, invite a critique of matched renders, and assign a separate tool for deformation checks. Choosing a role does not start a job.
+
+The host resolves a requested role using the first enabled binding in the active routes, including its model options. It rejects absent roles and conflicting explicit targets. When an Auto brief has no explicit target, the host can recognize narrowly scoped visual analysis or engineering work from that brief. Ambiguous production work keeps its tier. Expert reasoning requires an explicit request. The mechanism does not interpret arbitrary condition text as executable code.
+
+A role is stored as a reserved prefix in the route condition. Supported prefixes are `[cobyte:visual]`, `[cobyte:engineering]` and `[cobyte:reasoning]`. Prefixes count toward the existing condition limit. This preserves the stored format and makes conditions legible on older servers. Upgrade the server and client together for enforced dispatch. The template's model pool consists of its saved tiers, enabled routes, reviewer and fallback. Check that these include the intended local models and any AI Review bindings before enabling roles. Use a dedicated visual model distinct from the creator. Assign **Prompt only** to remove a role without deleting the condition.
+
+## Choose the evidence
+
+The optional `delegate_task.images` field accepts one to eight **image** positions from the active message, counted from one, or the pending IDs of uploads prepared by the same thread. Use string selectors, for example `["2","1"]`. File attachments do not count. Only selected images travel. Parent history and other attachments remain behind.
+
+For an image on disk, call `cobyte_attachment_prepare_upload` with its exact name, MIME type and size, POST the bytes to the returned local upload URL, and use its `attachmentId`. Discard the pending upload with `cobyte_attachment_discard` after all intended tasks have accepted their copies. Pending IDs are local to the server process, expire and cannot be reused after a send has claimed the file. A path or an arbitrary stored attachment ID is rejected. Remote delegation cannot carry these selectors or specialist roles.
+
+Use still PNG, JPEG or WebP within the standard attachment limits. The server checks ownership, size and format, applies orientation, removes metadata, and stores lossless WebP copies under neutral names in the child thread. Animated files and raster inputs above 40 million pixels are unsupported. Visual review on ACP requires native image blocks. When a connection cannot deliver them, the task reports missing evidence. A text-only quota retry cannot replace the requested assessment.
+
+## Run an independent comparison
+
+Produce comparable views with matched camera, pose, lighting, resolution and framing. Remove identifying labels from the pixels. Shuffle the candidates and keep the mapping in the parent. For example, if the first image is the reference and the parent chooses the third image as A, call `delegate_task` with this input.
+
+```json
+{
+  "task": "Compare the candidates.",
+  "role": "compare",
+  "images": ["1", "3", "2"]
+}
+```
+
+Two selectors mean A and B. Three mean reference, A and B. The server creates a fresh task with a fixed title and question. It drops the caller's free text and title. Comparisons receive only the ordered copies and neutral labels as task evidence. Use **visual** for a custom question. Visual tasks use plan mode and a read-only sandbox, reject worktrees and planned writes, and cannot delegate more tasks.
+
+The reviewer supplies separate observations for each image and a choice of A, B, tie or neither. The parent receives `visualEvaluation.evidence` as `pending`, `advice`, `observations` or `needs_evidence`. The host checks label coverage and the choice. It cannot certify that an observation is true. Confirm the executed model, compare the observations with the actual output and disclose missing evidence. Static frames cannot establish animation timing. Use continuous playback for that judgment. Visual feedback never grants a formal AI Review receipt. The plan and delivery review settings still govern sign-off.
+
+## Domain guidance and limits
+
+On templates with active specialist roles, Auto and background split add bounded checks for modeling, reference fidelity, motion, materials, engines, art direction, interfaces, gameplay, debugging, performance, architecture, development and testing. Matching uses English and Chinese terms in the current task. It evaluates a child brief separately and selects checks appropriate to its role. A blind comparison uses a fixed neutral brief.
+
+At most six matching checks are added. The coordinator's 6,200-byte UTF-8 budget gives routing and template instructions priority, followed by complete lines of domain guidance. The template editor estimates the Auto prompt before task-specific checks. It warns about truncated conditions or guidance. Session overrides, plan mode, billing rules and runtime advisories can change the result. Keep project-specific requirements in the task or project instructions.

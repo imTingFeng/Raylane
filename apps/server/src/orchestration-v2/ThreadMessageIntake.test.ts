@@ -9,6 +9,8 @@ import {
   CommandId,
   EventId,
   MessageId,
+  NodeId,
+  ProviderInstanceId,
   RunId,
   RuntimeRequestId,
   ThreadId,
@@ -70,6 +72,36 @@ const layerFailingDispatch = (captured: OrchestrationV2ServerCommand[]) =>
   });
 
 const NOW = DateTime.makeUnsafe("2026-09-13T00:00:00.000Z");
+
+it.effect("rejects client-supplied child image references before any dispatch", () =>
+  Effect.gen(function* () {
+    const captured: OrchestrationV2ServerCommand[] = [];
+    const error = yield* dispatchCommand({
+      type: "delegated_task.request",
+      commandId: CommandId.make("client-delegation"),
+      parentThreadId: ThreadId.make("parent"),
+      parentRunId: RunId.make("run"),
+      parentNodeId: NodeId.make("node"),
+      task: "Inspect",
+      modelSelection: { instanceId: ProviderInstanceId.make("sample"), model: "sample" },
+      runtimeMode: "approval-required",
+      interactionMode: "plan",
+      createdBy: "user",
+      creationSource: "web",
+      delegatedImages: [
+        {
+          type: "image",
+          id: ChatAttachmentId.make(createPendingAttachmentId()),
+          name: "private.png",
+          mimeType: "image/png",
+          sizeBytes: 3,
+        },
+      ],
+    }).pipe(Effect.provide(layerFailingDispatch(captured)), Effect.flip);
+    expect(error.message).toContain("Only the host");
+    expect(captured).toHaveLength(0);
+  }).pipe(Effect.provide(layerIntakeTest)),
+);
 
 const answeredRespondEvents = (input: {
   readonly threadId: ThreadId;

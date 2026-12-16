@@ -10,6 +10,7 @@ import { evaluateAutoRoutingGuardrail } from "@cobyte/shared/coordinator";
 import {
   buildAiReviewPolicyInstructions,
   buildCoordinatorInstructions,
+  previewCoordinatorBudget,
   COORDINATOR_INSTRUCTIONS_MAX_BYTES,
   COBYTE_DEVICE_TOOL_INSTRUCTIONS,
   COBYTE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
@@ -173,6 +174,94 @@ function makeCoordinatorConfig(
 }
 
 describe("coordinator instructions", () => {
+  it("shows bound roles, evidence and only relevant checks for the active template", () => {
+    const config = makeCoordinatorConfig({
+      conditionalRoutes: [
+        {
+          id: "v",
+          enabled: true,
+          condition: "[cobyte:visual] Compare the actual images",
+          target: {
+            instanceId: ProviderInstanceId.make("critic"),
+            model: "design",
+          },
+        },
+      ],
+    });
+    const options = {
+      coordinatorMode: { enabled: true, strategy: "auto" as const, templateId: config.template.id },
+      taskText: "对照原画，对比角色建模和动画",
+      imageCount: 3,
+    };
+    const text = buildCoordinatorInstructions(config, options);
+    for (const phrase of [
+      "role=visual",
+      "role=compare",
+      "1..3",
+      "Modeling:",
+      "Reference fidelity:",
+      "Motion:",
+    ]) {
+      assert.include(text, phrase);
+    }
+    assert.notInclude(text, "[cobyte:");
+    assert.notInclude(text, "- Gameplay:");
+    assert.include(text, config.effectiveInstructions);
+    assert.notInclude(buildCoordinatorInstructions(config, { ...options, imageCount: 0 }), "1..0");
+    assert.notInclude(
+      buildCoordinatorInstructions(makeCoordinatorConfig(), options),
+      "role=compare",
+    );
+    assert.notInclude(
+      buildCoordinatorInstructions(config, { ...options, conditionalRoutes: [] }),
+      "- Motion:",
+    );
+    assert.notInclude(
+      buildCoordinatorInstructions(config, {
+        ...options,
+        coordinatorMode: { ...options.coordinatorMode, enabled: false, strategy: "off" },
+      }),
+      "role=compare",
+    );
+    assert.isFalse(previewCoordinatorBudget(config).truncated);
+  });
+
+  it("reserves template guidance before adding complete checks under a UTF-8 budget", () => {
+    const config = makeCoordinatorConfig({
+      conditionalRoutes: [
+        {
+          id: "w",
+          enabled: true,
+          condition: "[cobyte:engineering] Tools",
+          target: {
+            instanceId: ProviderInstanceId.make("worker"),
+            model: "engineer",
+          },
+        },
+      ],
+    });
+    const mode = { enabled: true, strategy: "auto" as const, templateId: config.template.id };
+    const compact = buildCoordinatorInstructions(config, { coordinatorMode: mode });
+    const budget = previewCoordinatorBudget(config);
+    assert.equal(budget.bytes, new TextEncoder().encode(compact).length);
+    const guidance =
+      config.effectiveInstructions +
+      "好".repeat(Math.floor((budget.maxBytes - budget.bytes - 20) / 3));
+    const tight = { ...config, effectiveInstructions: guidance };
+    const result = buildCoordinatorInstructions(tight, {
+      coordinatorMode: mode,
+      taskText: "Unity 材质排查",
+    });
+    assert.isTrue(result.endsWith(guidance));
+    assert.isFalse(previewCoordinatorBudget(tight).truncated);
+    const overflow = previewCoordinatorBudget({
+      ...config,
+      effectiveInstructions: "好".repeat(2000),
+    });
+    assert.isTrue(overflow.truncated);
+    assert.isAtMost(overflow.bytes, COORDINATOR_INSTRUCTIONS_MAX_BYTES);
+  });
+
   it("renders L0 code mode instructions with tier models, unavailable notes, and fallback warning", () => {
     const config = makeCoordinatorConfig({
       requestedTemplateId: CoordinatorRoleTemplateId.make("deleted-template"),

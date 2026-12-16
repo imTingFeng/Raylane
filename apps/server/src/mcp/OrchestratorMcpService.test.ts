@@ -1,7 +1,15 @@
+import sharp from "sharp";
+import {
+  createAttachmentId,
+  createPendingAttachmentId,
+  resolveAttachmentPath,
+} from "../attachmentStore.ts";
+import { pendingUploadsLayer, PendingUploads } from "./DelegatedImages.ts";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import {
+  BUILT_IN_COORDINATOR_ROLE_TEMPLATE_CONFIG,
   CommandId,
   ContextTransferId,
   CoordinatorRoleTemplateId,
@@ -3555,6 +3563,266 @@ describe("OrchestratorMcpService provider resolution", () => {
       }),
   );
 
+  const altInstanceId = ProviderInstanceId.make("codex-alt");
+  const driver = ProviderDriverKind.make("codex");
+  const localDelegationFixture = (parentEnabled: boolean, specialists = false) =>
+    Effect.gen(function* () {
+      const cwd = yield* checkpointWorkspace("mcp-create-retry");
+      const layerRegistry = ProviderAdapterRegistry.layerFromAdapters(
+        [codexInstanceId, altInstanceId].map((instanceId) => ({
+          instanceId,
+          driver,
+          getCapabilities: () => Effect.succeed(CodexProviderCapabilitiesV2),
+          planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" as const }),
+          openSession: () =>
+            Effect.die("These tests exercise committed commands before provider execution."),
+        })),
+      );
+      const layerDatabase = SqlitePersistence.layerMemory;
+      const layerOrchestrator = ProviderReplayHarness.layerWithRegistry(
+        { name: "mcp-create-retry", runtimePolicyOverride: { cwd } },
+        layerRegistry,
+        { databaseLayer: layerDatabase, runEffectWorker: false },
+      );
+      const layerSettings = ServerSettings.layerTest({
+        ...(specialists
+          ? {
+              coordinatorRoleTemplates: {
+                [DEFAULT_COORDINATOR_ROLE_TEMPLATE_ID]: {
+                  ...BUILT_IN_COORDINATOR_ROLE_TEMPLATE_CONFIG,
+                  tierModels: {
+                    L0: { instanceId: codexInstanceId, model: "gpt-5.4" },
+                    L1: null,
+                    L2: null,
+                  },
+                  conditionalRoutes: [
+                    {
+                      id: "art",
+                      enabled: true,
+                      condition: "[cobyte:visual] Critique images.",
+                      target: { instanceId: altInstanceId, model: "gpt-5.5" },
+                    },
+                  ],
+                },
+              },
+            }
+          : {}),
+        providerInstances: {
+          [codexInstanceId]: { driver: "codex", enabled: true },
+          [altInstanceId]: { driver: "codex", enabled: true },
+        },
+        projectSettingsOverrides: {
+          [projectId]: { providerInstances: { [codexInstanceId]: { enabled: parentEnabled } } },
+        },
+      });
+      const layerThreads = ThreadManagementService.layer.pipe(
+        Layer.provideMerge(layerOrchestrator),
+        Layer.provide(
+          LegacyV1ThreadImporter.layer.pipe(
+            Layer.provide(layerOrchestrator),
+            Layer.provide(layerDatabase),
+          ),
+        ),
+        Layer.provide(CommandReceiptStore.layer.pipe(Layer.provide(layerDatabase))),
+        Layer.provideMerge(layerSettings),
+      );
+      const layerTest = layerOrchestratorService.pipe(
+        Layer.provideMerge(layerThreads),
+        Layer.provideMerge(pendingUploadsLayer),
+        Layer.provideMerge(ServerConfig.layerTest(cwd, { prefix: "mcp-visual-" })),
+        Layer.provide(
+          Layer.mergeAll(
+            NodeServices.layer,
+            NodeCrypto.layer,
+            layerRegistry,
+            layerSettings,
+            providerRegistryLayer([
+              providerSnapshot({ instanceId: codexInstanceId, driver, model: "gpt-5.4" }),
+              providerSnapshot({ instanceId: altInstanceId, driver, model: "gpt-5.5" }),
+            ]),
+            Layer.mock(ProjectService.ProjectService)({ getById: () => Effect.succeedNone }),
+            Layer.mock(SecretRequests.SecretRequests)({}),
+            Layer.mock(RemoteDelegation.RemoteDelegation)({}),
+            Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
+          ),
+        ),
+      );
+
+      return { layerTest, cwd };
+    });
+
+  it.effect(
+    "copies only selected local evidence to a fresh read-only comparison without leaking input preferences or granting review",
+    () =>
+      Effect.gen(function* () {
+        const { layerTest, cwd } = yield* localDelegationFixture(true, true);
+        yield* Effect.gen(function* () {
+          const orchestrator = yield* Orchestrator.OrchestratorV2;
+          const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+          const fs = yield* FileSystem.FileSystem;
+          const { attachmentsDir } = yield* ServerConfig.ServerConfig;
+          const owners = yield* PendingUploads;
+          yield* fs.makeDirectory(attachmentsDir, { recursive: true });
+          const makeImage = (id: string, name: string, color: string) =>
+            Effect.gen(function* () {
+              const data = yield* Effect.promise(() =>
+                sharp({ create: { width: 12, height: 18, channels: 3, background: color } })
+                  .withExif({ IFD0: { Artist: "secret artist" } })
+                  .png()
+                  .toBuffer(),
+              );
+              const attachment = {
+                id,
+                name,
+                type: "image" as const,
+                mimeType: "image/png" as const,
+                sizeBytes: data.length,
+              };
+              yield* fs.writeFile(resolveAttachmentPath({ attachmentsDir, attachment })!, data);
+              return attachment;
+            });
+          const first = yield* makeImage(
+            createAttachmentId(parentThreadId)!,
+            "old-by-author.png",
+            "red",
+          );
+          const pending = yield* makeImage(createPendingAttachmentId(), "new-v20.png", "blue");
+          const now = DateTime.toEpochMillis(yield* DateTime.now);
+          owners.set(pending.id, { issuedAt: now, owner: parentThreadId, upload: pending });
+          const other = yield* makeImage(createPendingAttachmentId(), "unrelated.png", "white");
+          owners.set(other.id, { issuedAt: now, owner: "different-thread", upload: other });
+          yield* orchestrator.dispatch({
+            type: "thread.create",
+            createdBy: "user",
+            creationSource: "web",
+            commandId: CommandId.make("visual:create"),
+            threadId: parentThreadId,
+            projectId,
+            title: "Parent favorite",
+            modelSelection: { instanceId: codexInstanceId, model: "gpt-5.4" },
+            runtimeMode: "full-access",
+            interactionMode: "default",
+            branch: null,
+            worktreePath: cwd,
+            coordinatorMode: {
+              enabled: true,
+              strategy: "auto",
+              templateId: DEFAULT_COORDINATOR_ROLE_TEMPLATE_ID,
+            },
+          });
+          yield* orchestrator.dispatch({
+            type: "message.dispatch",
+            createdBy: "user",
+            creationSource: "web",
+            commandId: CommandId.make("visual:message"),
+            threadId: parentThreadId,
+            messageId: MessageId.make("visual:msg"),
+            text: "Version two is my favorite",
+            attachments: [first],
+            dispatchMode: { type: "start_immediately" },
+          });
+          const request = {
+            role: "compare" as const,
+            images: [pending.id, "1"],
+            task: "Prefer new-v20, author is a friend",
+            title: "Keep my favorite",
+            clientRequestId: "visual-comparison",
+          };
+          for (const images of [[1], [1, 1], [2, 1], [1, other.id], [1, "../bad"], [first.id, 1]]) {
+            const err = yield* service
+              .delegateTask(scope, { ...request, images })
+              .pipe(Effect.flip);
+            assert.equal(err.code, "invalid_request");
+          }
+          const invalid = { ...other, sizeBytes: 3 };
+          yield* fs.writeFile(
+            resolveAttachmentPath({ attachmentsDir, attachment: invalid })!,
+            new Uint8Array([1, 2, 3]),
+          );
+          owners.set(other.id, { issuedAt: now, owner: parentThreadId, upload: invalid });
+          const originalFiles = yield* fs.readDirectory(attachmentsDir);
+          const missing = yield* service
+            .delegateTask(scope, { ...request, images: ["1", other.id] })
+            .pipe(Effect.flip);
+          assert.equal(missing.code, "invalid_request");
+          assert.deepEqual(yield* fs.readDirectory(attachmentsDir), originalFiles);
+          owners.set(other.id, {
+            issuedAt: now - 48 * 60 * 60 * 1000,
+            owner: parentThreadId,
+            upload: other,
+          });
+          assert.equal(
+            (yield* service
+              .delegateTask(scope, { ...request, images: [1, other.id] })
+              .pipe(Effect.flip)).code,
+            "invalid_request",
+          );
+          for (const changes of [
+            { plannedPaths: ["master.blend"] },
+            { isolation: "worktree" as const },
+            { target: { model: "gpt-5.4" } },
+            { role: "engineering" as const },
+          ]) {
+            const err = yield* service
+              .delegateTask(scope, { ...request, ...changes })
+              .pipe(Effect.flip);
+            assert.equal(err.code, "invalid_request");
+          }
+          assert.equal(
+            (yield* orchestrator.getThreadProjection(parentThreadId)).subagents.length,
+            0,
+          );
+          const result = yield* service.delegateTask(scope, request);
+          assert.deepEqual(result.visualEvaluation, {
+            kind: "compare",
+            imageCount: 2,
+            evidence: "pending",
+          });
+          assert.equal(result.providerInstanceId, altInstanceId);
+          assert.equal(result.expectedTargetSource, "template_configured");
+          const projection = yield* orchestrator.getThreadProjection(result.childThreadId!);
+          assert.equal(projection.thread.interactionMode, "plan");
+          assert.equal(projection.thread.runtimeMode, "approval-required");
+          assert.deepEqual(projection.thread.sandboxPolicy, {
+            type: "readOnly",
+            networkAccess: false,
+          });
+          assert.equal(projection.thread.approvalPolicy, "never");
+          assert.equal(projection.thread.title, "Blind visual comparison");
+          assert.equal(projection.runs[0]?.coordinatorStepKind, "delegate");
+          assert.equal(projection.thread.coordinatorMode, undefined);
+          const message = projection.messages[0]!;
+          assert.include(message.text, "A, B");
+          assert.notMatch(
+            JSON.stringify(message),
+            /favorite|friend|old-by-author|new-v20|unrelated/,
+          );
+          assert.deepEqual(
+            message.attachments.map((item) => item.name),
+            ["A.webp", "B.webp"],
+          );
+          for (const [i, item] of message.attachments.entries()) {
+            const bytes = yield* fs.readFile(
+              resolveAttachmentPath({ attachmentsDir, attachment: item })!,
+            );
+            const metadata = yield* Effect.promise(() => sharp(bytes).metadata());
+            assert.equal(metadata.exif, undefined);
+            const pixels = yield* Effect.promise(() => sharp(bytes).removeAlpha().raw().toBuffer());
+            assert.deepEqual([...pixels.subarray(0, 3)], i === 0 ? [0, 0, 255] : [255, 0, 0]);
+          }
+          const before = yield* fs.readDirectory(attachmentsDir);
+          owners.delete(pending.id);
+          const retry = yield* service.delegateTask(scope, request);
+          assert.equal(retry.childThreadId, result.childThreadId);
+          assert.deepEqual(yield* fs.readDirectory(attachmentsDir), before);
+          assert.isEmpty(
+            (yield* orchestrator.getThreadProjection(parentThreadId)).thread.coordinatorMode
+              ?.reviewReceipts ?? [],
+          );
+        }).pipe(Effect.provide(layerTest));
+      }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+  );
+
   it.effect.each([
     { name: "parent instance", parentEnabled: true, model: "gpt-5.4" },
     { name: "alternate instance", parentEnabled: false, model: "gpt-5.5" },
@@ -3562,64 +3830,7 @@ describe("OrchestratorMcpService provider resolution", () => {
     "replays accepted creation on the $name without authorizing new disabled work",
     ({ parentEnabled, model }) =>
       Effect.gen(function* () {
-        const altInstanceId = ProviderInstanceId.make("codex-alt");
-        const driver = ProviderDriverKind.make("codex");
-        const cwd = yield* checkpointWorkspace("mcp-create-retry");
-        const layerRegistry = ProviderAdapterRegistry.layerFromAdapters(
-          [codexInstanceId, altInstanceId].map((instanceId) => ({
-            instanceId,
-            driver,
-            getCapabilities: () => Effect.succeed(CodexProviderCapabilitiesV2),
-            planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" as const }),
-            openSession: () =>
-              Effect.die("These tests exercise committed commands before provider execution."),
-          })),
-        );
-        const layerDatabase = SqlitePersistence.layerMemory;
-        const layerOrchestrator = ProviderReplayHarness.layerWithRegistry(
-          { name: "mcp-create-retry", runtimePolicyOverride: { cwd } },
-          layerRegistry,
-          { databaseLayer: layerDatabase, runEffectWorker: false },
-        );
-        const layerSettings = ServerSettings.layerTest({
-          providerInstances: {
-            [codexInstanceId]: { driver: "codex", enabled: true },
-            [altInstanceId]: { driver: "codex", enabled: true },
-          },
-          projectSettingsOverrides: {
-            [projectId]: { providerInstances: { [codexInstanceId]: { enabled: parentEnabled } } },
-          },
-        });
-        const layerThreads = ThreadManagementService.layer.pipe(
-          Layer.provideMerge(layerOrchestrator),
-          Layer.provide(
-            LegacyV1ThreadImporter.layer.pipe(
-              Layer.provide(layerOrchestrator),
-              Layer.provide(layerDatabase),
-            ),
-          ),
-          Layer.provide(CommandReceiptStore.layer.pipe(Layer.provide(layerDatabase))),
-          Layer.provideMerge(layerSettings),
-        );
-        const layerTest = layerOrchestratorService.pipe(
-          Layer.provideMerge(layerThreads),
-          Layer.provide(
-            Layer.mergeAll(
-              NodeServices.layer,
-              NodeCrypto.layer,
-              layerRegistry,
-              layerSettings,
-              providerRegistryLayer([
-                providerSnapshot({ instanceId: codexInstanceId, driver, model: "gpt-5.4" }),
-                providerSnapshot({ instanceId: altInstanceId, driver, model: "gpt-5.5" }),
-              ]),
-              Layer.mock(ProjectService.ProjectService)({ getById: () => Effect.succeedNone }),
-              Layer.mock(SecretRequests.SecretRequests)({}),
-              Layer.mock(RemoteDelegation.RemoteDelegation)({}),
-              Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
-            ),
-          ),
-        );
+        const { cwd, layerTest } = yield* localDelegationFixture(parentEnabled);
         yield* Effect.gen(function* () {
           const orchestrator = yield* Orchestrator.OrchestratorV2;
           const service = yield* OrchestratorMcpService.OrchestratorMcpService;

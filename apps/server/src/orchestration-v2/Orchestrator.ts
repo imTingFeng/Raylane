@@ -15,6 +15,12 @@ import {
   resolveReviewOnlyInstanceIds,
 } from "@cobyte/shared/coordinator";
 import {
+  allowsSpecialistModel,
+  hasVisualBinding,
+  isReadOnlyDelegate,
+  visualFeedback,
+} from "@cobyte/shared/coordinatorSpecialists";
+import {
   buildCoordinatorRunMetadata,
   buildInitialAttemptTargetFields,
   evaluateCoordinatorModeSwitch,
@@ -12101,6 +12107,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         modelSelection: command.modelSelection,
         ...(command.completionWake === undefined ? {} : { completionWake: command.completionWake }),
         ...(command.completionWake === "always" ? { completionGroup: "parent_run" as const } : {}),
+        ...(command.visualEvaluation ? { visualEvaluation: command.visualEvaluation } : {}),
         ...(inheritedCoordinatorTaskId === undefined
           ? {}
           : { coordinatorTaskId: inheritedCoordinatorTaskId }),
@@ -12243,7 +12250,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         senderThreadId: command.parentThreadId,
         messageId: childMessageId,
         text: command.task,
-        attachments: [],
+        attachments: command.delegatedImages ?? [],
         modelSelection: command.modelSelection,
         ...(inheritedCoordinatorTaskId === undefined
           ? {}
@@ -17753,7 +17760,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           (msg.id !== firstTaskRun.userMessageId || task.createdBy !== "user") &&
           msg.text.trim().length > 0,
       );
-      const baseResult = subagentResultForRun(childProjection, { ...childRun, status: outcome });
+      const report = subagentResultForRun(childProjection, { ...childRun, status: outcome });
+      const baseResult =
+        task.visualEvaluation && outcome === "completed"
+          ? {
+              ...report,
+              text: visualFeedback(task.visualEvaluation, report.text).text ?? report.text,
+            }
+          : report;
       const effectiveFallbackUsed =
         childRun.fallbackUsed === true || task.fallbackUsed === true || undefined;
       const effectiveFallbackReason = childRun.fallbackReason ?? task.fallbackReason ?? null;
@@ -19647,6 +19661,15 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       const failedCount = child.runs.filter((candidate) => candidate.status === "failed").length;
       if (failedCount > 2) return false;
 
+      // Text-only failover cannot preserve image evidence or an independent evaluator.
+      const firstRun = child.runs[0] ?? failedRun;
+      const original = child.messages.find((message) => message.id === firstRun.userMessageId);
+      if (
+        original?.attachments.some((item) => item.type === "image") ||
+        (firstRun.coordinatorStepKind === "delegate" && isReadOnlyDelegate(child.thread))
+      )
+        return false;
+
       const parentThread =
         child.thread.lineage.parentThreadId !== null
           ? yield* findThread(child.thread.lineage.parentThreadId).pipe(
@@ -19697,7 +19720,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         return false;
       }
 
-      const firstRun = child.runs[0] ?? failedRun;
       const primary = firstRun.expectedTarget ?? firstRun.modelSelection;
       const isReviewStep =
         failedRun.coordinatorStepKind === "review_plan" ||
@@ -19732,6 +19754,12 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       const failoverNowMs = DateTime.toEpochMillis(yield* DateTime.now);
       let nextSelection: ModelSelection | null = null;
       for (const candidate of chain) {
+        if (
+          ownerMode?.enabled &&
+          (!allowsSpecialistModel(resolved.template, candidate.selection) ||
+            (!isReviewStep && hasVisualBinding(resolved.conditionalRoutes, candidate.selection)))
+        )
+          continue;
         const key = `${candidate.selection.instanceId}\0${candidate.selection.model.toLowerCase()}`;
         if (triedKeys.has(key)) continue;
         if (depletionGuard.getDepleted(candidate.selection.instanceId) !== undefined) {
@@ -19807,9 +19835,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         reason: reasonDetail,
         runtimeQuotaHit: true,
       });
-      const firstPrompt =
-        child.messages.find((msg) => msg.id === firstRun.userMessageId)?.text ??
-        "Continue and complete the delegated task.";
+      const firstPrompt = original?.text ?? "Continue and complete the delegated task.";
       const failoverCommandId = CommandId.make(
         `child-failover:${failedRun.id}:${nextSelection.instanceId}:${nextSelection.model}`,
       );

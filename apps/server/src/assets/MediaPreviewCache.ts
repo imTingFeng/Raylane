@@ -66,7 +66,7 @@ const requireExternal = NodeModule.createRequire(import.meta.url);
 type SharpModule = typeof import("sharp");
 let sharpLoaderPromise: Promise<SharpModule["default"] | null> | null = null;
 
-function loadSharp(): Promise<SharpModule["default"] | null> {
+export function loadSharp(): Promise<SharpModule["default"] | null> {
   if (sharpLoaderPromise === null) {
     sharpLoaderPromise = Promise.resolve()
       .then(() => {

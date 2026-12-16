@@ -164,6 +164,12 @@ it("keeps every layerTools and CoByteControlToolkit tool <= 1200 B and core rout
   }
 });
 
+it("advertises image selectors on the compact delegation tool without a union", () => {
+  expect(advertisedJsonSchema(OrchestratorToolkit.tools.delegate_task)).toMatchObject({
+    properties: { images: { type: "array", items: { type: "string" } } },
+  });
+});
+
 it("advertises allowed review mode values for coordinator deliveryReview across thread tools", () => {
   const reviewEnumHint = "deliveryReview?('auto'|'off'|'single_turn'|'deep')";
   const configureSchema = advertisedJsonSchema(ThreadToolkit.tools.cobyte_thread_configure) as {
