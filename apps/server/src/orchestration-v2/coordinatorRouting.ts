@@ -150,6 +150,12 @@ function resolveCoordinatorTaskIdForRun(input: {
   readonly command: Extract<OrchestrationV2Command, { readonly type: "message.dispatch" }>;
 }): string | undefined {
   const { thread, runs, runId, command } = input;
+  // The orchestrator validates the server wake against the parent's delivery cohort.
+  // A completed owner is still the owner, even if a newer request has since started.
+  const owner = command.delegatedCompletion?.parentRunId;
+  if (owner && command.creationSource === "server" && command.createdBy === "agent") {
+    return runs.find((candidate) => candidate.id === owner)?.coordinatorTaskId;
+  }
   if (command.coordinatorTaskId !== undefined && command.coordinatorTaskId.trim().length > 0) {
     return command.coordinatorTaskId;
   }

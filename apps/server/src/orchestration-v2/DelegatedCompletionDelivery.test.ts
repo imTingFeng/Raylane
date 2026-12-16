@@ -9,6 +9,7 @@ import { assert, it, vi } from "@effect/vitest";
 import {
   CheckpointId,
   CommandId,
+  DEFAULT_COORDINATOR_ROLE_TEMPLATE_ID,
   EventId,
   MessageId,
   type ModelSelection,
@@ -332,6 +333,79 @@ const seedParentWithTerminalTask = (input: {
   });
 
 it.layer(layerTest)("delegated completion delivery repairs", (it) => {
+  it.effect.each(["task:review-owner", "task:newer-request"])(
+    "a server wake retains its owner without changing the active task %s",
+    (activeTaskId) =>
+      Effect.gen(function* () {
+        const orchestrator = yield* Orchestrator.OrchestratorV2;
+        const sink = yield* EventSink.EventSinkV2;
+        const now = yield* DateTime.now;
+        const threadId = ThreadId.make(`thread:review-wake:${activeTaskId}`);
+        const runId = RunId.make(`run:review-owner:${activeTaskId}`);
+        const taskId = NodeId.make(`node:review-child:${activeTaskId}`);
+        yield* seedParentWithTerminalTask({
+          threadId,
+          projectId: ProjectId.make(`project:review-wake:${activeTaskId}`),
+          runId,
+          rootNodeId: NodeId.make(`node:review-owner:${activeTaskId}`),
+          taskId,
+          deliveryState: "claimed",
+          deliveryTaskIds: [taskId],
+          parentRunStatus: "completed",
+          completionWake: "always",
+          now,
+        });
+        const { thread, runs } = yield* orchestrator.getThreadProjection(threadId);
+        const parent = runs[0]!;
+        yield* sink.write({
+          events: [
+            {
+              id: EventId.make(`event:review-mode:${activeTaskId}`),
+              type: "thread.coordinator-mode-updated",
+              threadId,
+              occurredAt: now,
+              payload: {
+                ...thread,
+                coordinatorMode: {
+                  enabled: true,
+                  templateId: DEFAULT_COORDINATOR_ROLE_TEMPLATE_ID,
+                  strategy: "auto",
+                  activeTaskId,
+                },
+              },
+            },
+            {
+              ...runEvent({ threadId, runId, ordinal: 1, status: "completed", now }),
+              payload: { ...parent, coordinatorTaskId: "task:review-owner" },
+            },
+          ],
+        });
+        const delivery = parent.delegatedCompletion!.delivery!;
+        yield* orchestrator.dispatch({
+          type: "message.dispatch",
+          commandId: CommandId.make(`command:review-wake:${activeTaskId}`),
+          threadId,
+          createdBy: "agent",
+          creationSource: "server",
+          messageId: delivery.messageId,
+          text: "Delegated review completed",
+          attachments: [],
+          modelSelection,
+          dispatchMode: { type: "queue_after_active" },
+          delegatedCompletion: {
+            parentRunId: runId,
+            generation: delivery.generation,
+            taskIds: delivery.taskIds,
+          },
+        });
+        yield* orchestrator.resumeQueuedRuns;
+        const after = yield* orchestrator.getThreadProjection(threadId);
+        const wake = after.runs.find((run) => run.userMessageId === delivery.messageId);
+        assert.equal(wake?.coordinatorTaskId, "task:review-owner");
+        assert.equal(after.thread.coordinatorMode?.activeTaskId, activeTaskId);
+      }),
+  );
+
   it.effect(
     "interrupting a completion wake disposes both cohorts without reviving them on late results",
     () =>

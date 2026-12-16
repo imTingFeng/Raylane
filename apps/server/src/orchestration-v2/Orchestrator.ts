@@ -9918,7 +9918,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       const updatedQueuedCoordinatorMode = markCoordinatorSwitchAdopted(
         latestQueuedThread.coordinatorMode,
         now,
-        run.coordinatorTaskId,
+        delegatedCompletion ? undefined : run.coordinatorTaskId,
       );
       if (updatedQueuedCoordinatorMode !== undefined) {
         yield* emitEvent({
@@ -10642,7 +10642,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       const updatedQueuedCoordinatorMode = markCoordinatorSwitchAdopted(
         latestQueuedThread.coordinatorMode,
         now,
-        run.coordinatorTaskId,
+        delegatedCompletion ? undefined : run.coordinatorTaskId,
       );
       if (updatedQueuedCoordinatorMode !== undefined) {
         yield* emitEvent({
@@ -11772,7 +11772,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     const updatedStandardCoordinatorMode = markCoordinatorSwitchAdopted(
       latestStandardThread.coordinatorMode,
       now,
-      run.coordinatorTaskId,
+      delegatedCompletion ? undefined : run.coordinatorTaskId,
     );
     if (updatedStandardCoordinatorMode !== undefined) {
       yield* emitEvent({

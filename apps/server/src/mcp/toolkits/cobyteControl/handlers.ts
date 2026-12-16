@@ -20,6 +20,7 @@ import {
 import {
   computeReviewQuestionDigest,
   mapReviewStageToKind,
+  mapReviewVerdictToStatus,
   parseStructuredReviewVerdict,
 } from "@cobyte/shared/aiReview";
 import {
@@ -45,6 +46,8 @@ import {
   applyReviewPolicyUpdate,
   dispatchAiReview,
   ensureReviewThreadCoordinatorMode,
+  lateReviewExecution,
+  matchesPendingDeepReview,
   recordFullIdentityReviewOutcome,
 } from "../../../review/AiReviewRuntimeService.ts";
 import * as ServerSettings from "../../../serverSettings.ts";
@@ -1183,6 +1186,14 @@ export const layer = McpToolAccess.toLayer(CoByteControlToolkit, {
         const trimmedRunId = params.reviewRunId?.trim() || "";
         const hasReviewRunId = trimmedRunId.length > 0;
 
+        // A late reply belongs to its original task. Only an exact host task node
+        // can select that receipt: a reused child thread can represent several rounds.
+        const original = hasReviewRunId
+          ? reviewModeBase.reviewReceipts?.find((receipt) => receipt.reviewRunId === trimmedRunId)
+          : undefined;
+        const ownerTaskId = original?.taskId ?? reviewTaskId;
+        const late = ownerTaskId !== reviewTaskId;
+
         // Verify review execution strictly from host storage: matching pending/dispatched receipt
         // (task, stage, artifactVersion, scope, reviewer) + matching completed review subagent
         // + real child provider turn observations. Arbitrary runs or caller claims NEVER verify.
@@ -1194,7 +1205,7 @@ export const layer = McpToolAccess.toLayer(CoByteControlToolkit, {
                 (receipt) =>
                   (receipt.reviewRunId === trimmedRunId ||
                     receipt.childThreadId === trimmedRunId) &&
-                  receipt.taskId === reviewTaskId &&
+                  receipt.taskId === ownerTaskId &&
                   receipt.kind === expectedKind &&
                   receipt.artifactVersion === artifactVersion &&
                   receipt.provenanceSource !== "caller_unverified" &&
@@ -1208,7 +1219,7 @@ export const layer = McpToolAccess.toLayer(CoByteControlToolkit, {
 
         const matchesSubagentMeta = (sub: (typeof records.subagents)[number]) =>
           sub.coordinatorStepKind === expectedStepKind &&
-          (sub.coordinatorTaskId === undefined || sub.coordinatorTaskId === reviewTaskId) &&
+          (sub.coordinatorTaskId === undefined || sub.coordinatorTaskId === ownerTaskId) &&
           (matchedReceipt?.providerInstanceId == null ||
             sub.providerInstanceId === matchedReceipt.providerInstanceId) &&
           (matchedReceipt?.model == null ||
@@ -1251,14 +1262,23 @@ export const layer = McpToolAccess.toLayer(CoByteControlToolkit, {
                   }),
               ),
             );
-          const deliveredTurns = childRecords.providerTurns.filter((turn) =>
-            isDeliveredProviderTurn(turn),
-          );
+          const execution =
+            late && original
+              ? lateReviewExecution(childRecords, matchedSubagent, original)
+              : childRecords;
+          if (!execution) {
+            return yield* new OrchestratorMcpFailure({
+              code: "invalid_request",
+              message:
+                "Late review lacks matching delivery and reviewer evidence for its original run.",
+            });
+          }
+          const deliveredTurns = execution.providerTurns.filter(isDeliveredProviderTurn);
           observedProviderCalls = deliveredTurns.length;
           const latestObservedTurn = [...deliveredTurns]
             .reverse()
             .find((turn) => turn.model !== undefined || turn.observedModelRaw !== undefined);
-          const latestObservedAttempt = [...childRecords.attempts]
+          const latestObservedAttempt = [...execution.attempts]
             .reverse()
             .find(
               (attempt) =>
@@ -1301,6 +1321,39 @@ export const layer = McpToolAccess.toLayer(CoByteControlToolkit, {
           typeof matchedSubagent.result === "string"
             ? parseStructuredReviewVerdict(matchedSubagent.result)
             : null;
+        if (late) {
+          const reply = parsedSubagentVerdict?.ok ? parsedSubagentVerdict.parsed : null;
+          if (
+            isChildThread ||
+            params.manualHandoff ||
+            (params.reviewMethod && params.reviewMethod !== "deep") ||
+            !original ||
+            original !== matchedReceipt ||
+            !original.childThreadId ||
+            !original.providerInstanceId ||
+            !original.model ||
+            (observedModel !== null && observedModel !== original.model) ||
+            matchedSubagent?.id !== trimmedRunId ||
+            matchedSubagent.threadId !== threadId ||
+            matchedSubagent.origin !== "app_owned" ||
+            matchedSubagent.childThreadId !== original.childThreadId ||
+            matchedSubagent.coordinatorTaskId !== ownerTaskId ||
+            !records.runs.some(
+              (run) => run.id === matchedSubagent.runId && run.coordinatorTaskId === ownerTaskId,
+            ) ||
+            observedProviderCalls === 0 ||
+            !reply ||
+            !matchesPendingDeepReview(original, reply) ||
+            mapReviewVerdictToStatus(reply.verdict) !== reviewStatus ||
+            (reviewStatus === "passed" && !params.currentArtifactFingerprint?.trim())
+          ) {
+            return yield* new OrchestratorMcpFailure({
+              code: "invalid_request",
+              message:
+                "Late review requires the original pending receipt, matching completed review and current artifact evidence.",
+            });
+          }
+        }
         const deepSubagentVerified =
           matchedReceipt !== null &&
           matchedSubagent !== null &&
@@ -1357,9 +1410,9 @@ export const layer = McpToolAccess.toLayer(CoByteControlToolkit, {
         const recorded = recordFullIdentityReviewOutcome({
           mode: reviewModeBase,
           settings: recordSettings,
-          taskId: reviewTaskId,
+          taskId: ownerTaskId,
           stage,
-          trigger: params.reviewTrigger ?? "policy",
+          trigger: (late ? original?.trigger : params.reviewTrigger) ?? "policy",
           method: params.reviewMethod,
           artifactScope: params.artifactScope,
           contentFingerprint: artifactVersion,
@@ -1370,7 +1423,7 @@ export const layer = McpToolAccess.toLayer(CoByteControlToolkit, {
           protocolRevision: params.protocolRevision,
           status: effectiveReviewStatus,
           verdictSummary:
-            params.summary ??
+            (late ? undefined : params.summary) ??
             verifiedParsedVerdict?.summary ??
             `${stage} review (${effectiveReviewStatus}).`,
           findings:
@@ -1405,12 +1458,13 @@ export const layer = McpToolAccess.toLayer(CoByteControlToolkit, {
           currentDependencyVersions: params.dependencyVersions,
           currentArtifactFingerprint: params.currentArtifactFingerprint,
           requireCurrentArtifactFreshness: true,
-          reviewerModelSelection: hasReviewerModel
-            ? {
-                instanceId: ProviderInstanceId.make(params.providerInstanceId!.trim()),
-                model: params.model!.trim(),
-              }
-            : (matchedReceipt?.resolvedBinding ?? undefined),
+          reviewerModelSelection:
+            hasReviewerModel && !late
+              ? {
+                  instanceId: ProviderInstanceId.make(params.providerInstanceId!.trim()),
+                  model: params.model!.trim(),
+                }
+              : (matchedReceipt?.resolvedBinding ?? undefined),
           reviewRunId: matchedReceipt?.reviewRunId ?? (hasReviewRunId ? trimmedRunId : undefined),
           childThreadId: matchedSubagent?.childThreadId ?? matchedReceipt?.childThreadId ?? null,
           verifiedPendingReceipt: matchedReceipt,
@@ -1446,7 +1500,7 @@ export const layer = McpToolAccess.toLayer(CoByteControlToolkit, {
           status: "applied" as const,
           applied: true,
           data: {
-            taskId: reviewTaskId,
+            taskId: ownerTaskId,
             skipped: recorded.skipped,
             reused: recorded.reused,
             stale: recorded.stale,

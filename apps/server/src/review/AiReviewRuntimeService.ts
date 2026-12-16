@@ -5,6 +5,7 @@ import * as NodePath from "node:path";
 import {
   DEFAULT_COORDINATOR_REVIEW_SETTINGS,
   DEFAULT_COORDINATOR_ROLE_TEMPLATE_ID,
+  isDeliveredProviderTurn,
   IsoDateTime,
   resolveThreadCoordinatorStrategy,
   type CoordinatorAuthorizedRepairGrant,
@@ -26,6 +27,8 @@ import {
   type ModelSelection,
   type OrchestrationV2AppThread,
   type OrchestrationV2Run,
+  type OrchestrationV2Subagent,
+  type OrchestrationV2ThreadProjection,
   type ProviderInteractionMode,
   type ProviderInstanceId,
   type RuntimeMode,
@@ -51,6 +54,7 @@ import {
   parseStructuredReviewVerdict,
   REVIEW_VERDICT_SUMMARY_MAX_CHARS,
   routeReviewFindingsToOwner,
+  type ParsedStructuredReviewVerdict,
   type PriorReviewLedger,
   type ReviewHierarchyNode,
   type ReviewManifestInputEntry,
@@ -2612,6 +2616,105 @@ export interface RecordedReviewOutcome {
   readonly updatedMode: ThreadCoordinatorMode;
 }
 
+/** A deep review session may serve more than one dispatch. Never borrow proof from another round. */
+export function lateReviewExecution(
+  child: Pick<OrchestrationV2ThreadProjection, "thread" | "runs" | "attempts" | "providerTurns">,
+  task: OrchestrationV2Subagent,
+  receipt: CoordinatorReviewRecord,
+) {
+  const fork = child.thread.forkedFrom;
+  if (
+    child.thread.id !== task.childThreadId ||
+    child.thread.lineage?.parentThreadId !== task.threadId ||
+    fork?.type !== "node"
+  )
+    return null;
+
+  // The initial run inherits its node from the fork. Follow-ups have an explicit task node.
+  const runs = child.runs.filter((run) =>
+    run.delegatedTaskId !== undefined
+      ? run.delegatedTaskId === task.id
+      : run.ordinal === 1 && fork.nodeId === task.id,
+  );
+  const run = runs.length === 1 ? runs[0] : undefined;
+  if (
+    !run ||
+    run.threadId !== child.thread.id ||
+    run.status !== "completed" ||
+    run.coordinatorTaskId !== receipt.taskId ||
+    run.coordinatorStepKind !== task.coordinatorStepKind ||
+    run.providerInstanceId !== receipt.providerInstanceId ||
+    run.modelSelection.instanceId !== receipt.providerInstanceId ||
+    run.modelSelection.model !== receipt.model
+  )
+    return null;
+
+  const attempt = child.attempts.find((a) => a.id === run.activeAttemptId && a.runId === run.id);
+  const evidence = attempt?.modelEvidence;
+  const conflicts = (model: string | null | undefined) => model != null && model !== receipt.model;
+  const wrongTarget = (target?: ModelSelection) =>
+    target != null && (target.instanceId !== receipt.providerInstanceId || conflicts(target.model));
+  if (
+    !attempt ||
+    attempt.status !== "completed" ||
+    attempt.rootNodeId !== run.rootNodeId ||
+    attempt.providerInstanceId !== receipt.providerInstanceId ||
+    wrongTarget(task.modelSelection) ||
+    wrongTarget(task.dispatchedTarget) ||
+    wrongTarget(attempt.dispatchedTarget) ||
+    wrongTarget(evidence?.dispatchedTarget) ||
+    (evidence && evidence.attemptId !== attempt.id) ||
+    (evidence?.runId != null && evidence.runId !== run.id) ||
+    (evidence?.taskId != null && evidence.taskId !== receipt.taskId) ||
+    conflicts(task.model) ||
+    conflicts(task.executedModel) ||
+    evidence?.mismatchDetected ||
+    conflicts(evidence?.observedModel ?? evidence?.observedRawModel)
+  )
+    return null;
+
+  const providerTurns = child.providerTurns.filter(
+    (turn) =>
+      turn.runAttemptId === attempt.id &&
+      turn.providerThreadId === attempt.providerThreadId &&
+      (turn.coordinatorTaskId == null || turn.coordinatorTaskId === receipt.taskId) &&
+      turn.nodeId === attempt.rootNodeId &&
+      isDeliveredProviderTurn(turn),
+  );
+  if (
+    !providerTurns.some((turn) => turn.status === "completed") ||
+    providerTurns.some((turn) => conflicts(turn.model ?? turn.observedModelRaw))
+  )
+    return null;
+  return { attempts: [attempt], providerTurns };
+}
+
+/** Older tasks cannot rely on the active task binding or a child thread shared by several rounds. */
+export function matchesPendingDeepReview(
+  receipt: CoordinatorReviewRecord,
+  reply: ParsedStructuredReviewVerdict,
+) {
+  const identity = receipt.identity;
+  return (
+    receipt.status === "pending" &&
+    !receipt.stale &&
+    receipt.provenanceSource === "host_deep_review_dispatch" &&
+    receipt.mode === "deep" &&
+    identity?.method === "deep" &&
+    identity.rootTaskId === receipt.taskId &&
+    mapReviewStageToKind(identity.stage) === receipt.kind &&
+    identity.contentFingerprint === receipt.artifactVersion &&
+    computeReviewIdentityKey(identity) === receipt.identityKey &&
+    reply.echoedReviewId === receipt.reviewId &&
+    receipt.attemptId !== undefined &&
+    reply.echoedAttemptId === receipt.attemptId &&
+    reply.echoedContentFingerprint === identity.contentFingerprint &&
+    reply.echoedStage === identity.stage &&
+    reply.echoedArtifact === identity.artifactScope &&
+    reply.echoedMethod === identity.method
+  );
+}
+
 /**
  * Records a full-identity review outcome with host-verified provenance, preserving stored
  * milestone policies, `needs_evidence` separation, fail-closed formal-pass validation,
@@ -2661,6 +2764,7 @@ export function recordFullIdentityReviewOutcome(
   }
 
   const pending = input.verifiedPendingReceipt ?? null;
+  const late = pending !== null && mode.activeTaskId != null && mode.activeTaskId !== taskId;
   const method: CoordinatorReviewMethod =
     pending?.mode ?? input.method ?? (effectivePolicy === "deep" ? "deep" : "single_turn");
   const artifactScope =
@@ -2694,7 +2798,7 @@ export function recordFullIdentityReviewOutcome(
     });
   const identityKey = pending?.identityKey ?? computeReviewIdentityKey(identity);
 
-  if (input.forceRerun !== true) {
+  if (!late && input.forceRerun !== true) {
     const lookup = findMatchingReusableReviewReceipt({
       receipts: mode.reviewReceipts,
       identityKey,
@@ -2743,8 +2847,13 @@ export function recordFullIdentityReviewOutcome(
         candidate.artifactVersion !== contentFingerprint &&
         (pending === null || candidate.createdAt > pending.createdAt),
     );
+  // A later artifact already registered for the same task takes precedence
+  // over the fingerprint supplied while finishing an older pending attempt.
   const authoritativeCurrentFingerprint =
-    explicitCurrentFingerprint ?? newerStoredReceipt?.artifactVersion ?? null;
+    (pending ? newerStoredReceipt?.artifactVersion : undefined) ??
+    explicitCurrentFingerprint ??
+    newerStoredReceipt?.artifactVersion ??
+    null;
   const isLateStale =
     authoritativeCurrentFingerprint !== null &&
     authoritativeCurrentFingerprint !== contentFingerprint;
@@ -2921,6 +3030,10 @@ export function recordFullIdentityReviewOutcome(
     completedAt: nowIso,
   };
 
+  const updatesCard =
+    !late ||
+    (mode.latestReview?.reviewId === record.reviewId &&
+      mode.latestReview.attemptId === record.attemptId);
   return {
     skipped: false,
     reused: false,
@@ -2936,8 +3049,8 @@ export function recordFullIdentityReviewOutcome(
     record,
     updatedMode: {
       ...mode,
-      activeTaskId: taskId,
-      latestReview: record,
+      ...(!late ? { activeTaskId: taskId } : {}),
+      ...(updatesCard ? { latestReview: record } : {}),
       reviewReceipts: upsertReceipt(mode.reviewReceipts, record),
     },
   };

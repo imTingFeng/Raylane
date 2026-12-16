@@ -28,6 +28,14 @@ The check uses authored domain guidance and the shared project under a read-only
 
 Look for the child task in the parent timeline and check its returned evidence. If an earlier child is still active, the server skips the automatic check. Once the check starts, typing a standalone continuation keeps the same task and split route, just like pressing Resume. A later independent request returns to normal Auto selection. The engineering check grants no review approval and never takes over editing.
 
+## Record a delayed review
+
+A server wake for completed work keeps the original coordinator task ID. It leaves any newer task active. After an upgrade, a review that finished before the fix may still show as pending.
+
+To finish that review from the original main thread, use `cobyte_coordinator_route` with `get_review_state` to locate the pending receipt. Check the reviewed artifact against the current version. Call `record_review` with the original task node's `reviewRunId`, phase, artifact version, verified current fingerprint and matching verdict. A child thread ID alone cannot identify a round when several reviews share a session.
+
+The host checks the completed child, reviewer binding and the identifiers echoed in its structured reply. Only the original run's completed attempt can prove provider delivery. A retry or a different round in the same child thread cannot supply missing evidence. The result stays with the original task. A different version is marked stale, and a newer review card is preserved.
+
 ## Choose the evidence
 
 The optional `delegate_task.images` field accepts one to eight **image** positions from the active message, counted from one, or the pending IDs of uploads prepared by the same thread. Use string selectors, for example `["2","1"]`. File attachments do not count. Only selected images travel. Parent history and other attachments remain behind.

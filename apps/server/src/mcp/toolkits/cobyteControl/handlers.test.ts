@@ -12,6 +12,7 @@ import {
   RunId,
   ThreadId,
   type OrchestrationV2AppThread,
+  type CoordinatorReviewRecord,
   type OrchestrationV2Run,
   type OrchestrationV2ServerCommand,
   type OrchestrationV2Subagent,
@@ -19,6 +20,7 @@ import {
   type ServerSettings,
   type ThreadCoordinatorMode,
 } from "@cobyte/contracts";
+import { computeReviewIdentityKey } from "@cobyte/shared/aiReview";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -122,10 +124,110 @@ const makeCompletedDeepReviewSubagent = (): OrchestrationV2Subagent =>
     }),
   }) as unknown as OrchestrationV2Subagent;
 
-const makeLayer = (dispatchedCommands: Array<unknown>) => {
-  const l1Thread = makeL1Thread();
-  const l1Run = makeL1Run();
-  const deepSubagent = makeCompletedDeepReviewSubagent();
+type ReviewHistory =
+  | "follow-up"
+  | "missing-run"
+  | "dropped"
+  | "wrong-attempt"
+  | "wrong-turn-model"
+  | "wrong-attempt-model"
+  | "subagent-conflict";
+
+function reviewChildRecords(task: OrchestrationV2Subagent, history?: ReviewHistory) {
+  const followUp = history === "follow-up";
+  const round = (ordinal: number, requested: boolean) => {
+    const node = requested ? task.id : "node:other-round";
+    const runId = `run:review:${ordinal}`;
+    const attemptId = `attempt:${ordinal}`;
+    const rootNodeId = `node:root:${ordinal}`;
+    const providerThreadId = "provider:shared";
+    const target = { instanceId: task.providerInstanceId, model: task.model };
+    return {
+      run: {
+        id: runId,
+        threadId: task.childThreadId,
+        ordinal,
+        delegatedTaskId: ordinal === 1 ? undefined : node,
+        providerInstanceId: task.providerInstanceId,
+        modelSelection: target,
+        coordinatorTaskId: task.coordinatorTaskId,
+        coordinatorStepKind: task.coordinatorStepKind,
+        activeAttemptId: attemptId,
+        rootNodeId,
+        status: "completed",
+      },
+      attempt: {
+        id: attemptId,
+        runId,
+        providerThreadId,
+        providerInstanceId: task.providerInstanceId,
+        rootNodeId,
+        status: "completed",
+        dispatchedTarget: target,
+        modelEvidence:
+          requested && history === "wrong-attempt-model"
+            ? {
+                attemptId,
+                runId,
+                observedModel: "wrong",
+                dispatchedTarget: target,
+                mismatchDetected: true,
+              }
+            : undefined,
+      },
+      turn: {
+        status: "completed",
+        providerThreadId,
+        nodeId: rootNodeId,
+        runAttemptId: requested && history === "wrong-attempt" ? "attempt:old" : attemptId,
+        promptDropped: requested && history === "dropped" ? true : undefined,
+        model:
+          !requested || history === "subagent-conflict" || history === "wrong-attempt-model"
+            ? task.model
+            : history === "wrong-turn-model"
+              ? "wrong"
+              : undefined,
+      },
+    };
+  };
+  const rounds = [round(1, !followUp), round(2, followUp)];
+  return {
+    thread: {
+      id: task.childThreadId,
+      lineage: { parentThreadId: task.threadId },
+      forkedFrom: {
+        type: "node",
+        nodeId: followUp || history === "missing-run" ? "node:other" : task.id,
+      },
+    },
+    subagents: [],
+    runs: rounds.map((r) => r.run),
+    attempts: rounds.map((r) => r.attempt),
+    providerTurns: rounds.map((r) => r.turn),
+  };
+}
+
+const makeLayer = (
+  dispatchedCommands: Array<unknown>,
+  root?: {
+    mode: ThreadCoordinatorMode;
+    owner: OrchestrationV2Run;
+    child: OrchestrationV2Subagent;
+    history?: ReviewHistory | undefined;
+  },
+) => {
+  const parent = root
+    ? {
+        ...makeL1Thread(),
+        id: ROOT_THREAD_ID,
+        lineage: { rootThreadId: ROOT_THREAD_ID, parentThreadId: null, relationshipToParent: null },
+        coordinatorMode: root.mode,
+      }
+    : makeL1Thread();
+  const runs = root
+    ? [root.owner, { ...makeL1Run(), ordinal: 2, coordinatorTaskId: root.mode.activeTaskId }]
+    : [makeL1Run()];
+  const deepSubagent = root?.child ?? makeCompletedDeepReviewSubagent();
 
   return McpToolAccess.HandlersLayer.layer(CoByteControlHandlers.layer).pipe(
     Layer.provideMerge(
@@ -135,10 +237,10 @@ const makeLayer = (dispatchedCommands: Array<unknown>) => {
           environmentId: EnvironmentId.make("environment:test"),
           requestNamespace: "client:l1",
           thread: {
-            threadId: L1_THREAD_ID,
+            threadId: parent.id,
             providerSessionId: "session-l1",
             providerInstanceId: ProviderInstanceId.make("codex"),
-            subagent: true,
+            subagent: !root,
           },
           client: { sessionId: "session-l1", label: "L1", access: "full-access" },
           capabilities: new Set(["orchestration" as const]),
@@ -150,28 +252,30 @@ const makeLayer = (dispatchedCommands: Array<unknown>) => {
           getThreadShell: (threadId) =>
             Effect.succeed({
               ...McpToolAccessTestkit.liveThreadShell(threadId, { activeRunId: L1_RUN_ID }),
-              lineage: l1Thread.lineage,
+              lineage: parent.lineage,
             }),
           getThreadRecords: (threadId) => {
-            if (threadId === L1_THREAD_ID) {
+            if (threadId === parent.id) {
               return Effect.succeed({
-                thread: l1Thread,
-                runs: [l1Run],
+                thread: parent,
+                runs,
                 subagents: [deepSubagent],
                 attempts: [],
                 providerTurns: [],
               } as never);
             }
+            if (root)
+              return Effect.succeed(reviewChildRecords(deepSubagent, root.history) as never);
             return Effect.succeed({
-              thread: { id: REVIEW_CHILD_THREAD_ID } as never,
+              thread: { id: deepSubagent.childThreadId } as never,
               runs: [],
               subagents: [],
               attempts: [],
               providerTurns: [
                 {
                   status: "completed",
-                  model: "claude-opus-4-6",
-                  observedModelRaw: "claude-opus-4-6",
+                  model: deepSubagent.executedModel ?? undefined,
+                  observedModelRaw: deepSubagent.executedModel ?? undefined,
                   observationSource: "provider_turn_receipt",
                 },
               ],
@@ -187,6 +291,205 @@ const makeLayer = (dispatchedCommands: Array<unknown>) => {
     ),
   );
 };
+
+function recordLateReview(
+  receipt: CoordinatorReviewRecord,
+  result: string,
+  options: {
+    newer?: CoordinatorReviewRecord;
+    child?: Partial<OrchestrationV2Subagent>;
+    history?: ReviewHistory | undefined;
+    request?: Record<string, unknown>;
+  } = {},
+) {
+  const owner = {
+    ...makeL1Run(),
+    id: RunId.make("run:original"),
+    coordinatorTaskId: receipt.taskId,
+    status: "completed" as const,
+  };
+  const commands: OrchestrationV2ServerCommand[] = [];
+  const layer = makeLayer(commands, {
+    owner,
+    history: options.history,
+    mode: {
+      enabled: true,
+      templateId: "default" as never,
+      strategy: "auto",
+      activeTaskId: "task:current",
+      reviewReceipts: options.newer ? [receipt, options.newer] : [receipt],
+      latestReview: options.newer ?? receipt,
+    },
+    child: {
+      ...makeCompletedDeepReviewSubagent(),
+      id: NodeId.make(receipt.reviewRunId!),
+      origin: "app_owned",
+      threadId: ROOT_THREAD_ID,
+      runId: owner.id,
+      childThreadId: ThreadId.make(receipt.childThreadId!),
+      coordinatorTaskId: receipt.taskId,
+      providerInstanceId: receipt.providerInstanceId!,
+      model: receipt.model!,
+      executedModel: undefined,
+      result,
+      ...options.child,
+    },
+  });
+  return Effect.gen(function* () {
+    const toolkit = yield* CoByteControlToolkit;
+    const response = yield* toolkit
+      .handle("cobyte_coordinator_route", {
+        action: "record_review",
+        reviewPhase: "delivery",
+        reviewMethod: "deep",
+        reviewRunId: receipt.reviewRunId,
+        reviewStatus: "passed",
+        artifactVersion: receipt.artifactVersion,
+        artifactScope: receipt.identity!.artifactScope,
+        currentArtifactFingerprint: receipt.artifactVersion,
+        ...options.request,
+      } as never)
+      .pipe(
+        Stream.unwrap,
+        Stream.runCollect,
+        Effect.map((parts) => parts.at(-1)?.result),
+      );
+    const write = commands.find((cmd) => cmd.type === "thread.coordinator-mode.set");
+    return { response, mode: write?.coordinatorMode, writes: commands.length };
+  }).pipe(Effect.provide(layer));
+}
+
+const pendingReview = makeL1Thread().coordinatorMode!.reviewReceipts![0]!;
+const identity = {
+  rootTaskId: pendingReview.taskId!,
+  stage: "delivery",
+  method: "deep",
+  artifactScope: "Implementation",
+  contentFingerprint: pendingReview.artifactVersion,
+  questionDigest: "question",
+  resolvedBindingRevision: "binding",
+  protocolRevision: "ai-review/v1",
+} as const;
+const pending = {
+  ...pendingReview,
+  attemptId: "attempt:original",
+  identity,
+  identityKey: computeReviewIdentityKey(identity),
+};
+const verdict = {
+  review_id: pending.reviewId,
+  attempt_id: pending.attemptId,
+  stage: "delivery",
+  method: "deep",
+  artifact: identity.artifactScope,
+  content_fingerprint: pending.artifactVersion,
+  verdict: "pass",
+  summary: "Verified the artifact.",
+  covered_criteria: ["C1"],
+  findings: [],
+};
+
+it.effect("records a late deep verdict only on its original task and preserves newer work", () =>
+  Effect.gen(function* () {
+    const late = yield* recordLateReview(pending, JSON.stringify(verdict));
+    expect(late.response).toMatchObject({
+      data: {
+        taskId: pending.taskId,
+        record: { status: "passed", provenanceSource: "host_provider_run" },
+      },
+    });
+    expect(late.mode?.activeTaskId).toBe("task:current");
+    expect(late.mode?.latestReview).toMatchObject({
+      taskId: pending.taskId,
+      status: "passed",
+      attemptId: pending.attemptId,
+      observedModel: null,
+    });
+    expect(late.mode?.reviewReceipts).toHaveLength(1);
+    const newer = {
+      ...pending,
+      taskId: "task:current",
+      reviewId: "review:new",
+      attemptId: "attempt:new",
+      reviewRunId: "node:new",
+    };
+    const other = yield* recordLateReview(pending, JSON.stringify(verdict), { newer });
+    expect(other.mode?.latestReview).toEqual(newer);
+    expect(other.mode?.reviewReceipts?.map((r) => r.status)).toEqual(["passed", "pending"]);
+    const stale = yield* recordLateReview(pending, JSON.stringify(verdict), {
+      newer: {
+        ...newer,
+        taskId: pending.taskId,
+        artifactVersion: "v2",
+        createdAt: IsoDateTime.make("2026-12-03T10:01:00.000Z"),
+      },
+    });
+    expect(stale.mode?.reviewReceipts?.[0]).toMatchObject({ status: "stale", verdict: null });
+  }),
+);
+
+it.effect("isolates late review evidence by dispatch and attempt in a reused child session", () =>
+  Effect.gen(function* () {
+    for (const history of [undefined, "follow-up"] as const) {
+      const recorded = yield* recordLateReview(pending, JSON.stringify(verdict), { history });
+      expect(recorded.writes).toBe(1);
+      expect(recorded.mode?.latestReview).toMatchObject({
+        status: "passed",
+        observedProviderCalls: 1,
+        observedModel: null,
+      });
+    }
+    for (const history of [
+      "missing-run",
+      "dropped",
+      "wrong-attempt",
+      "wrong-turn-model",
+      "wrong-attempt-model",
+      "subagent-conflict",
+    ] as const) {
+      const rejected = yield* recordLateReview(pending, JSON.stringify(verdict), {
+        history,
+        child: history === "subagent-conflict" ? { executedModel: "unexpected" } : {},
+      });
+      expect(rejected.writes, history).toBe(0);
+    }
+  }),
+);
+
+it.effect("rejects mismatched late review evidence without changing the active task", () =>
+  Effect.gen(function* () {
+    for (const field of [
+      "review_id",
+      "attempt_id",
+      "content_fingerprint",
+      "method",
+      "stage",
+      "artifact",
+      "verdict",
+    ]) {
+      const rejected = yield* recordLateReview(
+        pending,
+        JSON.stringify({ ...verdict, [field]: "mismatch" }),
+      );
+      expect(rejected.writes, field).toBe(0);
+    }
+    for (const options of [
+      { child: { status: "running" as const } },
+      { child: { threadId: ThreadId.make("thread:unrelated-parent") } },
+      { child: { coordinatorTaskId: "task:wrong" } },
+      { child: { model: "other" } },
+      { child: { executedModel: "unexpected-reviewer" } },
+      { request: { reviewMethod: "single_turn" } },
+      { child: { childThreadId: ThreadId.make("thread:wrong") } },
+      { request: { currentArtifactFingerprint: "" } },
+      { request: { manualHandoff: true } },
+      { request: { reviewRunId: pending.childThreadId } },
+    ]) {
+      const rejected = yield* recordLateReview(pending, JSON.stringify(verdict), options);
+      expect(rejected.writes).toBe(0);
+    }
+  }),
+);
 
 it.effect(
   "Astra High #1: allows L1 sub-coordinator to finalize its own host-verified branch review receipt while rejecting unverified or manual sign-off",
