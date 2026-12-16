@@ -56,6 +56,7 @@ import {
   dynamicToolSurface,
   dynamicToolTitle,
 } from "@cobyte/shared/toolActivity";
+import { isReadOnlyDelegate } from "@cobyte/shared/coordinatorSpecialists";
 import { getModelSelectionStringOptionValue, modelSelectionsEqual } from "@cobyte/shared/model";
 import { appendGeneratedImageEmbeds } from "@cobyte/shared/generatedImageMarkdown";
 import { resolveSpawnCommand } from "@cobyte/shared/shell";
@@ -4072,7 +4073,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
           });
 
         const resolveCodexAttachment = Effect.fn("CodexAdapterV2.resolveCodexAttachment")(
-          function* (attachment: ChatAttachment) {
+          function* (attachment: ChatAttachment, evaluating: boolean) {
             const attachmentPath = resolveAttachmentPath({
               attachmentsDir: serverConfig.attachmentsDir,
               attachment,
@@ -4091,6 +4092,8 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
                   }),
               ),
             );
+            if (evaluating && !bytes.length)
+              return yield* ProviderAdapter.missingVisualEvidence(CODEX_PROVIDER);
             return {
               type: "image" as const,
               url: `data:${attachment.mimeType};base64,${Buffer.from(bytes).toString("base64")}`,
@@ -4099,16 +4102,14 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
         );
 
         const toCodexInput = Effect.fn("CodexAdapterV2.toCodexInput")(function* (
-          turnInput: Pick<
-            | ProviderAdapter.ProviderAdapterV2TurnInput
-            | ProviderAdapter.ProviderAdapterV2SteerInput,
-            "message"
-          >,
+          turnInput: Pick<ProviderAdapter.ProviderAdapterV2TurnInput, "message" | "appThread">,
         ) {
           const inputItems: Array<CodexSchema.V2TurnStartParams__UserInput> = [];
+          const evaluating = isReadOnlyDelegate(turnInput.appThread);
           const text = yield* providerMessageTextWithAttachmentPaths({
             text: codexSkillMentionText(turnInput.message.text),
             attachments: turnInput.message.attachments,
+            omitImagePaths: evaluating,
             resolveExtractedTextPath: (path) =>
               DocumentText.resolveExtractedTextPath(path).pipe(
                 Effect.provideService(FileSystem.FileSystem, fileSystem),
@@ -4122,10 +4123,22 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
               text,
             });
           }
+          const images = turnInput.message.attachments.filter(isProviderNativeImageAttachment);
+          if (
+            evaluating &&
+            images.length !==
+              turnInput.message.attachments.filter((item) => item.type === "image").length
+          ) {
+            return yield* ProviderAdapter.missingVisualEvidence(CODEX_PROVIDER);
+          }
           const attachmentItems = yield* Effect.forEach(
-            turnInput.message.attachments.filter(isProviderNativeImageAttachment),
-            resolveCodexAttachment,
+            images,
+            (image) => resolveCodexAttachment(image, evaluating),
             { concurrency: 1 },
+          ).pipe(
+            Effect.mapError((error) =>
+              evaluating ? ProviderAdapter.missingVisualEvidence(CODEX_PROVIDER) : error,
+            ),
           );
           inputItems.push(...attachmentItems);
           if (inputItems.length === 0) {
@@ -8717,7 +8730,10 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
               }
 
               yield* applyServiceTier(threadId, turnInput.modelSelection);
-              const codexInput = yield* toCodexInput(turnInput);
+              const codexInput = yield* toCodexInput({
+                message: turnInput.message,
+                appThread: activeTurn.input.appThread,
+              });
               // turn/steer takes no additionalContext, so notes the thread has not been sent go
               // as quoted user input, the way restoreAdditionalContext resends them.
               const sentContext = (yield* Ref.get(additionalContextByThread)).get(threadId);

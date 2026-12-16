@@ -532,6 +532,13 @@ export class ProviderAdapterProtocolError extends Schema.TaggedError<ProviderAda
   }
 }
 
+export const missingVisualEvidence = (driver: ProviderDriverKind) =>
+  new ProviderAdapterProtocolError({
+    driver,
+    detail: "The agent cannot receive all visual evidence as native image blocks",
+    reason: "visual_evidence_missing",
+  });
+
 export class ProviderAdapterSessionStoppedError extends Schema.TaggedError<ProviderAdapterSessionStoppedError>()(
   "ProviderAdapterSessionStoppedError",
   { driver: ProviderDriverKind },
