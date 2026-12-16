@@ -55,6 +55,7 @@ function makeCoordinatorTestLayer(
   name: string,
   options?: {
     readonly supportsNativeCoordinatorInstructions?: true;
+    readonly supportsResume?: boolean;
     readonly capturedTurns?: Array<ProviderAdapter.ProviderAdapterV2TurnInput>;
     readonly providers?: ReadonlyArray<ServerProvider>;
     readonly serverSettings?: Parameters<typeof ServerSettings.layerTest>[0];
@@ -134,6 +135,14 @@ function makeCoordinatorTestLayer(
             Effect.sync(() => {
               options?.capturedTurns?.push(input);
             }),
+          ...(options?.supportsResume
+            ? {
+                resumeTurn: (input: ProviderAdapter.ProviderAdapterV2ResumeTurnInput) =>
+                  Effect.sync(() => {
+                    options.capturedTurns?.push(ProviderAdapter.resumeTurnInput(input));
+                  }),
+              }
+            : {}),
           steerTurn: () => Effect.void,
           interruptTurn: () => Effect.void,
           respondToRuntimeRequest: () => Effect.void,
@@ -946,6 +955,312 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
           ],
         });
       }
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.effect.each([
+    "continue",
+    "resume button",
+    "inline resume",
+    "inline unavailable",
+    "short",
+    "disabled",
+    "no delegation",
+    "explicit direct",
+    "unavailable",
+    "new topic",
+    "untagged",
+    "background",
+    "existing child",
+    "new context",
+    "mismatched target",
+  ] as const)("automatic continuation dispatch: %s", (scenario) => {
+    const inline = scenario === "inline resume" || scenario === "inline unavailable";
+    const manual = inline || scenario === "resume button";
+    const unavailable = scenario === "unavailable" || scenario === "inline unavailable";
+    const capturedTurns: Array<ProviderAdapter.ProviderAdapterV2TurnInput> = [];
+    const owner = ProviderInstanceId.make("codex");
+    const worker = ProviderInstanceId.make("engineering");
+    const target = { instanceId: worker, model: "model-gamma" };
+    const { modelSelection, layer } = makeCoordinatorTestLayer("auto-resume", {
+      capturedTurns,
+      providers: [...sampleProviders(owner), ...(unavailable ? [] : sampleProviders(worker))],
+      extraAdapterInstanceIds: [worker],
+      ...(inline ? {} : { supportsNativeCoordinatorInstructions: true }),
+      supportsResume: manual,
+    });
+    return Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const sink = yield* EventSink.EventSinkV2;
+      const settings = yield* ServerSettings.ServerSettingsService;
+      const templateId = CoordinatorRoleTemplateId.make("auto-resume");
+      const threadId = ThreadId.make("thread:auto-resume");
+      yield* settings.updateSettings({
+        coordinatorRoleTemplates: {
+          [templateId]: {
+            name: "Auto resume",
+            description: "",
+            mode: "general",
+            tierModels: {
+              L0: modelSelection,
+              L1: modelSelection,
+              L2: scenario === "mismatched target" ? modelSelection : target,
+            },
+            preferDelegation: scenario !== "disabled",
+            delegationStrategy: "tiered",
+            instructions: "",
+            conditionalRoutes: [
+              {
+                id: "engineering",
+                enabled: true,
+                condition:
+                  scenario === "untagged"
+                    ? "Independent checks"
+                    : "[cobyte:engineering] Independent checks",
+                target,
+              },
+            ],
+          },
+        },
+      });
+      yield* orchestrator.dispatch({
+        type: "thread.create",
+        commandId: CommandId.make("cmd:create-resume"),
+        threadId,
+        projectId: ProjectId.make("project:auto-resume"),
+        title: "Auto resume",
+        modelSelection,
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        coordinatorMode: {
+          enabled: true,
+          templateId,
+          strategy: "auto",
+          activeRoute: "direct",
+          ...(scenario === "explicit direct" ? { activeRouteRationale: "Work alone" } : {}),
+        },
+        branch: "main",
+        worktreePath: NodeOS.tmpdir(),
+        createdBy: "user",
+        creationSource: "web",
+      });
+      const send = (index: number, text: string, manualContinuationOfRunId?: RunId) =>
+        Effect.gen(function* () {
+          yield* orchestrator.dispatch({
+            type: "message.dispatch",
+            threadId,
+            commandId: CommandId.make("cmd:resume:" + index),
+            messageId: MessageId.make("msg:resume:" + index),
+            text,
+            attachments: [],
+            dispatchMode: { type: "start_immediately" },
+            ...(manualContinuationOfRunId ? { manualContinuationOfRunId } : {}),
+            ...(scenario === "new context" && index === 2 ? { freshContext: true } : {}),
+            createdBy: scenario === "background" && index === 2 ? "agent" : "user",
+            creationSource: "web",
+          });
+          yield* drainWorker;
+          return yield* orchestrator.getThreadProjection(threadId);
+        });
+      const first = yield* send(
+        1,
+        scenario === "no delegation" ? "优化 Unity，不要委派" : "检查 Unity 建模 private-marker",
+      );
+      const run = first.runs[0]!;
+      const turn = capturedTurns[0]!;
+      if (scenario === "existing child") {
+        yield* orchestrator.dispatch({
+          type: "delegated_task.request",
+          commandId: CommandId.make("cmd:existing"),
+          parentThreadId: threadId,
+          parentRunId: run.id,
+          parentNodeId: turn.rootNodeId,
+          task: "Check existing artifacts",
+          modelSelection: target,
+          runtimeMode: "approval-required",
+          interactionMode: "plan",
+          createdBy: "agent",
+          creationSource: "mcp",
+        });
+        yield* drainWorker;
+      }
+      const now = yield* DateTime.now;
+      yield* sink.write({
+        events: [
+          ...Array.from({ length: scenario === "short" ? 6 : 7 }, (_, index) => ({
+            id: EventId.make("event:resume:read:" + index),
+            type: "turn-item.updated" as const,
+            threadId,
+            runId: run.id,
+            occurredAt: now,
+            payload: {
+              id: TurnItemId.make("item:resume:read:" + index),
+              threadId,
+              runId: run.id,
+              nodeId: turn.rootNodeId,
+              providerThreadId: turn.providerThread.id,
+              providerTurnId: null,
+              nativeItemRef: null,
+              parentItemId: null,
+              ordinal: index + 1,
+              status: "completed" as const,
+              startedAt: now,
+              completedAt: now,
+              updatedAt: now,
+              ...(scenario === "continue"
+                ? {
+                    type: "command_execution" as const,
+                    title: "Run checks",
+                    input: "private-marker",
+                  }
+                : {
+                    type: "dynamic_tool" as const,
+                    title: "Read",
+                    toolName: "Read",
+                    input: { path: "private-marker" },
+                  }),
+            },
+          })),
+          {
+            id: EventId.make("event:resume:delivered"),
+            type: "provider-turn.updated",
+            threadId,
+            runId: run.id,
+            occurredAt: now,
+            payload: {
+              id: ProviderTurnId.make("turn:resume:previous"),
+              providerThreadId: turn.providerThread.id,
+              nodeId: turn.rootNodeId,
+              runAttemptId: turn.attemptId,
+              nativeTurnRef: null,
+              ordinal: 1,
+              status: "interrupted",
+              startedAt: now,
+              completedAt: now,
+            },
+          },
+          {
+            id: EventId.make("event:resume:interrupt"),
+            type: "run.updated",
+            threadId,
+            runId: run.id,
+            occurredAt: now,
+            payload: { ...run, status: "interrupted", completedAt: now },
+          },
+        ],
+      });
+      const resumed = manual
+        ? yield* send(2, "", run.id)
+        : yield* send(2, scenario === "new topic" ? "继续解释这段代码" : "继续");
+      const main = capturedTurns.find((t) => t.runId === resumed.runs[1]?.id)!;
+      assert.isDefined(main);
+      if (inline) {
+        assert.include(
+          main.message.text,
+          unavailable ? "engineering check unavailable" : "already dispatched",
+        );
+        assert.include(main.message.text, "Continue where you left off.");
+        assert.isNotTrue(main.resume);
+      } else if (manual) assert.isTrue(main.resume);
+      if (scenario === "existing child") {
+        assert.lengthOf(resumed.subagents, 1);
+        assert.equal(resumed.subagents[0]?.runId, run.id);
+        assert.lengthOf(capturedTurns, 3);
+        return;
+      }
+      if (scenario !== "continue" && (!manual || unavailable)) {
+        assert.lengthOf(resumed.subagents, 0);
+        assert.lengthOf(capturedTurns, 2);
+        if (scenario === "unavailable")
+          assert.include(main.coordinatorInstructions, "engineering check unavailable");
+        return;
+      }
+      assert.lengthOf(resumed.subagents, 1);
+      const child = resumed.subagents[0]!;
+      assert.equal(child.origin, "app_owned");
+      assert.equal(child.runId, resumed.runs[1]!.id);
+      assert.equal(child.providerInstanceId, worker);
+      assert.equal(child.coordinatorRoute, "background_split");
+      assert.equal(resumed.thread.coordinatorMode?.activeRoute, "background_split");
+      assert.include(main.coordinatorInstructions, "already dispatched");
+      assert.isTrue(
+        resumed.turnItems.some((i) => i.type === "subagent" && i.subagentId === child.id),
+      );
+      const state = yield* orchestrator.getThreadProjection(child.childThreadId!);
+      assert.deepEqual(state.thread.sandboxPolicy, { type: "readOnly", networkAccess: false });
+      assert.equal(state.thread.approvalPolicy, "never");
+      assert.isUndefined(state.thread.coordinatorMode);
+      assert.equal(state.runs[0]?.status, "running");
+      const started = capturedTurns.find((t) => t.runId === state.runs[0]?.id)!;
+      assert.equal(started.modelSelection.model, "model-gamma");
+      assert.include(started.message.text, "Modeling:");
+      assert.notInclude(started.message.text, "private-marker");
+      assert.lengthOf(capturedTurns, 3);
+      const childRun = state.runs[0]!;
+      const result = "Check the changed mesh before reusing cached exports.";
+      const childMessageId = MessageId.make("msg:child:report");
+      const scope = { threadId: state.thread.id, runId: childRun.id, occurredAt: now };
+      yield* sink.write({
+        events: [
+          {
+            ...scope,
+            id: EventId.make("event:child:report"),
+            type: "message.updated",
+            payload: {
+              id: childMessageId,
+              threadId: state.thread.id,
+              runId: childRun.id,
+              nodeId: childRun.rootNodeId,
+              role: "assistant",
+              text: result,
+              attachments: [],
+              streaming: false,
+              createdAt: now,
+              updatedAt: now,
+              createdBy: "agent",
+              creationSource: "provider",
+            },
+          },
+          {
+            ...scope,
+            id: EventId.make("event:child:answer"),
+            type: "turn-item.updated",
+            payload: {
+              id: TurnItemId.make("item:child:report"),
+              type: "assistant_message",
+              phase: "final_answer",
+              threadId: state.thread.id,
+              runId: childRun.id,
+              nodeId: childRun.rootNodeId,
+              providerThreadId: childRun.providerThreadId,
+              providerTurnId: null,
+              nativeItemRef: null,
+              parentItemId: null,
+              ordinal: 2,
+              status: "completed",
+              title: null,
+              startedAt: now,
+              completedAt: now,
+              updatedAt: now,
+              messageId: childMessageId,
+              text: result,
+              streaming: false,
+            },
+          },
+          {
+            ...scope,
+            id: EventId.make("event:child:complete"),
+            type: "run.updated",
+            payload: { ...childRun, status: "completed", completedAt: now },
+          },
+        ],
+      });
+      yield* orchestrator.recoverDelegatedTask(state.thread.id, { sourceRunId: childRun.id });
+      const after = yield* orchestrator.getThreadProjection(threadId);
+      assert.equal(after.subagents[0]?.status, "completed");
+      assert.include(after.subagents[0]?.result, result);
+      assert.lengthOf(after.subagents, 1);
+      assert.equal(after.runs.find((r) => r.id === main.runId)?.status, "running");
     }).pipe(Effect.provide(layer));
   });
 

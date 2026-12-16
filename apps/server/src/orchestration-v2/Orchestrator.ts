@@ -21,12 +21,14 @@ import {
   visualFeedback,
 } from "@cobyte/shared/coordinatorSpecialists";
 import {
+  appendCoordinatorRouteDecision,
   buildCoordinatorRunMetadata,
   buildInitialAttemptTargetFields,
   evaluateCoordinatorModeSwitch,
   isModelRelayReturnToMainRun,
   markCoordinatorSwitchAdopted,
 } from "./coordinatorRouting.ts";
+import { canResumeSplit, resumeCommandId, RESUME_SPLIT_REASON } from "./autoResumeDelegation.ts";
 import {
   isDelegatedTaskQuestionCatchupMessageId,
   matchesDelegatedTaskQuestionMessageId,
@@ -11964,6 +11966,30 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           cause: `Parent run ${command.parentRunId} is stopping.`,
         });
       }
+      const automatic =
+        command.creationSource === "server" &&
+        command.createdBy === "system" &&
+        command.commandId === resumeCommandId(parentRun);
+      if (automatic) {
+        const busy = yield* projectionStore
+          .getThreadRecords(command.parentThreadId, ["subagents"], {
+            subagentStatuses: ["idle", "pending", "running", "waiting"],
+          })
+          .pipe(mapDispatchError(command));
+        if (
+          !canResumeSplit(parentProjection.thread) ||
+          parentRun.status !== "running" ||
+          parentRun.rootNodeId !== command.parentNodeId ||
+          busy.subagents.length > 0 ||
+          parentProjection.thread.coordinatorMode?.activeTaskId !== parentRun.coordinatorTaskId
+        ) {
+          return yield* new OrchestratorDispatchError({
+            commandId: command.commandId,
+            commandType: command.type,
+            cause: "Continuation changed or delegated work is already in progress.",
+          });
+        }
+      }
       const parentNode = parentProjection.nodes.find(
         (candidate) => candidate.id === command.parentNodeId,
       );
@@ -12220,11 +12246,20 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         payload: taskTurnItem,
       });
 
-      const adoptedParentCoordinatorMode = markCoordinatorSwitchAdopted(
-        parentProjection.thread.coordinatorMode,
-        now,
-        inheritedCoordinatorTaskId,
-      );
+      const adoptedParentCoordinatorMode =
+        automatic && inheritedCoordinatorTaskId && parentProjection.thread.coordinatorMode
+          ? appendCoordinatorRouteDecision({
+              mode: parentProjection.thread.coordinatorMode,
+              taskId: inheritedCoordinatorTaskId,
+              route: "background_split",
+              rationale: RESUME_SPLIT_REASON,
+              now,
+            })
+          : markCoordinatorSwitchAdopted(
+              parentProjection.thread.coordinatorMode,
+              now,
+              inheritedCoordinatorTaskId,
+            );
       if (adoptedParentCoordinatorMode !== undefined) {
         yield* emitEvent({
           type: "thread.coordinator-mode-updated",

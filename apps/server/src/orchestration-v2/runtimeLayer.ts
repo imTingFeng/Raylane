@@ -411,7 +411,7 @@ const layerEffectExecutorProvided = EffectWorker.layerExecutor.pipe(
       layerCheckpointRollbackServiceProvided,
       layerProviderSessionManagerProvided,
       layerProviderTurnControlServiceProvided,
-      layerProviderTurnStartServiceProvided,
+      layerProviderTurnStartServiceProvided.pipe(Layer.provide(layerThreadManagementProvided)),
       layerRuntimeRequestServiceProvided,
       layerThreadTitleRegenerationProvided,
       layerThreadManagementProvided,

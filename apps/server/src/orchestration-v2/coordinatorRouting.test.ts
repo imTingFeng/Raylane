@@ -18,6 +18,7 @@ import {
 import { resetCoordinatorSessionOverrides } from "@cobyte/shared/coordinator";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
+import { RESUME_SPLIT_REASON } from "./autoResumeDelegation.ts";
 import {
   appendCoordinatorRouteDecision,
   buildInitialAttemptTargetFields,
@@ -38,6 +39,29 @@ describe("auto route switch metrics", () => {
     activeRoute: "direct",
   } satisfies ThreadCoordinatorMode;
   const decision = { taskId: "task:route", rationale: "Escalating work", now: NOW };
+
+  it("retires a host resume split on the next task while preserving manual routes", () => {
+    const split = appendCoordinatorRouteDecision({
+      ...decision,
+      mode,
+      route: "background_split",
+      rationale: RESUME_SPLIT_REASON,
+    });
+    expect(markCoordinatorSwitchAdopted(split, NOW, decision.taskId)).toBeUndefined();
+    const next = markCoordinatorSwitchAdopted(split, NOW, "other");
+    expect(next?.activeRoute).toBe("direct");
+    expect(next?.activeRouteRationale).toBeNull();
+    expect(next?.routeHistory).toEqual(split.routeHistory);
+    const manual = appendCoordinatorRouteDecision({
+      ...decision,
+      mode,
+      route: "background_split",
+      source: "user_menu",
+    });
+    expect(markCoordinatorSwitchAdopted(manual, NOW, "other")?.activeRoute).toBe(
+      "background_split",
+    );
+  });
 
   it("counts direct-to-split and direct-to-relay switches with their source", () => {
     const split = appendCoordinatorRouteDecision({ ...decision, mode, route: "background_split" });

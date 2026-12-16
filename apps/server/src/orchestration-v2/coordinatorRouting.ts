@@ -2,6 +2,7 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
+import { RESUME_SPLIT_REASON } from "./autoResumeDelegation.ts";
 import {
   DEFAULT_COORDINATOR_REVIEW_SETTINGS,
   DEFAULT_COORDINATOR_ROLE_TEMPLATE_ID,
@@ -235,7 +236,11 @@ export function buildCoordinatorRunMetadata(input: {
   const coordinatorStageId = command.coordinatorStageId ?? mode?.activeStageId ?? undefined;
   const coordinatorRoute: CoordinatorExecutionRoute | undefined =
     command.coordinatorRoute ??
-    (mode?.enabled === true ? (mode.activeRoute ?? "direct") : undefined);
+    (mode?.enabled === true
+      ? newTaskAfterResume(mode, coordinatorTaskId)
+        ? "direct"
+        : (mode.activeRoute ?? "direct")
+      : undefined);
   const coordinatorStepKind: CoordinatorStepKind | undefined =
     command.coordinatorStepKind ?? (mode?.enabled === true ? "direct" : undefined);
   const expectedTarget = command.expectedTarget ?? modelSelection;
@@ -862,6 +867,9 @@ export function markCoordinatorSwitchAdopted(
   const nowIso = IsoDateTime.make(DateTime.formatIso(now));
   return {
     ...mode,
+    ...(newTaskAfterResume(mode, activeTaskId)
+      ? { activeRoute: "direct" as const, activeRouteRationale: null }
+      : {}),
     ...(activeTaskId === undefined ? {} : { activeTaskId }),
     ...(needsReceiptUpdate
       ? {
@@ -874,6 +882,15 @@ export function markCoordinatorSwitchAdopted(
         }
       : {}),
   };
+}
+
+function newTaskAfterResume(mode: ThreadCoordinatorMode, taskId: string | undefined) {
+  return (
+    taskId !== undefined &&
+    taskId !== mode.activeTaskId &&
+    mode.activeRoute === "background_split" &&
+    mode.activeRouteRationale === RESUME_SPLIT_REASON
+  );
 }
 
 /**

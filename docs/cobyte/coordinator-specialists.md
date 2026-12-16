@@ -12,11 +12,19 @@ A single template can cover implementation, visual direction and verification. S
 | Engineering        | `role: "engineering"`                        | Independently verifiable features, tools, tests and measurements              |
 | Expert reasoning   | `role: "reasoning"`                          | A second analysis after normal investigation leaves a difficult question open |
 
-In Auto the main agent still decides whether to delegate. It should keep a small edit local and separate a mixed request into independently verifiable outputs. For example, keep one writer for a character mesh, source scripts and editor, invite a critique of matched renders, and assign a separate tool for deformation checks. Choosing a role does not start a job.
+In Auto the main agent normally decides whether to delegate. It should keep a small edit local and separate a mixed request into independently verifiable outputs. For example, keep one writer for a character mesh, source scripts and editor, invite a critique of matched renders, and assign a separate tool for deformation checks.
 
 The host resolves a requested role using the first enabled binding in the active routes, including its model options. It rejects absent roles and conflicting explicit targets. When an Auto brief has no explicit target, the host can recognize narrowly scoped visual analysis or engineering work from that brief. Ambiguous production work keeps its tier. Expert reasoning requires an explicit request. The mechanism does not interpret arbitrary condition text as executable code.
 
 A role is stored as a reserved prefix in the route condition. Supported prefixes are `[cobyte:visual]`, `[cobyte:engineering]` and `[cobyte:reasoning]`. Prefixes count toward the existing condition limit. This preserves the stored format and makes conditions legible on older servers. Upgrade the server and client together for enforced dispatch. The template's model pool consists of its saved tiers, enabled routes, reviewer and fallback. Check that these include the intended local models and any AI Review bindings before enabling roles. Use a dedicated visual model distinct from the creator. Assign **Prompt only** to remove a role without deleting the condition.
+
+## Resume a complex task
+
+With **Prefer delegation** on, a tiered Auto template can start one read-only engineering check when a user types a standalone continuation such as `继续` or `continue`, or presses Resume. Bind **Engineering** to the same independent model and options as L2. Turning off the preference disables this automatic check.
+
+The server checks the immediately preceding direct run for at least seven completed reconnaissance, command or edit operations. It skips short runs, turns with delegated work, explicit direct routing, new contexts and non-user wakes. An unavailable or incompatible specialist leaves the main turn in control. The check uses authored domain guidance and the shared project under a read-only sandbox with network access disabled. Chat text, command output and images are excluded from the brief. Visual critique still requires explicit evidence selection.
+
+Look for the child task in the parent timeline and check its returned evidence. The split applies to this task. A later independent request returns to normal Auto selection. The engineering check grants no review approval and never takes over editing.
 
 ## Choose the evidence
 

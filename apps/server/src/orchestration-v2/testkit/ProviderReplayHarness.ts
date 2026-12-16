@@ -625,7 +625,7 @@ export function layerWithRegistry<Error>(
         layerCheckpointRollbackServiceProvided,
         layerProviderSessionManagerProvided,
         layerProviderTurnControlServiceProvided,
-        layerProviderTurnStartServiceProvided,
+        layerProviderTurnStartServiceProvided.pipe(Layer.provide(layerThreadManagementProvided)),
         layerRuntimeRequestServiceProvided,
         layerThreadTitleRegenerationTest,
         layerServerSettings,

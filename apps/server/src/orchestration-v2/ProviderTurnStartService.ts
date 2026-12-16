@@ -108,6 +108,8 @@ import { isProviderCommand, outputInstructions } from "./runOutput.ts";
 import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
 import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
 import * as ProjectionStore from "./ProjectionStore.ts";
+import { isUserResume, planResumeSplit } from "./autoResumeDelegation.ts";
+import { ThreadManagementService } from "./ThreadManagementService.ts";
 import { unsentManualContinuationSource } from "@cobyte/shared/orchestrationV2ManualContinuation";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as ProviderSessionManager from "./ProviderSessionManager.ts";
@@ -353,6 +355,7 @@ export const layer: Layer.Layer<
     const providerAuth = yield* ProviderAuthService.ProviderAuthService;
     const serverSettings = yield* ServerSettings.ServerSettingsService;
     const providerRegistryOption = yield* Effect.serviceOption(ProviderRegistry.ProviderRegistry);
+    const threads = yield* Effect.serviceOption(ThreadManagementService);
     const providerAdaptersOption = yield* Effect.serviceOption(
       ProviderAdapterRegistry.ProviderAdapterRegistryV2,
     );
@@ -2800,6 +2803,7 @@ export const layer: Layer.Layer<
               ? "L1"
               : null
           : null;
+      let hasResumeDispatchNotice = false;
       const coordinatorInstructions =
         coordinatorTierView !== null
           ? yield* Effect.gen(function* () {
@@ -2875,11 +2879,8 @@ export const layer: Layer.Layer<
                   outputTokens,
                   payAsYouGoOrPremiumMainModel,
                 });
-              const renderInstructions = (
-                coordinatorMode: ThreadCoordinatorMode,
-                autoRoutingAdvisory: string | null,
-              ) => {
-                const resolvedConfig = resolveCoordinatorModels({
+              const resolveConfig = (coordinatorMode: ThreadCoordinatorMode) =>
+                resolveCoordinatorModels({
                   settings,
                   providers,
                   projectId: projection.thread.projectId,
@@ -2895,6 +2896,11 @@ export const layer: Layer.Layer<
                     ? {}
                     : { orchestrationCapableInstanceIds }),
                 });
+              const renderInstructions = (
+                coordinatorMode: ThreadCoordinatorMode,
+                autoRoutingAdvisory: string | null,
+              ) => {
+                const resolvedConfig = resolveConfig(coordinatorMode);
                 return buildCoordinatorInstructions(resolvedConfig, {
                   tierView: coordinatorTierView,
                   taskText: message?.text,
@@ -2911,6 +2917,61 @@ export const layer: Layer.Layer<
               };
               if (coordinatorTierView !== "L0" || advisoryFor(coordinatorMode) === null) {
                 return renderInstructions(coordinatorMode, null);
+              }
+              const previous = projection.runs.find(
+                (candidate) => candidate.ordinal === run.ordinal - 1,
+              );
+              if (
+                Option.isSome(threads) &&
+                previous &&
+                attempt.reason === "initial" &&
+                isUserResume(message, run) &&
+                shouldEvaluateAutoRoutingAdvisory
+              ) {
+                const source = yield* projectionStore.getRunMessage(run.threadId, previous.id);
+                const plan =
+                  source &&
+                  planResumeSplit({
+                    thread: projection.thread,
+                    run,
+                    previous,
+                    source,
+                    history: priorTurnItems,
+                    config: resolveConfig(coordinatorMode),
+                    providers,
+                  });
+                if (plan) {
+                  // Dispatch outside the advisory transaction. The orchestrator checks the
+                  // live parent and commits the child and the split decision together.
+                  const started =
+                    plan !== "unavailable" &&
+                    (yield* threads.value.dispatch(plan).pipe(
+                      Effect.map((result) =>
+                        result.storedEvents.some(
+                          ({ event }) =>
+                            event.type === "subagent.updated" &&
+                            event.payload.runId === run.id &&
+                            event.payload.origin === "app_owned" &&
+                            event.payload.childThreadId != null,
+                        ),
+                      ),
+                      Effect.catchCauseIf(
+                        (cause) => !Cause.hasInterruptsOnly(cause),
+                        (cause) =>
+                          Effect.logWarning("Resume engineering check was not dispatched", {
+                            runId,
+                            cause,
+                          }).pipe(Effect.as(false)),
+                      ),
+                    ));
+                  hasResumeDispatchNotice = true;
+                  return renderInstructions(
+                    coordinatorMode,
+                    started
+                      ? "- CoByte already dispatched a read-only engineering check for this continuation. Continue primary work, do not duplicate it, and verify its result on completion. This is not a review receipt."
+                      : "- Automatic engineering check unavailable. Continue directly, disclose the missing check and do not silently substitute another model.",
+                  );
+                }
               }
               // Reload the thread in the receipt transaction before updating its mode.
               return yield* eventSink.withProviderBatch(
@@ -3057,7 +3118,7 @@ export const layer: Layer.Layer<
             session.supportsNativeCoordinatorInstructions === true ||
             compact ||
             goalCommand ||
-            turnInput.resume === true ||
+            (turnInput.resume === true && !hasResumeDispatchNotice) ||
             slashCommand ||
             userText.trimStart().startsWith("/")
               ? ""
@@ -3180,7 +3241,7 @@ export const layer: Layer.Layer<
         coordinatorInstructions !== undefined &&
         session.supportsNativeCoordinatorInstructions !== true &&
         !goalCommand &&
-        !(manualResume && unsentResumeMessage === undefined) &&
+        !(manualResume && unsentResumeMessage === undefined && !hasResumeDispatchNotice) &&
         !slashCommand &&
         !userText.trimStart().startsWith("/");
       const deliverySession =
