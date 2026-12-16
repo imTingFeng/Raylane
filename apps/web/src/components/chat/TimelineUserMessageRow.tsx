@@ -324,7 +324,7 @@ function AutomationMessageRow({ row }: { row: Extract<TimelineRow, { kind: "mess
     "";
 
   const revertTurnCount = row.revertTurnCount;
-  const promptLink = promptLinkFor(text);
+  const promptLink = import.meta.env.MODE === "client" ? null : promptLinkFor(text);
   // Find reads the DOM, so a folded prompt stays mounted but hidden while find is open.
   const bodyMounted = expanded || ctx.findActive;
 
@@ -648,7 +648,7 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
     resolvedContext.text,
     (reference) => reference.label,
   );
-  const promptLink = promptLinkFor(plainText);
+  const promptLink = import.meta.env.MODE === "client" ? null : promptLinkFor(plainText);
   const foldSummary =
     plainText
       .split(/\r?\n/)
@@ -992,14 +992,6 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
           folded && expanded && "w-full",
         )}
         data-user-message-bubble=""
-        onClick={(event) => {
-          if (typeof revertTurnCount !== "number") return;
-          const target = event.target as HTMLElement | null;
-          if (target?.closest("a, button, input, textarea, [data-slot=context-chip]")) return;
-          const selection = window.getSelection();
-          if (selection && !selection.isCollapsed) return;
-          ctx.onRevertToTurnCount(revertTurnCount, row.message.id);
-        }}
       >
         {/* Outside the fold so a collapsed message still has a heading to navigate to. */}
         {mediaAboveText ? null : (

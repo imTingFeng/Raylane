@@ -1429,6 +1429,9 @@ export default function ChatView(props: ChatViewProps) {
     providerStatuses.find((status) => status.instanceId === activeRuntime?.providerInstanceId) ??
     activeProviderStatus;
   const supportsConversationRollback =
+    // cobyte-seam:ui-slots-v01
+    import.meta.env.MODE !== "client" &&
+    // end-cobyte-seam:ui-slots-v01
     canOperateThread &&
     conversationProviderStatus !== null &&
     conversationProviderStatus.supportsConversationRollback !== false;
@@ -1721,10 +1724,16 @@ export default function ChatView(props: ChatViewProps) {
     panelAnimationDurationMs,
   );
   const turnDiffSummaries = useThreadCheckpointSummaries(routeThreadDetailRef);
-  const availableRevertTurnCounts = deriveAvailableRevertTurnCounts(serverProjection);
+  // cobyte-seam:ui-slots-v01
+  const availableRevertTurnCounts = supportsConversationRollback
+    ? deriveAvailableRevertTurnCounts(serverProjection)
+    : undefined;
   // A paged history window cannot identify the first loaded run as the thread start.
   const threadStartCheckpointAvailable =
-    !serverThreadHistory.hasMoreHistory && findRevertCheckpoint(serverProjection, 0) !== undefined;
+    supportsConversationRollback &&
+    !serverThreadHistory.hasMoreHistory &&
+    findRevertCheckpoint(serverProjection, 0) !== undefined;
+  // end-cobyte-seam:ui-slots-v01
 
   const workspaceMutationId = deriveWorkspaceMutationId(
     serverVisibleTurnItems,
@@ -4306,14 +4315,18 @@ export default function ChatView(props: ChatViewProps) {
         {/* end-cobyte-idea-sync:cobyte-web-ui-v2 */}
       </div>
 
-      <RevertConfirmHost
-        threadKey={routeThreadKey}
-        environmentId={environmentId}
-        taskFolderPath={activeThreadWorktreePath}
-        projection={serverProjection}
-        worktreePath={activeThread?.worktreePath ?? null}
-        onConfirm={onConfirmRevertStable}
-      />
+      {/* cobyte-seam:ui-slots-v01 */}
+      {supportsConversationRollback && (
+        <RevertConfirmHost
+          threadKey={routeThreadKey}
+          environmentId={environmentId}
+          taskFolderPath={activeThreadWorktreePath}
+          projection={serverProjection}
+          worktreePath={activeThread?.worktreePath ?? null}
+          onConfirm={onConfirmRevertStable}
+        />
+      )}
+      {/* end-cobyte-seam:ui-slots-v01 */}
       {embedded ? null : <LinkPullRequestDialogHost />}
       <ThreadVisitWatermark threadRef={routeThreadRef} />
       <ExpandedImageDialogHost threadKey={routeThreadKey} />
