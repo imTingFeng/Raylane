@@ -20,6 +20,7 @@ import {
   defaultConcurrency,
   docReaderTests,
   gitLines,
+  graphqlCheckTarget,
   ignoredCheckInputs,
   runSteps,
   splitTests,
@@ -36,6 +37,15 @@ describe("check:changed", () => {
     assert.strictEqual(defaultConcurrency(4, 15 * GiB), 2);
     assert.strictEqual(defaultConcurrency(4, 2 * GiB), 1);
     assert.strictEqual(defaultConcurrency(1, 64 * GiB), 1);
+  });
+
+  it("checks generated GitHub operations once for server or driver edits", () => {
+    const driver = "packages/source-control-github/src/server/driver.ts";
+    const server = "apps/server/src/ws.ts";
+    for (const files of [[server], [driver], [server, driver]]) {
+      assert.strictEqual(graphqlCheckTarget(files), "@cobyte/source-control-github");
+    }
+    assert.isUndefined(graphqlCheckTarget(["apps/web/src/main.tsx", "apps/server-tools/a.ts"]));
   });
 
   it("runs the server tests for the one guide they read and leaves other docs inert", () => {

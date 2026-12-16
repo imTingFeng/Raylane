@@ -255,6 +255,14 @@ export const docReaderTests = (files: ReadonlyArray<string>) =>
     ? ["apps/server/src/cloud/ConnectReachability.test.ts"]
     : [];
 
+// Server changes still trigger this check, but only the GitHub driver owns the generator.
+export const graphqlCheckTarget = (files: ReadonlyArray<string>) =>
+  files.some(
+    (file) => file.startsWith("apps/server/") || file.startsWith("packages/source-control-github/"),
+  )
+    ? "@cobyte/source-control-github"
+    : undefined;
+
 const checkChanged = Effect.fn("checkChanged")(function* (input: {
   readonly ref: Option.Option<string>;
   readonly concurrency: Option.Option<number>;
@@ -492,9 +500,7 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   ).pipe(Effect.catch((error) => Effect.succeed({ ok: false, output: error.message })));
 
   // CI's Lint job checks that generated GraphQL operations match their sources.
-  const graphql = ["apps/server", "packages/source-control-github"].filter((dir) =>
-    files.some((file) => file.startsWith(`${dir}/`)),
-  );
+  const graphql = graphqlCheckTarget(files);
   const filters = (names: ReadonlyArray<string>) => names.flatMap((name) => ["--filter", name]);
   const typecheckWorkers = Math.min(concurrency, affected.length);
   const command = (name: string, args: ReadonlyArray<string>) => ({ name, run: vp(args) });
@@ -517,9 +523,9 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
     ...(runKnip
       ? knipPasses.map((args, index) => command(`knip ${index + 1}/${knipPasses.length}`, args))
       : []),
-    ...graphql.map((dir) =>
-      command(`graphql (${dir})`, ["run", "--filter", `./${dir}`, "generate", "--check"]),
-    ),
+    ...(graphql
+      ? [command(`graphql (${graphql})`, ["run", "--filter", graphql, "generate", "--check"])]
+      : []),
     ...(affected.length > 0
       ? [
           {
