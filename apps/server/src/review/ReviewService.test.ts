@@ -1,3 +1,6 @@
+// @effect-diagnostics nodeBuiltinImport:off -- FileSystem.symlink cannot request a directory junction on Windows.
+import * as NodeFSP from "node:fs/promises";
+import * as HostProcess from "@cobyte/shared/HostProcess";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -14,6 +17,13 @@ import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import * as KnownWorkspaces from "../workspace/KnownWorkspaces.ts";
 import * as ReviewService from "./ReviewService.ts";
+
+const linkDirectory = Effect.fnUntraced(function* (target: string, link: string) {
+  const platform = yield* HostProcess.Platform;
+  return yield* Effect.promise(() =>
+    NodeFSP.symlink(target, link, platform === "win32" ? "junction" : "dir"),
+  );
+});
 
 function layer(input: {
   readonly workspaceRoot: string;
@@ -153,7 +163,7 @@ describe("ReviewService", () => {
       assert.strictEqual(result.cwd, previous);
 
       const rootLink = `${baseDir}/root-link`;
-      yield* fs.symlink("/", rootLink);
+      yield* linkDirectory("/", rootLink);
       for (const worktreesDirectory of ["/", rootLink]) {
         const error = yield* Effect.gen(function* () {
           const review = yield* ReviewService.ReviewService;
@@ -212,7 +222,7 @@ describe("ReviewService", () => {
       const missing = `${outside}/gone`;
       yield* fs.makeDirectory(nested, { recursive: true });
       yield* fs.makeDirectory(untracked);
-      yield* fs.symlink(repository, linked);
+      yield* linkDirectory(repository, linked);
 
       const review = (
         cwd: string,
@@ -297,7 +307,7 @@ describe("ReviewService", () => {
         yield* fs.makeTempDirectoryScoped({ prefix: "t3-review-worktrees-" }),
       );
       const checkout = yield* fs.makeTempDirectoryScoped({ prefix: "t3-review-checkout-" });
-      yield* fs.symlink(checkout, `${managed}/feature`);
+      yield* linkDirectory(checkout, `${managed}/feature`);
 
       const result = yield* Effect.gen(function* () {
         const review = yield* ReviewService.ReviewService;
