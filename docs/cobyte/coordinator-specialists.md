@@ -2,6 +2,14 @@
 
 A single template can cover implementation, visual direction and verification. Start in **Settings → Threads → Coordinator role templates** and edit a conditional route. The role selector is also available on the thread's route editor. Keep free-text conditions on **Prompt only** for the existing behavior. Saving a template does not rewrite existing thread overrides.
 
+## Import the Astra, Carbon and Neon preset
+
+The [Chinese daily collaboration preset](templates/auto-astra-carbon-neon.zh-CN.json) is a portable settings bundle. It keeps the original template ID `gemini-fable-gpt` so an import updates that entry. It sets the default collaboration template, three model profiles and the single-turn and deep review defaults. It does not enable collaboration in existing conversations. Review any local customizations to those entries before importing.
+
+On a Server with specialist routing, open **Settings → Bots & Remote → Portable Git Config Sync → Import JSON File**. Map `codex` to the local Codex instance and `gemini_ultra` to an Antigravity instance with Carbon and Neon access. Check both mappings before applying. New provider stubs stay disabled until configured locally. The bundle contains no account identifiers or credentials.
+
+Choose **Collaboration → Auto** in a thread. Astra leads and handles advanced reasoning, Carbon evaluates visual evidence and performs deep reviews, and Neon handles independent engineering work. Single-turn reviews use Astra. Check the resolved models in the collaboration panel before delegating.
+
 ## Choose the owner of each deliverable
 
 | Role in the editor | Local delegation                             | Intended use                                                                  |
