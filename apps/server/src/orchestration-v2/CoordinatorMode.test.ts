@@ -966,6 +966,9 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
     "short",
     "disabled",
     "no delegation",
+    "repeated opt-out",
+    "repeated continue",
+    "steered opt-out",
     "explicit direct",
     "unavailable",
     "new topic",
@@ -978,6 +981,7 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
     const inline = scenario === "inline resume" || scenario === "inline unavailable";
     const manual = inline || scenario === "resume button";
     const unavailable = scenario === "unavailable" || scenario === "inline unavailable";
+    const repeated = scenario === "repeated opt-out" || scenario === "repeated continue";
     const capturedTurns: Array<ProviderAdapter.ProviderAdapterV2TurnInput> = [];
     const owner = ProviderInstanceId.make("codex");
     const worker = ProviderInstanceId.make("engineering");
@@ -1062,12 +1066,53 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
           yield* drainWorker;
           return yield* orchestrator.getThreadProjection(threadId);
         });
-      const first = yield* send(
+      const initial = yield* send(
         1,
-        scenario === "no delegation" ? "优化 Unity，不要委派" : "检查 Unity 建模 private-marker",
+        scenario === "no delegation" || scenario === "repeated opt-out"
+          ? "优化 Unity，不要委派"
+          : "检查 Unity 建模 private-marker",
       );
-      const run = first.runs[0]!;
-      const turn = capturedTurns[0]!;
+      const now = yield* DateTime.now;
+      if (repeated) {
+        const before = initial.runs[0]!;
+        yield* sink.write({
+          events: [
+            {
+              id: EventId.make("event:resume:initial"),
+              type: "run.updated",
+              threadId,
+              runId: before.id,
+              occurredAt: now,
+              payload: { ...before, status: "completed", completedAt: now },
+            },
+          ],
+        });
+      }
+      const first = repeated ? yield* send(2, "继续") : initial;
+      const run = first.runs.at(-1)!;
+      const turn = capturedTurns.at(-1)!;
+      if (scenario === "steered opt-out") {
+        const user = first.turnItems.find((item) => item.type === "user_message")!;
+        yield* sink.write({
+          events: [
+            {
+              id: EventId.make("event:resume:steer"),
+              type: "turn-item.updated",
+              threadId,
+              runId: run.id,
+              occurredAt: now,
+              payload: {
+                ...user,
+                id: TurnItemId.make("item:resume:steer"),
+                messageId: MessageId.make("msg:resume:steer"),
+                ordinal: user.ordinal + 1,
+                inputIntent: "steer",
+                text: "Please work alone.",
+              },
+            },
+          ],
+        });
+      }
       if (scenario === "existing child") {
         yield* orchestrator.dispatch({
           type: "delegated_task.request",
@@ -1084,7 +1129,6 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
         });
         yield* drainWorker;
       }
-      const now = yield* DateTime.now;
       yield* sink.write({
         events: [
           ...Array.from({ length: scenario === "short" ? 6 : 7 }, (_, index) => ({
@@ -1149,10 +1193,11 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
           },
         ],
       });
+      const next = run.ordinal + 1;
       const resumed = manual
-        ? yield* send(2, "", run.id)
-        : yield* send(2, scenario === "new topic" ? "继续解释这段代码" : "继续");
-      const main = capturedTurns.find((t) => t.runId === resumed.runs[1]?.id)!;
+        ? yield* send(next, "", run.id)
+        : yield* send(next, scenario === "new topic" ? "继续解释这段代码" : "继续");
+      const main = capturedTurns.find((t) => t.runId === resumed.runs.at(-1)?.id)!;
       assert.isDefined(main);
       if (inline) {
         assert.include(
@@ -1168,9 +1213,11 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
         assert.lengthOf(capturedTurns, 3);
         return;
       }
-      if (scenario !== "continue" && (!manual || unavailable)) {
+      if (scenario !== "continue" && scenario !== "repeated continue" && (!manual || unavailable)) {
         assert.lengthOf(resumed.subagents, 0);
-        assert.lengthOf(capturedTurns, 2);
+        assert.lengthOf(capturedTurns, next);
+        if (scenario === "no delegation" || scenario.endsWith("opt-out"))
+          assert.include(main.coordinatorInstructions, "Do not delegate this continuation.");
         if (scenario === "unavailable")
           assert.include(main.coordinatorInstructions, "engineering check unavailable");
         return;
@@ -1178,7 +1225,7 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
       assert.lengthOf(resumed.subagents, 1);
       const child = resumed.subagents[0]!;
       assert.equal(child.origin, "app_owned");
-      assert.equal(child.runId, resumed.runs[1]!.id);
+      assert.equal(child.runId, main.runId);
       assert.equal(child.providerInstanceId, worker);
       assert.equal(child.coordinatorRoute, "background_split");
       assert.equal(resumed.thread.coordinatorMode?.activeRoute, "background_split");
@@ -1195,7 +1242,7 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
       assert.equal(started.modelSelection.model, "model-gamma");
       assert.include(started.message.text, "Modeling:");
       assert.notInclude(started.message.text, "private-marker");
-      assert.lengthOf(capturedTurns, 3);
+      assert.lengthOf(capturedTurns, next + 1);
       const childRun = state.runs[0]!;
       const result = "Check the changed mesh before reusing cached exports.";
       const childMessageId = MessageId.make("msg:child:report");

@@ -35,20 +35,24 @@ const directOnly = [
   /\b(?:work alone|solo|gpt only|main thread only|only (?:use )?(?:gpt|codex))\b/iu,
 ];
 
+const continuationText =
+  /^(?:继续(?:处理|执行|工作)?|接着做|continue|resume|keep going)[。！.!]?$/iu;
+
+type UserItem = Extract<OrchestrationV2TurnItem, { type: "user_message" }>;
+
 export function resumeCommandId(run: OrchestrationV2Run) {
   return CommandId.make(`command:auto-resume:${run.id}`);
 }
 
-function localUser(message: OrchestrationV2ConversationMessage) {
+function localUser(message: OrchestrationV2ConversationMessage | UserItem) {
   return (
-    message.role === "user" &&
+    (!("role" in message) || (message.role === "user" && !message.delegatedCompletion)) &&
     message.createdBy === "user" &&
     (message.creationSource === "web" || message.creationSource === "mobile") &&
     !message.senderThreadId &&
     !message.scheduledTaskId &&
     !message.linkedSender &&
-    !message.workflowScript &&
-    !message.delegatedCompletion
+    !message.workflowScript
   );
 }
 
@@ -83,9 +87,46 @@ export function isUserResume(message: OrchestrationV2ConversationMessage, run: O
     return false;
   const text = message.text.trim();
   return (
-    (run.manualContinuationOfRunId !== undefined && text === "") ||
-    /^(?:继续(?:处理|执行|工作)?|接着做|continue|resume|keep going)[。！.!]?$/iu.test(text)
+    (run.manualContinuationOfRunId !== undefined && text === "") || continuationText.test(text)
   );
+}
+
+// Only follow consecutive continuations back to their task. A steer can restrict
+// delegation even when the original turn-start message allowed it.
+function taskScope(
+  previous: OrchestrationV2Run,
+  source: OrchestrationV2ConversationMessage,
+  directRuns: ReadonlyArray<OrchestrationV2Run>,
+  history: ReadonlyArray<OrchestrationV2TurnItem>,
+) {
+  const messages = new Map<OrchestrationV2Run["id"], UserItem[]>();
+  for (const item of history) {
+    if (item.type !== "user_message" || !item.runId) continue;
+    const group = messages.get(item.runId);
+    if (group) group.push(item);
+    else messages.set(item.runId, [item]);
+  }
+  const runs = new Map(directRuns.map((run) => [run.ordinal, run]));
+  let cursor: OrchestrationV2Run | undefined = previous;
+  while (cursor) {
+    const run = cursor;
+    const inputs = messages.get(run.id) ?? [];
+    const start = run === previous ? source : inputs.find((i) => i.messageId === run.userMessageId);
+    if (start && !localUser(start)) return;
+    if (
+      directOnly.some((rule) => start && rule.test(start.text)) ||
+      inputs.some((i) => localUser(i) && directOnly.some((rule) => rule.test(i.text)))
+    )
+      return { direct: true } as const;
+    if (!run.manualContinuationOfRunId) {
+      if (!start) return;
+      if (!continuationText.test(start.text.trim()))
+        return { direct: false, text: start.text } as const;
+    }
+    if (run.freshContext) return;
+    cursor = runs.get(run.ordinal - 1);
+    if (run.manualContinuationOfRunId && run.manualContinuationOfRunId !== cursor?.id) return;
+  }
 }
 
 export function planResumeSplit(input: {
@@ -93,10 +134,11 @@ export function planResumeSplit(input: {
   run: OrchestrationV2Run;
   previous: OrchestrationV2Run;
   source: OrchestrationV2ConversationMessage;
+  directRuns: ReadonlyArray<OrchestrationV2Run>;
   history: ReadonlyArray<OrchestrationV2TurnItem>;
   config: ResolvedCoordinatorConfiguration;
   providers: ReadonlyArray<ServerProvider>;
-}): Delegate | "unavailable" | undefined {
+}): Delegate | "unavailable" | "direct" | undefined {
   const { thread, run, previous, source, config } = input;
   if (
     !canResumeSplit(thread) ||
@@ -124,7 +166,9 @@ export function planResumeSplit(input: {
     AUTO_ROUTING_RECON_READ_THRESHOLD
   )
     return;
-  if (directOnly.some((rule) => rule.test(source.text))) return;
+  const scope = taskScope(previous, source, input.directRuns, input.history);
+  if (!scope) return;
+  if (scope.direct) return "direct";
 
   const route = config.conditionalRoutes.find(
     (r) => r.enabled && specialistRole(r.condition) === "engineering",
@@ -152,7 +196,7 @@ export function planResumeSplit(input: {
     .slice(-3)
     .map((item) => item.text.slice(-1200))
     .join("\n");
-  const checks = domainChecks(source.text.slice(0, 6000) + "\n" + progress, "engineering");
+  const checks = domainChecks(scope.text.slice(0, 6000) + "\n" + progress, "engineering");
   return {
     type: "delegated_task.request",
     commandId: resumeCommandId(run),

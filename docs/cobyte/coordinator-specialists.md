@@ -22,7 +22,9 @@ A role is stored as a reserved prefix in the route condition. Supported prefixes
 
 With **Prefer delegation** on, a tiered Auto template can start one read-only engineering check when a user types a standalone continuation such as `继续` or `continue`, or presses Resume. Bind **Engineering** to the same independent model and options as L2. Turning off the preference disables this automatic check.
 
-The server checks the immediately preceding direct run for at least seven completed reconnaissance, command or edit operations. It skips short runs, turns with delegated work, explicit direct routing, new contexts and non-user wakes. An unavailable or incompatible specialist leaves the main turn in control. The check uses authored domain guidance and the shared project under a read-only sandbox with network access disabled. Chat text, command output and images are excluded from the brief. Visual critique still requires explicit evidence selection.
+The server checks the immediately preceding direct run for at least seven completed reconnaissance, command or edit operations. It skips short runs, turns with delegated work, explicit direct routing, new contexts and non-user wakes. For consecutive continuations it uses the original task to select domain guidance and checks for requests to work alone, including instructions sent during a turn. An unavailable or incompatible specialist leaves the main turn in control.
+
+The check uses authored domain guidance and the shared project under a read-only sandbox with network access disabled. Chat text, command output and images are excluded from the brief. Visual critique still requires explicit evidence selection.
 
 Look for the child task in the parent timeline and check its returned evidence. The split applies to this task. A later independent request returns to normal Auto selection. The engineering check grants no review approval and never takes over editing.
 

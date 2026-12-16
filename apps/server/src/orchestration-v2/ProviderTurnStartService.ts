@@ -2936,10 +2936,18 @@ export const layer: Layer.Layer<
                     run,
                     previous,
                     source,
+                    directRuns: priorDirectCoordinatorRuns,
                     history: priorTurnItems,
                     config: resolveConfig(coordinatorMode),
                     providers,
                   });
+                if (plan === "direct") {
+                  hasResumeDispatchNotice = true;
+                  return renderInstructions(
+                    coordinatorMode,
+                    "- Respect the user's earlier request to work directly. Do not delegate this continuation.",
+                  );
+                }
                 if (plan) {
                   // Dispatch outside the advisory transaction. The orchestrator checks the
                   // live parent and commits the child and the split decision together.
