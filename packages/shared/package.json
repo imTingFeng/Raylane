@@ -747,6 +747,10 @@
     "./easytierConfig": {
       "types": "./src/easytierConfig.ts",
       "import": "./src/easytierConfig.ts"
+    },
+    "./easytierSidecar": {
+      "types": "./src/easytierSidecar.ts",
+      "import": "./src/easytierSidecar.ts"
     }
   },
   "scripts": {

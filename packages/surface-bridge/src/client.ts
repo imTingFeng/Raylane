@@ -60,6 +60,16 @@ export interface RelayLanCandidateEndpoint {
   readonly expiresAt: number;
 }
 
+export interface RelayP2pMeshOffer {
+  readonly provider: "easytier";
+  readonly networkName: string;
+  readonly networkSecret: string;
+  readonly peers: ReadonlyArray<string>;
+  readonly hostVirtualIpv4: string;
+  readonly hostPort: number;
+  readonly hostScheme: "https" | "http";
+}
+
 export interface RelayLanCandidateOffer {
   readonly enabled: boolean;
   readonly hostId: string;
@@ -69,6 +79,7 @@ export interface RelayLanCandidateOffer {
   readonly nonce: string;
   readonly fingerprint: string;
   readonly candidates: ReadonlyArray<RelayLanCandidateEndpoint>;
+  readonly p2pMesh?: RelayP2pMeshOffer | undefined;
 }
 
 export interface RelayClientSnapshot {
@@ -112,6 +123,11 @@ export type RelayClientEvent =
       readonly connectionId: string;
       readonly threadId: string;
       readonly event: RelayStreamEvent;
+    }
+  | {
+      readonly type: "p2p-mesh";
+      readonly connectionId: string;
+      readonly mesh: RelayP2pMeshOffer;
     };
 
 export interface RelayLocalDirectPortForward {
@@ -131,6 +147,13 @@ export interface RelayClientConnectorOptions {
   readonly resolveLocalDirectForwards?: () =>
     | ReadonlyArray<RelayLocalDirectPortForward>
     | Promise<ReadonlyArray<RelayLocalDirectPortForward>>;
+  readonly ensureManagedP2pTunnel?: (input: {
+    readonly connectionId: string;
+    readonly deviceId: string;
+    readonly mesh: RelayP2pMeshOffer;
+    readonly signal: AbortSignal;
+  }) => Promise<RelayLocalDirectPortForward | null>;
+  readonly releaseManagedP2pTunnel?: (connectionId: string) => void | Promise<void>;
   readonly fetchImpl?: typeof fetch;
   readonly onEvent?: (event: RelayClientEvent) => void;
 }
@@ -176,6 +199,8 @@ const FAST_DIRECT_BOOTSTRAP_TIMEOUT_MS = 1_500;
 const LAN_DIRECT_FALLBACK_TIMEOUT_MS = 5_000;
 const LAN_DIRECT_MAX_PROBE_ATTEMPTS = 6;
 const LAN_PROBE_HAPPY_EYEBALLS_STAGGER_MS = 120;
+const MANAGED_P2P_PROBE_ATTEMPTS = 5;
+const MANAGED_P2P_RETRY_DELAY_MS = 1_100;
 const DIRECT_UPGRADE_HEARTBEAT_INTERVAL = 3;
 const DEFAULT_MAX_RECONNECT_DELAY_MS = 30_000;
 const INITIAL_RECONNECT_DELAY_MS = 1_000;
@@ -294,6 +319,17 @@ export class RelayClientConnector {
         | ReadonlyArray<RelayLocalDirectPortForward>
         | Promise<ReadonlyArray<RelayLocalDirectPortForward>>)
     | undefined;
+  private readonly ensureManagedP2pTunnel:
+    | ((input: {
+        readonly connectionId: string;
+        readonly deviceId: string;
+        readonly mesh: RelayP2pMeshOffer;
+        readonly signal: AbortSignal;
+      }) => Promise<RelayLocalDirectPortForward | null>)
+    | undefined;
+  private readonly releaseManagedP2pTunnel:
+    | ((connectionId: string) => void | Promise<void>)
+    | undefined;
   private readonly onEvent: ((event: RelayClientEvent) => void) | undefined;
   private readonly lifecycle = new AbortController();
 
@@ -348,6 +384,8 @@ export class RelayClientConnector {
     this.lanDirectEnabled = options.preferDirect === true;
     this.rememberedDirectOrigin = sanitizeDirectCandidateOrigin(options.initialDirectOrigin);
     this.resolveLocalDirectForwards = options.resolveLocalDirectForwards;
+    this.ensureManagedP2pTunnel = options.ensureManagedP2pTunnel;
+    this.releaseManagedP2pTunnel = options.releaseManagedP2pTunnel;
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
     this.onEvent = options.onEvent;
   }
@@ -753,12 +791,22 @@ export class RelayClientConnector {
     }
   }
 
+  private releaseManagedTunnel(): void {
+    if (!this.releaseManagedP2pTunnel) return;
+    try {
+      void Promise.resolve(this.releaseManagedP2pTunnel(this.connectionId)).catch(() => undefined);
+    } catch {
+      // Ignore cleanup errors during disconnect/destroy.
+    }
+  }
+
   /** Pause background heartbeats and live streams while preserving the paired credentials. */
   disconnect(): void {
     this.resetConnectionGeneration();
     this.clearTimers();
     this.stopThreadStream();
     this.clearLanDirectState(null);
+    this.releaseManagedTunnel();
     this.reconnectAttempt = 0;
     if (this.phase !== "revoked") {
       this.setPhase("disconnected");
@@ -772,6 +820,7 @@ export class RelayClientConnector {
     this.stopThreadStream();
     this.lanDirectEnabled = false;
     this.clearLanDirectState(null);
+    this.releaseManagedTunnel();
     this.lifecycle.abort();
     this.session = undefined;
     this.routeToken = "";
@@ -787,6 +836,7 @@ export class RelayClientConnector {
     if (!enabled) {
       this.lanDirectEnabled = false;
       const wasDirect = this.clearLanDirectState(null);
+      this.releaseManagedTunnel();
       const resumeThread = this.desiredThreadId;
       if (wasDirect && resumeThread && this.phase === "connected") {
         this.teardownActiveStream();
@@ -838,7 +888,25 @@ export class RelayClientConnector {
       }
 
       this.cachedLanOffer = offer;
-      const localForwards = await this.readLocalDirectForwards();
+      if (offer.p2pMesh && offer.p2pMesh.provider === "easytier") {
+        this.onEvent?.({
+          type: "p2p-mesh",
+          connectionId: this.connectionId,
+          mesh: offer.p2pMesh,
+        });
+      }
+
+      const [localForwards, managedForward] = await Promise.all([
+        this.readLocalDirectForwards(),
+        offer.p2pMesh && offer.p2pMesh.provider === "easytier" && this.ensureManagedP2pTunnel
+          ? this.ensureManagedP2pTunnel({
+              connectionId: this.connectionId,
+              deviceId: session.deviceId,
+              mesh: offer.p2pMesh,
+              signal: probeController.signal,
+            }).catch(() => null)
+          : Promise.resolve(null),
+      ]);
       if (probeController.signal.aborted || !this.lanDirectEnabled) {
         return this.getSnapshot();
       }
@@ -847,6 +915,7 @@ export class RelayClientConnector {
         readonly origin: string;
         readonly nonce: string;
         readonly rank: number;
+        readonly maxAttempts: number;
       }
 
       const candidateNonceByHostPort = new Map<string, string>();
@@ -867,14 +936,34 @@ export class RelayClientConnector {
           : isP2pOverlayCandidateHost(cleanAddr)
             ? 1
             : 2;
-        rawTargets.push({ origin: candidateOrigin, nonce: candidate.nonce, rank });
+        rawTargets.push({ origin: candidateOrigin, nonce: candidate.nonce, rank, maxAttempts: 1 });
+      }
+
+      if (managedForward) {
+        const cleanOrigin = sanitizeDirectCandidateOrigin(managedForward.localOrigin);
+        if (cleanOrigin) {
+          const targetKey = managedForward.targetHostPort?.toLowerCase();
+          const matchedNonce =
+            (targetKey ? candidateNonceByHostPort.get(targetKey) : undefined) ?? offer.nonce;
+          rawTargets.push({
+            origin: cleanOrigin,
+            nonce: matchedNonce,
+            rank: -1,
+            maxAttempts: MANAGED_P2P_PROBE_ATTEMPTS,
+          });
+        }
       }
 
       for (const fwd of localForwards) {
         const targetKey = fwd.targetHostPort?.toLowerCase();
         const matchedNonce = targetKey ? candidateNonceByHostPort.get(targetKey) : offer.nonce;
         if (matchedNonce) {
-          rawTargets.push({ origin: fwd.localOrigin, nonce: matchedNonce, rank: 0 });
+          rawTargets.push({
+            origin: fwd.localOrigin,
+            nonce: matchedNonce,
+            rank: 0,
+            maxAttempts: 1,
+          });
         }
       }
 
@@ -896,53 +985,66 @@ export class RelayClientConnector {
       const onOuterAbort = () => raceAbort.abort();
       probeController.signal.addEventListener("abort", onOuterAbort, { once: true });
       const staggerTimers: Array<ReturnType<typeof setTimeout>> = [];
+      const sleepAbortable = (delayMs: number) =>
+        new Promise<void>((resolve, reject) => {
+          if (raceAbort.signal.aborted) {
+            reject(new Error("aborted"));
+            return;
+          }
+          const timer = setTimeout(resolve, delayMs);
+          staggerTimers.push(timer);
+          raceAbort.signal.addEventListener(
+            "abort",
+            () => {
+              clearTimeout(timer);
+              reject(new Error("aborted"));
+            },
+            { once: true },
+          );
+        });
 
       try {
         const probeSingleTarget = async (target: ProbeTarget, index: number): Promise<string> => {
           if (index > 0) {
-            await new Promise<void>((resolve, reject) => {
-              if (raceAbort.signal.aborted) {
-                reject(new Error("aborted"));
-                return;
-              }
-              const timer = setTimeout(resolve, index * LAN_PROBE_HAPPY_EYEBALLS_STAGGER_MS);
-              staggerTimers.push(timer);
-              raceAbort.signal.addEventListener(
-                "abort",
-                () => {
-                  clearTimeout(timer);
-                  reject(new Error("aborted"));
+            await sleepAbortable(index * LAN_PROBE_HAPPY_EYEBALLS_STAGGER_MS);
+          }
+          let lastProbeError: unknown;
+          for (let attempt = 0; attempt < target.maxAttempts; attempt += 1) {
+            if (attempt > 0) {
+              await sleepAbortable(MANAGED_P2P_RETRY_DELAY_MS);
+            }
+            if (raceAbort.signal.aborted || !this.lanDirectEnabled) {
+              throw new Error("aborted");
+            }
+            try {
+              const probe = await this.call<{
+                readonly ok: boolean;
+                readonly fingerprint: string;
+                readonly nonce: string;
+              }>(
+                "lan.probe",
+                { nonce: target.nonce, fingerprint: expectedFp },
+                {
+                  originOverride: target.origin,
+                  timeoutOverrideMs: this.lanProbeTimeoutMs,
+                  signal: raceAbort.signal,
                 },
-                { once: true },
               );
-            });
+              if (
+                probe.ok &&
+                probe.fingerprint === expectedFp &&
+                probe.nonce === target.nonce &&
+                !probeController.signal.aborted &&
+                this.lanDirectEnabled
+              ) {
+                return target.origin;
+              }
+              lastProbeError = new Error("probe mismatch");
+            } catch (error) {
+              lastProbeError = error;
+            }
           }
-          if (raceAbort.signal.aborted || !this.lanDirectEnabled) {
-            throw new Error("aborted");
-          }
-          const probe = await this.call<{
-            readonly ok: boolean;
-            readonly fingerprint: string;
-            readonly nonce: string;
-          }>(
-            "lan.probe",
-            { nonce: target.nonce, fingerprint: expectedFp },
-            {
-              originOverride: target.origin,
-              timeoutOverrideMs: this.lanProbeTimeoutMs,
-              signal: raceAbort.signal,
-            },
-          );
-          if (
-            probe.ok &&
-            probe.fingerprint === expectedFp &&
-            probe.nonce === target.nonce &&
-            !probeController.signal.aborted &&
-            this.lanDirectEnabled
-          ) {
-            return target.origin;
-          }
-          throw new Error("probe mismatch");
+          throw lastProbeError ?? new Error("probe failed");
         };
 
         const winningOrigin = await Promise.any(

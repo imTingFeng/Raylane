@@ -4,6 +4,7 @@
 import * as NodeFSP from "node:fs/promises";
 import * as NodeCrypto from "node:crypto";
 import * as NodeModule from "node:module";
+import * as NodeOS from "node:os";
 // plist is CommonJS; Node cannot load its named exports from an ES module.
 import Plist from "plist";
 
@@ -171,6 +172,10 @@ export function resolveResourceMonitorRustTargets(
 
 export function resourceMonitorExecutableName(platform: typeof BuildPlatform.Type): string {
   return platform === "win" ? "cobyte-resource-monitor.exe" : "cobyte-resource-monitor";
+}
+
+export function easyTierExecutableName(platform: typeof BuildPlatform.Type): string {
+  return platform === "win" ? "easytier-core.exe" : "easytier-core";
 }
 
 const PLATFORM_CONFIG: Record<typeof BuildPlatform.Type, PlatformConfig> = {
@@ -767,6 +772,7 @@ const WindowsPackagedPayloadValidationReason = Schema.Literals([
   "sidecar-invalid",
   "unpacked-native-missing",
   "resource-monitor-missing",
+  "easytier-missing",
   "wsl-runtime-missing",
   "wsl-runtime-invalid",
   "file-limit-exceeded",
@@ -792,6 +798,9 @@ export class WindowsPackagedPayloadValidationError extends Schema.TaggedError<Wi
     }
     if (this.reason === "resource-monitor-missing") {
       return "Windows packaged payload is missing the resource monitor executable.";
+    }
+    if (this.reason === "easytier-missing") {
+      return "Windows packaged payload is missing the bundled EasyTier P2P sidecar.";
     }
     if (this.reason === "wsl-runtime-missing") {
       return "Windows packaged payload is missing the WSL runtime archive or SHA-256 sidecar.";
@@ -1067,6 +1076,10 @@ export const DESKTOP_FILE_EXCLUSIONS = [
   "!apps/desktop/resources/resource-monitor/**/*",
   "!apps/desktop/prod-resources/resource-monitor",
   "!apps/desktop/prod-resources/resource-monitor/**/*",
+  "!apps/desktop/resources/easytier",
+  "!apps/desktop/resources/easytier/**/*",
+  "!apps/desktop/prod-resources/easytier",
+  "!apps/desktop/prod-resources/easytier/**/*",
   "!apps/desktop/resources/browser-secret",
   "!apps/desktop/resources/browser-secret/**/*",
   "!apps/desktop/prod-resources/browser-secret",
@@ -1181,6 +1194,10 @@ export const DESKTOP_EXTRA_RESOURCES = [
   {
     from: "apps/desktop/prod-resources/resource-monitor",
     to: "resource-monitor",
+  },
+  {
+    from: "apps/desktop/prod-resources/easytier",
+    to: "easytier",
   },
 ] as const;
 export const LINUX_CAPTURE_EXTRA_RESOURCES = [
@@ -2456,6 +2473,217 @@ export const stageResourceMonitor = Effect.fn("stageResourceMonitor")(function* 
   if (input.platform !== "win") {
     yield* fs.chmod(destinationPath, 0o755);
   }
+});
+
+function resolveEasyTierReleaseAsset(
+  platform: typeof BuildPlatform.Type,
+  arch: typeof BuildArch.Type,
+  version: string,
+): { readonly cacheKey: string; readonly archiveName: string } | null {
+  if (arch !== "x64" && arch !== "arm64") return null;
+  if (platform === "win") {
+    return {
+      cacheKey: `win-${arch}`,
+      archiveName: `easytier-windows-${arch === "arm64" ? "arm64" : "x86_64"}-${version}.zip`,
+    };
+  }
+  if (platform === "mac") {
+    return {
+      cacheKey: `mac-${arch}`,
+      archiveName: `easytier-macos-${arch === "arm64" ? "aarch64" : "x86_64"}-${version}.zip`,
+    };
+  }
+  return {
+    cacheKey: `linux-${arch}`,
+    archiveName: `easytier-linux-${arch === "arm64" ? "aarch64" : "x86_64"}-${version}.zip`,
+  };
+}
+
+export class EasyTierSidecarStageError extends Schema.TaggedError<EasyTierSidecarStageError>()(
+  "EasyTierSidecarStageError",
+  {
+    platform: BuildPlatform,
+    arch: BuildArch,
+    detail: Schema.String,
+    cause: Schema.optionalKey(Schema.Defect()),
+  },
+) {
+  override get message(): string {
+    return `Failed to stage EasyTier sidecar for ${this.platform}-${this.arch}: ${this.detail}`;
+  }
+}
+
+export const stageEasyTierSidecar = Effect.fn("stageEasyTierSidecar")(function* (input: {
+  readonly repoRoot: string;
+  readonly stageResourcesDir: string;
+  readonly platform: typeof BuildPlatform.Type;
+  readonly arch: typeof BuildArch.Type;
+  readonly verbose: boolean;
+}) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const skipEasyTier = yield* Config.Boolean("COBYTE_DESKTOP_SKIP_EASYTIER").pipe(
+    Config.withDefault(false),
+  );
+  const destinationDirectory = path.join(input.stageResourcesDir, "easytier");
+  yield* fs.remove(destinationDirectory, { recursive: true, force: true }).pipe(Effect.ignore);
+  yield* fs.makeDirectory(destinationDirectory, { recursive: true });
+
+  const noticeSource = path.join(input.repoRoot, "native/easytier/NOTICE.md");
+  if (yield* fs.exists(noticeSource)) {
+    yield* fs.copyFile(noticeSource, path.join(destinationDirectory, "NOTICE.md"));
+  }
+  if (skipEasyTier) {
+    yield* Effect.log(
+      "[desktop-artifact] Skipping EasyTier sidecar (COBYTE_DESKTOP_SKIP_EASYTIER=true).",
+    );
+    return false;
+  }
+
+  const versionFile = path.join(input.repoRoot, "native/easytier/VERSION");
+  const pinnedVersion =
+    ((yield* fs.exists(versionFile)) ? (yield* fs.readFileString(versionFile)).trim() : "v2.6.4") ||
+    "v2.6.4";
+  const asset = resolveEasyTierReleaseAsset(input.platform, input.arch, pinnedVersion);
+  if (!asset) {
+    return yield* new EasyTierSidecarStageError({
+      platform: input.platform,
+      arch: input.arch,
+      detail: `Unsupported target architecture ${input.arch}.`,
+    });
+  }
+
+  const executableName = easyTierExecutableName(input.platform);
+  const cacheDir = path.join(input.repoRoot, "native/easytier/cache", asset.cacheKey);
+  const cachedBinary = path.join(cacheDir, executableName);
+  const explicitBinary = yield* Config.String("COBYTE_EASYTIER_BINARY_PATH").pipe(
+    Config.withDefault(""),
+  );
+
+  const hostPlatform = yield* HostProcess.Platform;
+  const hostArch = yield* HostProcess.Architecture;
+  const hostMatchesTarget =
+    (hostPlatform === "win32" && input.platform === "win" && hostArch === input.arch) ||
+    (hostPlatform === "darwin" && input.platform === "mac" && hostArch === input.arch) ||
+    (hostPlatform === "linux" && input.platform === "linux" && hostArch === input.arch);
+
+  const hasValidBundleAt = Effect.fnUntraced(function* (binaryCandidate: string) {
+    if (!(yield* fs.exists(binaryCandidate))) return false;
+    if (input.platform === "win") {
+      return yield* fs.exists(path.join(path.dirname(binaryCandidate), "Packet.dll"));
+    }
+    return true;
+  });
+
+  let sourceBinaryPath: string | undefined;
+  const localCandidates = [
+    ...(explicitBinary ? [path.resolve(explicitBinary)] : []),
+    cachedBinary,
+    ...(hostMatchesTarget
+      ? [
+          path.join(NodeOS.homedir(), ".cobyte", "bin", "easytier", executableName),
+          path.join(NodeOS.homedir(), ".easytier", "bin", executableName),
+        ]
+      : []),
+  ];
+
+  for (const candidate of localCandidates) {
+    if (yield* hasValidBundleAt(candidate)) {
+      sourceBinaryPath = candidate;
+      break;
+    }
+  }
+
+  if (!sourceBinaryPath) {
+    yield* fs.makeDirectory(cacheDir, { recursive: true });
+    const downloadUrl = `https://github.com/EasyTier/EasyTier/releases/download/${pinnedVersion}/${asset.archiveName}`;
+    const archivePath = path.join(cacheDir, asset.archiveName);
+    const extractDir = path.join(cacheDir, "_extract");
+    yield* fs.remove(extractDir, { recursive: true, force: true }).pipe(Effect.ignore);
+    yield* fs.makeDirectory(extractDir, { recursive: true });
+    yield* Effect.log(`[desktop-artifact] Downloading EasyTier sidecar (${asset.archiveName})...`);
+    yield* Effect.tryPromise({
+      try: async () => {
+        const response = await fetch(downloadUrl, { signal: AbortSignal.timeout(120_000) });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status} downloading ${downloadUrl}`);
+        }
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        await NodeFSP.writeFile(archivePath, bytes);
+      },
+      catch: (cause) =>
+        new EasyTierSidecarStageError({
+          platform: input.platform,
+          arch: input.arch,
+          detail: `Failed to download ${downloadUrl}`,
+          cause,
+        }),
+    });
+
+    const extractTool = input.platform === "linux" ? "unzip" : "tar";
+    const extractArgs =
+      extractTool === "unzip"
+        ? ["-q", "-o", archivePath, "-d", extractDir]
+        : ["-xf", archivePath, "-C", extractDir];
+    yield* runCommand(ChildProcess.make(extractTool, extractArgs, { cwd: cacheDir }), {
+      label: `extract ${asset.archiveName}`,
+      verbose: input.verbose,
+    });
+
+    const findExtractedFile = Effect.fnUntraced(function* (rootDir: string, targetName: string) {
+      const lowerTarget = targetName.toLowerCase();
+      const queue = [rootDir];
+      while (queue.length > 0) {
+        const dir = queue.shift()!;
+        const entries = yield* fs.readDirectory(dir);
+        for (const entry of entries) {
+          const full = path.join(dir, entry);
+          const stat = yield* fs.stat(full);
+          if (stat.type === "File" && entry.toLowerCase() === lowerTarget) {
+            return full;
+          }
+          if (stat.type === "Directory") {
+            queue.push(full);
+          }
+        }
+      }
+      return null;
+    });
+
+    const extractedBinary = yield* findExtractedFile(extractDir, executableName);
+    if (!extractedBinary) {
+      return yield* new EasyTierSidecarStageError({
+        platform: input.platform,
+        arch: input.arch,
+        detail: `${executableName} not found inside ${asset.archiveName}`,
+      });
+    }
+    yield* fs.copyFile(extractedBinary, cachedBinary);
+    if (input.platform === "win") {
+      const extractedDll = yield* findExtractedFile(extractDir, "Packet.dll");
+      if (!extractedDll) {
+        return yield* new EasyTierSidecarStageError({
+          platform: input.platform,
+          arch: input.arch,
+          detail: `Packet.dll not found inside ${asset.archiveName}`,
+        });
+      }
+      yield* fs.copyFile(extractedDll, path.join(cacheDir, "Packet.dll"));
+    }
+    yield* fs.remove(extractDir, { recursive: true, force: true }).pipe(Effect.ignore);
+    yield* fs.remove(archivePath, { force: true }).pipe(Effect.ignore);
+    sourceBinaryPath = cachedBinary;
+  }
+
+  const destinationBinaryPath = path.join(destinationDirectory, executableName);
+  yield* fs.copyFile(sourceBinaryPath, destinationBinaryPath);
+  if (input.platform === "win") {
+    const sourceDllPath = path.join(path.dirname(sourceBinaryPath), "Packet.dll");
+    yield* fs.copyFile(sourceDllPath, path.join(destinationDirectory, "Packet.dll"));
+  } else {
+    yield* fs.chmod(destinationBinaryPath, 0o755);
+  }
+  return true;
 });
 
 export const stageBrowserSecret = Effect.fn("stageBrowserSecret")(function* (input: {
@@ -3764,6 +3992,7 @@ export const validateWindowsPackagedPayload = Effect.fn(
   readonly targetArch: typeof BuildArch.Type;
   readonly appVersion: string;
   readonly expectWslRuntime?: boolean;
+  readonly expectEasyTier?: boolean;
   readonly expectBundledPlugins?: boolean;
   readonly allowLocalTestCatalog?: boolean;
   readonly trustedCatalogPublicKeys?: Readonly<Record<string, string>>;
@@ -3859,6 +4088,25 @@ export const validateWindowsPackagedPayload = Effect.fn(
       packagedAppDir,
       missingFiles: ["resource-monitor/cobyte-resource-monitor.exe"],
     });
+  }
+
+  if (input.expectEasyTier === true) {
+    const easyTierBinaryPath = path.join(resourcesDir, "easytier", easyTierExecutableName("win"));
+    const easyTierPacketDllPath = path.join(resourcesDir, "easytier", "Packet.dll");
+    const [hasEasyTierBinary, hasEasyTierPacketDll] = yield* Effect.all([
+      isFile(easyTierBinaryPath),
+      isFile(easyTierPacketDllPath),
+    ]);
+    if (!hasEasyTierBinary || !hasEasyTierPacketDll) {
+      return yield* new WindowsPackagedPayloadValidationError({
+        reason: "easytier-missing",
+        packagedAppDir,
+        missingFiles: [
+          ...(hasEasyTierBinary ? [] : ["easytier/easytier-core.exe"]),
+          ...(hasEasyTierPacketDll ? [] : ["easytier/Packet.dll"]),
+        ],
+      });
+    }
   }
 
   const wslArchivePath = path.join(resourcesDir, WSL_RUNTIME_ARCHIVE_NAME);
@@ -4364,6 +4612,13 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     arch: options.arch,
     verbose: options.verbose,
   });
+  const easyTierBundled = yield* stageEasyTierSidecar({
+    repoRoot,
+    stageResourcesDir,
+    platform: options.platform,
+    arch: options.arch,
+    verbose: options.verbose,
+  });
   if (options.platform === "linux") {
     for (const backend of ["kde", "hyprland"] as const)
       yield* stageLinuxCaptureHelper({
@@ -4704,6 +4959,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
         platform: options.platform,
         runtimeArchivePath: options.wslRuntime,
       }),
+      expectEasyTier: easyTierBundled,
       expectBundledPlugins: true,
       allowLocalTestCatalog,
       ...(trustedCatalogPublicKeys ? { trustedCatalogPublicKeys } : {}),

@@ -476,4 +476,181 @@ describe("RelayClientConnector invariants", () => {
     expect(reconnected.activeOrigin).toBe(localForwardOrigin);
     connector.destroy();
   });
+
+  it("auto-provisions built-in EasyTier P2P tunnel from E2EE offer, retries cold-start hole punch, and falls back to Relay if P2P cannot connect", async () => {
+    const [hostExchange, hostIdentity] = await Promise.all([exchangeKeys(), identityKeys()]);
+    const hostKey = await publicKey(hostExchange.publicKey);
+    const signingKey = await publicKey(hostIdentity.publicKey);
+    const fpDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(signingKey));
+    const expectedFp = `sha256:${base64url(fpDigest)}`;
+    const invite: RemoteInvite = {
+      code: "abcdef0123456789abcdef0123456789",
+      hostKey,
+      signingKey,
+      expiresAt: EPOCH + 60_000,
+    };
+
+    let paired: Awaited<ReturnType<typeof receivePair>> | null = null;
+    const lanNonce = "managed-p2p-nonce-001";
+    const managedLocalOrigin = "http://127.0.0.1:24773";
+    let p2pProbeCalls = 0;
+    let p2pPermanentlyBlocked = false;
+
+    const fetchImpl: typeof fetch = async (input, init) => {
+      const url = new URL(
+        typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
+      );
+      if (url.origin === "http://10.144.88.1:3773") {
+        // In --no-tun user-space mode, virtual overlay IPs are only reachable via the local sidecar port-forward.
+        throw new TypeError("fetch failed: no OS TUN route for 10.144.88.1");
+      }
+      if (url.origin === managedLocalOrigin) {
+        p2pProbeCalls += 1;
+        // Simulate cold-start UDP hole-punch failing on attempt 1, then succeeding on attempt 2 (unless blocked).
+        if (p2pPermanentlyBlocked || p2pProbeCalls < 2) {
+          throw new TypeError("fetch failed: UDP hole-punch still warming up");
+        }
+      }
+      const rawBody =
+        typeof init?.body === "string"
+          ? new TextEncoder().encode(init.body)
+          : init?.body instanceof Uint8Array
+            ? init.body
+            : new Uint8Array();
+      const { wire, compact } = decodeRemoteBody(rawBody);
+      const candidate = wire as Partial<PairHello>;
+      if (candidate.kind === "hello") {
+        paired = await receivePair(invite, wire as PairHello, hostExchange.privateKey);
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      }
+      if (!paired) return new Response(null, { status: 401 });
+      const reqWire = wire as RemoteRequest;
+      const req = await openRequest(paired.session, reqWire);
+
+      let result: unknown = { ok: true };
+      if (req.op === "hb") {
+        result = { seq: 1 };
+      } else if (req.op === "host.info") {
+        result = { environmentId: "env-managed", label: "Managed P2P Host", access: "chat" };
+      } else if (req.op === "sync.shell") {
+        result = { seq: 1, projects: [], threads: [] };
+      } else if (req.op === "message.send") {
+        result = { seq: 2 };
+      } else if (req.op === "lan.candidates") {
+        result = {
+          enabled: true,
+          hostId: "env-managed",
+          windowSeconds: 60,
+          issuedAt: EPOCH,
+          expiresAt: EPOCH + 60_000,
+          nonce: lanNonce,
+          fingerprint: expectedFp,
+          p2pMesh: {
+            provider: "easytier",
+            networkName: "cobyte-0123456789abcdef",
+            networkSecret: "secret-0123456789abcdef0123456789abcdef",
+            peers: ["ws://203.0.113.1:80"],
+            hostVirtualIpv4: "10.144.88.1",
+            hostPort: 3773,
+            hostScheme: "http",
+          },
+          candidates: [
+            {
+              hostId: "env-managed",
+              family: "ipv4",
+              address: "10.144.88.1",
+              port: 3773,
+              scheme: "http",
+              fingerprint: expectedFp,
+              nonce: lanNonce,
+              expiresAt: EPOCH + 60_000,
+            },
+          ],
+        };
+      } else if (req.op === "lan.probe") {
+        result = {
+          ok: true,
+          hostId: "env-managed",
+          fingerprint: expectedFp,
+          nonce: lanNonce,
+          echoedAt: EPOCH,
+        };
+      }
+      const sealed = await sealReply(paired.session, reqWire, result);
+      return compact
+        ? new Response(encodeRemoteReply(sealed), { status: 200 })
+        : new Response(JSON.stringify(sealed), { status: 200 });
+    };
+
+    const provisionedNetworks: string[] = [];
+    const releasedConnections: string[] = [];
+    let observedMeshNetwork: string | null = null;
+
+    const connector = new RelayClientConnector({
+      fetchImpl,
+      preferDirect: false,
+      lanProbeTimeoutMs: 300,
+      ensureManagedP2pTunnel: async ({ mesh }) => {
+        provisionedNetworks.push(mesh.networkName);
+        return {
+          localOrigin: managedLocalOrigin,
+          targetHostPort: `${mesh.hostVirtualIpv4}:${mesh.hostPort}`,
+        };
+      },
+      releaseManagedP2pTunnel: (connectionId) => {
+        releasedConnections.push(connectionId);
+      },
+      onEvent: (event) => {
+        if (event.type === "p2p-mesh") {
+          observedMeshNetwork = event.mesh.networkName;
+        }
+      },
+    });
+
+    const begin = await connector.beginPairing({
+      endpointOrigin: "https://relay.example.com",
+      invite,
+      routeToken: "route-token-0123456789abcdefghijklmnopqrstuvwxyz",
+    });
+    await connector.confirmPairing(begin.sas);
+
+    const upgraded = await connector.configureLanDirect(true);
+    expect(provisionedNetworks).toEqual(["cobyte-0123456789abcdef"]);
+    expect(observedMeshNetwork).toBe("cobyte-0123456789abcdef");
+    expect(p2pProbeCalls).toBe(2);
+    expect(upgraded.transportMode).toBe("lan-direct");
+    expect(upgraded.activeOrigin).toBe(managedLocalOrigin);
+
+    // Disconnect tears down the managed sidecar tunnel cleanly.
+    connector.disconnect();
+    expect(releasedConnections).toEqual([begin.connectionId]);
+
+    // When P2P is unavailable (e.g. sidecar cannot punch UDP), connection falls back smoothly to Relay.
+    p2pPermanentlyBlocked = true;
+    await connector.configureLanDirect(false);
+    const reconnected = await connector.reconnect();
+    expect(reconnected.phase).toBe("connected");
+    expect(reconnected.transportMode).toBe("relay");
+
+    const fallbackConnector = new RelayClientConnector({
+      fetchImpl,
+      preferDirect: false,
+      lanProbeTimeoutMs: 200,
+      ensureManagedP2pTunnel: async () => null,
+    });
+    await fallbackConnector.restoreSession({
+      endpointOrigin: "https://relay.example.com",
+      routeToken: "route-token-0123456789abcdefghijklmnopqrstuvwxyz",
+      session: begin.session,
+      autoConnect: true,
+    });
+    const fallbackSnap = await fallbackConnector.configureLanDirect(true);
+    expect(fallbackSnap.transportMode).toBe("relay");
+    expect(fallbackSnap.activeOrigin).toBe("https://relay.example.com");
+    const relayMsg = await fallbackConnector.sendMessage("thread-1", "Still works over Relay!");
+    expect(relayMsg.queued).toBe(false);
+
+    fallbackConnector.destroy();
+    connector.destroy();
+  });
 });

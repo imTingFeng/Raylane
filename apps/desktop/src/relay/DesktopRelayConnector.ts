@@ -18,7 +18,11 @@ import type {
   DesktopRelaySyncThreadInput,
   DesktopRelayThreadSnapshot,
 } from "@cobyte/contracts";
-import { RelayClientConnector, type RelayClientEvent } from "@cobyte/surface-bridge/client";
+import {
+  RelayClientConnector,
+  type RelayClientEvent,
+  type RelayP2pMeshOffer,
+} from "@cobyte/surface-bridge/client";
 import {
   exportRemoteSession,
   importRemoteSession,
@@ -28,6 +32,7 @@ import {
   type SerializedRemoteSession,
 } from "@cobyte/surface-bridge/remote";
 import { discoverActiveEasyTierPortForwards } from "@cobyte/shared/easytierConfig";
+import { EasyTierClientMeshManager } from "@cobyte/shared/easytierSidecar";
 import { fromLenientJson } from "@cobyte/shared/schemaJson";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -88,10 +93,21 @@ const decodeSerializedSession = Schema.decodeEffect(SerializedRemoteSessionJson)
 
 const PersistedRelayAccessSchema = Schema.NullOr(Schema.Literals(["read", "chat"]));
 
+const PersistedP2pMeshOfferSchema = Schema.Struct({
+  provider: Schema.Literal("easytier"),
+  networkName: Schema.String,
+  networkSecret: Schema.String,
+  peers: Schema.Array(Schema.String),
+  hostVirtualIpv4: Schema.String,
+  hostPort: Schema.Number,
+  hostScheme: Schema.Literals(["https", "http"]),
+});
+
 const PersistedRelayConnectionRecordV2Schema = Schema.Struct({
   connectionId: Schema.String,
   endpointOrigin: Schema.String,
   lastDirectOrigin: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  lastP2pMesh: Schema.optionalKey(Schema.NullOr(PersistedP2pMeshOfferSchema)),
   routeToken: Schema.String,
   label: Schema.String,
   environmentId: Schema.NullOr(Schema.String),
@@ -136,6 +152,7 @@ interface ManagedRelayConnection {
   /** OS safeStorage ciphertext of the SerializedRemoteSession JSON; never plaintext JWKs in memory. */
   encryptedSession?: string;
   lastDirectOrigin?: string | null;
+  lastP2pMesh?: RelayP2pMeshOffer | null;
   pendingPairing: boolean;
 }
 
@@ -293,8 +310,37 @@ export const make = Effect.gen(function* () {
   const vaultPath = path.join(environment.stateDir, "relay-connections.json");
   const vaultMutex = yield* Semaphore.make(1);
   const entries = new Map<string, ManagedRelayConnection>();
+  const p2pMeshManager = new EasyTierClientMeshManager();
   let loaded = false;
   let vaultUnreadableDetail: string | null = null;
+
+  const ensureClientP2pTunnel = async (input: {
+    readonly connectionId: string;
+    readonly deviceId: string;
+    readonly mesh: RelayP2pMeshOffer;
+  }) => {
+    const handle = await p2pMeshManager.ensureClientTunnel({
+      connectionId: input.connectionId,
+      deviceId: input.deviceId,
+      networkName: input.mesh.networkName,
+      networkSecret: input.mesh.networkSecret,
+      peers: input.mesh.peers,
+      hostVirtualIpv4: input.mesh.hostVirtualIpv4,
+      hostPort: input.mesh.hostPort,
+      binaryPath: environment.isPackaged
+        ? path.join(
+            environment.resourcesPath,
+            "easytier",
+            environment.platform === "win32" ? "easytier-core.exe" : "easytier-core",
+          )
+        : undefined,
+    });
+    if (!handle) return null;
+    return {
+      localOrigin: handle.localOrigin,
+      targetHostPort: handle.targetHostPort,
+    };
+  };
 
   const publishEvent = (event: DesktopRelayConnectorEvent) => {
     if (typeof electronWindow.sendAll !== "function") return;
@@ -304,11 +350,12 @@ export const make = Effect.gen(function* () {
   };
 
   yield* Effect.addFinalizer(() =>
-    Effect.sync(() => {
+    Effect.promise(async () => {
       for (const entry of entries.values()) {
         entry.connector.destroy();
       }
       entries.clear();
+      await p2pMeshManager.stopAll().catch(() => undefined);
     }),
   );
 
@@ -348,6 +395,17 @@ export const make = Effect.gen(function* () {
         break;
       case "stream-event":
         break;
+      case "p2p-mesh": {
+        const previousKey = entry.lastP2pMesh ? JSON.stringify(entry.lastP2pMesh) : "";
+        const nextKey = JSON.stringify(event.mesh);
+        if (previousKey !== nextKey) {
+          entry.lastP2pMesh = event.mesh;
+          if (entry.persisted && !entry.pendingPairing) {
+            void runPromise(vaultMutex.withPermits(1)(persistVaultLocked()).pipe(Effect.ignore));
+          }
+        }
+        break;
+      }
     }
   };
 
@@ -448,6 +506,7 @@ export const make = Effect.gen(function* () {
         ...(entry.lastDirectOrigin !== undefined
           ? { lastDirectOrigin: entry.lastDirectOrigin }
           : {}),
+        ...(entry.lastP2pMesh !== undefined ? { lastP2pMesh: entry.lastP2pMesh } : {}),
         routeToken: entry.connector.getRouteToken(),
         label: snapshot.label,
         environmentId: snapshot.environmentId,
@@ -621,20 +680,51 @@ export const make = Effect.gen(function* () {
 
       const savedLastDirectOrigin =
         "lastDirectOrigin" in record ? (record.lastDirectOrigin ?? null) : null;
+      const savedLastP2pMesh =
+        "lastP2pMesh" in record && record.lastP2pMesh
+          ? ({
+              provider: record.lastP2pMesh.provider,
+              networkName: record.lastP2pMesh.networkName,
+              networkSecret: record.lastP2pMesh.networkSecret,
+              peers: [...record.lastP2pMesh.peers],
+              hostVirtualIpv4: record.lastP2pMesh.hostVirtualIpv4,
+              hostPort: record.lastP2pMesh.hostPort,
+              hostScheme: record.lastP2pMesh.hostScheme,
+            } satisfies RelayP2pMeshOffer)
+          : null;
+      let prewarmedOrigin: string | null = savedLastDirectOrigin;
+      if (savedLastP2pMesh) {
+        const prewarmed = yield* Effect.tryPromise({
+          try: () =>
+            ensureClientP2pTunnel({
+              connectionId: record.connectionId,
+              deviceId: runtimeSession.deviceId,
+              mesh: savedLastP2pMesh,
+            }),
+          catch: () => null,
+        }).pipe(Effect.orElseSucceed(() => null));
+        if (prewarmed?.localOrigin) {
+          prewarmedOrigin = prewarmed.localOrigin;
+        }
+      }
       let managed: ManagedRelayConnection;
       const connector = new RelayClientConnector({
         connectionId: record.connectionId,
         label: record.label,
         preferDirect: true,
-        initialDirectOrigin: savedLastDirectOrigin,
+        initialDirectOrigin: prewarmedOrigin,
         resolveLocalDirectForwards: () => discoverActiveEasyTierPortForwards(),
+        ensureManagedP2pTunnel: ({ connectionId, deviceId, mesh }) =>
+          ensureClientP2pTunnel({ connectionId, deviceId, mesh }),
+        releaseManagedP2pTunnel: (connectionId) => p2pMeshManager.releaseClientTunnel(connectionId),
         onEvent: (event) => handleConnectorEvent(managed, event),
       });
       managed = {
         connector,
         persisted: true,
         encryptedSession,
-        lastDirectOrigin: savedLastDirectOrigin,
+        lastDirectOrigin: prewarmedOrigin,
+        lastP2pMesh: savedLastP2pMesh,
         pendingPairing: false,
       };
       entries.set(record.connectionId, managed);
@@ -649,7 +739,7 @@ export const make = Effect.gen(function* () {
           serverVersion: record.serverVersion,
           access: record.access,
           preferDirect: true,
-          initialDirectOrigin: savedLastDirectOrigin,
+          initialDirectOrigin: prewarmedOrigin,
           autoConnect: true,
         })
         .catch(() => undefined);
@@ -676,11 +766,12 @@ export const make = Effect.gen(function* () {
 
   return DesktopRelayConnector.of({
     start: ensureLoaded.pipe(Effect.ignore),
-    shutdown: Effect.sync(() => {
+    shutdown: Effect.promise(async () => {
       for (const entry of entries.values()) {
         entry.connector.destroy();
       }
       entries.clear();
+      await p2pMeshManager.stopAll().catch(() => undefined);
     }),
     listConnections: Effect.gen(function* () {
       yield* ensureLoaded;
@@ -703,6 +794,9 @@ export const make = Effect.gen(function* () {
         ...(input.label?.trim() ? { label: input.label.trim() } : {}),
         preferDirect: true,
         resolveLocalDirectForwards: () => discoverActiveEasyTierPortForwards(),
+        ensureManagedP2pTunnel: ({ connectionId, deviceId, mesh }) =>
+          ensureClientP2pTunnel({ connectionId, deviceId, mesh }),
+        releaseManagedP2pTunnel: (connectionId) => p2pMeshManager.releaseClientTunnel(connectionId),
         onEvent: (event) => handleConnectorEvent(managed, event),
       });
       managed = {

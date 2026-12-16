@@ -39,6 +39,7 @@ import {
   verifyLanProbe,
   type LanCandidateExchangePayload,
   type LanDirectRawEndpoint,
+  type LanP2pMeshOffer,
 } from "./lan.ts";
 
 export type { RelayTunnelState } from "./relay.ts";
@@ -85,6 +86,7 @@ export {
   type LanCandidateEndpoint,
   type LanCandidateExchangePayload,
   type LanDirectRawEndpoint,
+  type LanP2pMeshOffer,
   type LanProbeReply,
 } from "./lan.ts";
 export {
@@ -193,6 +195,7 @@ export interface GatewayPushAdapter {
 export interface GatewayLanDirectAdapter {
   readonly isEnabled: () => boolean | Promise<boolean>;
   readonly listEndpoints: () => Promise<ReadonlyArray<LanDirectRawEndpoint>>;
+  readonly resolveP2pMeshOffer?: () => Promise<LanP2pMeshOffer | null>;
   readonly ttlMs?: number | undefined;
 }
 export interface GatewayApnsAdapter {
@@ -1446,14 +1449,18 @@ export class RemoteGateway {
         ? await this.options.hostInfo()
         : { environmentId: "local", label: "CoByte Host" };
       const fingerprint = (await this.hostKeyFingerprint()) ?? "";
-      const endpoints = enabled
-        ? await (this.options.lanDirect?.listEndpoints() ?? Promise.resolve([]))
-        : [];
+      const [endpoints, p2pMesh] = enabled
+        ? await Promise.all([
+            this.options.lanDirect?.listEndpoints() ?? Promise.resolve([]),
+            this.options.lanDirect?.resolveP2pMeshOffer?.() ?? Promise.resolve(null),
+          ])
+        : [[], null];
       const offer = buildLanCandidateOffer({
         enabled,
         hostId: hostInfo.environmentId,
         fingerprint,
         endpoints,
+        p2pMesh,
         ttlMs: this.options.lanDirect?.ttlMs,
       });
       this.lanOffer = enabled ? offer : undefined;

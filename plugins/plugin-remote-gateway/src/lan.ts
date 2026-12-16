@@ -21,6 +21,16 @@ export interface LanCandidateEndpoint {
   readonly expiresAt: number;
 }
 
+export interface LanP2pMeshOffer {
+  readonly provider: "easytier";
+  readonly networkName: string;
+  readonly networkSecret: string;
+  readonly peers: ReadonlyArray<string>;
+  readonly hostVirtualIpv4: string;
+  readonly hostPort: number;
+  readonly hostScheme: "https" | "http";
+}
+
 export interface LanCandidateExchangePayload {
   readonly enabled: boolean;
   readonly hostId: string;
@@ -30,6 +40,7 @@ export interface LanCandidateExchangePayload {
   readonly nonce: string;
   readonly fingerprint: string;
   readonly candidates: ReadonlyArray<LanCandidateEndpoint>;
+  readonly p2pMesh?: LanP2pMeshOffer | undefined;
 }
 
 export interface LanDirectRawEndpoint {
@@ -117,6 +128,43 @@ function resolveAddressFamily(address: string): LanAddressFamily | null {
   return null;
 }
 
+function sanitizeP2pMeshOffer(
+  raw: LanP2pMeshOffer | null | undefined,
+): LanP2pMeshOffer | undefined {
+  if (!raw || raw.provider !== "easytier") return undefined;
+  const networkName = raw.networkName.trim();
+  const networkSecret = raw.networkSecret.trim();
+  const hostVirtualIpv4 = raw.hostVirtualIpv4.trim();
+  const hostPort = Math.trunc(raw.hostPort);
+  if (
+    !networkName ||
+    networkName.length > 64 ||
+    !networkSecret ||
+    networkSecret.length < 16 ||
+    networkSecret.length > 128 ||
+    !NodeNet.isIPv4(hostVirtualIpv4) ||
+    !isPrivateLanAddress(hostVirtualIpv4) ||
+    hostPort < 1 ||
+    hostPort > 65535
+  ) {
+    return undefined;
+  }
+  const peers = raw.peers
+    .map((peer) => peer.trim())
+    .filter((peer) => peer.length > 0 && peer.length <= 256)
+    .slice(0, 6);
+  if (peers.length === 0) return undefined;
+  return {
+    provider: "easytier",
+    networkName,
+    networkSecret,
+    peers,
+    hostVirtualIpv4,
+    hostPort,
+    hostScheme: raw.hostScheme === "https" ? "https" : "http",
+  };
+}
+
 /**
  * Builds a bounded (<= 60s) LAN candidate offer containing exclusively transport-selection metadata.
  * Non-private, link-local, or malformed endpoints are dropped rather than leaked.
@@ -126,6 +174,7 @@ export function buildLanCandidateOffer(input: {
   readonly hostId: string;
   readonly fingerprint: string;
   readonly endpoints: ReadonlyArray<LanDirectRawEndpoint>;
+  readonly p2pMesh?: LanP2pMeshOffer | null | undefined;
   readonly ttlMs?: number | undefined;
   readonly now?: number | undefined;
 }): LanCandidateExchangePayload {
@@ -149,14 +198,27 @@ export function buildLanCandidateOffer(input: {
     };
   }
 
+  const sanitizedMesh = sanitizeP2pMeshOffer(input.p2pMesh);
+  const rawEndpoints: ReadonlyArray<LanDirectRawEndpoint> = sanitizedMesh
+    ? [
+        {
+          address: sanitizedMesh.hostVirtualIpv4,
+          port: sanitizedMesh.hostPort,
+          scheme: sanitizedMesh.hostScheme,
+          kind: "p2p",
+        },
+        ...input.endpoints,
+      ]
+    : input.endpoints;
+
   const seen = new Set<string>();
   const ranked: Array<{
     readonly rank: number;
     readonly index: number;
     readonly candidate: LanCandidateEndpoint;
   }> = [];
-  for (let index = 0; index < input.endpoints.length; index++) {
-    const endpoint = input.endpoints[index]!;
+  for (let index = 0; index < rawEndpoints.length; index++) {
+    const endpoint = rawEndpoints[index]!;
     const address = endpoint.address.trim().replace(/^\[|\]$/gu, "");
     const family = resolveAddressFamily(address);
     const port = Math.trunc(endpoint.port);
@@ -194,6 +256,7 @@ export function buildLanCandidateOffer(input: {
     nonce,
     fingerprint: input.fingerprint,
     candidates,
+    ...(sanitizedMesh ? { p2pMesh: sanitizedMesh } : {}),
   };
 }
 

@@ -67,8 +67,19 @@ describe("LAN direct candidate exchange & E2EE probe guard", () => {
         { address: "10.144.144.1", port: 3773 },
         { address: "100.70.1.2", port: 3773 },
       ],
+      p2pMesh: {
+        provider: "easytier",
+        networkName: "cobyte-0123456789abcdef",
+        networkSecret: "secret-0123456789abcdef0123456789abcdef",
+        peers: ["ws://203.0.113.1:80"],
+        hostVirtualIpv4: "10.144.88.1",
+        hostPort: 3773,
+        hostScheme: "http",
+      },
     });
+    expect(prioritized.p2pMesh?.hostVirtualIpv4).toBe("10.144.88.1");
     expect(prioritized.candidates.map((c) => c.address)).toEqual([
+      "10.144.88.1",
       "10.144.144.1",
       "100.70.1.2",
       "192.168.1.42",

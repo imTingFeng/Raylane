@@ -209,6 +209,60 @@ const resolveResourceMonitorPath = Effect.fn(
   return Option.none<string>();
 });
 
+function easyTierBinaryName(platform: NodeJS.Platform): string {
+  return platform === "win32" ? "easytier-core.exe" : "easytier-core";
+}
+
+function easyTierCacheKey(platform: NodeJS.Platform, arch: string): string | null {
+  const normalizedArch = arch === "arm64" ? "arm64" : arch === "x64" ? "x64" : null;
+  if (!normalizedArch) return null;
+  if (platform === "win32") return `win-${normalizedArch}`;
+  if (platform === "darwin") return `mac-${normalizedArch}`;
+  if (platform === "linux") return `linux-${normalizedArch}`;
+  return null;
+}
+
+const resolveEasyTierSidecarPath = Effect.fn(
+  "desktop.backendConfiguration.resolveEasyTierSidecarPath",
+)(function* () {
+  const environment = yield* DesktopEnvironment.DesktopEnvironment;
+  const fileSystem = yield* FileSystem.FileSystem;
+  const binaryName = easyTierBinaryName(environment.platform);
+  const cacheKey = easyTierCacheKey(environment.platform, environment.processArch);
+  const candidates = environment.isDevelopment
+    ? [
+        ...(cacheKey
+          ? [
+              environment.path.join(
+                environment.rootDir,
+                "native/easytier/cache",
+                cacheKey,
+                binaryName,
+              ),
+            ]
+          : []),
+        ...environment.resolveResourcePathCandidates(environment.path.join("easytier", binaryName)),
+      ]
+    : environment.isPackaged
+      ? [environment.path.join(environment.resourcesPath, "easytier", binaryName)]
+      : environment.resolveResourcePathCandidates(environment.path.join("easytier", binaryName));
+
+  for (const candidate of candidates) {
+    if (!(yield* fileSystem.exists(candidate).pipe(Effect.orElseSucceed(() => false)))) {
+      continue;
+    }
+    if (environment.platform === "win32") {
+      const packetDll = environment.path.join(environment.path.dirname(candidate), "Packet.dll");
+      if (!(yield* fileSystem.exists(packetDll).pipe(Effect.orElseSucceed(() => false)))) {
+        continue;
+      }
+    }
+    return Option.some(candidate);
+  }
+
+  return Option.none<string>();
+});
+
 const resolveBundledPluginsDir = Effect.fn("desktop.backendConfiguration.resolveBundledPluginsDir")(
   function* () {
     const environment = yield* DesktopEnvironment.DesktopEnvironment;
@@ -549,6 +603,7 @@ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolv
     input: SharedBootstrapInput & {
       readonly resourceMonitorPath: Option.Option<string>;
       readonly bundledPluginsDir: Option.Option<string>;
+      readonly easyTierBinaryPath: Option.Option<string>;
       readonly cliPath: Option.Option<string>;
       readonly shellEnvironmentPrepared: boolean;
       readonly desktopAppUpdate: boolean;
@@ -604,6 +659,10 @@ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolv
         ...Option.match(input.bundledPluginsDir, {
           onNone: () => ({}),
           onSome: (bundledPluginsDir) => ({ COBYTE_BUNDLED_PLUGINS_DIR: bundledPluginsDir }),
+        }),
+        ...Option.match(input.easyTierBinaryPath, {
+          onNone: () => ({}),
+          onSome: (easyTierBinaryPath) => ({ COBYTE_EASYTIER_BINARY_PATH: easyTierBinaryPath }),
         }),
         [DESKTOP_HOST_SCOPE_ENV]: input.hostScope,
       },
@@ -898,6 +957,10 @@ export const make = Effect.gen(function* () {
       Effect.provideService(FileSystem.FileSystem, fileSystem),
       Effect.provideService(DesktopEnvironment.DesktopEnvironment, environment),
     );
+    const easyTierBinaryPath = yield* resolveEasyTierSidecarPath().pipe(
+      Effect.provideService(FileSystem.FileSystem, fileSystem),
+      Effect.provideService(DesktopEnvironment.DesktopEnvironment, environment),
+    );
     const cliPath = yield* DesktopCliShim.install.pipe(
       Effect.provideService(FileSystem.FileSystem, fileSystem),
       Effect.provideService(DesktopEnvironment.DesktopEnvironment, environment),
@@ -907,6 +970,7 @@ export const make = Effect.gen(function* () {
       ...shared,
       resourceMonitorPath,
       bundledPluginsDir,
+      easyTierBinaryPath,
       cliPath,
       shellEnvironmentPrepared,
       desktopAppUpdate: yield* Ref.get(desktopState.canInstallUpdates),

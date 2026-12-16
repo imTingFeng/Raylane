@@ -1379,6 +1379,45 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     ),
   );
 
+  it.effect(
+    "validates bundled EasyTier P2P sidecar executable and Packet.dll when expectEasyTier is true",
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const fixture = yield* makeWindowsPayloadFixture({ copyUnpackedNatives: true });
+
+          const missingError = yield* validateWindowsPackagedPayload({
+            stageDistDir: fixture.stageDistDir,
+            appExecutableName: fixture.appExecutableName,
+            targetArch: "x64",
+            appVersion: WINDOWS_PAYLOAD_FIXTURE_VERSION,
+            expectEasyTier: true,
+          }).pipe(Effect.flip);
+          assert.instanceOf(missingError, WindowsPackagedPayloadValidationError);
+          assert.equal(missingError.reason, "easytier-missing");
+          assert.deepStrictEqual(missingError.missingFiles, [
+            "easytier/easytier-core.exe",
+            "easytier/Packet.dll",
+          ]);
+
+          const easytierDir = path.join(fixture.packagedAppDir, "resources/easytier");
+          yield* fs.makeDirectory(easytierDir, { recursive: true });
+          yield* fs.writeFileString(path.join(easytierDir, "easytier-core.exe"), "MZ easytier");
+          yield* fs.writeFileString(path.join(easytierDir, "Packet.dll"), "MZ packet");
+
+          yield* validateWindowsPackagedPayload({
+            stageDistDir: fixture.stageDistDir,
+            appExecutableName: fixture.appExecutableName,
+            targetArch: "x64",
+            appVersion: WINDOWS_PAYLOAD_FIXTURE_VERSION,
+            expectEasyTier: true,
+          });
+        }),
+      ).pipe(Effect.provideService(HostProcess.Platform, "linux")),
+  );
+
   it.effect("rejects a Windows payload that regresses above the file-count budget", () =>
     Effect.scoped(
       Effect.gen(function* () {
