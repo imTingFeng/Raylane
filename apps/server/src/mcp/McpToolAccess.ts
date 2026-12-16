@@ -14,7 +14,7 @@ import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as Struct from "effect/Struct";
-import * as Layer from "effect/Layer";
+import type * as Layer from "effect/Layer";
 import type * as Scope from "effect/Scope";
 import { McpSchema } from "effect/ai";
 import type { Tool, Toolkit } from "effect/ai";
@@ -422,10 +422,6 @@ export class HandlersLayer<Tools extends Record<string, Tool.Any>, EX = never, R
   }
   static {
     handlersLayer = (layer) => new HandlersLayer(builtHere, layer);
-  }
-  /** Satisfy a private service dependency without exposing unchecked tool handlers. */
-  provide<Service>(dependency: Layer.Layer<Service>) {
-    return handlersLayer(this.#layer.pipe(Layer.provide(dependency)));
   }
   static layer<Tools extends Record<string, Tool.Any>, EX, RX>(
     handlers: HandlersLayer<Tools, EX, RX>,

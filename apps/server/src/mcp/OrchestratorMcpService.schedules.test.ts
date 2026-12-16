@@ -20,8 +20,10 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as Git from "../vcs/GitVcsDriver.ts";
 import type { McpInvocationScope } from "./McpInvocationContext.ts";
 import * as Mcp from "./OrchestratorMcpService.ts";
+import { pendingUploadsLayer } from "./DelegatedImages.ts";
 
 const dependencies = Layer.mergeAll(
+  pendingUploadsLayer,
   NodeCrypto.layer,
   NodeServices.layer,
   Sqlite.layerMemory,

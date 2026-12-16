@@ -21,6 +21,7 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import { pendingUploadsLayer } from "./DelegatedImages.ts";
 import * as Logger from "effect/Logger";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
@@ -1420,7 +1421,7 @@ it.effect("gives outside clients an upload URL on the origin their request reach
         issuedAt: 1,
       };
       const serverLayer = McpHttpServer.layerMcpTransport(
-        McpHttpServer.layerAttachmentToolkit,
+        McpHttpServer.layerAttachmentToolkit.pipe(Layer.provide(pendingUploadsLayer)),
       ).pipe(
         Layer.provide(ServerSettings.layerTest()),
         Layer.provide(McpToolAccessTestkit.liveThreadsLayer),
