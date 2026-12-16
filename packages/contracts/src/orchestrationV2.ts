@@ -46,13 +46,14 @@ import {
   TurnItemId,
 } from "./baseSchemas.ts";
 import { AuthMcpClientAccess } from "./auth.ts";
-import { ChatAttachment } from "./chatAttachment.ts";
+import { ChatAttachment, ChatImageAttachment } from "./chatAttachment.ts";
 import {
   AttemptModelEvidence,
   BillingModeResolutionSource,
   ConnectionModelRateSnapshot,
   CoordinatorExecutionRoute,
   CoordinatorStepKind,
+  CoordinatorVisualEvaluation,
   ModelObservationSource,
   ModelTargetOrigin,
   ModelTierClass,
@@ -1195,6 +1196,7 @@ export const OrchestrationV2Subagent = Schema.Struct({
   completionWake: Schema.optional(Schema.Literals(["always", "settled_only"])),
   /** Only asynchronous delegate requests join the spawning run's completion barrier. */
   completionGroup: Schema.optional(Schema.Literal("parent_run")),
+  visualEvaluation: Schema.optional(CoordinatorVisualEvaluation),
   completionDelivery: Schema.optional(OrchestrationV2DelegatedCompletionTaskDelivery),
   // The run whose unfinished task was cancelled, committed with its Stop.
   cancelledRunId: Schema.optional(RunId),
@@ -3953,6 +3955,11 @@ export const OrchestrationV2Command = Schema.Union([
   Schema.Struct({
     type: Schema.Literal("delegated_task.request"),
     ...OrchestrationV2CreationFields,
+    /** Host-prepared, child-owned copies. Client commands cannot supply these. */
+    delegatedImages: Schema.optional(
+      Schema.Array(ChatImageAttachment).check(Schema.isMaxLength(8)),
+    ),
+    visualEvaluation: Schema.optional(CoordinatorVisualEvaluation),
     commandId: CommandId,
     parentThreadId: ThreadId,
     parentRunId: RunId,

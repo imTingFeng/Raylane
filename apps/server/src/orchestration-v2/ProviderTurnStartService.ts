@@ -2897,6 +2897,8 @@ export const layer: Layer.Layer<
                 });
                 return buildCoordinatorInstructions(resolvedConfig, {
                   tierView: coordinatorTierView,
+                  taskText: message?.text,
+                  imageCount: message?.attachments.filter((item) => item.type === "image").length,
                   coordinatorMode,
                   interactionMode: projection.thread.interactionMode,
                   reviewOnlyInstanceIds: reviewOnlyIds,

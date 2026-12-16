@@ -202,6 +202,19 @@ it.effect(
       });
 
       const threads = yield* ThreadManagementService.ThreadManagementService;
+      const rejected = CommandId.make("command:rejected-delegation");
+      yield* receipts.insertIfAbsent({
+        commandId: rejected,
+        threadId,
+        commandType: "delegated_task.request",
+        acceptedAt: yield* DateTime.now,
+        resultSequence: 2,
+        status: "rejected",
+        error: "No child was created.",
+      });
+      expect(yield* threads.hasReceipt(commandId, "accepted")).toBe(true);
+      expect(yield* threads.hasReceipt(rejected)).toBe(true);
+      expect(yield* threads.hasReceipt(rejected, "accepted")).toBe(false);
       yield* threads.dispatch({
         type: "message.dispatch",
         commandId,

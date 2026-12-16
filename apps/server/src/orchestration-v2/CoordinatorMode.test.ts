@@ -2166,9 +2166,18 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
       ),
   );
 
-  it.effect(
-    "fails over a delegated child run on runtime usage_limit to fallback model while never silently swapping an L0 root thread",
-    () => {
+  it.effect.each([
+    {
+      visual: false,
+      behavior: "retries an ordinary child and never silently swaps the root model",
+    },
+    {
+      visual: true,
+      behavior: "stops an independent evaluation without switching to a text-only substitute",
+    },
+  ])(
+    "when a delegated child hits the provider usage_limit during execution, $behavior",
+    ({ visual }) => {
       const capturedTurns: Array<ProviderAdapter.ProviderAdapterV2TurnInput> = [];
       const instanceId = ProviderInstanceId.make("codex");
       const { modelSelection, layer } = makeCoordinatorTestLayer("coordinator-runtime-failover", {
@@ -2234,8 +2243,16 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
           task: "Implement module Y cleanly",
           title: "L1 Module Y",
           modelSelection: { instanceId, model: "model-beta" },
-          runtimeMode: "full-access",
-          interactionMode: "default",
+          runtimeMode: visual ? "approval-required" : "full-access",
+          interactionMode: visual ? "plan" : "default",
+          ...(visual
+            ? {
+                approvalPolicy: "never",
+                sandboxPolicy: { type: "readOnly", networkAccess: false },
+                coordinatorStepKind: "delegate" as const,
+                visualEvaluation: { kind: "visual" as const, imageCount: 0 },
+              }
+            : {}),
           createdBy: "agent",
           creationSource: "mcp",
         });
@@ -2304,6 +2321,23 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
           ],
         });
 
+        if (visual) {
+          yield* sink
+            .stream({ afterSequence: 0, threadId: l0Id, eventType: "subagent.updated" })
+            .pipe(
+              Stream.filter(
+                ({ event }) =>
+                  event.type === "subagent.updated" &&
+                  event.payload.childThreadId === childThreadId &&
+                  event.payload.status === "failed",
+              ),
+              Stream.runHead,
+            );
+          const after = yield* projectionStore.getThreadProjection(childThreadId!);
+          assert.strictEqual(after.runs.length, 1);
+          assert.strictEqual(after.runs[0]?.modelSelection.model, "model-beta");
+          return;
+        }
         // Await the failover run.created event emitted by Orchestrator's eventSink reaction fiber.
         yield* sink
           .stream({ afterSequence: 0, threadId: childThreadId!, eventType: "run.created" })

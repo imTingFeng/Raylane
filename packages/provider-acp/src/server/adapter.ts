@@ -35,6 +35,7 @@ import {
   type TurnTokenUsage,
 } from "@cobyte/contracts";
 import { AgentScope, AgentScopeThreadId } from "@cobyte/shared/AgentScope";
+import { isReadOnlyDelegate } from "@cobyte/shared/coordinatorSpecialists";
 import { parseGrepOutput } from "@cobyte/shared/grepOutput";
 import * as HostProcess from "@cobyte/shared/HostProcess";
 import { HTML_RENDER_TOOL_NAME } from "@cobyte/shared/htmlRender";
@@ -10042,9 +10043,12 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                       childProcessSpawner,
                     ),
                   );
+          const evaluating = isReadOnlyDelegate(turnInput.appThread);
           const messageText = yield* providerMessageTextWithAttachmentPaths({
             text: userText,
-            attachments: turnInput.message.attachments,
+            attachments: evaluating
+              ? turnInput.message.attachments.filter((item) => item.type !== "image")
+              : turnInput.message.attachments,
             resolveAttachmentPath: host.resolveAttachmentPath,
             resolveExtractedTextPath: host.resolveExtractedTextPath,
           });
@@ -10053,6 +10057,18 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
             messageText,
             turnInput.message.attachments,
           );
+          // A path-only prompt cannot support an independent assessment of the supplied evidence.
+          if (
+            evaluating &&
+            attachmentBlocks.filter((block) => block.type === "image").length !==
+              turnInput.message.attachments.filter((item) => item.type === "image").length
+          ) {
+            return yield* new ProviderAdapter.ProviderAdapterProtocolError({
+              driver,
+              detail: "The agent cannot receive all visual evidence as native image blocks",
+              reason: "visual_evidence_missing",
+            });
+          }
           // Read delivery state after the awaits above, so a compaction that lands
           // while the prompt is prepared still resends the notes in this prompt.
           const previousInstructionState = (yield* Ref.get(promptInstructionStates)).get(sessionId);

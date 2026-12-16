@@ -12,6 +12,13 @@ import { ExternalCompactionTriggerTokens } from "./externalCompaction.ts";
 import { ModelSelection } from "./modelSelection.ts";
 import { ProviderInstanceId } from "./providerInstance.ts";
 
+/** Evidence requirements for advisory visual work, separate from AI Review receipts. */
+export const CoordinatorVisualEvaluation = Schema.Struct({
+  kind: Schema.Literals(["visual", "compare"]),
+  imageCount: NonNegativeInt.check(Schema.isLessThanOrEqualTo(8)),
+});
+export type CoordinatorVisualEvaluation = typeof CoordinatorVisualEvaluation.Type;
+
 const COORDINATOR_ROLE_TEMPLATE_ID_MAX_LENGTH = 64;
 const COORDINATOR_ROLE_TEMPLATE_NAME_MAX_LENGTH = 80;
 const COORDINATOR_ROLE_TEMPLATE_DESCRIPTION_MAX_LENGTH = 240;

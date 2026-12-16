@@ -332,6 +332,24 @@ describe("CoordinatorRoleTemplatesSettings", () => {
     await expect
       .element(page.getByTestId("coordinator-template-conditional-route-condition-0"))
       .toHaveValue("UI aesthetics");
+    const rolePicker = page.getByTestId("coordinator-template-conditional-route-role-0");
+    await expect.element(rolePicker).toHaveTextContent("Prompt only");
+    await userEvent.click(rolePicker);
+    await userEvent.click(page.getByTestId("coordinator-template-conditional-route-role-0-visual"));
+    await expect.element(rolePicker).toHaveTextContent("Visual critique");
+    await expect.element(page.getByTestId("coordinator-template-budget")).toBeVisible();
+    const guidance = page.getByTestId("coordinator-template-instructions-input");
+    await guidance.fill("规".repeat(2000));
+    await expect
+      .element(page.getByText(/Some instructions or conditions will be cut off/))
+      .toBeVisible();
+    await guidance.fill("");
+    await expect
+      .element(page.getByText(/Some instructions or conditions will be cut off/))
+      .not.toBeInTheDocument();
+    await expect
+      .element(page.getByTestId("coordinator-template-conditional-route-condition-0"))
+      .toHaveValue("UI aesthetics");
 
     await userEvent.click(page.getByTestId("coordinator-template-save-button"));
 
@@ -347,7 +365,7 @@ describe("CoordinatorRoleTemplatesSettings", () => {
             {
               id: "r1",
               enabled: true,
-              condition: "UI aesthetics",
+              condition: "[cobyte:visual] UI aesthetics",
               target: routeModel,
             },
           ],

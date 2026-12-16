@@ -64,6 +64,7 @@ import * as McpToolAccessTestkit from "../McpToolAccess.testkit.ts";
 import { dispatchFailure } from "../threadAccess.ts";
 import * as EnvironmentHandlers from "./environment/handlers.ts";
 import * as AttachmentHandlers from "./attachment/handlers.ts";
+import { PendingUploads, pendingUploadsLayer } from "../DelegatedImages.ts";
 import { ThreadToolkit } from "./thread/tools.ts";
 import * as PeerForwarding from "../../peer/PeerForwarding.ts";
 import * as PeerLinkRequests from "../../peer/PeerLinkRequests.ts";
@@ -1628,6 +1629,11 @@ it.effect("only the caller that prepared a pending upload can discard it", () =>
       scope,
     );
     const { attachmentId } = prepared.structuredContent as { readonly attachmentId: string };
+    const uploads = yield* PendingUploads;
+    expect(uploads.get(attachmentId)).toMatchObject({
+      owner: threadId,
+      upload: { name: "shot.png", mimeType: "image/png", sizeBytes: 4 },
+    });
     const otherThread = {
       ...scope,
       requestNamespace: "other-session",
@@ -1650,9 +1656,11 @@ it.effect("only the caller that prepared a pending upload can discard it", () =>
       { ...scope, requestNamespace: "mcp-core-session-2" },
     );
     expect(discarded.isError).toBe(false);
+    expect(uploads.has(attachmentId)).toBe(false);
   }).pipe(
     Effect.provide(
       McpHttpServer.layerAttachmentToolkit.pipe(
+        Layer.provideMerge(pendingUploadsLayer),
         Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
         Layer.provide(McpToolAccessTestkit.liveThreadsLayer),
         Layer.provide(AssetSigner.layer.pipe(Layer.provideMerge(ServerSecretStore.layer))),

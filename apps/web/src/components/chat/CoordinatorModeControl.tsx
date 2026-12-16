@@ -1,3 +1,4 @@
+import { CoordinatorRouteCondition } from "./CoordinatorRouteCondition";
 import {
   COORDINATOR_CONDITIONAL_ROUTE_CONDITION_MAX_LENGTH,
   COORDINATOR_CONDITIONAL_ROUTE_MAX_COUNT,
@@ -2112,21 +2113,14 @@ export function CoordinatorModeControl({
                                 })
                               }
                             />
-                            <Input
-                              size="compact"
-                              maxLength={COORDINATOR_CONDITIONAL_ROUTE_CONDITION_MAX_LENGTH}
-                              value={route.condition}
+                            <CoordinatorRouteCondition
+                              compact
+                              index={index}
+                              route={route}
+                              routes={displayedConditionalRoutes}
                               disabled={disabled}
-                              placeholder={gt(
-                                "e.g. UI aesthetics / 0-to-1 gameplay ideation / art style",
-                              )}
-                              aria-label={gt("Route condition {index}", { index: index + 1 })}
-                              data-testid={`coordinator-conditional-route-condition-${index}`}
-                              className="min-w-0 flex-1"
-                              onChange={(event) =>
-                                handleUpdateConditionalRoute(route.id, {
-                                  condition: event.target.value,
-                                })
+                              onChange={(condition) =>
+                                handleUpdateConditionalRoute(route.id, { condition })
                               }
                             />
                             <Button

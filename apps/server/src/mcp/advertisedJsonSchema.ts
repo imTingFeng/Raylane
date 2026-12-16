@@ -236,6 +236,7 @@ const COMPACT_ADVERTISED_PROPERTIES: Readonly<
       description: "{providerInstanceId?,model?,options?,environmentId?,projectId?}",
     },
     role: { type: "string" },
+    images: { type: "array", items: { type: "string" } },
     isolation: { type: "string", enum: ["shared", "worktree"] },
     mode: { type: "string", enum: ["async", "wait"] },
     timeoutMs: { type: "number" },

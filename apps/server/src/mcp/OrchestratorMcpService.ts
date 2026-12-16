@@ -1,6 +1,7 @@
 import {
   CommandId,
   type AttemptModelEvidence,
+  type ChatImageAttachment,
   type CoordinatorExecutionRoute,
   type ModelTargetOrigin,
   type RunId,
@@ -93,11 +94,25 @@ import {
   isReviewOnlyModelTarget,
   resolveCoordinatorDelegationTarget,
   resolveCoordinatorModels,
+  resolveCoordinatorRoleTemplate,
   resolveCoordinatorReviewTarget,
   resolveEffectiveCoordinatorChildRuntimeMode,
   resolveHostDefaultLocale,
   resolveReviewOnlyInstanceIds,
 } from "@cobyte/shared/coordinator";
+import {
+  allowsSpecialistModel,
+  hasVisualBinding,
+  isReadOnlyDelegate,
+  isSpecialistRequest,
+  resolveSpecialist,
+  sameSpecialistModel,
+  usesSpecialists,
+  visualFeedback,
+} from "@cobyte/shared/coordinatorSpecialists";
+import { supportsDeepReviewSandboxEnforcement } from "@cobyte/shared/aiReview";
+import { PendingUploads, pendingUploadsLayer, withDelegatedImages } from "./DelegatedImages.ts";
+import * as ServerConfig from "../config.ts";
 import { collectRunAttemptEvidence } from "@cobyte/shared/coordinatorEvidence";
 import { getProviderOptionCurrentValue, withLegacyUltracodeEffort } from "@cobyte/shared/model";
 import { backgroundWorkHoldsCompletion } from "@cobyte/shared/orchestrationV2PendingBackgroundWork";
@@ -1488,6 +1503,10 @@ function timelineItemsWithinBudget(
 }
 
 const make = Effect.gen(function* () {
+  const imageDirectory = Option.getOrUndefined(
+    yield* Effect.serviceOption(ServerConfig.ServerConfig),
+  )?.attachmentsDir;
+  const uploads = yield* PendingUploads;
   const random = yield* SecureRandom.SecureRandom;
   const threadManagement = yield* ThreadManagementService.ThreadManagementService;
   const providerRegistry = yield* ProviderRegistry.ProviderRegistry;
@@ -1915,6 +1934,7 @@ const make = Effect.gen(function* () {
       ): Effect.fn.Return<ResolvedTarget, OrchestratorMcpFailure> {
         const mode = input.parent.thread.coordinatorMode;
         if (
+          input.requireExactTarget === true ||
           input.useCoordinatorTierResolution !== true ||
           mode?.enabled !== true ||
           settings === undefined ||
@@ -1969,6 +1989,12 @@ const make = Effect.gen(function* () {
         });
         const failoverCandidates = chain.filter((candidate) => candidate.stage !== "primary");
         for (const candidate of failoverCandidates) {
+          if (
+            !allowsSpecialistModel(resolvedConfig.template, candidate.selection) ||
+            (input.role !== "review" &&
+              hasVisualBinding(resolvedConfig.conditionalRoutes, candidate.selection))
+          )
+            continue;
           const candidateDepleted = yield* getInstanceDepletionReason(
             candidate.selection.instanceId,
             candidate.selection.model,
@@ -2131,6 +2157,7 @@ const make = Effect.gen(function* () {
     readonly skipProjectEnablementFilter?: boolean;
     /** Enables panel-aligned coordinator tier resolution when the caller omits explicit target fields. */
     readonly useCoordinatorTierResolution?: boolean;
+    readonly requireExactTarget?: boolean;
     readonly role?: "execution" | "review";
   }): Effect.fn.Return<ResolvedTarget, OrchestratorMcpFailure> {
     const requestedInstanceId = input.target?.providerInstanceId;
@@ -2610,6 +2637,9 @@ const make = Effect.gen(function* () {
         : taskResultRun !== undefined && isTerminalTaskStatus(status)
           ? resultText(taskResultRun)
           : null;
+    const feedback = task.visualEvaluation
+      ? visualFeedback(task.visualEvaluation, derivedResult)
+      : undefined;
     const resultTransfers = childControls.contextTransfers.filter(
       (transfer) =>
         transfer.type === "subagent_result" &&
@@ -2703,7 +2733,18 @@ const make = Effect.gen(function* () {
       ...(fallbackUsed === undefined ? {} : { fallbackUsed }),
       ...(fallbackReason === undefined ? {} : { fallbackReason }),
       ...(attemptEvidence.length === 0 ? {} : { attemptEvidence }),
-      summary: derivedResult,
+      ...(task.visualEvaluation && feedback
+        ? {
+            visualEvaluation: {
+              ...task.visualEvaluation,
+              evidence:
+                isTerminalTaskStatus(status) && status !== "completed"
+                  ? "needs_evidence"
+                  : feedback.evidence,
+            },
+          }
+        : {}),
+      summary: status === "completed" ? (feedback?.text ?? derivedResult) : derivedResult,
       resultContextTransferId,
       latestTerminalRunId: terminalRun?.id ?? null,
       latestTerminalStatus:
@@ -3692,19 +3733,30 @@ const make = Effect.gen(function* () {
       };
     }),
     delegateTask: Effect.fn("OrchestratorMcpService.delegateTask")(function* (callerScope, input) {
+      const { scope, parent } = yield* loadThreadCaller(callerScope, "delegate_task");
+      if (isReadOnlyDelegate(parent.thread)) {
+        return yield* failure(
+          "invalid_request",
+          "A read-only evaluator cannot delegate additional tasks.",
+        );
+      }
       const environmentId =
         input.target === undefined
           ? undefined
           : PeerForwarding.remoteTarget(callerScope, input.target.environmentId);
       if (input.target !== undefined && environmentId !== undefined) {
+        if (input.images || isSpecialistRequest(input.role)) {
+          return yield* failure(
+            "invalid_request",
+            "Specialists and selected images require a local child.",
+          );
+        }
         if (input.escalationRequestId !== undefined) {
           return yield* failure(
             "invalid_request",
             "escalationRequestId can only be fulfilled locally within the root thread's environment.",
           );
         }
-        yield* requireCapability(callerScope);
-        const scope = yield* requireThreadScope(callerScope, "delegate_task");
         // The task's child runs as an ordinary thread there; this thread keeps the task.
         const { taskId } = yield* remoteDelegation.delegate(scope, {
           ...input,
@@ -3714,7 +3766,6 @@ const make = Effect.gen(function* () {
           ? awaitTask(scope, taskId, taskId, input.timeoutMs)
           : readTask(scope, taskId, false, true);
       }
-      const { scope, parent } = yield* loadThreadCaller(callerScope, "delegate_task");
       if (
         input.target?.projectId !== undefined &&
         input.target.projectId !== parent.thread.projectId
@@ -3740,9 +3791,60 @@ const make = Effect.gen(function* () {
       const parentRunMessages = yield* loadThreadRecords(parent.thread.id, ["messages"], {
         messageIds: [parentRun.userMessageId],
       });
-      const callerIncomingChain = parentRunMessages.messages.find(
+      const callerMessage = parentRunMessages.messages.find(
         (message) => message.id === parentRun.userMessageId,
-      )?.causationChain;
+      );
+      const callerIncomingChain = callerMessage?.causationChain;
+      const lineage = parent.thread.lineage;
+      const root =
+        lineage &&
+        isTaskChildLineage(lineage) &&
+        !lineage.sideChat &&
+        !lineage.temporary &&
+        lineage.rootThreadId !== parent.thread.id
+          ? (yield* loadThreadRecords(lineage.rootThreadId, [])).thread
+          : undefined;
+      const rootMode = root?.coordinatorMode;
+      const mode = parent.thread.coordinatorMode?.enabled
+        ? parent.thread.coordinatorMode
+        : rootMode;
+      const settings = mode?.enabled
+        ? yield* serverSettings.getSettings.pipe(
+            Effect.mapError(() =>
+              failure("orchestration_error", "Unable to read server settings."),
+            ),
+          )
+        : undefined;
+      const template = settings
+        ? resolveCoordinatorRoleTemplate(settings, mode?.templateId).template
+        : undefined;
+      const rootTemplate =
+        settings && rootMode?.enabled
+          ? resolveCoordinatorRoleTemplate(settings, rootMode.templateId).template
+          : undefined;
+      const routes = mode?.enabled
+        ? (mode.conditionalRoutes ?? template?.conditionalRoutes ?? [])
+        : [];
+      const specialist = resolveSpecialist(
+        input,
+        routes,
+        resolveThreadCoordinatorStrategy(mode) === "auto",
+      );
+      if ("error" in specialist) return yield* failure("invalid_request", specialist.error);
+      const visual = specialist.role === "visual";
+      const comparison = input.role === "compare";
+      if (comparison && input.images?.length !== 2 && input.images?.length !== 3) {
+        return yield* failure(
+          "invalid_request",
+          "A blind comparison requires A and B with an optional first reference image.",
+        );
+      }
+      if (input.images && (!imageDirectory || !callerMessage)) {
+        return yield* failure(
+          "invalid_request",
+          "The current message or image store is unavailable.",
+        );
+      }
       const providers = yield* loadProviders;
       const executeDelegation = Effect.fn("OrchestratorMcpService.executeDelegation")(
         function* (options?: {
@@ -3787,13 +3889,66 @@ const make = Effect.gen(function* () {
           const isRetryOfAcceptedDelegation = yield* threadManagement.hasReceipt(commandId);
           const target = yield* resolveTargetRechecking({
             parent,
-            target: input.target,
+            target: specialist.target,
+            requireExactTarget:
+              visual || input.images !== undefined || specialist.role === "reasoning",
             providers,
             cwd: yield* parentWorkspaceCwd(parent),
             skipProjectEnablementFilter: isRetryOfAcceptedDelegation,
             useCoordinatorTierResolution: true,
             role: input.role === "review" ? "review" : "execution",
           });
+          if (
+            !isRetryOfAcceptedDelegation &&
+            [template, rootTemplate].some(
+              (owner) => owner && !allowsSpecialistModel(owner, target.modelSelection),
+            )
+          ) {
+            return yield* failure(
+              "invalid_request",
+              "The selected model is outside this collaboration template.",
+            );
+          }
+          const visualBinding =
+            hasVisualBinding(routes, target.modelSelection) ||
+            hasVisualBinding(
+              rootMode?.conditionalRoutes ?? rootTemplate?.conditionalRoutes ?? [],
+              target.modelSelection,
+            );
+          if (!visual && input.role !== "review" && visualBinding) {
+            return yield* failure(
+              "model_unavailable",
+              "A visual specialist cannot replace the production owner.",
+            );
+          }
+          const readOnlyEvaluation = visual || (input.role === "review" && visualBinding);
+          if (readOnlyEvaluation) {
+            if (
+              input.isolation === "worktree" ||
+              input.plannedPaths?.length ||
+              input.escalationRequestId
+            ) {
+              return yield* failure(
+                "invalid_request",
+                "Independent evaluation cannot request write paths, worktrees or escalation.",
+              );
+            }
+            const driver = providers.find(
+              (provider) => provider.instanceId === target.modelSelection.instanceId,
+            )?.driver;
+            if (
+              !visualBinding ||
+              !driver ||
+              !supportsDeepReviewSandboxEnforcement(driver, false) ||
+              sameSpecialistModel(parent.thread.modelSelection, target.modelSelection) ||
+              (root && sameSpecialistModel(root.modelSelection, target.modelSelection))
+            ) {
+              return yield* failure(
+                "invalid_request",
+                "Visual feedback requires an independent, read-only workspace provider.",
+              );
+            }
+          }
           let coordinatorRuntimeOptions:
             | {
                 readonly enabled: true;
@@ -3803,30 +3958,25 @@ const make = Effect.gen(function* () {
                 readonly hasRestrictiveSandboxPolicy: boolean;
               }
             | undefined;
-          if (parent.thread.coordinatorMode?.enabled === true) {
-            const delegationSettings = yield* serverSettings.getSettings.pipe(
-              Effect.mapError(() =>
-                failure("orchestration_error", "Unable to read server settings."),
-              ),
-            );
+          if (mode?.enabled && settings) {
             coordinatorRuntimeOptions = {
               enabled: true,
               configuredChildMode: resolveEffectiveCoordinatorChildRuntimeMode({
-                coordinatorMode: parent.thread.coordinatorMode,
-                settings: delegationSettings,
+                coordinatorMode: mode,
+                settings,
               }),
               hasRestrictiveSandboxPolicy: hasRestrictiveSandboxPolicy(parent.thread.sandboxPolicy),
             };
           }
           const runtimeMode = yield* resolveRuntimeMode(
             parent.thread.runtimeMode,
-            input.runtimeMode,
+            readOnlyEvaluation ? "approval-required" : input.runtimeMode,
             target,
             coordinatorRuntimeOptions,
           );
           const interactionMode = yield* resolveInteractionMode(
             parent.thread.interactionMode,
-            input.interactionMode,
+            readOnlyEvaluation ? "plan" : input.interactionMode,
           );
           // Validate plannedPaths before dispatching so invalid paths reject cleanly
           // without creating or starting a leaked child thread.
@@ -3917,55 +4067,96 @@ const make = Effect.gen(function* () {
           // ThreadManagementService.dispatch is the chokepoint for this command
           // type's own enablement check, using the same command id and its
           // receipt-replay exemption, so no separate assert runs here.
-          const result = yield* threadManagement
-            .dispatch({
-              type: "delegated_task.request",
-              createdBy: "agent",
-              creationSource: "mcp",
-              commandId,
-              parentThreadId: scope.thread.threadId,
-              parentRunId: parentRun.id,
-              parentNodeId: parentRun.rootNodeId!,
-              task: taskPrompt(input),
-              ...(input.title === undefined ? {} : { title: input.title }),
-              modelSelection: target.modelSelection,
-              runtimeMode,
-              interactionMode,
-              ...(workspaceStrategy === undefined ? {} : { workspaceStrategy }),
-              ...(mergedIncoming.length === 0 ? {} : { causationChain: [...mergedIncoming] }),
-              ...(options?.sourceAnchor === undefined
-                ? {}
-                : { sourceAnchor: options.sourceAnchor }),
-              ...(coordinatorTaskId === undefined ? {} : { coordinatorTaskId }),
-              ...(coordinatorStageId === undefined ? {} : { coordinatorStageId }),
-              ...(coordinatorRoute === undefined ? {} : { coordinatorRoute }),
-              coordinatorStepKind:
-                input.role === "review"
-                  ? parent.thread.interactionMode === "plan"
-                    ? "review_plan"
-                    : "review_delivery"
-                  : "delegate",
-              expectedTarget: target.expectedTarget,
-              expectedTargetSource: target.expectedTargetSource,
-              ...(target.fallbackUsed === undefined ? {} : { fallbackUsed: target.fallbackUsed }),
-              ...(target.fallbackReason === undefined
-                ? {}
-                : { fallbackReason: target.fallbackReason }),
-              // Async delegations wake the parent on every child terminal; wait
-              // delegations deliver through the blocking tool call until `awaitTask`
-              // gives up the wait (timeout, cancelled call) and upgrades the wake.
-              completionWake: input.mode === "wait" ? "settled_only" : "always",
-            })
-            .pipe(
-              Effect.mapError((error) =>
-                error._tag === "ThreadManagementProviderInstanceDisabledError"
-                  ? threadManagementFailure(error)
-                  : failure(
-                      "orchestration_error",
-                      `Unable to create delegated task: ${userFacingDispatchErrorMessage(error) ?? errorMessage(error)}`,
-                    ),
-              ),
-            );
+          const dispatch = (delegatedImages?: ReadonlyArray<ChatImageAttachment>) =>
+            threadManagement
+              .dispatch({
+                type: "delegated_task.request",
+                createdBy: "agent",
+                creationSource: "mcp",
+                commandId,
+                parentThreadId: scope.thread.threadId,
+                parentRunId: parentRun.id,
+                parentNodeId: parentRun.rootNodeId!,
+                task: taskPrompt(input, specialist.role, usesSpecialists(routes)),
+                ...(comparison
+                  ? { title: "Blind visual comparison" }
+                  : input.title === undefined
+                    ? {}
+                    : { title: input.title }),
+                ...(delegatedImages ? { delegatedImages } : {}),
+                ...(visual
+                  ? {
+                      visualEvaluation: {
+                        kind: comparison ? "compare" : "visual",
+                        imageCount: input.images?.length ?? 0,
+                      },
+                    }
+                  : {}),
+                ...(readOnlyEvaluation
+                  ? {
+                      sandboxPolicy: { type: "readOnly", networkAccess: false },
+                      approvalPolicy: "never",
+                    }
+                  : {}),
+                modelSelection: target.modelSelection,
+                runtimeMode,
+                interactionMode,
+                ...(workspaceStrategy === undefined ? {} : { workspaceStrategy }),
+                ...(mergedIncoming.length === 0 ? {} : { causationChain: [...mergedIncoming] }),
+                ...(options?.sourceAnchor === undefined
+                  ? {}
+                  : { sourceAnchor: options.sourceAnchor }),
+                ...(coordinatorTaskId === undefined ? {} : { coordinatorTaskId }),
+                ...(coordinatorStageId === undefined ? {} : { coordinatorStageId }),
+                ...(coordinatorRoute === undefined ? {} : { coordinatorRoute }),
+                coordinatorStepKind:
+                  input.role === "review"
+                    ? parent.thread.interactionMode === "plan"
+                      ? "review_plan"
+                      : "review_delivery"
+                    : "delegate",
+                expectedTarget: target.expectedTarget,
+                expectedTargetSource:
+                  specialist.routeId && !target.fallbackUsed
+                    ? mode?.conditionalRoutes
+                      ? "thread_override"
+                      : "template_configured"
+                    : target.expectedTargetSource,
+                ...(target.fallbackUsed === undefined ? {} : { fallbackUsed: target.fallbackUsed }),
+                ...(target.fallbackReason === undefined
+                  ? {}
+                  : { fallbackReason: target.fallbackReason }),
+                // Async delegations wake the parent on every child terminal; wait
+                // delegations deliver through the blocking tool call until `awaitTask`
+                // gives up the wait (timeout, cancelled call) and upgrades the wake.
+                completionWake: input.mode === "wait" ? "settled_only" : "always",
+              })
+              .pipe(
+                Effect.mapError((error) =>
+                  error._tag === "ThreadManagementProviderInstanceDisabledError"
+                    ? threadManagementFailure(error)
+                    : failure(
+                        "orchestration_error",
+                        `Unable to create delegated task: ${userFacingDispatchErrorMessage(error) ?? errorMessage(error)}`,
+                      ),
+                ),
+              );
+          const result = yield* input.images && imageDirectory && !isRetryOfAcceptedDelegation
+            ? withDelegatedImages(
+                {
+                  images: input.images,
+                  directory: imageDirectory,
+                  uploads,
+                  comparison,
+                  now: yield* Clock.currentTimeMillis,
+                  owner: parent.thread.id,
+                  commandId,
+                  attachments: callerMessage?.attachments ?? [],
+                },
+                (id) => threadManagement.hasReceipt(id, "accepted"),
+                dispatch,
+              )
+            : dispatch();
           const taskEvent = result.storedEvents.find(
             (stored) =>
               stored.event.type === "subagent.updated" &&
@@ -5407,4 +5598,4 @@ export const layer: Layer.Layer<
   | SecretRequests.SecretRequests
   | ServerSettings.ServerSettingsService
   | RemoteDelegation.RemoteDelegation
-> = Layer.effect(OrchestratorMcpService, make);
+> = Layer.effect(OrchestratorMcpService, make).pipe(Layer.provide(pendingUploadsLayer));

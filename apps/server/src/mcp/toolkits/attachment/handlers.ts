@@ -1,5 +1,4 @@
 import {
-  ATTACHMENT_UPLOAD_URL_TTL_MS,
   type ChatAttachment,
   isTaskChildLineage,
   MessageId,
@@ -16,6 +15,7 @@ import * as McpToolAccess from "../../McpToolAccess.ts";
 import { isThreadManagementError, threadManagementFailure } from "../../OrchestratorMcpService.ts";
 import { dispatchFailure, newCommandId, readThread, unavailable } from "../../threadAccess.ts";
 import { AttachmentToolkit } from "./tools.ts";
+import { PendingUploads, pendingUploadsLayer, UPLOAD_OWNER_TTL_MS } from "../../DelegatedImages.ts";
 
 export function resolveAttachmentReferences(
   requested: ReadonlyArray<ChatAttachment>,
@@ -37,9 +37,6 @@ export function resolveAttachmentReferences(
   });
 }
 
-/** The 24-hour sweep starts at upload completion, possibly one upload-URL lifetime after issue. */
-const UPLOAD_OWNER_TTL_MS = 24 * 60 * 60 * 1000 + ATTACHMENT_UPLOAD_URL_TTL_MS;
-
 const uploadOwner = McpInvocationContext.McpInvocationContext.pipe(
   Effect.map((scope) => scope.thread?.threadId ?? scope.requestNamespace),
 );
@@ -48,7 +45,7 @@ export const layer = McpToolAccess.toLayer(
   AttachmentToolkit,
   Effect.gen(function* () {
     const assetSigner = yield* AssetSigner.AssetSigner;
-    const uploadOwners = new Map<string, { readonly owner: string; readonly issuedAt: number }>();
+    const uploadOwners = yield* PendingUploads;
     return {
       // A pending upload belongs to its caller until a send claims it, so
       // linked callers may stage the uploads their own sends need.
@@ -63,7 +60,11 @@ export const layer = McpToolAccess.toLayer(
             for (const [id, entry] of uploadOwners) {
               if (now - entry.issuedAt > UPLOAD_OWNER_TTL_MS) uploadOwners.delete(id);
             }
-            uploadOwners.set(result.attachmentId, { owner: yield* uploadOwner, issuedAt: now });
+            uploadOwners.set(result.attachmentId, {
+              owner: yield* uploadOwner,
+              issuedAt: now,
+              upload: input.upload,
+            });
             const { origin } = yield* McpInvocationContext.McpInvocationContext;
             return origin === undefined
               ? result
@@ -153,4 +154,4 @@ export const layer = McpToolAccess.toLayer(
       ),
     };
   }),
-);
+).provide(pendingUploadsLayer);

@@ -44,6 +44,7 @@ import {
   supportsDeepReviewSandboxEnforcement,
 } from "./aiReview.ts";
 import { createModelSelection } from "./model.ts";
+import { allowsSpecialistModel } from "./coordinatorSpecialists.ts";
 import { exhaustedHttpQuotaWindow } from "./usageLimits.ts";
 
 export type CoordinatorTemplateSettingsSlice = Pick<
@@ -1296,8 +1297,8 @@ export function resolveCoordinatorReviewTarget(
 ): ResolvedCoordinatorReviewTarget {
   const { method, coordinatorMode, settings, providers, projectId } = input;
   const allowLegacy = input.allowLegacyReviewModelFallback !== false;
-  const templateReviewModel = resolveCoordinatorRoleTemplate(settings, coordinatorMode?.templateId)
-    .template.reviewSettings?.reviewModelSelection;
+  const template = resolveCoordinatorRoleTemplate(settings, coordinatorMode?.templateId).template;
+  const templateReviewModel = template.reviewSettings?.reviewModelSelection;
 
   const candidate: ModelSelection | null =
     input.explicitSelection ??
@@ -1328,6 +1329,15 @@ export function resolveCoordinatorReviewTarget(
     };
   }
 
+  if (coordinatorMode?.enabled && !allowsSpecialistModel(template, candidate)) {
+    return {
+      ok: false,
+      method,
+      blockedCode: "binding_disabled",
+      requestedBinding: candidate,
+      reason: "The review model is outside this collaboration template.",
+    };
+  }
   const textGenerators = settings.textGenerators ?? {};
   const matchedTextGenerator = Object.hasOwn(textGenerators, candidate.instanceId)
     ? textGenerators[candidate.instanceId]

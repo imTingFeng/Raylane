@@ -107,6 +107,14 @@ export const dispatchCommand = Effect.fn("ThreadMessageIntake.dispatchCommand")(
       ? yield* withQueuedAttachmentsOnSignOutText(incoming)
       : incoming;
   const threads = yield* ThreadManagement.ThreadManagementService;
+  if (
+    command.type === "delegated_task.request" &&
+    (command.delegatedImages !== undefined || command.visualEvaluation !== undefined)
+  ) {
+    return yield* new AttachmentClaims.AttachmentClaimError({
+      message: "Only the host can prepare images for a delegated task.",
+    });
+  }
   if (command.type === "runtime-request.respond" && command.attachmentsByQuestionId) {
     const config = yield* ServerConfig.ServerConfig;
     const incomingByQuestionId = command.attachmentsByQuestionId;

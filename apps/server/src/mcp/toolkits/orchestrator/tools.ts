@@ -92,7 +92,7 @@ const OrchestratorCapabilitiesTool = Tool.make("orchestrator_capabilities", {
 
 const DelegateTaskTool = Tool.make("delegate_task", {
   description:
-    "Start one child agent with only `task` (no history/secrets). `isolation:'worktree'` for checkout/PR. Omit `runtimeMode` to inherit. Keep `taskId`.",
+    "Only task/images to child. Worktree for checkout/PR. Omit runtimeMode to inherit. Keep taskId.",
   parameters: OrchestratorMcpDelegateTaskInput,
   success: OrchestratorMcpDelegateTaskResult,
   failure: OrchestratorMcpFailure,
