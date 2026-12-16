@@ -625,6 +625,13 @@ export const layer = McpToolAccess.toLayer(CoByteControlToolkit, {
 
       // Review actions work in BOTH ordinary chat (coordinatorMode?.enabled !== true) and coordinator mode.
       if (isReviewAction) {
+        // A run may dispatch and record several review attempts for the same milestone.
+        const reviewWriteId = (record: ThreadCoordinatorMode["latestReview"]) => {
+          const attempt = record?.attemptId ?? record?.reviewId;
+          return attempt && !params.clientRequestId?.trim()
+            ? CommandId.make(`${commandId}:attempt:${attempt}`)
+            : commandId;
+        };
         const settingsOption = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
         const providerRegistryOption = yield* Effect.serviceOption(
           ProviderRegistry.ProviderRegistry,
@@ -1103,7 +1110,9 @@ export const layer = McpToolAccess.toLayer(CoByteControlToolkit, {
               threadManagement
                 .dispatch({
                   type: "thread.coordinator-mode.set",
-                  commandId: CommandId.make(`${commandId}:review:${++persistSeq}`),
+                  commandId: CommandId.make(
+                    `${reviewWriteId(nextMode.latestReview)}:review:${++persistSeq}`,
+                  ),
                   threadId,
                   coordinatorMode: { ...nextMode, source: "model_auto" },
                 })
@@ -1420,7 +1429,7 @@ export const layer = McpToolAccess.toLayer(CoByteControlToolkit, {
         yield* threadManagement
           .dispatch({
             type: "thread.coordinator-mode.set",
-            commandId,
+            commandId: reviewWriteId(recorded.record),
             threadId,
             coordinatorMode: { ...recorded.updatedMode, source: "model_auto" },
           })

@@ -751,6 +751,13 @@ it.effect(
       ]);
       expect(r2Record.message).toContain("Automatic re-review is halted");
 
+      // The command store drops repeated IDs even when a new round changes the receipt.
+      const writes = dispatchedCommands
+        .filter((cmd) => cmd.type === "thread.coordinator-mode.set")
+        .map((cmd) => cmd.commandId);
+      expect(writes.length).toBeGreaterThanOrEqual(4);
+      expect(new Set(writes).size).toBe(writes.length);
+
       // Round 3 policy dispatch_review immediately halts and escalates to user with 0 child dispatches!
       const cmdCountBeforeR3 = dispatchedCommands.filter(
         (cmd) => cmd.type === "delegated_task.request" || cmd.type === "message.dispatch",
