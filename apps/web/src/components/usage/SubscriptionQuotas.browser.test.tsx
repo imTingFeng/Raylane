@@ -24,7 +24,13 @@ function quota(
     id,
     kind,
     usedPercent,
-    label: kind === "session" ? "Session" : "Weekly",
+    label: id.startsWith("3p-")
+      ? `Claude & GPT (shared) · ${kind === "session" ? "5-hour" : "Weekly"}`
+      : id.startsWith("gemini-")
+        ? `Gemini · ${kind === "session" ? "5-hour" : "Weekly"}`
+        : kind === "session"
+          ? "Session"
+          : "Weekly",
     windowDurationMins: kind === "session" ? 300 : 10080,
     resetsAt: "2099-01-01T00:00:00.000Z",
   };
@@ -99,6 +105,34 @@ it("pairs interleaved windows by family, with details only on hover", async () =
   await expect.element(page.getByText(/resets in/).first()).toBeVisible();
   await userEvent.hover(screen.getByText("10.6w"));
   await expect.element(page.getByText(/105789\.8/)).toBeVisible();
+});
+it("shows the whole subscription from either ring and splits the remaining shared arc", async () => {
+  await using screen = await render(
+    bar([gpt, gemini, provider("claudeAgent", [quota("five_hour", "session", 30)])]),
+  );
+  const strokes = (id: string) => [
+    ...screen.container.querySelectorAll(`[data-quota-window="${id}"] circle[stroke]`),
+  ];
+  const colors = (id: string) => strokes(id).map((arc) => arc.getAttribute("stroke"));
+  expect(colors("primary")).toEqual(["#10a37f"]);
+  expect(colors("five_hour")).toEqual(["#d97757"]);
+  expect(colors("gemini-5h")).toEqual(["#4285f4"]);
+  expect(colors("3p-5h")).toEqual([...colors("primary"), ...colors("five_hour")]);
+  expect(strokes("3p-weekly").map((arc) => arc.getAttribute("stroke-dasharray"))).toEqual([
+    "3 100",
+    "3 100",
+  ]);
+  expect(strokes("3p-weekly")[1]?.getAttribute("stroke-dashoffset")).toBe("-3");
+  for (const name of [/Gemini · 5h/, /GPT \+ Claude · 5h/]) {
+    await userEvent.hover(screen.getByRole("button", { name }));
+    for (const value of [90, 40, 50, 6]) {
+      await expect.element(page.getByText(`${value}% left`, { exact: true })).toBeVisible();
+    }
+    await expect.element(page.getByText("GPT + Claude · 7d")).toBeVisible();
+    await expect.element(page.getByText("82.3% left")).not.toBeInTheDocument();
+    await userEvent.unhover(screen.getByRole("button", { name }));
+    await expect.element(page.getByText("GPT + Claude · 7d")).not.toBeInTheDocument();
+  }
 });
 it("keeps two incomplete Gemini families separate and abbreviates whole balances", async () => {
   await using screen = await render(

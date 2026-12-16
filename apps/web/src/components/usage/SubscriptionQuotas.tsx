@@ -3,6 +3,7 @@ import {
   type ServerProvider,
   type ServerProviderUsageWindow as QuotaWindow,
 } from "@cobyte/contracts";
+import { normalizeProviderAccentColor } from "@cobyte/client-runtime/state/provider-instance-display";
 import { providersWithLimits } from "@cobyte/shared/usageLimits";
 import { formatResetsIn } from "@cobyte/shared/usageLimitsCopy";
 import * as Schema from "effect/Schema";
@@ -70,16 +71,29 @@ function pairWindows(windows: readonly QuotaWindow[]) {
   return pairs;
 }
 
-function ringColor(window: QuotaWindow) {
-  const left = 100 - window.usedPercent;
-  if (left <= 5) return "text-error";
-  if (left <= 20) return "text-warning";
-  return window.kind === "weekly"
-    ? "text-indigo-500 dark:text-indigo-400"
-    : "text-teal-600 dark:text-teal-400";
+const GPT_GREEN = "#10a37f";
+const CLAUDE_ORANGE = "#d97757";
+const GEMINI_BLUE = "#4285f4";
+
+function ringColors(provider: ServerProvider, id: string): readonly string[] {
+  if (provider.driver === "antigravity") {
+    if (id.startsWith("3p-")) return [GPT_GREEN, CLAUDE_ORANGE];
+    if (id.startsWith("claude-")) return [CLAUDE_ORANGE];
+    if (id.startsWith("gpt-")) return [GPT_GREEN];
+    return [GEMINI_BLUE];
+  }
+  if (provider.driver === "codex" || provider.driver === "openai") return [GPT_GREEN];
+  if (provider.driver === "claudeAgent" || provider.driver === "anthropic") return [CLAUDE_ORANGE];
+  return [normalizeProviderAccentColor(provider.accentColor) ?? "currentColor"];
 }
 
-function QuotaRing({ windows }: { readonly windows: readonly QuotaWindow[] }) {
+function QuotaRing({
+  windows,
+  colors,
+}: {
+  readonly windows: readonly QuotaWindow[];
+  readonly colors: readonly string[];
+}) {
   return (
     <svg
       aria-hidden="true"
@@ -91,17 +105,23 @@ function QuotaRing({ windows }: { readonly windows: readonly QuotaWindow[] }) {
     >
       {windows.map((window) => {
         const r = window.kind === "weekly" ? 5.25 : 8.5;
+        // Split the remaining arc so both providers stay visible even on a nearly empty ring.
+        const segment = (100 - window.usedPercent) / colors.length;
         return (
           <g key={window.id} data-quota-window={window.id}>
             <circle cx="10" cy="10" r={r} opacity="0.18" />
-            <circle
-              cx="10"
-              cy="10"
-              r={r}
-              pathLength="100"
-              strokeDasharray={`${100 - window.usedPercent} 100`}
-              className={ringColor(window)}
-            />
+            {colors.map((color, index) => (
+              <circle
+                key={color}
+                cx="10"
+                cy="10"
+                r={r}
+                pathLength="100"
+                stroke={color}
+                strokeDasharray={`${segment} 100`}
+                strokeDashoffset={-index * segment}
+              />
+            ))}
           </g>
         );
       })}
@@ -186,6 +206,30 @@ export function SubscriptionQuotas({
     ].filter((extra) => extra.value != null && extra.value !== 0 && !hidden.includes(extra.id));
     if (!windows.length && !extras.length) return [];
     const stale = limits.unavailable?.reason === "probeFailed";
+    const groups = pairWindows(windows).map((pair) => {
+      const id = pair[0]!.id;
+      const colors = ringColors(provider, id);
+      const rows = pair.map((window) => {
+        const left = rounded(100 - window.usedPercent);
+        const caption = windowLabel(window);
+        const period = caption.split(" · ").at(-1);
+        const text =
+          colors.length > 1
+            ? `GPT + Claude · ${period}`
+            : caption.includes(" · ")
+              ? caption
+              : `${label} · ${caption}`;
+        return {
+          window,
+          text,
+          caption,
+          remaining: gt("{remaining}% left", { remaining: left }),
+          tone: left <= 5 ? "text-error" : left <= 20 ? "text-warning" : undefined,
+          reset: formatResetsIn(window, now, m),
+        };
+      });
+      return { id, pair, colors, rows };
+    });
     return (
       <div
         key={key}
@@ -198,22 +242,13 @@ export function SubscriptionQuotas({
         >
           {label}
         </span>
-        {pairWindows(windows).map((pair) => {
-          const rows = pair.map((window) => {
-            const reset = formatResetsIn(window, now, m);
-            const caption = windowLabel(window);
-            return {
-              window,
-              caption,
-              reset,
-              left: gt("{remaining}% left", { remaining: rounded(100 - window.usedPercent) }),
-            };
-          });
-          return (
-            <Tooltip key={pair[0]!.id}>
+        {groups.length > 0 && (
+          <Tooltip>
+            {groups.map(({ id, pair, colors, rows }) => (
               <TooltipTrigger
+                key={id}
                 delay={150}
-                aria-label={`${title} · ${rows.map((row) => `${row.caption} ${row.left}`).join(", ")}`}
+                aria-label={rows.map((row) => `${row.text} ${row.remaining}`).join(", ")}
                 className="cursor-context-menu"
                 onKeyDown={openContextMenuFromKeyboard}
                 onContextMenu={(event) =>
@@ -226,27 +261,42 @@ export function SubscriptionQuotas({
                   ])
                 }
               >
-                <QuotaRing windows={pair} />
+                <QuotaRing windows={pair} colors={colors} />
               </TooltipTrigger>
-              <TooltipPopup>
-                {rows.map(({ window, caption, left, reset }) => (
+            ))}
+            <TooltipPopup>
+              <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-2 text-2xs tabular-nums">
+                {groups.map(({ id, colors, rows }) => (
                   <div
-                    key={window.id}
-                    className="flex flex-wrap items-center gap-x-2 py-0.5 text-2xs tabular-nums"
+                    key={id}
+                    className="col-span-full grid grid-cols-subgrid items-center gap-y-1 py-1 not-first:border-t"
                   >
-                    <span className={ringColor(window)}>●</span>
-                    <span>
-                      {caption.startsWith(label + " · ") ? caption : `${label} · ${caption}`}
-                    </span>
-                    <span>{left}</span>
-                    <span>{reset}</span>
+                    {rows.map(({ window, text, remaining, tone, reset }) => (
+                      <div key={window.id} className="contents">
+                        <span className="inline-flex items-center gap-1">
+                          <span
+                            aria-hidden="true"
+                            className="size-2 shrink-0 rounded-full"
+                            style={{
+                              background:
+                                colors.length === 1
+                                  ? colors[0]
+                                  : `linear-gradient(90deg, ${colors[0]} 40%, ${colors[1]} 60%)`,
+                            }}
+                          />
+                          {text}
+                        </span>
+                        <span className={tone}>{remaining}</span>
+                        <span className="text-muted-foreground">{reset}</span>
+                      </div>
+                    ))}
                   </div>
                 ))}
-                {stale && <span>{gt("May be stale")}</span>}
-              </TooltipPopup>
-            </Tooltip>
-          );
-        })}
+              </div>
+              {stale && <span>{gt("May be stale")}</span>}
+            </TooltipPopup>
+          </Tooltip>
+        )}
         {extras.map((extra) => (
           <Tooltip key={extra.id}>
             <TooltipTrigger
