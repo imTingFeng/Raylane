@@ -181,7 +181,7 @@ export function indexComponent(path: string, role: "Client" | "Server", lab: boo
   ) as {
     name: string;
     version: string;
-    component?: { protocol: number; control: number };
+    component?: { protocol: number; control: number; previewBrowser?: "on-demand" };
   };
   const component =
     metadata.component ??
@@ -211,13 +211,16 @@ export function indexComponent(path: string, role: "Client" | "Server", lab: boo
       throw new Error("Unexpected host files or update feed in Client.");
   } else {
     checkArchitecture(NodePath.join(path, "runtime/node.exe"));
-    verifyStandaloneFiles("server", names);
-    const browser = previewBrowserRelease("win32", "x64");
-    if (
-      !browser ||
-      digest(NodePath.join(path, "server", NodePath.basename(browser.url))) !== browser.sha256
-    )
-      throw new Error("The offline browser does not match the pinned release.");
+    const onDemand = component.previewBrowser === "on-demand";
+    verifyStandaloneFiles("server", names, onDemand ? "on-demand" : "bundled");
+    if (!onDemand) {
+      const browser = previewBrowserRelease("win32", "x64");
+      if (
+        !browser ||
+        digest(NodePath.join(path, "server", NodePath.basename(browser.url))) !== browser.sha256
+      )
+        throw new Error("The offline browser does not match the pinned release.");
+    }
   }
   const indexPath = NodePath.join(path, "files.sha256");
   const listing =

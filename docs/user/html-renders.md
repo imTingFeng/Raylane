@@ -6,7 +6,7 @@ Pages use your current theme, including custom themes, and follow light and dark
 
 Agents can place local images in a page by file path. CoByte embeds them when the page is published, so the page keeps working after the original files move or are deleted. Deleting the thread deletes its pages.
 
-Before publishing, agents can check screenshots using CoByte's own headless browser. The standalone Windows Server archive includes the browser. On first use the server verifies and unpacks it into its data folder, so the preview works offline. Keep the browser archive beside the server entry point.
+Before publishing, agents can check screenshots using CoByte's own headless browser. The default Windows Server package includes the browser for offline preview. Keep the browser archive beside the server entry point. Slim packages download the pinned browser on first use if it is missing from the local cache. Both packages verify the archive before unpacking it into the server's data folder.
 
 Other builds may download the browser once (about 120 MB) on the environment host. Remote browser tabs share this installation. If setup takes more than 20 seconds, CoByte reports progress and continues installing in the background. Retry the preview once setup finishes. Some Linux hosts need [setup](remote-access.md#browser-host-setup) before the browser can start. You can still publish and interact with pages while the preview browser is unavailable.
 

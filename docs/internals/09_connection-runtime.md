@@ -112,6 +112,11 @@ the pinned Chrome for Testing archive. For an offline build, append
 `--browser-archive C:\cache\chrome-headless-shell-win64.zip` to the server command.
 Both packaging and first use verify the archive's length and SHA-256.
 
+Pass `--slim` to the Windows Server or component build to omit the browser archive.
+The first preview that needs a browser uses the cached installation or downloads and verifies
+the pinned version. Keep the default package for offline use. The slim option cannot be
+combined with `--browser-archive` or a prebuilt `--server-dir`.
+
 - **Server** — Extract the entire ZIP into a new folder. Run `.\serve.cmd --port 3773` in
   the foreground. In a second terminal in the same folder, run
   `.\cobyte.cmd auth pairing create --base-url http://127.0.0.1:3773` for each local client.

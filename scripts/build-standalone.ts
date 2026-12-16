@@ -35,6 +35,7 @@ const { values, positionals } = NodeUtil.parseArgs({
     "output-dir": { type: "string", default: "release/standalone" },
     "build-version": { type: "string" },
     "browser-archive": { type: "string" },
+    slim: { type: "boolean" },
     "keep-unpacked": { type: "boolean" },
     "local-ui": { type: "boolean" },
     "unpacked-only": { type: "boolean" },
@@ -54,6 +55,8 @@ if (kind === "server" && NodeProcess.versions.node !== rootPackage.engines.node)
 }
 if (kind !== "server" && values["browser-archive"])
   throw new Error("--browser-archive is server-only.");
+if (values.slim && (kind !== "server" || values["browser-archive"] !== undefined))
+  throw new Error("--slim requires a server build without --browser-archive.");
 if (kind === "web" && values["keep-unpacked"])
   throw new Error("--keep-unpacked requires a Windows target.");
 if (values["unpacked-only"] && (kind !== "desktop" || !values["keep-unpacked"]))
@@ -91,7 +94,7 @@ async function buildZip(target: Distribution, directory: string, destination: st
   const files = NodeFS.readdirSync(directory, { recursive: true, encoding: "utf8" }).filter(
     (name) => NodeFS.statSync(NodePath.join(directory, name)).isFile(),
   );
-  verifyStandaloneFiles(target, files);
+  verifyStandaloneFiles(target, files, values.slim ? "on-demand" : "bundled");
   const zip = new JSZip();
   for (const name of files.toSorted()) {
     const stream = NodeFS.createReadStream(NodePath.join(directory, name));
@@ -141,13 +144,17 @@ async function buildHost(stage: string, destination: string) {
     NodePath.join(NodePath.dirname(NodeProcess.execPath), "LICENSE"),
     NodePath.join(runtime, "LICENSE"),
   );
-  await bundleBrowser(server);
+  if (!values.slim) await bundleBrowser(server);
   run(["--run", "build:server"], root);
   copyRuntimeTree(NodePath.join(app("server"), "dist-server"), server);
   const dependencies = stageWindowsDependencies("server", app("server"), stage);
   writeJson(NodePath.join(stage, "package.json"), {
     name: "cobyte-server",
-    component: { control: 1, protocol: ORCHESTRATION_PROTOCOL_VERSION },
+    component: {
+      control: 1,
+      protocol: ORCHESTRATION_PROTOCOL_VERSION,
+      ...(values.slim ? { previewBrowser: "on-demand" } : {}),
+    },
     private: true,
     version,
     dependencies,

@@ -23,16 +23,31 @@ describe("standalone distribution boundaries", () => {
     expect(() => verifyStandaloneFiles(kind, [file])).toThrow("Unexpected file");
   });
 
-  it("requires an offline browser in the Windows host archive", () => {
-    expect(() =>
-      verifyStandaloneFiles("server", [
-        "serve.cmd",
-        "cobyte.cmd",
-        "runtime/node.exe",
-        "runtime/LICENSE",
-        "server/bin.mjs",
-        "server/third-party-licenses.json",
-      ]),
-    ).toThrow("chrome-headless-shell-win64.zip");
+  it("allows only explicit on-demand builds to omit the pinned browser", () => {
+    const server = [
+      "serve.cmd",
+      "cobyte.cmd",
+      "runtime/node.exe",
+      "runtime/LICENSE",
+      "server/bin.mjs",
+      "server/third-party-licenses.json",
+      "node_modules/undici/package.json",
+      "node_modules/playwright-core/browsers.json",
+      "node_modules/node-pty/prebuilds/win32-x64/conpty.node",
+      "node_modules/@ff-labs/fff-bin-win32-x64/fff_c.dll",
+      "node_modules/@esbuild/win32-x64/esbuild.exe",
+    ];
+    const offline = [...server, "server/chrome-headless-shell-win64.zip"];
+    expect(() => verifyStandaloneFiles("server", server)).toThrow(
+      "chrome-headless-shell-win64.zip",
+    );
+    expect(() => verifyStandaloneFiles("server", offline)).not.toThrow();
+    expect(() => verifyStandaloneFiles("server", server, "on-demand")).not.toThrow();
+    expect(() => verifyStandaloneFiles("server", offline, "on-demand")).toThrow(
+      "Unexpected browser",
+    );
+    expect(() => verifyStandaloneFiles("server", server.slice(1), "on-demand")).toThrow(
+      "serve.cmd",
+    );
   });
 });

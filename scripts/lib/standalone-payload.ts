@@ -101,7 +101,6 @@ const required: Record<Distribution, readonly string[]> = {
     "runtime/LICENSE",
     "server/bin.mjs",
     "server/third-party-licenses.json",
-    "server/chrome-headless-shell-win64.zip",
     "node_modules/undici/package.json",
     "node_modules/playwright-core/browsers.json",
     "node_modules/node-pty/prebuilds/win32-x64/conpty.node",
@@ -120,7 +119,11 @@ const required: Record<Distribution, readonly string[]> = {
   web: ["index.html", "cobyte-client.json", "third-party-licenses.json"],
 };
 
-export function verifyStandaloneFiles(kind: Distribution, paths: readonly string[]) {
+export function verifyStandaloneFiles(
+  kind: Distribution,
+  paths: readonly string[],
+  previewBrowser: "bundled" | "on-demand" = "bundled",
+) {
   const entries = new Set(paths.map((path) => normalized(path).replace(/^\/+/, "")));
   for (const name of entries) {
     if (
@@ -136,6 +139,13 @@ export function verifyStandaloneFiles(kind: Distribution, paths: readonly string
       (kind === "web" && /(?:^|\/)node_modules\/|\.(?:node|dll|exe|cjs|cmd|asar)$/i.test(name))
     )
       throw new Error(`Unexpected file in ${kind} payload: ${name}`);
+  }
+  if (kind === "server") {
+    const archive = "server/chrome-headless-shell-win64.zip";
+    if (previewBrowser === "bundled" && !entries.has(archive))
+      throw new Error(`Missing server runtime file: ${archive}`);
+    if (previewBrowser === "on-demand" && entries.has(archive))
+      throw new Error(`Unexpected browser archive in slim server: ${archive}`);
   }
   for (const name of required[kind]) {
     if (!entries.has(name)) throw new Error(`Missing ${kind} runtime file: ${name}`);

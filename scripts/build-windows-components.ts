@@ -20,11 +20,16 @@ const { values } = NodeUtil.parseArgs({
     "client-dir": { type: "string" },
     "server-dir": { type: "string" },
     "browser-archive": { type: "string" },
+    slim: { type: "boolean" },
     "keep-unpacked": { type: "boolean" },
     makensis: { type: "string" },
   },
 });
 const version = values["build-version"];
+if (values.slim && (values["browser-archive"] !== undefined || values["server-dir"] !== undefined))
+  throw new Error(
+    "--slim requires a fresh server build without --browser-archive or --server-dir.",
+  );
 if (!version || !/^\d+\.\d+\.\d+(?:-[0-9a-zA-Z.-]+)?$/.test(version))
   throw new Error("Specify --build-version with a valid local build version.");
 if (NodeProcess.platform !== "win32" || NodeProcess.arch !== "x64")
@@ -51,6 +56,7 @@ const build = (kind: "desktop" | "server") => {
   ];
   if (kind === "server" && values["browser-archive"])
     args.push("--browser-archive", NodePath.resolve(values["browser-archive"]));
+  if (kind === "server" && values.slim) args.push("--slim");
   NodeChildProcess.execFileSync(NodeProcess.execPath, args, {
     cwd: root,
     stdio: "inherit",
