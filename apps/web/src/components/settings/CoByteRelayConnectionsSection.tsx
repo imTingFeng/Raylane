@@ -399,8 +399,17 @@ export function CoByteRelayConnectionsSection() {
                         <Badge size="sm" variant={phaseBadgeVariant(connection.phase)}>
                           {phaseLabel(connection.phase)}
                         </Badge>
-                        <Badge size="sm" variant="outline">
-                          {connection.hasRouteToken ? gt("Relay E2EE") : gt("Direct E2EE")}
+                        <Badge
+                          size="sm"
+                          variant={
+                            connection.transportMode === "lan-direct" || !connection.hasRouteToken
+                              ? "success"
+                              : "outline"
+                          }
+                        >
+                          {connection.transportMode === "lan-direct" || !connection.hasRouteToken
+                            ? gt("Direct E2EE")
+                            : gt("Relay E2EE")}
                         </Badge>
                         {connection.access ? (
                           <Badge size="sm" variant="secondary">
@@ -416,7 +425,11 @@ export function CoByteRelayConnectionsSection() {
                         ) : null}
                       </div>
                       <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                        <span className="truncate font-mono">{connection.endpointOrigin}</span>
+                        <span className="truncate font-mono">
+                          {connection.transportMode === "lan-direct" && connection.activeOrigin
+                            ? connection.activeOrigin
+                            : connection.endpointOrigin}
+                        </span>
                         {connection.phase === "connected" ? (
                           <span>
                             {gt("{projects} projects · {threads} threads", {

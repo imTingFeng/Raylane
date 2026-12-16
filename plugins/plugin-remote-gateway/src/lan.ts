@@ -36,6 +36,7 @@ export interface LanDirectRawEndpoint {
   readonly address: string;
   readonly port: number;
   readonly scheme?: "https" | "http" | undefined;
+  readonly kind?: "p2p" | "lan" | undefined;
 }
 
 export interface LanProbeReply {
@@ -53,8 +54,9 @@ export function deriveHostKeyFingerprint(spkiBase64Url: string): string {
 }
 
 /**
- * Accepts RFC1918 IPv4, Tailscale CGNAT (`100.64.0.0/10`), IPv6 ULA (`fc00::/7`), or loopback
- * addresses; blocks link-local/cloud metadata (`169.254.0.0/16`, `fe80::/10`) and public internet IPs.
+ * Accepts RFC1918 IPv4, Tailscale/P2P CGNAT (`100.64.0.0/10`), IPv6 ULA (`fc00::/7`), or loopback
+ * addresses; blocks link-local/cloud metadata (`169.254.0.0/16`, `fe80::/10`), proxy fake-IP
+ * (`198.18.0.0/15`), and public internet IPs.
  */
 export function isPrivateLanAddress(raw: string): boolean {
   const host = raw
@@ -79,6 +81,33 @@ export function isPrivateLanAddress(raw: string): boolean {
     return host.startsWith("fc") || host.startsWith("fd");
   }
   return false;
+}
+
+/** Identifies P2P overlay addresses (CGNAT 100.64.0.0/10, EasyTier 10.144/16 & 10.126/16, IPv6 ULA). */
+export function isP2pOverlayAddress(raw: string): boolean {
+  const host = raw
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/gu, "");
+  if (!host) return false;
+  const v4 = host.startsWith("::ffff:") ? host.slice(7) : host;
+  if (NodeNet.isIPv4(v4)) {
+    const [a = -1, b = -1] = v4.split(".").map(Number);
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a === 10 && (b === 144 || b === 126)) return true;
+    return false;
+  }
+  if (NodeNet.isIPv6(host)) {
+    return (host.startsWith("fc") || host.startsWith("fd")) && host !== "::1";
+  }
+  return false;
+}
+
+function candidatePriorityRank(endpoint: LanDirectRawEndpoint, address: string): number {
+  const lower = address.toLowerCase();
+  if (lower === "localhost" || lower === "::1" || lower.startsWith("127.")) return 2;
+  if (endpoint.kind === "p2p" || isP2pOverlayAddress(address)) return 0;
+  return 1;
 }
 
 function resolveAddressFamily(address: string): LanAddressFamily | null {
@@ -121,8 +150,13 @@ export function buildLanCandidateOffer(input: {
   }
 
   const seen = new Set<string>();
-  const candidates: LanCandidateEndpoint[] = [];
-  for (const endpoint of input.endpoints) {
+  const ranked: Array<{
+    readonly rank: number;
+    readonly index: number;
+    readonly candidate: LanCandidateEndpoint;
+  }> = [];
+  for (let index = 0; index < input.endpoints.length; index++) {
+    const endpoint = input.endpoints[index]!;
     const address = endpoint.address.trim().replace(/^\[|\]$/gu, "");
     const family = resolveAddressFamily(address);
     const port = Math.trunc(endpoint.port);
@@ -133,17 +167,23 @@ export function buildLanCandidateOffer(input: {
     const key = `${scheme}|${address}|${port}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    candidates.push({
-      hostId: input.hostId,
-      family,
-      address,
-      port,
-      scheme,
-      fingerprint: input.fingerprint,
-      nonce,
-      expiresAt,
+    ranked.push({
+      rank: candidatePriorityRank(endpoint, address),
+      index,
+      candidate: {
+        hostId: input.hostId,
+        family,
+        address,
+        port,
+        scheme,
+        fingerprint: input.fingerprint,
+        nonce,
+        expiresAt,
+      },
     });
   }
+  ranked.sort((left, right) => left.rank - right.rank || left.index - right.index);
+  const candidates = ranked.map((item) => item.candidate);
 
   return {
     enabled: true,

@@ -16,10 +16,17 @@ export type DesktopRelayConnectionPhase = typeof DesktopRelayConnectionPhaseSche
 export const DesktopRelayAccessSchema = Schema.Literals(["read", "chat"]);
 export type DesktopRelayAccess = typeof DesktopRelayAccessSchema.Type;
 
+export const DesktopRelayTransportModeSchema = Schema.Literals(["relay", "lan-direct"]);
+export type DesktopRelayTransportMode = typeof DesktopRelayTransportModeSchema.Type;
+
 export const DesktopRelayConnectionSummarySchema = Schema.Struct({
   connectionId: Schema.String,
   deviceId: Schema.String,
   endpointOrigin: Schema.String,
+  activeOrigin: Schema.optionalKey(Schema.String),
+  transportMode: Schema.optionalKey(DesktopRelayTransportModeSchema),
+  lanDirectEnabled: Schema.optionalKey(Schema.Boolean),
+  lanDirectFallbackReason: Schema.optionalKey(Schema.NullOr(Schema.String)),
   hasRouteToken: Schema.Boolean,
   label: Schema.String,
   environmentId: Schema.NullOr(Schema.String),

@@ -743,6 +743,10 @@
     "./externalTunnelLauncher": {
       "types": "./src/externalTunnelLauncher.ts",
       "import": "./src/externalTunnelLauncher.ts"
+    },
+    "./easytierConfig": {
+      "types": "./src/easytierConfig.ts",
+      "import": "./src/easytierConfig.ts"
     }
   },
   "scripts": {

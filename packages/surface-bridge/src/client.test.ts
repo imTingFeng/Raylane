@@ -338,4 +338,142 @@ describe("RelayClientConnector invariants", () => {
     expect(disabledSnap.activeOrigin).toBe("https://relay.example.com");
     connector.destroy();
   });
+
+  it("prefers P2P overlay / local EasyTier port-forward automatically and bootstraps direct P2P even when Relay is down", async () => {
+    const [hostExchange, hostIdentity] = await Promise.all([exchangeKeys(), identityKeys()]);
+    const hostKey = await publicKey(hostExchange.publicKey);
+    const signingKey = await publicKey(hostIdentity.publicKey);
+    const fpDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(signingKey));
+    const expectedFp = `sha256:${base64url(fpDigest)}`;
+    const invite: RemoteInvite = {
+      code: "0123456789abcdef0123456789abcdef",
+      hostKey,
+      signingKey,
+      expiresAt: EPOCH + 60_000,
+    };
+
+    let paired: Awaited<ReturnType<typeof receivePair>> | null = null;
+    let relayDown = false;
+    const lanNonce = "p2p-nonce-abcdef123456";
+    const localForwardOrigin = "http://127.0.0.1:13773";
+    const unreachableLanOrigin = "http://192.168.1.8:3773";
+
+    const fetchImpl: typeof fetch = async (input, init) => {
+      const url = new URL(
+        typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
+      );
+      if (url.origin === unreachableLanOrigin) {
+        throw new TypeError("fetch failed: unreachable LAN");
+      }
+      if (url.origin === "https://relay.example.com" && relayDown) {
+        return new Response("relay unavailable", { status: 503 });
+      }
+      const rawBody =
+        typeof init?.body === "string"
+          ? new TextEncoder().encode(init.body)
+          : init?.body instanceof Uint8Array
+            ? init.body
+            : new Uint8Array();
+      const { wire, compact } = decodeRemoteBody(rawBody);
+      const candidate = wire as Partial<PairHello>;
+      if (candidate.kind === "hello") {
+        paired = await receivePair(invite, wire as PairHello, hostExchange.privateKey);
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      }
+      if (!paired) return new Response(null, { status: 401 });
+      const reqWire = wire as RemoteRequest;
+      const req = await openRequest(paired.session, reqWire);
+
+      let result: unknown = { ok: true };
+      if (req.op === "hb") {
+        result = { seq: 1 };
+      } else if (req.op === "host.info") {
+        result = { environmentId: "env-p2p", label: "Home 7000K", access: "chat" };
+      } else if (req.op === "sync.shell") {
+        result = { seq: 1, projects: [], threads: [] };
+      } else if (req.op === "lan.candidates") {
+        result = {
+          enabled: true,
+          hostId: "env-p2p",
+          windowSeconds: 60,
+          issuedAt: EPOCH,
+          expiresAt: EPOCH + 60_000,
+          nonce: lanNonce,
+          fingerprint: expectedFp,
+          candidates: [
+            {
+              hostId: "env-p2p",
+              family: "ipv4",
+              address: "192.168.1.8",
+              port: 3773,
+              scheme: "http",
+              fingerprint: expectedFp,
+              nonce: lanNonce,
+              expiresAt: EPOCH + 60_000,
+            },
+            {
+              hostId: "env-p2p",
+              family: "ipv4",
+              address: "10.144.144.1",
+              port: 3773,
+              scheme: "http",
+              fingerprint: expectedFp,
+              nonce: lanNonce,
+              expiresAt: EPOCH + 60_000,
+            },
+          ],
+        };
+      } else if (req.op === "lan.probe") {
+        result = {
+          ok: true,
+          hostId: "env-p2p",
+          fingerprint: expectedFp,
+          nonce: lanNonce,
+          echoedAt: EPOCH,
+        };
+      }
+      const sealed = await sealReply(paired.session, reqWire, result);
+      return compact
+        ? new Response(encodeRemoteReply(sealed), { status: 200 })
+        : new Response(JSON.stringify(sealed), { status: 200 });
+    };
+
+    let resolveDirectUpgraded: (() => void) | undefined;
+    const directUpgraded = new Promise<void>((resolve) => {
+      resolveDirectUpgraded = resolve;
+    });
+
+    const connector = new RelayClientConnector({
+      fetchImpl,
+      preferDirect: true,
+      lanProbeTimeoutMs: 400,
+      resolveLocalDirectForwards: () => [
+        { localOrigin: localForwardOrigin, targetHostPort: "10.144.144.1:3773" },
+      ],
+      onEvent: (event) => {
+        if (event.type === "state" && event.snapshot.transportMode === "lan-direct") {
+          resolveDirectUpgraded?.();
+        }
+      },
+    });
+    const begin = await connector.beginPairing({
+      endpointOrigin: "https://relay.example.com",
+      invite,
+      routeToken: "route-token-0123456789abcdefghijklmnopqrstuvwxyz",
+    });
+    await connector.confirmPairing(begin.sas);
+    await directUpgraded;
+
+    expect(connector.getSnapshot().transportMode).toBe("lan-direct");
+    expect(connector.getSnapshot().activeOrigin).toBe(localForwardOrigin);
+
+    // Simulate cloud Relay outage (503) across disconnect + reconnect: P2P direct bootstrap MUST still connect!
+    relayDown = true;
+    connector.disconnect();
+    const reconnected = await connector.reconnect();
+    expect(reconnected.phase).toBe("connected");
+    expect(reconnected.transportMode).toBe("lan-direct");
+    expect(reconnected.activeOrigin).toBe(localForwardOrigin);
+    connector.destroy();
+  });
 });

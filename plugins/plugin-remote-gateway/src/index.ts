@@ -78,6 +78,7 @@ export {
   LAN_DIRECT_MAX_RETRIES,
   buildLanCandidateOffer,
   deriveHostKeyFingerprint,
+  isP2pOverlayAddress,
   isPrivateLanAddress,
   verifyLanProbe,
   type LanAddressFamily,

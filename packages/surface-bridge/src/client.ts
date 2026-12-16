@@ -114,6 +114,11 @@ export type RelayClientEvent =
       readonly event: RelayStreamEvent;
     };
 
+export interface RelayLocalDirectPortForward {
+  readonly localOrigin: string;
+  readonly targetHostPort?: string | undefined;
+}
+
 export interface RelayClientConnectorOptions {
   readonly connectionId?: string;
   readonly label?: string;
@@ -121,6 +126,11 @@ export interface RelayClientConnectorOptions {
   readonly requestTimeoutMs?: number;
   readonly lanProbeTimeoutMs?: number;
   readonly maxReconnectDelayMs?: number;
+  readonly preferDirect?: boolean;
+  readonly initialDirectOrigin?: string | null;
+  readonly resolveLocalDirectForwards?: () =>
+    | ReadonlyArray<RelayLocalDirectPortForward>
+    | Promise<ReadonlyArray<RelayLocalDirectPortForward>>;
   readonly fetchImpl?: typeof fetch;
   readonly onEvent?: (event: RelayClientEvent) => void;
 }
@@ -146,6 +156,8 @@ export interface RelayRestoreInput {
   readonly environmentId?: string | null;
   readonly serverVersion?: string | null;
   readonly access?: RemoteAccessLevel | null;
+  readonly preferDirect?: boolean;
+  readonly initialDirectOrigin?: string | null;
   readonly autoConnect?: boolean;
 }
 
@@ -160,8 +172,11 @@ export class RelayHttpError extends Error {
 const DEFAULT_HEARTBEAT_MS = 12_000;
 const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
 const DEFAULT_LAN_PROBE_TIMEOUT_MS = 3_000;
+const FAST_DIRECT_BOOTSTRAP_TIMEOUT_MS = 1_500;
 const LAN_DIRECT_FALLBACK_TIMEOUT_MS = 5_000;
-const LAN_DIRECT_MAX_PROBE_ATTEMPTS = 3;
+const LAN_DIRECT_MAX_PROBE_ATTEMPTS = 6;
+const LAN_PROBE_HAPPY_EYEBALLS_STAGGER_MS = 120;
+const DIRECT_UPGRADE_HEARTBEAT_INTERVAL = 3;
 const DEFAULT_MAX_RECONNECT_DELAY_MS = 30_000;
 const INITIAL_RECONNECT_DELAY_MS = 1_000;
 const MAX_OUTBOX_ITEMS = 100;
@@ -173,7 +188,15 @@ async function expectedHostFingerprint(signingKeySpki: string): Promise<string> 
   return `sha256:${base64url(digest)}`;
 }
 
-function isPrivateLanCandidateHost(address: string): boolean {
+function isLoopbackCandidateHost(address: string): boolean {
+  const host = address
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/gu, "");
+  return host === "localhost" || host === "::1" || host.startsWith("127.");
+}
+
+export function isPrivateLanCandidateHost(address: string): boolean {
   const host = address
     .trim()
     .toLowerCase()
@@ -186,9 +209,44 @@ function isPrivateLanCandidateHost(address: string): boolean {
       return false;
     }
     const [a = -1, b = -1] = parts;
-    return a === 127 || a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+    if (a === 198 && (b === 18 || b === 19)) return false;
+    return (
+      a === 127 ||
+      a === 10 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168)
+    );
   }
   return host.startsWith("fc") || host.startsWith("fd");
+}
+
+export function isP2pOverlayCandidateHost(address: string): boolean {
+  const host = address
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/gu, "");
+  if (!host || isLoopbackCandidateHost(host)) return false;
+  if (/^\d+\.\d+\.\d+\.\d+$/u.test(host)) {
+    const [a = -1, b = -1] = host.split(".").map(Number);
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a === 10 && (b === 144 || b === 126)) return true;
+    return false;
+  }
+  return host.startsWith("fc") || host.startsWith("fd");
+}
+
+function sanitizeDirectCandidateOrigin(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    if (parsed.username || parsed.password) return null;
+    if (!isPrivateLanCandidateHost(parsed.hostname)) return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
 }
 
 function formatLanCandidateOrigin(candidate: RelayLanCandidateEndpoint): string | null {
@@ -231,16 +289,23 @@ export class RelayClientConnector {
   private readonly requestTimeoutMs: number;
   private readonly lanProbeTimeoutMs: number;
   private readonly maxReconnectDelayMs: number;
+  private readonly resolveLocalDirectForwards:
+    | (() =>
+        | ReadonlyArray<RelayLocalDirectPortForward>
+        | Promise<ReadonlyArray<RelayLocalDirectPortForward>>)
+    | undefined;
   private readonly onEvent: ((event: RelayClientEvent) => void) | undefined;
   private readonly lifecycle = new AbortController();
 
   private connectionId: string;
   private endpointOrigin = "";
   private directOrigin: string | null = null;
+  private rememberedDirectOrigin: string | null = null;
   private lanDirectEnabled = false;
   private lanDirectFallbackReason: string | null = null;
   private lanProbeAbort: AbortController | undefined;
   private cachedLanOffer: RelayLanCandidateOffer | null = null;
+  private directUpgradeHeartbeatTick = 0;
   private routeToken = "";
   private session: RemoteSession | undefined;
   private label: string;
@@ -280,6 +345,9 @@ export class RelayClientConnector {
       INITIAL_RECONNECT_DELAY_MS,
       options.maxReconnectDelayMs ?? DEFAULT_MAX_RECONNECT_DELAY_MS,
     );
+    this.lanDirectEnabled = options.preferDirect === true;
+    this.rememberedDirectOrigin = sanitizeDirectCandidateOrigin(options.initialDirectOrigin);
+    this.resolveLocalDirectForwards = options.resolveLocalDirectForwards;
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
     this.onEvent = options.onEvent;
   }
@@ -404,11 +472,79 @@ export class RelayClientConnector {
     return hadDirect;
   }
 
+  private rebindActiveStream(): void {
+    const resumeThread = this.desiredThreadId;
+    if (resumeThread && this.phase === "connected") {
+      this.teardownActiveStream();
+      void this.openThreadStream(resumeThread).catch(() => undefined);
+    }
+  }
+
   private fallbackToRelay(reason: string): void {
     const wasDirect = this.clearLanDirectState(reason);
     if (wasDirect) {
+      this.rebindActiveStream();
       this.emitState();
     }
+  }
+
+  private async readLocalDirectForwards(): Promise<ReadonlyArray<RelayLocalDirectPortForward>> {
+    if (!this.resolveLocalDirectForwards) return [];
+    try {
+      const raw = await this.resolveLocalDirectForwards();
+      const valid: RelayLocalDirectPortForward[] = [];
+      for (const item of raw) {
+        const localOrigin = sanitizeDirectCandidateOrigin(item.localOrigin);
+        if (!localOrigin || localOrigin === this.endpointOrigin) continue;
+        valid.push({
+          localOrigin,
+          ...(item.targetHostPort?.trim() ? { targetHostPort: item.targetHostPort.trim() } : {}),
+        });
+      }
+      return valid;
+    } catch {
+      return [];
+    }
+  }
+
+  private async tryFastDirectBootstrap(generation: number): Promise<boolean> {
+    if (!this.lanDirectEnabled || !this.session) return false;
+    const localForwards = await this.readLocalDirectForwards();
+    if (generation !== this.sessionGeneration || this.lifecycle.signal.aborted) return false;
+
+    const candidates: string[] = [];
+    const pushUnique = (origin: string | null) => {
+      if (origin && origin !== this.endpointOrigin && !candidates.includes(origin)) {
+        candidates.push(origin);
+      }
+    };
+    pushUnique(this.directOrigin);
+    for (const fwd of localForwards) pushUnique(fwd.localOrigin);
+    pushUnique(this.rememberedDirectOrigin);
+    if (candidates.length === 0) return false;
+
+    const timeoutMs = Math.min(FAST_DIRECT_BOOTSTRAP_TIMEOUT_MS, this.lanProbeTimeoutMs);
+    for (const candidateOrigin of candidates.slice(0, 3)) {
+      if (generation !== this.sessionGeneration || this.lifecycle.signal.aborted) return false;
+      try {
+        await this.call<RelayHeartbeatReply>(
+          "hb",
+          {},
+          { originOverride: candidateOrigin, timeoutOverrideMs: timeoutMs },
+        );
+        if (generation !== this.sessionGeneration || this.lifecycle.signal.aborted) return false;
+        this.directOrigin = candidateOrigin;
+        this.rememberedDirectOrigin = candidateOrigin;
+        this.lanDirectFallbackReason = null;
+        return true;
+      } catch (error) {
+        if (error instanceof RelayHttpError && error.status === 403) {
+          throw error;
+        }
+      }
+    }
+    this.directOrigin = null;
+    return false;
   }
 
   private resetConnectionGeneration(): number {
@@ -524,6 +660,9 @@ export class RelayClientConnector {
     await this.refreshHostInfo().catch(() => undefined);
     await this.syncShell({ force: true }).catch(() => undefined);
     this.scheduleHeartbeat();
+    if (this.lanDirectEnabled) {
+      void this.configureLanDirect(true).catch(() => undefined);
+    }
     return this.getSnapshot();
   }
 
@@ -543,6 +682,12 @@ export class RelayClientConnector {
     this.environmentId = input.environmentId ?? null;
     this.serverVersion = input.serverVersion ?? null;
     this.access = input.access ?? null;
+    if (input.preferDirect !== undefined) {
+      this.lanDirectEnabled = input.preferDirect;
+    }
+    if (input.initialDirectOrigin !== undefined) {
+      this.rememberedDirectOrigin = sanitizeDirectCandidateOrigin(input.initialDirectOrigin);
+    }
     this.sas = null;
     this.reconnectAttempt = 0;
 
@@ -554,7 +699,7 @@ export class RelayClientConnector {
     return this.reconnect();
   }
 
-  /** Establish or re-establish connectivity to the paired host and synchronize shell state. */
+  /** Establish or re-establish connectivity to the paired host, preferring P2P/direct before Relay. */
   async reconnect(): Promise<RelayClientSnapshot> {
     if (this.lifecycle.signal.aborted) throw new Error("Connector is closed.");
     if (!this.session || !this.endpointOrigin) {
@@ -566,11 +711,18 @@ export class RelayClientConnector {
     this.setPhase(this.reconnectAttempt > 0 ? "reconnecting" : "connecting");
 
     try {
-      await this.heartbeat();
+      const bootstrappedDirect = await this.tryFastDirectBootstrap(generation);
       if (generation !== this.sessionGeneration || this.lifecycle.signal.aborted) {
         return this.getSnapshot();
       }
+      if (!bootstrappedDirect) {
+        await this.heartbeat();
+        if (generation !== this.sessionGeneration || this.lifecycle.signal.aborted) {
+          return this.getSnapshot();
+        }
+      }
       this.reconnectAttempt = 0;
+      this.directUpgradeHeartbeatTick = 0;
       this.lastSeen = Date.now();
       this.setPhase("connected");
       await this.refreshHostInfo().catch(() => undefined);
@@ -589,6 +741,9 @@ export class RelayClientConnector {
         void this.openThreadStream(this.desiredThreadId).catch(() => undefined);
       }
       this.scheduleHeartbeat();
+      if (this.lanDirectEnabled && !bootstrappedDirect) {
+        void this.configureLanDirect(true).catch(() => undefined);
+      }
       return this.getSnapshot();
     } catch (error) {
       if (generation === this.sessionGeneration) {
@@ -683,52 +838,142 @@ export class RelayClientConnector {
       }
 
       this.cachedLanOffer = offer;
-      let attempts = 0;
+      const localForwards = await this.readLocalDirectForwards();
+      if (probeController.signal.aborted || !this.lanDirectEnabled) {
+        return this.getSnapshot();
+      }
+
+      interface ProbeTarget {
+        readonly origin: string;
+        readonly nonce: string;
+        readonly rank: number;
+      }
+
+      const candidateNonceByHostPort = new Map<string, string>();
+      const rawTargets: ProbeTarget[] = [];
       for (const candidate of offer.candidates) {
-        if (attempts >= LAN_DIRECT_MAX_PROBE_ATTEMPTS) break;
-        if (probeController.signal.aborted || !this.lanDirectEnabled) {
-          return this.getSnapshot();
-        }
         if (candidate.expiresAt <= Date.now() || candidate.fingerprint !== expectedFp) {
           continue;
         }
         const candidateOrigin = formatLanCandidateOrigin(candidate);
         if (!candidateOrigin) continue;
-        attempts += 1;
-        try {
+        const cleanAddr = candidate.address
+          .trim()
+          .toLowerCase()
+          .replace(/^\[|\]$/gu, "");
+        candidateNonceByHostPort.set(`${cleanAddr}:${Math.trunc(candidate.port)}`, candidate.nonce);
+        const rank = isLoopbackCandidateHost(cleanAddr)
+          ? 3
+          : isP2pOverlayCandidateHost(cleanAddr)
+            ? 1
+            : 2;
+        rawTargets.push({ origin: candidateOrigin, nonce: candidate.nonce, rank });
+      }
+
+      for (const fwd of localForwards) {
+        const targetKey = fwd.targetHostPort?.toLowerCase();
+        const matchedNonce = targetKey ? candidateNonceByHostPort.get(targetKey) : offer.nonce;
+        if (matchedNonce) {
+          rawTargets.push({ origin: fwd.localOrigin, nonce: matchedNonce, rank: 0 });
+        }
+      }
+
+      rawTargets.sort((left, right) => left.rank - right.rank);
+      const seenOrigins = new Set<string>();
+      const targets: ProbeTarget[] = [];
+      for (const target of rawTargets) {
+        if (seenOrigins.has(target.origin) || target.origin === this.endpointOrigin) continue;
+        seenOrigins.add(target.origin);
+        targets.push(target);
+        if (targets.length >= LAN_DIRECT_MAX_PROBE_ATTEMPTS) break;
+      }
+
+      if (targets.length === 0) {
+        return fallback("Direct LAN unavailable; switched to relay.");
+      }
+
+      const raceAbort = new AbortController();
+      const onOuterAbort = () => raceAbort.abort();
+      probeController.signal.addEventListener("abort", onOuterAbort, { once: true });
+      const staggerTimers: Array<ReturnType<typeof setTimeout>> = [];
+
+      try {
+        const probeSingleTarget = async (target: ProbeTarget, index: number): Promise<string> => {
+          if (index > 0) {
+            await new Promise<void>((resolve, reject) => {
+              if (raceAbort.signal.aborted) {
+                reject(new Error("aborted"));
+                return;
+              }
+              const timer = setTimeout(resolve, index * LAN_PROBE_HAPPY_EYEBALLS_STAGGER_MS);
+              staggerTimers.push(timer);
+              raceAbort.signal.addEventListener(
+                "abort",
+                () => {
+                  clearTimeout(timer);
+                  reject(new Error("aborted"));
+                },
+                { once: true },
+              );
+            });
+          }
+          if (raceAbort.signal.aborted || !this.lanDirectEnabled) {
+            throw new Error("aborted");
+          }
           const probe = await this.call<{
             readonly ok: boolean;
             readonly fingerprint: string;
             readonly nonce: string;
           }>(
             "lan.probe",
-            { nonce: candidate.nonce, fingerprint: expectedFp },
+            { nonce: target.nonce, fingerprint: expectedFp },
             {
-              originOverride: candidateOrigin,
+              originOverride: target.origin,
               timeoutOverrideMs: this.lanProbeTimeoutMs,
-              signal: probeController.signal,
+              signal: raceAbort.signal,
             },
           );
           if (
             probe.ok &&
             probe.fingerprint === expectedFp &&
-            probe.nonce === candidate.nonce &&
+            probe.nonce === target.nonce &&
             !probeController.signal.aborted &&
             this.lanDirectEnabled
           ) {
-            this.directOrigin = candidateOrigin;
-            this.lanDirectFallbackReason = null;
-            if (this.lanProbeAbort === probeController) {
-              this.lanProbeAbort = undefined;
-            }
-            this.emitState();
-            return this.getSnapshot();
+            return target.origin;
           }
-        } catch {
-          // Bounded retry (<= 3 total attempts) before automatic relay fallback.
+          throw new Error("probe mismatch");
+        };
+
+        const winningOrigin = await Promise.any(
+          targets.map((target, index) => probeSingleTarget(target, index)),
+        );
+        raceAbort.abort();
+        if (probeController.signal.aborted || !this.lanDirectEnabled) {
+          return this.getSnapshot();
         }
+        const previousOrigin = this.directOrigin;
+        this.directOrigin = winningOrigin;
+        this.rememberedDirectOrigin = winningOrigin;
+        this.lanDirectFallbackReason = null;
+        if (this.lanProbeAbort === probeController) {
+          this.lanProbeAbort = undefined;
+        }
+        if (previousOrigin !== winningOrigin) {
+          this.rebindActiveStream();
+        }
+        this.emitState();
+        return this.getSnapshot();
+      } catch {
+        raceAbort.abort();
+        if (probeController.signal.aborted || !this.lanDirectEnabled) {
+          return this.getSnapshot();
+        }
+        return fallback("Direct LAN unavailable; switched to relay.");
+      } finally {
+        probeController.signal.removeEventListener("abort", onOuterAbort);
+        for (const timer of staggerTimers) clearTimeout(timer);
       }
-      return fallback("Direct LAN unavailable; switched to relay.");
     } catch {
       if (probeController.signal.aborted || !this.lanDirectEnabled) {
         return this.getSnapshot();
@@ -1393,6 +1638,15 @@ export class RelayClientConnector {
         }
       }
       if (generation === this.sessionGeneration && this.phase === "connected") {
+        if (this.lanDirectEnabled && this.directOrigin === null && !this.lanProbeAbort) {
+          this.directUpgradeHeartbeatTick += 1;
+          if (this.directUpgradeHeartbeatTick >= DIRECT_UPGRADE_HEARTBEAT_INTERVAL) {
+            this.directUpgradeHeartbeatTick = 0;
+            void this.configureLanDirect(true).catch(() => undefined);
+          }
+        } else {
+          this.directUpgradeHeartbeatTick = 0;
+        }
         this.scheduleHeartbeat();
       }
     } catch (error) {

@@ -15,7 +15,9 @@ import {
   type ServerSettingsPatch,
 } from "@cobyte/contracts";
 import { DESKTOP_BOOTSTRAP_TOKEN_WINDOW_MS } from "@cobyte/shared/desktopBootstrapToken";
+import { discoverActiveEasyTierHostIpv4s } from "@cobyte/shared/easytierConfig";
 import { verifyResolvedAddresses } from "@cobyte/plugin-kernel/egressGuard";
+import { isP2pOverlayAddress } from "@cobyte/plugin-remote-gateway";
 import type {
   ApnsDeviceRegistration,
   ApnsDirectClient,
@@ -1637,21 +1639,51 @@ const routes = Effect.gen(function* () {
   const resolveLanDirectEndpoints = async (
     base: string,
   ): Promise<ReadonlyArray<LanDirectRawEndpoint>> => {
+    let basePort = 3773;
+    let baseScheme: "https" | "http" = "http";
+    if (base) {
+      try {
+        const parsedBase = new URL(base);
+        baseScheme = parsedBase.protocol === "https:" ? "https" : "http";
+        basePort = parsedBase.port
+          ? Number.parseInt(parsedBase.port, 10)
+          : baseScheme === "https"
+            ? 443
+            : 80;
+      } catch {
+        // Ignore malformed base origin.
+      }
+    }
+
+    const p2pUrls: string[] = [];
     const lanUrls: string[] = [];
-    const tailnetUrls: string[] = [];
     if (Option.isSome(directEndpoints)) {
+      const easyTierIps = await discoverActiveEasyTierHostIpv4s(basePort).catch(() => []);
+      for (const ip of easyTierIps) {
+        p2pUrls.push(`${baseScheme}://${ip}:${basePort}/`);
+      }
       const discovered = await run(
         directEndpoints.value.resolveAvailable().pipe(Effect.orElseSucceed(() => [])),
       );
       for (const endpoint of discovered) {
-        if (endpoint.kind === "lan") {
-          lanUrls.push(endpoint.httpBaseUrl);
-        } else if (endpoint.kind === "tailnet") {
-          tailnetUrls.push(endpoint.httpBaseUrl);
+        if (endpoint.kind === "tailnet") {
+          p2pUrls.push(endpoint.httpBaseUrl);
+        } else if (endpoint.kind === "lan") {
+          try {
+            const host = new URL(endpoint.httpBaseUrl).hostname;
+            if (isP2pOverlayAddress(host)) {
+              p2pUrls.push(endpoint.httpBaseUrl);
+            } else {
+              lanUrls.push(endpoint.httpBaseUrl);
+            }
+          } catch {
+            lanUrls.push(endpoint.httpBaseUrl);
+          }
         }
       }
     }
-    const rawUrls = [...lanUrls, ...tailnetUrls];
+    const p2pSet = new Set(p2pUrls);
+    const rawUrls = [...p2pUrls, ...lanUrls];
     if (rawUrls.length === 0 && base) {
       rawUrls.push(base);
     }
@@ -1664,10 +1696,13 @@ const routes = Effect.gen(function* () {
           : parsed.protocol === "https:"
             ? 443
             : 80;
+        const kind: "p2p" | "lan" =
+          p2pSet.has(rawUrl) || isP2pOverlayAddress(parsed.hostname) ? "p2p" : "lan";
         endpoints.push({
           address: parsed.hostname,
           port,
           scheme: parsed.protocol === "https:" ? "https" : "http",
+          kind,
         });
       } catch {
         // Ignore malformed endpoints.

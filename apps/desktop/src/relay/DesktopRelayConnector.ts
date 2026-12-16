@@ -27,6 +27,7 @@ import {
   type RelayThreadSnapshot,
   type SerializedRemoteSession,
 } from "@cobyte/surface-bridge/remote";
+import { discoverActiveEasyTierPortForwards } from "@cobyte/shared/easytierConfig";
 import { fromLenientJson } from "@cobyte/shared/schemaJson";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -90,6 +91,7 @@ const PersistedRelayAccessSchema = Schema.NullOr(Schema.Literals(["read", "chat"
 const PersistedRelayConnectionRecordV2Schema = Schema.Struct({
   connectionId: Schema.String,
   endpointOrigin: Schema.String,
+  lastDirectOrigin: Schema.optionalKey(Schema.NullOr(Schema.String)),
   routeToken: Schema.String,
   label: Schema.String,
   environmentId: Schema.NullOr(Schema.String),
@@ -133,6 +135,7 @@ interface ManagedRelayConnection {
   persisted: boolean;
   /** OS safeStorage ciphertext of the SerializedRemoteSession JSON; never plaintext JWKs in memory. */
   encryptedSession?: string;
+  lastDirectOrigin?: string | null;
   pendingPairing: boolean;
 }
 
@@ -313,9 +316,21 @@ export const make = Effect.gen(function* () {
     const connectionId = entry.connector.getSnapshot().connectionId;
     if (entries.get(connectionId) !== entry) return;
     switch (event.type) {
-      case "state":
+      case "state": {
+        if (
+          event.snapshot.transportMode === "lan-direct" &&
+          event.snapshot.activeOrigin &&
+          event.snapshot.activeOrigin !== entry.connector.getSnapshot().endpointOrigin &&
+          event.snapshot.activeOrigin !== entry.lastDirectOrigin
+        ) {
+          entry.lastDirectOrigin = event.snapshot.activeOrigin;
+          if (entry.persisted && !entry.pendingPairing) {
+            void runPromise(vaultMutex.withPermits(1)(persistVaultLocked()).pipe(Effect.ignore));
+          }
+        }
         publishEvent({ type: "connection-updated", connection: toSummary(entry) });
         break;
+      }
       case "shell":
         publishEvent({
           type: "shell-updated",
@@ -430,6 +445,9 @@ export const make = Effect.gen(function* () {
       persistedRecords.push({
         connectionId: snapshot.connectionId,
         endpointOrigin: snapshot.endpointOrigin,
+        ...(entry.lastDirectOrigin !== undefined
+          ? { lastDirectOrigin: entry.lastDirectOrigin }
+          : {}),
         routeToken: entry.connector.getRouteToken(),
         label: snapshot.label,
         environmentId: snapshot.environmentId,
@@ -601,16 +619,22 @@ export const make = Effect.gen(function* () {
         runtimeSession = imported.value;
       }
 
+      const savedLastDirectOrigin =
+        "lastDirectOrigin" in record ? (record.lastDirectOrigin ?? null) : null;
       let managed: ManagedRelayConnection;
       const connector = new RelayClientConnector({
         connectionId: record.connectionId,
         label: record.label,
+        preferDirect: true,
+        initialDirectOrigin: savedLastDirectOrigin,
+        resolveLocalDirectForwards: () => discoverActiveEasyTierPortForwards(),
         onEvent: (event) => handleConnectorEvent(managed, event),
       });
       managed = {
         connector,
         persisted: true,
         encryptedSession,
+        lastDirectOrigin: savedLastDirectOrigin,
         pendingPairing: false,
       };
       entries.set(record.connectionId, managed);
@@ -624,6 +648,8 @@ export const make = Effect.gen(function* () {
           environmentId: record.environmentId,
           serverVersion: record.serverVersion,
           access: record.access,
+          preferDirect: true,
+          initialDirectOrigin: savedLastDirectOrigin,
           autoConnect: true,
         })
         .catch(() => undefined);
@@ -675,6 +701,8 @@ export const make = Effect.gen(function* () {
       let managed: ManagedRelayConnection;
       const connector = new RelayClientConnector({
         ...(input.label?.trim() ? { label: input.label.trim() } : {}),
+        preferDirect: true,
+        resolveLocalDirectForwards: () => discoverActiveEasyTierPortForwards(),
         onEvent: (event) => handleConnectorEvent(managed, event),
       });
       managed = {

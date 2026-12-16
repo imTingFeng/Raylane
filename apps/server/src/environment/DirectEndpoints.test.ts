@@ -128,6 +128,7 @@ describe("resolveBoundEndpoints", () => {
       virbr0: virtualInterface("192.168.122.1"),
       "vEthernet (WSL)": virtualInterface("172.24.0.1"),
       bridge100: virtualInterface("192.168.64.1"),
+      FlClash: virtualInterface("198.18.0.1"),
       vmbr0: virtualInterface("192.168.1.20"),
       fhciowner: virtualInterface("10.221.0.1"),
     };

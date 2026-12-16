@@ -66,9 +66,15 @@ const normalizeOptionalHost = (value: string | undefined): string | undefined =>
   return normalized && normalized.length > 0 ? normalized : undefined;
 };
 
+const isBenchmarkFakeIpIpv4 = (address: string): boolean => {
+  const parts = address.split(".").map(Number);
+  return parts.length === 4 && parts[0] === 198 && (parts[1] === 18 || parts[1] === 19);
+};
+
 const isUsableLanIpv4Address = (address: string): boolean =>
   !address.startsWith("127.") &&
   !address.startsWith("169.254.") &&
+  !isBenchmarkFakeIpIpv4(address) &&
   !isTailscaleIpv4Address(address);
 
 // Private bridges and VM adapters are fallbacks; host bridges can carry the real LAN address.

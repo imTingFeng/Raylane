@@ -5,6 +5,7 @@ import {
   LAN_CANDIDATE_WINDOW_MS,
   RemoteGateway,
   buildLanCandidateOffer,
+  isP2pOverlayAddress,
   isPrivateLanAddress,
   type GatewayOptions,
   type LanCandidateExchangePayload,
@@ -47,6 +48,32 @@ describe("LAN direct candidate exchange & E2EE probe guard", () => {
     expect(isPrivateLanAddress("100.128.0.1")).toBe(false);
     expect(isPrivateLanAddress("169.254.169.254")).toBe(false);
     expect(isPrivateLanAddress("172.32.0.1")).toBe(false);
+    expect(isPrivateLanAddress("198.18.0.1")).toBe(false);
+    expect(isPrivateLanAddress("198.19.255.254")).toBe(false);
+    expect(isP2pOverlayAddress("10.144.144.1")).toBe(true);
+    expect(isP2pOverlayAddress("100.88.1.2")).toBe(true);
+    expect(isP2pOverlayAddress("fd7a:115c:a1e0::1")).toBe(true);
+    expect(isP2pOverlayAddress("192.168.1.42")).toBe(false);
+
+    const prioritized = buildLanCandidateOffer({
+      enabled: true,
+      hostId: "env-home",
+      fingerprint: "sha256:abc123",
+      now: EPOCH,
+      endpoints: [
+        { address: "127.0.0.1", port: 3773 },
+        { address: "192.168.1.42", port: 3773 },
+        { address: "198.18.0.1", port: 3773 },
+        { address: "10.144.144.1", port: 3773 },
+        { address: "100.70.1.2", port: 3773 },
+      ],
+    });
+    expect(prioritized.candidates.map((c) => c.address)).toEqual([
+      "10.144.144.1",
+      "100.70.1.2",
+      "192.168.1.42",
+      "127.0.0.1",
+    ]);
 
     const offer = buildLanCandidateOffer({
       enabled: true,
