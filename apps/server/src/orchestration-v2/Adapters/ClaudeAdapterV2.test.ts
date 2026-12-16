@@ -3156,6 +3156,9 @@ describe("ClaudeAdapterV2 native fork", () => {
       const configDir = yield* fileSystem.makeTempDirectoryScoped({
         prefix: "t3-claude-root-change-",
       });
+      const workspace = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "claude-fork-workspace-",
+      });
       const sourceSessionId = "11111111-1111-4111-8111-111111111111";
       const sourceCursor = "aaaaaaaa-0000-4000-8000-000000000002";
       const projectDir = NodePath.join(configDir, "projects", "-old-workspace");
@@ -3254,7 +3257,7 @@ describe("ClaudeAdapterV2 native fork", () => {
         runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
           runtimeMode: "full-access",
           interactionMode: "default",
-          cwd: "/workspace",
+          cwd: workspace,
         }),
       });
       const sourceProviderThread = yield* runtime.ensureThread({
@@ -3266,7 +3269,7 @@ describe("ClaudeAdapterV2 native fork", () => {
         runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
           runtimeMode: "full-access",
           interactionMode: "default",
-          cwd: "/workspace",
+          cwd: workspace,
         }),
       });
       const now = yield* DateTime.now;
@@ -3367,13 +3370,13 @@ describe("ClaudeAdapterV2 native fork", () => {
         runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
           runtimeMode: "full-access",
           interactionMode: "default",
-          cwd: "/workspace",
+          cwd: workspace,
         }),
       });
 
       assert.equal(openedQueries[0]?.options.resume, forkedSessionId);
       assert.equal(openedQueries[0]?.options.sessionId, undefined);
-      assert.equal(openedQueries[0]?.options.cwd, NodePath.resolve("/workspace"));
+      assert.equal(openedQueries[0]?.options.cwd, workspace);
     }).pipe(
       Effect.provide(
         Layer.mergeAll(
@@ -8962,20 +8965,24 @@ describe("ClaudeAdapterV2 background wake turns", () => {
   );
 
   describe("a model change after a Claude Code update", () => {
-    /** An install as the Claude installer lays it out: one file per version and a link. */
+    // A directory junction lets unprivileged Windows tests switch the executable's real path.
     const makeInstall = Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const root = yield* fileSystem.makeTempDirectoryScoped({ prefix: "claude-program-" });
+      const windows = NodePath.sep === "\\";
       const link = NodePath.join(root, "claude");
+      const binaryPath = windows ? NodePath.join(link, "claude.exe") : link;
       const install = (version: string) => {
-        const file = NodePath.join(root, version);
+        const target = NodePath.join(root, version);
+        if (windows) NodeFS.mkdirSync(target);
+        const file = windows ? NodePath.join(target, "claude.exe") : target;
         NodeFS.writeFileSync(file, "#!/bin/sh\n", { mode: 0o755 });
-        NodeFS.rmSync(link, { force: true });
-        NodeFS.symlinkSync(file, link);
+        if (NodeFS.existsSync(link)) NodeFS.unlinkSync(link);
+        NodeFS.symlinkSync(target, link, windows ? "junction" : "file");
       };
       install("1.0.0");
       return {
-        settings: { ...DEFAULT_CLAUDE_SETTINGS, binaryPath: link },
+        settings: { ...DEFAULT_CLAUDE_SETTINGS, binaryPath },
         update: () => install("1.0.1"),
       };
     });
