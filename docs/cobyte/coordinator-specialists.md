@@ -26,7 +26,7 @@ The server checks the immediately preceding direct run for at least seven comple
 
 The check uses authored domain guidance and the shared project under a read-only sandbox with network access disabled. Chat text, command output and images are excluded from the brief. Visual critique still requires explicit evidence selection.
 
-Look for the child task in the parent timeline and check its returned evidence. The split applies to this task. A later independent request returns to normal Auto selection. The engineering check grants no review approval and never takes over editing.
+Look for the child task in the parent timeline and check its returned evidence. If an earlier child is still active, the server skips the automatic check. Once the check starts, typing a standalone continuation keeps the same task and split route, just like pressing Resume. A later independent request returns to normal Auto selection. The engineering check grants no review approval and never takes over editing.
 
 ## Choose the evidence
 

@@ -25,8 +25,11 @@ import {
 import { modelSelectionsEqual } from "@cobyte/shared/model";
 
 type Delegate = Extract<OrchestrationV2Command, { type: "delegated_task.request" }>;
+type Dispatch = Extract<OrchestrationV2Command, { type: "message.dispatch" }>;
 
 export const RESUME_SPLIT_REASON = "Read-only engineering check on a heavy task continuation.";
+export const RESUME_SPLIT_SKIPPED =
+  "Continuation changed or delegated work is already in progress.";
 
 const directOnly = [
   /(?:不要|禁止|不得|无需|别|不用|不允许|不准|不使用|停止|取消|关闭|禁用|不想).{0,30}(?:委派|代理|子任务|协作|并行|外发|分派|分工|拆分|转发|分享|其他模型|gemini|neon)/isu,
@@ -44,7 +47,7 @@ export function resumeCommandId(run: OrchestrationV2Run) {
   return CommandId.make(`command:auto-resume:${run.id}`);
 }
 
-function localUser(message: OrchestrationV2ConversationMessage | UserItem) {
+function localUser(message: OrchestrationV2ConversationMessage | UserItem | Dispatch) {
   return (
     (!("role" in message) || (message.role === "user" && !message.delegatedCompletion)) &&
     message.createdBy === "user" &&
@@ -52,7 +55,7 @@ function localUser(message: OrchestrationV2ConversationMessage | UserItem) {
     !message.senderThreadId &&
     !message.scheduledTaskId &&
     !message.linkedSender &&
-    !message.workflowScript
+    !("workflowScript" in message && message.workflowScript)
   );
 }
 
@@ -71,13 +74,16 @@ export function canResumeSplit(thread: OrchestrationV2AppThread) {
   );
 }
 
-export function isUserResume(message: OrchestrationV2ConversationMessage, run: OrchestrationV2Run) {
+export function isUserResume(
+  input: Dispatch | { message: OrchestrationV2ConversationMessage; run: OrchestrationV2Run },
+) {
+  const { message, run } = "message" in input ? input : { message: input, run: input };
   if (
     !localUser(message) ||
     message.attachments.length ||
     message.context ||
     run.freshContext ||
-    run.delegatedTaskId ||
+    ("delegatedTaskId" in run && run.delegatedTaskId) ||
     run.restartContinuationOfRunId ||
     run.midTurnCompactionContinuation ||
     run.usageLimitContinuationOfRunId ||

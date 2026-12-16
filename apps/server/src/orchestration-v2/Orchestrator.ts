@@ -28,7 +28,12 @@ import {
   isModelRelayReturnToMainRun,
   markCoordinatorSwitchAdopted,
 } from "./coordinatorRouting.ts";
-import { canResumeSplit, resumeCommandId, RESUME_SPLIT_REASON } from "./autoResumeDelegation.ts";
+import {
+  canResumeSplit,
+  resumeCommandId,
+  RESUME_SPLIT_REASON,
+  RESUME_SPLIT_SKIPPED,
+} from "./autoResumeDelegation.ts";
 import {
   isDelegatedTaskQuestionCatchupMessageId,
   matchesDelegatedTaskQuestionMessageId,
@@ -11986,7 +11991,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           return yield* new OrchestratorDispatchError({
             commandId: command.commandId,
             commandType: command.type,
-            cause: "Continuation changed or delegated work is already in progress.",
+            cause: RESUME_SPLIT_SKIPPED,
           });
         }
       }

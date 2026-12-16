@@ -108,7 +108,7 @@ import { isProviderCommand, outputInstructions } from "./runOutput.ts";
 import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
 import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
 import * as ProjectionStore from "./ProjectionStore.ts";
-import { isUserResume, planResumeSplit } from "./autoResumeDelegation.ts";
+import { isUserResume, planResumeSplit, RESUME_SPLIT_SKIPPED } from "./autoResumeDelegation.ts";
 import { ThreadManagementService } from "./ThreadManagementService.ts";
 import { unsentManualContinuationSource } from "@cobyte/shared/orchestrationV2ManualContinuation";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
@@ -2925,7 +2925,7 @@ export const layer: Layer.Layer<
                 Option.isSome(threads) &&
                 previous &&
                 attempt.reason === "initial" &&
-                isUserResume(message, run) &&
+                isUserResume({ message, run }) &&
                 shouldEvaluateAutoRoutingAdvisory
               ) {
                 const source = yield* projectionStore.getRunMessage(run.threadId, previous.id);
@@ -2963,6 +2963,12 @@ export const layer: Layer.Layer<
                             event.payload.childThreadId != null,
                         ),
                       ),
+                      Effect.catchIf(
+                        (error) =>
+                          error._tag === "OrchestratorDispatchError" &&
+                          error.cause === RESUME_SPLIT_SKIPPED,
+                        () => Effect.succeed(null),
+                      ),
                       Effect.catchCauseIf(
                         (cause) => !Cause.hasInterruptsOnly(cause),
                         (cause) =>
@@ -2972,6 +2978,7 @@ export const layer: Layer.Layer<
                           }).pipe(Effect.as(false)),
                       ),
                     ));
+                  if (started === null) return renderInstructions(coordinatorMode, null);
                   hasResumeDispatchNotice = true;
                   return renderInstructions(
                     coordinatorMode,

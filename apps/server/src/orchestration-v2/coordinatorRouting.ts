@@ -2,7 +2,7 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
-import { RESUME_SPLIT_REASON } from "./autoResumeDelegation.ts";
+import { isUserResume, RESUME_SPLIT_REASON } from "./autoResumeDelegation.ts";
 import {
   DEFAULT_COORDINATOR_REVIEW_SETTINGS,
   DEFAULT_COORDINATOR_ROLE_TEMPLATE_ID,
@@ -147,16 +147,7 @@ function resolveCoordinatorTaskIdForRun(input: {
   readonly thread: OrchestrationV2AppThread;
   readonly runs: ReadonlyArray<OrchestrationV2Run>;
   readonly runId: RunId;
-  readonly command: Pick<
-    Extract<OrchestrationV2Command, { readonly type: "message.dispatch" }>,
-    | "coordinatorTaskId"
-    | "coordinatorStepKind"
-    | "senderThreadId"
-    | "restartContinuationOfRunId"
-    | "manualContinuationOfRunId"
-    | "usageLimitContinuationOfRunId"
-    | "midTurnCompactionContinuation"
-  >;
+  readonly command: Extract<OrchestrationV2Command, { readonly type: "message.dispatch" }>;
 }): string | undefined {
   const { thread, runs, runId, command } = input;
   if (command.coordinatorTaskId !== undefined && command.coordinatorTaskId.trim().length > 0) {
@@ -179,7 +170,11 @@ function resolveCoordinatorTaskIdForRun(input: {
       command.restartContinuationOfRunId !== undefined ||
       command.manualContinuationOfRunId !== undefined ||
       command.usageLimitContinuationOfRunId !== undefined ||
-      command.midTurnCompactionContinuation !== undefined;
+      command.midTurnCompactionContinuation !== undefined ||
+      (mode?.enabled === true &&
+        hasAutomaticResumeSplit(mode) &&
+        latestRun?.coordinatorTaskId === existingTaskId &&
+        isUserResume(command));
     const hasActiveRun = runs.some((run) => ACTIVE_RUN_STATUSES.has(run.status));
     const isThreadSettled = thread.settledOverride === "settled" || thread.settledAt !== null;
     if (
@@ -213,22 +208,7 @@ export function buildCoordinatorRunMetadata(input: {
   readonly runs: ReadonlyArray<OrchestrationV2Run>;
   readonly runId: RunId;
   readonly modelSelection: ModelSelection;
-  readonly command: Pick<
-    Extract<OrchestrationV2Command, { readonly type: "message.dispatch" }>,
-    | "coordinatorTaskId"
-    | "coordinatorStageId"
-    | "coordinatorRoute"
-    | "coordinatorStepKind"
-    | "expectedTarget"
-    | "expectedTargetSource"
-    | "fallbackUsed"
-    | "fallbackReason"
-    | "senderThreadId"
-    | "restartContinuationOfRunId"
-    | "manualContinuationOfRunId"
-    | "usageLimitContinuationOfRunId"
-    | "midTurnCompactionContinuation"
-  >;
+  readonly command: Extract<OrchestrationV2Command, { readonly type: "message.dispatch" }>;
 }): CoordinatorRunMetadata {
   const { thread, runs, runId, modelSelection, command } = input;
   const coordinatorTaskId = resolveCoordinatorTaskIdForRun({ thread, runs, runId, command });
@@ -884,13 +864,14 @@ export function markCoordinatorSwitchAdopted(
   };
 }
 
-function newTaskAfterResume(mode: ThreadCoordinatorMode, taskId: string | undefined) {
+function hasAutomaticResumeSplit(mode: ThreadCoordinatorMode) {
   return (
-    taskId !== undefined &&
-    taskId !== mode.activeTaskId &&
-    mode.activeRoute === "background_split" &&
-    mode.activeRouteRationale === RESUME_SPLIT_REASON
+    mode.activeRoute === "background_split" && mode.activeRouteRationale === RESUME_SPLIT_REASON
   );
+}
+
+function newTaskAfterResume(mode: ThreadCoordinatorMode, taskId: string | undefined) {
+  return taskId !== undefined && taskId !== mode.activeTaskId && hasAutomaticResumeSplit(mode);
 }
 
 /**
