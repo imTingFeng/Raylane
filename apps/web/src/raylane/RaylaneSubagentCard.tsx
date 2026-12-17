@@ -13,28 +13,24 @@ import {
   isOrchestrationV2WorkActive,
   type EnvironmentId,
   type OrchestrationV2Subagent,
-  type OrchestrationV2TurnItem,
   type ProviderDriverKind,
   type ProviderInstanceId,
-  type ScopedThreadRef,
   type ThreadId,
 } from "@cobyte/contracts";
 import * as DateTime from "effect/DateTime";
 import { useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, ChevronRightIcon, Columns2Icon } from "lucide-react";
-import { memo, useState, type FormEvent } from "react";
+import { memo, useState } from "react";
 
 import { AgentElapsed } from "~/components/chat/AgentElapsed";
 import { ComposerPendingApprovalActions } from "~/components/chat/ComposerPendingApprovalActions";
-import { newMessageId } from "~/lib/utils";
-import { useQuietThreadShells, useThreadProjection } from "~/state/entities";
+import { useQuietThreadShells } from "~/state/entities";
 import { useEnvironmentScope } from "~/state/session";
 import { threadEnvironment } from "~/state/threads";
 import { useAtomCommand } from "~/state/use-atom-command";
-import { useOrchestrationCommand } from "~/state/use-orchestration-command";
-import { DEFAULT_INTERACTION_MODE, DEFAULT_RUNTIME_MODE } from "~/types";
 import { formatCompactModelName, resolveModelBrand } from "./modelAccent";
-import { jumpToRaylaneNode, RaylaneGitNode, useRaylaneJumpStore } from "./RaylaneGitBranch";
+import { useRaylaneJumpStore } from "./RaylaneGitBranch";
+import { RaylaneMiniChildWindow } from "./RaylaneMiniChildWindow";
 import { RaylaneModelIcon } from "./RaylaneModelIcon";
 
 export interface RaylaneSubagentSummary {
@@ -58,89 +54,13 @@ function isoString(value: DateTime.Utc | string | null | undefined): string | nu
   return typeof value === "string" ? value : DateTime.formatIso(value);
 }
 
-function basename(path: string): string {
-  const parts = path.replaceAll("\\", "/").split("/");
-  return parts.at(-1) || path;
-}
-
-function tailText(raw: string, maxChars = 480): string {
-  const trimmed = raw.trim();
-  if (trimmed.length <= maxChars) return trimmed;
-  return `…${trimmed.slice(trimmed.length - maxChars).trimStart()}`;
-}
-
 function headText(raw: string, maxChars = 220): string {
   const single = raw.replace(/\s+/gu, " ").trim();
   if (single.length <= maxChars) return single;
   return `${single.slice(0, maxChars).trimEnd()}…`;
 }
 
-function summarizeTurnItems(items: ReadonlyArray<OrchestrationV2TurnItem>) {
-  const readTargets: string[] = [];
-  const fileChanges = new Map<string, { additions: number; deletions: number }>();
-  let latestCommand: { input: string; output?: string; status: string } | null = null;
-  let latestAssistant: string | null = null;
-  let latestReasoning: string | null = null;
-  let latestError: string | null = null;
-
-  for (const item of items) {
-    switch (item.type) {
-      case "file_search":
-        if (item.pattern) readTargets.push(item.pattern);
-        break;
-      case "dynamic_tool": {
-        const name = (item.toolName ?? "").toLowerCase();
-        if (name.includes("read") || name.includes("search") || name.includes("grep")) {
-          readTargets.push(item.toolName ?? "read");
-        }
-        break;
-      }
-      case "file_change": {
-        const label = basename(item.fileName);
-        const prev = fileChanges.get(label) ?? { additions: 0, deletions: 0 };
-        fileChanges.set(label, {
-          additions: prev.additions + (item.additions ?? 0),
-          deletions: prev.deletions + (item.deletions ?? 0),
-        });
-        break;
-      }
-      case "command_execution":
-        latestCommand = {
-          input: item.input.trim(),
-          ...(item.output !== undefined ? { output: item.output } : {}),
-          status: item.status,
-        };
-        break;
-      case "assistant_message":
-        if (item.text.trim().length > 0) latestAssistant = item.text.trim();
-        break;
-      case "reasoning":
-        if (item.text.trim().length > 0) latestReasoning = item.text.trim();
-        break;
-      case "error":
-        if (item.title?.trim()) latestError = item.title.trim();
-        break;
-    }
-  }
-
-  return {
-    readCount: readTargets.length,
-    readSample: [...new Set(readTargets)].slice(-3),
-    fileChanges: [...fileChanges.entries()].slice(-5),
-    latestCommand,
-    latestAssistant,
-    latestReasoning,
-    latestError,
-  };
-}
-
-function InlineChildApproval({
-  entry,
-  compact = false,
-}: {
-  readonly entry: ChildThreadApproval;
-  readonly compact?: boolean;
-}) {
+function CompactChildApproval({ entry }: { readonly entry: ChildThreadApproval }) {
   const gt = useGT();
   const canRespond = useEnvironmentScope(entry.thread.environmentId, AuthOrchestrationOperateScope);
   const respond = useAtomCommand(threadEnvironment.respondToApproval, { reportFailure: false });
@@ -148,230 +68,36 @@ function InlineChildApproval({
   const [error, setError] = useState<string | null>(null);
   const { approval } = entry;
 
-  if (compact) {
-    return (
-      <div className="rl-inline-approve" onClick={(event) => event.stopPropagation()}>
-        <span className="rl-dot" data-kind="warn" aria-hidden />
-        <ComposerPendingApprovalActions
-          presentation="inline"
-          requestId={approval.requestId}
-          isResponding={busy}
-          canRespond={approval.responseCapability === "live"}
-          disabled={!canRespond}
-          options={approval.options}
-          onRespondToApproval={async (requestId, decision) => {
-            if (!canRespond || busy) return;
-            setBusy(true);
-            setError(null);
-            const res = await respond({
-              environmentId: entry.thread.environmentId,
-              input: { threadId: entry.thread.threadId, requestId, decision },
-            });
-            if (res._tag === "Failure" && !isAtomCommandInterrupted(res)) {
-              const failure = squashAtomCommandFailure(res);
-              setError(failure instanceof Error ? failure.message : gt("Failed"));
-            }
-            setBusy(false);
-            return res;
-          }}
-        />
-        {error ? <span className="rl-err-inline">{error}</span> : null}
-      </div>
-    );
-  }
-
   return (
-    <div className="rl-approve-bar">
-      <div className="rl-approve-copy">
-        <span className="rl-approve-title">
-          <span className="rl-dot" data-kind="warn" aria-hidden />
-          <strong>{gt("Approval needed")}</strong>
-        </span>
-        <span className="rl-approve-detail">{approval.detail || approval.requestKind}</span>
-      </div>
-      <div className="rl-approve-actions">
-        <ComposerPendingApprovalActions
-          presentation="inline"
-          requestId={approval.requestId}
-          isResponding={busy}
-          canRespond={approval.responseCapability === "live"}
-          disabled={!canRespond}
-          options={approval.options}
-          onRespondToApproval={async (requestId, decision) => {
-            if (!canRespond || busy) return;
-            setBusy(true);
-            setError(null);
-            const res = await respond({
-              environmentId: entry.thread.environmentId,
-              input: { threadId: entry.thread.threadId, requestId, decision },
-            });
-            if (res._tag === "Failure" && !isAtomCommandInterrupted(res)) {
-              const failure = squashAtomCommandFailure(res);
-              setError(failure instanceof Error ? failure.message : gt("Failed"));
-            }
-            setBusy(false);
-            return res;
-          }}
-        />
-      </div>
-      {error ? <div className="rl-err-line">{error}</div> : null}
+    <div className="rl-inline-approve" onClick={(event) => event.stopPropagation()}>
+      <span className="rl-dot" data-kind="warn" aria-hidden />
+      <ComposerPendingApprovalActions
+        presentation="inline"
+        requestId={approval.requestId}
+        isResponding={busy}
+        canRespond={approval.responseCapability === "live"}
+        disabled={!canRespond}
+        options={approval.options}
+        onRespondToApproval={async (requestId, decision) => {
+          if (!canRespond || busy) return;
+          setBusy(true);
+          setError(null);
+          const res = await respond({
+            environmentId: entry.thread.environmentId,
+            input: { threadId: entry.thread.threadId, requestId, decision },
+          });
+          if (res._tag === "Failure" && !isAtomCommandInterrupted(res)) {
+            const failure = squashAtomCommandFailure(res);
+            setError(failure instanceof Error ? failure.message : gt("Failed"));
+          }
+          setBusy(false);
+          return res;
+        }}
+      />
+      {error ? <span className="rl-err-inline">{error}</span> : null}
     </div>
   );
 }
-
-/** Mounted only when a card/event is expanded so collapsed rows stay zero-cost. */
-const ExpandedChildStream = memo(function ExpandedChildStream({
-  childRef,
-  modelLabel,
-  fallbackProgress,
-  fallbackResult,
-  status,
-  approvals,
-  canReply,
-  hideDuplicateShortResult,
-}: {
-  readonly childRef: ScopedThreadRef | null;
-  readonly modelLabel: string | null;
-  readonly fallbackProgress?: string | undefined;
-  readonly fallbackResult?: string | null | undefined;
-  readonly status: OrchestrationV2Subagent["status"];
-  readonly approvals: ReadonlyArray<ChildThreadApproval>;
-  readonly canReply: boolean;
-  readonly hideDuplicateShortResult: boolean;
-}) {
-  const gt = useGT();
-  const thread = useThreadProjection(childRef);
-  const canOperate = useEnvironmentScope(
-    childRef?.environmentId ?? null,
-    AuthOrchestrationOperateScope,
-  );
-  const startTurn = useOrchestrationCommand(threadEnvironment.startTurn, { reportFailure: false });
-  const [draft, setDraft] = useState("");
-  const [sending, setSending] = useState(false);
-
-  const items = thread?.projection.turnItems ?? [];
-  const summary = summarizeTurnItems(items);
-  const settled =
-    status === "completed" ||
-    status === "failed" ||
-    status === "cancelled" ||
-    status === "interrupted";
-  const fullResult = summary.latestAssistant?.trim() || fallbackResult?.trim() || null;
-  const showFullResult =
-    fullResult !== null &&
-    (!hideDuplicateShortResult || fullResult.length > 140 || fullResult !== fallbackResult?.trim());
-
-  const liveOutput =
-    summary.latestCommand !== null
-      ? {
-          caption: summary.latestCommand.input,
-          text:
-            summary.latestCommand.output?.trim() ||
-            (summary.latestCommand.status === "running" ? gt("Running") : gt("Done")),
-        }
-      : summary.latestAssistant && !settled
-        ? { caption: gt("Output"), text: summary.latestAssistant }
-        : summary.latestReasoning
-          ? { caption: gt("Summary"), text: summary.latestReasoning }
-          : fallbackProgress?.trim() && !settled
-            ? { caption: gt("Running"), text: fallbackProgress.trim() }
-            : null;
-
-  const handleSend = async (event: FormEvent) => {
-    event.preventDefault();
-    const text = draft.trim();
-    if (!childRef || !text || !canOperate || sending) return;
-    setSending(true);
-    try {
-      const res = await startTurn({
-        environmentId: childRef.environmentId,
-        input: {
-          threadId: childRef.threadId,
-          message: { messageId: newMessageId(), role: "user", text, attachments: [] },
-          runtimeMode: thread?.projection.thread.runtimeMode ?? DEFAULT_RUNTIME_MODE,
-          interactionMode: DEFAULT_INTERACTION_MODE,
-          dispatchMode: "queue",
-        },
-      });
-      if (res._tag === "Success") setDraft("");
-    } finally {
-      setSending(false);
-    }
-  };
-
-  return (
-    <div className="rl-stream-body">
-      {modelLabel || summary.readCount > 0 || summary.fileChanges.length > 0 ? (
-        <div className="rl-trail-line">
-          {modelLabel ? <span className="rl-trail-model">{modelLabel}</span> : null}
-          {summary.readCount > 0 ? (
-            <span className="rl-trail-part">
-              <span className="rl-trail-key">{gt("Read")}</span>
-              {summary.readSample.map((target) => (
-                <code key={target} className="rl-ftok">
-                  {target}
-                </code>
-              ))}
-              {summary.readCount > summary.readSample.length ? (
-                <span className="rl-trail-mut">
-                  +{summary.readCount - summary.readSample.length}
-                </span>
-              ) : null}
-            </span>
-          ) : null}
-          {summary.fileChanges.length > 0 ? (
-            <span className="rl-trail-part">
-              <span className="rl-trail-key">{gt("Changes")}</span>
-              {summary.fileChanges.map(([file, counts]) => (
-                <span key={file} className="rl-file-chip">
-                  <code className="rl-ftok">{file}</code>
-                  {counts.additions > 0 ? <em className="rl-dp">+{counts.additions}</em> : null}
-                  {counts.deletions > 0 ? <em className="rl-dm">−{counts.deletions}</em> : null}
-                </span>
-              ))}
-            </span>
-          ) : null}
-        </div>
-      ) : null}
-
-      {liveOutput ? (
-        <div className="rl-stream-quote">
-          <span className="rl-stream-cap">{tailText(liveOutput.caption, 88)}</span>
-          <div className="rl-stream-text">{tailText(liveOutput.text, 560)}</div>
-        </div>
-      ) : null}
-
-      {showFullResult ? <div className="rl-full-result">{tailText(fullResult, 900)}</div> : null}
-
-      {summary.latestError ? <div className="rl-err-line">{summary.latestError}</div> : null}
-
-      {approvals.map((entry) => (
-        <InlineChildApproval
-          key={`${entry.thread.threadId}:${entry.approval.requestId}`}
-          entry={entry}
-        />
-      ))}
-
-      {canReply && childRef && canOperate ? (
-        <form className="rl-quiet-reply" onSubmit={(e) => void handleSend(e)}>
-          <input
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            placeholder={gt("Send")}
-            disabled={sending}
-          />
-          <button
-            type="submit"
-            className="rl-btn-ghost"
-            disabled={sending || draft.trim().length === 0}
-          >
-            {gt("Send")}
-          </button>
-        </form>
-      ) : null}
-    </div>
-  );
-});
 
 function statusTextOf(
   status: OrchestrationV2Subagent["status"],
@@ -404,7 +130,6 @@ export const RaylaneSubagentCard = memo(function RaylaneSubagentCard({
   expanded,
   onToggle,
   onOpenThread,
-  onFocusLive,
   approvals,
   nested = false,
   showL2Children = false,
@@ -418,7 +143,6 @@ export const RaylaneSubagentCard = memo(function RaylaneSubagentCard({
   readonly expanded: boolean;
   readonly onToggle: () => void;
   readonly onOpenThread?: ((threadId: ThreadId) => void) | undefined;
-  readonly onFocusLive?: ((subagentId: string) => void) | undefined;
   readonly approvals: ReadonlyArray<ChildThreadApproval>;
   readonly nested?: boolean;
   readonly showL2Children?: boolean;
@@ -433,8 +157,7 @@ export const RaylaneSubagentCard = memo(function RaylaneSubagentCard({
     () => ({}),
   );
   const allShells = useQuietThreadShells();
-  const gitKind = showReturnedPreview ? "merge" : "fork";
-  const nodeId = `subagent-${gitKind}:${agent.id}`;
+  const nodeId = showReturnedPreview ? `subagent-merge:${agent.id}` : `subagent-fork:${agent.id}`;
   const jumpRequestSeq = useRaylaneJumpStore((state) =>
     state.targetNodeId === nodeId ? state.requestSeq : 0,
   );
@@ -537,30 +260,12 @@ export const RaylaneSubagentCard = memo(function RaylaneSubagentCard({
     });
 
   if (variant === "event") {
-    const tooltipMeta = [modelLabel, eventVerb ?? stText, eventTimestamp]
-      .filter(Boolean)
-      .join(" · ");
-    const tooltipDetail = previewText ?? compactMeta;
-    const handleGitNodeJump = () => {
-      if (gitKind === "fork") {
-        if (active && onFocusLive) {
-          onFocusLive(agent.id);
-          const tray = document.querySelector('[data-raylane-live-collab="true"]');
-          tray?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-          return;
-        }
-        const jumped = jumpToRaylaneNode(`subagent-merge:${agent.id}`, { branchId: agent.id });
-        if (!jumped) onToggle();
-        return;
-      }
-      const jumped = jumpToRaylaneNode(`subagent-fork:${agent.id}`, { branchId: agent.id });
-      if (!jumped) onToggle();
-    };
-
-    const body = (
+    return (
       <div
         className={nested ? "rl-sub-event" : "rl-b-event"}
-        data-v2-item-type={nested ? dataItemType : undefined}
+        data-v2-item-type={dataItemType}
+        data-raylane-node={nested ? undefined : nodeId}
+        data-raylane-branch-id={nested ? undefined : agent.id}
         data-returned={showReturnedPreview && agent.status === "completed" ? "true" : undefined}
         data-failed={agent.status === "failed" ? "true" : undefined}
         data-open={expanded || undefined}
@@ -607,11 +312,11 @@ export const RaylaneSubagentCard = memo(function RaylaneSubagentCard({
           </span>
         </div>
 
-        {previewText ? <div className="rl-b-summary">{previewText}</div> : null}
+        {previewText && !expanded ? <div className="rl-b-summary">{previewText}</div> : null}
 
         {expanded ? (
           <div className="rl-b-detail">
-            <ExpandedChildStream
+            <RaylaneMiniChildWindow
               childRef={childRef}
               modelLabel={modelLabel}
               fallbackProgress={agent.progress}
@@ -619,36 +324,12 @@ export const RaylaneSubagentCard = memo(function RaylaneSubagentCard({
               status={agent.status}
               approvals={ownApprovals}
               canReply={agent.origin !== "provider_native" && agent.childThreadId !== null}
-              hideDuplicateShortResult={previewText !== null}
+              onOpenThread={onOpenThread}
             />
           </div>
         ) : null}
 
         {renderNestedL2s()}
-      </div>
-    );
-
-    if (nested) return body;
-
-    return (
-      <div
-        className="rl-git-row"
-        data-v2-item-type={dataItemType}
-        data-raylane-node={nodeId}
-        data-raylane-branch-id={agent.id}
-      >
-        <RaylaneGitNode
-          kind={gitKind}
-          brand={brand}
-          active={active}
-          failed={agent.status === "failed"}
-          tooltipTitle={title}
-          tooltipMeta={tooltipMeta}
-          tooltipDetail={tooltipDetail}
-          ariaLabel={title}
-          onJump={handleGitNodeJump}
-        />
-        <div className="rl-git-content">{body}</div>
       </div>
     );
   }
@@ -688,7 +369,7 @@ export const RaylaneSubagentCard = memo(function RaylaneSubagentCard({
 
           <div className="rl-a-right">
             {!expanded && firstApproval ? (
-              <InlineChildApproval entry={firstApproval} compact />
+              <CompactChildApproval entry={firstApproval} />
             ) : (
               <>
                 {active && ownApprovals.length === 0 ? (
@@ -721,7 +402,7 @@ export const RaylaneSubagentCard = memo(function RaylaneSubagentCard({
 
         {expanded ? (
           <div className="rl-a-body">
-            <ExpandedChildStream
+            <RaylaneMiniChildWindow
               childRef={childRef}
               modelLabel={modelLabel}
               fallbackProgress={agent.progress}
@@ -729,7 +410,7 @@ export const RaylaneSubagentCard = memo(function RaylaneSubagentCard({
               status={agent.status}
               approvals={ownApprovals}
               canReply={agent.origin !== "provider_native" && agent.childThreadId !== null}
-              hideDuplicateShortResult={false}
+              onOpenThread={onOpenThread}
             />
           </div>
         ) : null}

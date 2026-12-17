@@ -1,6 +1,5 @@
 import { scopedThreadKey } from "@cobyte/client-runtime/environment";
 import type { ThreadStructure } from "@cobyte/client-runtime/state/shell";
-import { commandDisplayText } from "@cobyte/client-runtime/work-log/command-label";
 import {
   AuthOrchestrationOperateScope,
   isOrchestrationV2WorkActive,
@@ -30,6 +29,7 @@ import { useQuietThreadProjection, useQuietThreadShells } from "~/state/entities
 import { useEnvironmentScope } from "~/state/session";
 import { childThreadApprovalsAtom, threadEnvironment } from "~/state/threads";
 import { useOrchestrationCommand } from "~/state/use-orchestration-command";
+import { formatCommandIntentName, resolveCommandPresentation } from "./commandIntent";
 import { RaylaneSubagentCard, type RaylaneSubagentSummary } from "./RaylaneSubagentCard";
 
 export interface RaylaneBackgroundWorkProps {
@@ -170,6 +170,7 @@ export function useRaylaneCoveredApprovalThreadIds(
 
 interface LiveProcessItem {
   readonly key: string;
+  readonly intent: string | null;
   readonly label: string;
   readonly commandText: string | undefined;
   readonly waiting: boolean;
@@ -221,6 +222,7 @@ const BackgroundProcessRow = memo(function BackgroundProcessRow({
           <span className="rl-dot" data-kind="proc" aria-hidden />
           <span>{processItem.waiting ? gt("Waiting") : gt("Running")}</span>
         </span>
+        {processItem.intent ? <span className="rl-proc-intent">{processItem.intent}</span> : null}
         <span className="rl-proc-cmd">{processItem.label}</span>
         <div className="rl-a-right">
           {processItem.startedAtMs !== null ? (
@@ -288,6 +290,7 @@ export function RaylaneLiveCollabTray({
   readonly onOpenThread: (threadId: ThreadId) => void;
 }) {
   const gt = useGT();
+  const messages = useMessages();
   const {
     projection,
     threadKey,
@@ -323,18 +326,19 @@ export function RaylaneLiveCollabTray({
     seenItemIds.add(item.id);
     if (item.nativeItemRef?.nativeId) seenNativeIds.add(item.nativeItemRef.nativeId);
     const commandText = item.input.trim() || undefined;
-    const title = item.title?.trim();
+    const presentation = resolveCommandPresentation({
+      title: item.title,
+      command: commandText,
+    });
+    const intent = formatCommandIntentName(presentation, messages);
     const label =
-      title && title !== commandText
-        ? title
-        : commandText
-          ? commandDisplayText(commandText)
-          : gt("Command", { $context: "title of a background shell command" });
+      presentation.preview || gt("Command", { $context: "title of a background shell command" });
     const startedAtMs = item.startedAt
       ? DateTime.toEpochMillis(item.startedAt)
       : DateTime.toEpochMillis(item.updatedAt);
     processItems.push({
       key: `live-cmd:${item.id}`,
+      intent,
       label,
       commandText,
       waiting: item.status === "pending",
@@ -367,13 +371,14 @@ export function RaylaneLiveCollabTray({
     );
     const commandItem = matched?.type === "command_execution" ? matched : undefined;
     const commandText = task.command ?? commandItem?.input;
-    const description = task.description?.trim();
+    const presentation = resolveCommandPresentation({
+      title: matched?.title,
+      description: task.description,
+      command: commandText,
+    });
+    const intent = formatCommandIntentName(presentation, messages);
     const label =
-      description && description !== commandText?.trim()
-        ? description
-        : commandText
-          ? commandDisplayText(commandText)
-          : gt("Command", { $context: "title of a background shell command" });
+      presentation.preview || gt("Command", { $context: "title of a background shell command" });
     const startedAtMs = matched?.startedAt
       ? DateTime.toEpochMillis(matched.startedAt)
       : commandItem?.updatedAt
@@ -381,6 +386,7 @@ export function RaylaneLiveCollabTray({
         : null;
     processItems.push({
       key: `bg-task:${task.taskId}`,
+      intent,
       label,
       commandText,
       waiting: backgroundWorkHoldsCompletion([task]),

@@ -203,8 +203,12 @@ export function TimelineMinimap({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "pointer-events-none absolute left-0 h-0.5 w-6 origin-left -translate-y-1/2 rounded-full transition-transform duration-150 after:absolute after:inset-0 after:rounded-full after:bg-foreground/55 after:opacity-0 after:transition-opacity after:duration-150 data-[in-view=true]:after:opacity-100",
-                    activeDistance === 0 ? "bg-muted-foreground/60" : "bg-muted-foreground/25",
+                    "pointer-events-none absolute h-0.5 origin-left -translate-y-1/2 rounded-full transition-transform duration-150 after:absolute after:inset-0 after:rounded-full after:opacity-0 after:transition-opacity after:duration-150 data-[in-view=true]:after:opacity-100",
+                    item.branchKind
+                      ? "rl-mm-branch left-1.5 w-3.5 after:bg-current"
+                      : "left-0 w-6 after:bg-foreground/55",
+                    !item.branchKind &&
+                      (activeDistance === 0 ? "bg-muted-foreground/60" : "bg-muted-foreground/25"),
                     activeDistance === 0
                       ? "scale-x-100"
                       : activeDistance === 1
@@ -213,6 +217,10 @@ export function TimelineMinimap({
                           ? "scale-x-[0.417]"
                           : "scale-x-[0.333]",
                   )}
+                  data-branch-kind={item.branchKind}
+                  data-brand={item.branchBrand}
+                  data-active={item.branchActive || undefined}
+                  data-failed={item.branchFailed || undefined}
                   data-in-view="false"
                   data-minimap-strip
                   key={item.id}

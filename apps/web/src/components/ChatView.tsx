@@ -6,7 +6,6 @@ import { useGT, useMessages } from "gt-react";
 import { ChildThreadApprovals } from "./chat/ChildThreadApprovals";
 // end-cobyte-idea-sync:cobyte-web-ui-v2
 // cobyte-idea-sync:raylane-client-ui
-import { RaylaneBranchMinimap } from "../raylane/RaylaneBranchMinimap";
 import { RaylaneLiveCollabTray } from "../raylane/RaylaneLiveCollabTray";
 // end-cobyte-idea-sync:raylane-client-ui
 import { workspaceAreaProps } from "../lib/workspaceFocus";
@@ -3707,14 +3706,6 @@ export default function ChatView(props: ChatViewProps) {
               {...conversationArea}
               className="relative flex min-h-0 flex-1 flex-col bg-background"
             >
-              {/* cobyte-idea-sync:raylane-client-ui */}
-              {!embedded && activeThreadRef ? (
-                <RaylaneBranchMinimap
-                  threadRef={activeThreadRef}
-                  onOpenThread={(childId) => onOpenRelatedThreadStable(childId)}
-                />
-              ) : null}
-              {/* end-cobyte-idea-sync:raylane-client-ui */}
               <WorkspaceMutationIdContext value={workspaceMutationId}>
                 <ThreadTimeline
                   pendingApprovals={pendingApprovals}
