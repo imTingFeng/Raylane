@@ -766,6 +766,16 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
     activeBranchMismatchKey,
     // A Stop that went unanswered needs the user; one in progress is the thread's work.
     attentionNow: runStop?.state === "unresponsive" ? runStopNow : childInputNow,
+    backgroundWork: {
+      tasks: displayedBackgroundTasks,
+      turnItems,
+      stopDisabled:
+        (!showingLiveRunHoldingCommands && runIsLive) ||
+        !canOperateThread ||
+        isStoppingBackgroundWork,
+      stopping: isStoppingBackgroundWork,
+      onStop: handleStopBackgroundWorkStable,
+    },
     workNow: runStop?.state === "stopping" ? runStopNow : backgroundWorkNow,
     childInputNow,
     goalNow,

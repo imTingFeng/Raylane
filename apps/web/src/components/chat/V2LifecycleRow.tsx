@@ -2,7 +2,7 @@ import { T, Var, msg, useGT, useMessages } from "gt-react";
 import { ThreadHoverCardPopup } from "../ThreadHoverCard";
 import { AgentElapsed } from "./AgentElapsed";
 import { projectedSubagentsToRuntime } from "@cobyte/client-runtime/state/subagentRuntime";
-import { use, type ReactNode } from "react";
+import { use, useState, type ReactNode } from "react";
 import { useThreadShell, useProject } from "../../state/entities";
 import type { SideThreadOpenIntent } from "@cobyte/client-runtime/side-thread";
 import { SideThreadsOpenContext, useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
@@ -10,7 +10,8 @@ import { useLinkedThreadOpener } from "../../state/linkedThreadView";
 import { SubagentTooltipContent } from "./SubagentTooltipContent";
 import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef, scopeProjectRef } from "@cobyte/client-runtime/environment";
-import { environmentThreadDetails } from "../../state/threads";
+import { childThreadApprovalsAtom, environmentThreadDetails } from "../../state/threads";
+import { RaylaneSubagentCard } from "../../raylane/RaylaneSubagentCard";
 import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
 import { MiddleTruncate } from "../ui/middle-truncate";
 import * as DateTime from "effect/DateTime";
@@ -463,6 +464,8 @@ function SubagentTimelineLink(props: {
     environmentThreadDetails.threadAtom(props.parentRef),
     (thread) => thread?.projection.subagents.find((agent) => agent.id === props.subagentId) ?? null,
   );
+  const approvals = useAtomValue(childThreadApprovalsAtom(props.parentRef));
+  const [inlineExpanded, setInlineExpanded] = useState(false);
   const remote = props.remote ?? agent?.remoteChild;
   const gt = useGT();
   const m = useMessages();
@@ -481,6 +484,43 @@ function SubagentTimelineLink(props: {
   const liveStatus = agent?.status ?? props.status;
   const status = props.event ? props.event.status : liveStatus;
   const statusLabel = props.event?.label ?? m(subagentStatusVisual(liveStatus).label);
+
+  if (remote === undefined) {
+    const model =
+      agent?.executedModel ??
+      agent?.model ??
+      agent?.dispatchedTarget?.model ??
+      agent?.modelSelection?.model;
+    return (
+      <RaylaneSubagentCard
+        variant="event"
+        dataItemType="subagent"
+        expanded={inlineExpanded}
+        onToggle={() => setInlineExpanded((prev) => !prev)}
+        onOpenThread={canOpen ? (childId) => props.onOpenThread(childId) : undefined}
+        approvals={approvals}
+        showL2Children
+        eventVerb={props.event?.label}
+        eventTimestamp={props.event?.timestamp}
+        showReturnedPreview={props.event !== undefined}
+        agent={{
+          id: props.subagentId,
+          environmentId: props.parentRef.environmentId,
+          childThreadId: threadId,
+          driver: props.driver,
+          providerInstanceId: props.providerInstanceId,
+          model,
+          title: props.title,
+          status: status ?? liveStatus,
+          progress: agent?.progress ?? props.progress,
+          result: agent?.result ?? props.result,
+          startedAt: agent?.startedAt ?? props.startedAt,
+          completedAt: agent?.completedAt ?? props.completedAt,
+          origin: props.origin,
+        }}
+      />
+    );
+  }
   const result = (agent?.result ?? props.result)?.trim();
   const progress = (agent?.progress ?? props.progress)?.trim();
   const settled = SETTLED_SUBAGENT_STATUSES.has(status ?? liveStatus);

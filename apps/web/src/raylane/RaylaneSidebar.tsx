@@ -18,6 +18,7 @@ import { ChevronRightIcon, PlusIcon, SearchIcon, Settings2Icon, XIcon } from "lu
 import { memo, useState, type DragEvent as ReactDragEvent } from "react";
 
 import { APP_BASE_NAME } from "~/branding";
+import { resolveModelBrand } from "./modelAccent";
 import {
   filterSidebarV2VisibleThreads,
   groupSidebarThreadsByProject,
@@ -41,7 +42,6 @@ import {
 } from "~/lib/v2ComposerTwoLayerRefs";
 import { orderProjectGroupsHierarchically } from "~/sidebarProjectGrouping";
 import { useDelegatedUnderParent, useProjects, useQuietThreadShells } from "~/state/entities";
-import { useEnvironments, usePrimaryEnvironmentId } from "~/state/environments";
 import { buildThreadRouteParams } from "~/threadRoutes";
 import { formatRelativeTimeLabel } from "~/timestampFormat";
 import { useUiStateStore } from "~/uiStateStore";
@@ -73,6 +73,10 @@ const SessionRow = memo(function SessionRow({
   const localVisitedAt = useUiStateStore((s) => s.threadLastVisitedAtById[key]);
   const tone = rowTone(thread, localVisitedAt);
   const title = thread.title.trim() || thread.id;
+  const brand = resolveModelBrand({
+    model: thread.modelSelection?.model,
+    providerInstanceId: thread.providerInstanceId,
+  });
 
   // Same payload as the dock tabs, so a row can be dropped onto any split edge.
   const handleDragStart = (event: ReactDragEvent<HTMLButtonElement>) => {
@@ -102,7 +106,12 @@ const SessionRow = memo(function SessionRow({
       onDragEnd={clearActiveV2ObjectDragPayload}
       onClick={() => onOpen(thread)}
     >
-      <span className="rl-dot" aria-hidden />
+      <span
+        className="rl-row-rail"
+        data-brand={brand}
+        data-active-work={tone === "working" || tone === "attention" || undefined}
+        aria-hidden
+      />
       <span className="rl-row-title">{title}</span>
       <span className="rl-row-time">{formatRelativeTimeLabel(thread.updatedAt)}</span>
     </button>
@@ -121,8 +130,6 @@ export function RaylaneSidebar() {
   const expanded = useUiStateStore((s) => s.projectExpandedById);
   const setExpanded = useUiStateStore((s) => s.setProjectExpanded);
   const { defaultProjectRef, handleNewThread, routeThreadRef } = useHandleNewThread();
-  const { environments } = useEnvironments();
-  const primaryId = usePrimaryEnvironmentId();
 
   const projectByKey = new Map(projects.map((p) => [`${p.environmentId}:${p.id}`, p] as const));
   const visible = filterSidebarV2VisibleThreads(
@@ -179,9 +186,6 @@ export function RaylaneSidebar() {
       onOpen={openThread}
     />
   );
-
-  const primary = environments.find((env) => env.environmentId === primaryId) ?? environments[0];
-  const phase = primary?.connection.phase;
 
   return (
     <aside className="rl-side" aria-label={gt("Workspace")}>
@@ -267,22 +271,13 @@ export function RaylaneSidebar() {
       </nav>
 
       <footer className="rl-foot">
-        <span className="rl-conn" data-phase={phase} aria-hidden />
-        <span className="rl-foot-label">
-          {primary?.label ?? APP_BASE_NAME} ·{" "}
-          {phase === "connected"
-            ? gt("Connected")
-            : phase === "connecting" || phase === "reconnecting"
-              ? gt("Connecting")
-              : gt("Offline")}
-        </span>
         <button
           type="button"
-          className="rl-icon"
+          className="rl-foot-settings"
           onClick={() => void router.navigate({ to: "/settings" })}
-          aria-label={gt("Settings")}
         >
-          <Settings2Icon size={15} />
+          <Settings2Icon size={14} aria-hidden />
+          <span>{gt("Settings")}</span>
         </button>
       </footer>
     </aside>

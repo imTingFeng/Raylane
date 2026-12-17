@@ -22,6 +22,7 @@ import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { observeResize } from "~/lib/observeResize";
 import type { ThreadRouteTarget } from "~/threadRoutes";
 import { RaylaneSidebar } from "./RaylaneSidebar";
+import { RaylaneStatusBar } from "./RaylaneStatusBar";
 
 const DIRECTORY_PANEL_ID = "session-directory";
 // Panes the Raylane workspace no longer hosts; the split button opens files instead.
@@ -166,21 +167,24 @@ export function RaylaneShell({
       data-split={Object.keys(layout.panels).length > 1 || undefined}
       inert={background}
     >
-      <RaylaneSidebar />
-      <main className="rl-stage">
-        <ReadingMode value={{ showTools, setShowTools }}>
-          <DockviewAdapter
-            layout={layout}
-            api={api}
-            renderPanel={renderPanel}
-            resolvePanelTitle={(panel) =>
-              panel.title ?? dockPanelDefaultTitle(panel.kind, messages)
-            }
-            reserveTrafficLightInset={false}
-            className="rl-arena"
-          />
-        </ReadingMode>
-      </main>
+      <div className="rl-body">
+        <RaylaneSidebar />
+        <main className="rl-stage">
+          <ReadingMode value={{ showTools, setShowTools }}>
+            <DockviewAdapter
+              layout={layout}
+              api={api}
+              renderPanel={renderPanel}
+              resolvePanelTitle={(panel) =>
+                panel.title ?? dockPanelDefaultTitle(panel.kind, messages)
+              }
+              reserveTrafficLightInset={false}
+              className="rl-arena"
+            />
+          </ReadingMode>
+        </main>
+      </div>
+      <RaylaneStatusBar />
     </div>
   );
 }

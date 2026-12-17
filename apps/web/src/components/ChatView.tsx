@@ -5,6 +5,9 @@ import { useGT, useMessages } from "gt-react";
 // cobyte-idea-sync:cobyte-web-ui-v2
 import { ChildThreadApprovals } from "./chat/ChildThreadApprovals";
 // end-cobyte-idea-sync:cobyte-web-ui-v2
+// cobyte-idea-sync:raylane-client-ui
+import { RaylaneLiveCollabTray } from "../raylane/RaylaneLiveCollabTray";
+// end-cobyte-idea-sync:raylane-client-ui
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
 import { resolveNewThreadModelSelection } from "@cobyte/shared/usageLimits";
@@ -2551,6 +2554,9 @@ export default function ChatView(props: ChatViewProps) {
     acknowledgeActiveThreadWoke,
     activeBranchMismatchKey,
     attentionNow,
+    // cobyte-idea-sync:raylane-client-ui
+    backgroundWork,
+    // end-cobyte-idea-sync:raylane-client-ui
     workNow,
     childInputNow,
     goalNow,
@@ -3938,6 +3944,15 @@ export default function ChatView(props: ChatViewProps) {
                           aria-busy={queuedRunEdit.isSaving}
                         >
                           <div className="relative z-10">
+                            {/* cobyte-idea-sync:raylane-client-ui */}
+                            {!embedded && activeThreadRef ? (
+                              <RaylaneLiveCollabTray
+                                threadRef={activeThreadRef}
+                                backgroundWork={backgroundWork}
+                                onOpenThread={(childId) => onOpenRelatedThreadStable(childId)}
+                              />
+                            ) : null}
+                            {/* end-cobyte-idea-sync:raylane-client-ui */}
                             {showProviderSubagentBar ? (
                               <ProviderSubagentBar
                                 provider={selectedProviderEntry ?? null}
