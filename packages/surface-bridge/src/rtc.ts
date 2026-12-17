@@ -33,7 +33,7 @@ export interface RtcChannel {
 const CHUNK = 12 * 1024;
 const MAX_MESSAGE = 8 * 1024 * 1024;
 const MAX_PENDING = 12;
-const MAX_BUFFERED = 256 * 1024;
+const MAX_BUFFERED = 512 * 1024;
 const encoder = new TextEncoder();
 
 interface Pending {
@@ -213,7 +213,7 @@ export class RtcExchange {
             return this.send(id, "cancel");
           },
         },
-        { highWaterMark: 64 },
+        { highWaterMark: 128 },
       );
       entry.resolve(new Response(stream, { headers: { "Content-Type": "text/event-stream" } }));
     } else if (kind === "event" && entry.stream) {

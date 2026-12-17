@@ -20,6 +20,13 @@ import {
 } from "./remote.ts";
 import type { RtcFactory, RtcPeer } from "./rtc.ts";
 import { decodeRemoteReply, encodeRemoteRequest } from "./transport.ts";
+import type {
+  TunnelBootstrapReply,
+  TunnelDownFrame,
+  TunnelPushParams,
+  TunnelPushReply,
+  TunnelStreamParams,
+} from "./tunnel.ts";
 
 export type RelayConnectionPhase =
   | "idle"
@@ -79,6 +86,7 @@ export interface RelayClientSnapshot {
   readonly endpointOrigin: string;
   readonly activeOrigin: string;
   readonly transportMode: RelayTransportMode;
+  readonly tunnelEnabled: boolean;
   readonly lanDirectEnabled: boolean;
   readonly webRtcEnabled: boolean;
   readonly relayReachable: boolean | null;
@@ -118,6 +126,11 @@ export type RelayClientEvent =
       readonly connectionId: string;
       readonly threadId: string;
       readonly event: RelayStreamEvent;
+    }
+  | {
+      readonly type: "transport";
+      readonly connectionId: string;
+      readonly transportMode: RelayTransportMode;
     };
 
 export interface RelayClientConnectorOptions {
@@ -239,6 +252,8 @@ function retryableExchange(op: string, params: unknown): boolean {
       "module.list",
       "module.load",
       "push.config",
+      "tunnel.push",
+      "tunnel.bootstrap",
     ].includes(op)
   )
     return true;
@@ -308,6 +323,7 @@ export class RelayClientConnector {
   private environmentId: string | null = null;
   private serverVersion: string | null = null;
   private access: RemoteAccessLevel | null = null;
+  private tunnelEnabled = false;
   private phase: RelayConnectionPhase = "idle";
   private sas: string | null = null;
   private lastSeen: number | null = null;
@@ -360,6 +376,7 @@ export class RelayClientConnector {
       endpointOrigin: this.endpointOrigin,
       activeOrigin: this.directOrigin ?? this.endpointOrigin,
       transportMode: this.directOrigin ? "lan-direct" : this.rtc ? "webrtc" : "relay",
+      tunnelEnabled: this.tunnelEnabled,
       webRtcEnabled: this.webRtcEnabled,
       relayReachable: this.relayReachable,
       latencyMs: this.latencyMs,
@@ -496,6 +513,11 @@ export class RelayClientConnector {
       void this.openThreadStream(threadId).catch(() => undefined);
     }
     this.emitState();
+    this.emit({
+      type: "transport",
+      connectionId: this.connectionId,
+      transportMode: this.directOrigin ? "lan-direct" : this.rtc ? "webrtc" : "relay",
+    });
   }
 
   private stopDirect(): void {
@@ -1106,7 +1128,21 @@ export class RelayClientConnector {
   }
 
   async heartbeat(): Promise<RelayHeartbeatReply> {
-    return this.call<RelayHeartbeatReply>("hb", {});
+    const beat = await this.call<RelayHeartbeatReply>("hb", {});
+    let changed = false;
+    if (
+      (beat.access === "read" || beat.access === "chat" || beat.access === "full") &&
+      beat.access !== this.access
+    ) {
+      this.access = beat.access;
+      changed = true;
+    }
+    if (typeof beat.tunnelEnabled === "boolean" && beat.tunnelEnabled !== this.tunnelEnabled) {
+      this.tunnelEnabled = beat.tunnelEnabled;
+      changed = true;
+    }
+    if (changed) this.emitState();
+    return beat;
   }
 
   async refreshHostInfo(): Promise<RelayHostInfo> {
@@ -1116,9 +1152,125 @@ export class RelayClientConnector {
       this.label = info.label;
     }
     if (info.serverVersion) this.serverVersion = info.serverVersion;
-    if (info.access === "read" || info.access === "chat") this.access = info.access;
+    if (info.access === "read" || info.access === "chat" || info.access === "full") {
+      this.access = info.access;
+    }
+    if (typeof info.tunnelEnabled === "boolean") {
+      this.tunnelEnabled = info.tunnelEnabled;
+    }
     this.emitState();
     return info;
+  }
+
+  /** Push an ordered batch of encrypted multiplexed TCP tunnel frames to the host. */
+  async pushTunnel(params: TunnelPushParams, signal?: AbortSignal): Promise<TunnelPushReply> {
+    return this.call<TunnelPushReply>(
+      "tunnel.push",
+      params,
+      signal ? { signal } : undefined,
+    );
+  }
+
+  /** Request a single-use CoByte pairing credential over the E2EE channel for full-environment auth. */
+  async requestTunnelBootstrap(signal?: AbortSignal): Promise<TunnelBootstrapReply> {
+    return this.call<TunnelBootstrapReply>(
+      "tunnel.bootstrap",
+      {},
+      signal ? { signal } : undefined,
+    );
+  }
+
+  /** Open a resumable encrypted downstream byte-stream over active WebRTC (or Relay fallback). */
+  async *openTunnelStream(
+    params: TunnelStreamParams,
+    callerSignal: AbortSignal,
+  ): AsyncGenerator<TunnelDownFrame, void> {
+    const session = this.session;
+    if (!session) throw new Error("Pair with the remote host first.");
+    if (this.phase !== "connected") throw new Error("Remote relay session is not active.");
+    const generation = this.sessionGeneration;
+    const rtc = this.rtc;
+    const directOrigin = this.directOrigin;
+    const signal = AbortSignal.any([
+      this.lifecycle.signal,
+      this.connectionAbort.signal,
+      callerSignal,
+    ]);
+    const wire = await sealRequest(session, "tunnel.stream", params);
+    signal.throwIfAborted();
+    let response: Response;
+    try {
+      response = rtc
+        ? await rtc.request("events", wire, signal)
+        : await this.postRaw(
+            "events",
+            JSON.stringify(wire),
+            "application/octet-stream",
+            signal,
+            directOrigin ?? this.endpointOrigin,
+          );
+      if (!response.ok || !response.body) {
+        await response.body?.cancel().catch(() => undefined);
+        throw new RelayHttpError(response.status);
+      }
+    } catch (error) {
+      if (
+        !callerSignal.aborted &&
+        !this.lifecycle.signal.aborted &&
+        !this.connectionAbort.signal.aborted &&
+        generation === this.sessionGeneration &&
+        (rtc ? this.rtc === rtc : directOrigin !== null && this.directOrigin === directOrigin)
+      ) {
+        this.fallbackToRelay("Direct tunnel stream unavailable; switched to relay.");
+      }
+      throw error;
+    }
+
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = "";
+    try {
+      while (!signal.aborted) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        this.transferred += textEncoder.encode(chunk.value).byteLength;
+        buffer += chunk.value;
+        if (buffer.length > MAX_SSE_BUFFER_BYTES) {
+          throw new Error("Remote tunnel SSE frame exceeded safety limit.");
+        }
+        let newlineIndex = buffer.indexOf("\n");
+        while (newlineIndex !== -1) {
+          const line = buffer.slice(0, newlineIndex).trimEnd();
+          buffer = buffer.slice(newlineIndex + 1);
+          if (line.startsWith("data:")) {
+            const payload = line.slice(5).trim();
+            if (payload) {
+              const frame = (await openReply(
+                session,
+                wire,
+                JSON.parse(payload),
+              )) as TunnelDownFrame;
+              signal.throwIfAborted();
+              this.lastSeen = Date.now();
+              yield frame;
+            }
+          }
+          newlineIndex = buffer.indexOf("\n");
+        }
+      }
+    } catch (error) {
+      if (
+        !callerSignal.aborted &&
+        !this.lifecycle.signal.aborted &&
+        !this.connectionAbort.signal.aborted &&
+        generation === this.sessionGeneration &&
+        (rtc ? this.rtc === rtc : directOrigin !== null && this.directOrigin === directOrigin)
+      ) {
+        this.fallbackToRelay("Direct tunnel stream interrupted; switched to relay.");
+      }
+      throw error;
+    } finally {
+      await reader.cancel().catch(() => {});
+    }
   }
 
   async syncShell(options?: { readonly force?: boolean }): Promise<RelayShellSnapshot> {
@@ -1644,6 +1796,10 @@ export class RelayClientConnector {
         if (activeThread && generation === this.sessionGeneration) {
           await this.syncThread(activeThread).catch(() => undefined);
         }
+      }
+      // Refresh host metadata when access is below full so host-side upgrades propagate without reconnect.
+      if (this.access !== "full" || !this.tunnelEnabled) {
+        await this.refreshHostInfo().catch(() => undefined);
       }
       if (generation === this.sessionGeneration && this.phase === "connected") {
         this.scheduleHeartbeat();

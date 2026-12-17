@@ -3042,7 +3042,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "på datorn som öppnade den här sidan"]
+      "c": [
+        " ",
+        "på datorn som öppnade den här sidan"
+      ]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3054,7 +3057,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "· den som kör den får den här åtkomsten"]
+      "c": [
+        " ",
+        "· den som kör den får den här åtkomsten"
+      ]
     }
   ],
   "c54cc9c75db9dc58": "Godkänn bara en inloggning som du själv precis har startat.",
@@ -12351,5 +12357,14 @@
   "5a0c6a768f649be4": "mindre",
   "03cfa105bd9bd362": "info",
   "5361a882053a20b5": "Aktiv (extern)",
-  "0e311a2146b4e6e5": "Autostart pausad"
+  "0e311a2146b4e6e5": "Autostart pausad",
+  "613445a753b8cd35": "Anslutningsprofilen {connectionId} är inte en CoByte P2P-anslutning.",
+  "e61c66199d01325b": "CoByte P2P-miljöer är endast tillgängliga i skrivbordsappen.",
+  "22c9015b3b96bbd3": "Fjärrvärden utfärdade ingen parkopplingsuppgift för P2P-tunneln.",
+  "51484c1b72d3e7f3": "Ställ in den här enheten på Full kontroll på värddatorn för att dirigera hela arbetsytan via P2P.",
+  "b45a3364df995344": "Kunde inte dirigera arbetsytan via P2P",
+  "37ee9e71af2541c8": "Arbetsytan dirigeras via P2P",
+  "bded219c449c9ea6": "{host} använder nu den ändpunktskrypterade P2P-tunneln för hela arbetsytan.",
+  "7643bc592b62dd5e": "Arbetsyta via P2P",
+  "50f6159aa3a1db28": "Dirigera arbetsyta via P2P"
 }

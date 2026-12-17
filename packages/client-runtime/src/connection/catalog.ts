@@ -4,6 +4,7 @@ import * as Schema from "effect/Schema";
 
 import {
   BearerConnectionTarget,
+  P2pRelayConnectionTarget,
   PrimaryConnectionTarget,
   RelayConnectionTarget,
   SshConnectionTarget,
@@ -40,7 +41,20 @@ export class SshConnectionProfile extends Schema.TaggedClass<SshConnectionProfil
   },
 ) {}
 
-export const ConnectionProfile = Schema.Union([BearerConnectionProfile, SshConnectionProfile]);
+export class P2pRelayConnectionProfile extends Schema.TaggedClass<P2pRelayConnectionProfile>()(
+  "P2pRelayConnectionProfile",
+  {
+    ...ConnectionProfileBase,
+    /** Paired DesktopRelayConnector entry owning the local loopback P2P tunnel. */
+    relayConnectionId: Schema.String,
+  },
+) {}
+
+export const ConnectionProfile = Schema.Union([
+  BearerConnectionProfile,
+  SshConnectionProfile,
+  P2pRelayConnectionProfile,
+]);
 export type ConnectionProfile = typeof ConnectionProfile.Type;
 
 export interface ConnectionRoute {
@@ -112,10 +126,21 @@ export class SshConnectionRegistration extends Schema.TaggedClass<SshConnectionR
   },
 ) {}
 
+export class P2pRelayConnectionRegistration extends Schema.TaggedClass<P2pRelayConnectionRegistration>()(
+  "P2pRelayConnectionRegistration",
+  {
+    target: P2pRelayConnectionTarget,
+    profile: P2pRelayConnectionProfile,
+    /** The token from pairing over the E2EE P2P tunnel, which later connects reuse. */
+    credential: BearerConnectionCredential,
+  },
+) {}
+
 export const ConnectionRegistration = Schema.Union([
   RelayConnectionRegistration,
   BearerConnectionRegistration,
   SshConnectionRegistration,
+  P2pRelayConnectionRegistration,
 ]);
 export type ConnectionRegistration = typeof ConnectionRegistration.Type;
 
@@ -144,6 +169,7 @@ export function connectionRegistrationCatalogEntry(
       };
     case "BearerConnectionRegistration":
     case "SshConnectionRegistration":
+    case "P2pRelayConnectionRegistration":
       return {
         target: registration.target,
         profile: Option.some(registration.profile),

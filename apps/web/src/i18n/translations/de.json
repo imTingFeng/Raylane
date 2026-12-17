@@ -3043,7 +3043,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "auf dem Computer, der diese Seite geöffnet hat"]
+      "c": [
+        " ",
+        "auf dem Computer, der diese Seite geöffnet hat"
+      ]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3055,7 +3058,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "· wer es ausführt, erhält diesen Zugriff"]
+      "c": [
+        " ",
+        "· wer es ausführt, erhält diesen Zugriff"
+      ]
     }
   ],
   "c54cc9c75db9dc58": "Genehmige nur eine Anmeldung, die du gerade selbst gestartet hast.",
@@ -12344,5 +12350,14 @@
   "5a0c6a768f649be4": "geringfügig",
   "03cfa105bd9bd362": "Hinweis",
   "5361a882053a20b5": "Aktiv (extern)",
-  "0e311a2146b4e6e5": "Autostart pausiert"
+  "0e311a2146b4e6e5": "Autostart pausiert",
+  "613445a753b8cd35": "Verbindungsprofil {connectionId} ist keine CoByte-P2P-Verbindung.",
+  "e61c66199d01325b": "CoByte-P2P-Umgebungen sind nur in der Desktop-App verfügbar.",
+  "22c9015b3b96bbd3": "Der entfernte Host hat keine P2P-Tunnel-Kopplungsdaten ausgestellt.",
+  "51484c1b72d3e7f3": "Setze dieses Gerät auf dem Host-PC auf Vollzugriff, um den gesamten Arbeitsbereich über P2P zu leiten.",
+  "b45a3364df995344": "Arbeitsbereich konnte nicht über P2P geleitet werden",
+  "37ee9e71af2541c8": "Arbeitsbereich wird über P2P geleitet",
+  "bded219c449c9ea6": "{host} nutzt jetzt den Ende-zu-Ende-verschlüsselten P2P-Tunnel für den gesamten Arbeitsbereich.",
+  "7643bc592b62dd5e": "Arbeitsbereich über P2P",
+  "50f6159aa3a1db28": "Arbeitsbereich über P2P leiten"
 }

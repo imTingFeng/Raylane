@@ -22,6 +22,7 @@ import { readRemoteMedia, type MediaSource, type ThumbnailCache } from "./media.
 import { listRemoteUiModules, loadSignedRemoteUiModule } from "./modules.ts";
 import { WebRtcSessions, type GatewayWebRtcAdapter } from "./webRtc.ts";
 import { connectRelay, type RelayOptions, type RelayTunnelState } from "./relay.ts";
+import { RemoteTunnelManager, TunnelProtocolError, type GatewayTunnelAdapter } from "./tunnel.ts";
 import {
   ApnsDirectClient,
   OneTimeActionTokenStore,
@@ -43,6 +44,12 @@ import {
 } from "./lan.ts";
 
 export type { RelayTunnelState } from "./relay.ts";
+export {
+  RemoteTunnelManager,
+  TunnelProtocolError,
+  type GatewayTunnelAdapter,
+  type GatewayTunnelContext,
+} from "./tunnel.ts";
 export {
   ApnsDirectClient,
   OneTimeActionTokenStore,
@@ -144,6 +151,9 @@ const operations = [
   "rtc.offer",
   "lan.candidates",
   "lan.probe",
+  "tunnel.push",
+  "tunnel.stream",
+  "tunnel.bootstrap",
 ] as const;
 const READ_BLOCKED_OPERATIONS: ReadonlySet<string> = new Set([
   "thread.create",
@@ -168,6 +178,9 @@ const FULL_ONLY_OPERATIONS: ReadonlySet<string> = new Set([
   "fs.ops",
   "rpc.call",
   "rpc.http",
+  "tunnel.push",
+  "tunnel.stream",
+  "tunnel.bootstrap",
 ]);
 export type RemoteOperation = (typeof operations)[number];
 export type RemoteDeviceAccess = "read" | "chat" | "full";
@@ -270,6 +283,7 @@ export interface GatewayOptions {
   push?: GatewayPushAdapter;
   lanDirect?: GatewayLanDirectAdapter;
   webRtc?: GatewayWebRtcAdapter;
+  tunnel?: GatewayTunnelAdapter;
   onRelayPaired?: () => Promise<void>;
   apns?: GatewayApnsAdapter;
 }
@@ -361,11 +375,13 @@ export class RemoteGateway {
   >();
   private readonly actionTokens = new OneTimeActionTokenStore();
   private readonly rtcSessions = new WebRtcSessions();
+  private readonly tunnelManager: RemoteTunnelManager | undefined;
   private lanLifetime = new AbortController();
   private tunnel: AbortController | undefined;
   private relayState: RelayTunnelState | undefined;
   constructor(options: GatewayOptions) {
     this.options = options;
+    this.tunnelManager = options.tunnel ? new RemoteTunnelManager(options.tunnel) : undefined;
     const configuredMax = options.maxPairedDevices;
     this.maxPairedDevices =
       configuredMax !== undefined && Number.isInteger(configuredMax) && configuredMax >= 1
@@ -459,6 +475,7 @@ export class RemoteGateway {
     this.offer = undefined;
     this.clearLanOffer();
     this.closeWebRtc();
+    this.tunnelManager?.closeAll();
     this.actionTokens.clear();
     this.tunnel?.abort();
     this.tunnel = undefined;
@@ -477,6 +494,7 @@ export class RemoteGateway {
     this.offer = undefined;
     this.clearLanOffer();
     this.closeWebRtc();
+    this.tunnelManager?.closeAll();
     this.actionTokens.clear();
     this.tunnel?.abort();
     this.tunnel = undefined;
@@ -995,6 +1013,7 @@ export class RemoteGateway {
     const device = this.devices.get(deviceId);
     if (!device) throw new RemoteError(404, "Unknown device");
     device.abort.abort();
+    this.tunnelManager?.closeDevice(deviceId);
     this.devices.delete(deviceId);
     this.actionTokens.revokeForDevice(deviceId);
     if (device.pushSubscription) {
@@ -1042,6 +1061,9 @@ export class RemoteGateway {
     if (access !== "read" && access !== "chat" && access !== "full")
       throw new RemoteError(400, "Invalid device permission");
     device.access = access;
+    if (access !== "full") {
+      this.tunnelManager?.closeDevice(deviceId);
+    }
     if (access === "read") {
       this.actionTokens.revokeForDevice(deviceId);
     }
@@ -1331,6 +1353,7 @@ export class RemoteGateway {
       result = {
         ...info,
         access: device.access,
+        tunnelEnabled: Boolean(this.tunnelManager),
         ...(this.options.webRtc ? { webRtcEnabled: await this.options.webRtc.isEnabled() } : {}),
       };
     } else if (op === "module.list") {
@@ -1555,7 +1578,26 @@ export class RemoteGateway {
         context.signal,
         this.options.thumbnails,
       );
-    } else if (op === "stream.thread") {
+    } else if (op === "tunnel.push") {
+      if (!this.tunnelManager) {
+        throw new RemoteError(503, "Remote tunnel is not enabled on this host.");
+      }
+      try {
+        result = this.tunnelManager.push(wire.deviceId, params);
+      } catch (error) {
+        if (error instanceof TunnelProtocolError) {
+          throw new RemoteError(error.status, error.message);
+        }
+        throw error;
+      }
+    } else if (op === "tunnel.bootstrap") {
+      const issue = this.options.tunnel?.issueBootstrap;
+      if (!this.tunnelManager || !issue) {
+        throw new RemoteError(503, "Remote tunnel bootstrap is not enabled on this host.");
+      }
+      result = await issue(context);
+      await this.options.audit("remote.tunnel.bootstrap", wire.deviceId);
+    } else if (op === "stream.thread" || op === "tunnel.stream") {
       throw new RemoteError(400, "Use event stream");
     } else {
       try {
@@ -1589,16 +1631,28 @@ export class RemoteGateway {
     }
     await this.restoreForIngress();
     const { device, wire, op, params } = await this.authenticate(input);
-    if (op !== "stream.thread" || !this.options.stream)
-      return this.deny(403, "Stream unavailable", "remote.operation.denied", wire.deviceId);
     const signal = disconnected
       ? AbortSignal.any([device.abort.signal, disconnected])
       : device.abort.signal;
-    const source = this.options.stream(params, {
-      deviceId: wire.deviceId,
-      access: device.access,
-      signal,
-    });
+    let source: AsyncIterable<unknown>;
+    if (op === "stream.thread" && this.options.stream) {
+      source = this.options.stream(params, {
+        deviceId: wire.deviceId,
+        access: device.access,
+        signal,
+      });
+    } else if (op === "tunnel.stream" && this.tunnelManager) {
+      try {
+        source = this.tunnelManager.openStream(wire.deviceId, params, signal);
+      } catch (error) {
+        if (error instanceof TunnelProtocolError) {
+          throw new RemoteError(error.status, error.message);
+        }
+        throw error;
+      }
+    } else {
+      return this.deny(403, "Stream unavailable", "remote.operation.denied", wire.deviceId);
+    }
     return (async function* () {
       signal.throwIfAborted();
       device.activeStreams++;

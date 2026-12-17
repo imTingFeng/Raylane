@@ -30,6 +30,8 @@ import {
   type ConnectionCatalogEntry,
   type ConnectionCredential,
   DpopConnectionCredential,
+  P2pRelayConnectionProfile,
+  P2pRelayConnectionRegistration,
   SshConnectionProfile,
   SshConnectionRegistration,
 } from "./catalog.ts";
@@ -38,6 +40,7 @@ import { mapRemoteEnvironmentError } from "./errors.ts";
 import {
   BearerConnectionTarget,
   ConnectionBlockedError,
+  P2pRelayConnectionTarget,
   SshConnectionTarget,
   type ConnectionAttemptError,
 } from "./model.ts";
@@ -59,6 +62,12 @@ export interface SshConnectionInput {
   readonly expectedEnvironmentId?: EnvironmentId;
 }
 
+export interface P2pRelayConnectionInput {
+  readonly relayConnectionId: string;
+  readonly label?: string;
+  readonly expectedEnvironmentId?: EnvironmentId;
+}
+
 export interface BearerConnectionUpdateInput {
   readonly environmentId: EnvironmentId;
   readonly label: string;
@@ -76,6 +85,12 @@ export class ConnectionOnboarding extends Context.Service<
     >;
     readonly registerSsh: (
       input: SshConnectionInput,
+    ) => Effect.Effect<
+      EnvironmentId,
+      ConnectionAttemptError | Persistence.ConnectionPersistenceError
+    >;
+    readonly registerP2pRelay: (
+      input: P2pRelayConnectionInput,
     ) => Effect.Effect<
       EnvironmentId,
       ConnectionAttemptError | Persistence.ConnectionPersistenceError
@@ -372,12 +387,60 @@ const registerSshConnection = Effect.fn(
   return registration.target.environmentId;
 });
 
+export const prepareP2pRelayRegistration = Effect.fn(
+  "clientRuntime.connection.onboarding.prepareP2pRelayRegistration",
+)(function* (input: P2pRelayConnectionInput) {
+  const gateway = yield* ClientCapabilities.P2pRelayEnvironmentGateway;
+  const provisioned = yield* gateway.provision(
+    input.relayConnectionId,
+    input.expectedEnvironmentId,
+  );
+  const connectionId = `p2p:${provisioned.environmentId}:${input.relayConnectionId}`;
+  const label = input.label?.trim() || provisioned.label || provisioned.bootstrap.label;
+
+  return new P2pRelayConnectionRegistration({
+    target: new P2pRelayConnectionTarget({
+      environmentId: provisioned.environmentId,
+      label,
+      connectionId,
+    }),
+    profile: new P2pRelayConnectionProfile({
+      connectionId,
+      environmentId: provisioned.environmentId,
+      label,
+      relayConnectionId: input.relayConnectionId,
+    }),
+    credential: new BearerConnectionCredential({ token: provisioned.bearerToken }),
+  });
+});
+
+const registerP2pRelayConnection = Effect.fn(
+  "clientRuntime.connection.onboarding.registerP2pRelayConnection",
+)(function* (input: P2pRelayConnectionInput) {
+  const registration = yield* prepareP2pRelayRegistration(input);
+  if (
+    input.expectedEnvironmentId !== undefined &&
+    registration.target.environmentId !== input.expectedEnvironmentId
+  ) {
+    return yield* differentMachineError(registration.target.label);
+  }
+  const registry = yield* EnvironmentRegistry.EnvironmentRegistry;
+  // Allow upgrading an existing saved environment (e.g. a public reverse-proxy URL) to prefer P2P.
+  yield* registry.register(registration, { knownAddressOnly: false });
+  yield* registry.setCompatibility(registration.target.environmentId, null);
+  yield* registry
+    .setEnabled(registration.target.environmentId, true)
+    .pipe(Effect.catchTags({ EnvironmentNotRegisteredError: () => Effect.void }));
+  return registration.target.environmentId;
+});
+
 /** @public */
 export const make = Effect.gen(function* () {
   const registry = yield* EnvironmentRegistry.EnvironmentRegistry;
   const presentation = yield* ClientCapabilities.ClientPresentation;
   const httpClient = yield* HttpClient.HttpClient;
   const ssh = yield* ClientCapabilities.SshEnvironmentGateway;
+  const p2p = yield* ClientCapabilities.P2pRelayEnvironmentGateway;
   const credentials = yield* ConnectionCredentialStore.ConnectionCredentialStore;
 
   // Provisioning retains the delegated onboarding operation spans.
@@ -396,6 +459,13 @@ export const make = Effect.gen(function* () {
       },
       Effect.provideService(EnvironmentRegistry.EnvironmentRegistry, registry),
       Effect.provideService(ClientCapabilities.SshEnvironmentGateway, ssh),
+    ),
+    registerP2pRelay: Effect.fnUntraced(
+      function* (input) {
+        return yield* registerP2pRelayConnection(input);
+      },
+      Effect.provideService(EnvironmentRegistry.EnvironmentRegistry, registry),
+      Effect.provideService(ClientCapabilities.P2pRelayEnvironmentGateway, p2p),
     ),
     updateBearer: Effect.fnUntraced(
       function* (input) {

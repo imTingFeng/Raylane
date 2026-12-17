@@ -22,6 +22,7 @@ import {
   BearerConnectionCredential,
   BearerConnectionProfile,
   type ConnectionCatalogEntry,
+  P2pRelayConnectionProfile,
   SshConnectionProfile,
 } from "./catalog.ts";
 import * as ConnectionCredentialStore from "./credentialStore.ts";
@@ -38,6 +39,7 @@ import {
 import type {
   BearerConnectionTarget,
   ConnectionTarget,
+  P2pRelayConnectionTarget,
   PreparedConnection,
   PrimaryConnectionTarget,
   SshConnectionTarget,
@@ -73,6 +75,7 @@ export class ConnectionResolver extends Context.Service<
 
 const isBearerProfile = Schema.is(BearerConnectionProfile);
 const isSshProfile = Schema.is(SshConnectionProfile);
+const isP2pRelayProfile = Schema.is(P2pRelayConnectionProfile);
 const isBearerCredential = Schema.is(BearerConnectionCredential);
 
 function primarySocketUrl(
@@ -258,11 +261,69 @@ const makeSshBroker = Effect.fn("clientRuntime.connection.broker.makeSsh")(funct
   });
 });
 
+const makeP2pRelayBroker = Effect.fn("clientRuntime.connection.broker.makeP2pRelay")(function* () {
+  const credentials = yield* ConnectionCredentialStore.ConnectionCredentialStore;
+  const p2p = yield* ClientCapabilities.P2pRelayEnvironmentGateway;
+  const remote = yield* RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorization;
+
+  return Effect.fn("clientRuntime.connection.broker.p2pRelay")(function* (
+    entry: ConnectionCatalogEntry & { readonly target: P2pRelayConnectionTarget },
+  ) {
+    const target = entry.target;
+    const profile = yield* Effect.fromOption(entry.profile, () =>
+      profileMissingError(target.connectionId),
+    );
+    if (!isP2pRelayProfile(profile)) {
+      return yield* new ConnectionBlockedError({
+        reason: "configuration",
+        ...translatableDetail(
+          msg("Connection profile {connectionId} is not a CoByte P2P connection.", {
+            connectionId: target.connectionId,
+          }),
+        ),
+      });
+    }
+    if (profile.environmentId !== target.environmentId) {
+      return yield* environmentMismatchError({
+        expected: target.environmentId,
+        actual: profile.environmentId,
+      });
+    }
+    // Reuse the saved bearer token across reconnects so each tunnel attach does not mint a new session.
+    const saved = Option.getOrUndefined(yield* credentials.get(target.connectionId));
+    const savedToken = saved !== undefined && isBearerCredential(saved) ? saved.token : undefined;
+    const prepared = yield* p2p.prepare({
+      connectionId: target.connectionId,
+      expectedEnvironmentId: target.environmentId,
+      relayConnectionId: profile.relayConnectionId,
+      ...(savedToken === undefined ? {} : { bearerToken: savedToken }),
+    });
+    if (prepared.bearerToken !== savedToken) {
+      yield* credentials.put(
+        target.connectionId,
+        new BearerConnectionCredential({ token: prepared.bearerToken }),
+      );
+    }
+    const authorized = yield* remote.authorizeBearer({
+      expectedEnvironmentId: target.environmentId,
+      httpBaseUrl: prepared.bootstrap.httpBaseUrl,
+      wsBaseUrl: prepared.bootstrap.wsBaseUrl,
+      bearerToken: prepared.bearerToken,
+      connectionMethod: "relay",
+    });
+    return {
+      ...authorized,
+      target,
+    } satisfies PreparedConnection;
+  });
+});
+
 /** @public */
 export const make = Effect.gen(function* () {
   const primary = yield* makePrimaryBroker();
   const bearer = yield* makeBearerBroker();
   const ssh = yield* makeSshBroker();
+  const p2p = yield* makeP2pRelayBroker();
   const httpClient = yield* HttpClient.HttpClient;
 
   const authorize = Effect.fn("clientRuntime.connection.broker.authorize")(function* (
@@ -290,6 +351,8 @@ export const make = Effect.gen(function* () {
           );
         case "SshConnectionTarget":
           return ssh({ ...entry, target });
+        case "P2pRelayConnectionTarget":
+          return p2p({ ...entry, target });
       }
     })();
     const { descriptor: authorizedDescriptor, ...prepared } = authorized;

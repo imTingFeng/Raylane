@@ -1,23 +1,27 @@
-import type {
-  DesktopRelayCommandResult,
-  DesktopRelayConnectionSummary,
-  DesktopRelayConnectorEvent,
-  DesktopRelayCreateThreadInput,
-  DesktopRelayCreateThreadResult,
-  DesktopRelayPairBeginInput,
-  DesktopRelayPairBeginResult,
-  DesktopRelayPairConfirmInput,
-  DesktopRelayRespondApprovalInput,
-  DesktopRelayRespondHostApprovalInput,
-  DesktopRelayRespondQuestionInput,
-  DesktopRelaySendMessageInput,
-  DesktopRelaySetCoordinatorInput,
-  DesktopRelayShellSnapshot,
-  DesktopRelayStreamThreadInput,
-  DesktopRelaySyncShellInput,
-  DesktopRelaySyncThreadInput,
-  DesktopRelayThreadSnapshot,
-  DesktopRelayTransportInput,
+import {
+  remoteControlEndpoint,
+  type DesktopRelayCommandResult,
+  type DesktopRelayConnectionSummary,
+  type DesktopRelayConnectorEvent,
+  type DesktopRelayCreateThreadInput,
+  type DesktopRelayCreateThreadResult,
+  type DesktopRelayEnsureTunnelInput,
+  type DesktopRelayPairBeginInput,
+  type DesktopRelayPairBeginResult,
+  type DesktopRelayPairConfirmInput,
+  type DesktopRelayRespondApprovalInput,
+  type DesktopRelayRespondHostApprovalInput,
+  type DesktopRelayRespondQuestionInput,
+  type DesktopRelaySendMessageInput,
+  type DesktopRelaySetCoordinatorInput,
+  type DesktopRelayShellSnapshot,
+  type DesktopRelayStreamThreadInput,
+  type DesktopRelaySyncShellInput,
+  type DesktopRelaySyncThreadInput,
+  type DesktopRelayThreadSnapshot,
+  type DesktopRelayTransportInput,
+  type DesktopRelayTunnelBootstrap,
+  type RemoteControlAction,
 } from "@cobyte/contracts";
 import { RelayClientConnector, type RelayClientEvent } from "@cobyte/surface-bridge/client";
 import {
@@ -30,10 +34,14 @@ import {
 } from "@cobyte/surface-bridge/remote";
 import { createNodeRtcPeer } from "@cobyte/surface-bridge/rtc-node";
 import { fromLenientJson } from "@cobyte/shared/schemaJson";
+import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Base64 from "effect/encoding/Base64";
 import * as FileSystem from "effect/FileSystem";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
@@ -42,9 +50,12 @@ import * as Semaphore from "effect/Semaphore";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
+import * as DesktopBackendPool from "../backend/DesktopBackendPool.ts";
+import * as DesktopLocalEnvironmentAuth from "../backend/DesktopLocalEnvironmentAuth.ts";
 import * as ElectronSafeStorage from "../electron/ElectronSafeStorage.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as IpcChannels from "../ipc/channels.ts";
+import { DesktopRelayTunnel, type DesktopRelayTunnelEndpoint } from "./DesktopRelayTunnel.ts";
 
 const EncryptedRelayVaultDocument = Schema.Struct({
   version: Schema.Literal(1),
@@ -87,7 +98,7 @@ const SerializedRemoteSessionJson = Schema.fromJsonString(SerializedRemoteSessio
 const encodeSerializedSession = Schema.encodeEffect(SerializedRemoteSessionJson);
 const decodeSerializedSession = Schema.decodeEffect(SerializedRemoteSessionJson);
 
-const PersistedRelayAccessSchema = Schema.NullOr(Schema.Literals(["read", "chat"]));
+const PersistedRelayAccessSchema = Schema.NullOr(Schema.Literals(["read", "chat", "full"]));
 
 const PersistedRelayConnectionRecordV2Schema = Schema.Struct({
   lanDirectEnabled: Schema.optionalKey(Schema.Boolean),
@@ -137,8 +148,12 @@ interface ManagedRelayConnection {
   readonly connector: RelayClientConnector;
   persisted: boolean;
   /** OS safeStorage ciphertext of the SerializedRemoteSession JSON; never plaintext JWKs in memory. */
-  encryptedSession?: string;
+  encryptedSession?: string | undefined;
   pendingPairing: boolean;
+  tunnel?: DesktopRelayTunnel | undefined;
+  tunnelStarting?: Promise<DesktopRelayTunnelEndpoint> | undefined;
+  registeredPeerEnvId?: string | undefined;
+  registeredPeerUrl?: string | undefined;
 }
 
 export class DesktopRelayConnectorError extends Schema.TaggedError<DesktopRelayConnectorError>()(
@@ -179,6 +194,9 @@ export class DesktopRelayConnector extends Context.Service<
     readonly removeConnection: (
       connectionId: string,
     ) => Effect.Effect<void, DesktopRelayConnectorError>;
+    readonly ensureTunnel: (
+      input: DesktopRelayEnsureTunnelInput,
+    ) => Effect.Effect<DesktopRelayTunnelBootstrap, DesktopRelayConnectorError>;
     readonly syncShell: (
       input: DesktopRelaySyncShellInput,
     ) => Effect.Effect<DesktopRelayShellSnapshot, DesktopRelayConnectorError>;
@@ -218,8 +236,11 @@ function toErrorDetail(error: unknown, fallback: string): string {
 
 function toSummary(entry: ManagedRelayConnection): DesktopRelayConnectionSummary {
   const snapshot = entry.connector.getSnapshot();
+  const endpoint = entry.tunnel?.getEndpoint() ?? null;
   return {
     ...snapshot,
+    tunnelHttpBaseUrl: endpoint?.httpBaseUrl ?? null,
+    tunnelWsBaseUrl: endpoint?.wsBaseUrl ?? null,
     persisted: entry.persisted,
   };
 }
@@ -292,6 +313,11 @@ export const make = Effect.gen(function* () {
   const safeStorage = yield* ElectronSafeStorage.ElectronSafeStorage;
   const electronWindow = yield* ElectronWindow.ElectronWindow;
   const random = yield* SecureRandom.SecureRandom;
+  const backendPool = yield* Effect.serviceOption(DesktopBackendPool.DesktopBackendPool);
+  const localAuth = yield* Effect.serviceOption(
+    DesktopLocalEnvironmentAuth.DesktopLocalEnvironmentAuth,
+  );
+  const httpClient = yield* Effect.serviceOption(HttpClient.HttpClient);
   const runtimeContext = yield* Effect.context<never>();
   const runPromise = Effect.runPromiseWith(runtimeContext);
 
@@ -300,6 +326,7 @@ export const make = Effect.gen(function* () {
   const entries = new Map<string, ManagedRelayConnection>();
   let loaded = false;
   let vaultUnreadableDetail: string | null = null;
+  let lastSyncedPrimaryOrigin: string | null = null;
 
   const publishEvent = (event: DesktopRelayConnectorEvent) => {
     if (typeof electronWindow.sendAll !== "function") return;
@@ -308,9 +335,166 @@ export const make = Effect.gen(function* () {
     );
   };
 
+  const pushPeerTunnelToLocalServer = (environmentId: string, url: string | null) => {
+    if (Option.isNone(backendPool) || Option.isNone(localAuth) || Option.isNone(httpClient)) {
+      return Effect.void;
+    }
+    const pool = backendPool.value;
+    const auth = localAuth.value;
+    const client = httpClient.value;
+    return Effect.gen(function* () {
+      const primary = yield* pool.primary;
+      const ready = yield* primary.waitForReady(Duration.seconds(10));
+      if (!ready) return;
+      const config = yield* primary.currentConfig;
+      if (Option.isNone(config)) return;
+      const endpoint = remoteControlEndpoint(config.value.httpBaseUrl);
+      const token = yield* auth.getBearerToken;
+      const action: RemoteControlAction = {
+        action: "register-peer-tunnel",
+        environmentId,
+        url,
+      };
+      const req = yield* HttpClientRequest.post(endpoint).pipe(
+        HttpClientRequest.bearerToken(token),
+        HttpClientRequest.bodyJson(action),
+      );
+      yield* client.execute(req).pipe(Effect.timeout(Duration.seconds(5)));
+      lastSyncedPrimaryOrigin = config.value.httpBaseUrl.href;
+    }).pipe(Effect.ignore);
+  };
+
+  const syncAllPeerTunnelsIfPrimaryMoved = () => {
+    if (Option.isNone(backendPool)) return;
+    const pool = backendPool.value;
+    void runPromise(
+      Effect.gen(function* () {
+        const primary = yield* pool.primary;
+        const config = yield* primary.currentConfig;
+        if (Option.isNone(config) || config.value.httpBaseUrl.href === lastSyncedPrimaryOrigin)
+          return;
+        for (const entry of entries.values()) {
+          const ep = entry.tunnel?.getEndpoint();
+          const envId = entry.connector.getSnapshot().environmentId;
+          if (ep && envId) {
+            yield* pushPeerTunnelToLocalServer(envId, ep.httpBaseUrl);
+          }
+        }
+      }).pipe(Effect.ignore),
+    );
+  };
+
+  const stopEntryTunnel = (entry: ManagedRelayConnection) => {
+    const prevEnvId = entry.registeredPeerEnvId;
+    const hadUrl = entry.registeredPeerUrl !== undefined;
+    entry.registeredPeerEnvId = undefined;
+    entry.registeredPeerUrl = undefined;
+    entry.tunnelStarting = undefined;
+    const existing = entry.tunnel;
+    entry.tunnel = undefined;
+    existing?.stop();
+    if (prevEnvId && hadUrl) {
+      void runPromise(pushPeerTunnelToLocalServer(prevEnvId, null));
+    }
+  };
+
+  const startOrReuseTunnel = async (
+    entry: ManagedRelayConnection,
+  ): Promise<DesktopRelayTunnelEndpoint> => {
+    const existing = entry.tunnel?.getEndpoint();
+    if (existing) {
+      const envId = entry.connector.getSnapshot().environmentId;
+      if (
+        envId &&
+        (entry.registeredPeerEnvId !== envId || entry.registeredPeerUrl !== existing.httpBaseUrl)
+      ) {
+        entry.registeredPeerEnvId = envId;
+        entry.registeredPeerUrl = existing.httpBaseUrl;
+        void runPromise(pushPeerTunnelToLocalServer(envId, existing.httpBaseUrl));
+      } else {
+        syncAllPeerTunnelsIfPrimaryMoved();
+      }
+      return existing;
+    }
+    if (entry.tunnelStarting) return entry.tunnelStarting;
+    const tunnel = new DesktopRelayTunnel(entry.connector, {
+      onClosed: () => {
+        if (entry.tunnel === tunnel) {
+          entry.tunnel = undefined;
+        }
+        const envId = entry.registeredPeerEnvId;
+        const hadUrl = entry.registeredPeerUrl !== undefined;
+        entry.registeredPeerEnvId = undefined;
+        entry.registeredPeerUrl = undefined;
+        if (envId && hadUrl) {
+          void runPromise(pushPeerTunnelToLocalServer(envId, null));
+        }
+        publishEvent({ type: "connection-updated", connection: toSummary(entry) });
+      },
+    });
+    entry.tunnel = tunnel;
+    const startPromise = tunnel
+      .start()
+      .then((endpoint) => {
+        if (entry.tunnel !== tunnel) {
+          tunnel.stop();
+          throw new Error("Remote P2P tunnel was superseded.");
+        }
+        const envId = entry.connector.getSnapshot().environmentId;
+        if (envId) {
+          entry.registeredPeerEnvId = envId;
+          entry.registeredPeerUrl = endpoint.httpBaseUrl;
+          void runPromise(pushPeerTunnelToLocalServer(envId, endpoint.httpBaseUrl));
+        }
+        publishEvent({ type: "connection-updated", connection: toSummary(entry) });
+        return endpoint;
+      })
+      .catch((error) => {
+        if (entry.tunnel === tunnel) {
+          entry.tunnel = undefined;
+        }
+        tunnel.stop();
+        throw error;
+      })
+      .finally(() => {
+        if (entry.tunnelStarting === startPromise) {
+          entry.tunnelStarting = undefined;
+        }
+      });
+    entry.tunnelStarting = startPromise;
+    return startPromise;
+  };
+
+  const reconcileTunnel = (entry: ManagedRelayConnection) => {
+    const snap = entry.connector.getSnapshot();
+    const eligible =
+      snap.phase === "connected" &&
+      snap.access === "full" &&
+      snap.tunnelEnabled &&
+      snap.environmentId !== null;
+    if (eligible) {
+      if (!entry.tunnel && !entry.tunnelStarting) {
+        void startOrReuseTunnel(entry).catch(() => undefined);
+      } else if (entry.tunnel?.getEndpoint()) {
+        syncAllPeerTunnelsIfPrimaryMoved();
+      }
+      return;
+    }
+    if (
+      snap.phase === "disconnected" ||
+      snap.phase === "revoked" ||
+      (snap.phase === "connected" && (snap.access !== "full" || !snap.tunnelEnabled))
+    ) {
+      if (entry.tunnel || entry.registeredPeerUrl) {
+        stopEntryTunnel(entry);
+      }
+    }
+  };
+
   yield* Effect.addFinalizer(() =>
     Effect.sync(() => {
       for (const entry of entries.values()) {
+        stopEntryTunnel(entry);
         entry.connector.destroy();
       }
       entries.clear();
@@ -322,6 +506,11 @@ export const make = Effect.gen(function* () {
     if (entries.get(connectionId) !== entry) return;
     switch (event.type) {
       case "state":
+        reconcileTunnel(entry);
+        publishEvent({ type: "connection-updated", connection: toSummary(entry) });
+        break;
+      case "transport":
+        entry.tunnel?.notifyTransportChanged();
         publishEvent({ type: "connection-updated", connection: toSummary(entry) });
         break;
       case "shell":
@@ -666,6 +855,7 @@ export const make = Effect.gen(function* () {
     start: ensureLoaded.pipe(Effect.ignore),
     shutdown: Effect.sync(() => {
       for (const entry of entries.values()) {
+        stopEntryTunnel(entry);
         entry.connector.destroy();
       }
       entries.clear();
@@ -806,6 +996,7 @@ export const make = Effect.gen(function* () {
     }),
     disconnect: Effect.fn("desktop.relayConnector.disconnect")(function* (connectionId) {
       const entry = yield* requireEntry(connectionId, "disconnect");
+      stopEntryTunnel(entry);
       entry.connector.disconnect();
       if (entry.persisted) yield* vaultMutex.withPermits(1)(persistVaultLocked());
       const summary = toSummary(entry);
@@ -837,12 +1028,107 @@ export const make = Effect.gen(function* () {
                 });
               }
             }
+            stopEntryTunnel(entry);
             entry.connector.destroy();
             publishEvent({ type: "connection-removed", connectionId });
           }),
         );
       },
     ),
+    ensureTunnel: Effect.fn("desktop.relayConnector.ensureTunnel")(function* (input) {
+      const entry = yield* requireEntry(input.connectionId, "ensure-tunnel");
+      const wrapErr = (cause: unknown) =>
+        new DesktopRelayConnectorError({
+          operation: "ensure-tunnel",
+          detail: toErrorDetail(cause, "Could not start the local CoByte P2P tunnel."),
+          cause,
+        });
+      let snap = entry.connector.getSnapshot();
+      if (snap.phase === "revoked") {
+        return yield* new DesktopRelayConnectorError({
+          operation: "ensure-tunnel",
+          detail: "Remote host access was revoked. Pair this device again.",
+        });
+      }
+      if (snap.phase === "disconnected" || snap.phase === "idle" || snap.phase === "error") {
+        yield* Effect.tryPromise({
+          try: () => entry.connector.reconnect(),
+          catch: wrapErr,
+        });
+        snap = entry.connector.getSnapshot();
+      }
+      if (snap.phase === "connecting" || snap.phase === "reconnecting") {
+        const deadline = (yield* Clock.currentTimeMillis) + 15_000;
+        while ((yield* Clock.currentTimeMillis) < deadline) {
+          snap = entry.connector.getSnapshot();
+          if (
+            snap.phase === "connected" ||
+            snap.phase === "revoked" ||
+            snap.phase === "disconnected"
+          ) {
+            break;
+          }
+          yield* Effect.sleep(Duration.millis(100));
+        }
+      }
+      if (snap.phase !== "connected") {
+        return yield* new DesktopRelayConnectorError({
+          operation: "ensure-tunnel",
+          detail: snap.lastError || "CoByte Relay connection is not connected yet.",
+        });
+      }
+      if (snap.access !== "full" || !snap.tunnelEnabled || !snap.environmentId) {
+        yield* Effect.tryPromise({
+          try: () => entry.connector.refreshHostInfo(),
+          catch: wrapErr,
+        }).pipe(Effect.ignore);
+        snap = entry.connector.getSnapshot();
+      }
+      if (!snap.environmentId) {
+        return yield* new DesktopRelayConnectorError({
+          operation: "ensure-tunnel",
+          detail: "Remote host environment identity is not available yet.",
+        });
+      }
+      if (!snap.tunnelEnabled) {
+        return yield* new DesktopRelayConnectorError({
+          operation: "ensure-tunnel",
+          detail: "Remote host does not support full P2P tunneling. Update the host CoByte app.",
+        });
+      }
+      if (snap.access !== "full") {
+        return yield* new DesktopRelayConnectorError({
+          operation: "ensure-tunnel",
+          detail:
+            "Set this device to Full control on the host PC to route the full workspace over P2P.",
+        });
+      }
+      const endpoint = yield* Effect.tryPromise({
+        try: () => startOrReuseTunnel(entry),
+        catch: wrapErr,
+      });
+      let pairingCredential: string | undefined;
+      let pairingExpiresAt: string | undefined;
+      if (input.issuePairingCredential === true) {
+        const issued = yield* Effect.tryPromise({
+          try: () => entry.connector.requestTunnelBootstrap(),
+          catch: wrapErr,
+        });
+        pairingCredential = issued.credential;
+        pairingExpiresAt = issued.expiresAt;
+      }
+      const latest = entry.connector.getSnapshot();
+      return {
+        connectionId: latest.connectionId,
+        environmentId: latest.environmentId ?? snap.environmentId,
+        label: latest.label,
+        httpBaseUrl: endpoint.httpBaseUrl,
+        wsBaseUrl: endpoint.wsBaseUrl,
+        transportMode: latest.transportMode,
+        ...(pairingCredential !== undefined ? { pairingCredential } : {}),
+        ...(pairingExpiresAt !== undefined ? { pairingExpiresAt } : {}),
+      } satisfies DesktopRelayTunnelBootstrap;
+    }),
     syncShell: Effect.fn("desktop.relayConnector.syncShell")(function* (input) {
       const entry = yield* requireEntry(input.connectionId, "sync-shell");
       const shell = yield* Effect.tryPromise({

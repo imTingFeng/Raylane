@@ -589,6 +589,8 @@ contextBridge.exposeInMainWorld("desktopBridge", {
       ipcRenderer.invoke(IpcChannels.RELAY_CONNECTOR_DISCONNECT_CHANNEL, input),
     removeConnection: (input) =>
       ipcRenderer.invoke(IpcChannels.RELAY_CONNECTOR_REMOVE_CHANNEL, input),
+    ensureTunnel: (input) =>
+      ipcRenderer.invoke(IpcChannels.RELAY_CONNECTOR_ENSURE_TUNNEL_CHANNEL, input),
     syncShell: (input) => ipcRenderer.invoke(IpcChannels.RELAY_CONNECTOR_SYNC_SHELL_CHANNEL, input),
     syncThread: (input) =>
       ipcRenderer.invoke(IpcChannels.RELAY_CONNECTOR_SYNC_THREAD_CHANNEL, input),

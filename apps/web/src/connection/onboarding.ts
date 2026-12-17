@@ -36,6 +36,19 @@ export const connectSshEnvironment = createRuntimeCommand(connectionAtomRuntime,
     ),
 });
 
+export const connectP2pRelayEnvironment = createRuntimeCommand(connectionAtomRuntime, {
+  label: "web:connection:connect-p2p-relay",
+  scheduler: onboardingScheduler,
+  concurrency: {
+    mode: "serial",
+    key: (input: ConnectionOnboarding.P2pRelayConnectionInput) => input.relayConnectionId,
+  },
+  execute: (input: ConnectionOnboarding.P2pRelayConnectionInput) =>
+    ConnectionOnboarding.ConnectionOnboarding.pipe(
+      Effect.flatMap((onboarding) => onboarding.registerP2pRelay(input)),
+    ),
+});
+
 export const reachesEnvironment = createRuntimeCommand(connectionAtomRuntime, {
   label: "web:connection:reaches-environment",
   execute: (input: { readonly host: string; readonly environmentId: EnvironmentId }) =>

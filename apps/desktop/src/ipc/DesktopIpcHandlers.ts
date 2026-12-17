@@ -205,6 +205,7 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(RelayConnectorIpc.reconnect);
   yield* ipc.handle(RelayConnectorIpc.disconnect);
   yield* ipc.handle(RelayConnectorIpc.removeConnection);
+  yield* ipc.handle(RelayConnectorIpc.ensureTunnel);
   yield* ipc.handle(RelayConnectorIpc.syncShell);
   yield* ipc.handle(RelayConnectorIpc.syncThread);
   yield* ipc.handle(RelayConnectorIpc.startThreadStream);

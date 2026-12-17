@@ -52,6 +52,10 @@ function routeConnectionKey(
     const { alias, hostname, username, port } = profile.target;
     return JSON.stringify([target._tag, target.environmentId, alias, hostname, username, port]);
   }
+  if (target._tag === "P2pRelayConnectionTarget") {
+    if (profile?._tag !== "P2pRelayConnectionProfile") return null;
+    return JSON.stringify([target._tag, target.environmentId, profile.relayConnectionId]);
+  }
   const baseUrls =
     target._tag === "PrimaryConnectionTarget"
       ? [target.httpBaseUrl, target.wsBaseUrl]

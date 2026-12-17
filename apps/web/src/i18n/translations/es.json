@@ -3042,7 +3042,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "en el ordenador que abrió esta página"]
+      "c": [
+        " ",
+        "en el ordenador que abrió esta página"
+      ]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3054,7 +3057,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "· quien lo ejecute obtiene este acceso"]
+      "c": [
+        " ",
+        "· quien lo ejecute obtiene este acceso"
+      ]
     }
   ],
   "c54cc9c75db9dc58": "Aprueba solo un inicio de sesión que acabes de iniciar.",
@@ -12339,5 +12345,14 @@
   "5a0c6a768f649be4": "menor",
   "03cfa105bd9bd362": "info",
   "5361a882053a20b5": "Activo (externo)",
-  "0e311a2146b4e6e5": "Inicio automático en pausa"
+  "0e311a2146b4e6e5": "Inicio automático en pausa",
+  "613445a753b8cd35": "El perfil de conexión {connectionId} no es una conexión CoByte P2P.",
+  "e61c66199d01325b": "Los entornos CoByte P2P solo están disponibles en la aplicación de escritorio.",
+  "22c9015b3b96bbd3": "El host remoto no emitió una credencial de vinculación para el túnel P2P.",
+  "51484c1b72d3e7f3": "Configura este dispositivo con Control total en el PC host para enrutar todo el espacio de trabajo por P2P.",
+  "b45a3364df995344": "No se pudo enrutar el espacio de trabajo por P2P",
+  "37ee9e71af2541c8": "Espacio de trabajo enrutado por P2P",
+  "bded219c449c9ea6": "{host} ahora usa el túnel P2P cifrado de extremo a extremo para todo el espacio de trabajo.",
+  "7643bc592b62dd5e": "Espacio de trabajo vía P2P",
+  "50f6159aa3a1db28": "Enrutar espacio de trabajo por P2P"
 }

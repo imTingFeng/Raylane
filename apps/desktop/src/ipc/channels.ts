@@ -174,6 +174,7 @@ export const RELAY_CONNECTOR_TRANSPORTS_CHANNEL = "desktop:relay-connector-trans
 export const RELAY_CONNECTOR_RECONNECT_CHANNEL = "desktop:relay-connector-reconnect";
 export const RELAY_CONNECTOR_DISCONNECT_CHANNEL = "desktop:relay-connector-disconnect";
 export const RELAY_CONNECTOR_REMOVE_CHANNEL = "desktop:relay-connector-remove";
+export const RELAY_CONNECTOR_ENSURE_TUNNEL_CHANNEL = "desktop:relay-connector-ensure-tunnel";
 export const RELAY_CONNECTOR_SYNC_SHELL_CHANNEL = "desktop:relay-connector-sync-shell";
 export const RELAY_CONNECTOR_SYNC_THREAD_CHANNEL = "desktop:relay-connector-sync-thread";
 export const RELAY_CONNECTOR_STREAM_START_CHANNEL = "desktop:relay-connector-stream-start";

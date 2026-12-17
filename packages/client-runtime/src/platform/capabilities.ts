@@ -1,5 +1,6 @@
 import {
   type AuthClientPresentationMetadata,
+  type DesktopRelayTunnelBootstrap,
   type DesktopSshEnvironmentBootstrap,
   type DesktopSshEnvironmentTarget,
   EnvironmentId,
@@ -8,7 +9,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import type * as Option from "effect/Option";
 
-import type { ConnectionAttemptError } from "../connection/model.ts";
+import { ConnectionBlockedError, type ConnectionAttemptError } from "../connection/model.ts";
 
 export interface PreparedSshEnvironment {
   readonly bootstrap: DesktopSshEnvironmentBootstrap;
@@ -16,6 +17,16 @@ export interface PreparedSshEnvironment {
 }
 
 export interface ProvisionedSshEnvironment extends PreparedSshEnvironment {
+  readonly environmentId: EnvironmentId;
+  readonly label: string;
+}
+
+export interface PreparedP2pRelayEnvironment {
+  readonly bootstrap: DesktopRelayTunnelBootstrap;
+  readonly bearerToken: string;
+}
+
+export interface ProvisionedP2pRelayEnvironment extends PreparedP2pRelayEnvironment {
   readonly environmentId: EnvironmentId;
   readonly label: string;
 }
@@ -93,3 +104,33 @@ export class SshEnvironmentGateway extends Context.Service<
     ) => Effect.Effect<void, ConnectionAttemptError>;
   }
 >()("@cobyte/client-runtime/platform/capabilities/SshEnvironmentGateway") {}
+
+export class P2pRelayEnvironmentGateway extends Context.Reference<{
+  readonly provision: (
+    relayConnectionId: string,
+    expectedEnvironmentId?: EnvironmentId,
+  ) => Effect.Effect<ProvisionedP2pRelayEnvironment, ConnectionAttemptError>;
+  readonly prepare: (input: {
+    readonly connectionId: string;
+    readonly expectedEnvironmentId: EnvironmentId;
+    readonly relayConnectionId: string;
+    readonly bearerToken?: string;
+  }) => Effect.Effect<PreparedP2pRelayEnvironment, ConnectionAttemptError>;
+}>("@cobyte/client-runtime/platform/capabilities/P2pRelayEnvironmentGateway", {
+  defaultValue: () => ({
+    provision: () =>
+      Effect.fail(
+        new ConnectionBlockedError({
+          reason: "unsupported",
+          detail: "CoByte P2P environments are only available in the desktop app.",
+        }),
+      ),
+    prepare: () =>
+      Effect.fail(
+        new ConnectionBlockedError({
+          reason: "unsupported",
+          detail: "CoByte P2P environments are only available in the desktop app.",
+        }),
+      ),
+  }),
+}) {}

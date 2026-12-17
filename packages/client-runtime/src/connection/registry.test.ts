@@ -221,6 +221,7 @@ const makeHarness = Effect.fn("TestEnvironmentRegistry.makeHarness")(function* (
             return;
           case "BearerConnectionRegistration":
           case "SshConnectionRegistration":
+          case "P2pRelayConnectionRegistration":
             yield* Ref.update(storedProfiles, (current) => {
               const next = new Map(current);
               next.set(registration.profile.connectionId, registration.profile);
@@ -246,7 +247,11 @@ const makeHarness = Effect.fn("TestEnvironmentRegistry.makeHarness")(function* (
           current.filter((target) => target.environmentId !== environmentId),
         );
         for (const target of removed) {
-          if (target._tag === "BearerConnectionTarget" || target._tag === "SshConnectionTarget") {
+          if (
+            target._tag === "BearerConnectionTarget" ||
+            target._tag === "SshConnectionTarget" ||
+            target._tag === "P2pRelayConnectionTarget"
+          ) {
             yield* Ref.update(storedProfiles, (current) => {
               const next = new Map(current);
               next.delete(target.connectionId);

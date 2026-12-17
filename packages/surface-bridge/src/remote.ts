@@ -68,7 +68,7 @@ export async function moduleSigningKeys(extractable = false): Promise<{
 export function exchangeKeys() {
   return crypto.subtle.generateKey({ name: "ECDH", ...curve }, false, ["deriveBits"]);
 }
-export type RemoteAccessLevel = "read" | "chat";
+export type RemoteAccessLevel = "read" | "chat" | "full";
 export interface RemoteInvite {
   code: string;
   hostKey: string;
@@ -150,6 +150,7 @@ export interface RelayHostApproval {
 }
 export interface RelayHostInfo {
   webRtcEnabled?: boolean;
+  tunnelEnabled?: boolean;
   environmentId: string;
   label: string;
   serverVersion?: string;
@@ -223,6 +224,8 @@ export interface RelayThreadSnapshot {
 export interface RelayHeartbeatReply {
   seq: number;
   av?: number;
+  access?: RemoteAccessLevel;
+  tunnelEnabled?: boolean;
 }
 export interface RelayCommandReply {
   seq: number;

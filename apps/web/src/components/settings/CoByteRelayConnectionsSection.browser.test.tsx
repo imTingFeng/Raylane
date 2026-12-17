@@ -89,3 +89,52 @@ it("shows the active route, standby outage and rate, and updates only the chosen
     vi.unstubAllGlobals();
   }
 });
+
+it("shows Full control badge and Route workspace via P2P action when tunnel is supported", async () => {
+  const connection: DesktopRelayConnectionSummary = {
+    connectionId: "fixture-full",
+    deviceId: "remote-full",
+    endpointOrigin: "https://relay.example",
+    transportMode: "webrtc",
+    tunnelEnabled: true,
+    tunnelHttpBaseUrl: "http://127.0.0.1:49999",
+    tunnelWsBaseUrl: "ws://127.0.0.1:49999",
+    hasRouteToken: true,
+    label: "7000K",
+    phase: "connected",
+    lanDirectEnabled: false,
+    webRtcEnabled: true,
+    relayReachable: true,
+    latencyMs: 24,
+    bytesPerSecond: 1024,
+    persisted: true,
+    environmentId: "env-7000k",
+    serverVersion: "0.1.0",
+    access: "full",
+    sas: null,
+    lastSeen: null,
+    lastError: null,
+    reconnectAttempt: 0,
+    outboxCount: 0,
+    streamingThreadId: null,
+    shellSeq: 1,
+    projectCount: 2,
+    threadCount: 5,
+    runningThreadCount: 0,
+  };
+  vi.stubGlobal("desktopBridge", {
+    relayConnector: {
+      listConnections: async () => [connection],
+      onEvent: () => () => undefined,
+    },
+  });
+  try {
+    await using screen = await render(<CoByteRelayConnectionsSection />);
+    await expect.element(screen.getByText("Full control")).toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: "Route workspace via P2P" }))
+      .toBeVisible();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

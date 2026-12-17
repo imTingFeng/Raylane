@@ -1,7 +1,14 @@
+import { connectionRoutes } from "@cobyte/client-runtime/connection";
+import {
+  isAtomCommandInterrupted,
+  squashAtomCommandFailure,
+} from "@cobyte/client-runtime/state/runtime";
 import type { DesktopRelayConnectionSummary, DesktopRelayPairBeginResult } from "@cobyte/contracts";
+import * as Option from "effect/Option";
 import { T, useGT } from "gt-react";
 import {
   CheckIcon,
+  LayersIcon,
   MessageSquareIcon,
   PlusIcon,
   RadioIcon,
@@ -12,8 +19,11 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { connectP2pRelayEnvironment as connectP2pRelayEnvironmentAtom } from "~/connection/onboarding";
 import { formatBytes } from "~/lib/formatBytes";
 import { requestConfirmDialog } from "~/confirmDialog";
+import type { EnvironmentPresentation } from "~/state/environments";
+import { useAtomCommand } from "~/state/use-atom-command";
 import { Alert, AlertDescription } from "../ui/alert";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -213,9 +223,18 @@ export function CoByteRelayPairForm({
   );
 }
 
-export function CoByteRelayConnectionsSection() {
+const EMPTY_ENVIRONMENTS: ReadonlyArray<EnvironmentPresentation> = [];
+
+export function CoByteRelayConnectionsSection({
+  savedEnvironments = EMPTY_ENVIRONMENTS,
+}: {
+  readonly savedEnvironments?: ReadonlyArray<EnvironmentPresentation>;
+} = {}) {
   const gt = useGT();
   const relayConnector = window.desktopBridge?.relayConnector;
+  const connectP2pWorkspace = useAtomCommand(connectP2pRelayEnvironmentAtom, {
+    reportFailure: false,
+  });
   const [connections, setConnections] = useState<readonly DesktopRelayConnectionSummary[]>([]);
   const [pairDialogOpen, setPairDialogOpen] = useState(false);
   const [workspaceConnectionId, setWorkspaceConnectionId] = useState<string | null>(null);
@@ -357,6 +376,64 @@ export function CoByteRelayConnectionsSection() {
     setBusyId(null);
   };
 
+  const hasP2pWorkspaceRoute = (connection: DesktopRelayConnectionSummary) =>
+    connection.environmentId !== null &&
+    savedEnvironments.some(
+      (environment) =>
+        environment.environmentId === connection.environmentId &&
+        connectionRoutes(environment.entry).some(
+          (route) =>
+            route.target._tag === "P2pRelayConnectionTarget" &&
+            Option.isSome(route.profile) &&
+            route.profile.value._tag === "P2pRelayConnectionProfile" &&
+            route.profile.value.relayConnectionId === connection.connectionId,
+        ),
+    );
+
+  const handleConnectP2pWorkspace = async (connection: DesktopRelayConnectionSummary) => {
+    setBusyId(connection.connectionId);
+    const result = await connectP2pWorkspace({
+      relayConnectionId: connection.connectionId,
+      label: connection.label,
+    });
+    setBusyId(null);
+    if (result._tag === "Failure") {
+      if (isAtomCommandInterrupted(result)) return;
+      const failure = squashAtomCommandFailure(result);
+      const detail =
+        typeof failure === "object" &&
+        failure !== null &&
+        "detail" in failure &&
+        typeof failure.detail === "string" &&
+        failure.detail.trim().length > 0
+          ? failure.detail
+          : readRelayError(
+              failure,
+              gt(
+                "Set this device to Full control on the host PC to route the full workspace over P2P.",
+              ),
+            );
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt("Could not route workspace via P2P"),
+          description: detail,
+        }),
+      );
+      return;
+    }
+    toastManager.add({
+      type: "success",
+      title: gt("Workspace routed via P2P"),
+      description: gt(
+        "{host} now uses the end-to-end encrypted P2P tunnel for the full workspace.",
+        {
+          host: connection.label,
+        },
+      ),
+    });
+  };
+
   const handleRemove = async (connection: DesktopRelayConnectionSummary) => {
     const confirmed = await requestConfirmDialog(
       gt(
@@ -450,7 +527,16 @@ export function CoByteRelayConnectionsSection() {
                         ) : null}
                         {connection.access ? (
                           <Badge size="sm" variant="secondary">
-                            {connection.access === "read" ? gt("Read only") : gt("Conversation")}
+                            {connection.access === "read"
+                              ? gt("Read only")
+                              : connection.access === "full"
+                                ? gt("Full control")
+                                : gt("Conversation")}
+                          </Badge>
+                        ) : null}
+                        {connection.phase === "connected" && hasP2pWorkspaceRoute(connection) ? (
+                          <Badge size="sm" variant="info">
+                            {gt("Workspace via P2P")}
                           </Badge>
                         ) : null}
                         {(connection.pendingHostApprovalCount ?? 0) > 0 ? (
@@ -513,9 +599,25 @@ export function CoByteRelayConnectionsSection() {
                       ) : null}
                       {connection.phase === "connected" ? (
                         <>
+                          {connection.tunnelEnabled !== false &&
+                          !hasP2pWorkspaceRoute(connection) ? (
+                            <Button
+                              size="xs"
+                              variant={connection.access === "full" ? "default" : "outline"}
+                              disabled={busy}
+                              onClick={() => void handleConnectP2pWorkspace(connection)}
+                            >
+                              <LayersIcon className="size-3" />
+                              {gt("Route workspace via P2P")}
+                            </Button>
+                          ) : null}
                           <Button
                             size="xs"
-                            variant="default"
+                            variant={
+                              connection.access === "full" && !hasP2pWorkspaceRoute(connection)
+                                ? "outline"
+                                : "default"
+                            }
                             disabled={busy}
                             onClick={() => setWorkspaceConnectionId(connection.connectionId)}
                           >

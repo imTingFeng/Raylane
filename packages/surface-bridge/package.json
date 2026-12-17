@@ -10,7 +10,8 @@
     "./remote": "./src/remote.ts",
     "./rtc": "./src/rtc.ts",
     "./rtc-node": "./src/rtcNode.ts",
-    "./transport": "./src/transport.ts"
+    "./transport": "./src/transport.ts",
+    "./tunnel": "./src/tunnel.ts"
   },
   "scripts": {
     "typecheck": "effect-tsgo tsrs --noEmit"

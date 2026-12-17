@@ -10,6 +10,7 @@ import {
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
   AuthStandardClientScopes,
+  EnvironmentId,
   isListedThreadLineage,
   type AuthSessionId,
   type ServerSettingsPatch,
@@ -72,6 +73,7 @@ import { ServerEnvironment, ServerEnvironmentIdentity } from "../environment/Ser
 import { OrchestrationEventStore } from "../persistence/OrchestrationEventStore.ts";
 import { OrchestratorV2 } from "../orchestration-v2/Orchestrator.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
+import * as PeerLinks from "../peer/PeerLinks.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -454,6 +456,7 @@ const routes = Effect.gen(function* () {
   const secretRequests = yield* Effect.serviceOption(SecretRequests.SecretRequests);
   const sessionStore = yield* Effect.serviceOption(SessionStore);
   const httpServer = yield* Effect.serviceOption(HttpServer.HttpServer);
+  const peerLinks = yield* Effect.serviceOption(PeerLinks.PeerLinks);
   const run = Effect.runPromiseWith(yield* Effect.context<never>());
 
   const readSecretString = async (name: string): Promise<string | undefined> => {
@@ -725,6 +728,53 @@ const routes = Effect.gen(function* () {
   const getTrustedLoopbackTarget = async (): Promise<TrustedLoopbackTarget | undefined> => {
     if (Option.isNone(httpServer)) return undefined;
     return resolveTrustedLoopbackTarget(httpServer.value.address);
+  };
+  const resolveLocalTunnelDialTarget = (): { readonly host: string; readonly port: number } | undefined => {
+    const address = Option.isSome(httpServer) ? httpServer.value.address : undefined;
+    if (address) {
+      if (address._tag === "InetAddressV4" && Number.isInteger(address.port) && address.port >= 1 && address.port <= 65_535) {
+        const ip = NetAddress.formatIp(address.address).trim().toLowerCase();
+        if (ip === "127.0.0.1" || ip === "0.0.0.0") {
+          return { host: "127.0.0.1", port: address.port };
+        }
+      }
+      if (address._tag === "InetAddressV6" && Number.isInteger(address.port) && address.port >= 1 && address.port <= 65_535) {
+        const ip = NetAddress.formatIp(address.address).trim().toLowerCase();
+        if (ip === "::1" || ip === "::") {
+          return { host: "::1", port: address.port };
+        }
+      }
+    }
+    if (Number.isInteger(config.port) && config.port >= 1 && config.port <= 65_535) {
+      return { host: "127.0.0.1", port: config.port };
+    }
+    return undefined;
+  };
+  const dialLocalCoByteServer = (signal: AbortSignal): Promise<NodeNet.Socket> => {
+    const target = resolveLocalTunnelDialTarget();
+    if (!target) {
+      return Promise.reject(new Error("Local CoByte HTTP server loopback port is unavailable."));
+    }
+    return new Promise<NodeNet.Socket>((resolve, reject) => {
+      if (signal.aborted) {
+        reject(new Error("Tunnel dial aborted."));
+        return;
+      }
+      const socket = NodeNet.createConnection({ host: target.host, port: target.port });
+      const onAbort = () => {
+        socket.destroy();
+        reject(new Error("Tunnel dial aborted."));
+      };
+      signal.addEventListener("abort", onAbort, { once: true });
+      socket.once("connect", () => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(socket);
+      });
+      socket.once("error", (error) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(error);
+      });
+    });
   };
   let cachedLoopbackToken: string | null = null;
   const getLoopbackAuthToken = async (): Promise<string | null> => {
@@ -2561,6 +2611,28 @@ const routes = Effect.gen(function* () {
         createPeer: (host, peerOptions) =>
           createNodeRtcPeer(host, { ...peerOptions, allowPeer: webRtcAllowed }),
       },
+      tunnel: {
+        dial: dialLocalCoByteServer,
+        issueBootstrap: async (context) => {
+          if (context.access !== "full") {
+            throw new Error("Full control access required for tunnel bootstrap.");
+          }
+          const hostInfo = await resolveHostInfo();
+          const issued = await run(
+            auth.issuePairingCredential({
+              scopes: AuthStandardClientScopes,
+              label: `CoByte P2P · ${context.deviceId.slice(0, 8)}`,
+            }),
+          );
+          return {
+            credential: issued.credential,
+            expiresAt: DateTime.formatIso(issued.expiresAt),
+            environmentId: hostInfo.environmentId,
+            label: hostInfo.label,
+            ...(hostInfo.serverVersion ? { serverVersion: hostInfo.serverVersion } : {}),
+          };
+        },
+      },
       lanDirect: {
         isEnabled: () => readLanDirectEnabled(),
         listEndpoints: () => resolveLanDirectEndpoints(activeBaseOrigin || options.base),
@@ -2832,6 +2904,18 @@ const routes = Effect.gen(function* () {
     await waitForStartupRestore();
     if (body.action === "status") return buildStatus(base);
     if (body.action === "diagnostics") return buildDiagnostics(base);
+    if (body.action === "register-peer-tunnel") {
+      const recordBody = body as Record<string, unknown>;
+      const rawEnvId = typeof recordBody.environmentId === "string" ? recordBody.environmentId.trim() : "";
+      const rawUrl = recordBody.url;
+      if (!rawEnvId || (rawUrl !== null && typeof rawUrl !== "string")) {
+        throw new Error("Invalid peer tunnel registration.");
+      }
+      if (Option.isSome(peerLinks)) {
+        await run(peerLinks.value.setLocalTunnel(EnvironmentId.make(rawEnvId), rawUrl));
+      }
+      return { ok: true, registered: Option.isSome(peerLinks) };
+    }
     if (body.action === "configure-webrtc") {
       const enabled = (body as Record<string, unknown>).enabled;
       if (typeof enabled !== "boolean") throw new Error("WebRTC enabled flag must be a boolean.");

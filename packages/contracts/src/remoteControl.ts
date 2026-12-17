@@ -50,6 +50,11 @@ export type RemoteControlAction =
       readonly deviceId: string;
       readonly sas: string;
       readonly access: RemoteDeviceAccess;
+    }
+  | {
+      readonly action: "register-peer-tunnel";
+      readonly environmentId: string;
+      readonly url: string | null;
     };
 
 export const RemoteControlLanDirectStatus = Schema.Struct({

@@ -1,4 +1,9 @@
-import type { DesktopRelayHostApproval, EnvironmentId, ScopedThreadRef } from "@cobyte/contracts";
+import type {
+  DesktopRelayAccess,
+  DesktopRelayHostApproval,
+  EnvironmentId,
+  ScopedThreadRef,
+} from "@cobyte/contracts";
 import { useSyncExternalStore } from "react";
 import type { JsonNode } from "@cobyte/plugin-ui-renderer/protocol";
 
@@ -70,7 +75,7 @@ export interface PendingApprovalAlert {
 export interface RelayPendingApprovalEntry {
   readonly connectionId: string;
   readonly hostLabel: string;
-  readonly access: "read" | "chat" | null;
+  readonly access: DesktopRelayAccess | null;
   readonly approval: DesktopRelayHostApproval;
 }
 
@@ -336,7 +341,7 @@ export function dismissLatestPendingApproval() {
 export function setRelayPendingApprovalsForConnection(
   connectionId: string,
   hostLabel: string,
-  access: "read" | "chat" | null,
+  access: DesktopRelayAccess | null,
   approvals: ReadonlyArray<DesktopRelayHostApproval>,
 ) {
   const pending = approvals.filter((item) => item.status === "pending");

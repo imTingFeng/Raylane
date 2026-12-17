@@ -3042,7 +3042,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "sur l’ordinateur qui a ouvert cette page"]
+      "c": [
+        " ",
+        "sur l’ordinateur qui a ouvert cette page"
+      ]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3054,7 +3057,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "· quiconque l’exécute obtient cet accès"]
+      "c": [
+        " ",
+        "· quiconque l’exécute obtient cet accès"
+      ]
     }
   ],
   "c54cc9c75db9dc58": "N’approuvez qu’une connexion que vous venez de lancer.",
@@ -12341,5 +12347,14 @@
   "5a0c6a768f649be4": "mineur",
   "03cfa105bd9bd362": "info",
   "5361a882053a20b5": "Actif (externe)",
-  "0e311a2146b4e6e5": "Démarrage automatique en pause"
+  "0e311a2146b4e6e5": "Démarrage automatique en pause",
+  "613445a753b8cd35": "Le profil de connexion {connectionId} n'est pas une connexion CoByte P2P.",
+  "e61c66199d01325b": "Les environnements CoByte P2P sont uniquement disponibles dans l'application de bureau.",
+  "22c9015b3b96bbd3": "L'hôte distant n'a pas émis d'identifiant d'appairage pour le tunnel P2P.",
+  "51484c1b72d3e7f3": "Définissez cet appareil sur Contrôle total sur le PC hôte pour acheminer tout l'espace de travail en P2P.",
+  "b45a3364df995344": "Impossible d'acheminer l'espace de travail via P2P",
+  "37ee9e71af2541c8": "Espace de travail acheminé via P2P",
+  "bded219c449c9ea6": "{host} utilise désormais le tunnel P2P chiffré de bout en bout pour tout l'espace de travail.",
+  "7643bc592b62dd5e": "Espace de travail via P2P",
+  "50f6159aa3a1db28": "Acheminer l'espace de travail via P2P"
 }

@@ -3042,7 +3042,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "on the computer that opened this page"]
+      "c": [
+        " ",
+        "on the computer that opened this page"
+      ]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3054,7 +3057,10 @@
     {
       "t": "span",
       "i": 2,
-      "c": [" ", "· whoever runs it gets this access"]
+      "c": [
+        " ",
+        "· whoever runs it gets this access"
+      ]
     }
   ],
   "c54cc9c75db9dc58": "Only approve a sign-in you just started.",
@@ -12369,5 +12375,14 @@
   "5a0c6a768f649be4": "minor",
   "03cfa105bd9bd362": "info",
   "5361a882053a20b5": "Active (external)",
-  "0e311a2146b4e6e5": "Auto-start paused"
+  "0e311a2146b4e6e5": "Auto-start paused",
+  "613445a753b8cd35": "Connection profile {connectionId} is not a CoByte P2P connection.",
+  "e61c66199d01325b": "CoByte P2P environments are only available in the desktop app.",
+  "22c9015b3b96bbd3": "The remote host did not issue a P2P tunnel pairing credential.",
+  "51484c1b72d3e7f3": "Set this device to Full control on the host PC to route the full workspace over P2P.",
+  "b45a3364df995344": "Could not route workspace via P2P",
+  "37ee9e71af2541c8": "Workspace routed via P2P",
+  "bded219c449c9ea6": "{host} now uses the end-to-end encrypted P2P tunnel for the full workspace.",
+  "7643bc592b62dd5e": "Workspace via P2P",
+  "50f6159aa3a1db28": "Route workspace via P2P"
 }

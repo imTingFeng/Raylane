@@ -51,6 +51,9 @@ export function environmentTransportLabel(
   ) {
     return `SSH ${formatDesktopSshTarget(entry.profile.value.target)}`;
   }
+  if (entry.target._tag === "P2pRelayConnectionTarget") {
+    return "CoByte P2P";
+  }
   return environment.displayUrl ?? resolve(msg("Remote link"));
 }
 

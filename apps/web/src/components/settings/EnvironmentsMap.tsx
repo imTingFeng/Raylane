@@ -199,6 +199,8 @@ function routeKindLabel(kind: ConnectionRouteKind, gt: GT): string {
       return "CoByte Connect";
     case "loopback":
       return gt("This device");
+    case "p2p":
+      return "CoByte P2P";
     case "lan":
       return "LAN";
     case "tailnet":

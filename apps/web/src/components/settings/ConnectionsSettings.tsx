@@ -1882,7 +1882,7 @@ function ConnectionsSettingsContent({
           </>
         )}
       </SettingsSection>
-      <CoByteRelayConnectionsSection />
+      <CoByteRelayConnectionsSection savedEnvironments={savedEnvironments} />
       {environmentsView === "list"
         ? peerLinkHosts.map((environment, index) => (
             <LinkedEnvironmentsSettings

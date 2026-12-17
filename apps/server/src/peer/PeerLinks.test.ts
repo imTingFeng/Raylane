@@ -944,3 +944,30 @@ it("reads Node's TLS verification code from anywhere in a cause chain", () => {
   expect(PeerLinks.certificateErrorCode({ cause: { code: "ECONNREFUSED" } })).toBeUndefined();
   expect(PeerLinks.certificateErrorCode(new Error("timed out"))).toBeUndefined();
 });
+
+it.effect("prefers a registered local P2P tunnel over stored URLs and falls back cleanly", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const b = yield* serveB(box);
+      const bTunnel = yield* serveB(box);
+      const a = yield* makeA(laptop);
+      const pairing = yield* b.auth.issuePairingCredential();
+      yield* a.links.link({ url: b.url, pairingCode: pairing.credential, access: "auto" });
+
+      // Non-loopback plain HTTP tunnel URLs are rejected.
+      const rejected = yield* a.links
+        .setLocalTunnel(box.environmentId, "http://10.27.134.94:3773")
+        .pipe(Effect.flip);
+      expect(rejected.reason).toBe("unreachable");
+
+      // Registering a local loopback P2P tunnel prioritizes it ahead of the stored URL.
+      yield* a.links.setLocalTunnel(box.environmentId, bTunnel.url);
+      expect((yield* a.links.resolve(box.environmentId)).url).toBe(bTunnel.url);
+      expect((yield* a.links.list).map((link) => link.status)).toEqual(["reachable"]);
+
+      // Clearing the local tunnel falls back seamlessly to the stored URL.
+      yield* a.links.setLocalTunnel(box.environmentId, null);
+      expect((yield* a.links.resolve(box.environmentId)).url).toBe(b.url);
+    }),
+  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);

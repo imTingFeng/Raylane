@@ -8,6 +8,7 @@ import {
 } from "@cobyte/client-runtime/state/runtime";
 import {
   WS_METHODS,
+  type DesktopRelayAccess,
   type EnvironmentId,
   type PluginsStreamEvent,
   type ScopedThreadRef,
@@ -220,7 +221,7 @@ function PluginControlBusBridge() {
   useEffect(() => {
     const relayConnector = window.desktopBridge?.relayConnector;
     if (!relayConnector) return;
-    const metaById = new Map<string, { label: string; access: "read" | "chat" | null }>();
+    const metaById = new Map<string, { label: string; access: DesktopRelayAccess | null }>();
     let cancelled = false;
     void relayConnector
       .listConnections()

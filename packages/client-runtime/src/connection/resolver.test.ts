@@ -15,6 +15,7 @@ import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
 import {
   BearerConnectionCredential,
   type ConnectionCatalogEntry,
+  P2pRelayConnectionProfile,
   SshConnectionProfile,
   type ConnectionCredential,
   type ConnectionProfile,
@@ -22,6 +23,7 @@ import {
 import * as ConnectionCredentialStore from "./credentialStore.ts";
 import {
   ConnectionTransientError,
+  P2pRelayConnectionTarget,
   PrimaryConnectionTarget,
   SshConnectionTarget,
   type ConnectionTarget,
@@ -357,5 +359,69 @@ describe("ConnectionResolver", () => {
         }
         expect(yield* permissions.get(entry)).toBe(scenario === "changed" ? "off" : "read-write");
       }),
+  );
+
+  it.effect("prepares a P2P relay tunnel environment and reuses its saved bearer token", () =>
+    Effect.gen(function* () {
+      const target = new P2pRelayConnectionTarget({
+        environmentId: ENVIRONMENT_ID,
+        label: "7000K",
+        connectionId: "p2p:environment-1:conn-1",
+      });
+      const profile = new P2pRelayConnectionProfile({
+        connectionId: target.connectionId,
+        environmentId: ENVIRONMENT_ID,
+        label: "7000K",
+        relayConnectionId: "conn-1",
+      });
+      const offeredTokens = yield* Ref.make<Array<string | undefined>>([]);
+      const authMethods = yield* Ref.make<Array<string>>([]);
+      const layerBroker = (yield* makeDependencies({
+        credentials: [
+          [target.connectionId, new BearerConnectionCredential({ token: "expired-token" })],
+        ],
+        authorizeBearer: (input) =>
+          Ref.update(authMethods, (methods) => [...methods, input.connectionMethod]).pipe(
+            Effect.as({
+              environmentId: input.expectedEnvironmentId,
+              label: "7000K",
+              httpBaseUrl: input.httpBaseUrl,
+              socketUrl: `${input.wsBaseUrl}/ws?wsTicket=p2p`,
+              httpAuthorization: { _tag: "Bearer" as const, token: input.bearerToken },
+            }),
+          ),
+      })).pipe(
+        Layer.provide(
+          Layer.succeed(ClientCapabilities.P2pRelayEnvironmentGateway, {
+            provision: () => Effect.die("unused"),
+            prepare: (input) =>
+              Ref.update(offeredTokens, (tokens) => [...tokens, input.bearerToken]).pipe(
+                Effect.as({
+                  bootstrap: {
+                    connectionId: input.relayConnectionId,
+                    environmentId: ENVIRONMENT_ID,
+                    label: "7000K",
+                    httpBaseUrl: "http://127.0.0.1:45555",
+                    wsBaseUrl: "ws://127.0.0.1:45555",
+                    transportMode: "webrtc" as const,
+                  },
+                  bearerToken: "fresh-p2p-token",
+                }),
+              ),
+          }),
+        ),
+      );
+      const broker = yield* ConnectionResolver.ConnectionResolver.pipe(Effect.provide(layerBroker));
+      const entry = catalogEntry(target, Option.some(profile));
+
+      const first = yield* broker.prepare(entry);
+      const second = yield* broker.prepare(entry);
+
+      expect(yield* Ref.get(offeredTokens)).toEqual(["expired-token", "fresh-p2p-token"]);
+      expect(yield* Ref.get(authMethods)).toEqual(["relay", "relay"]);
+      expect(first.httpBaseUrl).toBe("http://127.0.0.1:45555");
+      expect(first.httpAuthorization).toMatchObject({ token: "fresh-p2p-token" });
+      expect(second.httpAuthorization).toMatchObject({ token: "fresh-p2p-token" });
+    }),
   );
 });

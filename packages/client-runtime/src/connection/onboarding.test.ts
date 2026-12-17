@@ -34,6 +34,7 @@ import {
 import * as Onboarding from "./onboarding.ts";
 import {
   prepareBearerConnectionUpdate,
+  prepareP2pRelayRegistration,
   preparePairingRegistration,
   prepareSshRegistration,
 } from "./onboarding.ts";
@@ -744,6 +745,49 @@ describe("connection onboarding", () => {
         },
         // Saved so the first connect reuses this pairing instead of adding another.
         credential: { token: "bearer-token" },
+      });
+    }),
+  );
+
+  it.effect("prepares a P2P relay registration from the provisioned desktop tunnel", () =>
+    Effect.gen(function* () {
+      const registration = yield* prepareP2pRelayRegistration({
+        relayConnectionId: "relay-conn-7000k",
+      }).pipe(
+        Effect.provideService(ClientCapabilities.P2pRelayEnvironmentGateway, {
+          provision: () =>
+            Effect.succeed({
+              environmentId: EnvironmentId.make("environment-p2p"),
+              label: "legionREN7000K",
+              bootstrap: {
+                connectionId: "relay-conn-7000k",
+                environmentId: "environment-p2p",
+                label: "legionREN7000K",
+                httpBaseUrl: "http://127.0.0.1:45123",
+                wsBaseUrl: "ws://127.0.0.1:45123",
+                transportMode: "webrtc" as const,
+                pairingCredential: "pairing-cred",
+              },
+              bearerToken: "p2p-bearer-token",
+            }),
+          prepare: () => Effect.die("unused"),
+        }),
+      );
+
+      expect(registration).toMatchObject({
+        _tag: "P2pRelayConnectionRegistration",
+        target: {
+          environmentId: "environment-p2p",
+          label: "legionREN7000K",
+          connectionId: "p2p:environment-p2p:relay-conn-7000k",
+        },
+        profile: {
+          environmentId: "environment-p2p",
+          label: "legionREN7000K",
+          connectionId: "p2p:environment-p2p:relay-conn-7000k",
+          relayConnectionId: "relay-conn-7000k",
+        },
+        credential: { token: "p2p-bearer-token" },
       });
     }),
   );

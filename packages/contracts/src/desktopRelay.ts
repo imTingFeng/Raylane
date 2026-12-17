@@ -13,7 +13,7 @@ export const DesktopRelayConnectionPhaseSchema = Schema.Literals([
 ]);
 export type DesktopRelayConnectionPhase = typeof DesktopRelayConnectionPhaseSchema.Type;
 
-export const DesktopRelayAccessSchema = Schema.Literals(["read", "chat"]);
+export const DesktopRelayAccessSchema = Schema.Literals(["read", "chat", "full"]);
 export type DesktopRelayAccess = typeof DesktopRelayAccessSchema.Type;
 
 export const DesktopRelayTransportModeSchema = Schema.Literals(["relay", "lan-direct", "webrtc"]);
@@ -25,6 +25,9 @@ export const DesktopRelayConnectionSummarySchema = Schema.Struct({
   endpointOrigin: Schema.String,
   activeOrigin: Schema.optionalKey(Schema.String),
   transportMode: Schema.optionalKey(DesktopRelayTransportModeSchema),
+  tunnelEnabled: Schema.optionalKey(Schema.Boolean),
+  tunnelHttpBaseUrl: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  tunnelWsBaseUrl: Schema.optionalKey(Schema.NullOr(Schema.String)),
   lanDirectEnabled: Schema.optionalKey(Schema.Boolean),
   webRtcEnabled: Schema.optionalKey(Schema.Boolean),
   relayReachable: Schema.optionalKey(Schema.NullOr(Schema.Boolean)),
@@ -209,6 +212,24 @@ export const DesktopRelayTransportInputSchema = Schema.Struct({
 });
 export type DesktopRelayTransportInput = typeof DesktopRelayTransportInputSchema.Type;
 
+export const DesktopRelayEnsureTunnelInputSchema = Schema.Struct({
+  connectionId: Schema.String.check(Schema.isNonEmpty(), Schema.isMaxLength(128)),
+  issuePairingCredential: Schema.optionalKey(Schema.Boolean),
+});
+export type DesktopRelayEnsureTunnelInput = typeof DesktopRelayEnsureTunnelInputSchema.Type;
+
+export const DesktopRelayTunnelBootstrapSchema = Schema.Struct({
+  connectionId: Schema.String,
+  environmentId: Schema.String,
+  label: Schema.String,
+  httpBaseUrl: Schema.String,
+  wsBaseUrl: Schema.String,
+  transportMode: DesktopRelayTransportModeSchema,
+  pairingCredential: Schema.optionalKey(Schema.String),
+  pairingExpiresAt: Schema.optionalKey(Schema.String),
+});
+export type DesktopRelayTunnelBootstrap = typeof DesktopRelayTunnelBootstrapSchema.Type;
+
 export const DesktopRelaySyncShellInputSchema = Schema.Struct({
   connectionId: Schema.String.check(Schema.isNonEmpty(), Schema.isMaxLength(128)),
   force: Schema.optionalKey(Schema.Boolean),
@@ -331,6 +352,7 @@ export interface DesktopRelayBridge {
   reconnect: (input: DesktopRelayConnectionIdInput) => Promise<DesktopRelayConnectionSummary>;
   disconnect: (input: DesktopRelayConnectionIdInput) => Promise<DesktopRelayConnectionSummary>;
   removeConnection: (input: DesktopRelayConnectionIdInput) => Promise<void>;
+  ensureTunnel: (input: DesktopRelayEnsureTunnelInput) => Promise<DesktopRelayTunnelBootstrap>;
   syncShell: (input: DesktopRelaySyncShellInput) => Promise<DesktopRelayShellSnapshot>;
   syncThread: (input: DesktopRelaySyncThreadInput) => Promise<DesktopRelayThreadSnapshot>;
   startThreadStream: (input: DesktopRelayStreamThreadInput) => Promise<void>;
