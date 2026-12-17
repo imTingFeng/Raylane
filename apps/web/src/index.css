@@ -6,6 +6,7 @@
 @import "./styles/v2-optical-materials.css";
 @import "./styles/v2-surfaces.css";
 @import "./styles/raylane-reading.css";
+@import "./styles/raylane.css";
 
 @custom-variant dark (&:is(.dark, .dark *));
 @custom-variant light (&:not(.dark, .dark *));

@@ -1,7 +1,7 @@
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 
 import { ThreadRouteView } from "../components/ThreadRouteView";
-import { WorkspaceDockShell } from "../components/workspace/WorkspaceDockShell";
+import { RaylaneShell } from "../raylane/RaylaneShell";
 import { ExternalTunnelAlertBanner } from "../components/ExternalTunnelAlertBanner";
 import { WindowsDefenderExclusionsPrompt } from "../components/WindowsDefenderExclusionsPrompt";
 import { isAppModalPage } from "../components/sidebar/mainAppLocation";
@@ -19,7 +19,7 @@ function ChatRouteLayout() {
         <ThreadLinkPrompt threadRef={shownTarget.threadRef} />
       ) : null}
       {shownTarget ? (
-        <WorkspaceDockShell
+        <RaylaneShell
           target={shownTarget}
           background={modalOpen}
           renderMain={({ isActive }) => (

@@ -1,0 +1,464 @@
+/* Raylane: warm paper content, glass chrome. Glass only frames content; text always sits on paper. */
+
+html.raylane-ui:not([data-theme-id]) {
+  --radius: 0.625rem;
+  --background: #f7f6f2;
+  --app-chrome-background: #efede7;
+  --foreground: #1f1e1b;
+  --card: #fffefb;
+  --card-foreground: #1f1e1b;
+  --popover: #fffefb;
+  --popover-foreground: #1f1e1b;
+  --primary: #2f6f6a;
+  --primary-foreground: #ffffff;
+  --secondary: #efede7;
+  --secondary-foreground: #33312c;
+  --muted: #efede7;
+  --muted-foreground: #8a877f;
+  --accent: #ebe8e0;
+  --accent-foreground: #1f1e1b;
+  --border: #e4e0d6;
+  --input: #dad6cb;
+  --ring: #2f6f6a;
+  --message-surface: #ebe8e0;
+  --code-background: #f0eee8;
+  --sidebar: transparent;
+  --terminal-background: #fbfaf7;
+}
+
+html.raylane-ui.dark:not([data-theme-id]) {
+  --background: #1d1c1a;
+  --app-chrome-background: #171614;
+  --foreground: #ecebe6;
+  --card: #252421;
+  --card-foreground: #ecebe6;
+  --popover: #262522;
+  --popover-foreground: #ecebe6;
+  --primary: #5fb3a9;
+  --primary-foreground: #0f1d1b;
+  --secondary: #2a2926;
+  --secondary-foreground: #d9d6ce;
+  --muted: #2a2926;
+  --muted-foreground: #85827a;
+  --accent: #2d2c28;
+  --accent-foreground: #ecebe6;
+  --border: #34332f;
+  --input: #3b3a36;
+  --ring: #5fb3a9;
+  --message-surface: #2c2b27;
+  --code-background: #191816;
+  --terminal-background: #191816;
+}
+
+/* The V2 surfaces follow whichever palette is active; doubled class outranks the V2 dark material. */
+html.raylane-ui.raylane-ui {
+  --rl-glass: rgba(255, 255, 255, 0.58);
+  --rl-glass-strong: rgba(255, 255, 255, 0.74);
+  --rl-glass-edge: rgba(255, 255, 255, 0.78);
+  --rl-glass-hi: rgba(255, 255, 255, 0.92);
+  --rl-side: rgba(240, 238, 232, 0.62);
+  --rl-hair: color-mix(in srgb, var(--foreground) 8%, transparent);
+  --rl-shadow: 0 1px 2px rgba(40, 30, 10, 0.05), 0 10px 32px rgba(40, 30, 10, 0.08);
+  --rl-desk:
+    radial-gradient(900px 600px at 0% 0%, #f3e3d6 0%, transparent 60%),
+    radial-gradient(800px 600px at 100% 100%, #dde9e4 0%, transparent 60%), #efede7;
+  --ink: var(--foreground);
+  --ink-2: color-mix(in srgb, var(--foreground) 66%, transparent);
+  --ink-3: color-mix(in srgb, var(--foreground) 40%, transparent);
+  --accent-soft: color-mix(in srgb, var(--primary) 13%, transparent);
+  --win-main-bg: var(--background);
+  --win-main-glow: none;
+  --frame-bg: transparent;
+  --composer-bg: var(--card);
+  --code-bg: var(--code-background);
+  --row-hover: color-mix(in srgb, var(--foreground) 5%, transparent);
+  --tab-strip-bg: transparent;
+  --dot-idle: color-mix(in srgb, var(--foreground) 26%, transparent);
+  --seam-glow: color-mix(in srgb, var(--primary) 70%, transparent);
+  --grain-op: 0;
+  --v2-pg-bg: var(--background);
+  --v2-pg-bg-breathing: color-mix(in srgb, var(--background) 90%, transparent);
+  --v2-pg-bg-1: var(--background);
+  --v2-pg-bg-1-breathing: color-mix(in srgb, var(--background) 90%, transparent);
+  --v2-pg-bg-2: var(--background);
+  --v2-pg-bg-2-breathing: color-mix(in srgb, var(--background) 90%, transparent);
+  --v2-pg-bg-3: var(--background);
+  --v2-pg-bg-3-breathing: color-mix(in srgb, var(--background) 90%, transparent);
+  --ok: #3f9b6e;
+  --think: #4f8fd6;
+}
+html.raylane-ui.dark {
+  --rl-glass: rgba(46, 45, 41, 0.56);
+  --rl-glass-strong: rgba(46, 45, 41, 0.74);
+  --rl-glass-edge: rgba(255, 255, 255, 0.09);
+  --rl-glass-hi: rgba(255, 255, 255, 0.1);
+  --rl-side: rgba(22, 21, 19, 0.62);
+  --rl-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 36px rgba(0, 0, 0, 0.35);
+  --rl-desk:
+    radial-gradient(900px 600px at 0% 0%, #2b2018 0%, transparent 60%),
+    radial-gradient(800px 600px at 100% 100%, #15251f 0%, transparent 60%), #141311;
+  --ok: #5fc493;
+  --think: #79aef0;
+}
+
+/* ---- Shell ---------------------------------------------------------------- */
+.rl-shell {
+  --reading-edge: var(--rl-hair);
+  --reading-accent: var(--primary);
+  --ask-bg: var(--message-surface);
+  --ask-ink: var(--foreground);
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--rl-desk);
+  color: var(--foreground);
+}
+.rl-stage {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  padding: 8px 8px 8px 0;
+}
+.rl-shell .rl-arena.v2-dock-arena {
+  border-radius: 12px;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.rl-shell .v2-panel-group > .v2-panel {
+  background: var(--background);
+}
+/* Each pane is its own sheet of paper. */
+.rl-shell .v2-panel-group {
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow:
+    var(--rl-shadow),
+    0 0 0 1px var(--rl-hair);
+}
+.rl-shell .v2-panel-group:has(> .v2-panel-group),
+.rl-shell .v2-panel-group:has(> .v2-seam-handle) {
+  border-radius: 0;
+  overflow: visible;
+  box-shadow: none;
+  gap: 8px;
+}
+.rl-shell .v2-seam-handle {
+  flex-basis: 8px;
+}
+.rl-shell [data-v2-arc-drawer-trigger],
+.rl-shell [data-v2-arc-drawer] {
+  display: none;
+}
+
+/* Tabs on glass, active tab on paper. */
+.rl-shell [data-dock-group-header] {
+  height: 38px;
+  background: var(--rl-glass);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  border-bottom: 1px solid var(--rl-hair);
+}
+.rl-shell [data-dock-tab] {
+  border-radius: 8px;
+  color: var(--muted-foreground);
+}
+.rl-shell [data-dock-tab][data-active-tab="true"] {
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: 0 0 0 1px var(--rl-hair);
+}
+
+/* Session header: frosted strip above the transcript, reaching under the window controls.
+   Tripled class outranks the reading-mode reset of the header background. */
+.rl-shell.rl-shell.rl-shell [data-chat-header] {
+  background: var(--rl-glass);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  border-bottom: 1px solid var(--rl-hair);
+}
+
+/* Floating glass composer, reusing the composer's own glass variables. */
+.rl-shell [data-slot="composer-shell"] {
+  --chat-composer-glass-surface: var(--rl-glass-strong);
+  --chat-composer-outline: var(--rl-glass-edge);
+}
+.rl-shell [data-slot="composer-host"] {
+  border-radius: 20px;
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 var(--rl-glass-hi),
+    0 10px 30px rgba(40, 30, 10, 0.1);
+}
+.rl-shell [data-slot="composer-host"]:focus-within {
+  --chat-composer-outline: color-mix(in srgb, var(--primary) 35%, var(--rl-glass-edge));
+}
+html.dark .rl-shell [data-slot="composer-host"] {
+  box-shadow:
+    inset 0 1px 0 var(--rl-glass-hi),
+    0 12px 32px rgba(0, 0, 0, 0.4);
+}
+
+/* ---- Sidebar -------------------------------------------------------------- */
+.rl-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 248px;
+  padding: 12px 10px 8px;
+  background: var(--rl-side);
+  backdrop-filter: blur(40px) saturate(160%);
+  -webkit-backdrop-filter: blur(40px) saturate(160%);
+  font-size: 13px;
+  user-select: none;
+}
+html.electron-macos:not(.electron-fullscreen) .rl-side {
+  padding-top: 40px;
+}
+[data-v2-host="electron"] .rl-brand {
+  -webkit-app-region: drag;
+}
+.rl-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+.rl-logo {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--foreground);
+}
+.rl-logo i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.rl-new {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--rl-glass-strong);
+  box-shadow: inset 0 0 0 1px var(--rl-glass-edge);
+  color: var(--foreground);
+  cursor: pointer;
+}
+.rl-new:hover {
+  background: var(--rl-glass-hi);
+}
+.rl-new:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.rl-new kbd {
+  margin-left: auto;
+  font:
+    11px ui-monospace,
+    Consolas,
+    monospace;
+  color: var(--muted-foreground);
+}
+.rl-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 4px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  color: var(--muted-foreground);
+}
+.rl-search:focus-within {
+  background: var(--rl-glass);
+}
+.rl-search input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  outline: none;
+  color: var(--foreground);
+}
+.rl-search input::placeholder {
+  color: var(--muted-foreground);
+}
+.rl-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -4px;
+  padding: 0 4px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.rl-group {
+  margin-top: 14px;
+}
+.rl-group-head {
+  display: flex;
+  align-items: center;
+  padding: 0 4px 4px 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.rl-group-toggle {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.rl-group-toggle span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rl-group-toggle svg {
+  flex: none;
+  transition: transform 120ms ease;
+}
+.rl-group-toggle svg[data-open] {
+  transform: rotate(90deg);
+}
+.rl-group-add {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  opacity: 0;
+  cursor: pointer;
+}
+.rl-group-head:hover .rl-group-add,
+.rl-group-add:focus-visible {
+  opacity: 1;
+}
+.rl-group-add:hover {
+  background: var(--row-hover);
+  color: var(--foreground);
+}
+.rl-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  color: color-mix(in srgb, var(--foreground) 78%, transparent);
+  text-align: left;
+  cursor: pointer;
+}
+.rl-row:hover {
+  background: var(--row-hover);
+}
+.rl-row[data-active] {
+  background: var(--rl-glass-strong);
+  box-shadow: inset 0 0 0 1px var(--rl-glass-edge);
+  color: var(--foreground);
+  font-weight: 500;
+}
+.rl-row-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rl-row-time {
+  flex: none;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.rl-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--dot-idle);
+}
+.rl-row[data-tone="working"] .rl-dot {
+  border-color: var(--think);
+  background: var(--think);
+}
+.rl-row[data-tone="attention"] .rl-dot {
+  border-color: var(--warn);
+  background: var(--warn);
+}
+.rl-row[data-tone="error"] .rl-dot {
+  border-color: var(--danger);
+  background: var(--danger);
+}
+.rl-row[data-tone="unread"] .rl-dot {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+.rl-empty {
+  padding: 16px 10px;
+  color: var(--muted-foreground);
+}
+.rl-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 6px 2px 10px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.rl-foot-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rl-conn {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+}
+.rl-conn[data-phase="connected"] {
+  background: var(--ok);
+}
+.rl-conn[data-phase="connecting"],
+.rl-conn[data-phase="reconnecting"] {
+  background: var(--warn);
+}
+.rl-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.rl-icon:hover {
+  background: var(--row-hover);
+  color: var(--foreground);
+}
+
+/* Respect the system request for less transparency. */
+@media (prefers-reduced-transparency: reduce) {
+  .rl-side,
+  .rl-shell [data-dock-group-header],
+  .rl-shell [data-chat-header],
+  .rl-shell [data-slot="composer-host"] {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--card);
+  }
+}

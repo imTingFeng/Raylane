@@ -13,6 +13,9 @@ import { chunkLoadState } from "./lib/chunkReloadGuard";
 const stopTrackingKeyboardLayout = trackKeyboardLayout();
 import.meta.hot?.dispose(stopTrackingKeyboardLayout);
 
+// Scopes the Raylane paper palette; set before first paint so no V2 colors flash.
+document.documentElement.classList.add("raylane-ui");
+
 const router = startAppServices();
 
 function ClientReady() {
