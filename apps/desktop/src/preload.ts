@@ -582,6 +582,8 @@ contextBridge.exposeInMainWorld("desktopBridge", {
       ipcRenderer.invoke(IpcChannels.RELAY_CONNECTOR_PAIR_CONFIRM_CHANNEL, input),
     cancelPairing: (input) =>
       ipcRenderer.invoke(IpcChannels.RELAY_CONNECTOR_PAIR_CANCEL_CHANNEL, input),
+    configureTransports: (input) =>
+      ipcRenderer.invoke(IpcChannels.RELAY_CONNECTOR_TRANSPORTS_CHANNEL, input),
     reconnect: (input) => ipcRenderer.invoke(IpcChannels.RELAY_CONNECTOR_RECONNECT_CHANNEL, input),
     disconnect: (input) =>
       ipcRenderer.invoke(IpcChannels.RELAY_CONNECTOR_DISCONNECT_CHANNEL, input),

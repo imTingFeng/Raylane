@@ -1,7 +1,7 @@
 import type { RemoteUiModuleDescriptor, RemoteUiModuleId } from "@cobyte/surface-bridge";
 import {
   beginPair,
-  isAllowedRemoteOrigin,
+  parseRemoteInvitation,
   openReply,
   sealRequest,
   verifySignedModule,
@@ -109,39 +109,6 @@ function abortActiveMedia() {
     controller.abort();
   }
   activeMediaControllers.clear();
-}
-
-function resolveEndpointOrigin(raw: string | null): string {
-  const trimmed = raw?.trim() ?? "";
-  if (!trimmed) return apiOrigin;
-  try {
-    const parsed = new URL(trimmed);
-    if (!isAllowedRemoteOrigin(parsed)) return apiOrigin;
-    return parsed.origin;
-  } catch {
-    return apiOrigin;
-  }
-}
-
-function resolveInviteEndpointOrigin(
-  pastedUrlOrigin: string | null,
-  fragmentOrigin: string | null,
-): string {
-  // Always honor an explicit API/relay origin inside the invite fragment first.
-  if (fragmentOrigin && fragmentOrigin.trim()) {
-    return resolveEndpointOrigin(fragmentOrigin);
-  }
-  // In split-origin deployments (e.g. static Pages client + separate relay apiOrigin),
-  // pasting a client URL on our own static origin must use the configured apiOrigin,
-  // matching direct link navigation instead of POSTing to the static origin.
-  const selfOrigin =
-    typeof self.location?.origin === "string" && self.location.origin !== "null"
-      ? self.location.origin
-      : "";
-  if (pastedUrlOrigin && (!selfOrigin || pastedUrlOrigin !== selfOrigin)) {
-    return resolveEndpointOrigin(pastedUrlOrigin);
-  }
-  return apiOrigin;
 }
 
 function requestFor(
@@ -557,37 +524,20 @@ async function handle(action: Action) {
       return;
     }
     case "begin": {
+      const raw = action.fragment.trim();
+      const page = /^https?:\/\//iu.test(raw) ? new URL(raw) : null;
+      // The static PWA can have a dedicated API origin. An explicit invite API takes precedence.
+      const link = apiOrigin && page?.origin === self.location.origin ? page.hash : raw;
+      const { invite, endpointOrigin, routeToken, environmentId, hostLabel } =
+        parseRemoteInvitation(link, apiOrigin || self.location.origin);
+      if (invite.expiresAt <= Date.now()) throw new Error("The pairing link expired.");
+      const result = await beginPair(invite);
       if (action.tier === 0 || action.replaceAll) {
         resetHostSessionView();
         paired = false;
         await eraseVault();
       }
-      const raw = action.fragment.trim();
-      let fragmentText = raw;
-      let originFromUrl: string | null = null;
-      if (raw.includes("://")) {
-        const parsed = new URL(raw);
-        originFromUrl = parsed.origin;
-        fragmentText = parsed.hash.startsWith("#") ? parsed.hash.slice(1) : parsed.hash;
-      } else if (raw.startsWith("#")) {
-        fragmentText = raw.slice(1);
-      }
-      const f = new URLSearchParams(fragmentText);
-      const invite = {
-        code: f.get("code") ?? "",
-        hostKey: f.get("hostKey") ?? "",
-        signingKey: f.get("signingKey") ?? "",
-        expiresAt: Number(f.get("expiresAt")),
-      };
-      const result = await beginPair(invite);
-      const environmentId = f.get("environmentId")?.trim() || undefined;
-      const endpointOrigin = resolveInviteEndpointOrigin(
-        originFromUrl,
-        f.get("apiOrigin") ?? f.get("origin"),
-      );
-      const label =
-        f.get("hostLabel")?.trim() ||
-        (endpointOrigin ? new URL(endpointOrigin).host : "CoByte Host");
+      const label = hostLabel || new URL(endpointOrigin).host;
       // Always derive default local identity from the SHA-256 digest of the full Ed25519 SPKI key
       // so distinct hosts never collide on the common SPKI header prefix.
       const hostId = environmentId || (await deriveSigningKeyHostId(invite.signingKey));
@@ -603,7 +553,7 @@ async function handle(action: Action) {
         ...(environmentId ? { environmentId } : {}),
         addedAt: Date.now(),
         session: result.session,
-        routeToken: f.get("routeToken") ?? "",
+        routeToken,
         tier: action.tier,
       };
       const res = await request(

@@ -21,16 +21,6 @@ export interface LanCandidateEndpoint {
   readonly expiresAt: number;
 }
 
-export interface LanP2pMeshOffer {
-  readonly provider: "easytier";
-  readonly networkName: string;
-  readonly networkSecret: string;
-  readonly peers: ReadonlyArray<string>;
-  readonly hostVirtualIpv4: string;
-  readonly hostPort: number;
-  readonly hostScheme: "https" | "http";
-}
-
 export interface LanCandidateExchangePayload {
   readonly enabled: boolean;
   readonly hostId: string;
@@ -40,14 +30,12 @@ export interface LanCandidateExchangePayload {
   readonly nonce: string;
   readonly fingerprint: string;
   readonly candidates: ReadonlyArray<LanCandidateEndpoint>;
-  readonly p2pMesh?: LanP2pMeshOffer | undefined;
 }
 
 export interface LanDirectRawEndpoint {
   readonly address: string;
   readonly port: number;
   readonly scheme?: "https" | "http" | undefined;
-  readonly kind?: "p2p" | "lan" | undefined;
 }
 
 export interface LanProbeReply {
@@ -65,9 +53,8 @@ export function deriveHostKeyFingerprint(spkiBase64Url: string): string {
 }
 
 /**
- * Accepts RFC1918 IPv4, Tailscale/P2P CGNAT (`100.64.0.0/10`), IPv6 ULA (`fc00::/7`), or loopback
- * addresses; blocks link-local/cloud metadata (`169.254.0.0/16`, `fe80::/10`), proxy fake-IP
- * (`198.18.0.0/15`), and public internet IPs.
+ * Accepts RFC1918 IPv4, Tailscale CGNAT (`100.64.0.0/10`), IPv6 ULA (`fc00::/7`), or loopback
+ * addresses; blocks link-local/cloud metadata (`169.254.0.0/16`, `fe80::/10`) and public internet IPs.
  */
 export function isPrivateLanAddress(raw: string): boolean {
   const host = raw
@@ -94,75 +81,11 @@ export function isPrivateLanAddress(raw: string): boolean {
   return false;
 }
 
-/** Identifies P2P overlay addresses (CGNAT 100.64.0.0/10, EasyTier 10.144/16 & 10.126/16, IPv6 ULA). */
-export function isP2pOverlayAddress(raw: string): boolean {
-  const host = raw
-    .trim()
-    .toLowerCase()
-    .replace(/^\[|\]$/gu, "");
-  if (!host) return false;
-  const v4 = host.startsWith("::ffff:") ? host.slice(7) : host;
-  if (NodeNet.isIPv4(v4)) {
-    const [a = -1, b = -1] = v4.split(".").map(Number);
-    if (a === 100 && b >= 64 && b <= 127) return true;
-    if (a === 10 && (b === 144 || b === 126)) return true;
-    return false;
-  }
-  if (NodeNet.isIPv6(host)) {
-    return (host.startsWith("fc") || host.startsWith("fd")) && host !== "::1";
-  }
-  return false;
-}
-
-function candidatePriorityRank(endpoint: LanDirectRawEndpoint, address: string): number {
-  const lower = address.toLowerCase();
-  if (lower === "localhost" || lower === "::1" || lower.startsWith("127.")) return 2;
-  if (endpoint.kind === "p2p" || isP2pOverlayAddress(address)) return 0;
-  return 1;
-}
-
 function resolveAddressFamily(address: string): LanAddressFamily | null {
   const bare = address.trim().replace(/^\[|\]$/gu, "");
   if (bare === "localhost" || NodeNet.isIPv4(bare)) return "ipv4";
   if (NodeNet.isIPv6(bare)) return "ipv6";
   return null;
-}
-
-function sanitizeP2pMeshOffer(
-  raw: LanP2pMeshOffer | null | undefined,
-): LanP2pMeshOffer | undefined {
-  if (!raw || raw.provider !== "easytier") return undefined;
-  const networkName = raw.networkName.trim();
-  const networkSecret = raw.networkSecret.trim();
-  const hostVirtualIpv4 = raw.hostVirtualIpv4.trim();
-  const hostPort = Math.trunc(raw.hostPort);
-  if (
-    !networkName ||
-    networkName.length > 64 ||
-    !networkSecret ||
-    networkSecret.length < 16 ||
-    networkSecret.length > 128 ||
-    !NodeNet.isIPv4(hostVirtualIpv4) ||
-    !isPrivateLanAddress(hostVirtualIpv4) ||
-    hostPort < 1 ||
-    hostPort > 65535
-  ) {
-    return undefined;
-  }
-  const peers = raw.peers
-    .map((peer) => peer.trim())
-    .filter((peer) => peer.length > 0 && peer.length <= 256)
-    .slice(0, 6);
-  if (peers.length === 0) return undefined;
-  return {
-    provider: "easytier",
-    networkName,
-    networkSecret,
-    peers,
-    hostVirtualIpv4,
-    hostPort,
-    hostScheme: raw.hostScheme === "https" ? "https" : "http",
-  };
 }
 
 /**
@@ -174,7 +97,6 @@ export function buildLanCandidateOffer(input: {
   readonly hostId: string;
   readonly fingerprint: string;
   readonly endpoints: ReadonlyArray<LanDirectRawEndpoint>;
-  readonly p2pMesh?: LanP2pMeshOffer | null | undefined;
   readonly ttlMs?: number | undefined;
   readonly now?: number | undefined;
 }): LanCandidateExchangePayload {
@@ -198,27 +120,9 @@ export function buildLanCandidateOffer(input: {
     };
   }
 
-  const sanitizedMesh = sanitizeP2pMeshOffer(input.p2pMesh);
-  const rawEndpoints: ReadonlyArray<LanDirectRawEndpoint> = sanitizedMesh
-    ? [
-        {
-          address: sanitizedMesh.hostVirtualIpv4,
-          port: sanitizedMesh.hostPort,
-          scheme: sanitizedMesh.hostScheme,
-          kind: "p2p",
-        },
-        ...input.endpoints,
-      ]
-    : input.endpoints;
-
   const seen = new Set<string>();
-  const ranked: Array<{
-    readonly rank: number;
-    readonly index: number;
-    readonly candidate: LanCandidateEndpoint;
-  }> = [];
-  for (let index = 0; index < rawEndpoints.length; index++) {
-    const endpoint = rawEndpoints[index]!;
+  const candidates: LanCandidateEndpoint[] = [];
+  for (const endpoint of input.endpoints) {
     const address = endpoint.address.trim().replace(/^\[|\]$/gu, "");
     const family = resolveAddressFamily(address);
     const port = Math.trunc(endpoint.port);
@@ -229,23 +133,17 @@ export function buildLanCandidateOffer(input: {
     const key = `${scheme}|${address}|${port}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    ranked.push({
-      rank: candidatePriorityRank(endpoint, address),
-      index,
-      candidate: {
-        hostId: input.hostId,
-        family,
-        address,
-        port,
-        scheme,
-        fingerprint: input.fingerprint,
-        nonce,
-        expiresAt,
-      },
+    candidates.push({
+      hostId: input.hostId,
+      family,
+      address,
+      port,
+      scheme,
+      fingerprint: input.fingerprint,
+      nonce,
+      expiresAt,
     });
   }
-  ranked.sort((left, right) => left.rank - right.rank || left.index - right.index);
-  const candidates = ranked.map((item) => item.candidate);
 
   return {
     enabled: true,
@@ -256,7 +154,6 @@ export function buildLanCandidateOffer(input: {
     nonce,
     fingerprint: input.fingerprint,
     candidates,
-    ...(sanitizedMesh ? { p2pMesh: sanitizedMesh } : {}),
   };
 }
 

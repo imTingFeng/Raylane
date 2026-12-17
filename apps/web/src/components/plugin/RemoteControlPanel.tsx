@@ -419,7 +419,7 @@ export function RemoteControlPanel() {
             ? gt("Relay error")
             : relayStatus?.configured
               ? gt("Relay configured")
-              : gt("Direct mode");
+              : gt("Relay not configured");
 
   return (
     <section className="flex flex-col gap-2" aria-label={gt("Remote access")}>
@@ -434,6 +434,11 @@ export function RemoteControlPanel() {
           {lanDirectStatus?.enabled ? (
             <Badge size="sm" variant="success">
               {gt("LAN direct")}
+            </Badge>
+          ) : null}
+          {status?.webRtcEnabled && status.webRtcAllowed !== false ? (
+            <Badge size="sm" variant="success">
+              WebRTC
             </Badge>
           ) : null}
           {apnsStatus?.enabled && apnsStatus.configured ? (
@@ -454,8 +459,27 @@ export function RemoteControlPanel() {
             </Button>
           ) : null}
           {status ? (
-            <Button size="xs" variant="ghost" disabled={busy} onClick={toggleLanDirect}>
+            <Button
+              size="xs"
+              variant="ghost"
+              disabled={busy}
+              aria-pressed={lanDirectStatus?.enabled === true}
+              onClick={toggleLanDirect}
+            >
               {lanDirectStatus?.enabled ? gt("Disable LAN direct") : gt("Enable LAN direct")}
+            </Button>
+          ) : null}
+          {status ? (
+            <Button
+              size="xs"
+              variant="ghost"
+              disabled={busy}
+              aria-pressed={status.webRtcEnabled === true}
+              onClick={() =>
+                void run({ action: "configure-webrtc", enabled: !status.webRtcEnabled })
+              }
+            >
+              {status.webRtcEnabled ? gt("Disable WebRTC") : gt("Enable WebRTC")}
             </Button>
           ) : null}
           {status ? (
@@ -472,7 +496,7 @@ export function RemoteControlPanel() {
             <Button
               size="xs"
               variant="outline"
-              disabled={busy}
+              disabled={busy || relayStatus?.state !== "connected"}
               onClick={() => void run({ action: "invite" })}
             >
               {gt("Pair device")}
@@ -488,6 +512,24 @@ export function RemoteControlPanel() {
           </Button>
         </div>
       </div>
+      {status?.enabled && relayStatus?.state !== "connected" ? (
+        <p className="text-xs text-muted-foreground">{gt("Connect the relay to pair a device.")}</p>
+      ) : null}
+      {status ? (
+        <p className="text-xs text-muted-foreground">
+          {gt("WebRTC uses Cloudflare STUN to discover your public IP address.")}
+        </p>
+      ) : null}
+      {status?.webRtcEnabled && status.webRtcAllowed === false ? (
+        <p role="status" className="text-xs text-muted-foreground">
+          {gt("CoByte network policy blocks WebRTC. LAN and relay remain available.")}
+        </p>
+      ) : null}
+      {lanDirectStatus?.enabled && lanDirectStatus.endpointCount === 0 ? (
+        <p className="text-xs text-muted-foreground">
+          {gt("This host has no LAN address available for direct connections.")}
+        </p>
+      ) : null}
       {relayStatus?.url ? (
         <p className="truncate font-mono text-2xs text-muted-foreground">{relayStatus.url}</p>
       ) : null}

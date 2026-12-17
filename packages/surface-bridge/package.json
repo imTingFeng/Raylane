@@ -8,12 +8,15 @@
     ".": "./src/index.ts",
     "./client": "./src/client.ts",
     "./remote": "./src/remote.ts",
+    "./rtc": "./src/rtc.ts",
+    "./rtc-node": "./src/rtcNode.ts",
     "./transport": "./src/transport.ts"
   },
   "scripts": {
     "typecheck": "effect-tsgo tsrs --noEmit"
   },
   "dependencies": {
-    "@cobyte/plugin-ui-renderer": "workspace:*"
+    "@cobyte/plugin-ui-renderer": "workspace:*",
+    "werift": "0.29.4"
   }
 }

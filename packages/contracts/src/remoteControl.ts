@@ -25,7 +25,7 @@ export type RemoteControlAction =
       readonly clearHostToken?: boolean;
     }
   | {
-      readonly action: "configure-lan-direct";
+      readonly action: "configure-lan-direct" | "configure-webrtc";
       readonly enabled: boolean;
     }
   | {
@@ -100,6 +100,8 @@ export const RemoteControlStatus = Schema.Struct({
   enabled: Schema.Boolean,
   relay: Schema.optionalKey(RemoteControlRelayStatus),
   lanDirect: Schema.optionalKey(RemoteControlLanDirectStatus),
+  webRtcEnabled: Schema.optionalKey(Schema.Boolean),
+  webRtcAllowed: Schema.optionalKey(Schema.Boolean),
   apns: Schema.optionalKey(RemoteControlApnsStatus),
   host: Schema.optionalKey(RemoteControlHostInfo),
   devices: Schema.Array(

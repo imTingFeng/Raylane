@@ -170,6 +170,7 @@ export const RELAY_CONNECTOR_LIST_CHANNEL = "desktop:relay-connector-list";
 export const RELAY_CONNECTOR_PAIR_BEGIN_CHANNEL = "desktop:relay-connector-pair-begin";
 export const RELAY_CONNECTOR_PAIR_CONFIRM_CHANNEL = "desktop:relay-connector-pair-confirm";
 export const RELAY_CONNECTOR_PAIR_CANCEL_CHANNEL = "desktop:relay-connector-pair-cancel";
+export const RELAY_CONNECTOR_TRANSPORTS_CHANNEL = "desktop:relay-connector-transports";
 export const RELAY_CONNECTOR_RECONNECT_CHANNEL = "desktop:relay-connector-reconnect";
 export const RELAY_CONNECTOR_DISCONNECT_CHANNEL = "desktop:relay-connector-disconnect";
 export const RELAY_CONNECTOR_REMOVE_CHANNEL = "desktop:relay-connector-remove";

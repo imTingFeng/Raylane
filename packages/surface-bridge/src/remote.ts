@@ -149,6 +149,7 @@ export interface RelayHostApproval {
   expiresAt: string;
 }
 export interface RelayHostInfo {
+  webRtcEnabled?: boolean;
   environmentId: string;
   label: string;
   serverVersion?: string;
@@ -269,7 +270,9 @@ export interface SignedModule {
   asset: string;
 }
 
-const ROUTE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{32,128}$/u;
+export function isRelayRouteToken(value: string): boolean {
+  return /^[A-Za-z0-9_-]{32,128}$/u.test(value);
+}
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 export function isAllowedRemoteOrigin(url: URL): boolean {
@@ -334,8 +337,21 @@ export function parseRemoteInvitation(
   ) {
     throw new Error("Pairing link is incomplete or malformed.");
   }
-  if (routeToken && !ROUTE_TOKEN_PATTERN.test(routeToken)) {
-    throw new Error("Pairing link contains an invalid relay route token.");
+  if (!isRelayRouteToken(routeToken)) {
+    throw new Error("Use an invitation from a connected Relay.");
+  }
+  const apiOrigin = (params.get("apiOrigin") ?? params.get("origin"))?.trim();
+  if (apiOrigin) {
+    let relay: URL;
+    try {
+      relay = new URL(apiOrigin);
+    } catch {
+      throw new Error("Invalid Relay API origin.");
+    }
+    if (!isAllowedRemoteOrigin(relay) || relay.pathname !== "/" || relay.search || relay.hash) {
+      throw new Error("Invalid Relay API origin.");
+    }
+    endpointOrigin = relay.origin;
   }
 
   return {

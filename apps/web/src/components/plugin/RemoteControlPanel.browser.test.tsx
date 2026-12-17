@@ -30,7 +30,17 @@ it("pairs by matching SAS, grants read access, disconnects one device and pauses
     calls.push(request);
     switch (request.action) {
       case "enable":
-        status = { enabled: true, devices: [] };
+        status = {
+          enabled: true,
+          devices: [],
+          relay: {
+            configured: true,
+            hasHostToken: true,
+            url: "wss://relay.example",
+            state: "connected",
+            connected: true,
+          },
+        };
         break;
       case "invite":
         status = { enabled: true, devices: [{ ...device, state: "pending", sas: "001234" }] };
@@ -268,6 +278,7 @@ it("toggles LAN direct and saves APNs credentials without echoing the private ke
   using _desktop = desktopAt("http://127.0.0.1:3773");
   let status: RemoteControlStatus = {
     enabled: true,
+    webRtcAllowed: false,
     lanDirect: {
       enabled: false,
       candidateWindowSeconds: 60,
@@ -301,6 +312,8 @@ it("toggles LAN direct and saves APNs credentials without echoing the private ke
           fingerprint: "sha256:test",
         },
       };
+    } else if (request.action === "configure-webrtc") {
+      status = { ...status, webRtcEnabled: request.enabled };
     } else if (request.action === "configure-apns") {
       status = {
         ...status,
@@ -337,6 +350,20 @@ it("toggles LAN direct and saves APNs credentials without echoing the private ke
   });
 
   await using screen = await render(<RemoteControlPanel />);
+  await expect.element(screen.getByRole("button", { name: "Pair device" })).toBeDisabled();
+  await expect.element(screen.getByText("Connect the relay to pair a device.")).toBeVisible();
+  await screen.getByRole("button", { name: "Enable WebRTC" }).click();
+  expect(calls).toContainEqual({ action: "configure-webrtc", enabled: true });
+  await expect
+    .element(
+      screen.getByText("CoByte network policy blocks WebRTC. LAN and relay remain available."),
+    )
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole("button", { name: "Disable WebRTC" }))
+    .toHaveAttribute("aria-pressed", "true");
+  await screen.getByRole("button", { name: "Disable WebRTC" }).click();
+  expect(calls).toContainEqual({ action: "configure-webrtc", enabled: false });
   await screen.getByRole("button", { name: "Enable LAN direct" }).click();
   expect(calls).toContainEqual({ action: "configure-lan-direct", enabled: true });
   await expect.element(screen.getByRole("button", { name: "Disable LAN direct" })).toBeVisible();

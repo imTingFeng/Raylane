@@ -149,7 +149,68 @@ function httpClient(origin: string, ownerToken: string) {
 }
 
 it.effect(
-  "requires local desktop authority, serves the isolated PWA and pairs a real device over direct HTTP",
+  "requires a connected Relay on desktop and honors independent direct transport preferences",
+  () =>
+    Effect.gen(function* () {
+      const desktop = Layer.effect(
+        ServerConfig,
+        Effect.map(ServerConfig, (env) => ({
+          ...env,
+          mode: "desktop" as const,
+        })),
+      );
+      const ctx = yield* Layer.build(
+        HttpRouter.serve(GatewayHttp.routeLayer, {
+          disableListenLog: true,
+          disableLogger: true,
+        }).pipe(
+          Layer.provide(desktop),
+          Layer.provideMerge(services),
+          Layer.provideMerge(NodeHttpServer.layerTest),
+        ),
+      );
+      const address = Context.get(ctx, HttpServer.HttpServer).address;
+      if (!("port" in address)) throw new Error("Expected a TCP listener");
+      const owner = yield* Context.get(ctx, SessionStore).issue({
+        subject: "desktop-bootstrap",
+        method: "bearer-access-token",
+        scopes: [AuthAccessWriteScope],
+      });
+      const { admin, post } = httpClient("http://127.0.0.1:" + address.port, owner.token);
+      yield* Effect.promise(async () => {
+        expect(await (await admin({ action: "enable" }, owner.token)).json()).toMatchObject({
+          enabled: true,
+          webRtcEnabled: false,
+          webRtcAllowed: false,
+        });
+        expect((await admin({ action: "invite" }, owner.token)).status).toBe(409);
+        expect((await post("/v1/remote/pair", {})).status).toBe(403);
+        expect((await admin({ action: "configure-webrtc", enabled: true })).status).toBe(403);
+        expect(
+          (await admin({ action: "configure-webrtc", enabled: true }, owner.token)).status,
+        ).toBe(200);
+        expect(
+          await (
+            await admin({ action: "configure-lan-direct", enabled: false }, owner.token)
+          ).json(),
+        ).toMatchObject({
+          webRtcEnabled: true,
+          webRtcAllowed: false,
+          lanDirect: { enabled: false },
+        });
+        expect(
+          await (await admin({ action: "configure-webrtc", enabled: false }, owner.token)).json(),
+        ).toMatchObject({
+          webRtcEnabled: false,
+          lanDirect: { enabled: false },
+        });
+        expect((await admin({ action: "pause" }, owner.token)).status).toBe(200);
+      });
+    }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))),
+);
+
+it.effect(
+  "requires local authority and keeps the standalone server's local bootstrap compatible",
   () =>
     Effect.gen(function* () {
       const ctx = yield* Layer.build(server);

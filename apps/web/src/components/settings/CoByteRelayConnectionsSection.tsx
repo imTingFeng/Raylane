@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { formatBytes } from "~/lib/formatBytes";
 import { requestConfirmDialog } from "~/confirmDialog";
 import { Alert, AlertDescription } from "../ui/alert";
 import { Badge } from "../ui/badge";
@@ -305,6 +306,32 @@ export function CoByteRelayConnectionsSection() {
     });
   };
 
+  const toggleTransport = async (
+    connection: DesktopRelayConnectionSummary,
+    transport: "lan" | "webrtc",
+  ) => {
+    setBusyId(connection.connectionId);
+    const lan = connection.lanDirectEnabled ?? true;
+    const rtc = connection.webRtcEnabled ?? false;
+    try {
+      await relayConnector.configureTransports({
+        connectionId: connection.connectionId,
+        lanDirectEnabled: transport === "lan" ? !lan : lan,
+        webRtcEnabled: transport === "webrtc" ? !rtc : rtc,
+      });
+    } catch (error) {
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt("Connection error"),
+          description: readRelayError(error, gt("Failed to reach the remote host.")),
+        }),
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleReconnect = async (connectionId: string) => {
     setBusyId(connectionId);
     const result = await relayConnector
@@ -399,18 +426,27 @@ export function CoByteRelayConnectionsSection() {
                         <Badge size="sm" variant={phaseBadgeVariant(connection.phase)}>
                           {phaseLabel(connection.phase)}
                         </Badge>
-                        <Badge
-                          size="sm"
-                          variant={
-                            connection.transportMode === "lan-direct" || !connection.hasRouteToken
-                              ? "success"
-                              : "outline"
-                          }
-                        >
-                          {connection.transportMode === "lan-direct" || !connection.hasRouteToken
-                            ? gt("Direct E2EE")
-                            : gt("Relay E2EE")}
-                        </Badge>
+                        {connection.phase === "connected" ? (
+                          <Badge
+                            size="sm"
+                            variant={connection.transportMode === "relay" ? "outline" : "success"}
+                          >
+                            {connection.transportMode === "webrtc"
+                              ? gt("WebRTC E2EE")
+                              : connection.transportMode === "lan-direct"
+                                ? gt("LAN direct")
+                                : connection.hasRouteToken
+                                  ? gt("Relay E2EE")
+                                  : gt("Direct E2EE")}
+                          </Badge>
+                        ) : null}
+                        {connection.phase === "connected" &&
+                        connection.transportMode !== "relay" &&
+                        connection.relayReachable === false ? (
+                          <Badge size="sm" variant="warning">
+                            {gt("Standby relay offline")}
+                          </Badge>
+                        ) : null}
                         {connection.access ? (
                           <Badge size="sm" variant="secondary">
                             {connection.access === "read" ? gt("Read only") : gt("Conversation")}
@@ -437,6 +473,12 @@ export function CoByteRelayConnectionsSection() {
                               threads: connection.threadCount,
                             })}
                           </span>
+                        ) : null}
+                        {connection.phase === "connected" && connection.latencyMs != null ? (
+                          <span>{connection.latencyMs} ms</span>
+                        ) : null}
+                        {connection.phase === "connected" && connection.bytesPerSecond != null ? (
+                          <span>{formatBytes(connection.bytesPerSecond)}/s</span>
                         ) : null}
                         {connection.outboxCount > 0 ? (
                           <span>{gt("{count} queued", { count: connection.outboxCount })}</span>
@@ -489,7 +531,8 @@ export function CoByteRelayConnectionsSection() {
                             {gt("Disconnect")}
                           </Button>
                         </>
-                      ) : connection.phase !== "awaiting-confirmation" ? (
+                      ) : connection.phase !== "awaiting-confirmation" &&
+                        connection.phase !== "revoked" ? (
                         <Button
                           size="xs"
                           variant="outline"
@@ -511,6 +554,35 @@ export function CoByteRelayConnectionsSection() {
                       </Button>
                     </div>
                   </div>
+                  {connection.hasRouteToken &&
+                  (connection.persisted || connection.phase === "connected") &&
+                  connection.phase !== "revoked" ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        aria-pressed={connection.lanDirectEnabled ?? true}
+                        disabled={busy}
+                        onClick={() => void toggleTransport(connection, "lan")}
+                      >
+                        {connection.lanDirectEnabled === false
+                          ? gt("Enable LAN direct")
+                          : gt("Disable LAN direct")}
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        aria-pressed={connection.webRtcEnabled ?? false}
+                        disabled={busy}
+                        onClick={() => void toggleTransport(connection, "webrtc")}
+                      >
+                        {connection.webRtcEnabled ? gt("Disable WebRTC") : gt("Enable WebRTC")}
+                      </Button>
+                      <span className="text-xs text-muted-foreground">
+                        {gt("WebRTC uses Cloudflare STUN to discover your public IP address.")}
+                      </span>
+                    </div>
+                  ) : null}
                   {connection.lastError ? (
                     <p className="text-xs text-destructive">{connection.lastError}</p>
                   ) : null}

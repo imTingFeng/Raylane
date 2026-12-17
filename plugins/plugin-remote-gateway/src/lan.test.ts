@@ -5,7 +5,6 @@ import {
   LAN_CANDIDATE_WINDOW_MS,
   RemoteGateway,
   buildLanCandidateOffer,
-  isP2pOverlayAddress,
   isPrivateLanAddress,
   type GatewayOptions,
   type LanCandidateExchangePayload,
@@ -48,43 +47,6 @@ describe("LAN direct candidate exchange & E2EE probe guard", () => {
     expect(isPrivateLanAddress("100.128.0.1")).toBe(false);
     expect(isPrivateLanAddress("169.254.169.254")).toBe(false);
     expect(isPrivateLanAddress("172.32.0.1")).toBe(false);
-    expect(isPrivateLanAddress("198.18.0.1")).toBe(false);
-    expect(isPrivateLanAddress("198.19.255.254")).toBe(false);
-    expect(isP2pOverlayAddress("10.144.144.1")).toBe(true);
-    expect(isP2pOverlayAddress("100.88.1.2")).toBe(true);
-    expect(isP2pOverlayAddress("fd7a:115c:a1e0::1")).toBe(true);
-    expect(isP2pOverlayAddress("192.168.1.42")).toBe(false);
-
-    const prioritized = buildLanCandidateOffer({
-      enabled: true,
-      hostId: "env-home",
-      fingerprint: "sha256:abc123",
-      now: EPOCH,
-      endpoints: [
-        { address: "127.0.0.1", port: 3773 },
-        { address: "192.168.1.42", port: 3773 },
-        { address: "198.18.0.1", port: 3773 },
-        { address: "10.144.144.1", port: 3773 },
-        { address: "100.70.1.2", port: 3773 },
-      ],
-      p2pMesh: {
-        provider: "easytier",
-        networkName: "cobyte-0123456789abcdef",
-        networkSecret: "secret-0123456789abcdef0123456789abcdef",
-        peers: ["ws://203.0.113.1:80"],
-        hostVirtualIpv4: "10.144.88.1",
-        hostPort: 3773,
-        hostScheme: "http",
-      },
-    });
-    expect(prioritized.p2pMesh?.hostVirtualIpv4).toBe("10.144.88.1");
-    expect(prioritized.candidates.map((c) => c.address)).toEqual([
-      "10.144.88.1",
-      "10.144.144.1",
-      "100.70.1.2",
-      "192.168.1.42",
-      "127.0.0.1",
-    ]);
 
     const offer = buildLanCandidateOffer({
       enabled: true,
@@ -111,6 +73,45 @@ describe("LAN direct candidate exchange & E2EE probe guard", () => {
       nonce: offer.nonce,
       expiresAt: EPOCH + LAN_CANDIDATE_WINDOW_MS,
     });
+  });
+
+  it("cancels only LAN streams on opt-out and all remaining streams on host pause", async () => {
+    let enabled = true;
+    const signals: AbortSignal[] = [];
+    const gateway = new RemoteGateway({
+      audit: async () => {},
+      dispatch: async () => ({}),
+      lanDirect: { isEnabled: () => enabled, listEndpoints: async () => [] },
+      stream: async function* (_, { signal }) {
+        signals.push(signal);
+        yield { seq: 1 };
+        yield { seq: 2 };
+      },
+    });
+    const { session } = await pairChatDevice(gateway);
+    const open = async (via: "local" | "lan") =>
+      gateway.openEvents(
+        await sealRequest(session, "stream.thread", { threadId: "t" }),
+        undefined,
+        via,
+      );
+    try {
+      const lan = await open("lan");
+      const relay = await open("local");
+      expect((await lan.next()).done).toBe(false);
+      expect((await relay.next()).done).toBe(false);
+      enabled = false;
+      gateway.clearLanOffer();
+      expect(signals.map((signal) => signal.aborted)).toEqual([true, false]);
+      await expect(lan.next()).rejects.toThrow();
+      await expect(open("lan")).rejects.toMatchObject({ status: 503 });
+      expect((await relay.next()).done).toBe(false);
+      await gateway.pause();
+      expect(signals.every((signal) => signal.aborted)).toBe(true);
+      await relay.return();
+    } finally {
+      await gateway.shutdown();
+    }
   });
 
   it("verifies lan.probe under E2EE+PoP, rejects expired/mismatched probes, and clears state when disabled", async () => {

@@ -43,7 +43,6 @@ artifacts/mobile-behavior/
 scripts/.e2e/
 .github/pr-assets/
 native/**/target/
-native/easytier/cache/
 node_modules/
 .alchemy/
 *.log

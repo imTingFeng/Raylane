@@ -9,6 +9,7 @@
   },
   "scripts": {
     "test:relay": "node scripts/test-relay.mjs",
+    "test:transports": "node scripts/test-transports.mjs",
     "typecheck": "effect-tsgo tsrs --noEmit",
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },

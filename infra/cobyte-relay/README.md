@@ -1,5 +1,7 @@
 # CoByte relay
 
+See [Remote connections after Relay pairing](../../docs/cobyte/remote-transports.md) for transport selection, opt-in network access, recovery and the isolated integration tests.
+
 A self-hosted, stateless Go service for the opt-in remote gateway. It stores only active host routes, concurrency counters, and short-lived failure windows in memory. The relay has no application decryption keys, payload logging, database, outbound dial target, or generic HTTP proxy.
 
 ## Run

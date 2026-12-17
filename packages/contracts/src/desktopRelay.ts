@@ -16,7 +16,7 @@ export type DesktopRelayConnectionPhase = typeof DesktopRelayConnectionPhaseSche
 export const DesktopRelayAccessSchema = Schema.Literals(["read", "chat"]);
 export type DesktopRelayAccess = typeof DesktopRelayAccessSchema.Type;
 
-export const DesktopRelayTransportModeSchema = Schema.Literals(["relay", "lan-direct"]);
+export const DesktopRelayTransportModeSchema = Schema.Literals(["relay", "lan-direct", "webrtc"]);
 export type DesktopRelayTransportMode = typeof DesktopRelayTransportModeSchema.Type;
 
 export const DesktopRelayConnectionSummarySchema = Schema.Struct({
@@ -26,6 +26,10 @@ export const DesktopRelayConnectionSummarySchema = Schema.Struct({
   activeOrigin: Schema.optionalKey(Schema.String),
   transportMode: Schema.optionalKey(DesktopRelayTransportModeSchema),
   lanDirectEnabled: Schema.optionalKey(Schema.Boolean),
+  webRtcEnabled: Schema.optionalKey(Schema.Boolean),
+  relayReachable: Schema.optionalKey(Schema.NullOr(Schema.Boolean)),
+  latencyMs: Schema.optionalKey(Schema.NullOr(Schema.Number)),
+  bytesPerSecond: Schema.optionalKey(Schema.Number),
   lanDirectFallbackReason: Schema.optionalKey(Schema.NullOr(Schema.String)),
   hasRouteToken: Schema.Boolean,
   label: Schema.String,
@@ -198,6 +202,13 @@ export const DesktopRelayConnectionIdInputSchema = Schema.Struct({
 });
 export type DesktopRelayConnectionIdInput = typeof DesktopRelayConnectionIdInputSchema.Type;
 
+export const DesktopRelayTransportInputSchema = Schema.Struct({
+  connectionId: Schema.String.check(Schema.isNonEmpty(), Schema.isMaxLength(128)),
+  lanDirectEnabled: Schema.Boolean,
+  webRtcEnabled: Schema.Boolean,
+});
+export type DesktopRelayTransportInput = typeof DesktopRelayTransportInputSchema.Type;
+
 export const DesktopRelaySyncShellInputSchema = Schema.Struct({
   connectionId: Schema.String.check(Schema.isNonEmpty(), Schema.isMaxLength(128)),
   force: Schema.optionalKey(Schema.Boolean),
@@ -314,6 +325,9 @@ export interface DesktopRelayBridge {
   beginPairing: (input: DesktopRelayPairBeginInput) => Promise<DesktopRelayPairBeginResult>;
   confirmPairing: (input: DesktopRelayPairConfirmInput) => Promise<DesktopRelayConnectionSummary>;
   cancelPairing: (input: DesktopRelayConnectionIdInput) => Promise<void>;
+  configureTransports: (
+    input: DesktopRelayTransportInput,
+  ) => Promise<DesktopRelayConnectionSummary>;
   reconnect: (input: DesktopRelayConnectionIdInput) => Promise<DesktopRelayConnectionSummary>;
   disconnect: (input: DesktopRelayConnectionIdInput) => Promise<DesktopRelayConnectionSummary>;
   removeConnection: (input: DesktopRelayConnectionIdInput) => Promise<void>;

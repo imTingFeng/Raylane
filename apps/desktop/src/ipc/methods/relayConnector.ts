@@ -17,6 +17,7 @@ import {
   DesktopRelaySyncShellInputSchema,
   DesktopRelaySyncThreadInputSchema,
   DesktopRelayThreadSnapshotSchema,
+  DesktopRelayTransportInputSchema,
 } from "@cobyte/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -58,6 +59,15 @@ export const cancelPairing = DesktopIpc.makeIpcMethod({
   result: Schema.Void,
   handler: Effect.fn("desktop.ipc.relayConnector.cancelPairing")(function* ({ connectionId }) {
     return yield* (yield* DesktopRelayConnector).cancelPairing(connectionId);
+  }),
+});
+
+export const configureTransports = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.RELAY_CONNECTOR_TRANSPORTS_CHANNEL,
+  payload: DesktopRelayTransportInputSchema,
+  result: DesktopRelayConnectionSummarySchema,
+  handler: Effect.fn("desktop.ipc.relayConnector.configureTransports")(function* (input) {
+    return yield* (yield* DesktopRelayConnector).configureTransports(input);
   }),
 });
 

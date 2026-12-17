@@ -129,7 +129,7 @@ async function handleStream(
     clearTimeout(timer);
     stream.resume();
     if (path === "/v1/remote/exchange") {
-      const reply = await gateway.handle(wire);
+      const reply = await gateway.handle(wire, "relay");
       const data = compact
         ? Buffer.from(encodeRemoteReply(reply))
         : Buffer.from(JSON.stringify(reply));

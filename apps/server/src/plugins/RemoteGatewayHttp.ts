@@ -14,17 +14,9 @@ import {
   type AuthSessionId,
   type ServerSettingsPatch,
 } from "@cobyte/contracts";
+import { createNodeRtcPeer, WEBRTC_STUN_HOST } from "@cobyte/surface-bridge/rtc-node";
 import { DESKTOP_BOOTSTRAP_TOKEN_WINDOW_MS } from "@cobyte/shared/desktopBootstrapToken";
-import { discoverActiveEasyTierHostIpv4s } from "@cobyte/shared/easytierConfig";
-import {
-  EasyTierHostSupervisor,
-  deriveEasyTierSignalingPeers,
-  generateEasyTierMeshCredentials,
-  isValidEasyTierMeshCredentials,
-  type EasyTierMeshCredentials,
-} from "@cobyte/shared/easytierSidecar";
-import { verifyResolvedAddresses } from "@cobyte/plugin-kernel/egressGuard";
-import { isP2pOverlayAddress } from "@cobyte/plugin-remote-gateway";
+import { evaluateHostPolicy, verifyResolvedAddresses } from "@cobyte/plugin-kernel/egressGuard";
 import type {
   ApnsDeviceRegistration,
   ApnsDirectClient,
@@ -33,7 +25,6 @@ import type {
   ApnsPushEventInput,
   GatewaySessionPersistenceAdapter,
   LanDirectRawEndpoint,
-  LanP2pMeshOffer,
   PersistedRemoteDeviceRecord,
   RemoteDeviceAccess,
   RemoteDeviceCommitState,
@@ -93,6 +84,7 @@ import { RemoteThumbnailCache } from "./RemoteThumbnailCache.ts";
 
 const RELAY_URL_SECRET_NAME = "remote-gateway-relay-url";
 const LEGACY_RELAY_HOST_TOKEN_SECRET_NAME = "remote-gateway-relay-host-token";
+const WEBRTC_ENABLED_SECRET_NAME = "remote-gateway-webrtc-enabled";
 const LAN_DIRECT_ENABLED_SECRET_NAME = "remote-gateway-lan-direct-enabled";
 const APNS_CONFIG_SECRET_NAME = "remote-gateway-apns-config";
 const APNS_DEVICES_META_SECRET_NAME = "remote-gateway-apns-devices-meta";
@@ -110,7 +102,6 @@ const RUNTIME_VAULT_KEY_PREFIXES = [
   "apns-device:",
   "signing-key:",
   "route-token:",
-  "p2p-mesh:",
 ] as const;
 const isRuntimeVaultKey = (key: string) =>
   RUNTIME_VAULT_KEY_PREFIXES.some((prefix) => key.startsWith(prefix));
@@ -225,11 +216,6 @@ function relayRouteTokenKeyringAccount(environmentId: string, origin: string): s
     .update(`${environmentId}\0${origin}`)
     .digest("base64url");
   return `route-token:${digest}`;
-}
-
-function p2pMeshKeyringAccount(environmentId: string): string {
-  const digest = NodeCrypto.createHash("sha256").update(environmentId, "utf8").digest("base64url");
-  return `p2p-mesh:${digest}`;
 }
 
 function normalizeRelayWebSocketUrl(raw: string): string {
@@ -794,10 +780,6 @@ const routes = Effect.gen(function* () {
   let apnsClient: ApnsDirectClient | undefined;
   let apnsWatcherAbort: AbortController | undefined;
   let startupRestoreReady: Promise<void> | null = null;
-  const hostEasyTierSupervisor = new EasyTierHostSupervisor();
-  yield* Effect.addFinalizer(() =>
-    Effect.promise(() => hostEasyTierSupervisor.stop().catch(() => undefined)),
-  );
   const lifecycle = yield* Semaphore.make(1);
   const withLifecycle = <T>(work: () => Promise<T>) =>
     run(lifecycle.withPermit(Effect.promise(work)));
@@ -842,6 +824,14 @@ const routes = Effect.gen(function* () {
     await lanDirectConfigLockChain;
     return readLanDirectStateUnlocked();
   };
+
+  const webRtcAllowed = (address = WEBRTC_STUN_HOST) => {
+    const policy = plane.kernel.egress.getPolicy();
+    return policy.allowUdp && evaluateHostPolicy(address, policy).allowed;
+  };
+
+  const readWebRtcEnabled = async () =>
+    (await readSecretString(WEBRTC_ENABLED_SECRET_NAME)) === "true";
 
   const readLanDirectEnabled = async (): Promise<boolean> =>
     (await readLanDirectState()) === "true";
@@ -1643,12 +1633,10 @@ const routes = Effect.gen(function* () {
   };
 
   const clearPersistedGatewayState = async (environmentId: string, relayUrl?: string | null) => {
-    await hostEasyTierSupervisor.stop().catch(() => undefined);
     await clearPersistedDevices(environmentId);
     await writeKeyringToken(hostSigningKeyKeyringAccount(environmentId), null).catch(
       () => undefined,
     );
-    await writeKeyringToken(p2pMeshKeyringAccount(environmentId), null).catch(() => undefined);
     if (relayUrl) {
       await writeKeyringToken(relayRouteTokenKeyringAccount(environmentId, relayUrl), null).catch(
         () => undefined,
@@ -1656,128 +1644,22 @@ const routes = Effect.gen(function* () {
     }
   };
 
-  const resolveOrCreateP2pMeshCredentials = async (
-    environmentId: string,
-  ): Promise<EasyTierMeshCredentials> => {
-    const account = p2pMeshKeyringAccount(environmentId);
-    const persistedRaw = await readRuntimeSecret(account).catch(() => undefined);
-    if (persistedRaw) {
-      try {
-        const parsed = JSON.parse(persistedRaw) as unknown;
-        if (isValidEasyTierMeshCredentials(parsed)) {
-          return parsed;
-        }
-      } catch {
-        // Fall through to mint fresh credentials if stored JSON is unreadable.
-      }
-    }
-    const generated = generateEasyTierMeshCredentials();
-    await writeRuntimeSecret(account, JSON.stringify(generated)).catch(() => undefined);
-    return generated;
-  };
-
-  const parseBasePortAndScheme = (
-    base: string,
-  ): { readonly basePort: number; readonly baseScheme: "https" | "http" } => {
-    let basePort = config.port > 0 ? config.port : 3773;
-    let baseScheme: "https" | "http" = "http";
-    if (base) {
-      try {
-        const parsedBase = new URL(base);
-        baseScheme = parsedBase.protocol === "https:" ? "https" : "http";
-        basePort = parsedBase.port
-          ? Number.parseInt(parsedBase.port, 10)
-          : baseScheme === "https"
-            ? 443
-            : 80;
-      } catch {
-        // Keep configured port fallback.
-      }
-    }
-    return { basePort, baseScheme };
-  };
-
-  const resolveManagedP2pMeshOffer = async (base: string): Promise<LanP2pMeshOffer | null> => {
-    const enabled = await readLanDirectEnabled();
-    if (!enabled || !current) {
-      await hostEasyTierSupervisor.stop().catch(() => undefined);
-      return null;
-    }
-    const relayUrl =
-      activeRelay?.url ??
-      (await resolveRelayConfig({ allowMigration: false }).catch(() => ({ url: null }))).url;
-    const peers = await deriveEasyTierSignalingPeers({ relayUrl });
-    if (peers.length === 0) {
-      await hostEasyTierSupervisor.stop().catch(() => undefined);
-      return null;
-    }
-    const host = await resolveHostInfo().catch(() => ({
-      environmentId: "local",
-      label: "CoByte Host",
-    }));
-    const credentials = await resolveOrCreateP2pMeshCredentials(host.environmentId);
-    const { basePort, baseScheme } = parseBasePortAndScheme(base);
-    const handle = await hostEasyTierSupervisor.ensureRunning({
-      networkName: credentials.networkName,
-      networkSecret: credentials.networkSecret,
-      peers,
-      hostPort: basePort,
-    });
-    if (!handle) {
-      return null;
-    }
-    return {
-      provider: "easytier",
-      networkName: credentials.networkName,
-      networkSecret: credentials.networkSecret,
-      peers: handle.peers,
-      hostVirtualIpv4: handle.hostVirtualIpv4,
-      hostPort: handle.hostPort,
-      hostScheme: baseScheme,
-    };
-  };
-
   const resolveLanDirectEndpoints = async (
     base: string,
   ): Promise<ReadonlyArray<LanDirectRawEndpoint>> => {
-    const { basePort, baseScheme } = parseBasePortAndScheme(base);
-
-    const p2pUrls: string[] = [];
     const lanUrls: string[] = [];
-    const managedMesh = await resolveManagedP2pMeshOffer(base).catch(() => null);
-    if (managedMesh) {
-      p2pUrls.push(
-        `${managedMesh.hostScheme}://${managedMesh.hostVirtualIpv4}:${managedMesh.hostPort}/`,
-      );
-    }
     if (Option.isSome(directEndpoints)) {
-      const easyTierIps = await discoverActiveEasyTierHostIpv4s(basePort).catch(() => []);
-      for (const ip of easyTierIps) {
-        p2pUrls.push(`${baseScheme}://${ip}:${basePort}/`);
-      }
       const discovered = await run(
         directEndpoints.value.resolveAvailable().pipe(Effect.orElseSucceed(() => [])),
       );
       for (const endpoint of discovered) {
-        if (endpoint.kind === "tailnet") {
-          p2pUrls.push(endpoint.httpBaseUrl);
-        } else if (endpoint.kind === "lan") {
-          try {
-            const host = new URL(endpoint.httpBaseUrl).hostname;
-            if (isP2pOverlayAddress(host)) {
-              p2pUrls.push(endpoint.httpBaseUrl);
-            } else {
-              lanUrls.push(endpoint.httpBaseUrl);
-            }
-          } catch {
-            lanUrls.push(endpoint.httpBaseUrl);
-          }
+        if (endpoint.kind === "lan") {
+          lanUrls.push(endpoint.httpBaseUrl);
         }
       }
     }
-    const p2pSet = new Set(p2pUrls);
-    const rawUrls = [...p2pUrls, ...lanUrls];
-    if (rawUrls.length === 0 && base) {
+    const rawUrls = lanUrls;
+    if (config.mode === "web" && rawUrls.length === 0 && base) {
       rawUrls.push(base);
     }
     const endpoints: LanDirectRawEndpoint[] = [];
@@ -1789,13 +1671,10 @@ const routes = Effect.gen(function* () {
           : parsed.protocol === "https:"
             ? 443
             : 80;
-        const kind: "p2p" | "lan" =
-          p2pSet.has(rawUrl) || isP2pOverlayAddress(parsed.hostname) ? "p2p" : "lan";
         endpoints.push({
           address: parsed.hostname,
           port,
           scheme: parsed.protocol === "https:" ? "https" : "http",
-          kind,
         });
       } catch {
         // Ignore malformed endpoints.
@@ -1837,6 +1716,8 @@ const routes = Effect.gen(function* () {
         connected: relayState === "connected",
         ...(tunnel?.lastError ? { lastError: tunnel.lastError } : {}),
       },
+      webRtcEnabled: await readWebRtcEnabled(),
+      webRtcAllowed: webRtcAllowed(),
       lanDirect: {
         enabled: lanDirectEnabled,
         candidateWindowSeconds: 60,
@@ -2235,7 +2116,6 @@ const routes = Effect.gen(function* () {
     });
     routeToken = nextRouteToken;
     activeRelay = { url: relayUrl, hostToken };
-    void resolveManagedP2pMeshOffer(activeBaseOrigin).catch(() => undefined);
   };
 
   const startApnsEventWatcher = (gateway: RemoteGateway) => {
@@ -2409,7 +2289,6 @@ const routes = Effect.gen(function* () {
     apnsClient = undefined;
     routeToken = "";
     activeRelay = null;
-    await hostEasyTierSupervisor.stop().catch(() => undefined);
     adapter.dispose();
     if (gateway) await gateway.shutdown();
   };
@@ -2546,7 +2425,6 @@ const routes = Effect.gen(function* () {
     apnsClient = undefined;
     routeToken = "";
     activeRelay = null;
-    await hostEasyTierSupervisor.stop().catch(() => undefined);
     adapter.dispose();
     pendingAutoResume = false;
     try {
@@ -2677,10 +2555,14 @@ const routes = Effect.gen(function* () {
       sessions: makeSessionPersistenceAdapter(host.environmentId),
       audit,
       thumbnails,
+      onRelayPaired: initializeLanDirectOnPairIfUnset,
+      webRtc: {
+        isEnabled: async () => webRtcAllowed() && (await readWebRtcEnabled()),
+        createPeer: (host) => createNodeRtcPeer(host, { allowPeer: webRtcAllowed }),
+      },
       lanDirect: {
         isEnabled: () => readLanDirectEnabled(),
         listEndpoints: () => resolveLanDirectEndpoints(activeBaseOrigin || options.base),
-        resolveP2pMeshOffer: () => resolveManagedP2pMeshOffer(activeBaseOrigin || options.base),
       },
       apns: {
         registerDevice: async (registration: ApnsDeviceRegistration) => {
@@ -2748,9 +2630,6 @@ const routes = Effect.gen(function* () {
           }),
         );
       });
-    if (gateway.status().devices.length > 0) {
-      await initializeLanDirectOnPairIfUnset().catch(() => undefined);
-    }
     try {
       await persistLifecycle("active");
       await clearRevocation();
@@ -2952,6 +2831,16 @@ const routes = Effect.gen(function* () {
     await waitForStartupRestore();
     if (body.action === "status") return buildStatus(base);
     if (body.action === "diagnostics") return buildDiagnostics(base);
+    if (body.action === "configure-webrtc") {
+      const enabled = (body as Record<string, unknown>).enabled;
+      if (typeof enabled !== "boolean") throw new Error("WebRTC enabled flag must be a boolean.");
+      await withLanDirectConfigLock(async () => {
+        await writeSecretString(WEBRTC_ENABLED_SECRET_NAME, enabled ? "true" : "false");
+        if (!enabled) current?.closeWebRtc();
+      });
+      await audit("remote.webrtc.configured");
+      return buildStatus(base);
+    }
     if (body.action === "configure-lan-direct") {
       const recordBody = body as Record<string, unknown>;
       if (typeof recordBody.enabled !== "boolean") {
@@ -2964,11 +2853,6 @@ const routes = Effect.gen(function* () {
           current?.clearLanOffer();
         }
       });
-      if (!enabled) {
-        await hostEasyTierSupervisor.stop().catch(() => undefined);
-      } else {
-        void resolveManagedP2pMeshOffer(base).catch(() => undefined);
-      }
       await audit("remote.lan_direct.configured");
       return buildStatus(base);
     }
@@ -3203,24 +3087,29 @@ const routes = Effect.gen(function* () {
       };
     }
     if (body.action === "invite") {
-      const invite = await gateway.invite();
       const host = await resolveHostInfo().catch(() => undefined);
       const relayConfig = await resolveRelayConfig();
+      if (
+        (config.mode === "desktop" || relayConfig.url) &&
+        (!relayConfig.url ||
+          !activeRelay ||
+          activeRelay.url !== relayConfig.url ||
+          gateway.status().relayState?.state !== "connected" ||
+          !ROUTE_TOKEN_PATTERN.test(routeToken))
+      ) {
+        const { RemoteError } = await import("@cobyte/plugin-remote-gateway");
+        throw new RemoteError(409, "Connect the Relay before pairing.");
+      }
+      const invite = await gateway.invite();
       const fragment = new URLSearchParams({
         code: invite.code,
         hostKey: invite.hostKey,
         signingKey: invite.signingKey,
         expiresAt: String(invite.expiresAt),
       });
-      const inviteRouteToken =
-        routeToken ||
-        (relayConfig.url && host?.environmentId
-          ? await readRuntimeSecret(
-              relayRouteTokenKeyringAccount(host.environmentId, relayConfig.url),
-            )
-          : undefined);
-      if (inviteRouteToken && ROUTE_TOKEN_PATTERN.test(inviteRouteToken)) {
-        fragment.set("routeToken", inviteRouteToken);
+      if (relayConfig.url) {
+        fragment.set("routeToken", routeToken);
+        fragment.set("apiOrigin", new URL(relayConfig.url.replace(/^ws/u, "http")).origin);
       }
       if (host?.label) fragment.set("hostLabel", host.label);
       if (host?.environmentId) fragment.set("environmentId", host.environmentId);
@@ -3389,10 +3278,17 @@ const routes = Effect.gen(function* () {
       }).pipe(Effect.catch((e) => Effect.succeed(e)));
     }
     if (Option.isNone(body)) return json({}, 400);
+    // The standalone server keeps its local bootstrap API. Desktop HTTP is a data path only.
+    const ingressKind =
+      config.mode === "desktop" || activeRelay || routeToken
+        ? "lan"
+        : checkLoopbackOriginAndProxy(request, request.headers).ok
+          ? "local"
+          : "server";
     if (!stream)
       return yield* Effect.tryPromise({
         try: async () => {
-          const reply = await gateway.handle(body.value.wire);
+          const reply = await gateway.handle(body.value.wire, ingressKind);
           return body.value.compact
             ? Response.uint8Array(encodeRemoteReply(reply), {
                 headers,
@@ -3405,7 +3301,7 @@ const routes = Effect.gen(function* () {
     // @effect-diagnostics-next-line abortControllerInEffect:off -- The HTTP response body owns cancellation after the route returns.
     const controller = new AbortController();
     const admitted = yield* Effect.tryPromise({
-      try: () => gateway.openEvents(body.value.wire, controller.signal),
+      try: () => gateway.openEvents(body.value.wire, controller.signal, ingressKind),
       catch: responseError,
     }).pipe(Effect.result);
     if (admitted._tag === "Failure") return admitted.failure;
@@ -3501,6 +3397,9 @@ const routes = Effect.gen(function* () {
     "/v1/remote/pair",
     Effect.gen(function* () {
       const request = yield* HttpServerRequest.HttpServerRequest;
+      if (config.mode === "desktop" || activeRelay || routeToken) {
+        return json({ error: "Use Relay pairing." }, 403);
+      }
       if (
         request.headers["content-type"]?.split(";")[0]?.trim().toLowerCase() !== "application/json"
       ) {

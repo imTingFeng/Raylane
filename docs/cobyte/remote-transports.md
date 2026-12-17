@@ -1,0 +1,47 @@
+# Remote connections after Relay pairing
+
+The desktop connector uses the configured [CoByte Relay](../../infra/cobyte-relay/README.md) for invitations, confirmation and encrypted signaling. The same paired device can use LAN, WebRTC or Relay for requests and thread events. The desktop distribution no longer ships a mesh daemon or creates virtual network interfaces. This protocol carries CoByte application messages only.
+
+## Pair a desktop
+
+1. Configure a trusted Relay on the host in **Remote access**. The operator provisions a shared `COBYTE_RELAY_HOST_TOKEN` for the service and the host. The host stores it in the OS credential store or the encrypted vault. Keep it out of client settings, invitations, logs, and source control.
+2. Enable remote access and wait for **Relay connected**. Use **Pair device**. Open the short-lived link in **CoByte Relay connections** on the other PC. Check the six digits on both devices and approve the intended access level.
+3. Choose LAN and WebRTC independently at the host and for the saved connection. Each direct path requires permission at both ends. The client starts on Relay and can move to a verified direct path in the background.
+
+The invitation carries its Relay API origin and an opaque route token in the URL fragment. A separate static client origin can serve the pairing page. Desktop and PWA clients reject invitations without a valid route token. The desktop server rejects direct pairing, including the native one-step endpoint. The standalone web server retains its local bootstrap and its separately authenticated native server-code API when a Relay is absent. Existing paired credentials remain readable.
+
+## Path selection and privacy
+
+| Priority | Requirements                                                                                 | Behavior                                                                                                                                  |
+| -------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| LAN      | A LAN listener on the host, a private endpoint and LAN enabled on both sides                 | Verify the signed-in host fingerprint and short-lived nonce with an encrypted probe. Send the Relay route token only to the Relay origin. |
+| WebRTC   | Both desktop peers opt in and the host network policy permits UDP, STUN and the peer address | Exchange an encrypted offer and answer via Relay. Use a reliable, ordered ICE/DTLS/SCTP data channel bound to the paired device.          |
+| Relay    | A working configured Relay path                                                              | Carry encrypted messages and event streams when direct paths are unavailable.                                                             |
+
+The desktop client prefers LAN by default. A new pairing initializes an unset host LAN preference without changing an explicit opt-out. The gateway never enables a LAN listener or changes a firewall rule. A host bound to loopback has no desktop LAN endpoint to advertise.
+
+WebRTC is off by default. Enabling it permits discovery through `stun.cloudflare.com:3478`. STUN sees the source address and the peer receives ICE candidates. The host honors the existing CoByte egress policy, including its UDP setting. A preference change does not modify that policy. Managed networks can log or block connections. No public TURN service is required. The configured application Relay remains the fallback.
+
+The remote PWA continues to use Relay. Native server-code pairing is a separate standalone server feature. The WebRTC transport described here targets the desktop client and the Node host.
+
+## Recovery and diagnostics
+
+- The host maintains its Relay tunnel. The client checks an active route every 12 seconds by default and checks the standby Relay every 30 seconds during direct sessions. A failed standby check leaves a healthy direct connection and stream intact. New pairings and new direct negotiations require a reachable Relay.
+- A failed direct request can fall back to Relay. Reads and supported command-ID writes can retry. An unkeyed mutation with an uncertain outcome is not replayed. The same command ID is used across retries. The client resumes a thread from its latest synchronized sequence.
+- If all paths fail, reconnect attempts continue with backoff capped at 30 seconds. A returning Relay can restore a saved session and negotiate a new direct route. Disconnect pauses automatic reconnect. Remove deletes the saved connection. Pausing the host or revoking a device closes its direct session. An offline Relay alone cannot establish revocation.
+- The desktop connection row shows the active transport, the latest heartbeat round-trip time, and the recent combined application payload rate. These figures exclude ICE, TCP, TLS and link overhead. A standby warning is independent of the active route.
+
+## Verification
+
+Run these commands from the repository root with the workspace dependencies and Go 1.25 or newer available.
+
+```sh
+node plugins/plugin-remote-gateway/scripts/test-relay.mjs
+node plugins/plugin-remote-gateway/scripts/test-transports.mjs
+```
+
+The transport test starts a temporary Go Relay, a private HTTP listener, two real loopback WebRTC peers and an isolated synthetic gateway. It exercises SAS pairing, encrypted messages and events, independent outages, automatic recovery, command ID preservation, access checks and revocation. It never restarts an installed service.
+
+With permission to use UDP and public STUN, pass `--network-ice` to exercise the default ICE configuration on local network interfaces. This still uses two peers on the same computer. The test also covers a stalled standby check and repeated failed reconnects.
+
+For an operator-authorized cloud check, run the transport test with `--configured-relay` in a process that already has `COBYTE_REMOTE_RELAY_URL` and `COBYTE_RELAY_HOST_TOKEN` injected securely. Use a trusted WSS origin. Only the new random test route is interrupted. The LAN and WebRTC endpoints in this command still run on the same machine. A WAN acceptance test requires two separate hosts on the intended networks.
