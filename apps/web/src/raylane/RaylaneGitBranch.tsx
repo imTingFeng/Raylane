@@ -194,20 +194,7 @@ export function RaylaneTimelineGitRow({
   return (
     <div className="rl-graph-row" data-raylane-node={layout.rowNodeId ?? undefined}>
       <div className="rl-graph-gutter" aria-hidden={!hasMarkers || undefined}>
-        {/* Continuous main trunk segment (always present across rows) */}
-        {layout.showTrunkTop || layout.showTrunkBottom ? (
-          <span
-            className="rl-git-trunk-seg"
-            style={{
-              left: `${TRUNK_X - 0.75}px`,
-              top: layout.showTrunkTop ? "-1px" : `${USER_DOT_Y}px`,
-              bottom: layout.showTrunkBottom ? "-1px" : undefined,
-              height: layout.showTrunkBottom ? undefined : `${USER_DOT_Y + 1}px`,
-            }}
-          />
-        ) : null}
-
-        {/* Continuous pass-through child branch rails */}
+        {/* Continuous pass-through child branch rails (main trunk is drawn full-height on the stage) */}
         {layout.passLanes.map((pass) => (
           <span
             key={`pass-${pass.lane}`}

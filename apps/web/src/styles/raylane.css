@@ -1282,6 +1282,21 @@ html.electron-macos:not(.electron-fullscreen) .rl-side {
 }
 
 /* ---- Continuous Multi-Row Git Branch Graph (Outside Left of Chat Lane) ---- */
+.rl-stage-trunk-wrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.rl-stage-trunk {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: calc(100% + 28.25px);
+  width: 1.5px;
+  background: var(--rl-guide);
+  pointer-events: none;
+}
 .rl-graph-row {
   position: relative;
   width: 100%;
@@ -1301,6 +1316,7 @@ html.electron-macos:not(.electron-fullscreen) .rl-side {
   user-select: none;
 }
 @media (max-width: 860px) {
+  .rl-stage-trunk-wrap,
   .rl-graph-gutter {
     display: none;
   }
@@ -1308,12 +1324,6 @@ html.electron-macos:not(.electron-fullscreen) .rl-side {
 .rl-graph-content {
   width: 100%;
   min-width: 0;
-}
-.rl-git-trunk-seg {
-  position: absolute;
-  width: 1.5px;
-  background: var(--rl-guide);
-  pointer-events: none;
 }
 .rl-git-pass-seg {
   position: absolute;

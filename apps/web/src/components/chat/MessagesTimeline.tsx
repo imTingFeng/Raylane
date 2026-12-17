@@ -1646,6 +1646,13 @@ const ConversationTimeline = memo(function ConversationTimeline({
                 onEscalateSubtask={onEscalateSubtaskAssistantText}
               />
             ) : null}
+            {/* cobyte-idea-sync:raylane-client-ui */}
+            <div aria-hidden="true" className="rl-stage-trunk-wrap chat-composer-lane">
+              <div className="chat-content-lane relative h-full">
+                <span className="rl-stage-trunk" />
+              </div>
+            </div>
+            {/* end-cobyte-idea-sync:raylane-client-ui */}
             <LegendList<MessagesTimelineRow>
               ref={setTimelineList}
               data={rows}
