@@ -9,8 +9,13 @@ import { SideThreadsOpenContext, useSideThreadTrigger } from "../../hooks/useSid
 import { useLinkedThreadOpener } from "../../state/linkedThreadView";
 import { SubagentTooltipContent } from "./SubagentTooltipContent";
 import { useAtomValue } from "@effect/atom-react";
-import { scopeThreadRef, scopeProjectRef } from "@cobyte/client-runtime/environment";
+import {
+  scopeThreadRef,
+  scopeProjectRef,
+  scopedThreadKey,
+} from "@cobyte/client-runtime/environment";
 import { childThreadApprovalsAtom, environmentThreadDetails } from "../../state/threads";
+import { focusRaylaneLiveAgent } from "../../raylane/RaylaneLiveCollabTray";
 import { RaylaneSubagentCard } from "../../raylane/RaylaneSubagentCard";
 import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
 import { MiddleTruncate } from "../ui/middle-truncate";
@@ -498,6 +503,7 @@ function SubagentTimelineLink(props: {
         expanded={inlineExpanded}
         onToggle={() => setInlineExpanded((prev) => !prev)}
         onOpenThread={canOpen ? (childId) => props.onOpenThread(childId) : undefined}
+        onFocusLive={(id) => focusRaylaneLiveAgent(scopedThreadKey(props.parentRef), id)}
         approvals={approvals}
         showL2Children
         eventVerb={props.event?.label}

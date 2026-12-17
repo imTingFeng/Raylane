@@ -2,12 +2,14 @@ import { scopedThreadKey } from "@cobyte/client-runtime/environment";
 import type { ThreadStructure } from "@cobyte/client-runtime/state/shell";
 import { commandDisplayText } from "@cobyte/client-runtime/work-log/command-label";
 import {
+  AuthOrchestrationOperateScope,
   isOrchestrationV2WorkActive,
   type EnvironmentId,
   type OrchestrationV2PendingBackgroundTask,
   type OrchestrationV2Subagent,
   type ScopedThreadRef,
   type ThreadId,
+  type TurnItemId,
 } from "@cobyte/contracts";
 import { backgroundWorkHoldsCompletion } from "@cobyte/shared/orchestrationV2PendingBackgroundWork";
 import { formatDuration } from "@cobyte/shared/orchestrationTimingCopy";
@@ -25,7 +27,9 @@ import {
 import { ShellCommandBlock } from "~/components/chat/ShellCommandBlock";
 import { tickTextContent } from "~/lib/tickTextContent";
 import { useQuietThreadProjection, useQuietThreadShells } from "~/state/entities";
-import { childThreadApprovalsAtom } from "~/state/threads";
+import { useEnvironmentScope } from "~/state/session";
+import { childThreadApprovalsAtom, threadEnvironment } from "~/state/threads";
+import { useOrchestrationCommand } from "~/state/use-orchestration-command";
 import { RaylaneSubagentCard, type RaylaneSubagentSummary } from "./RaylaneSubagentCard";
 
 export interface RaylaneBackgroundWorkProps {
@@ -56,6 +60,10 @@ const useRaylaneCollabUiStore = create<RaylaneCollabUiState>((set) => ({
       focusedAgentByThread: { ...state.focusedAgentByThread, [threadKey]: agentId },
     })),
 }));
+
+export function focusRaylaneLiveAgent(threadKey: string, agentId: string): void {
+  useRaylaneCollabUiStore.getState().setFocusedAgent(threadKey, agentId);
+}
 
 function toSummary(
   subagent: OrchestrationV2Subagent,
@@ -93,6 +101,7 @@ function useActiveCollabState(threadRef: ScopedThreadRef | null) {
 
   if (!threadRef || !projection) {
     return {
+      projection: null,
       threadKey,
       collapsed,
       setCollapsed,
@@ -113,6 +122,7 @@ function useActiveCollabState(threadRef: ScopedThreadRef | null) {
     .map((agent) => toSummary(agent, threadRef.environmentId));
 
   return {
+    projection,
     threadKey,
     collapsed,
     setCollapsed,
@@ -158,19 +168,27 @@ export function useRaylaneCoveredApprovalThreadIds(
   return covered;
 }
 
+interface LiveProcessItem {
+  readonly key: string;
+  readonly label: string;
+  readonly commandText: string | undefined;
+  readonly waiting: boolean;
+  readonly startedAtMs: number | null;
+  readonly outputItemId: TurnItemId | undefined;
+  readonly outputThreadId: ThreadId;
+  readonly isRunning: boolean;
+  readonly isLiveTurnCommand: boolean;
+}
+
 const BackgroundProcessRow = memo(function BackgroundProcessRow({
   environmentId,
-  threadId,
-  task,
-  turnItems,
+  processItem,
   stopDisabled,
   stopping,
   onStop,
 }: {
   readonly environmentId: EnvironmentId;
-  readonly threadId: ThreadId;
-  readonly task: OrchestrationV2PendingBackgroundTask;
-  readonly turnItems: ThreadStructure["turnItems"];
+  readonly processItem: LiveProcessItem;
   readonly stopDisabled: boolean;
   readonly stopping: boolean;
   readonly onStop: () => Promise<void>;
@@ -179,29 +197,6 @@ const BackgroundProcessRow = memo(function BackgroundProcessRow({
   const messages = useMessages();
   const [expanded, setExpanded] = useState(false);
   const streamsOutput = useCommandOutputStreaming(environmentId);
-
-  const itemKey = task.nativeItemId ?? task.taskId;
-  const item = turnItems.findLast((candidate) =>
-    task.itemId === undefined
-      ? (candidate.nativeItemRef?.nativeId || candidate.id) === itemKey
-      : candidate.id === task.itemId,
-  );
-  const commandItem = item?.type === "command_execution" ? item : undefined;
-  const commandText = task.command ?? commandItem?.input;
-  const description = task.description?.trim();
-  const label =
-    description && description !== commandText?.trim()
-      ? description
-      : commandText
-        ? commandDisplayText(commandText)
-        : gt("Command", { $context: "title of a background shell command" });
-  const waiting = backgroundWorkHoldsCompletion([task]);
-  const startedAtMs = item?.startedAt
-    ? DateTime.toEpochMillis(item.startedAt)
-    : commandItem?.updatedAt
-      ? DateTime.toEpochMillis(commandItem.updatedAt)
-      : null;
-  const outputItemId = task.itemId ?? commandItem?.id;
 
   return (
     <div className="rl-proc" data-open={expanded || undefined}>
@@ -224,15 +219,16 @@ const BackgroundProcessRow = memo(function BackgroundProcessRow({
         </span>
         <span className="rl-proc-state">
           <span className="rl-dot" data-kind="proc" aria-hidden />
-          <span>{waiting ? gt("Waiting") : gt("Running")}</span>
+          <span>{processItem.waiting ? gt("Waiting") : gt("Running")}</span>
         </span>
-        <span className="rl-proc-cmd">{label}</span>
+        <span className="rl-proc-cmd">{processItem.label}</span>
         <div className="rl-a-right">
-          {startedAtMs !== null ? (
+          {processItem.startedAtMs !== null ? (
             <span
               className="rl-time rl-proc-time"
               ref={tickTextContent(
-                (nowMs) => formatDuration(Math.max(1_000, nowMs - startedAtMs), messages),
+                (nowMs) =>
+                  formatDuration(Math.max(1_000, nowMs - processItem.startedAtMs!), messages),
                 true,
               )}
             />
@@ -257,17 +253,17 @@ const BackgroundProcessRow = memo(function BackgroundProcessRow({
 
       {expanded ? (
         <div className="rl-proc-body">
-          {commandText ? (
+          {processItem.commandText ? (
             <div className="rl-proc-shell">
-              <ShellCommandBlock command={commandText} />
+              <ShellCommandBlock command={processItem.commandText} />
             </div>
           ) : null}
-          {outputItemId && streamsOutput && item?.status === "running" ? (
+          {processItem.outputItemId && streamsOutput && processItem.isRunning ? (
             <div className="rl-proc-output">
               <CommandOutputPanel
                 environmentId={environmentId}
-                threadId={task.sourceThreadId ?? item.threadId ?? threadId}
-                itemId={outputItemId}
+                threadId={processItem.outputThreadId}
+                itemId={processItem.outputItemId}
               />
             </div>
           ) : null}
@@ -279,8 +275,8 @@ const BackgroundProcessRow = memo(function BackgroundProcessRow({
 
 /**
  * Scheme A persistent live tray seamlessly attached to the top of the main composer shell.
- * Hosts active L1/L2 subagents (with inline approvals & direct follow-up) plus prominent
- * live background process rows so nothing disappears while chatting with L0.
+ * Hosts active L1/L2 subagents plus ALL running shell/background commands (both inside the
+ * active turn and holding after settled turns) so nothing hides while chatting with L0.
  */
 export function RaylaneLiveCollabTray({
   threadRef,
@@ -293,6 +289,7 @@ export function RaylaneLiveCollabTray({
 }) {
   const gt = useGT();
   const {
+    projection,
     threadKey,
     collapsed,
     setCollapsed,
@@ -301,17 +298,102 @@ export function RaylaneLiveCollabTray({
     approvals,
     activeAgents,
   } = useActiveCollabState(threadRef);
+  const canOperate = useEnvironmentScope(
+    threadRef?.environmentId ?? null,
+    AuthOrchestrationOperateScope,
+  );
+  const interruptTurn = useOrchestrationCommand(threadEnvironment.interruptTurn, {
+    reportFailure: false,
+  });
+  const [stoppingLive, setStoppingLive] = useState(false);
+
+  if (!threadRef || !projection) return null;
 
   const activeChildIds = new Set(
     activeAgents.flatMap((agent) => (agent.childThreadId !== null ? [agent.childThreadId] : [])),
   );
-  const processTasks = (backgroundWork?.tasks ?? []).filter(
-    (task) =>
-      !(task.kind === "subagent" && task.childThreadId && activeChildIds.has(task.childThreadId)),
-  );
+  const processItems: LiveProcessItem[] = [];
+  const seenItemIds = new Set<string>();
+  const seenNativeIds = new Set<string>();
 
-  const totalCount = activeAgents.length + processTasks.length;
-  if (!threadRef || totalCount === 0) return null;
+  // 1. Live running commands inside the current turn (excluded by deriveThreadPendingBackgroundTasks).
+  for (const item of projection.turnItems) {
+    if (item.type !== "command_execution") continue;
+    if (item.status !== "running" && item.status !== "pending") continue;
+    seenItemIds.add(item.id);
+    if (item.nativeItemRef?.nativeId) seenNativeIds.add(item.nativeItemRef.nativeId);
+    const commandText = item.input.trim() || undefined;
+    const title = item.title?.trim();
+    const label =
+      title && title !== commandText
+        ? title
+        : commandText
+          ? commandDisplayText(commandText)
+          : gt("Command", { $context: "title of a background shell command" });
+    const startedAtMs = item.startedAt
+      ? DateTime.toEpochMillis(item.startedAt)
+      : DateTime.toEpochMillis(item.updatedAt);
+    processItems.push({
+      key: `live-cmd:${item.id}`,
+      label,
+      commandText,
+      waiting: item.status === "pending",
+      startedAtMs,
+      outputItemId: item.id,
+      outputThreadId: item.threadId ?? threadRef.threadId,
+      isRunning: item.status === "running",
+      isLiveTurnCommand: true,
+    });
+  }
+
+  // 2. Post-run pending background tasks & live-run holding commands (deduped against live cmds & L1s).
+  const turnItems = backgroundWork?.turnItems ?? projection.turnItems;
+  for (const task of backgroundWork?.tasks ?? []) {
+    if (task.kind === "subagent" && task.childThreadId && activeChildIds.has(task.childThreadId)) {
+      continue;
+    }
+    const itemKey = task.nativeItemId ?? task.taskId;
+    if (
+      (task.itemId && seenItemIds.has(task.itemId)) ||
+      seenNativeIds.has(itemKey) ||
+      seenItemIds.has(itemKey)
+    ) {
+      continue;
+    }
+    const matched = turnItems.findLast((candidate) =>
+      task.itemId === undefined
+        ? (candidate.nativeItemRef?.nativeId || candidate.id) === itemKey
+        : candidate.id === task.itemId,
+    );
+    const commandItem = matched?.type === "command_execution" ? matched : undefined;
+    const commandText = task.command ?? commandItem?.input;
+    const description = task.description?.trim();
+    const label =
+      description && description !== commandText?.trim()
+        ? description
+        : commandText
+          ? commandDisplayText(commandText)
+          : gt("Command", { $context: "title of a background shell command" });
+    const startedAtMs = matched?.startedAt
+      ? DateTime.toEpochMillis(matched.startedAt)
+      : commandItem?.updatedAt
+        ? DateTime.toEpochMillis(commandItem.updatedAt)
+        : null;
+    processItems.push({
+      key: `bg-task:${task.taskId}`,
+      label,
+      commandText,
+      waiting: backgroundWorkHoldsCompletion([task]),
+      startedAtMs,
+      outputItemId: task.itemId ?? commandItem?.id,
+      outputThreadId: task.sourceThreadId ?? matched?.threadId ?? threadRef.threadId,
+      isRunning: matched?.status === "running",
+      isLiveTurnCommand: false,
+    });
+  }
+
+  const totalCount = activeAgents.length + processItems.length;
+  if (totalCount === 0) return null;
 
   const defaultFocusedId =
     activeAgents.find(
@@ -323,11 +405,24 @@ export function RaylaneLiveCollabTray({
     null;
   const resolvedFocusId = focusedAgentId === undefined ? defaultFocusedId : focusedAgentId;
 
+  const stopLiveCommand = async () => {
+    if (!canOperate || stoppingLive) return;
+    setStoppingLive(true);
+    try {
+      await interruptTurn({
+        environmentId: threadRef.environmentId,
+        input: { threadId: threadRef.threadId },
+      });
+    } finally {
+      setStoppingLive(false);
+    }
+  };
+
   return (
     <section
       className="rl-a-sheet"
       data-raylane-live-collab="true"
-      data-raylane-live-processes={processTasks.length > 0 ? "true" : undefined}
+      data-raylane-live-processes={processItems.length > 0 ? "true" : undefined}
       data-collapsed={collapsed || undefined}
       aria-label={gt("Running")}
     >
@@ -335,7 +430,7 @@ export function RaylaneLiveCollabTray({
         <div className="rl-a-sheet-hd-left">
           <span
             className="rl-dot"
-            data-kind={processTasks.length > 0 ? "proc" : "live"}
+            data-kind={processItems.length > 0 ? "proc" : "live"}
             aria-hidden
           />
           <span>
@@ -362,16 +457,24 @@ export function RaylaneLiveCollabTray({
 
       {!collapsed ? (
         <div className="rl-a-sheet-list">
-          {processTasks.map((task) => (
+          {processItems.map((processItem) => (
             <BackgroundProcessRow
-              key={task.taskId}
+              key={processItem.key}
               environmentId={threadRef.environmentId}
-              threadId={threadRef.threadId}
-              task={task}
-              turnItems={backgroundWork?.turnItems ?? []}
-              stopDisabled={backgroundWork?.stopDisabled ?? true}
-              stopping={backgroundWork?.stopping ?? false}
-              onStop={backgroundWork?.onStop ?? (async () => {})}
+              processItem={processItem}
+              stopDisabled={
+                processItem.isLiveTurnCommand
+                  ? !canOperate || stoppingLive
+                  : (backgroundWork?.stopDisabled ?? true)
+              }
+              stopping={
+                processItem.isLiveTurnCommand ? stoppingLive : (backgroundWork?.stopping ?? false)
+              }
+              onStop={
+                processItem.isLiveTurnCommand
+                  ? stopLiveCommand
+                  : (backgroundWork?.onStop ?? (async () => {}))
+              }
             />
           ))}
 

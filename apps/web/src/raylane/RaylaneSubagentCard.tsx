@@ -34,6 +34,7 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import { useOrchestrationCommand } from "~/state/use-orchestration-command";
 import { DEFAULT_INTERACTION_MODE, DEFAULT_RUNTIME_MODE } from "~/types";
 import { formatCompactModelName, resolveModelBrand } from "./modelAccent";
+import { jumpToRaylaneNode, RaylaneGitNode, useRaylaneJumpStore } from "./RaylaneGitBranch";
 import { RaylaneModelIcon } from "./RaylaneModelIcon";
 
 export interface RaylaneSubagentSummary {
@@ -403,6 +404,7 @@ export const RaylaneSubagentCard = memo(function RaylaneSubagentCard({
   expanded,
   onToggle,
   onOpenThread,
+  onFocusLive,
   approvals,
   nested = false,
   showL2Children = false,
@@ -416,6 +418,7 @@ export const RaylaneSubagentCard = memo(function RaylaneSubagentCard({
   readonly expanded: boolean;
   readonly onToggle: () => void;
   readonly onOpenThread?: ((threadId: ThreadId) => void) | undefined;
+  readonly onFocusLive?: ((subagentId: string) => void) | undefined;
   readonly approvals: ReadonlyArray<ChildThreadApproval>;
   readonly nested?: boolean;
   readonly showL2Children?: boolean;
@@ -430,6 +433,16 @@ export const RaylaneSubagentCard = memo(function RaylaneSubagentCard({
     () => ({}),
   );
   const allShells = useQuietThreadShells();
+  const gitKind = showReturnedPreview ? "merge" : "fork";
+  const nodeId = `subagent-${gitKind}:${agent.id}`;
+  const jumpRequestSeq = useRaylaneJumpStore((state) =>
+    state.targetNodeId === nodeId ? state.requestSeq : 0,
+  );
+  const [revealedJumpSeq, setRevealedJumpSeq] = useState(0);
+  if (jumpRequestSeq > 0 && jumpRequestSeq !== revealedJumpSeq) {
+    setRevealedJumpSeq(jumpRequestSeq);
+    if (!expanded) onToggle();
+  }
 
   const childRef =
     agent.childThreadId !== null ? scopeThreadRef(agent.environmentId, agent.childThreadId) : null;
@@ -524,10 +537,30 @@ export const RaylaneSubagentCard = memo(function RaylaneSubagentCard({
     });
 
   if (variant === "event") {
-    return (
+    const tooltipMeta = [modelLabel, eventVerb ?? stText, eventTimestamp]
+      .filter(Boolean)
+      .join(" · ");
+    const tooltipDetail = previewText ?? compactMeta;
+    const handleGitNodeJump = () => {
+      if (gitKind === "fork") {
+        if (active && onFocusLive) {
+          onFocusLive(agent.id);
+          const tray = document.querySelector('[data-raylane-live-collab="true"]');
+          tray?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          return;
+        }
+        const jumped = jumpToRaylaneNode(`subagent-merge:${agent.id}`, { branchId: agent.id });
+        if (!jumped) onToggle();
+        return;
+      }
+      const jumped = jumpToRaylaneNode(`subagent-fork:${agent.id}`, { branchId: agent.id });
+      if (!jumped) onToggle();
+    };
+
+    const body = (
       <div
         className={nested ? "rl-sub-event" : "rl-b-event"}
-        data-v2-item-type={dataItemType}
+        data-v2-item-type={nested ? dataItemType : undefined}
         data-returned={showReturnedPreview && agent.status === "completed" ? "true" : undefined}
         data-failed={agent.status === "failed" ? "true" : undefined}
         data-open={expanded || undefined}
@@ -592,6 +625,30 @@ export const RaylaneSubagentCard = memo(function RaylaneSubagentCard({
         ) : null}
 
         {renderNestedL2s()}
+      </div>
+    );
+
+    if (nested) return body;
+
+    return (
+      <div
+        className="rl-git-row"
+        data-v2-item-type={dataItemType}
+        data-raylane-node={nodeId}
+        data-raylane-branch-id={agent.id}
+      >
+        <RaylaneGitNode
+          kind={gitKind}
+          brand={brand}
+          active={active}
+          failed={agent.status === "failed"}
+          tooltipTitle={title}
+          tooltipMeta={tooltipMeta}
+          tooltipDetail={tooltipDetail}
+          ariaLabel={title}
+          onJump={handleGitNodeJump}
+        />
+        <div className="rl-git-content">{body}</div>
       </div>
     );
   }

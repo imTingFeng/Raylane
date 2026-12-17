@@ -13,8 +13,10 @@ import {
   ThreadId,
 } from "@cobyte/contracts";
 import { scopeThreadRef } from "@cobyte/client-runtime/environment";
+import { commandDisplayText } from "@cobyte/client-runtime/work-log/command-label";
 import { Link } from "@tanstack/react-router";
 import { notificationChildThreadId } from "@cobyte/client-runtime/state/thread-execution";
+import { jumpToRaylaneNode, RaylaneGitNode } from "../../raylane/RaylaneGitBranch";
 import {
   resolveViewedImageAsset,
   resolveWorkEntryToolPresentation,
@@ -271,26 +273,108 @@ type WorkEntryRowProps = {
   onContentReady?: (() => void) | undefined;
 };
 
+const NOTABLE_COMMAND_DURATION_MS = 3_000;
+
 export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEntryRowProps) {
   const ctx = use(TimelineRowCtx);
+  const gt = useGT();
   const item = props.workEntry.projectedItem?.item;
   const childThreadId =
     item?.type === "notification" ? notificationChildThreadId(item.source) : undefined;
-  if (item?.type !== "notification" || childThreadId === undefined) {
-    return <WorkEntryLogRow {...props} />;
+  if (item?.type === "notification" && childThreadId !== undefined) {
+    return (
+      <SubagentNotificationLink
+        parentRef={scopeThreadRef(ctx.activeThreadEnvironmentId, item.threadId)}
+        childThreadId={childThreadId}
+        taskIds={item.source.kind === "delegated_task" ? item.source.taskIds : undefined}
+        outcome={item.outcome}
+        createdAt={props.workEntry.createdAt}
+        timestampFormat={ctx.timestampFormat}
+        onOpenThread={ctx.onOpenThread}
+        fallback={<WorkEntryLogRow {...props} />}
+      />
+    );
   }
-  return (
-    <SubagentNotificationLink
-      parentRef={scopeThreadRef(ctx.activeThreadEnvironmentId, item.threadId)}
-      childThreadId={childThreadId}
-      taskIds={item.source.kind === "delegated_task" ? item.source.taskIds : undefined}
-      outcome={item.outcome}
-      createdAt={props.workEntry.createdAt}
-      timestampFormat={ctx.timestampFormat}
-      onOpenThread={ctx.onOpenThread}
-      fallback={<WorkEntryLogRow {...props} />}
-    />
-  );
+
+  // Background command wake/completion notification -> Git merge node (`●`) on the trunk.
+  if (
+    item?.type === "notification" &&
+    (item.source.kind === "command" || item.source.kind === "background_task")
+  ) {
+    const label =
+      props.displayLabel ||
+      props.workEntry.label ||
+      gt("Command", { $context: "title of a background shell command" });
+    const statusWord =
+      item.outcome === "failed"
+        ? gt("Failed")
+        : item.outcome === "cancelled"
+          ? gt("Stopped")
+          : gt("Completed");
+    return (
+      <div className="rl-git-row" data-raylane-node={`cmd-merge:${item.id}`}>
+        <RaylaneGitNode
+          kind="merge"
+          brand="process"
+          failed={item.outcome === "failed"}
+          tooltipTitle={label}
+          tooltipMeta={statusWord}
+          tooltipDetail={props.workEntry.detail?.trim() || null}
+          ariaLabel={label}
+          onJump={() => {
+            const firstCmd = document.querySelector('[data-raylane-node^="cmd-fork:"]');
+            firstCmd?.scrollIntoView({ behavior: "smooth", block: "center" });
+          }}
+        />
+        <div className="rl-git-content">
+          <WorkEntryLogRow {...props} />
+        </div>
+      </div>
+    );
+  }
+
+  // Live or long-running (>=3s) shell command -> Git branch node (`○` running / `●` settled).
+  if (item?.type === "command_execution") {
+    const isRunning = item.status === "running" || item.status === "pending";
+    const startMs = item.startedAt ? DateTime.toEpochMillis(item.startedAt) : null;
+    const endMs = item.completedAt ? DateTime.toEpochMillis(item.completedAt) : null;
+    const durationMs = startMs !== null && endMs !== null ? endMs - startMs : 0;
+    if (isRunning || durationMs >= NOTABLE_COMMAND_DURATION_MS) {
+      const cmdLabel = item.title?.trim() || commandDisplayText(item.input);
+      const statusWord = isRunning
+        ? gt("Running")
+        : item.status === "failed"
+          ? gt("Failed")
+          : gt("Completed");
+      return (
+        <div className="rl-git-row" data-raylane-node={`cmd-fork:${item.id}`}>
+          <RaylaneGitNode
+            kind={isRunning ? "fork" : "merge"}
+            brand="process"
+            active={isRunning}
+            failed={item.status === "failed"}
+            tooltipTitle={cmdLabel}
+            tooltipMeta={statusWord}
+            tooltipDetail={item.input.trim() || null}
+            ariaLabel={cmdLabel}
+            onJump={() => {
+              if (isRunning) {
+                const tray = document.querySelector('[data-raylane-live-collab="true"]');
+                tray?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+              } else {
+                jumpToRaylaneNode(`cmd-fork:${item.id}`);
+              }
+            }}
+          />
+          <div className="rl-git-content">
+            <WorkEntryLogRow {...props} />
+          </div>
+        </div>
+      );
+    }
+  }
+
+  return <WorkEntryLogRow {...props} />;
 });
 
 export function ViewedImagesTimelineRow({
