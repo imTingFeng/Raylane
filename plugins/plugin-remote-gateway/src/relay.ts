@@ -4,10 +4,16 @@ import * as NodeEvents from "node:events";
 import type * as NodeNet from "node:net";
 import * as NodeStream from "node:stream";
 import * as NodeTimersPromises from "node:timers/promises";
+import type * as NodeTls from "node:tls";
 import WebSocket, { createWebSocketStream } from "ws";
 import { Server, type Stream } from "yamux-js";
 import { decodeRemoteBody, encodeRemoteReply } from "@cobyte/surface-bridge/transport";
 import { RemoteError, type RemoteGateway } from "./index.ts";
+import {
+  createTunneledTlsConnector,
+  openHttpConnectTunnel,
+  resolveHttpsProxyForTarget,
+} from "./proxy.ts";
 
 export interface RelayTunnelState {
   readonly state: "connecting" | "connected" | "reconnecting" | "disconnected" | "error";
@@ -22,6 +28,7 @@ export interface RelayOptions {
   routeToken: string;
   authorizeEgress: (url: string) => Promise<void>;
   lookup?: NodeNet.LookupFunction;
+  ca?: NodeTls.SecureContextOptions["ca"];
   onStateChange?: (state: RelayTunnelState) => void;
   /** A manual start of a saved route can recover network outages without accepting invalid configuration. */
   retryInitialConnect?: boolean | "network";
@@ -238,19 +245,61 @@ async function dial(options: RelayOptions, gateway: RemoteGateway, signal: Abort
     throw new Error("Invalid relay credentials");
   await options.authorizeEgress(url.href);
   signal.throwIfAborted();
-  const socket = new WebSocket(url, {
-    perMessageDeflate: false,
-    followRedirects: false,
-    handshakeTimeout: 8_000,
-    maxPayload: maxBody + 12,
-    ...(options.lookup ? { lookup: options.lookup } : {}),
-    headers: {
-      Authorization: "Bearer " + options.hostToken,
-      "X-CoByte-Route": NodeCrypto.createHash("sha256")
-        .update(options.routeToken)
-        .digest("base64url"),
-    },
-  });
+  const handshakeTimeoutMs = 8_000;
+  const dialStartedAt = performance.now();
+  const proxy = resolveHttpsProxyForTarget(url);
+  let tunneledSocket: NodeNet.Socket | null = null;
+  if (proxy) {
+    try {
+      tunneledSocket = await openHttpConnectTunnel({
+        proxy,
+        targetHost: url.hostname,
+        targetPort: url.port ? Number.parseInt(url.port, 10) : 443,
+        timeoutMs: handshakeTimeoutMs,
+        lookup: options.lookup,
+        signal,
+      });
+    } catch (error) {
+      signal.throwIfAborted();
+      const code = error instanceof Error && "code" in error ? error.code : undefined;
+      if (typeof code === "string" && transientDialCodes.has(code)) {
+        throw relayNetworkError(`Relay proxy CONNECT failed (${code}).`, error);
+      }
+      throw error;
+    }
+  }
+  const remainingHandshakeMs = Math.max(
+    500,
+    handshakeTimeoutMs - Math.round(performance.now() - dialStartedAt),
+  );
+  let socket: WebSocket;
+  try {
+    socket = new WebSocket(url, {
+      perMessageDeflate: false,
+      followRedirects: false,
+      handshakeTimeout: remainingHandshakeMs,
+      maxPayload: maxBody + 12,
+      ...(options.ca !== undefined ? { ca: options.ca } : {}),
+      ...(tunneledSocket
+        ? {
+            createConnection: createTunneledTlsConnector(tunneledSocket, url.hostname, {
+              ALPNProtocols: ["http/1.1"],
+            }),
+          }
+        : options.lookup
+          ? { lookup: options.lookup }
+          : {}),
+      headers: {
+        Authorization: "Bearer " + options.hostToken,
+        "X-CoByte-Route": NodeCrypto.createHash("sha256")
+          .update(options.routeToken)
+          .digest("base64url"),
+      },
+    });
+  } catch (error) {
+    tunneledSocket?.destroy();
+    throw error;
+  }
   const stop = () => socket.terminate();
   const closed = NodeEvents.EventEmitter.once(socket, "close").then(
     () => undefined,

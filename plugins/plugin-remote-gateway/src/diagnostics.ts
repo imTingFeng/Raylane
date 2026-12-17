@@ -2,8 +2,14 @@
 import * as NodeHttp from "node:http";
 import * as NodeHttps from "node:https";
 import * as NodeNet from "node:net";
+import type * as NodeTls from "node:tls";
 import { isAllowedRemoteOrigin } from "@cobyte/surface-bridge/remote";
 import type { RemoteGateway } from "./index.ts";
+import {
+  createTunneledTlsConnector,
+  openHttpConnectTunnel,
+  resolveHttpsProxyForTarget,
+} from "./proxy.ts";
 import type { RelayTunnelState } from "./relay.ts";
 
 export type RemoteDiagnosticTransportKind =
@@ -236,6 +242,7 @@ export function createDefaultDiagnosticProbe(
       channel: RemoteDiagnosticTransportKind,
     ) => NodeNet.LookupFunction | undefined;
     readonly validateAddress?: DiagnosticAddressValidator | undefined;
+    readonly ca?: NodeTls.SecureContextOptions["ca"];
   },
 ): DiagnosticHttpProbe {
   return (request) =>
@@ -297,6 +304,12 @@ export function createDefaultDiagnosticProbe(
       const channelLookup =
         (request.channel ? options?.lookupForChannel?.(request.channel) : undefined) ?? lookup;
       const transport = parsed.protocol === "https:" ? NodeHttps : NodeHttp;
+      const proxy =
+        parsed.protocol === "https:" &&
+        request.channel !== "lan-direct" &&
+        request.channel !== "tailscale"
+          ? resolveHttpsProxyForTarget(parsed)
+          : null;
       const controller = new AbortController();
       let settled = false;
       let req: NodeHttp.ClientRequest | undefined;
@@ -324,78 +337,140 @@ export function createDefaultDiagnosticProbe(
         resolve(response);
       };
 
-      req = transport.request(
-        parsed,
-        {
-          method: request.method,
-          agent: false,
-          signal: controller.signal,
-          headers: {
-            "Cache-Control": "no-store",
-            Connection: "close",
-            ...request.headers,
-          },
-          timeout: request.timeoutMs,
-          ...(channelLookup && !LOOPBACK_HOSTS.has(parsed.hostname)
-            ? { lookup: channelLookup }
-            : {}),
-        },
-        (res) => {
-          const chunks: Buffer[] = [];
-          let totalBytes = 0;
-          const headers: Record<string, string> = {};
-          for (const [key, value] of Object.entries(res.headers)) {
-            if (typeof value === "string") headers[key.toLowerCase()] = value;
-            else if (Array.isArray(value)) headers[key.toLowerCase()] = value.join(", ");
-          }
-          const status = res.statusCode ?? 0;
-          const completeResponse = () => {
-            finish({
-              ok: status >= 200 && status < 300,
-              status,
-              headers,
-              bodyText: Buffer.concat(chunks).toString("utf8"),
-              rttMs: roundRtt(performance.now() - start),
+      void (async () => {
+        let createConnection: NodeHttp.ClientRequestArgs["createConnection"];
+        let tunneledSocket: NodeNet.Socket | undefined;
+        if (proxy) {
+          try {
+            tunneledSocket = await openHttpConnectTunnel({
+              proxy,
+              targetHost: bareHost,
+              targetPort: parsed.port ? Number.parseInt(parsed.port, 10) : 443,
+              timeoutMs: Math.max(50, request.timeoutMs),
+              lookup: channelLookup,
+              signal: controller.signal,
             });
-          };
-          res.on("data", (chunk: Buffer) => {
-            if (totalBytes >= MAX_PROBE_BODY_BYTES) return;
-            const remaining = MAX_PROBE_BODY_BYTES - totalBytes;
-            chunks.push(chunk.subarray(0, remaining));
-            totalBytes += Math.min(chunk.byteLength, remaining);
-            if (totalBytes >= MAX_PROBE_BODY_BYTES) {
-              completeResponse();
-              res.destroy();
-            }
-          });
-          res.on("end", completeResponse);
-          res.on("error", (error) => {
+          } catch (error) {
             finish({
               ok: false,
               status: 0,
               headers: {},
               bodyText: "",
               rttMs: roundRtt(performance.now() - start),
-              error: error.message || "Probe response failed",
+              error:
+                error instanceof Error && error.message
+                  ? error.message
+                  : "Probe proxy CONNECT failed",
             });
+            return;
+          }
+          if (settled) {
+            tunneledSocket.destroy();
+            return;
+          }
+          createConnection = createTunneledTlsConnector(tunneledSocket, bareHost, {
+            ALPNProtocols: ["http/1.1"],
+            ...(options?.ca !== undefined ? { ca: options.ca } : {}),
           });
-        },
-      );
+        }
 
-      req.on("timeout", () => {
-        req?.destroy(new Error("Probe timed out"));
-      });
-      req.on("error", (error) => {
-        finish({
-          ok: false,
-          status: 0,
-          headers: {},
-          bodyText: "",
-          rttMs: roundRtt(performance.now() - start),
-          error: error.message || "Probe connection failed",
+        const remainingTimeoutMs = Math.max(
+          50,
+          request.timeoutMs - Math.round(performance.now() - start),
+        );
+
+        try {
+          req = transport.request(
+            parsed,
+            {
+              method: request.method,
+              signal: controller.signal,
+              headers: {
+                "Cache-Control": "no-store",
+                Connection: "close",
+                ...request.headers,
+              },
+              timeout: remainingTimeoutMs,
+              ...(options?.ca !== undefined ? { ca: options.ca } : {}),
+              ...(createConnection
+                ? { createConnection }
+                : {
+                    agent: false,
+                    ...(channelLookup && !LOOPBACK_HOSTS.has(parsed.hostname)
+                      ? { lookup: channelLookup }
+                      : {}),
+                  }),
+            },
+            (res) => {
+              const chunks: Buffer[] = [];
+              let totalBytes = 0;
+              const headers: Record<string, string> = {};
+              for (const [key, value] of Object.entries(res.headers)) {
+                if (typeof value === "string") headers[key.toLowerCase()] = value;
+                else if (Array.isArray(value)) headers[key.toLowerCase()] = value.join(", ");
+              }
+              const status = res.statusCode ?? 0;
+              const completeResponse = () => {
+                finish({
+                  ok: status >= 200 && status < 300,
+                  status,
+                  headers,
+                  bodyText: Buffer.concat(chunks).toString("utf8"),
+                  rttMs: roundRtt(performance.now() - start),
+                });
+              };
+              res.on("data", (chunk: Buffer) => {
+                if (totalBytes >= MAX_PROBE_BODY_BYTES) return;
+                const remaining = MAX_PROBE_BODY_BYTES - totalBytes;
+                chunks.push(chunk.subarray(0, remaining));
+                totalBytes += Math.min(chunk.byteLength, remaining);
+                if (totalBytes >= MAX_PROBE_BODY_BYTES) {
+                  completeResponse();
+                  res.destroy();
+                }
+              });
+              res.on("end", completeResponse);
+              res.on("error", (error) => {
+                finish({
+                  ok: false,
+                  status: 0,
+                  headers: {},
+                  bodyText: "",
+                  rttMs: roundRtt(performance.now() - start),
+                  error: error.message || "Probe response failed",
+                });
+              });
+            },
+          );
+        } catch (error) {
+          tunneledSocket?.destroy();
+          finish({
+            ok: false,
+            status: 0,
+            headers: {},
+            bodyText: "",
+            rttMs: roundRtt(performance.now() - start),
+            error:
+              error instanceof Error && error.message ? error.message : "Probe connection failed",
+          });
+          return;
+        }
+
+        req.on("timeout", () => {
+          req?.destroy(new Error("Probe timed out"));
         });
-      });
-      req.end();
+        req.on("error", (error) => {
+          finish({
+            ok: false,
+            status: 0,
+            headers: {},
+            bodyText: "",
+            rttMs: roundRtt(performance.now() - start),
+            error: error.message || "Probe connection failed",
+          });
+        });
+        req.end();
+      })();
     });
 }
 
