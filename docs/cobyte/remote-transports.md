@@ -6,7 +6,7 @@ The desktop connector uses the configured [CoByte Relay](../../infra/cobyte-rela
 
 1. Configure a trusted Relay on the host in **Remote access**. The operator provisions a shared `COBYTE_RELAY_HOST_TOKEN` for the service and the host. The host stores it in the OS credential store or the encrypted vault. Keep it out of client settings, invitations, logs, and source control.
 2. Enable remote access and wait for **Relay connected**. Use **Pair device**. Open the short-lived link in **CoByte Relay connections** on the other PC. Check the six digits on both devices and approve the intended access level.
-3. Choose LAN and WebRTC independently at the host and for the saved connection. Each direct path requires permission at both ends. The client starts on Relay and can move to a verified direct path in the background.
+3. Choose LAN and WebRTC independently at the host and for the saved connection. Each direct path requires permission at both ends. After pairing or reconnecting, the client attempts enabled direct paths before initial shell sync and falls back to Relay when direct routes are unavailable.
 
 The invitation carries its Relay API origin and an opaque route token in the URL fragment. A separate static client origin can serve the pairing page. Desktop and PWA clients reject invitations without a valid route token. The desktop server rejects direct pairing, including the native one-step endpoint. The standalone web server retains its local bootstrap and its separately authenticated native server-code API when a Relay is absent. Existing paired credentials remain readable.
 
@@ -20,7 +20,7 @@ The invitation carries its Relay API origin and an opaque route token in the URL
 
 The desktop client prefers LAN by default. A new pairing initializes an unset host LAN preference without changing an explicit opt-out. The gateway never enables a LAN listener or changes a firewall rule. A host bound to loopback has no desktop LAN endpoint to advertise.
 
-WebRTC is off by default. Enabling it permits discovery through `stun.cloudflare.com:3478`. STUN sees the source address and the peer receives ICE candidates. The host honors the existing CoByte egress policy, including its UDP setting. A preference change does not modify that policy. Managed networks can log or block connections. No public TURN service is required. The configured application Relay remains the fallback.
+WebRTC is off by default. Enabling it permits discovery through `stun.cloudflare.com:3478`. STUN sees the source address and the peer receives ICE candidates. When LAN direct is disabled, WebRTC filters private/intranet/CGNAT/ULA ICE candidates (`10.0.0.0/8`, `100.64.0.0/10`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`) and redacts private `raddr` fields in SDP so direct sessions use public addresses only. Fake-IP TUN ranges (`198.18.0.0/15`) are always excluded. The host honors the existing CoByte egress policy, including its UDP setting. A preference change does not modify that policy. Managed networks can log or block connections. No public TURN service is required. The configured application Relay remains the fallback.
 
 The remote PWA continues to use Relay. Native server-code pairing is a separate standalone server feature. The WebRTC transport described here targets the desktop client and the Node host.
 

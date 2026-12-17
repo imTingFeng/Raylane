@@ -1,4 +1,9 @@
-import type { DirectGateway, RtcFactory, RtcPeer } from "@cobyte/surface-bridge/rtc";
+import type {
+  DirectGateway,
+  RtcFactory,
+  RtcPeer,
+  RtcPeerOptions,
+} from "@cobyte/surface-bridge/rtc";
 
 export interface GatewayWebRtcAdapter {
   readonly isEnabled: () => boolean | Promise<boolean>;
@@ -24,6 +29,7 @@ export class WebRtcSessions {
     signal: AbortSignal,
     sdp: string,
     host: DirectGateway,
+    peerOptions?: RtcPeerOptions,
   ): Promise<string> {
     signal.throwIfAborted();
     this.sessions.get(deviceId)?.close();
@@ -44,16 +50,19 @@ export class WebRtcSessions {
           throw new Error("WebRTC session is no longer authorized.");
         }
       };
-      const peer = await adapter.createPeer({
-        exchange: async (wire) => {
-          await ensureActive();
-          return host.exchange(wire);
+      const peer = await adapter.createPeer(
+        {
+          exchange: async (wire) => {
+            await ensureActive();
+            return host.exchange(wire);
+          },
+          events: async (wire, abort) => {
+            await ensureActive();
+            return host.events(wire, abort);
+          },
         },
-        events: async (wire, abort) => {
-          await ensureActive();
-          return host.events(wire, abort);
-        },
-      });
+        peerOptions,
+      );
       if (this.sessions.get(deviceId) !== entry) {
         peer.close();
         throw new Error("WebRTC negotiation superseded.");

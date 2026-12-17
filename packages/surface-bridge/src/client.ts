@@ -129,6 +129,7 @@ export interface RelayClientConnectorOptions {
   readonly webRtcEnabled?: boolean;
   readonly createPeer?: RtcFactory;
   readonly standbyIntervalMs?: number;
+  readonly initialUpgradeTimeoutMs?: number;
   readonly lanProbeTimeoutMs?: number;
   readonly maxReconnectDelayMs?: number;
   readonly fetchImpl?: typeof fetch;
@@ -169,6 +170,7 @@ export class RelayHttpError extends Error {
 
 const DEFAULT_HEARTBEAT_MS = 12_000;
 const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
+const DEFAULT_INITIAL_UPGRADE_TIMEOUT_MS = 12_000;
 const DEFAULT_LAN_PROBE_TIMEOUT_MS = 3_000;
 const LAN_DIRECT_FALLBACK_TIMEOUT_MS = 5_000;
 const LAN_DIRECT_MAX_PROBE_ATTEMPTS = 3;
@@ -295,6 +297,7 @@ export class RelayClientConnector {
   private relayReachable: boolean | null = null;
   private latencyMs: number | null = null;
   private readonly standbyIntervalMs: number;
+  private readonly initialUpgradeTimeoutMs: number;
   private standbyTimer: ReturnType<typeof setTimeout> | undefined;
   private bytesPerSecond = 0;
   private transferred = 0;
@@ -344,6 +347,10 @@ export class RelayClientConnector {
     this.webRtcEnabled = options.webRtcEnabled === true;
     this.createPeer = options.createPeer;
     this.standbyIntervalMs = Math.max(1000, options.standbyIntervalMs ?? 30_000);
+    this.initialUpgradeTimeoutMs = Math.min(
+      30_000,
+      Math.max(500, options.initialUpgradeTimeoutMs ?? DEFAULT_INITIAL_UPGRADE_TIMEOUT_MS),
+    );
   }
 
   getSnapshot(): RelayClientSnapshot {
@@ -571,7 +578,13 @@ export class RelayClientConnector {
     }
   }
 
-  private async upgrade(tryLan = true): Promise<void> {
+  private async upgrade(
+    tryLan = true,
+    options?: {
+      readonly hostInfo?: RelayHostInfo | undefined;
+      readonly timeoutMs?: number | undefined;
+    },
+  ): Promise<void> {
     if (
       this.phase !== "connected" ||
       !this.routeToken ||
@@ -580,12 +593,18 @@ export class RelayClientConnector {
       (!(tryLan && this.lanDirectEnabled) && (!this.webRtcEnabled || this.rtc))
     )
       return;
+    if (
+      !(tryLan && this.lanDirectEnabled) &&
+      options?.hostInfo !== undefined &&
+      !options.hostInfo.webRtcEnabled
+    )
+      return;
     const probe = new AbortController();
     this.probe = probe;
     const signal = AbortSignal.any([
       probe.signal,
       this.connectionAbort.signal,
-      AbortSignal.timeout(30_000),
+      AbortSignal.timeout(options?.timeoutMs ?? 30_000),
     ]);
     let candidate: RtcPeer | undefined;
     const cancel = () => candidate?.close();
@@ -603,9 +622,9 @@ export class RelayClientConnector {
       }
       if (this.rtc || !this.webRtcEnabled || !this.createPeer || signal.aborted) return;
       const viaRelay = { originOverride: this.endpointOrigin, signal, standby: true };
-      const info = await this.call<RelayHostInfo>("host.info", {}, viaRelay);
+      const info = options?.hostInfo ?? (await this.call<RelayHostInfo>("host.info", {}, viaRelay));
       if (signal.aborted || !info.webRtcEnabled) return;
-      candidate = await this.createPeer();
+      candidate = await this.createPeer(undefined, { allowPrivatePeers: this.lanDirectEnabled });
       signal.throwIfAborted();
       const sdp = await candidate.offer();
       signal.throwIfAborted();
@@ -634,10 +653,15 @@ export class RelayClientConnector {
     if (this.lifecycle.signal.aborted) throw new Error("Connector is closed.");
     this.probe?.abort();
     this.probe = undefined;
+    const previousLanDirect = this.lanDirectEnabled;
     this.lanDirectEnabled = settings.lanDirectEnabled;
     this.webRtcEnabled = settings.webRtcEnabled;
     if (!this.lanDirectEnabled) this.lanDirectFallbackReason = null;
-    if ((!this.lanDirectEnabled && this.directOrigin) || (!this.webRtcEnabled && this.rtc)) {
+    if (
+      (!this.lanDirectEnabled && this.directOrigin) ||
+      (!this.webRtcEnabled && this.rtc) ||
+      (previousLanDirect && !this.lanDirectEnabled && this.rtc)
+    ) {
       this.switchPath(null, undefined);
     }
     this.emitState();
@@ -804,17 +828,18 @@ export class RelayClientConnector {
     this.sas = null;
     this.reconnectAttempt = 0;
     this.lastSeen = Date.now();
+    this.relayReachable = true;
     this.setPhase("connected");
 
-    // Fetch host metadata and initial shell snapshot without failing confirmation if optional host.info is absent.
-    await this.refreshHostInfo().catch(() => undefined);
+    // Prefer direct transport before syncing shell state so Relay carries signaling and fallback only.
+    const hostInfo = await this.refreshHostInfo().catch(() => undefined);
+    if (generation !== this.sessionGeneration) return this.getSnapshot();
+    await this.upgrade(true, { hostInfo, timeoutMs: this.initialUpgradeTimeoutMs });
     if (generation !== this.sessionGeneration) return this.getSnapshot();
     await this.syncShell({ force: true }).catch(() => undefined);
     if (generation !== this.sessionGeneration) return this.getSnapshot();
-    this.relayReachable = true;
     this.scheduleHeartbeat();
     this.scheduleStandby();
-    void this.upgrade();
     return this.getSnapshot();
   }
 
@@ -864,8 +889,13 @@ export class RelayClientConnector {
       }
       this.reconnectAttempt = 0;
       this.lastSeen = Date.now();
+      this.relayReachable = true;
       this.setPhase("connected");
-      await this.refreshHostInfo().catch(() => undefined);
+      const hostInfo = await this.refreshHostInfo().catch(() => undefined);
+      if (generation !== this.sessionGeneration || this.lifecycle.signal.aborted) {
+        return this.getSnapshot();
+      }
+      await this.upgrade(true, { hostInfo, timeoutMs: this.initialUpgradeTimeoutMs });
       if (generation !== this.sessionGeneration || this.lifecycle.signal.aborted) {
         return this.getSnapshot();
       }
@@ -880,10 +910,8 @@ export class RelayClientConnector {
       if (this.desiredThreadId) {
         void this.openThreadStream(this.desiredThreadId).catch(() => undefined);
       }
-      this.relayReachable = true;
       this.scheduleHeartbeat();
       this.scheduleStandby();
-      void this.upgrade();
       return this.getSnapshot();
     } catch (error) {
       if (generation === this.sessionGeneration) {

@@ -1487,6 +1487,7 @@ export class RemoteGateway {
         }
       };
       try {
+        const allowPrivatePeers = (await this.options.lanDirect?.isEnabled()) === true;
         const sdp = await this.rtcSessions.answer(
           rtc,
           wire.deviceId,
@@ -1502,6 +1503,7 @@ export class RemoteGateway {
               return this.openEvents(frame, signal);
             },
           },
+          { allowPrivatePeers },
         );
         result = { sdp };
       } catch {

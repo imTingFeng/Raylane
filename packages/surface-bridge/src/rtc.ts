@@ -16,7 +16,11 @@ export interface RtcPeer {
   close(): void;
 }
 
-export type RtcFactory = (host?: DirectGateway) => Promise<RtcPeer>;
+export interface RtcPeerOptions {
+  readonly allowPrivatePeers?: boolean;
+}
+
+export type RtcFactory = (host?: DirectGateway, options?: RtcPeerOptions) => Promise<RtcPeer>;
 
 export interface RtcChannel {
   readonly bufferedAmount: number;

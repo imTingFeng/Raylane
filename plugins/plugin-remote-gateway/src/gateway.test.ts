@@ -1325,4 +1325,47 @@ describe("consented remote sessions", () => {
     }
     await restarted.shutdown();
   });
+
+  it("propagates LAN direct policy as allowPrivatePeers when answering rtc.offer", async () => {
+    let lanEnabled = false;
+    const seenOptions: Array<{ readonly allowPrivatePeers?: boolean } | undefined> = [];
+    const { gateway } = host({
+      lanDirect: {
+        isEnabled: () => lanEnabled,
+        listEndpoints: async () => [],
+      },
+      webRtc: {
+        isEnabled: () => true,
+        createPeer: async (_adapter, options) => {
+          seenOptions.push(options);
+          const closed = new AbortController();
+          return {
+            closed: closed.signal,
+            open: Promise.resolve(),
+            offer: async () => "offer",
+            answer: async () => "answer-sdp",
+            accept: async () => undefined,
+            request: async () => new Response(),
+            close: () => closed.abort(),
+          };
+        },
+      },
+    });
+    const { session } = await paired(gateway);
+
+    const firstOffer = await sealRequest(session, "rtc.offer", { sdp: "offer-1" });
+    expect(await openReply(session, firstOffer, await gateway.handle(firstOffer, "relay"))).toEqual(
+      { sdp: "answer-sdp" },
+    );
+    expect(seenOptions).toEqual([{ allowPrivatePeers: false }]);
+
+    lanEnabled = true;
+    const secondOffer = await sealRequest(session, "rtc.offer", { sdp: "offer-2" });
+    expect(
+      await openReply(session, secondOffer, await gateway.handle(secondOffer, "relay")),
+    ).toEqual({ sdp: "answer-sdp" });
+    expect(seenOptions).toEqual([{ allowPrivatePeers: false }, { allowPrivatePeers: true }]);
+
+    await gateway.shutdown();
+  });
 });

@@ -2558,7 +2558,8 @@ const routes = Effect.gen(function* () {
       onRelayPaired: initializeLanDirectOnPairIfUnset,
       webRtc: {
         isEnabled: async () => webRtcAllowed() && (await readWebRtcEnabled()),
-        createPeer: (host) => createNodeRtcPeer(host, { allowPeer: webRtcAllowed }),
+        createPeer: (host, peerOptions) =>
+          createNodeRtcPeer(host, { ...peerOptions, allowPeer: webRtcAllowed }),
       },
       lanDirect: {
         isEnabled: () => readLanDirectEnabled(),
@@ -2851,6 +2852,7 @@ const routes = Effect.gen(function* () {
         await writeSecretString(LAN_DIRECT_ENABLED_SECRET_NAME, enabled ? "true" : "false");
         if (!enabled) {
           current?.clearLanOffer();
+          current?.closeWebRtc();
         }
       });
       await audit("remote.lan_direct.configured");
