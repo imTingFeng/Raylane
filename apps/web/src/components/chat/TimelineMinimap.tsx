@@ -30,6 +30,77 @@ function onMouseButtonsReleased(onRelease: () => void): () => void {
   return stop;
 }
 
+const MINI_GRAPH_WIDTH = 24;
+const MINI_TRUNK_X = 20;
+const MINI_LANE_STEP = 6;
+
+function miniLaneX(lane: number | undefined): number {
+  const clamped = Math.min(3, Math.max(1, lane ?? 1));
+  return MINI_TRUNK_X - clamped * MINI_LANE_STEP;
+}
+
+function miniBrandColorVar(brand: TimelineMinimapItem["branchBrand"]): string {
+  switch (brand) {
+    case "gpt":
+      return "var(--rl-gpt)";
+    case "claude":
+      return "var(--rl-claude)";
+    case "gemini":
+      return "var(--rl-gemini)";
+    case "process":
+      return "var(--rl-proc-accent)";
+    default:
+      return "var(--muted-foreground)";
+  }
+}
+
+interface MiniBranchArc {
+  readonly key: string;
+  readonly d: string;
+  readonly color: string;
+  readonly opacity: number;
+}
+
+function deriveMiniBranchArcs(items: ReadonlyArray<TimelineMinimapItem>): MiniBranchArc[] {
+  const mergeTopByBranchId = new Map<string, number>();
+  for (let index = 0; index < items.length; index += 1) {
+    const item = items[index];
+    if (item?.branchKind !== "merge" || !item.branchIds?.length) continue;
+    const y = resolveTimelineMinimapTopPercent(index, items.length) * 10;
+    for (const id of item.branchIds) {
+      mergeTopByBranchId.set(id, y);
+    }
+  }
+
+  const arcs: MiniBranchArc[] = [];
+  for (let index = 0; index < items.length; index += 1) {
+    const item = items[index];
+    if (item?.branchKind !== "fork") continue;
+    const yFork = resolveTimelineMinimapTopPercent(index, items.length) * 10;
+    const xLane = miniLaneX(item.branchLane);
+    const branchId = item.branchIds?.[0];
+    const yMerge = branchId !== undefined ? mergeTopByBranchId.get(branchId) : undefined;
+    const color = item.branchFailed ? "var(--rl-bad)" : miniBrandColorVar(item.branchBrand);
+
+    let d: string;
+    if (yMerge !== undefined && yMerge > yFork) {
+      const bend = Math.min(26, (yMerge - yFork) * 0.35);
+      d = `M ${MINI_TRUNK_X} ${Math.max(0, yFork - bend)} C ${MINI_TRUNK_X} ${yFork}, ${xLane} ${yFork - bend * 0.25}, ${xLane} ${yFork + bend * 0.45} L ${xLane} ${yMerge - bend * 0.45} C ${xLane} ${yMerge + bend * 0.25}, ${MINI_TRUNK_X} ${yMerge}, ${MINI_TRUNK_X} ${Math.min(1000, yMerge + bend)}`;
+    } else if (item.branchActive) {
+      d = `M ${MINI_TRUNK_X} ${Math.max(0, yFork - 22)} C ${MINI_TRUNK_X} ${yFork}, ${xLane} ${yFork - 4}, ${xLane} ${Math.min(1000, yFork + 12)} L ${xLane} 1000`;
+    } else {
+      d = `M ${MINI_TRUNK_X} ${Math.max(0, yFork - 18)} C ${MINI_TRUNK_X} ${yFork - 5}, ${xLane} ${yFork - 6}, ${xLane} ${yFork} C ${xLane} ${yFork + 6}, ${MINI_TRUNK_X} ${yFork + 5}, ${MINI_TRUNK_X} ${Math.min(1000, yFork + 18)}`;
+    }
+    arcs.push({
+      key: item.id,
+      d,
+      color,
+      opacity: item.branchActive ? 0.85 : 0.58,
+    });
+  }
+  return arcs;
+}
+
 export function TimelineMinimap({
   hasPersistentGutter,
   hitStrip: { left: hitStripLeft, width: hitStripWidth },
@@ -99,6 +170,8 @@ export function TimelineMinimap({
       return Math.max(0, Math.min(items.length - 1, base + delta));
     });
   };
+
+  const branchArcs = deriveMiniBranchArcs(items);
 
   if (items.length < TIMELINE_MINIMAP_MIN_ITEMS) {
     return null;
@@ -191,36 +264,45 @@ export function TimelineMinimap({
             onMouseDown={(event) => event.preventDefault()}
             type="button"
           >
+            <span aria-hidden="true" className="rl-mm-trunk" />
+            {branchArcs.length > 0 ? (
+              <svg
+                aria-hidden="true"
+                className="rl-mm-svg"
+                viewBox={`0 0 ${MINI_GRAPH_WIDTH} 1000`}
+                preserveAspectRatio="none"
+              >
+                {branchArcs.map((arc) => (
+                  <path
+                    key={arc.key}
+                    d={arc.d}
+                    fill="none"
+                    stroke={arc.color}
+                    strokeWidth={1.35}
+                    strokeOpacity={arc.opacity}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
+              </svg>
+            ) : null}
             {items.map((item, index) => {
               const top = `${resolveTimelineMinimapTopPercent(index, items.length)}%`;
+              const left = `${item.branchKind === "fork" ? miniLaneX(item.branchLane) : MINI_TRUNK_X}px`;
               const activeDistance =
                 resolvedActiveIndex === null ? null : Math.abs(index - resolvedActiveIndex);
               return (
                 // Compositor-friendly on purpose: in-view state and the hover
                 // fisheye animate constantly (every scroll tick and streaming
-                // update flips a band of strips), so the strip animates only
+                // update flips a band of nodes), so the node animates only
                 // transform and opacity.
                 <span
                   aria-hidden="true"
-                  className={cn(
-                    "pointer-events-none absolute h-0.5 origin-left -translate-y-1/2 rounded-full transition-transform duration-150 after:absolute after:inset-0 after:rounded-full after:opacity-0 after:transition-opacity after:duration-150 data-[in-view=true]:after:opacity-100",
-                    item.branchKind
-                      ? "rl-mm-branch left-1.5 w-3.5 after:bg-current"
-                      : "left-0 w-6 after:bg-foreground/55",
-                    !item.branchKind &&
-                      (activeDistance === 0 ? "bg-muted-foreground/60" : "bg-muted-foreground/25"),
-                    activeDistance === 0
-                      ? "scale-x-100"
-                      : activeDistance === 1
-                        ? "scale-x-[0.667]"
-                        : activeDistance === 2
-                          ? "scale-x-[0.417]"
-                          : "scale-x-[0.333]",
-                  )}
-                  data-branch-kind={item.branchKind}
+                  className="rl-mm-node"
+                  data-kind={item.branchKind ?? "turn"}
                   data-brand={item.branchBrand}
                   data-active={item.branchActive || undefined}
                   data-failed={item.branchFailed || undefined}
+                  data-prox={activeDistance === 0 ? "0" : activeDistance === 1 ? "1" : undefined}
                   data-in-view="false"
                   data-minimap-strip
                   key={item.id}
@@ -231,7 +313,7 @@ export function TimelineMinimap({
                       stripMap.delete(item.id);
                     }
                   }}
-                  style={{ top }}
+                  style={{ top, left }}
                 />
               );
             })}
@@ -297,7 +379,7 @@ function TimelineMinimapNavigationButton({
         render={
           <span
             className={cn(
-              "absolute left-1 z-10 inline-flex -translate-x-1/2 opacity-0 transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100",
+              "absolute left-5 z-10 inline-flex -translate-x-1/2 opacity-0 transition-opacity duration-150 hover:opacity-100 focus-within:opacity-100",
               interactive ? "pointer-events-auto" : "pointer-events-none",
               previous ? "bottom-[calc(100%+6px)]" : "top-[calc(100%+6px)]",
             )}

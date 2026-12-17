@@ -305,6 +305,9 @@ export function mergeBranchTicksIntoMinimapItems(
     const detailParts = [marker.meta, marker.detail].filter((part): part is string =>
       Boolean(part && part.trim().length > 0),
     );
+    const branchIds = primaryFork
+      ? layout.forks.map((fork) => fork.branchId)
+      : layout.merges.map((merge) => merge.branchId);
 
     branchItems.push({
       id: `rl-branch:${row.id}`,
@@ -313,8 +316,11 @@ export function mergeBranchTicksIntoMinimapItems(
       assistantText: detailParts.length > 0 ? detailParts.join(" · ") : null,
       branchKind: marker.kind,
       branchBrand: marker.brand,
+      branchLane: marker.lane,
+      branchIds,
       branchActive: marker.active,
-      branchFailed: marker.failed,
+      branchFailed: primaryFork ? marker.failed : layout.merges.some((merge) => merge.failed),
+      branchContinuesBelow: primaryFork ? marker.continuesBelow : undefined,
     });
   }
 

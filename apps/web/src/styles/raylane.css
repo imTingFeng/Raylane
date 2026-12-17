@@ -1276,7 +1276,7 @@ html.electron-macos:not(.electron-fullscreen) .rl-side {
   .rl-dot[data-kind="proc"],
   .rl-proc-progress::after,
   .rl-git-hit[data-active="true"] .rl-git-node,
-  .rl-mm-branch[data-active="true"] {
+  .rl-mm-node[data-active="true"] {
     animation: none;
   }
 }
@@ -1406,27 +1406,98 @@ html.electron-macos:not(.electron-fullscreen) .rl-side {
   word-break: break-word;
 }
 
-/* ---- Native TimelineMinimap Branch Sub-Tick Tints ------------------------- */
-.rl-mm-branch {
-  color: var(--muted-foreground);
-  background: color-mix(in srgb, currentColor 58%, transparent);
+/* ---- Zoomed-Out Miniature Git Tree Minimap (Mirrors Full-Size Git Rail) --- */
+.rl-mm-trunk {
+  position: absolute;
+  left: 19.25px;
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  background: var(--rl-guide);
+  pointer-events: none;
 }
-.rl-mm-branch[data-brand="gpt"] {
-  color: var(--rl-gpt);
+.rl-mm-svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 24px;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
 }
-.rl-mm-branch[data-brand="claude"] {
-  color: var(--rl-claude);
+.rl-mm-node {
+  --rl-mm-c: var(--muted-foreground);
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(1);
+  pointer-events: none;
+  transition: transform 140ms ease;
 }
-.rl-mm-branch[data-brand="gemini"] {
-  color: var(--rl-gemini);
+.rl-mm-node[data-prox="1"] {
+  transform: translate(-50%, -50%) scale(1.25);
 }
-.rl-mm-branch[data-brand="process"] {
-  color: var(--rl-proc-accent);
+.rl-mm-node[data-prox="0"] {
+  transform: translate(-50%, -50%) scale(1.5);
 }
-.rl-mm-branch[data-failed="true"] {
-  color: var(--rl-bad);
+.rl-mm-node[data-brand="gpt"] {
+  --rl-mm-c: var(--rl-gpt);
 }
-.rl-mm-branch[data-active="true"] {
+.rl-mm-node[data-brand="claude"] {
+  --rl-mm-c: var(--rl-claude);
+}
+.rl-mm-node[data-brand="gemini"] {
+  --rl-mm-c: var(--rl-gemini);
+}
+.rl-mm-node[data-brand="process"] {
+  --rl-mm-c: var(--rl-proc-accent);
+}
+.rl-mm-node[data-failed="true"] {
+  --rl-mm-c: var(--rl-bad);
+}
+.rl-mm-node[data-kind="turn"] {
+  background: var(--background);
+  border: 1.5px solid color-mix(in srgb, var(--muted-foreground) 45%, transparent);
+}
+.rl-mm-node[data-kind="turn"]::after {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: 50%;
+  background: var(--foreground);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.rl-mm-node[data-kind="turn"][data-in-view="true"]::after,
+.rl-mm-node[data-kind="turn"][data-prox="0"]::after {
+  opacity: 1;
+}
+.rl-mm-node[data-kind="fork"] {
+  background: var(--background);
+  border: 1.5px solid var(--rl-mm-c);
+}
+.rl-mm-node[data-kind="fork"]::after {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: 50%;
+  background: var(--rl-mm-c);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.rl-mm-node[data-kind="fork"][data-in-view="true"]::after,
+.rl-mm-node[data-kind="fork"][data-prox="0"]::after {
+  opacity: 0.45;
+}
+.rl-mm-node[data-kind="merge"] {
+  background: var(--rl-ok);
+  border: 1px solid var(--background);
+}
+.rl-mm-node[data-kind="merge"][data-failed="true"] {
+  background: var(--rl-bad);
+}
+.rl-mm-node[data-active="true"] {
   animation: rlPulseDot 1.6s ease-in-out infinite;
 }
 
