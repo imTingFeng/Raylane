@@ -1,5 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Verify yamux RST cancellation over a real loopback WebSocket.
 import * as NodeCrypto from "node:crypto";
+import * as NodeEvents from "node:events";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { WebSocketServer, type WebSocket } from "ws";
 import { beginPair, sealRequest } from "@cobyte/surface-bridge/remote";
@@ -29,7 +30,7 @@ function buildFrame(
   return buf;
 }
 
-describe("relay yamux RST cancellation", () => {
+describe("relay transport", () => {
   let wss: WebSocketServer | null = null;
   let controller: AbortController | null = null;
 
@@ -40,6 +41,92 @@ describe("relay yamux RST cancellation", () => {
       await new Promise<void>((resolve) => wss?.close(() => resolve()));
       wss = null;
     }
+  });
+
+  it.each(["connected", "error"])(
+    "rechecks egress after a reset and reports %s on the next handshake",
+    async (expected) => {
+      const gateway = new RemoteGateway({ audit: async () => {}, dispatch: async () => ({}) });
+      controller = new AbortController();
+      let attempts = 0;
+      let checks = 0;
+      wss = new WebSocketServer({
+        host: "127.0.0.1",
+        port: 0,
+        verifyClient(info, done) {
+          if (++attempts === 1) info.req.socket.destroy();
+          else if (expected === "connected") done(true);
+          else done(false, 403);
+        },
+      });
+      await NodeEvents.EventEmitter.once(wss, "listening");
+      const addr = wss.address();
+      if (!addr || typeof addr === "string") throw new Error("Expected TCP address");
+      const states: string[] = [];
+      const settled = Promise.withResolvers<void>();
+      await connectRelay(
+        {
+          url: "ws://127.0.0.1:" + addr.port,
+          hostToken: NodeCrypto.randomBytes(32).toString("base64url"),
+          routeToken: NodeCrypto.randomBytes(32).toString("base64url"),
+          retryInitialConnect: "network",
+          authorizeEgress: async () => {
+            checks++;
+          },
+          onStateChange: ({ state }) => {
+            states.push(state);
+            if (state === "connected" || state === "error") settled.resolve();
+          },
+        },
+        gateway,
+        controller.signal,
+      );
+      expect(states).toEqual(["connecting", "reconnecting"]);
+      await settled.promise;
+      expect(states).toEqual(["connecting", "reconnecting", expected]);
+      expect(attempts).toBe(2);
+      expect(checks).toBe(2);
+    },
+  );
+
+  it("rejects policy and authentication errors without treating them as a temporary outage", async () => {
+    const gateway = new RemoteGateway({ audit: async () => {}, dispatch: async () => ({}) });
+    controller = new AbortController();
+    let attempts = 0;
+    wss = new WebSocketServer({
+      host: "127.0.0.1",
+      port: 0,
+      verifyClient(_info, done) {
+        attempts++;
+        done(false, 401);
+      },
+    });
+    await NodeEvents.EventEmitter.once(wss, "listening");
+    const addr = wss.address();
+    if (!addr || typeof addr === "string") throw new Error("Expected TCP address");
+    const states: string[] = [];
+    let denied = true;
+    const dial = (signal: AbortSignal) =>
+      connectRelay(
+        {
+          url: "ws://127.0.0.1:" + addr.port,
+          hostToken: NodeCrypto.randomBytes(32).toString("base64url"),
+          routeToken: NodeCrypto.randomBytes(32).toString("base64url"),
+          retryInitialConnect: "network",
+          authorizeEgress: async () => {
+            if (denied) throw Object.assign(new Error("Policy denied"), { code: "ECONNRESET" });
+          },
+          onStateChange: ({ state }) => states.push(state),
+        },
+        gateway,
+        signal,
+      );
+    await expect(dial(controller.signal)).rejects.toThrow("Policy denied");
+    expect(attempts).toBe(0);
+    denied = false;
+    await expect(dial(controller.signal)).rejects.toThrow("401");
+    expect(attempts).toBe(1);
+    expect(states).toEqual(["connecting", "error", "connecting", "error"]);
   });
 
   it("aborts a quiet SSE subscription and runs its finally immediately on a bare yamux RST", async () => {

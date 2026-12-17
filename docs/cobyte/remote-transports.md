@@ -26,6 +26,7 @@ The remote PWA continues to use Relay. Native server-code pairing is a separate 
 
 ## Recovery and diagnostics
 
+- Starting remote access with a saved Relay retries temporary network failures, including a connection reset during the TLS handshake. The host shows **Relay reconnecting…** and checks outbound policy on each attempt. A policy rejection, invalid certificate or HTTP authentication failure during manual startup is reported as an error. Pairing stays unavailable until the Relay connects.
 - The host maintains its Relay tunnel. The client checks an active route every 12 seconds by default and checks the standby Relay every 30 seconds during direct sessions. A failed standby check leaves a healthy direct connection and stream intact. New pairings and new direct negotiations require a reachable Relay.
 - A failed direct request can fall back to Relay. Reads and supported command-ID writes can retry. An unkeyed mutation with an uncertain outcome is not replayed. The same command ID is used across retries. The client resumes a thread from its latest synchronized sequence.
 - If all paths fail, reconnect attempts continue with backoff capped at 30 seconds. A returning Relay can restore a saved session and negotiate a new direct route. Disconnect pauses automatic reconnect. Remove deletes the saved connection. Pausing the host or revoking a device closes its direct session. An offline Relay alone cannot establish revocation.

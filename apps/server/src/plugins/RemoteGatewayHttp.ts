@@ -2083,7 +2083,7 @@ const routes = Effect.gen(function* () {
       readonly environmentId?: string;
       readonly preserveRouteToken?: boolean;
       readonly replaceAfterDial?: boolean;
-      readonly retryInitialConnect?: boolean;
+      readonly retryInitialConnect?: boolean | "network";
     },
   ) => {
     const environmentId =
@@ -2099,7 +2099,7 @@ const routes = Effect.gen(function* () {
       hostToken,
       routeToken: nextRouteToken,
       replaceAfterDial: options?.replaceAfterDial === true,
-      retryInitialConnect: options?.retryInitialConnect === true,
+      retryInitialConnect: options?.retryInitialConnect ?? false,
       lookup: makeValidatedLookup(),
       authorizeEgress: async (url) => {
         if (
@@ -2659,7 +2659,7 @@ const routes = Effect.gen(function* () {
         await startRelayTunnel(gateway, relayConfig.url, relayConfig.hostToken, {
           environmentId: host.environmentId,
           preserveRouteToken: true,
-          retryInitialConnect: options.isAutoResume === true,
+          retryInitialConnect: options.isAutoResume ? true : "network",
         });
       }
       if (current !== gateway) throw new Error("Superseded.");
@@ -2983,7 +2983,8 @@ const routes = Effect.gen(function* () {
         const unchanged =
           activeRelay !== null &&
           activeRelay.url === nextUrl &&
-          activeRelay.hostToken === effectiveToken;
+          activeRelay.hostToken === effectiveToken &&
+          gateway.status().relayState?.state !== "error";
         if (!unchanged) {
           const sameOrigin = activeRelay !== null && activeRelay.url === nextUrl;
           await startRelayTunnel(gateway, nextUrl, effectiveToken, {

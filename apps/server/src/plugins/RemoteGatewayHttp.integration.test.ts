@@ -1,5 +1,7 @@
 // @effect-diagnostics globalFetch:off globalFetchInEffect:off nodeBuiltinImport:off -- Exercise the browser Fetch contract against a real loopback listener.
 import * as NodeCrypto from "node:crypto";
+import * as NodeEvents from "node:events";
+import * as NodeNet from "node:net";
 import * as NodePlatformCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -299,6 +301,56 @@ it.effect(
         expect((await fetch(origin + "/remote/")).status).toBe(404);
       });
     }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))),
+);
+
+it.effect("keeps a saved Relay enabled after a TLS reset without allowing offline pairing", () =>
+  Effect.gen(function* () {
+    const ctx = yield* Layer.build(server);
+    const address = Context.get(ctx, HttpServer.HttpServer).address;
+    if (!("port" in address)) throw new Error("Expected loopback TCP listener");
+    const owner = yield* Context.get(ctx, SessionStore).issue({
+      subject: "desktop-bootstrap",
+      method: "bearer-access-token",
+      scopes: [AuthAccessWriteScope],
+    });
+    const { admin } = httpClient("http://127.0.0.1:" + address.port, owner.token);
+    yield* Effect.promise(async () => {
+      let hello = false;
+      const listener = NodeNet.createServer((socket) => {
+        socket.on("readable", () => {
+          const header: Buffer | null = socket.read(6);
+          if (!header) return;
+          hello = header[0] === 22 && header[5] === 1;
+          socket.destroy();
+        });
+      });
+      listener.listen(0, "127.0.0.1");
+      await NodeEvents.EventEmitter.once(listener, "listening");
+      try {
+        const target = listener.address();
+        if (!target || typeof target === "string") throw new Error("Expected TCP listener");
+        const hostToken = NodeCrypto.randomBytes(32).toString("base64url");
+        const configure = await admin(
+          { action: "configure-relay", relayUrl: "wss://127.0.0.1:" + target.port, hostToken },
+          owner.token,
+        );
+        expect(configure.status).toBe(200);
+        const enabled = await admin({ action: "enable" }, owner.token);
+        expect(hello).toBe(true);
+        expect(enabled.status).toBe(200);
+        const status = await enabled.json();
+        expect(JSON.stringify(status)).not.toContain(hostToken);
+        expect(status).toMatchObject({
+          enabled: true,
+          relay: { state: "reconnecting", connected: false, hasHostToken: true },
+        });
+        expect((await admin({ action: "invite" }, owner.token)).status).toBe(409);
+      } finally {
+        await admin({ action: "pause" }, owner.token);
+        await new Promise<void>((done) => listener.close(() => done()));
+      }
+    });
+  }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))),
 );
 
 it.effect(
