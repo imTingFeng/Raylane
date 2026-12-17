@@ -65,7 +65,13 @@ it("shows the active route, standby outage and rate, and updates only the chosen
     await expect.element(screen.getByText("27 ms")).toBeVisible();
     await expect.element(screen.getByText("2.00 KB/s")).toBeVisible();
     await expect.element(screen.getByText("Standby relay offline")).toBeVisible();
-    await screen.getByRole("button", { name: "Disable LAN direct" }).click();
+    const disableLan = screen.getByRole("button", { name: "Disable LAN direct" });
+    configureTransports.mockRejectedValueOnce(new Error("Preference rejected"));
+    await disableLan.click();
+    await expect.element(disableLan).toBeEnabled();
+    await expect.element(screen.getByText("Standby relay offline")).toBeVisible();
+    await disableLan.click();
+    expect(configureTransports).toHaveBeenCalledTimes(2);
     expect(configureTransports).toHaveBeenCalledWith({
       connectionId: "fixture",
       lanDirectEnabled: false,

@@ -313,22 +313,23 @@ export function CoByteRelayConnectionsSection() {
     setBusyId(connection.connectionId);
     const lan = connection.lanDirectEnabled ?? true;
     const rtc = connection.webRtcEnabled ?? false;
-    try {
-      await relayConnector.configureTransports({
+    const result = await relayConnector
+      .configureTransports({
         connectionId: connection.connectionId,
         lanDirectEnabled: transport === "lan" ? !lan : lan,
         webRtcEnabled: transport === "webrtc" ? !rtc : rtc,
-      });
-    } catch (error) {
+      })
+      .then(() => ({ ok: true as const }))
+      .catch((error: unknown) => ({ ok: false as const, error }));
+    setBusyId(null);
+    if (!result.ok) {
       toastManager.add(
         stackedThreadToast({
           type: "error",
           title: gt("Connection error"),
-          description: readRelayError(error, gt("Failed to reach the remote host.")),
+          description: readRelayError(result.error, gt("Failed to reach the remote host.")),
         }),
       );
-    } finally {
-      setBusyId(null);
     }
   };
 
