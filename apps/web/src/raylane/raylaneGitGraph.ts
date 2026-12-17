@@ -107,13 +107,16 @@ export function computeTimelineGitGraph(
     } else if (row.kind === "work" && row.groupedEntries.length === 1) {
       const item = row.groupedEntries[0]?.projectedItem?.item;
       if (item?.type === "notification") {
-        const childId = notificationChildThreadId(item.source);
-        if (childId !== undefined) {
-          const matchedId =
-            item.source.kind === "delegated_task" && item.source.taskIds?.[0]
-              ? item.source.taskIds[0]
-              : subagentByChildThreadId.get(childId);
-          if (matchedId) subagentHasMergeRow.add(matchedId);
+        if (item.source.kind === "delegated_task" && item.source.taskIds.length > 0) {
+          for (const taskId of item.source.taskIds) {
+            subagentHasMergeRow.add(taskId);
+          }
+        } else {
+          const childId = notificationChildThreadId(item.source);
+          if (childId !== undefined) {
+            const matchedId = subagentByChildThreadId.get(childId);
+            if (matchedId) subagentHasMergeRow.add(matchedId);
+          }
         }
       }
     }
@@ -193,17 +196,25 @@ export function computeTimelineGitGraph(
       const item = entry?.projectedItem?.item;
       if (item?.type === "notification") {
         const childId = notificationChildThreadId(item.source);
-        if (childId !== undefined) {
-          const matchedSubagentId =
-            item.source.kind === "delegated_task" && item.source.taskIds?.[0]
-              ? item.source.taskIds[0]
-              : (openBranches.find((b) => b.childThreadId === childId)?.subagentId ??
-                subagentByChildThreadId.get(childId));
-          const branchKey = matchedSubagentId ? `subagent:${matchedSubagentId}` : null;
-          const open = branchKey
-            ? openBranches.find((b) => b.key === branchKey)
-            : openBranches.find((b) => b.childThreadId === childId);
-          const live = matchedSubagentId ? bySubagentId.get(matchedSubagentId) : undefined;
+        const targetSubagentIds: string[] =
+          item.source.kind === "delegated_task" && item.source.taskIds.length > 0
+            ? [...item.source.taskIds]
+            : childId !== undefined
+              ? [
+                  openBranches.find((b) => b.childThreadId === childId)?.subagentId ??
+                    subagentByChildThreadId.get(childId) ??
+                    childId,
+                ]
+              : [];
+
+        for (const matchedSubagentId of targetSubagentIds) {
+          const branchKey = `subagent:${matchedSubagentId}`;
+          const open =
+            openBranches.find((b) => b.key === branchKey) ??
+            (childId !== undefined
+              ? openBranches.find((b) => b.childThreadId === childId)
+              : undefined);
+          const live = bySubagentId.get(matchedSubagentId);
           const model =
             live?.executedModel ??
             live?.model ??
@@ -216,24 +227,23 @@ export function computeTimelineGitGraph(
               driver: live?.driver,
               providerInstanceId: live?.providerInstanceId,
             });
-          const branchId = matchedSubagentId ?? childId;
-          const mergeNodeId = `subagent-merge:${branchId}`;
-          rowNodeId = mergeNodeId;
+          const mergeNodeId = `subagent-merge:${matchedSubagentId}`;
+          if (rowNodeId === null) rowNodeId = mergeNodeId;
           if (open) mergingKeys.add(open.key);
 
           merges.push({
             kind: "merge",
             lane: open?.lane ?? 1,
             brand,
-            branchId,
+            branchId: matchedSubagentId,
             nodeId: mergeNodeId,
-            targetNodeId: open?.forkNodeId ?? `subagent-fork:${branchId}`,
+            targetNodeId: open?.forkNodeId ?? `subagent-fork:${matchedSubagentId}`,
             active: false,
             failed: item.outcome === "failed",
             title: open?.title ?? formatSubagentDisplayTitle(live?.title ?? entry?.label ?? ""),
             meta: formatCompactModelName(model),
             detail: singleLinePreview(live?.result ?? entry?.detail),
-            subagentId: matchedSubagentId ?? null,
+            subagentId: matchedSubagentId,
           });
         }
       }

@@ -2287,6 +2287,7 @@ export function deriveMessagesTimelineRows(
     if (timelineEntry.kind === "event") {
       const previous = nextRows.at(-1);
       if (
+        !input.keepCollaborationBranchNodes &&
         timelineEntry.projectedItem.item.type === "subagent" &&
         previous?.kind === "event" &&
         previous.projectedItem.item.type === "subagent" &&

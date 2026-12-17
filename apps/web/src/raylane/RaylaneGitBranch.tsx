@@ -175,8 +175,21 @@ export function RaylaneTimelineGitRow({
   }
 
   const hasMarkers = layout.forks.length > 0 || layout.merges.length > 0;
-  const maxNodes = Math.max(layout.forks.length, layout.merges.length);
-  const curveHeight = Math.max(44, NODE_BASE_Y + maxNodes * NODE_STEP_Y + 16);
+  const curveHeight = Math.max(
+    44,
+    NODE_BASE_Y + Math.max(1, layout.forks.length) * NODE_STEP_Y + 16,
+  );
+  const primaryMerge = layout.merges[0];
+  const combinedMergeMarker: GitBranchNodeMarker | null =
+    primaryMerge === undefined
+      ? null
+      : layout.merges.length === 1
+        ? primaryMerge
+        : {
+            ...primaryMerge,
+            title: layout.merges.map((entry) => entry.title).join(" · "),
+            failed: layout.merges.some((entry) => entry.failed),
+          };
 
   return (
     <div className="rl-graph-row" data-raylane-node={layout.rowNodeId ?? undefined}>
@@ -257,8 +270,8 @@ export function RaylaneTimelineGitRow({
                 />
               );
             })}
-            {layout.merges.map((merge, idx) => {
-              const y = NODE_BASE_Y + idx * NODE_STEP_Y;
+            {layout.merges.map((merge) => {
+              const y = NODE_BASE_Y;
               const x = laneX(merge.lane);
               const color = merge.failed ? "var(--rl-bad)" : brandColorVar(merge.brand);
               return (
@@ -283,14 +296,14 @@ export function RaylaneTimelineGitRow({
             onFocusLive={onFocusLive}
           />
         ))}
-        {layout.merges.map((merge, idx) => (
+        {combinedMergeMarker ? (
           <NodeHitMarker
-            key={`merge-h-${merge.nodeId}`}
-            marker={merge}
-            topPx={NODE_BASE_Y + idx * NODE_STEP_Y}
+            key={`merge-h-${combinedMergeMarker.nodeId}`}
+            marker={combinedMergeMarker}
+            topPx={NODE_BASE_Y}
             onFocusLive={onFocusLive}
           />
-        ))}
+        ) : null}
       </div>
 
       <div

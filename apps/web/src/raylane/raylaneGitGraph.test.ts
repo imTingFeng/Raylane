@@ -159,4 +159,83 @@ describe("computeTimelineGitGraph", () => {
     expect(graph.get("cmd-row-1")?.merges).toEqual([]);
     expect(graph.get("a1")?.passLanes).toEqual([]);
   });
+
+  it("connects batch delegated_task wake notifications without childThreadId to every forked subagent", () => {
+    const sub1 = NodeId.make("sub-batch-1");
+    const sub2 = NodeId.make("sub-batch-2");
+    const rows = [
+      {
+        kind: "event",
+        id: "ev-1",
+        projectedItem: {
+          item: {
+            type: "subagent",
+            id: "i1",
+            subagentId: sub1,
+            childThreadId: ThreadId.make("c1"),
+            driver: "antigravity",
+            providerInstanceId: "gemini",
+            title: "L1 A",
+            status: "completed",
+            progress: null,
+            result: "A done",
+          },
+        },
+      },
+      {
+        kind: "event",
+        id: "ev-2",
+        projectedItem: {
+          item: {
+            type: "subagent",
+            id: "i2",
+            subagentId: sub2,
+            childThreadId: ThreadId.make("c2"),
+            driver: "antigravity",
+            providerInstanceId: "gemini",
+            title: "L1 B",
+            status: "completed",
+            progress: null,
+            result: "B done",
+          },
+        },
+      },
+      {
+        kind: "work",
+        id: "batch-notif",
+        groupedEntries: [
+          {
+            id: "batch-notif",
+            label: "2 tasks completed",
+            detail: "A done; B done",
+            projectedItem: {
+              item: {
+                type: "notification",
+                id: "n-batch",
+                outcome: "completed",
+                source: {
+                  kind: "delegated_task",
+                  taskIds: [sub1, sub2],
+                },
+              },
+            },
+          },
+        ],
+      },
+    ] as unknown as ReadonlyArray<MessagesTimelineRow>;
+
+    const graph = computeTimelineGitGraph(rows);
+    expect(graph.get("ev-1")?.forks[0]).toMatchObject({
+      lane: 1,
+      continuesBelow: true,
+      targetNodeId: "subagent-merge:sub-batch-1",
+    });
+    expect(graph.get("ev-2")?.passLanes).toEqual([{ lane: 1, brand: "gemini", active: false }]);
+    expect(graph.get("ev-2")?.forks[0]).toMatchObject({
+      lane: 2,
+      continuesBelow: true,
+      targetNodeId: "subagent-merge:sub-batch-2",
+    });
+    expect(graph.get("batch-notif")?.merges.map((m) => m.lane)).toEqual([1, 2]);
+  });
 });
