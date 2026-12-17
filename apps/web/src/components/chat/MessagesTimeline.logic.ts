@@ -915,28 +915,10 @@ function deriveUnsettledRunId(
   return isSettled ? null : latestRun.runId;
 }
 
-const NOTABLE_BACKGROUND_COMMAND_MS = 5_000;
-
-function isNotableCommandTimelineEntry(entry: TimelineEntry): boolean {
-  if (entry.kind !== "work") return false;
-  const item = entry.entry.projectedItem?.item;
-  if (item?.type !== "command_execution") return false;
-  if (item.status === "running" || item.status === "pending") return true;
-  if (item.startedAt && item.completedAt) {
-    return (
-      DateTime.toEpochMillis(item.completedAt) - DateTime.toEpochMillis(item.startedAt) >=
-      NOTABLE_BACKGROUND_COMMAND_MS
-    );
-  }
-  return false;
-}
-
 function collaborationBranchEntryIds(entries: ReadonlyArray<TimelineEntry>): ReadonlySet<string> {
   const kept = new Set<string>();
   for (const entry of entries) {
     if (entry.kind === "event" && entry.projectedItem.item.type === "subagent") {
-      kept.add(entry.id);
-    } else if (isNotableCommandTimelineEntry(entry)) {
       kept.add(entry.id);
     }
   }

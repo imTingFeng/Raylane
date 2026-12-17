@@ -51,9 +51,9 @@ function isGenericCommandTitle(raw: string | null | undefined): boolean {
  */
 export function compactCommandPreview(rawCommand: string): string {
   const cleaned = commandDisplayText(rawCommand)
-    .replace(/^(?:\$env:\w+\s*=\s*["'][^"']*["']\s*;\s*)+/i, "")
-    .replace(/^(?:Push-Location|Set-Location|cd)\s+[^\s;&]+\s*(?:;|&&)\s*/i, "")
-    .replace(/\s*;\s*\$code\s*=\s*\$LASTEXITCODE.*$/i, "")
+    .replace(/^(?:\$env:\w+\s*=\s*["'][^"']*["']\s*(?:;|\s)+)+/i, "")
+    .replace(/^(?:Push-Location|Set-Location|cd)\s+[^\s;&]+\s*(?:;|&&|\s)+/i, "")
+    .replace(/\s*(?:;|\s)+\$code\s*=\s*\$LASTEXITCODE.*$/i, "")
     .trim();
   return cleaned || commandDisplayText(rawCommand);
 }

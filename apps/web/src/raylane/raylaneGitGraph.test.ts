@@ -107,9 +107,26 @@ describe("computeTimelineGitGraph", () => {
       showTrunkBottom: false,
       passLanes: [],
     });
+
+    const mergedTicks = mergeBranchTicksIntoMinimapItems(
+      [
+        { id: "turn-0", rowIndex: 0, userText: "Run task", assistantText: null },
+        { id: "turn-1", rowIndex: 2, userText: "Keep chatting", assistantText: null },
+      ],
+      rows,
+      graph,
+    );
+    expect(
+      mergedTicks.map((item) => ({ idx: item.rowIndex, branchKind: item.branchKind })),
+    ).toEqual([
+      { idx: 0, branchKind: undefined },
+      { idx: 1, branchKind: "fork" },
+      { idx: 2, branchKind: undefined },
+      { idx: 3, branchKind: "merge" },
+    ]);
   });
 
-  it("links async background command launch and completion notifications bidirectionally", () => {
+  it("ignores synchronous command_execution rows so shell tool calls do not create branch loops", () => {
     const rows = [
       {
         kind: "work",
@@ -124,7 +141,7 @@ describe("computeTimelineGitGraph", () => {
                 id: "cmd-1",
                 title: "Ran command",
                 input: "vp run knip:check:files",
-                status: "running",
+                status: "completed",
               },
             },
           },
@@ -132,55 +149,14 @@ describe("computeTimelineGitGraph", () => {
       },
       {
         kind: "message",
-        id: "mid-msg",
-        message: { role: "assistant", text: "Waiting on background check" },
-      },
-      {
-        kind: "work",
-        id: "cmd-done-1",
-        groupedEntries: [
-          {
-            id: "cmd-done-1",
-            label: "Command finished",
-            detail: "Exit code 0",
-            projectedItem: {
-              item: {
-                type: "notification",
-                id: "notif-cmd-1",
-                outcome: "completed",
-                source: { kind: "command" },
-              },
-            },
-          },
-        ],
+        id: "a1",
+        message: { role: "assistant", text: "Checks finished" },
       },
     ] as unknown as ReadonlyArray<MessagesTimelineRow>;
 
     const graph = computeTimelineGitGraph(rows);
-    expect(graph.get("cmd-row-1")?.forks[0]).toMatchObject({
-      brand: "process",
-      nodeId: "cmd-fork:cmd-1",
-      targetNodeId: "cmd-merge:notif-cmd-1",
-      continuesBelow: true,
-    });
-    expect(graph.get("mid-msg")?.passLanes).toEqual([{ lane: 1, brand: "process", active: true }]);
-    expect(graph.get("cmd-done-1")?.merges[0]).toMatchObject({
-      brand: "process",
-      nodeId: "cmd-merge:notif-cmd-1",
-      targetNodeId: "cmd-fork:cmd-1",
-    });
-
-    const mergedTicks = mergeBranchTicksIntoMinimapItems(
-      [{ id: "turn-0", rowIndex: 1, userText: "Mid turn", assistantText: null }],
-      rows,
-      graph,
-    );
-    expect(
-      mergedTicks.map((item) => ({ idx: item.rowIndex, branchKind: item.branchKind })),
-    ).toEqual([
-      { idx: 0, branchKind: "fork" },
-      { idx: 1, branchKind: undefined },
-      { idx: 2, branchKind: "merge" },
-    ]);
+    expect(graph.get("cmd-row-1")?.forks).toEqual([]);
+    expect(graph.get("cmd-row-1")?.merges).toEqual([]);
+    expect(graph.get("a1")?.passLanes).toEqual([]);
   });
 });

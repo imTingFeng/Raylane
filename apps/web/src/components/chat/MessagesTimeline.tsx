@@ -1544,10 +1544,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
         <div
           ref={observeLaneWidth}
           // An HTML preview can run wider than this lane, which stays the chat column's width.
-          className={cn(
-            "v2-prose chat-content-lane",
-            item.kind !== "html-render" && "overflow-x-clip",
-          )}
+          className="v2-prose chat-content-lane relative"
           data-timeline-root="true"
         >
           {/* end-cobyte-idea-sync:cobyte-web-ui-v2 */}
@@ -1555,6 +1552,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
             {/* cobyte-idea-sync:raylane-client-ui */}
             <RaylaneTimelineGitRow
               layout={gitGraph.get(item.id)}
+              contentClassName={item.kind !== "html-render" ? "overflow-x-clip" : undefined}
               onFocusLive={
                 citationThreadRef
                   ? (id) => focusRaylaneLiveAgent(scopedThreadKey(citationThreadRef), id)

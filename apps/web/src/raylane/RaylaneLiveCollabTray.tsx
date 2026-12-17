@@ -16,7 +16,7 @@ import { useAtomValue } from "@effect/atom-react";
 import * as DateTime from "effect/DateTime";
 import { useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, ChevronRightIcon, SquareIcon, TerminalIcon } from "lucide-react";
-import { memo, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { create } from "zustand";
 
 import {
@@ -275,10 +275,12 @@ const BackgroundProcessRow = memo(function BackgroundProcessRow({
   );
 });
 
+const LONG_LIVE_COMMAND_MS = 60_000;
+
 /**
  * Scheme A persistent live tray seamlessly attached to the top of the main composer shell.
- * Hosts active L1/L2 subagents plus ALL running shell/background commands (both inside the
- * active turn and holding after settled turns) so nothing hides while chatting with L0.
+ * Hosts active L1/L2 subagents, detached background processes, and long-running (>=60s)
+ * commands without cluttering short routine tool calls.
  */
 export function RaylaneLiveCollabTray({
   threadRef,
@@ -309,6 +311,29 @@ export function RaylaneLiveCollabTray({
     reportFailure: false,
   });
   const [stoppingLive, setStoppingLive] = useState(false);
+  const [thresholdNowMs, setThresholdNowMs] = useState(() => Date.now());
+
+  const activeLiveCommands = (projection?.turnItems ?? []).flatMap((item) =>
+    item.type === "command_execution" && (item.status === "running" || item.status === "pending")
+      ? [item]
+      : [],
+  );
+  let nextThresholdDelayMs: number | null = null;
+  for (const item of activeLiveCommands) {
+    const startedMs = item.startedAt
+      ? DateTime.toEpochMillis(item.startedAt)
+      : DateTime.toEpochMillis(item.updatedAt);
+    const remaining = startedMs + LONG_LIVE_COMMAND_MS - thresholdNowMs;
+    if (remaining > 0 && (nextThresholdDelayMs === null || remaining < nextThresholdDelayMs)) {
+      nextThresholdDelayMs = remaining;
+    }
+  }
+  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- single timer wakes the tray once a live command crosses the 60s long-process threshold
+  useEffect(() => {
+    if (nextThresholdDelayMs === null) return;
+    const timer = window.setTimeout(() => setThresholdNowMs(Date.now()), nextThresholdDelayMs + 50);
+    return () => window.clearTimeout(timer);
+  }, [nextThresholdDelayMs]);
 
   if (!threadRef || !projection) return null;
 
@@ -319,10 +344,12 @@ export function RaylaneLiveCollabTray({
   const seenItemIds = new Set<string>();
   const seenNativeIds = new Set<string>();
 
-  // 1. Live running commands inside the current turn (excluded by deriveThreadPendingBackgroundTasks).
-  for (const item of projection.turnItems) {
-    if (item.type !== "command_execution") continue;
-    if (item.status !== "running" && item.status !== "pending") continue;
+  // 1. Long-running (>=60s) live commands inside the active turn.
+  for (const item of activeLiveCommands) {
+    const startedAtMs = item.startedAt
+      ? DateTime.toEpochMillis(item.startedAt)
+      : DateTime.toEpochMillis(item.updatedAt);
+    if (thresholdNowMs - startedAtMs < LONG_LIVE_COMMAND_MS) continue;
     seenItemIds.add(item.id);
     if (item.nativeItemRef?.nativeId) seenNativeIds.add(item.nativeItemRef.nativeId);
     const commandText = item.input.trim() || undefined;
@@ -333,9 +360,6 @@ export function RaylaneLiveCollabTray({
     const intent = formatCommandIntentName(presentation, messages);
     const label =
       presentation.preview || gt("Command", { $context: "title of a background shell command" });
-    const startedAtMs = item.startedAt
-      ? DateTime.toEpochMillis(item.startedAt)
-      : DateTime.toEpochMillis(item.updatedAt);
     processItems.push({
       key: `live-cmd:${item.id}`,
       intent,

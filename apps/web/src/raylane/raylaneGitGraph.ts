@@ -5,11 +5,9 @@ import {
   type OrchestrationV2Subagent,
   type ThreadId,
 } from "@cobyte/contracts";
-import * as DateTime from "effect/DateTime";
 
 import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";
 import type { TimelineMinimapItem } from "~/components/chat/timelineMinimapItems";
-import { resolveCommandPresentation } from "./commandIntent";
 import { formatCompactModelName, resolveModelBrand, type ModelBrand } from "./modelAccent";
 
 export type GitGraphBrand = ModelBrand | "process";
@@ -47,19 +45,16 @@ export interface TimelineGitRowLayout {
 }
 
 const MAX_BRANCH_LANES = 3;
-const NOTABLE_CMD_MS = 5_000;
 
 interface OpenBranch {
   readonly key: string;
-  readonly kind: "subagent" | "command";
   readonly lane: number;
   readonly brand: GitGraphBrand;
   readonly active: boolean;
   readonly forkNodeId: string;
   readonly title: string;
   readonly childThreadId: ThreadId | null;
-  readonly subagentId: string | null;
-  readonly rowIndex: number;
+  readonly subagentId: string;
 }
 
 function allocateLane(open: ReadonlyArray<OpenBranch>): number {
@@ -70,10 +65,6 @@ function allocateLane(open: ReadonlyArray<OpenBranch>): number {
   return MAX_BRANCH_LANES;
 }
 
-function isCommandNotification(sourceKind: string): boolean {
-  return sourceKind === "command" || sourceKind === "background_task";
-}
-
 function singleLinePreview(raw: string | null | undefined, max = 160): string | null {
   const text = raw?.replace(/\s+/gu, " ").trim();
   if (!text) return null;
@@ -82,9 +73,9 @@ function singleLinePreview(raw: string | null | undefined, max = 160): string | 
 
 /**
  * Computes a continuous, multi-row Git branch graph across every row in `MessagesTimeline`.
- * The main trunk runs uninterrupted from top to bottom; subagent and async background process
- * branches fork out at launch (`○`), pass cleanly alongside intermediate messages, and curve
- * back into the trunk at completion/return (`●`) with bidirectional jump anchors.
+ * The main trunk runs uninterrupted outside the left edge of the chat column; ONLY genuine
+ * subagent collaboration branches fork out at dispatch (`○`), extend across intermediate turns,
+ * and merge cleanly back into the trunk at completion (`●`).
  */
 export function computeTimelineGitGraph(
   rows: ReadonlyArray<MessagesTimelineRow>,
@@ -95,8 +86,6 @@ export function computeTimelineGitGraph(
   );
   const result = new Map<string, TimelineGitRowLayout>();
 
-  // Pre-scan which subagents and commands actually have a downstream completion/merge row
-  // so fork nodes know their exact merge target ahead of time.
   const subagentHasMergeRow = new Set<string>();
   const subagentByChildThreadId = new Map<ThreadId, string>();
   for (const agent of liveSubagents) {
@@ -104,12 +93,8 @@ export function computeTimelineGitGraph(
       subagentByChildThreadId.set(agent.childThreadId, agent.id);
     }
   }
-  const commandMergeNodeByIndex = new Map<number, string>();
-  const pendingCommandLaunchIndices: number[] = [];
 
-  for (let index = 0; index < rows.length; index += 1) {
-    const row = rows[index];
-    if (!row) continue;
+  for (const row of rows) {
     if (row.kind === "event") {
       const members = (row.subagents ?? [row.projectedItem]).flatMap(({ item }) =>
         item.type === "subagent" ? [item] : [],
@@ -129,20 +114,6 @@ export function computeTimelineGitGraph(
               ? item.source.taskIds[0]
               : subagentByChildThreadId.get(childId);
           if (matchedId) subagentHasMergeRow.add(matchedId);
-        } else if (isCommandNotification(item.source.kind)) {
-          const launchIdx = pendingCommandLaunchIndices.shift();
-          if (launchIdx !== undefined) {
-            commandMergeNodeByIndex.set(launchIdx, `cmd-merge:${item.id}`);
-          }
-        }
-      } else if (item?.type === "command_execution") {
-        const isRunning = item.status === "running" || item.status === "pending";
-        const durationMs =
-          item.startedAt && item.completedAt
-            ? DateTime.toEpochMillis(item.completedAt) - DateTime.toEpochMillis(item.startedAt)
-            : 0;
-        if (isRunning || durationMs >= NOTABLE_CMD_MS) {
-          pendingCommandLaunchIndices.push(index);
         }
       }
     }
@@ -185,8 +156,8 @@ export function computeTimelineGitGraph(
         const existing = openBranches.find((entry) => entry.key === branchKey);
         const lane = existing?.lane ?? allocateLane([...openBranches, ...newlyOpened]);
         const hasMerge = subagentHasMergeRow.has(sub.subagentId);
-
         const continuesBelow = !existing && (active || hasMerge);
+
         forks.push({
           kind: "fork",
           lane,
@@ -207,7 +178,6 @@ export function computeTimelineGitGraph(
         if (continuesBelow) {
           newlyOpened.push({
             key: branchKey,
-            kind: "subagent",
             lane,
             brand,
             active,
@@ -215,7 +185,6 @@ export function computeTimelineGitGraph(
             title,
             childThreadId: sub.childThreadId,
             subagentId: sub.subagentId,
-            rowIndex: index,
           });
         }
       }
@@ -228,12 +197,12 @@ export function computeTimelineGitGraph(
           const matchedSubagentId =
             item.source.kind === "delegated_task" && item.source.taskIds?.[0]
               ? item.source.taskIds[0]
-              : (openBranches.find((b) => b.kind === "subagent" && b.childThreadId === childId)
-                  ?.subagentId ?? subagentByChildThreadId.get(childId));
+              : (openBranches.find((b) => b.childThreadId === childId)?.subagentId ??
+                subagentByChildThreadId.get(childId));
           const branchKey = matchedSubagentId ? `subagent:${matchedSubagentId}` : null;
           const open = branchKey
             ? openBranches.find((b) => b.key === branchKey)
-            : openBranches.find((b) => b.kind === "subagent" && b.childThreadId === childId);
+            : openBranches.find((b) => b.childThreadId === childId);
           const live = matchedSubagentId ? bySubagentId.get(matchedSubagentId) : undefined;
           const model =
             live?.executedModel ??
@@ -266,74 +235,6 @@ export function computeTimelineGitGraph(
             detail: singleLinePreview(live?.result ?? entry?.detail),
             subagentId: matchedSubagentId ?? null,
           });
-        } else if (isCommandNotification(item.source.kind)) {
-          const openCmd = openBranches.find((b) => b.kind === "command");
-          const mergeNodeId = `cmd-merge:${item.id}`;
-          rowNodeId = mergeNodeId;
-          if (openCmd) mergingKeys.add(openCmd.key);
-          merges.push({
-            kind: "merge",
-            lane: openCmd?.lane ?? 1,
-            brand: "process",
-            branchId: item.id,
-            nodeId: mergeNodeId,
-            targetNodeId: openCmd?.forkNodeId ?? null,
-            active: false,
-            failed: item.outcome === "failed",
-            title: openCmd?.title ?? entry?.label ?? "",
-            meta: null,
-            detail: singleLinePreview(entry?.detail),
-            subagentId: null,
-          });
-        }
-      } else if (item?.type === "command_execution") {
-        const isRunning = item.status === "running" || item.status === "pending";
-        const durationMs =
-          item.startedAt && item.completedAt
-            ? DateTime.toEpochMillis(item.completedAt) - DateTime.toEpochMillis(item.startedAt)
-            : 0;
-        const mergeTargetId = commandMergeNodeByIndex.get(index) ?? null;
-        if (isRunning || durationMs >= NOTABLE_CMD_MS || mergeTargetId !== null) {
-          const presentation = resolveCommandPresentation({
-            title: item.title,
-            command: item.input,
-          });
-          const title = presentation.customIntent ?? presentation.preview;
-          const forkNodeId = `cmd-fork:${item.id}`;
-          rowNodeId = forkNodeId;
-          const lane = allocateLane([...openBranches, ...newlyOpened]);
-          const continuesBelow = isRunning || mergeTargetId !== null;
-          forks.push({
-            kind: "fork",
-            lane,
-            brand: "process",
-            branchId: item.id,
-            nodeId: forkNodeId,
-            targetNodeId: mergeTargetId,
-            active: isRunning,
-            failed: item.status === "failed",
-            title,
-            meta: presentation.preview !== title ? presentation.preview : null,
-            detail: singleLinePreview(item.output),
-            subagentId: null,
-            continuesBelow,
-          });
-
-          // Keep the blue process lane open while running OR until its async merge row arrives.
-          if (continuesBelow) {
-            newlyOpened.push({
-              key: `cmd:${item.id}`,
-              kind: "command",
-              lane,
-              brand: "process",
-              active: isRunning,
-              forkNodeId,
-              title,
-              childThreadId: null,
-              subagentId: null,
-              rowIndex: index,
-            });
-          }
         }
       }
     }
@@ -366,8 +267,8 @@ export function computeTimelineGitGraph(
 }
 
 /**
- * Integrates subagent and active/async background command branch ticks into the native
- * TimelineMinimap tick list while leaving conversation turn ticks distinct and untouched.
+ * Integrates subagent collaboration branch ticks into the native TimelineMinimap tick list
+ * while leaving conversation turn ticks distinct and untouched.
  */
 export function mergeBranchTicksIntoMinimapItems(
   turnItems: ReadonlyArray<TimelineMinimapItem>,
@@ -384,18 +285,12 @@ export function mergeBranchTicksIntoMinimapItems(
     const layout = gitGraph.get(row.id);
     if (!layout) continue;
 
-    // Include subagent forks/merges and active/cross-turn async commands; skip short settled shells.
-    const primaryFork = layout.forks.find(
-      (marker) => marker.brand !== "process" || marker.active || marker.targetNodeId !== null,
-    );
+    const primaryFork = layout.forks[0];
     const primaryMerge = layout.merges[0];
     const marker = primaryFork ?? primaryMerge;
     if (!marker) continue;
 
-    const extraCount = primaryFork
-      ? layout.forks.filter((f) => f.brand !== "process" || f.active || f.targetNodeId !== null)
-          .length - 1
-      : layout.merges.length - 1;
+    const extraCount = primaryFork ? layout.forks.length - 1 : layout.merges.length - 1;
     const title = extraCount > 0 ? `${marker.title} (+${extraCount})` : marker.title;
     const detailParts = [marker.meta, marker.detail].filter((part): part is string =>
       Boolean(part && part.trim().length > 0),

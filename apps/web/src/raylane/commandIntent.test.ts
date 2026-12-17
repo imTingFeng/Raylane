@@ -14,6 +14,11 @@ describe("compactCommandPreview", () => {
         '$env:PATH = "E:\\CoByte\\node_modules\\.bin;$env:PATH"; Push-Location apps/web; effect-tsgo tsrs --noEmit; $code = $LASTEXITCODE; Pop-Location; exit $code',
       ),
     ).toBe("effect-tsgo tsrs --noEmit");
+    expect(
+      compactCommandPreview(
+        '$env:PATH = "E:\\CoByte\\node_modules\\.bin;$env:PATH"\nPush-Location apps/web\neffect-tsgo tsrs --noEmit',
+      ),
+    ).toBe("effect-tsgo tsrs --noEmit");
   });
 });
 

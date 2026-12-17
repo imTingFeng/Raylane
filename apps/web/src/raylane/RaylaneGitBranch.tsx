@@ -62,7 +62,7 @@ function jumpToRaylaneNode(
   return false;
 }
 
-const TRUNK_X = 7;
+const TRUNK_X = 27;
 const LANE_STEP = 8;
 const GUTTER_WIDTH = 34;
 const USER_DOT_Y = 22;
@@ -70,7 +70,7 @@ const NODE_BASE_Y = 18;
 const NODE_STEP_Y = 30;
 
 function laneX(lane: number): number {
-  return TRUNK_X + lane * LANE_STEP;
+  return TRUNK_X - lane * LANE_STEP;
 }
 
 function brandColorVar(brand: GitGraphBrand): string {
@@ -161,14 +161,18 @@ function NodeHitMarker({
  */
 export function RaylaneTimelineGitRow({
   layout,
+  contentClassName,
   onFocusLive,
   children,
 }: {
   readonly layout: TimelineGitRowLayout | undefined;
+  readonly contentClassName?: string | undefined;
   readonly onFocusLive?: ((subagentId: string) => void) | undefined;
   readonly children: ReactNode;
 }) {
-  if (!layout) return <>{children}</>;
+  if (!layout) {
+    return contentClassName ? <div className={contentClassName}>{children}</div> : <>{children}</>;
+  }
 
   const hasMarkers = layout.forks.length > 0 || layout.merges.length > 0;
   const maxNodes = Math.max(layout.forks.length, layout.merges.length);
@@ -289,7 +293,11 @@ export function RaylaneTimelineGitRow({
         ))}
       </div>
 
-      <div className="rl-graph-content">{children}</div>
+      <div
+        className={contentClassName ? `rl-graph-content ${contentClassName}` : "rl-graph-content"}
+      >
+        {children}
+      </div>
     </div>
   );
 }
