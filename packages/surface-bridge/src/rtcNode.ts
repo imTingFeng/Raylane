@@ -17,18 +17,23 @@ const excluded = new NodeNet.BlockList();
 excluded.addSubnet("0.0.0.0", 8);
 excluded.addSubnet("127.0.0.0", 8);
 excluded.addSubnet("169.254.0.0", 16);
+// RFC 2544 benchmark block used by Clash/Mihomo/Sing-box Fake-IP TUN adapters.
+excluded.addSubnet("198.18.0.0", 15);
 excluded.addSubnet("224.0.0.0", 3);
 excluded.addAddress("::", "ipv6");
 excluded.addAddress("::1", "ipv6");
 excluded.addSubnet("fe80::", 10, "ipv6");
 excluded.addSubnet("ff00::", 8, "ipv6");
 
-function usableCandidate(address: string, port: number, options: RtcNodeOptions) {
-  if (!NodeNet.isIP(address) || !Number.isInteger(port) || port < 1024 || port > 65535)
-    return false;
-  if (options.loopbackOnly) return address === "127.0.0.1";
-  if (excluded.check(address, NodeNet.isIP(address) === 6 ? "ipv6" : "ipv4")) return false;
-  return options.allowPeer?.(address) ?? true;
+export function usableCandidate(address: string, port: number, options: RtcNodeOptions = {}) {
+  const normalized = address.toLowerCase().startsWith("::ffff:")
+    ? address.slice("::ffff:".length)
+    : address;
+  const family = NodeNet.isIP(normalized);
+  if (!family || !Number.isInteger(port) || port < 1024 || port > 65535) return false;
+  if (options.loopbackOnly) return normalized === "127.0.0.1";
+  if (excluded.check(normalized, family === 6 ? "ipv6" : "ipv4")) return false;
+  return options.allowPeer?.(normalized) ?? true;
 }
 
 export function validateDataDescription(sdp: string): void {

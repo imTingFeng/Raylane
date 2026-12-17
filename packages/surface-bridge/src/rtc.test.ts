@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vite-plus/test";
 import { RtcExchange, type RtcChannel } from "./rtc.ts";
-import { validateDataDescription } from "./rtcNode.ts";
+import { usableCandidate, validateDataDescription } from "./rtcNode.ts";
 
 function createChannel() {
   let receive: (message: unknown) => void = () => {};
@@ -29,6 +29,10 @@ describe("WebRTC remote transport", () => {
       candidate,
     ].join("\r\n");
     expect(() => validateDataDescription(sdp)).not.toThrow();
+    expect(usableCandidate("58.34.7.66", 55000)).toBe(true);
+    expect(usableCandidate("198.18.0.1", 55000)).toBe(false);
+    expect(usableCandidate("198.19.255.254", 55000)).toBe(false);
+    expect(usableCandidate("::ffff:198.18.0.1", 55000)).toBe(false);
     for (const invalid of [
       sdp + "m=audio 9 RTP/AVP 0\r\n",
       sdp.replace("sha-256", "sha-1"),
