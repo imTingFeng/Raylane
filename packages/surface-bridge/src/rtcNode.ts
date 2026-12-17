@@ -46,13 +46,6 @@ function normalizeIp(address: string): string {
   return trimmed.toLowerCase().startsWith("::ffff:") ? trimmed.slice("::ffff:".length) : trimmed;
 }
 
-function isPrivatePeerAddress(address: string): boolean {
-  const normalized = normalizeIp(address);
-  const family = NodeNet.isIP(normalized);
-  if (!family) return false;
-  return privatePeers.check(normalized, family === 6 ? "ipv6" : "ipv4");
-}
-
 function isExcludedLocalAddress(address: string | undefined): boolean {
   if (!address) return false;
   const normalized = normalizeIp(address);
@@ -108,7 +101,7 @@ export function filterLocalSdp(sdp: string, options: RtcNodeOptions = {}): strin
     const raddrIndex = tokens.indexOf("raddr", 8);
     const raddr = raddrIndex !== -1 ? tokens[raddrIndex + 1] : undefined;
     if (!usableLocalCandidate(address, raddr, candidateOptions)) continue;
-    if (options.allowPrivatePeers === false && raddr && isPrivatePeerAddress(raddr)) {
+    if (options.allowPrivatePeers === false && raddr) {
       const updated = [...tokens];
       const family = NodeNet.isIP(normalizeIp(address));
       updated[raddrIndex + 1] = family === 6 ? "::" : "0.0.0.0";

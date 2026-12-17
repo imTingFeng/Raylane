@@ -187,6 +187,7 @@ describe("WebRTC remote transport", () => {
       "a=candidate:4 1 udp 2122317823 fd53:414e:4746:4f52::1 53121 typ host generation 0 ufrag abcd",
       "a=candidate:5 1 udp 1679818751 43.173.103.168 39503 typ srflx raddr 198.18.0.1 rport 53119 generation 0 ufrag abcd",
       "a=candidate:6 1 udp 1679818751 58.34.7.66 53118 typ srflx raddr 10.27.16.155 rport 53118 generation 0 ufrag abcd",
+      "a=candidate:7 1 udp 1679818751 183.192.21.67 10287 typ srflx raddr 0.0.0.0 rport 54949 generation 0 ufrag abcd",
     ].join("\r\n");
 
     const publicOnly = filterLocalSdp(sdp, {
@@ -200,6 +201,8 @@ describe("WebRTC remote transport", () => {
     expect(publicOnly).not.toContain("fd53:");
     expect(publicOnly).not.toContain("43.173.103.168");
     expect(publicOnly).toContain("58.34.7.66 53118 typ srflx raddr 0.0.0.0 rport 0");
+    expect(publicOnly).toContain("183.192.21.67 10287 typ srflx raddr 0.0.0.0 rport 0");
+    expect(publicOnly).not.toContain("54949");
 
     const lanAllowed = filterLocalSdp(sdp, { allowPrivatePeers: true });
     expect(() => validateDataDescription(lanAllowed)).not.toThrow();
