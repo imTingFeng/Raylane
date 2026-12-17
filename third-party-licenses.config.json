@@ -788,6 +788,24 @@
       "name": "iobuffer",
       "license": "MIT",
       "sourceUrl": "https://github.com/image-js/iobuffer"
+    },
+    {
+      "name": "werift",
+      "license": "MIT",
+      "sourceUrl": "https://github.com/shinyoshiaki/werift-webrtc",
+      "generatedNotices": [
+        {
+          "licenseId": "MIT",
+          "copyrights": ["Copyright (c) shinyoshiaki"]
+        },
+        {
+          "licenseId": "BSD-3-Clause",
+          "copyrights": ["Copyright (c) 2011, The WebRTC project authors. All rights reserved."],
+          "preamble": [
+            "Portions ported from libwebrtc (https://webrtc.googlesource.com/src) in src/media/sender/estimators/gcc."
+          ]
+        }
+      ]
     }
   ]
 }
