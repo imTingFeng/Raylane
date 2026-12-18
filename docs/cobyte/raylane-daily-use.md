@@ -21,3 +21,18 @@ This audit covers the standalone Client UI. It uses the existing Server protocol
 The compact default, disabled message-click rewind and existing auto-collaboration behavior remain in place. Migration of the newer collaboration logic from develop is deferred.
 
 Chromium tests exercise the workspace and chat flows with test environments. The Raylane tray test checks deduplication and stop scope. The approval tests cover retry and identical thread IDs across environments. Live provider calls, long-running multi-provider sessions and Server upgrades are outside this phase.
+
+## Phase 2 · Stability
+
+The task tray uses the command start time and a shared deadline subscription. A command already running for at least a minute appears on reconnect. Expanding a command affects only its own thread. If a focused child leaves the active list, the tray falls back to a child awaiting approval or the first active child. Explicitly collapsing all children still works.
+
+Only the last 128 threads with changed tray preferences retain those choices in memory. Eviction resets the presentation only. Tasks, drafts, approval requests and history are independent of this limit.
+
+The timeline shares layout records between branch transitions. Parallel children beyond the three visible rails share the outer rail and retain their individual fork and merge markers.
+
+### Regression coverage
+
+- The Chromium project-switch test opens a 500-turn conversation and a second project, checks that fewer than 100 timeline rows are mounted at the tail, and checks both drafts across repeated switches.
+- The tray tests simulate eight idle hours, a newly started command, an overdue command on reconnect, repeated command IDs and eviction of old UI choices.
+- The timeline graph test exercises 10,000 messages with six concurrent children. The chat retention test checks that old projections can be garbage collected after switching threads.
+- Connection and recovery tests exercise dropped connections, silent sockets, history synchronization and restart recovery with isolated fixtures. They do not restart the installed Server or establish real-provider uptime.

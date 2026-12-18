@@ -3,6 +3,7 @@ import { scopeProjectRef, scopeThreadRef } from "@cobyte/client-runtime/environm
 import {
   EnvironmentId,
   IssueTrackerKind,
+  ProjectId,
   ORCHESTRATION_V2_WS_METHODS,
   RunId,
   TextGenerationError,
@@ -1545,6 +1546,57 @@ it("opening a thread or returning to the window on a touch tablet does not focus
   vi.advanceTimersToNextFrame();
   vi.advanceTimersToNextFrame();
   expect(document.activeElement).not.toBe(composer.element());
+});
+
+it("keeps drafts and the visible history isolated across Raylane projects", async () => {
+  const style = document.createElement("style");
+  style.textContent = stylesheet;
+  document.head.append(style);
+  using _style = { [Symbol.dispose]: () => style.remove() };
+  const secondId = ProjectId.make("second-project");
+  const a = threadWithHistory("large-project", 500);
+  const b = { ...threadWithHistory("small-project", 2), projectId: secondId };
+  using _environment = installFakeEnvironment([a, b], {
+    extraProjects: [{ id: secondId, title: "Second" }],
+  });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  await page.viewport(1280, 840);
+  const router = getRouter(createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${a.id}`] }));
+  await router.load();
+  await using screen = await render(<AppRoot router={router} />, { router: false });
+  const editor = page.getByTestId("composer-editor");
+  const open = async (thread: typeof a) => {
+    await screen
+      .getByRole("navigation")
+      .getByRole("button", { name: thread.title, exact: true })
+      .click();
+    await expect
+      .element(page.getByText(`Answer ${thread.runs.length - 1} for ${thread.id}.`).first())
+      .toBeVisible();
+    expect(router.history.location.pathname).toBe(`/${ENVIRONMENT_ID}/${thread.id}`);
+  };
+  await expect.element(page.getByText("Answer 499 for large-project.").first()).toBeVisible();
+  const rows = () => screen.container.querySelectorAll("[data-timeline-root]");
+  expect(rows().length).toBeGreaterThan(0);
+  expect(rows().length).toBeLessThan(100);
+  expect(
+    Array.from(rows()).some((row) => row.textContent?.includes("Answer 250 for large-project.")),
+  ).toBe(false);
+  await userEvent.click(editor);
+  await insertText("Draft for A");
+  await open(b);
+  await vi.waitFor(() => expect(editor.element().textContent).toBe(""));
+  await userEvent.click(editor);
+  await insertText("Draft for B");
+  for (let n = 0; n < 3; n++) {
+    await open(a);
+    await vi.waitFor(() => expect(editor.element().textContent).toBe("Draft for A"));
+    await open(b);
+    await vi.waitFor(() => expect(editor.element().textContent).toBe("Draft for B"));
+  }
 });
 
 it("a mounted thread view lets go of the thread structures it has replaced", async () => {

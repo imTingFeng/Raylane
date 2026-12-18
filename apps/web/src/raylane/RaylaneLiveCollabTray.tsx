@@ -16,7 +16,7 @@ import { useAtomValue } from "@effect/atom-react";
 import * as DateTime from "effect/DateTime";
 import { T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, ChevronRightIcon, SquareIcon, TerminalIcon } from "lucide-react";
-import { memo, useEffect, useState } from "react";
+import { memo, useState } from "react";
 import { create } from "zustand";
 
 import {
@@ -24,6 +24,7 @@ import {
   useCommandOutputStreaming,
 } from "~/components/chat/CommandOutputPanel";
 import { ShellCommandBlock } from "~/components/chat/ShellCommandBlock";
+import { useDeadlinePassed } from "~/hooks/useDeadline";
 import { tickTextContent } from "~/lib/tickTextContent";
 import { useQuietThreadProjection, useQuietThreadShells } from "~/state/entities";
 import { childThreadApprovalsAtom } from "~/state/threads";
@@ -39,26 +40,33 @@ export interface RaylaneBackgroundWorkProps {
   readonly onStop: () => Promise<void>;
 }
 
+interface TrayPreference {
+  readonly collapsed?: boolean;
+  readonly focusedAgentId?: string | null;
+}
+
 interface RaylaneCollabUiState {
-  readonly collapsedByThread: Readonly<Record<string, boolean>>;
-  readonly focusedAgentByThread: Readonly<Record<string, string | null>>;
+  readonly preferences: ReadonlyMap<string, TrayPreference>;
   readonly setCollapsed: (threadKey: string, collapsed: boolean) => void;
   readonly setFocusedAgent: (threadKey: string, agentId: string | null) => void;
 }
 
-const useRaylaneCollabUiStore = create<RaylaneCollabUiState>((set) => ({
-  collapsedByThread: {},
-  focusedAgentByThread: {},
-  setCollapsed: (threadKey, collapsed) =>
-    set((state) => ({
-      collapsedByThread: { ...state.collapsedByThread, [threadKey]: collapsed },
-    })),
-  setFocusedAgent: (threadKey, agentId) =>
-    set((state) => ({
-      collapsedByThread: { ...state.collapsedByThread, [threadKey]: false },
-      focusedAgentByThread: { ...state.focusedAgentByThread, [threadKey]: agentId },
-    })),
-}));
+const useRaylaneCollabUiStore = create<RaylaneCollabUiState>((set) => {
+  const update = (key: string, patch: TrayPreference) =>
+    set((state) => {
+      const preferences = new Map(state.preferences);
+      preferences.delete(key);
+      preferences.set(key, { ...state.preferences.get(key), ...patch });
+      // Keep only recent UI choices. The actual tasks and approvals live in the projection.
+      if (preferences.size > 128) preferences.delete(preferences.keys().next().value!);
+      return { preferences };
+    });
+  return {
+    preferences: new Map(),
+    setCollapsed: (key, collapsed) => update(key, { collapsed }),
+    setFocusedAgent: (key, focusedAgentId) => update(key, { collapsed: false, focusedAgentId }),
+  };
+});
 
 export function focusRaylaneLiveAgent(threadKey: string, agentId: string): void {
   useRaylaneCollabUiStore.getState().setFocusedAgent(threadKey, agentId);
@@ -95,9 +103,13 @@ function useActiveCollabState(threadRef: ScopedThreadRef | null) {
     (entry) => entry.thread.environmentId === threadRef?.environmentId,
   );
   const threadKey = threadRef ? scopedThreadKey(threadRef) : "";
-  const collapsed = useRaylaneCollabUiStore((s) => Boolean(s.collapsedByThread[threadKey]));
+  const collapsed = useRaylaneCollabUiStore((s) =>
+    Boolean(s.preferences.get(threadKey)?.collapsed),
+  );
   const setCollapsed = useRaylaneCollabUiStore((s) => s.setCollapsed);
-  const focusedAgentId = useRaylaneCollabUiStore((s) => s.focusedAgentByThread[threadKey]);
+  const focusedAgentId = useRaylaneCollabUiStore(
+    (s) => s.preferences.get(threadKey)?.focusedAgentId,
+  );
   const setFocusedAgent = useRaylaneCollabUiStore((s) => s.setFocusedAgent);
 
   if (!threadRef || !projection) {
@@ -286,29 +298,30 @@ export function RaylaneLiveCollabTray({
     approvals,
     activeAgents,
   } = useActiveCollabState(threadRef);
-  const [thresholdNowMs, setThresholdNowMs] = useState(() => Date.now());
+  const [thresholdNowMs, setThresholdNowMs] = useState(0);
 
-  const activeLiveCommands = (projection?.turnItems ?? []).flatMap((item) =>
-    item.type === "command_execution" && (item.status === "running" || item.status === "pending")
-      ? [item]
-      : [],
-  );
-  let nextThresholdDelayMs: number | null = null;
-  for (const item of activeLiveCommands) {
+  const activeLiveCommands = [];
+  let nextDeadline: number | null = null;
+  for (const item of projection?.turnItems ?? []) {
+    if (
+      item.type !== "command_execution" ||
+      (item.status !== "running" && item.status !== "pending")
+    )
+      continue;
     const startedMs = item.startedAt
       ? DateTime.toEpochMillis(item.startedAt)
       : DateTime.toEpochMillis(item.updatedAt);
-    const remaining = startedMs + LONG_LIVE_COMMAND_MS - thresholdNowMs;
-    if (remaining > 0 && (nextThresholdDelayMs === null || remaining < nextThresholdDelayMs)) {
-      nextThresholdDelayMs = remaining;
+    const deadline = startedMs + LONG_LIVE_COMMAND_MS;
+    if (deadline <= thresholdNowMs) {
+      activeLiveCommands.push({ item, startedAtMs: startedMs });
+    } else if (nextDeadline === null || deadline < nextDeadline) {
+      nextDeadline = deadline;
     }
   }
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- single timer wakes the tray once a live command crosses the 60s long-process threshold
-  useEffect(() => {
-    if (nextThresholdDelayMs === null) return;
-    const timer = window.setTimeout(() => setThresholdNowMs(Date.now()), nextThresholdDelayMs + 50);
-    return () => window.clearTimeout(timer);
-  }, [nextThresholdDelayMs]);
+  // A new command can arrive hours after mount or be overdue when a thread reconnects.
+  if (useDeadlinePassed(nextDeadline) && nextDeadline !== null) {
+    setThresholdNowMs(() => Math.max(nextDeadline, Date.now()));
+  }
 
   if (!threadRef || !projection) return null;
 
@@ -320,11 +333,7 @@ export function RaylaneLiveCollabTray({
   const seenNativeIds = new Set<string>();
 
   // 1. Long-running (>=60s) live commands inside the active turn.
-  for (const item of activeLiveCommands) {
-    const startedAtMs = item.startedAt
-      ? DateTime.toEpochMillis(item.startedAt)
-      : DateTime.toEpochMillis(item.updatedAt);
-    if (thresholdNowMs - startedAtMs < LONG_LIVE_COMMAND_MS) continue;
+  for (const { item, startedAtMs } of activeLiveCommands) {
     seenItemIds.add(item.id);
     if (item.nativeItemRef?.nativeId) seenNativeIds.add(item.nativeItemRef.nativeId);
     const commandText = item.input.trim() || undefined;
@@ -406,7 +415,10 @@ export function RaylaneLiveCollabTray({
     )?.id ??
     activeAgents[0]?.id ??
     null;
-  const resolvedFocusId = focusedAgentId === undefined ? defaultFocusedId : focusedAgentId;
+  const resolvedFocusId =
+    focusedAgentId === null || activeAgents.some((agent) => agent.id === focusedAgentId)
+      ? focusedAgentId
+      : defaultFocusedId;
 
   return (
     <section
@@ -468,7 +480,7 @@ export function RaylaneLiveCollabTray({
         <div className="rl-a-sheet-list">
           {processItems.map((processItem) => (
             <BackgroundProcessRow
-              key={processItem.key}
+              key={threadKey + ":" + processItem.key}
               environmentId={threadRef.environmentId}
               processItem={processItem}
             />
@@ -478,7 +490,7 @@ export function RaylaneLiveCollabTray({
             const expanded = resolvedFocusId === agent.id;
             return (
               <RaylaneSubagentCard
-                key={agent.id}
+                key={threadKey + ":" + agent.id}
                 variant="tray"
                 agent={agent}
                 expanded={expanded}

@@ -5,6 +5,37 @@ import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.log
 import { computeTimelineGitGraph, mergeBranchTicksIntoMinimapItems } from "./raylaneGitGraph";
 
 describe("computeTimelineGitGraph", () => {
+  it("shares long stretches of trunk and draws each parallel lane only once", () => {
+    const rows = [
+      ...Array.from({ length: 6 }, (_, i) => ({
+        kind: "event",
+        id: "agent-" + i,
+        projectedItem: {
+          item: {
+            type: "subagent",
+            subagentId: NodeId.make("task-" + i),
+            childThreadId: null,
+            driver: "codex",
+            status: "running",
+            title: "Review",
+          },
+        },
+      })),
+      ...Array.from({ length: 10_000 }, (_, i) => ({
+        id: String(i),
+        kind: "message",
+        message: { role: i % 2 ? "assistant" : "user" },
+      })),
+    ] as unknown as readonly MessagesTimelineRow[];
+    const graph = computeTimelineGitGraph(rows);
+    expect(graph.size).toBe(10_006);
+    expect(graph.get("0")?.passLanes.map(({ lane }) => lane)).toEqual([1, 2, 3]);
+    expect(graph.get("0")?.showUserTrunkDot).toBe(true);
+    expect(graph.get("1")?.showUserTrunkDot).toBe(false);
+    expect(new Set(Array.from(graph.values()).slice(6, -1)).size).toBe(2);
+    expect(graph.get("9999")?.showTrunkBottom).toBe(false);
+  });
+
   it("draws a continuous trunk across all rows and connects a subagent fork to its merge", () => {
     const subId = NodeId.make("sub-1");
     const childId = ThreadId.make("child-1");

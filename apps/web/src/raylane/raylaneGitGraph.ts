@@ -57,6 +57,28 @@ interface OpenBranch {
   readonly subagentId: string;
 }
 
+function visibleLanes(branches: readonly OpenBranch[]): GitPassLane[] {
+  const lanes = new Map<number, GitPassLane>();
+  // Extra children share the outermost lane. Draw it once and keep active work visible.
+  for (const { lane, brand, active } of branches) {
+    if (!lanes.get(lane)?.active) lanes.set(lane, { lane, brand, active });
+  }
+  return [...lanes.values()];
+}
+
+function trunkRows(passLanes: readonly GitPassLane[]) {
+  const plain: TimelineGitRowLayout = {
+    showTrunkTop: true,
+    showTrunkBottom: true,
+    showUserTrunkDot: false,
+    passLanes,
+    forks: [],
+    merges: [],
+    rowNodeId: null,
+  };
+  return { plain, user: { ...plain, showUserTrunkDot: true } };
+}
+
 function allocateLane(open: ReadonlyArray<OpenBranch>): number {
   const used = new Set(open.map((entry) => entry.lane));
   for (let lane = 1; lane <= MAX_BRANCH_LANES; lane += 1) {
@@ -123,10 +145,28 @@ export function computeTimelineGitGraph(
   }
 
   let openBranches: OpenBranch[] = [];
+  let trunk = trunkRows([]);
 
   for (let index = 0; index < rows.length; index += 1) {
     const row = rows[index];
     if (!row) continue;
+
+    const base = row.kind === "message" && row.message.role === "user" ? trunk.user : trunk.plain;
+    const layout =
+      index === 0 || index === rows.length - 1
+        ? { ...base, showTrunkTop: index > 0, showTrunkBottom: index < rows.length - 1 }
+        : base;
+    if (
+      row.kind !== "event" &&
+      !(
+        row.kind === "work" &&
+        row.groupedEntries.length === 1 &&
+        row.groupedEntries[0]?.projectedItem?.item.type === "notification"
+      )
+    ) {
+      result.set(row.id, layout);
+      continue;
+    }
 
     const forks: GitBranchNodeMarker[] = [];
     const merges: GitBranchNodeMarker[] = [];
@@ -249,28 +289,20 @@ export function computeTimelineGitGraph(
       }
     }
 
-    const passLanes: GitPassLane[] = openBranches
-      .filter((branch) => !mergingKeys.has(branch.key))
-      .map((branch) => ({
-        lane: branch.lane,
-        brand: branch.brand,
-        active: branch.active,
-      }));
-
-    result.set(row.id, {
-      showTrunkTop: index > 0,
-      showTrunkBottom: index < rows.length - 1,
-      showUserTrunkDot: row.kind === "message" && row.message.role === "user",
-      passLanes,
-      forks,
-      merges,
-      rowNodeId,
-    });
-
-    openBranches = [
-      ...openBranches.filter((branch) => !mergingKeys.has(branch.key)),
-      ...newlyOpened,
-    ];
+    if (mergingKeys.size) {
+      openBranches = openBranches.filter((branch) => !mergingKeys.has(branch.key));
+      trunk = trunkRows(visibleLanes(openBranches));
+    }
+    result.set(
+      row.id,
+      forks.length || merges.length
+        ? { ...layout, passLanes: trunk.plain.passLanes, forks, merges, rowNodeId }
+        : layout,
+    );
+    if (newlyOpened.length) {
+      openBranches.push(...newlyOpened);
+      trunk = trunkRows(visibleLanes(openBranches));
+    }
   }
 
   return result;
