@@ -69,6 +69,260 @@ let flushing = false;
 let inFlightCommandId: string | null = null;
 const activeMediaControllers = new Set<AbortController>();
 
+// Browser WebRTC P2P transport state (RTCPeerConnection lives on the window main thread;
+// all E2EE/PoP keys and sealing stay strictly inside this Worker).
+let rtcSupported = false;
+let rtcEnabled = true;
+let hostWebRtcEnabled = false;
+let rtcGen = 0;
+let rtcPhase: "idle" | "negotiating" | "open" = "idle";
+let rtcRetryTimer: ReturnType<typeof setTimeout> | undefined;
+let rtcRetryDelayMs = 15_000;
+let streamViaRtc = false;
+let rtcNextReqId = 0;
+let rtcOpenWaiters: Array<() => void> = [];
+let rtcPendingOffer:
+  | {
+      readonly gen: number;
+      readonly resolve: (sdp: string) => void;
+      readonly reject: (error: Error) => void;
+      readonly timer: ReturnType<typeof setTimeout>;
+    }
+  | undefined;
+const rtcPendingExchange = new Map<
+  number,
+  {
+    readonly resolve: (res: {
+      ok: boolean;
+      status: number;
+      body?: ArrayBuffer | undefined;
+      error?: string | undefined;
+    }) => void;
+    readonly reject: (error: Error) => void;
+    readonly cleanup: () => void;
+  }
+>();
+const rtcPendingStreams = new Map<
+  number,
+  {
+    readonly controller: ReadableStreamDefaultController<string>;
+    readonly cleanup: () => void;
+  }
+>();
+
+function publishTransport() {
+  post({
+    type: "transport",
+    mode: rtcPhase === "open" ? "webrtc" : "relay",
+    hostSupported: hostWebRtcEnabled,
+    enabled: rtcEnabled,
+  });
+}
+
+function flushRtcWaiters() {
+  const waiters = rtcOpenWaiters;
+  rtcOpenWaiters = [];
+  for (const wakeWaiter of waiters) wakeWaiter();
+}
+
+function waitForRtcReady(timeoutMs: number): Promise<void> {
+  if (rtcPhase !== "negotiating") return Promise.resolve();
+  return new Promise<void>((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(t);
+      resolve();
+    };
+    const t = setTimeout(finish, timeoutMs);
+    rtcOpenWaiters.push(finish);
+  });
+}
+
+function teardownRtc(notifyMain = true) {
+  rtcGen++;
+  clearTimeout(rtcRetryTimer);
+  rtcRetryTimer = undefined;
+  rtcPhase = "idle";
+  if (rtcPendingOffer) {
+    const pending = rtcPendingOffer;
+    rtcPendingOffer = undefined;
+    clearTimeout(pending.timer);
+    pending.reject(new Error("WebRTC negotiation cancelled."));
+  }
+  const closedError = new Error("WebRTC connection closed.");
+  for (const pending of rtcPendingExchange.values()) {
+    pending.cleanup();
+    pending.reject(closedError);
+  }
+  rtcPendingExchange.clear();
+  for (const active of rtcPendingStreams.values()) {
+    active.cleanup();
+    try {
+      active.controller.error(closedError);
+    } catch {
+      // Ignore already-closed stream controllers.
+    }
+  }
+  rtcPendingStreams.clear();
+  flushRtcWaiters();
+  if (notifyMain) {
+    post({ type: "rtc.close", gen: rtcGen });
+  }
+  publishTransport();
+}
+
+function scheduleRtcRetry() {
+  clearTimeout(rtcRetryTimer);
+  rtcRetryTimer = undefined;
+  if (
+    !visible ||
+    !paired ||
+    !connection ||
+    !rtcSupported ||
+    !rtcEnabled ||
+    !hostWebRtcEnabled ||
+    rtcPhase !== "idle"
+  ) {
+    return;
+  }
+  const delay = rtcRetryDelayMs;
+  rtcRetryDelayMs = Math.min(60_000, rtcRetryDelayMs * 2);
+  const targetConn = connection;
+  rtcRetryTimer = setTimeout(() => {
+    rtcRetryTimer = undefined;
+    if (connection === targetConn) {
+      void attemptRtcUpgrade(targetConn);
+    }
+  }, delay);
+}
+
+function requestBrowserOffer(gen: number): Promise<string> {
+  if (rtcPendingOffer) {
+    clearTimeout(rtcPendingOffer.timer);
+    rtcPendingOffer.reject(new Error("Superseded WebRTC offer."));
+    rtcPendingOffer = undefined;
+  }
+  return new Promise<string>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      if (rtcPendingOffer?.gen === gen) {
+        rtcPendingOffer = undefined;
+        reject(new Error("WebRTC offer gathering timed out."));
+      }
+    }, 6_000);
+    rtcPendingOffer = { gen, resolve, reject, timer };
+    post({ type: "rtc.connect", gen, allowPrivatePeers: true });
+  });
+}
+
+async function attemptRtcUpgrade(activeConn: Connection): Promise<void> {
+  if (
+    !visible ||
+    !paired ||
+    connection !== activeConn ||
+    !rtcSupported ||
+    !rtcEnabled ||
+    !hostWebRtcEnabled ||
+    rtcPhase !== "idle"
+  ) {
+    return;
+  }
+  clearTimeout(rtcRetryTimer);
+  rtcRetryTimer = undefined;
+  const gen = ++rtcGen;
+  rtcPhase = "negotiating";
+  try {
+    const offerSdp = await requestBrowserOffer(gen);
+    if (gen !== rtcGen || connection !== activeConn || !paired || !visible || !rtcEnabled) return;
+    const reply = await rpcFor<{ sdp: string }>(
+      activeConn,
+      "rtc.offer",
+      { sdp: offerSdp },
+      AbortSignal.timeout(12_000),
+      true,
+      { viaRelay: true },
+    );
+    if (gen !== rtcGen || connection !== activeConn || !paired || !visible || !rtcEnabled) return;
+    if (!reply?.sdp) throw new Error("Host did not return a WebRTC answer.");
+    post({ type: "rtc.answer", gen, sdp: reply.sdp });
+  } catch {
+    if (gen === rtcGen) {
+      teardownRtc(true);
+      scheduleRtcRetry();
+    }
+  }
+}
+
+function rtcExchangeRequest(
+  gen: number,
+  wire: unknown,
+  signal: AbortSignal,
+): Promise<{
+  ok: boolean;
+  status: number;
+  body?: ArrayBuffer | undefined;
+  error?: string | undefined;
+}> {
+  if (signal.aborted) {
+    return Promise.reject(signal.reason ?? new Error("Request aborted."));
+  }
+  const id = ++rtcNextReqId;
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      const entry = rtcPendingExchange.get(id);
+      if (!entry) return;
+      entry.cleanup();
+      post({ type: "rtc.cancel", id });
+      reject(signal.reason ?? new Error("Request aborted."));
+    };
+    const cleanup = () => {
+      rtcPendingExchange.delete(id);
+      signal.removeEventListener("abort", onAbort);
+    };
+    rtcPendingExchange.set(id, { resolve, reject, cleanup });
+    signal.addEventListener("abort", onAbort, { once: true });
+    post({ type: "rtc.request", id, gen, route: "exchange", wire });
+  });
+}
+
+function rtcStreamRequest(gen: number, wire: unknown, signal: AbortSignal): ReadableStream<string> {
+  const id = ++rtcNextReqId;
+  return new ReadableStream<string>({
+    start(controller) {
+      const onAbort = () => {
+        const entry = rtcPendingStreams.get(id);
+        if (!entry) return;
+        entry.cleanup();
+        post({ type: "rtc.cancel", id });
+        try {
+          controller.close();
+        } catch {
+          // Ignore already-closed controller.
+        }
+      };
+      const cleanup = () => {
+        rtcPendingStreams.delete(id);
+        signal.removeEventListener("abort", onAbort);
+      };
+      if (signal.aborted) {
+        controller.close();
+        return;
+      }
+      rtcPendingStreams.set(id, { controller, cleanup });
+      signal.addEventListener("abort", onAbort, { once: true });
+      post({ type: "rtc.request", id, gen, route: "events", wire });
+    },
+    cancel() {
+      const entry = rtcPendingStreams.get(id);
+      if (entry) {
+        entry.cleanup();
+        post({ type: "rtc.cancel", id });
+      }
+    },
+  });
+}
+
 class HttpError extends Error {
   status: number;
   constructor(status: number) {
@@ -142,11 +396,58 @@ async function rpcFor<T>(
   args: unknown,
   signal?: AbortSignal,
   freshProof = true,
+  options?: { readonly viaRelay?: boolean },
 ): Promise<T> {
   const session = activeConn.session;
   const wire = await sealRequest(session, op, args);
   const timeoutSignal = AbortSignal.timeout(12000);
   const combinedSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
+
+  if (!options?.viaRelay && rtcPhase === "open" && connection === activeConn) {
+    const activeGen = rtcGen;
+    try {
+      const rtcRes = await rtcExchangeRequest(activeGen, wire, combinedSignal);
+      if (rtcRes.ok && rtcRes.body) {
+        const reply = decodeRemoteReply(new Uint8Array(rtcRes.body));
+        return (await openReply(session, wire, reply)) as T;
+      }
+      if (rtcRes.status >= 400) {
+        if (
+          rtcRes.status === 401 &&
+          paired &&
+          freshProof &&
+          connection === activeConn &&
+          !signal?.aborted
+        ) {
+          return rpcFor<T>(activeConn, op, args, signal, false, options);
+        }
+        if (
+          (rtcRes.status === 401 || (op === "hb" && rtcRes.status === 403)) &&
+          paired &&
+          connection === activeConn
+        ) {
+          paired = false;
+          teardownRtc(true);
+          post({
+            type: "locked",
+            reason: "Host access unavailable. Reconnect to verify this device.",
+          });
+          worker.close();
+        }
+        throw new HttpError(rtcRes.status);
+      }
+      throw new Error(rtcRes.error || "WebRTC transport unavailable.");
+    } catch (error) {
+      if (error instanceof HttpError || signal?.aborted) throw error;
+      // Seamless automatic failover to Relay E2EE with a fresh PoP nonce and same commandId.
+      if (rtcGen === activeGen) {
+        teardownRtc(true);
+        scheduleRtcRetry();
+      }
+      return rpcFor<T>(activeConn, op, args, signal, true, { viaRelay: true });
+    }
+  }
+
   const response = await requestFor(
     activeConn,
     "exchange",
@@ -162,7 +463,7 @@ async function rpcFor<T>(
       connection === activeConn &&
       !signal?.aborted
     ) {
-      return rpcFor<T>(activeConn, op, args, signal, false);
+      return rpcFor<T>(activeConn, op, args, signal, false, options);
     }
     if (
       (response.status === 401 || (op === "hb" && response.status === 403)) &&
@@ -170,6 +471,7 @@ async function rpcFor<T>(
       connection === activeConn
     ) {
       paired = false;
+      teardownRtc(true);
       post({ type: "locked", reason: "Host access unavailable. Reconnect to verify this device." });
       worker.close();
     }
@@ -362,9 +664,16 @@ async function readStream(id: string, signal: AbortSignal) {
     threadId: id,
     afterSequence: thread.seq,
   });
-  const response = await request("events", JSON.stringify(wire), signal);
-  if (!response.ok || !response.body) throw new HttpError(response.status);
-  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let reader: ReadableStreamDefaultReader<string>;
+  if (rtcPhase === "open") {
+    streamViaRtc = true;
+    reader = rtcStreamRequest(rtcGen, wire, signal).getReader();
+  } else {
+    streamViaRtc = false;
+    const response = await request("events", JSON.stringify(wire), signal);
+    if (!response.ok || !response.body) throw new HttpError(response.status);
+    reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  }
   let buffer = "";
   let latest = thread.seq;
   let queued = false;
@@ -461,6 +770,10 @@ function resetHostSessionView() {
   clearTimeout(timer);
   abortStream();
   abortActiveMedia();
+  teardownRtc(true);
+  hostWebRtcEnabled = false;
+  rtcRetryDelayMs = 15_000;
+  publishTransport();
   sessionGeneration++;
   moduleGeneration++;
   activeModuleId = null;
@@ -473,6 +786,27 @@ function resetHostSessionView() {
   outbox = [];
   downloads.length = 0;
   post({ type: "module", loaded: null });
+}
+
+async function probeHostCapabilitiesAndRtc(activeConn: Connection, gen: number): Promise<void> {
+  try {
+    const info = await rpcFor<{
+      access?: "read" | "chat" | "full";
+      webRtcEnabled?: boolean;
+    }>(activeConn, "host.info", {}, AbortSignal.timeout(4_000), true, { viaRelay: true });
+    if (sessionGeneration !== gen || connection !== activeConn) return;
+    post({ type: "access", value: info?.access === "read" ? "read" : "chat" });
+    hostWebRtcEnabled = info?.webRtcEnabled === true;
+    publishTransport();
+    if (rtcSupported && rtcEnabled && hostWebRtcEnabled && rtcPhase === "idle") {
+      rtcRetryDelayMs = 15_000;
+      void attemptRtcUpgrade(activeConn);
+      // Brief direct-first window so initial sync runs over P2P when ICE completes quickly.
+      await waitForRtcReady(1_500);
+    }
+  } catch {
+    // Keep Relay active if capability probe fails transiently.
+  }
 }
 
 async function ready() {
@@ -488,6 +822,9 @@ async function ready() {
   post({ type: "shell", value: shell });
   outbox = (await cached<Command[]>("outbox")) ?? [];
   post({ type: "outbox", items: outbox.map((item) => ({ ...item })) });
+  publishTransport();
+  await probeHostCapabilitiesAndRtc(activeConn, gen);
+  if (sessionGeneration !== gen || connection !== activeConn) return;
   schedule();
   wake();
   // Discover optional on-demand modules and push config lazily without delaying shell paint.
@@ -502,12 +839,6 @@ async function ready() {
     .then((config) => {
       if (sessionGeneration !== gen || connection !== activeConn) return;
       post({ type: "push", config });
-    })
-    .catch(() => undefined);
-  void rpcFor<{ access?: "read" | "chat" }>(activeConn, "host.info", {})
-    .then((info) => {
-      if (sessionGeneration !== gen || connection !== activeConn) return;
-      post({ type: "access", value: info?.access === "read" ? "read" : "chat" });
     })
     .catch(() => undefined);
 }
@@ -722,7 +1053,20 @@ async function handle(action: Action) {
       wake();
       return;
     case "visible":
-      if (visible) wake();
+      if (visible) {
+        if (
+          paired &&
+          connection &&
+          rtcSupported &&
+          rtcEnabled &&
+          hostWebRtcEnabled &&
+          rtcPhase === "idle"
+        ) {
+          rtcRetryDelayMs = 15_000;
+          void attemptRtcUpgrade(connection);
+        }
+        wake();
+      }
       return;
     case "media":
       return;
@@ -953,6 +1297,101 @@ function nextMedia() {
 
 worker.onmessage = (event: MessageEvent<Action>) => {
   const action = event.data;
+  // Handle WebRTC main-thread bridge replies synchronously so in-flight RPCs never deadlock on `queue`.
+  if (action.type === "rtc.pref") {
+    if (typeof action.supported === "boolean") rtcSupported = action.supported;
+    rtcEnabled = action.enabled;
+    if (!rtcEnabled) {
+      teardownRtc(true);
+    } else {
+      publishTransport();
+      if (paired && connection && visible && rtcSupported && rtcPhase === "idle") {
+        rtcRetryDelayMs = 15_000;
+        if (hostWebRtcEnabled) {
+          void attemptRtcUpgrade(connection);
+        } else {
+          void probeHostCapabilitiesAndRtc(connection, sessionGeneration);
+        }
+      }
+    }
+    return;
+  }
+  if (action.type === "rtc.offer") {
+    if (rtcPendingOffer && rtcPendingOffer.gen === action.gen) {
+      const pending = rtcPendingOffer;
+      rtcPendingOffer = undefined;
+      clearTimeout(pending.timer);
+      if (action.sdp) {
+        pending.resolve(action.sdp);
+      } else {
+        pending.reject(new Error(action.error || "WebRTC offer failed."));
+      }
+    }
+    return;
+  }
+  if (action.type === "rtc.state") {
+    if (action.gen !== rtcGen) return;
+    if (action.state === "open") {
+      rtcPhase = "open";
+      rtcRetryDelayMs = 15_000;
+      clearTimeout(rtcRetryTimer);
+      rtcRetryTimer = undefined;
+      flushRtcWaiters();
+      publishTransport();
+      if (stream && !streamViaRtc) {
+        abortStream();
+        updateStream();
+      }
+    } else {
+      const hadStream = Boolean(stream && streamViaRtc);
+      teardownRtc(false);
+      scheduleRtcRetry();
+      if (hadStream && selected && visible && thread.running) {
+        updateStream();
+      }
+    }
+    return;
+  }
+  if (action.type === "rtc.response") {
+    const entry = rtcPendingExchange.get(action.id);
+    if (entry) {
+      entry.cleanup();
+      entry.resolve({
+        ok: action.ok,
+        status: action.status,
+        body: action.body,
+        error: action.error,
+      });
+    }
+    return;
+  }
+  if (action.type === "rtc.chunk") {
+    const active = rtcPendingStreams.get(action.id);
+    if (active) {
+      try {
+        active.controller.enqueue(action.text);
+      } catch {
+        active.cleanup();
+      }
+    }
+    return;
+  }
+  if (action.type === "rtc.end") {
+    const active = rtcPendingStreams.get(action.id);
+    if (active) {
+      active.cleanup();
+      try {
+        if (action.error) {
+          active.controller.error(new Error(action.error));
+        } else {
+          active.controller.close();
+        }
+      } catch {
+        // Ignore already-closed stream controllers.
+      }
+    }
+    return;
+  }
   if (action.type === "media") {
     if (action.hostId && connection?.hostId !== action.hostId) {
       post({ type: "media", ticket: action.ticket, blob: null, error: "Host changed." });
@@ -970,6 +1409,7 @@ worker.onmessage = (event: MessageEvent<Action>) => {
   if (action.type === "host.switch") {
     abortStream();
     abortActiveMedia();
+    teardownRtc(true);
   }
   if (action.type === "select") {
     if (!action.hostId || connection?.hostId === action.hostId) {
@@ -984,6 +1424,7 @@ worker.onmessage = (event: MessageEvent<Action>) => {
       clearTimeout(timer);
       abortStream();
       abortActiveMedia();
+      teardownRtc(true);
     }
     status();
   }

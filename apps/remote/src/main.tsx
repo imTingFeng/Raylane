@@ -6,10 +6,12 @@ import type {
   RemoteDeepLinkTarget,
   RemoteUiModuleId,
 } from "@cobyte/surface-bridge";
+import { isBrowserRtcSupported } from "@cobyte/surface-bridge/rtc-browser";
 import { Panel, ModuleFrame, isHighRiskCard, type ModuleBridgeData } from "./Panel";
 import { Timeline, isInsideHorizontalScroll } from "./Timeline";
 import { receivedMedia, requestMediaBlob } from "./AttachmentView";
 import { clearOfflineShell, enableOfflineShell } from "./offline";
+import { isRtcWorkerNotice, MainThreadRtcBridge } from "./rtcBridge";
 import {
   forgetHostPushOwnership,
   getNotificationPermission,
@@ -33,6 +35,7 @@ import {
   type RemoteModuleItem,
   type Thread,
   type Tier,
+  type TransportMode,
 } from "./model";
 import "./style.css";
 
@@ -72,8 +75,22 @@ const pushConfig = signal<HostPushConfig>({
   subscribed: false,
   privacyMode: "redacted",
 });
+const WEBRTC_PREF_KEY = "cobyte.remote.webrtc";
+const browserRtcSupported = isBrowserRtcSupported();
+
+function readWebRtcPref(): boolean {
+  try {
+    return localStorage.getItem(WEBRTC_PREF_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+
 const pushNote = signal("");
 const hostAccess = signal<"read" | "chat">("chat");
+const transportMode = signal<TransportMode>("relay");
+const hostWebRtcSupported = signal(false);
+const webRtcPreferred = signal<boolean>(readWebRtcPref());
 
 // Keep iPhone Safari / PWA layout pinned cleanly above the virtual keyboard without CLS.
 if (typeof window !== "undefined" && window.visualViewport) {
@@ -94,6 +111,14 @@ if (typeof window !== "undefined" && window.visualViewport) {
 }
 
 let worker: Worker | undefined;
+const rtcBridge = new MainThreadRtcBridge((action, transfer) => {
+  if (!worker) return;
+  if (transfer && transfer.length > 0) {
+    worker.postMessage(action, transfer);
+  } else {
+    worker.postMessage(action);
+  }
+});
 let expireTimer: number | undefined;
 let nextFrame = 0;
 let pendingThread: Thread | undefined;
@@ -126,6 +151,20 @@ function applyTheme(next: "light" | "dark") {
   if (meta) meta.setAttribute("content", next === "dark" ? "#0f171d" : "#152c38");
 }
 
+function toggleWebRtcPreference() {
+  const next = !webRtcPreferred.value;
+  webRtcPreferred.value = next;
+  if (tier.value > 0) {
+    try {
+      localStorage.setItem(WEBRTC_PREF_KEY, next ? "1" : "0");
+    } catch {
+      // Ignore storage quota / privacy mode failures.
+    }
+  }
+  drive({ type: "rtc.pref", enabled: next, supported: browserRtcSupported });
+  activity();
+}
+
 function drive(action: Action) {
   if (!worker) {
     worker = new Worker(new URL("./remote.worker.ts", import.meta.url), { type: "module" });
@@ -135,6 +174,11 @@ function drive(action: Action) {
       switchingHost.value = false;
       error.value = "The secure worker could not complete the request.";
     };
+    worker.postMessage({
+      type: "rtc.pref",
+      enabled: webRtcPreferred.value,
+      supported: browserRtcSupported,
+    } satisfies Action);
   }
   worker.postMessage(action);
 }
@@ -175,6 +219,8 @@ function clearActiveConversationView() {
     focusedRequestId.value = null;
     pushNote.value = "";
     hostAccess.value = "chat";
+    transportMode.value = "relay";
+    hostWebRtcSupported.value = false;
   });
 }
 
@@ -189,6 +235,7 @@ function switchHost(hostId: string) {
 }
 
 function lock(reason: string) {
+  rtcBridge.closeAll();
   worker?.terminate();
   worker = undefined;
   fragment = "";
@@ -219,6 +266,8 @@ function lock(reason: string) {
     composerDraft.value = "";
     focusedRequestId.value = null;
     status.value = "Idle";
+    transportMode.value = "relay";
+    hostWebRtcSupported.value = false;
     error.value = reason;
   });
 }
@@ -280,6 +329,10 @@ function applyThread(time: number) {
 }
 
 function receive(msg: Notice) {
+  if (isRtcWorkerNotice(msg)) {
+    rtcBridge.handle(msg);
+    return;
+  }
   switch (msg.type) {
     case "sas":
       busy.value = false;
@@ -371,6 +424,13 @@ function receive(msg: Notice) {
     case "status":
       status.value = msg.value;
       break;
+    case "transport":
+      batch(() => {
+        transportMode.value = msg.mode;
+        hostWebRtcSupported.value = msg.hostSupported;
+        webRtcPreferred.value = msg.enabled;
+      });
+      break;
     case "media":
       receivedMedia(msg);
       break;
@@ -406,7 +466,12 @@ document.addEventListener("visibilitychange", () => {
   else if (worker) drive({ type: "visible", active: !document.hidden });
 });
 addEventListener("online", () => {
-  if (paired.value) drive({ type: "refresh" });
+  if (paired.value) {
+    if (webRtcPreferred.value && browserRtcSupported) {
+      drive({ type: "rtc.pref", enabled: true, supported: browserRtcSupported });
+    }
+    drive({ type: "refresh" });
+  }
 });
 addEventListener("pagehide", () => lock(""));
 addEventListener("hashchange", () => {
@@ -1373,6 +1438,13 @@ function DeviceSheet() {
             Active: <strong>{currentHost?.label ?? "CoByte Host"}</strong> ·{" "}
             {["Private tab (0 bytes)", "Light storage", "Offline storage"][tier.value]}
           </p>
+          <p class="sheet-meta">
+            Route:{" "}
+            <strong>{transportMode.value === "webrtc" ? "WebRTC P2P (E2EE)" : "Relay E2EE"}</strong>
+            {transportMode.value === "relay" && webRtcPreferred.value && !hostWebRtcSupported.value
+              ? " · Host WebRTC off"
+              : ""}
+          </p>
           {shell.value.hostDefaults && (
             <p class="sheet-meta">
               {shell.value.hostDefaults.defaultModel
@@ -1403,6 +1475,15 @@ function DeviceSheet() {
             <button type="button" onClick={() => (addingHost.value = !addingHost.value)}>
               {addingHost.value ? "Cancel add host" : "+ Add host"}
             </button>
+            {browserRtcSupported && (
+              <button
+                type="button"
+                aria-pressed={webRtcPreferred.value}
+                onClick={() => toggleWebRtcPreference()}
+              >
+                WebRTC P2P: {webRtcPreferred.value ? "On" : "Off"}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => applyTheme(theme.value === "dark" ? "light" : "dark")}
@@ -1657,7 +1738,8 @@ function Workspace() {
           <div class="aside-title">
             <h2>Conversations</h2>
             <small>
-              {currentHost?.label ?? "CoByte"} · {status.value}
+              {currentHost?.label ?? "CoByte"} · {status.value} ·{" "}
+              {transportMode.value === "webrtc" ? "P2P" : "Relay"}
             </small>
           </div>
           {hosts.value.length > 1 && tier.value > 0 && (
