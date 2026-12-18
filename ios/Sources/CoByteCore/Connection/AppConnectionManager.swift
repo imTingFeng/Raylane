@@ -4,6 +4,7 @@ import Foundation
 /// Single-source-of-truth connection lifecycle state published by `AppConnectionManager`.
 public enum AppConnectionStatus: Equatable, Sendable {
     case onlineLan(latencyMs: Int)
+    case onlineWebRTC(latencyMs: Int)
     case onlineRelay(latencyMs: Int)
     case reconnecting(attempt: Int)
     case offlineCached
@@ -11,7 +12,7 @@ public enum AppConnectionStatus: Equatable, Sendable {
 
     public var isOnline: Bool {
         switch self {
-        case .onlineLan, .onlineRelay:
+        case .onlineLan, .onlineRelay, .onlineWebRTC:
             return true
         case .reconnecting, .offlineCached, .backgroundPaused:
             return false
@@ -27,7 +28,7 @@ public enum AppConnectionStatus: Equatable, Sendable {
 
     public var latencyMs: Int? {
         switch self {
-        case .onlineLan(let ms), .onlineRelay(let ms):
+        case .onlineLan(let ms), .onlineRelay(let ms), .onlineWebRTC(let ms):
             return ms
         case .reconnecting, .offlineCached, .backgroundPaused:
             return nil
@@ -36,6 +37,8 @@ public enum AppConnectionStatus: Equatable, Sendable {
 
     public var shortLabel: String {
         switch self {
+        case .onlineWebRTC(let ms):
+            return "WebRTC \(ms)ms"
         case .onlineLan(let ms):
             return L10n.tr("LAN \(ms)ms", zh: "局域网 \(ms)ms")
         case .onlineRelay(let ms):
@@ -119,6 +122,16 @@ public final class AppConnectionManager: ObservableObject {
     @Published public private(set) var outboxItems: [PersistentOutboxItem] = []
     @Published public private(set) var isBootstrapped: Bool = false
     @Published public private(set) var lanDirectEnabled: Bool
+    @Published public private(set) var webRTCEnabled = false
+    @Published public private(set) var webRTCConnecting = false
+    @Published public private(set) var hostWebRTCDisabled = false
+
+    public typealias PeerFactory = @MainActor (@escaping @MainActor () -> Void) -> any WebRTCPeer
+    private let peerFactory: PeerFactory?
+    private let defaultLanEnabled: Bool
+    private var peerTask: Task<Void, Never>?
+    private var candidate: (any WebRTCPeer)?
+    private var peerGeneration: UInt64 = 0
 
     // MARK: - Dependencies & Runtime Handles
 
@@ -171,6 +184,7 @@ public final class AppConnectionManager: ObservableObject {
             )
         },
         lanDirectEnabled: Bool = true,
+        peerFactory: PeerFactory? = nil,
         pendingServerPairs: PendingServerPairs = .shared,
         resumeCoalesceWindow: TimeInterval = 0.25
     ) {
@@ -185,6 +199,8 @@ public final class AppConnectionManager: ObservableObject {
         self.transportFactory = transportFactory
         self.lanProbeHandlerFactory = lanProbeHandlerFactory
         self.lanDirectEnabled = lanDirectEnabled
+        self.defaultLanEnabled = lanDirectEnabled
+        self.peerFactory = peerFactory
         self.resumeCoalesceWindow = max(0.0, resumeCoalesceWindow)
         self.networkPath = pathMonitor.currentSnapshot
     }
@@ -214,6 +230,8 @@ public final class AppConnectionManager: ObservableObject {
     /// Human-readable transport status badge distinguishing `LAN Direct`, `Cloud`, and `Relay`.
     public var transportStatusLabel: String {
         switch status {
+        case .onlineWebRTC:
+            return status.shortLabel
         case .onlineLan(let ms):
             return L10n.tr("LAN Direct \(ms)ms", zh: "局域网直连 \(ms)ms")
         case .onlineRelay(let ms):
@@ -573,6 +591,7 @@ public final class AppConnectionManager: ObservableObject {
         }
 
         if wasActive {
+            stopWebRTC()
             cancelActiveStream()
             cancelLanProbe()
             await mediaTransferCoordinator.cancelAll()
@@ -616,19 +635,146 @@ public final class AppConnectionManager: ObservableObject {
 
     /// Enables or disables automatic LAN Direct probing and routing.
     public func setLanDirectEnabled(_ enabled: Bool) async {
+        guard lanDirectEnabled != enabled else { return }
+        stopWebRTC()
         lanDirectEnabled = enabled
+        if let device = activeHost?.deviceId, !isCloudDirectHost {
+            UserDefaults.standard.set(enabled, forKey: "cobyte.lan.\(device)")
+        }
         if let lanController = activeLanController {
             await lanController.setEnabled(enabled)
             activeRouteMode = await lanController.activeRoute()
         }
         if !enabled {
             cancelLanProbe()
-            if case .onlineLan(let ms) = status {
-                updateStatus(.onlineRelay(latencyMs: ms))
-            }
-            restartActiveWatchIfNeeded()
         } else if !isBackgrounded, networkPath.supportsLanDirect {
             await probeLanDirectIfEligible()
+        }
+        if activeRouteMode == .relay {
+            resumeRelay()
+            startWebRTCIfEligible()
+        }
+    }
+
+    /// Opt in for this pairing only. No SDP, candidate or session material is persisted.
+    public func setWebRTCEnabled(_ enabled: Bool) {
+        guard let device = activeHost?.deviceId, !isCloudDirectHost, webRTCEnabled != enabled else { return }
+        webRTCEnabled = enabled
+        UserDefaults.standard.set(enabled, forKey: "cobyte.rtc.\(device)")
+        if enabled {
+            startWebRTCIfEligible()
+        } else {
+            let wasActive = activeRouteMode == .webRTC
+            stopWebRTC()
+            if wasActive { resumeRelay() }
+        }
+    }
+
+    private struct HostCapabilities: Decodable, Sendable { let webRtcEnabled: Bool? }
+    private struct PeerAnswer: Decodable, Sendable { let sdp: String }
+
+    /// Keep Relay available during negotiation. A new host or interface invalidates all old callbacks.
+    private func startWebRTCIfEligible(retry: Bool = false) {
+        guard webRTCEnabled, !isCloudDirectHost, let peerFactory, let connector = activeConnector,
+              !isBackgrounded, networkPath.isSatisfied, activeRouteMode == .relay,
+              peerTask == nil, candidate == nil else { return }
+        peerGeneration &+= 1
+        let generation = peerGeneration
+        peerTask = Task { @MainActor [weak self] in
+            if retry {
+                do { try await Task.sleep(for: .seconds(30)) } catch { return }
+            }
+            guard let self, generation == self.peerGeneration else { return }
+            self.webRTCConnecting = true
+            self.hostWebRTCDisabled = false
+            do {
+                let info = try await connector.sendRequest(op: "host.info", as: HostCapabilities.self)
+                guard self.peerGeneration == generation else { return }
+                guard info.webRtcEnabled == true else {
+                    self.hostWebRTCDisabled = true
+                    self.webRTCConnecting = false
+                    self.peerTask = nil
+                    return
+                }
+                let peer = peerFactory { [weak self] in self?.peerClosed(generation) }
+                self.candidate = peer
+                let sdp = try await peer.offer(allowPrivatePeers: self.lanDirectEnabled)
+                try Task.checkCancellation()
+                let answer = try await connector.sendRequest(
+                    op: "rtc.offer", params: ["sdp": .string(sdp)], as: PeerAnswer.self
+                )
+                try Task.checkCancellation()
+                try await peer.accept(answer: answer.sdp)
+                let latency = try await Self.peerLatency(connector, peer)
+                guard self.peerGeneration == generation, self.activeConnector === connector else { return }
+                connector.webRTC.peer = peer
+                self.webRTCConnecting = false
+                self.activeRouteMode = .webRTC
+                self.updateStatus(.onlineWebRTC(latencyMs: latency))
+                self.restartActiveWatchIfNeeded()
+                self.monitorWebRTC(connector, peer, generation: generation)
+            } catch {
+                self.peerClosed(generation)
+            }
+        }
+    }
+
+    /// Measure an encrypted round trip without accepting an HTTP fallback as proof of peer health.
+    private static func peerLatency(_ connector: RelayClientConnector, _ peer: any WebRTCPeer) async throws -> Int {
+        let clock = ContinuousClock()
+        let start = clock.now
+        try await connector.verifyWebRTC(peer)
+        let elapsed = start.duration(to: clock.now).components
+        return max(1, Int(elapsed.seconds * 1000 + elapsed.attoseconds / 1_000_000_000_000_000))
+    }
+
+    private func monitorWebRTC(_ connector: RelayClientConnector, _ peer: any WebRTCPeer, generation: UInt64) {
+        peerTask = Task { @MainActor [weak self] in
+            do {
+                while self?.peerGeneration == generation {
+                    try await Task.sleep(for: .seconds(12))
+                    let latency = try await Self.peerLatency(connector, peer)
+                    guard self?.peerGeneration == generation else { return }
+                    self?.updateStatus(.onlineWebRTC(latencyMs: latency))
+                }
+            } catch {
+                self?.peerClosed(generation)
+            }
+        }
+    }
+
+    private func peerClosed(_ generation: UInt64) {
+        guard peerGeneration == generation else { return }
+        let wasActive = activeRouteMode == .webRTC
+        stopWebRTC()
+        if wasActive { resumeRelay() }
+        startWebRTCIfEligible(retry: true)
+    }
+
+    private func stopWebRTC() {
+        peerGeneration &+= 1
+        peerTask?.cancel()
+        peerTask = nil
+        webRTCConnecting = false
+        hostWebRTCDisabled = false
+        activeConnector?.webRTC.peer = nil
+        candidate?.close()
+        candidate = nil
+        if activeRouteMode == .webRTC {
+            activeRouteMode = .relay
+            updateStatus(.reconnecting(attempt: 0))
+        }
+    }
+
+    private func resumeRelay() {
+        guard let connector = activeConnector, !isBackgrounded, networkPath.isSatisfied else { return }
+        updateStatus(.reconnecting(attempt: 0))
+        restartActiveWatchIfNeeded()
+        Task { @MainActor [weak self] in
+            let start = Date()
+            guard (try? await connector.heartbeat()) != nil, let self, self.activeConnector === connector,
+                  self.activeRouteMode == .relay, !self.isBackgrounded, self.networkPath.isSatisfied else { return }
+            self.updateStatus(.onlineRelay(latencyMs: max(1, Int(-start.timeIntervalSinceNow * 1000))))
         }
     }
 
@@ -735,6 +881,7 @@ public final class AppConnectionManager: ObservableObject {
     /// Suspends all SSE streams and probing when the app enters background, flushing cached snapshots and media manifests to disk.
     public func suspendForBackground() async {
         isBackgrounded = true
+        stopWebRTC()
         if case .thread(let currentThreadId) = activeWatchTarget {
             hotThreadTracker.recordThreadLeave(scope: activeCacheScope, threadId: currentThreadId)
         }
@@ -788,6 +935,7 @@ public final class AppConnectionManager: ObservableObject {
 
     /// Shuts down path monitoring and active stream tasks (for deterministic cleanup in tests).
     public func shutdown() {
+        stopWebRTC()
         isPathMonitorStarted = false
         pathMonitor.stop()
         cancelActiveStream()
@@ -832,7 +980,7 @@ public final class AppConnectionManager: ObservableObject {
               activeLanController === lanController
         else {
             let snapshot = await lanController.currentSnapshot()
-            if activeLanController === lanController {
+            if activeLanController === lanController && activeRouteMode != .webRTC {
                 activeRouteMode = snapshot.route
             }
             return snapshot.route
@@ -905,14 +1053,18 @@ public final class AppConnectionManager: ObservableObject {
               !isBackgrounded
         else {
             // A newer generation owns the controller; preserve its authoritative route.
-            activeRouteMode = snapshot.route
-            return snapshot.route
+            if activeLanController === lanController && activeRouteMode != .webRTC {
+                activeRouteMode = snapshot.route
+            }
+            return activeRouteMode
         }
 
-        activeRouteMode = snapshot.route
         if case .lanDirect(let origin, _) = snapshot.route {
+            stopWebRTC()
+            activeRouteMode = snapshot.route
             let latency = snapshot.latencyMs ?? 2
             updateStatus(.onlineLan(latencyMs: latency))
+            restartActiveWatchIfNeeded()
             let keychainRef = self.keychain
             let hostId = record.hostId
             let nowMs = UInt64(max(0, Date().timeIntervalSince1970 * 1000.0))
@@ -923,8 +1075,12 @@ public final class AppConnectionManager: ObservableObject {
                     lastConnectedAtMs: nowMs
                 )
             }
+        } else if case .lanDirect = activeRouteMode {
+            activeRouteMode = .relay
+            resumeRelay()
+            startWebRTCIfEligible()
         }
-        return snapshot.route
+        return activeRouteMode
     }
 
     private func startNetworkPathMonitoring() {
@@ -944,6 +1100,7 @@ public final class AppConnectionManager: ObservableObject {
         guard !isBackgrounded else { return }
 
         if !next.isSatisfied {
+            stopWebRTC()
             cancelActiveStream()
             cancelLanProbe()
             await mediaTransferCoordinator.cancelAll()
@@ -957,6 +1114,7 @@ public final class AppConnectionManager: ObservableObject {
 
         let interfaceChanged = previous.interfaceKind != next.interfaceKind || !previous.isSatisfied
         guard interfaceChanged else { return }
+        stopWebRTC()
 
         // Immediately tear down any stale SSE stream on interface switch (no 60s half-open hang).
         cancelActiveStream()
@@ -975,12 +1133,18 @@ public final class AppConnectionManager: ObservableObject {
     // MARK: - Internal Stream & Lifecycle Plumbing
 
     private func installActiveHostRecord(_ record: VaultHostRecord) async {
+        stopWebRTC()
         cancelActiveStream()
         cancelLanProbe()
         lastSequenceByTarget.removeAll()
 
         let transport = transportFactory()
         let config = record.makeConfiguration()
+        let device = record.session.deviceId
+        webRTCEnabled = !config.routeToken.isEmpty && UserDefaults.standard.bool(forKey: "cobyte.rtc.\(device)")
+        if !config.routeToken.isEmpty {
+            lanDirectEnabled = UserDefaults.standard.object(forKey: "cobyte.lan.\(device)") as? Bool ?? defaultLanEnabled
+        }
         let probeHandler = lanProbeHandlerFactory(config, record.session, transport)
         let lanController = LanDirectController(probeHandler: probeHandler)
         await lanController.setEnabled(lanDirectEnabled)
@@ -997,6 +1161,13 @@ public final class AppConnectionManager: ObservableObject {
         self.activeTransport = transport
         self.activeLanController = lanController
         self.activeConnector = connector
+        connector?.webRTC.onLanLoss = { [weak self, weak connector] in
+            guard let self, let connector, self.activeConnector === connector,
+                  case .lanDirect = self.activeRouteMode else { return }
+            self.activeRouteMode = .relay
+            self.resumeRelay()
+            self.startWebRTCIfEligible()
+        }
         self.activeRouteMode = .relay
     }
 
@@ -1013,13 +1184,22 @@ public final class AppConnectionManager: ObservableObject {
             }
         }
 
+        startWebRTCIfEligible()
         let start = Date()
         do {
             _ = try await connector.heartbeat()
+            guard activeConnector === connector, !isBackgrounded, networkPath.isSatisfied else { return }
+            if activeRouteMode == .webRTC {
+                _ = await drainOutboxForActiveHost()
+                return
+            }
             let latencyMs = max(1, Int((Date().timeIntervalSince(start) * 1000.0).rounded()))
             let route = await activeLanController?.activeRoute() ?? .relay
+            guard activeConnector === connector, !isBackgrounded, activeRouteMode != .webRTC else { return }
             activeRouteMode = route
             switch route {
+            case .webRTC:
+                break
             case .lanDirect:
                 updateStatus(.onlineLan(latencyMs: latencyMs))
             case .relay:
@@ -1029,6 +1209,7 @@ public final class AppConnectionManager: ObservableObject {
         } catch is CancellationError {
             return
         } catch {
+            guard activeConnector === connector, !isBackgrounded, activeRouteMode != .webRTC else { return }
             if !networkPath.isSatisfied {
                 updateStatus(.offlineCached)
             } else {
@@ -1090,8 +1271,9 @@ public final class AppConnectionManager: ObservableObject {
                             cursor = event.seq
                             self.recordSequence(event.seq, for: target)
                         }
-                        if !self.status.isOnline {
+                        if !self.status.isOnline, self.activeRouteMode != .webRTC {
                             let route = await self.activeLanController?.activeRoute() ?? .relay
+                            guard self.streamGeneration == generation, !self.isBackgrounded else { return }
                             self.activeRouteMode = route
                             if case .lanDirect = route {
                                 let ms = await self.activeLanController?.lastLatencyMs() ?? 2

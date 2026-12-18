@@ -149,17 +149,18 @@ public struct RelayClientConfiguration: Equatable, Sendable {
     /// Builds standard headers for `/v1/remote/*` requests, omitting relay route headers for direct/cloud URLs.
     public func authorizationHeaders(
         contentType: String,
-        accept: String? = nil
+        accept: String? = nil,
+        direct: Bool = false
     ) -> [String: String] {
         var headers: [String: String] = [
             "Content-Type": contentType,
             "Cache-Control": "no-store",
         ]
-        if !routeToken.isEmpty {
+        if !direct && !routeToken.isEmpty {
             headers["Authorization"] = "Bearer \(routeToken)"
             headers["X-CoByte-Route"] = routeHeaderValue
         }
-        if let deviceToken, !deviceToken.isEmpty {
+        if !direct, let deviceToken, !deviceToken.isEmpty {
             headers["X-CoByte-Device"] = deviceToken
         }
         if let accept {

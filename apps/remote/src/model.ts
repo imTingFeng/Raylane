@@ -185,7 +185,7 @@ export type Action =
       error?: string | undefined;
     }
   | { type: "rtc.chunk"; id: number; text: string }
-  | { type: "rtc.end"; id: number; error?: string | undefined };
+  | { type: "rtc.end"; id: number; status?: number; error?: string | undefined };
 
 export type Notice =
   | { type: "sas"; value: string; hostLabel: string; keyReplaced?: boolean | undefined }

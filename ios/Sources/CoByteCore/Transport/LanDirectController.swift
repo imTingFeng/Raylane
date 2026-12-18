@@ -103,6 +103,7 @@ public struct LanProbeReply: Codable, Equatable, Sendable {
 /// Active transport route chosen by `LanDirectController`.
 public enum TransportRouteMode: Equatable, Sendable {
     case relay
+    case webRTC
     case lanDirect(origin: URL, hostId: String)
 }
 
@@ -622,7 +623,7 @@ public actor LanDirectController {
     /// Resolves the active `/v1/remote/exchange` endpoint URL (direct LAN origin or Relay URL).
     public func effectiveExchangeURL(relayExchangeURL: URL) -> URL {
         switch route {
-        case .relay:
+        case .relay, .webRTC:
             return relayExchangeURL
         case .lanDirect(let origin, _):
             return origin
@@ -635,7 +636,7 @@ public actor LanDirectController {
     /// Resolves the active `/v1/remote/events` SSE endpoint URL (direct LAN origin or Relay URL).
     public func effectiveEventsURL(relayEventsURL: URL) -> URL {
         switch route {
-        case .relay:
+        case .relay, .webRTC:
             return relayEventsURL
         case .lanDirect(let origin, _):
             return origin
@@ -649,7 +650,7 @@ public actor LanDirectController {
     public func effectiveWebSocketTunnelURL(relayBaseURL: URL) -> URL {
         let base: URL
         switch route {
-        case .relay:
+        case .relay, .webRTC:
             base = relayBaseURL
         case .lanDirect(let origin, _):
             base = origin
@@ -672,8 +673,6 @@ public actor LanDirectController {
         return { candidate, origin in
             let lanConfig = RelayClientConfiguration(
                 baseURL: origin,
-                routeToken: configuration.routeToken,
-                deviceToken: configuration.deviceToken,
                 requestTimeout: resolvedTimeout,
                 streamConnectTimeout: resolvedTimeout,
                 streamIdleTimeout: configuration.streamIdleTimeout,

@@ -148,7 +148,14 @@ export function filterBrowserSdp(sdp: string, options: RtcPeerOptions = {}): str
     const raddr = raddrIndex !== -1 ? tokens[raddrIndex + 1] : undefined;
     if (raddr) {
       const raddrInfo = classifyIp(raddr);
-      if (raddrInfo?.excluded) continue;
+      // Some browser offers already hide the related address. The public srflx
+      // candidate remains routable even if it is the only non-mDNS address.
+      const masked =
+        kind === "srflx" &&
+        (raddr === "0.0.0.0" || raddr === "::") &&
+        tokens[raddrIndex + 2] === "rport" &&
+        tokens[raddrIndex + 3] === "0";
+      if (raddrInfo?.excluded && !masked) continue;
     }
 
     let formatted = line;

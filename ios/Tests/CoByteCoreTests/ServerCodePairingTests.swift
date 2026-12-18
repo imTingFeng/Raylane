@@ -1444,6 +1444,24 @@ final class ServerCodePairingTests: XCTestCase {
             route1Snapshot?.route,
             .lanDirect(origin: route1Origin, hostId: "env-cloud-01")
         )
+        let routed = try RelayClientConnector(
+            configuration: RelayClientConfiguration(
+                baseURL: URL(string: "https://relay.example")!,
+                routeToken: "route-for-relay-only", deviceToken: "device-for-relay-only"
+            ),
+            session: outcome.result.session, transport: transport, lanController: manager.lanController
+        )
+        _ = try await routed.heartbeat()
+        let lanStream = try await routed.streamThreadEvents(threadId: "thr-cloud")
+        for try await _ in lanStream {}
+        let direct = transport.recordedRequests.filter { $0.url.host == "192.168.1.10" }
+        XCTAssertTrue(direct.contains { $0.url.path == "/v1/remote/events" })
+        XCTAssertTrue(direct.contains { $0.url.path == "/v1/remote/exchange" })
+        for request in direct {
+            XCTAssertNil(request.headers["Authorization"])
+            XCTAssertNil(request.headers["X-CoByte-Route"])
+            XCTAssertNil(request.headers["X-CoByte-Device"])
+        }
         XCTAssertEqual(route1Snapshot?.publishedRouteId, 1)
         XCTAssertEqual(route1Snapshot?.phase, .establishedLan)
 

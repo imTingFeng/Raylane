@@ -22,7 +22,15 @@ The desktop client prefers LAN by default. A new pairing initializes an unset ho
 
 WebRTC is off by default. Enabling it permits discovery through `stun.cloudflare.com:3478`. STUN sees the source address and the peer receives ICE candidates. When LAN direct is disabled, WebRTC filters private/intranet/CGNAT/ULA ICE candidates (`10.0.0.0/8`, `100.64.0.0/10`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`) and redacts private `raddr` fields in SDP so direct sessions use public addresses only. Fake-IP TUN ranges (`198.18.0.0/15`) are always excluded. The host honors the existing CoByte egress policy, including its UDP setting. A preference change does not modify that policy. Managed networks can log or block connections. No public TURN service is required. The configured application Relay remains the fallback.
 
-The remote PWA continues to use Relay. Native server-code pairing is a separate standalone server feature. The WebRTC transport described here targets the desktop client and the Node host.
+## Pair the native iOS app
+
+1. On the computer, open **Remote access**, connect the Relay and enable WebRTC. Select **Pair device**.
+2. In the native app, scan the invitation QR code or paste the complete link. Compare the six digits and approve the intended access on the computer. The app uses the invitation's Relay API origin even if the pairing page is hosted elsewhere. The separate server-code form only applies to standalone servers.
+3. Under **Settings → Networking** or **Paired Hosts → Transport**, enable **WebRTC Direct** for that pairing. The phone keeps the encrypted Relay available during negotiation. A verified private LAN path takes priority. The app displays **WebRTC** and the measured round-trip time only after a successful encrypted heartbeat.
+
+If the badge stays on Relay, check both WebRTC preferences and network restrictions. A network switch, returning to the foreground or re-enabling the option starts a fresh negotiation when eligible. A failed direct channel falls back to Relay and retries after 30 seconds. Pending events resume from the last sequence. A saved connection with the wrong Relay origin needs a fresh invitation.
+
+The native build runs `node scripts/build-ios-webcore.ts` before SwiftPM or XcodeGen. This builds the isolated transport resource from the same browser peer adapter used by the remote PWA. Swift holds the session keys and verifies encrypted replies. If the resource or WebRTC is unavailable the app can still use LAN and Relay.
 
 ## Recovery and diagnostics
 

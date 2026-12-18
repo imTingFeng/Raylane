@@ -175,6 +175,45 @@ private struct GoldenTestSession: @unchecked Sendable {
     let toClientKey: SymmetricKey
 }
 
+/// In-memory channel with the same signed envelopes as the HTTP fixture.
+@MainActor
+private final class TestDataPeer: WebRTCPeer {
+    let golden: GoldenTestSession
+    var failExchange = false
+    var closed = false
+    var requests: [RemoteRequest] = []
+    weak var connector: RelayClientConnector?
+
+    init(_ golden: GoldenTestSession) { self.golden = golden }
+    func offer(allowPrivatePeers: Bool) async throws -> String { "offer" }
+    func accept(answer: String) async throws {}
+
+    func exchange(_ wire: RemoteRequest, timeout: TimeInterval) async throws -> RelayHTTPResponse {
+        requests.append(wire)
+        if failExchange { throw URLError(.networkConnectionLost) }
+        let reply = try Envelope.sealReply(
+            writeKey: golden.toClientKey, request: wire, plaintext: Data(#"{"seq":9}"#.utf8)
+        )
+        return RelayHTTPResponse(statusCode: 200, body: try JSONEncoder().encode(reply))
+    }
+
+    func events(_ wire: RemoteRequest, idleTimeout: TimeInterval) async throws -> AsyncThrowingStream<Data, Error> {
+        let reply = try Envelope.sealReply(
+            writeKey: golden.toClientKey, request: wire, plaintext: Data(#"{"seq":17}"#.utf8)
+        )
+        let frame = Data("data: ".utf8) + (try JSONEncoder().encode(reply)) + Data("\n\n".utf8)
+        return AsyncThrowingStream { sink in
+            sink.yield(frame)
+            sink.finish(throwing: URLError(.networkConnectionLost))
+        }
+    }
+
+    func close() {
+        closed = true
+        if connector?.webRTC.peer === self { connector?.webRTC.peer = nil }
+    }
+}
+
 // MARK: - RelayClientConnectorTests
 
 final class RelayClientConnectorTests: XCTestCase {
@@ -1032,6 +1071,104 @@ final class RelayClientConnectorTests: XCTestCase {
     }
 
     // MARK: 6. Pairing Link Parsing, SAS Base32/Base64 Formatting & Typed Relay Ops
+
+    @MainActor
+    func testPeerProbeAndSignalingThenStreamResumesOnRelay() async throws {
+        let golden = try makeGoldenSession()
+        let transport = MockRelayTransport(exchangeHandler: { request in
+            let (wire, _) = try Self.decodeWireRequest(request)
+            let reply = try Envelope.sealReply(
+                writeKey: golden.toClientKey, request: wire, plaintext: Data(#"{"webRtcEnabled":true}"#.utf8)
+            )
+            return RelayHTTPResponse(statusCode: 200, body: try JSONEncoder().encode(reply))
+        })
+        let connector = try RelayClientConnector(
+            configuration: RelayClientConfiguration(baseURL: baseURL, routeToken: routeToken),
+            session: golden.session, transport: transport
+        )
+        let peer = TestDataPeer(golden)
+        peer.connector = connector
+        try await connector.verifyWebRTC(peer)
+        XCTAssertTrue(transport.exchangeRequests.isEmpty)
+        connector.webRTC.peer = peer
+        let heartbeat = try await connector.heartbeat()
+        XCTAssertEqual(heartbeat.seq, 9)
+        let _: Data = try await connector.sendRequest(op: "host.info")
+        XCTAssertEqual(peer.requests.count, 2)
+        XCTAssertEqual(transport.exchangeRequests.first?.headers["Authorization"], "Bearer \(routeToken)")
+        let stream = try await connector.streamThreadEvents(threadId: "thread", afterSequence: 12)
+        var sequences: [UInt64] = []
+        for try await event in stream { sequences.append(event.seq) }
+        XCTAssertEqual(sequences, [17])
+        XCTAssertTrue(peer.closed)
+        let (wire, _) = try Self.decodeWireRequest(XCTUnwrap(transport.streamRequests.first))
+        let plaintext = try Envelope.openRequest(
+            readKey: golden.toHostKey, identityPublicKey: golden.identityPrivate.publicKey, request: wire
+        )
+        let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: plaintext) as? [String: Any])
+        let params = try XCTUnwrap(payload["params"] as? [String: Any])
+        XCTAssertEqual(params["afterSequence"] as? Int, 17)
+    }
+
+    @MainActor
+    func testPeerLossResealsKeyedCommandButNeverReplaysUnkeyedWrite() async throws {
+        let golden = try makeGoldenSession()
+        let transport = MockRelayTransport(exchangeHandler: { request in
+            let (wire, _) = try Self.decodeWireRequest(request)
+            let reply = try Envelope.sealReply(
+                writeKey: golden.toClientKey, request: wire, plaintext: Data(#"{"ok":true}"#.utf8)
+            )
+            return RelayHTTPResponse(statusCode: 200, body: try JSONEncoder().encode(reply))
+        })
+        let connector = try RelayClientConnector(
+            configuration: RelayClientConfiguration(baseURL: baseURL, routeToken: routeToken),
+            session: golden.session, transport: transport
+        )
+        let first = TestDataPeer(golden)
+        first.connector = connector
+        first.failExchange = true
+        connector.webRTC.peer = first
+        do {
+            let _: Data = try await connector.sendRequest(op: "rpc.call")
+            XCTFail("An unkeyed write with an unknown outcome must surface the disconnect.")
+        } catch let error as URLError {
+            XCTAssertEqual(error.code, .networkConnectionLost)
+        }
+        XCTAssertEqual(first.requests.count, 1)
+        XCTAssertTrue(transport.exchangeRequests.isEmpty)
+        let second = TestDataPeer(golden)
+        second.connector = connector
+        second.failExchange = true
+        connector.webRTC.peer = second
+        _ = try await connector.sendCommand(op: "message.send")
+        XCTAssertEqual(transport.exchangeRequests.count, 1)
+        let (retry, _) = try Self.decodeWireRequest(XCTUnwrap(transport.exchangeRequests.first))
+        let original = try XCTUnwrap(second.requests.first)
+        XCTAssertNotEqual(original.nonce, retry.nonce)
+        let payloads = try [original, retry].map { wire in
+            try Envelope.openRequest(
+                readKey: golden.toHostKey, identityPublicKey: golden.identityPrivate.publicKey, request: wire
+            )
+        }
+        XCTAssertEqual(payloads.first, payloads.last)
+    }
+
+    func testDesktopInvitationUsesOnlyValidatedFragmentOrigin() throws {
+        let invite = GoldenVector.invite
+        let link = "https://static.example/app/?endpoint=https://ignored.example#code=\(invite.code)"
+            + "&hostKey=\(invite.hostKey)&signingKey=\(invite.signingKey)&expiresAt=\(invite.expiresAt)"
+        let origin = "&apiOrigin=https%3A%2F%2Frelay.example%3A8443%2F"
+        let parsed = try RelayPairingLink.parse(link + origin + "&routeToken=\(routeToken)")
+        XCTAssertEqual(parsed.makeConfiguration().exchangeURL.absoluteString, "https://relay.example:8443/v1/remote/exchange")
+        XCTAssertEqual(parsed.makeConfiguration().eventsURL.host, "relay.example")
+        XCTAssertEqual(parsed.routeToken, routeToken)
+        XCTAssertThrowsError(try RelayPairingLink.parse(link + origin))
+        XCTAssertThrowsError(try RelayPairingLink.parse(link + origin + "&routeToken=short"))
+        for bad in ["http://relay.example", "https://a@b.example", "https://relay.example/path",
+                    "https://relay.example%3Fkey=x", "https://relay.example%23hash", ""] {
+            XCTAssertThrowsError(try RelayPairingLink.parse(link + "&routeToken=\(routeToken)&apiOrigin=" + bad))
+        }
+    }
 
     func testRelayPairingLinkParsingAndSASBase32Base64Formatting() throws {
         let deepLink =

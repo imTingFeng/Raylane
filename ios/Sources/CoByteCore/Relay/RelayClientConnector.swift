@@ -1072,6 +1072,7 @@ public actor RelayClientConnector {
     private var pairingConfirmed: Bool
     private var pendingSAS: String?
     private var lanController: LanDirectController?
+    nonisolated let webRTC = WebRTCRoute()
     private var outbox: [String: OutboxEntry] = [:]
     private var outboxOrder: [String] = []
     private var lastSequenceByThread: [String: UInt64] = [:]
@@ -2023,6 +2024,7 @@ public actor RelayClientConnector {
                         return
                     }
                     var openingLanRouteId: UInt64?
+                    var openingPeer: (any WebRTCPeer)?
                     do {
                         let opening = try await self.buildStreamOpeningRequest(
                             threadId: trimmedThreadId,
@@ -2032,10 +2034,16 @@ public actor RelayClientConnector {
                             transportMode: resolvedMode
                         )
                         openingLanRouteId = opening.lanRouteId
-                        let rawChunks = try await transportRef.openEventStream(
-                            opening.httpRequest,
-                            idleTimeout: idleTimeout
-                        )
+                        let rawChunks: AsyncThrowingStream<Data, Swift.Error>
+                        if opening.lanRouteId == nil, let peer = await self.webRTC.peer {
+                            openingPeer = peer
+                            rawChunks = try await peer.events(opening.wireRequest, idleTimeout: idleTimeout)
+                        } else {
+                            rawChunks = try await transportRef.openEventStream(
+                                opening.httpRequest,
+                                idleTimeout: idleTimeout
+                            )
+                        }
                         var parser = SSEEventParser()
 
                         for try await chunk in rawChunks {
@@ -2085,7 +2093,11 @@ public actor RelayClientConnector {
                             continuation.finish()
                             return
                         }
-                        if let routeId = openingLanRouteId {
+                        if let openingPeer {
+                            await openingPeer.close()
+                            if Self.shouldRetry(error: error) { continue }
+                        }
+                        if let routeId = openingLanRouteId, Self.shouldRetry(error: error) {
                             await self.fallbackLanRouteToRelay(
                                 reason: "lan_stream_failed",
                                 routeId: routeId
@@ -2238,7 +2250,8 @@ public actor RelayClientConnector {
     }
 
     private func fallbackLanRouteToRelay(reason: String, routeId: UInt64) async {
-        _ = await lanController?.fallbackPublishedRouteToRelay(reason: reason, routeId: routeId)
+        let snapshot = await lanController?.fallbackPublishedRouteToRelay(reason: reason, routeId: routeId)
+        if snapshot?.route == .relay { await webRTC.notifyLanLoss() }
     }
 
     private final class LockedEventBuffer: @unchecked Sendable {
@@ -2320,7 +2333,8 @@ public actor RelayClientConnector {
             url: targetURL,
             headers: configuration.authorizationHeaders(
                 contentType: contentType,
-                accept: "text/event-stream"
+                accept: "text/event-stream",
+                direct: lanRouteId != nil
             ),
             body: body,
             timeout: connectTimeout
@@ -2340,16 +2354,53 @@ public actor RelayClientConnector {
         }
     }
 
+    /// Signaling always uses the original endpoint. Match the gateway's deduplicated write set.
+    private struct ExchangePolicy: Decodable {
+        struct Params: Decodable { let commandId: String? }
+        let op: String
+        let params: Params?
+
+        var relayOnly: Bool {
+            ["pair.confirm", "host.info", "lan.candidates", "rtc.offer"].contains(op)
+        }
+
+        var retryable: Bool {
+            switch op {
+            case "hb", "host.info", "sync.shell", "sync.thread", "media.thumb", "media.chunk",
+                 "module.list", "module.load", "push.config", "lan.candidates":
+                return true
+            case "message.send", "thread.create", "approval.respond", "question.respond",
+                 "thread.coordinator.set", "host.approval.respond":
+                return params?.commandId.map(RelayClientConnector.isValidUUIDv4) ?? false
+            default:
+                return false
+            }
+        }
+    }
+
+    /// Authenticate a candidate before publishing it, without silently falling back to HTTP.
+    func verifyWebRTC(_ peer: any WebRTCPeer) async throws {
+        guard let session, pairingConfirmed else { throw RelayClientConnectorError.notPaired }
+        let payload = try JSONEncoder().encode(WireOperationPayload(op: "hb", params: [:]))
+        let data = try await performSingleSealedExchange(
+            session: session, plaintext: payload, transportMode: .json, url: configuration.exchangeURL,
+            timeout: 4, timestampMs: nil, nonce: nil, peer: peer
+        )
+        _ = try JSONDecoder().decode(RelayHeartbeatReply.self, from: data)
+    }
+
     private func executeSealedExchangeWithRetry(
         plaintext: Data,
         transportMode: RelayTransportMode,
         timestampMs: UInt64?,
         nonce: Nonce?
     ) async throws -> Data {
+        let policy = try? JSONDecoder().decode(ExchangePolicy.self, from: plaintext)
         var attempt = 0
         while true {
             do {
                 return try await executeSingleSealedExchange(
+                    policy: policy,
                     plaintext: plaintext,
                     transportMode: transportMode,
                     timestampMs: attempt == 0 ? timestampMs : nil,
@@ -2361,7 +2412,8 @@ public actor RelayClientConnector {
                 }
                 // Stop retrying immediately on non-retryable 401 PoP security rejections;
                 // retry transient 401 route/session errors with exponential backoff and fresh PoP.
-                guard Self.shouldRetry(error: error), attempt < configuration.maxRequestRetries else {
+                guard policy?.retryable == true, Self.shouldRetry(error: error),
+                      attempt < configuration.maxRequestRetries else {
                     throw error
                 }
                 let baseDelay = configuration.reconnectPolicy.delay(
@@ -2376,6 +2428,7 @@ public actor RelayClientConnector {
     }
 
     private func executeSingleSealedExchange(
+        policy: ExchangePolicy?,
         plaintext: Data,
         transportMode: RelayTransportMode,
         timestampMs: UInt64?,
@@ -2386,7 +2439,8 @@ public actor RelayClientConnector {
         }
         let resolvedURL: URL
         let lanRouteId: UInt64?
-        if let lanController, let lanEndpoint = await lanController.activeLanEndpointWithRouteId() {
+        let allowDirect = policy?.relayOnly == false
+        if allowDirect, let lanController, let lanEndpoint = await lanController.activeLanEndpointWithRouteId() {
             lanRouteId = lanEndpoint.routeId
             resolvedURL = lanEndpoint.url
                 .appendingPathComponent("v1")
@@ -2397,6 +2451,8 @@ public actor RelayClientConnector {
             resolvedURL = configuration.exchangeURL
         }
 
+        let peer: (any WebRTCPeer)?
+        if allowDirect && lanRouteId == nil { peer = await webRTC.peer } else { peer = nil }
         do {
             return try await performSingleSealedExchange(
                 session: activeSession,
@@ -2407,11 +2463,20 @@ public actor RelayClientConnector {
                     ? min(configuration.requestTimeout, LanDirectController.defaultProbeTimeout)
                     : configuration.requestTimeout,
                 timestampMs: timestampMs,
-                nonce: nonce
+                nonce: nonce,
+                direct: lanRouteId != nil,
+                peer: peer
             )
         } catch {
-            if let routeId = lanRouteId, !(error is CancellationError), !Task.isCancelled {
-                await fallbackLanRouteToRelay(reason: "lan_exchange_failed", routeId: routeId)
+            guard !(error is CancellationError), !Task.isCancelled else { throw error }
+            if let peer, Self.shouldRetry(error: error) || error as? RelayClientConnectorError == .forbidden {
+                await peer.close()
+            }
+            if (lanRouteId != nil || peer != nil), Self.shouldRetry(error: error) {
+                if let routeId = lanRouteId {
+                    await fallbackLanRouteToRelay(reason: "lan_exchange_failed", routeId: routeId)
+                }
+                guard policy?.retryable == true else { throw error }
                 return try await performSingleSealedExchange(
                     session: activeSession,
                     plaintext: plaintext,
@@ -2433,7 +2498,9 @@ public actor RelayClientConnector {
         url: URL,
         timeout: TimeInterval,
         timestampMs: UInt64?,
-        nonce: Nonce?
+        nonce: Nonce?,
+        direct: Bool = false,
+        peer: (any WebRTCPeer)? = nil
     ) async throws -> Data {
         let wireRequest = try Envelope.sealRequest(
             session: activeSession,
@@ -2441,14 +2508,19 @@ public actor RelayClientConnector {
             timestampMs: timestampMs ?? nowMs(),
             nonce: nonce ?? nonceProvider()
         )
-        let (encodedBody, contentType) = try Self.encodeWireRequest(wireRequest, mode: transportMode)
-        let httpRequest = RelayHTTPRequest(
-            url: url,
-            headers: configuration.authorizationHeaders(contentType: contentType),
-            body: encodedBody,
-            timeout: timeout
-        )
-        let response = try await transport.send(httpRequest)
+        let response: RelayHTTPResponse
+        if let peer {
+            response = try await peer.exchange(wireRequest, timeout: timeout)
+        } else {
+            let (encodedBody, contentType) = try Self.encodeWireRequest(wireRequest, mode: transportMode)
+            let httpRequest = RelayHTTPRequest(
+                url: url,
+                headers: configuration.authorizationHeaders(contentType: contentType, direct: direct),
+                body: encodedBody,
+                timeout: timeout
+            )
+            response = try await transport.send(httpRequest)
+        }
         guard (200...299).contains(response.statusCode) else {
             throw Self.mapHTTPStatusError(
                 statusCode: response.statusCode,

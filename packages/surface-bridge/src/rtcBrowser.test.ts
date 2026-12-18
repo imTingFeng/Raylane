@@ -53,6 +53,20 @@ describe("filterBrowserSdp", () => {
     expect(() => validateDataDescription(filtered)).not.toThrow();
   });
 
+  it("retains a public srflx candidate with an already masked related address", () => {
+    const masked = SAMPLE_BROWSER_SDP.replace(
+      "raddr 192.168.1.50 rport 51234",
+      "raddr 0.0.0.0 rport 0",
+    );
+    const filtered = filterBrowserSdp(masked, { allowPrivatePeers: false });
+    expect(filtered).toContain("58.34.7.66 50493 typ srflx raddr 0.0.0.0 rport 0");
+    expect(filtered).not.toContain("192.168.");
+    expect(() => validateDataDescription(filtered)).not.toThrow();
+    expect(() =>
+      filterBrowserSdp(masked.replace("rport 0", "rport 1234"), { allowPrivatePeers: false }),
+    ).toThrow();
+  });
+
   it("throws when no usable candidates remain", () => {
     const onlyMdns = SAMPLE_BROWSER_SDP.split("\r\n")
       .filter((line) => !line.includes("58.34.7.66") && !line.includes("192.168.1.50"))

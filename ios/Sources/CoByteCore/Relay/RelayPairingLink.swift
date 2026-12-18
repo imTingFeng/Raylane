@@ -100,7 +100,10 @@ public struct RelayPairingLink: Equatable, Sendable {
             throw RelayPairingLinkError.invalidURL
         }
 
-        let params = mergedParameters(from: components)
+        let fragment = parseEncodedKeyValuePairs(components.percentEncodedFragment ?? "")
+        let relayOrigin = fragment["apiOrigin"] ?? fragment["origin"]
+        // Desktop invitations carry all security fields together in the fragment.
+        let params = relayOrigin == nil ? mergedParameters(from: components) : fragment
 
         let rawEndpointURL: URL
         if scheme == "cobyte-relay" {
@@ -116,7 +119,20 @@ public struct RelayPairingLink: Equatable, Sendable {
             }
             rawEndpointURL = try normalizeEndpointURL(parsedEndpoint, stripRemotePath: true)
         } else if scheme == "https" || scheme == "http" {
-            if let explicitEndpoint = params["endpoint"], !explicitEndpoint.isEmpty {
+            if let relayOrigin {
+                guard let page = components.url,
+                      let relay = URLComponents(string: relayOrigin),
+                      relay.percentEncodedPath.isEmpty || relay.percentEncodedPath == "/",
+                      relay.query == nil, relay.fragment == nil,
+                      let url = relay.url
+                else {
+                    throw RelayPairingLinkError.invalidEndpoint(
+                        LocalizedText("Invalid Relay API origin.", zh: "中继服务地址无效。")
+                    )
+                }
+                _ = try normalizeEndpointURL(page, stripToOrigin: true)
+                rawEndpointURL = try normalizeEndpointURL(url, stripToOrigin: true)
+            } else if let explicitEndpoint = params["endpoint"], !explicitEndpoint.isEmpty {
                 guard let parsedEndpoint = URL(string: explicitEndpoint) else {
                     throw RelayPairingLinkError.invalidEndpoint(
                         LocalizedText("Malformed endpoint URL.", zh: "端点 URL 格式无效。")
@@ -135,8 +151,13 @@ public struct RelayPairingLink: Equatable, Sendable {
             )
         }
 
-        let routeToken = (params["token"] ?? params["routeToken"] ?? "")
+        let routeToken = (params["routeToken"] ?? params["token"] ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
+        if relayOrigin != nil {
+            guard params["routeToken"] != nil,
+                  routeToken.range(of: #"^[A-Za-z0-9_-]{32,128}$"#, options: .regularExpression) != nil
+            else { throw RelayPairingLinkError.missingRouteToken }
+        }
         guard routeToken.utf8.count <= RelayClientConfiguration.maxRouteTokenByteCount,
               !routeToken.contains("\r"),
               !routeToken.contains("\n")

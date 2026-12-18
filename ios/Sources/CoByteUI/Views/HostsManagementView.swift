@@ -2,6 +2,41 @@ import CoByteCore
 import Foundation
 import SwiftUI
 
+/// Shared transport preference for a desktop Relay pairing.
+struct WebRTCPreference: View {
+    @ObservedObject var manager: AppConnectionManager
+
+    var body: some View {
+        if manager.activeHost != nil && !manager.isCloudDirectHost {
+            Toggle(isOn: Binding(
+                get: { manager.webRTCEnabled },
+                set: { manager.setWebRTCEnabled($0) }
+            )) {
+                Label(L10n.tr("WebRTC Direct", zh: "WebRTC 直连"), systemImage: "network")
+            }
+            Text(detail)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var detail: String {
+        if manager.hostWebRTCDisabled {
+            return L10n.tr(
+                "WebRTC is unavailable on the computer. Enable it there, then toggle this switch to retry.",
+                zh: "电脑端未提供 WebRTC。请在电脑端开启后，重新打开此开关。"
+            )
+        }
+        if manager.webRTCConnecting {
+            return L10n.tr("Trying WebRTC over Relay…", zh: "正在通过中继协商 WebRTC 直连…")
+        }
+        return L10n.tr(
+            "Enable WebRTC on the computer too. Cloudflare STUN and the paired computer can see your network address.",
+            zh: "电脑端也需开启 WebRTC。Cloudflare STUN 和已配对电脑可以看到你的网络地址。"
+        )
+    }
+}
+
 /// Multi-host vault manager allowing 1-tap switching across paired CoByte PCs,
 /// LAN Direct preference toggles, live latency inspection, and pairing additional hosts.
 public struct HostsManagementView: View {
@@ -86,13 +121,14 @@ public struct HostsManagementView: View {
                 ) {
                     Label(L10n.tr("Prefer Private LAN Direct", zh: "优先局域网直连"), systemImage: "bonjour")
                 }
+                WebRTCPreference(manager: connectionManager)
             } header: {
                 Text(L10n.tr("Transport", zh: "连接通道"))
             } footer: {
                 Text(
                     L10n.tr(
-                        "When on the same Wi-Fi, CoByte probes your host's pinned private LAN endpoint for sub-10ms latency and falls back to E2EE Relay automatically.",
-                        zh: "在同一 Wi-Fi 下，CoByte 会自动探测主机的局域网直连端点以实现低延迟通信，不可用时自动回退至端到端加密中继。"
+                        "CoByte prefers verified LAN, then WebRTC when enabled. Encrypted Relay stays available if direct connections fail.",
+                        zh: "优先使用已验证的局域网直连，其次尝试已开启的 WebRTC。直连失败时自动使用加密中继。"
                     )
                 )
             }

@@ -1,4 +1,6 @@
-# CoByte for iOS · Phase 0
+# CoByte for iOS
+
+For desktop pairing, WebRTC and fallback behavior see the [remote transport guide](../docs/cobyte/remote-transports.md#pair-the-native-ios-app). Run `node scripts/build-ios-webcore.ts` from the repository root with workspace dependencies available before building the full app. Swift-only builds can still run core tests without regenerating the web resources.
 
 The top-level `ios/` directory gives the native client its own Swift Package,
 toolchain, and build graph. SwiftPM resolves the package without pnpm, Node, or
@@ -25,7 +27,7 @@ in-memory fixtures and require no network, accounts, or signing credentials.
 - `CoByteApp` is the minimal SwiftUI executable entry point.
 - `CoByteCoreTests` checks the envelope, framing, signatures, and key derivation.
 
-## Phase 0 boundary
+## Historical Phase 0 boundary
 
 The local frame codec prefixes opaque payload bytes with `0xc1` for requests
 or `0xc2` for replies. Each input buffer holds one complete frame. The golden

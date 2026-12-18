@@ -20,8 +20,13 @@
       "vitest": { "entry": [".github/**/*.test.cjs"] },
     },
     "apps/remote": {
-      // Loaded by the sandbox HTML and by the offline shell build plugin, respectively.
-      "entry": ["public/module-frame.js", "offline-worker.js"],
+      // The native transport is built separately from the PWA and its sandbox.
+      "entry": [
+        "public/module-frame.js",
+        "offline-worker.js",
+        "src/iosRtcEntry.ts",
+        "vite.ios-rtc.config.ts",
+      ],
     },
     "scripts": {
       // Knip loads its preprocessor through a CLI option; native verification and

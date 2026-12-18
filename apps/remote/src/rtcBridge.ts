@@ -28,6 +28,7 @@ export function isRtcWorkerNotice(notice: Notice): notice is RtcWorkerNotice {
 export class MainThreadRtcBridge {
   private readonly post: (action: Action, transfer?: Transferable[]) => void;
   private readonly createPeer: (options?: BrowserRtcPeerOptions) => Promise<RtcPeer>;
+  private readonly onStreamOpen: ((id: number) => void) | undefined;
   private peer: RtcPeer | null = null;
   private activeGen = 0;
   private readonly requests = new Map<number, AbortController>();
@@ -35,9 +36,11 @@ export class MainThreadRtcBridge {
   constructor(
     post: (action: Action, transfer?: Transferable[]) => void,
     createPeer: (options?: BrowserRtcPeerOptions) => Promise<RtcPeer> = createBrowserRtcPeer,
+    onStreamOpen?: (id: number) => void,
   ) {
     this.post = post;
     this.createPeer = createPeer;
+    this.onStreamOpen = onStreamOpen;
   }
 
   closeAll(): void {
@@ -183,10 +186,12 @@ export class MainThreadRtcBridge {
         this.post({
           type: "rtc.end",
           id,
+          status: response.status,
           error: `Host returned ${response.status}`,
         });
         return;
       }
+      this.onStreamOpen?.(id);
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
       try {
         while (!controller.signal.aborted) {

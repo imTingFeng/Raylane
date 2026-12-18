@@ -336,7 +336,7 @@ public struct CoByteWorkbenchHostView: View {
 
     private var connectionStatusColor: Color {
         switch connectionManager.status {
-        case .onlineLan:
+        case .onlineLan, .onlineWebRTC:
             return .green
         case .onlineRelay:
             return .blue

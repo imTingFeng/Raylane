@@ -136,7 +136,8 @@ public struct CoByteRootView: View {
         _connectionManager = StateObject(
             wrappedValue: AppConnectionManager(
                 keychain: sessionKeychain,
-                snapshotCache: snapshotCache
+                snapshotCache: snapshotCache,
+                peerFactory: { WebKitRTCPeer(onClose: $0) }
             )
         )
     }
@@ -1167,6 +1168,8 @@ public struct CoByteRootView: View {
 
         let transportMode: String
         switch connectionManager.status {
+        case .onlineWebRTC:
+            transportMode = "WebRTC"
         case .onlineLan:
             transportMode = "LAN"
         case .onlineRelay:

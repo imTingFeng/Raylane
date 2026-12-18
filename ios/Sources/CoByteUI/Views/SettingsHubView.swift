@@ -199,6 +199,10 @@ public struct SettingsHubView: View {
                 ) {
                     Label(L10n.tr("Private LAN Direct", zh: "局域网直连优先"), systemImage: "wifi")
                 }
+                WebRTCPreference(manager: connectionManager)
+                if connectionManager.activeHost != nil {
+                    LabeledContent(L10n.tr("Connection", zh: "当前连接"), value: connectionManager.transportStatusLabel)
+                }
             }
 
             Section(L10n.tr("Storage & Media Cache", zh: "存储与媒体缓存")) {

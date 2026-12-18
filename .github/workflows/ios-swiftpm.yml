@@ -10,6 +10,10 @@ on:
   push:
     paths:
       - ios/**
+      - apps/remote/src/iosRtc*.ts
+      - apps/remote/src/rtcBridge.ts
+      - apps/remote/vite.ios-rtc.config.ts
+      - packages/surface-bridge/src/**
       - apps/web/src/ios-embed/**
       - apps/web/ios-embed.html
       - apps/web/vite.ios-embed.config.ts
@@ -18,6 +22,10 @@ on:
   pull_request:
     paths:
       - ios/**
+      - apps/remote/src/iosRtc*.ts
+      - apps/remote/src/rtcBridge.ts
+      - apps/remote/vite.ios-rtc.config.ts
+      - packages/surface-bridge/src/**
       - apps/web/src/ios-embed/**
       - apps/web/ios-embed.html
       - apps/web/vite.ios-embed.config.ts
@@ -55,7 +63,8 @@ jobs:
           node scripts/build-ios-webcore.ts --verify
           node scripts/build-ios-webcore.ts
           node scripts/build-ios-webcore.ts --verify
-          git diff --exit-code ios/Sources/CoBytePluginUI/Resources/WebCore/
+          git diff --exit-code ios/Sources/CoBytePluginUI/Resources/WebCore/ ios/Sources/CoBytePluginUI/Resources/RTC/
+          test -s ios/Sources/CoBytePluginUI/Resources/RTC/ios-rtc.js
           test -s ios/Sources/CoBytePluginUI/Resources/WebCore/ios-embed.html
           test -s ios/Sources/CoBytePluginUI/Resources/WebCore/manifest.json
 
@@ -92,6 +101,7 @@ jobs:
         run: |
           set -euo pipefail
           APP_BUNDLE="/tmp/cobyte-ios-derived/Build/Products/Debug-iphonesimulator/CoByte.app"
+          test -n "$(find "$APP_BUNDLE" -name ios-rtc.js -type f -size +0c -print)"
           BUNDLES=(
             "$APP_BUNDLE"
             "$APP_BUNDLE/PlugIns/CoByteNotificationService.appex"

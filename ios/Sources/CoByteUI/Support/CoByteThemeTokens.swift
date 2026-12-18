@@ -65,7 +65,7 @@ enum CoByteTheme {
 
     static func connectionDotColor(for status: AppConnectionStatus) -> Color {
         switch status {
-        case .onlineLan:
+        case .onlineLan, .onlineWebRTC:
             return .green
         case .onlineRelay:
             return .orange
