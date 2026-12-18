@@ -6,7 +6,10 @@ import { useGT, useMessages } from "gt-react";
 import { ChildThreadApprovals } from "./chat/ChildThreadApprovals";
 // end-cobyte-idea-sync:cobyte-web-ui-v2
 // cobyte-idea-sync:raylane-client-ui
-import { RaylaneLiveCollabTray } from "../raylane/RaylaneLiveCollabTray";
+import {
+  RaylaneLiveCollabTray,
+  useRaylaneCoveredApprovalThreadIds,
+} from "../raylane/RaylaneLiveCollabTray";
 // end-cobyte-idea-sync:raylane-client-ui
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
@@ -498,6 +501,13 @@ const DismissedFallbackWindowSchema = Schema.NullOr(Schema.String);
 
 const ignoreComposerFocus = () => {};
 
+// cobyte-idea-sync:raylane-client-ui
+function RaylaneChildApprovals({ threadRef }: { readonly threadRef: ScopedThreadRef | null }) {
+  const coveredThreadIds = useRaylaneCoveredApprovalThreadIds(threadRef);
+  return <ChildThreadApprovals threadRef={threadRef} coveredThreadIds={coveredThreadIds} />;
+}
+
+// end-cobyte-idea-sync:raylane-client-ui
 export default function ChatView(props: ChatViewProps) {
   const gt = useGT();
   const messages = useMessages();
@@ -3902,7 +3912,11 @@ export default function ChatView(props: ChatViewProps) {
                         : undefined
                     }
                   >
-                    <ChildThreadApprovals threadRef={activeThreadRef} />
+                    {embedded ? (
+                      <ChildThreadApprovals threadRef={activeThreadRef} />
+                    ) : (
+                      <RaylaneChildApprovals threadRef={activeThreadRef} />
+                    )}
                     <WorktreeApprovalBanner threadRef={activeThreadRef} />
                     {/* cobyte-idea-sync:cobyte-web-ui-v2 */}
                     <V2ComposerRibbonsBridge
@@ -3949,7 +3963,9 @@ export default function ChatView(props: ChatViewProps) {
                               <RaylaneLiveCollabTray
                                 threadRef={activeThreadRef}
                                 backgroundWork={backgroundWork}
-                                onOpenThread={(childId) => onOpenRelatedThreadStable(childId)}
+                                onOpenThread={(childId, intent) =>
+                                  onOpenRelatedThreadStable(childId, undefined, intent)
+                                }
                               />
                             ) : null}
                             {/* end-cobyte-idea-sync:raylane-client-ui */}

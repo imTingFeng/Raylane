@@ -58,8 +58,8 @@ export default function V2SideThreadPane(props: {
   const threadRef = scopeThreadRef(parentRef.environmentId, threadId);
   // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- registers the parent panel as host in the panel store, and closes this side chat's find with its pane
   useEffect(() => {
-    const ref = scopeThreadRef(parentRef.environmentId, threadId);
-    const unhost = hostRightPanel(ref, parentRef);
+    const ref = scopeThreadRef(environmentId, threadId);
+    const unhost = hostRightPanel(ref, scopeThreadRef(environmentId, hostThreadId));
     return () => {
       unhost();
       // Crossing the sheet breakpoint remounts the pane in the same commit, which re-hosts it.
@@ -71,7 +71,7 @@ export default function V2SideThreadPane(props: {
           closeThreadFind();
       });
     };
-  }, [parentRef, threadId]);
+  }, [environmentId, hostThreadId, threadId]);
   const shell = useQuietThreadShell(threadRef);
   const bootstrapComplete = isThreadRouteSnapshotAuthoritative(
     useEnvironmentShellStatus(parentRef.environmentId),
@@ -180,7 +180,9 @@ export default function V2SideThreadPane(props: {
   // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- selecting a dock tab transfers focus to its own composer
   useEffect(() => {
     if (!isActive || !isSideChat) return;
-    useRightPanelStore.getState().activateSurface(parentRef, "thread:" + threadId);
+    useRightPanelStore
+      .getState()
+      .activateSurface(scopeThreadRef(environmentId, hostThreadId), "thread:" + threadId);
     requestWorkspaceFocus({
       area: "panel",
       selector:
@@ -188,7 +190,7 @@ export default function V2SideThreadPane(props: {
         CSS.escape(threadId) +
         '"] [data-workspace-area="composer"] [contenteditable="true"]',
     });
-  }, [isActive, isSideChat, parentRef, threadId]);
+  }, [isActive, isSideChat, environmentId, hostThreadId, threadId]);
 
   return (
     <div

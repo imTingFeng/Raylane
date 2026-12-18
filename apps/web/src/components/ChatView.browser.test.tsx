@@ -728,13 +728,17 @@ it("switches between reading and tools without replacing the draft editor", asyn
   const original = editor.element();
   await userEvent.click(editor);
   await insertText("Keep this draft");
+  if (document.querySelector("[data-reading-mode]")) {
+    await page.getByRole("button", { name: "Session menu", exact: true }).click();
+    await page.getByRole("button", { name: "Quick Commands & Dock", exact: true }).click();
+  }
   await page.getByRole("button", { name: "Focus", exact: true }).click();
   expect(document.querySelector("[data-reading-mode]")).not.toBeNull();
   expect(document.querySelector("[data-cobyte-quick-commands-bar]")?.getClientRects().length).toBe(
     0,
   );
   const shell = document.querySelector<HTMLElement>("[data-reading-mode]")!;
-  const focused = shell.querySelector<HTMLElement>("[data-v2-session-row][data-focused]")!;
+  const focused = document.querySelector<HTMLElement>(".rl-row[data-active]")!;
   expect(getComputedStyle(focused).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
   const header = shell.querySelector(
     "[data-single-kind='workspace-main'] [data-dock-group-header]",
@@ -742,7 +746,7 @@ it("switches between reading and tools without replacing the draft editor", asyn
   expect(header?.getClientRects().length ?? 0).toBe(0);
   expect(shell.querySelector("[data-plugin-shortcuts]")).not.toBeVisible();
   expect(shell.querySelector("[data-cobyte-token-metrics]")).toBeVisible();
-  expect(shell.querySelector("[data-directory-settings]")).toBeVisible();
+  expect(document.querySelector("[data-directory-settings]")).toBeVisible();
   const collaboration = page.getByTestId("coordinator-mode-trigger");
   await expect.element(collaboration).toBeVisible();
   await expect.element(collaboration).toHaveTextContent("Collaboration");
@@ -1163,6 +1167,8 @@ it("copies the active worktree from the header without the clipboard API and sur
   await router.load();
   await using _app = await render(<AppRoot router={router} />, { router: false });
   const copy = async () => {
+    if (document.querySelector("[data-reading-mode]"))
+      await page.getByRole("button", { name: "Session menu", exact: true }).click();
     await page
       .getByRole("button", { name: /fix\/headers/ })
       .first()
@@ -1188,6 +1194,48 @@ it("copies the active worktree from the header without the clipboard API and sur
     if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
     else Reflect.deleteProperty(navigator, "clipboard");
   }
+});
+
+it("renames and pins an inactive Raylane session without switching the composer", async () => {
+  const active = threadWithHistory("active-sidebar", 1);
+  const other = threadWithHistory("other-sidebar", 1);
+  using _environment = installFakeEnvironment([active, other], { acceptCommands: true });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  await page.viewport(1280, 840);
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${active.id}`] }),
+  );
+  await router.load();
+  await using screen = await render(<AppRoot router={router} />, { router: false });
+  const row = screen
+    .getByRole("navigation")
+    .getByRole("button", { name: other.title, exact: true });
+  await expect.element(row).toBeVisible();
+  await userEvent.click(row, { button: "right" });
+  await page.getByRole("menuitem", { name: "Pin thread", exact: true }).click();
+  await vi.waitFor(() =>
+    expect(dispatchedCommands()).toContainEqual(
+      expect.objectContaining({ type: "thread.pin", threadId: other.id }),
+    ),
+  );
+  await userEvent.click(row, { button: "right" });
+  await page.getByRole("menuitem", { name: "Rename thread", exact: true }).click();
+  const input = page.getByRole("textbox", { name: "Rename session" });
+  await input.fill("  Another task  ");
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() =>
+    expect(dispatchedCommands()).toContainEqual(
+      expect.objectContaining({
+        type: "thread.metadata.update",
+        threadId: other.id,
+        title: "Another task",
+      }),
+    ),
+  );
+  expect(router.history.location.pathname).toBe(`/${ENVIRONMENT_ID}/${active.id}`);
 });
 
 it("opens the menu and reports a rejected rename on a settled thread outside the shell", async () => {
@@ -1678,7 +1726,7 @@ it("parks and reopens a thread terminal, then closes only the requested shell", 
   await router.load();
   await using _app = await render(<AppRoot router={router} />, { router: false });
   await expect.element(page.getByTestId("composer-editor")).toBeVisible();
-  const toggle = page.getByRole("button", { name: "Terminal", exact: true });
+  const toggle = page.getByRole("button", { name: "Toggle terminal drawer", exact: true });
   await toggle.click();
   await vi.waitFor(() => expect(open).toHaveBeenCalledTimes(1));
   expect(open.mock.calls[0]![0]).toMatchObject({ threadId: thread.id, cwd: "/workspace/render" });
@@ -1775,6 +1823,10 @@ it("shows the side chat entry as an icon in the composer footer", async () => {
 });
 
 it("selecting a side-chat tab focuses that side chat's composer", async () => {
+  const style = document.createElement("style");
+  style.textContent = stylesheet;
+  document.head.append(style);
+  using _style = { [Symbol.dispose]: () => style.remove() };
   const parent = threadWithHistory("focus-parent", 1);
   // The shell loaded by the file's first test stays; a family read serves side chats added later.
   const sideChat = (name: string) => ({
@@ -1806,7 +1858,9 @@ it("selecting a side-chat tab focuses that side chat's composer", async () => {
   const sideEditor = screen.getByRole("textbox", { name: `Message ${side.title}`, exact: true });
   await expect.element(sideEditor).toBeVisible();
   await userEvent.click(mainEditor);
+  await expect.element(mainEditor).toHaveFocus();
   await userEvent.keyboard("main draft");
+  await expect.element(mainEditor).toHaveTextContent("main draft");
 
   await userEvent.click(screen.getByRole("tab", { name: otherSide.title, exact: true }));
   const otherEditor = screen.getByRole("textbox", {

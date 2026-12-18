@@ -34,7 +34,7 @@ export function V2SessionTools({
       <PanelLayoutControls
         {...controls}
         showRightPanelControl={false}
-        showTerminalControl={false}
+        showTerminalControl={!compact}
         showThreadPanelControl={!compact}
       />
       <Menu
@@ -67,7 +67,7 @@ export function V2SessionTools({
             <MenuItem onClick={onOpenLinkedItems}>{gt("Linked items")}</MenuItem>
           ) : null}
           {onOpenPreview ? <MenuItem onClick={onOpenPreview}>{gt("Preview")}</MenuItem> : null}
-          {controls.terminalAvailable ? (
+          {compact && controls.terminalAvailable ? (
             <MenuItem onClick={controls.onToggleTerminal}>{gt("Toggle terminal drawer")}</MenuItem>
           ) : null}
           {compact ? (

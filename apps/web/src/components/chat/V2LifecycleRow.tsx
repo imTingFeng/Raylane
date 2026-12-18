@@ -497,7 +497,9 @@ function SubagentTimelineLink(props: {
         dataItemType="subagent"
         expanded={inlineExpanded}
         onToggle={() => setInlineExpanded((prev) => !prev)}
-        onOpenThread={canOpen ? (childId) => props.onOpenThread(childId) : undefined}
+        onOpenThread={
+          canOpen ? (childId, intent) => props.onOpenThread(childId, undefined, intent) : undefined
+        }
         approvals={approvals}
         showL2Children
         eventVerb={props.event?.label}

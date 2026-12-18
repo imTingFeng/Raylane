@@ -1262,11 +1262,10 @@ const CollapsibleUserMessageBody = memo(function CollapsibleUserMessageBody(prop
   const revealForFind = () => setExpanded(true);
   const revealRef = findRevealRef(revealForFind);
   const hasVisibleBody = props.text.trim().length > 0;
-  const exceedsEightLines = props.collapsible !== false && props.text.split(/\r?\n/).length > 8;
   const { ref: contentRef, tallEnough } = useTallEnoughToFold(
     props.collapsible !== false && hasVisibleBody,
   );
-  const canCollapse = exceedsEightLines || tallEnough;
+  const canCollapse = tallEnough;
   const isCollapsed = canCollapse && !expanded;
   const showCollapseControl = canCollapse;
 

@@ -1,5 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
-import { AuthOrchestrationOperateScope, type ScopedThreadRef } from "@cobyte/contracts";
+import {
+  AuthOrchestrationOperateScope,
+  type ThreadId,
+  type ScopedThreadRef,
+} from "@cobyte/contracts";
 import type { ChildThreadApproval } from "@cobyte/client-runtime/state/thread-requests";
 import { fullAccessOverrideExplanation } from "@cobyte/client-runtime/state/thread-requests";
 import {
@@ -11,7 +15,6 @@ import { useState } from "react";
 import { useEnvironmentScope } from "../../state/session";
 import { childThreadApprovalsAtom, threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { useRaylaneCoveredApprovalThreadIds } from "../../raylane/RaylaneLiveCollabTray";
 import { ComposerPendingApprovalActions } from "./ComposerPendingApprovalActions";
 
 function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
@@ -85,13 +88,21 @@ function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
   );
 }
 
-export function ChildThreadApprovals({ threadRef }: { threadRef: ScopedThreadRef | null }) {
+export function ChildThreadApprovals({
+  threadRef,
+  coveredThreadIds,
+}: {
+  threadRef: ScopedThreadRef | null;
+  coveredThreadIds?: ReadonlySet<ThreadId>;
+}) {
   const approvals = useAtomValue(childThreadApprovalsAtom(threadRef));
-  const coveredThreadIds = useRaylaneCoveredApprovalThreadIds(threadRef);
-  const visibleApprovals =
-    coveredThreadIds.size > 0
-      ? approvals.filter((entry) => !coveredThreadIds.has(entry.thread.threadId))
-      : approvals;
+  const visibleApprovals = coveredThreadIds?.size
+    ? approvals.filter(
+        (entry) =>
+          entry.thread.environmentId !== threadRef?.environmentId ||
+          !coveredThreadIds.has(entry.thread.threadId),
+      )
+    : approvals;
   if (visibleApprovals.length === 0) return null;
   return (
     <div className="mb-2 flex max-h-80 flex-col gap-2 overflow-auto">

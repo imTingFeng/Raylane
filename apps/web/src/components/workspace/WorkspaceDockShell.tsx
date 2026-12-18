@@ -114,12 +114,14 @@ export function WorkspaceDockShell({
   target,
   background = false,
   renderMain,
+  raylane = false,
   children,
 }: {
   readonly target: ThreadRouteTarget;
   readonly background?: boolean;
   readonly renderMain?: (context: { readonly isActive: boolean }) => ReactNode;
   readonly children?: ReactNode;
+  readonly raylane?: boolean;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -135,7 +137,7 @@ export function WorkspaceDockShell({
   }
   // Resizing must not rewrite the user's splits or saved directory position.
   const { layout, resizeSplit } =
-    narrow &&
+    (raylane || narrow) &&
     !pinnedOnNarrowScreen &&
     !hasFloatingDirectory &&
     savedLayout.directoryMode === "docked"
@@ -189,10 +191,15 @@ export function WorkspaceDockShell({
 
   // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- ensures the docked V2 Session Directory (tone-1) is mounted on initial workspace load when directoryMode is docked
   useEffect(() => {
-    if (layout.directoryMode === "docked" && !hasDockedDirectory && !hasFloatingDirectory) {
+    if (
+      !raylane &&
+      layout.directoryMode === "docked" &&
+      !hasDockedDirectory &&
+      !hasFloatingDirectory
+    ) {
       useWorkspaceLayoutStore.getState().setDirectoryMode("docked");
     }
-  }, [hasDockedDirectory, hasFloatingDirectory, layout.directoryMode]);
+  }, [hasDockedDirectory, hasFloatingDirectory, layout.directoryMode, raylane]);
 
   // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- automatically reveals the plugin-dock pane when a plugin or MCP UI control pushes a new dockPanel payload into PluginSlotStore
   useEffect(() => {
@@ -264,12 +271,28 @@ export function WorkspaceDockShell({
     return "workspace-inspector";
   };
 
+  const isDesktop = typeof window !== "undefined" && Boolean(window.desktopBridge);
+  const [showTools, setShowTools] = useLocalStorage(
+    workspaceToolsKey,
+    !raylane && import.meta.env.MODE !== "client",
+    Schema.Boolean,
+  );
   const dockApi: DockviewAdapterApi = {
     openPanel: (kind, openTarget) => openPanel({ kind }, openTarget),
     closePanel: handleClosePanel,
     activatePanel,
     focusGroup,
-    splitGroup: (groupId, direction, kind) => splitGroup(groupId, direction, { kind }),
+    splitGroup: (groupId, direction, kind) =>
+      splitGroup(groupId, direction, {
+        kind:
+          raylane &&
+          !showTools &&
+          ["plugin-dock", "workspace-scratchpad", "quick-commands", "workspace-inspector"].includes(
+            kind,
+          )
+            ? "files"
+            : kind,
+      }),
     movePanel,
     resizeSplit,
     tearOffPanelToFloat,
@@ -386,12 +409,6 @@ export function WorkspaceDockShell({
     }
   };
 
-  const isDesktop = typeof window !== "undefined" && Boolean(window.desktopBridge);
-  const [showTools, setShowTools] = useLocalStorage(
-    workspaceToolsKey,
-    import.meta.env.MODE !== "client",
-    Schema.Boolean,
-  );
   const canSimplify =
     !narrow && layout.maximizedGroupId === null && Boolean(layout.panels["workspace-main"]);
   const reading = canSimplify && !showTools;
@@ -399,14 +416,16 @@ export function WorkspaceDockShell({
 
   return (
     <div
-      className="flex h-dvh min-h-0 min-w-0 flex-1 flex-col overflow-hidden overscroll-y-none [&:has([data-chat-composer-minimized])_[data-cobyte-quick-commands-bar]]:hidden"
+      className={`flex ${raylane ? "h-full" : "h-dvh"} min-h-0 min-w-0 flex-1 flex-col overflow-hidden overscroll-y-none [&:has([data-chat-composer-minimized])_[data-cobyte-quick-commands-bar]]:hidden`}
       inert={background}
     >
       <div
         className={
-          isDesktop
-            ? "v2-dock-shell flex min-h-0 flex-1 flex-col"
-            : "v2-dock-shell v2-dock-shell-web flex min-h-0 flex-1 flex-col"
+          raylane
+            ? "flex min-h-0 flex-1 flex-col"
+            : isDesktop
+              ? "v2-dock-shell flex min-h-0 flex-1 flex-col"
+              : "v2-dock-shell v2-dock-shell-web flex min-h-0 flex-1 flex-col"
         }
         data-maximized={shellFullBleed ? "true" : undefined}
         data-reading-mode={reading || undefined}
@@ -416,17 +435,22 @@ export function WorkspaceDockShell({
             layout={layout}
             api={dockApi}
             renderPanel={renderPanel}
-            renderArcDrawer={(closeDrawer) => (
-              <V2SessionDirectoryPane
-                directoryMode={layout.directoryMode}
-                onToggleDirectoryMode={toggleDirectoryMode}
-                onSessionActivated={closeDrawer}
-                onOpenPanel={(kind) => openPanel({ kind }, { position: "right" })}
-                onApplyPreset={applyPreset}
-              />
-            )}
+            renderArcDrawer={
+              raylane && !narrow
+                ? undefined
+                : (closeDrawer) => (
+                    <V2SessionDirectoryPane
+                      directoryMode={layout.directoryMode}
+                      onToggleDirectoryMode={toggleDirectoryMode}
+                      onSessionActivated={closeDrawer}
+                      onOpenPanel={(kind) => openPanel({ kind }, { position: "right" })}
+                      onApplyPreset={applyPreset}
+                    />
+                  )
+            }
             resolvePanelTitle={resolvePanelTitle}
-            reserveTrafficLightInset={!hasDockedDirectory}
+            className={raylane ? "rl-arena" : ""}
+            reserveTrafficLightInset={!hasDockedDirectory && (!raylane || narrow)}
           />
         </ReadingMode>
 

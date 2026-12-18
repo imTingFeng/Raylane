@@ -768,6 +768,7 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
     attentionNow: runStop?.state === "unresponsive" ? runStopNow : childInputNow,
     backgroundWork: {
       tasks: displayedBackgroundTasks,
+      stopsGeneration: showingLiveRunHoldingCommands,
       turnItems,
       stopDisabled:
         (!showingLiveRunHoldingCommands && runIsLive) ||

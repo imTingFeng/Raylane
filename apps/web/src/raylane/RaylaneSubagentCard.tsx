@@ -1,3 +1,5 @@
+import type { SideThreadOpenIntent } from "@cobyte/client-runtime/side-thread";
+import { useSideThreadTrigger } from "~/hooks/useSideThreadTrigger";
 import { scopeThreadRef } from "@cobyte/client-runtime/environment";
 import {
   isAtomCommandInterrupted,
@@ -142,7 +144,7 @@ export const RaylaneSubagentCard = memo(function RaylaneSubagentCard({
   readonly variant?: "tray" | "event";
   readonly expanded: boolean;
   readonly onToggle: () => void;
-  readonly onOpenThread?: ((threadId: ThreadId) => void) | undefined;
+  readonly onOpenThread?: ((threadId: ThreadId, intent?: SideThreadOpenIntent) => void) | undefined;
   readonly approvals: ReadonlyArray<ChildThreadApproval>;
   readonly nested?: boolean;
   readonly showL2Children?: boolean;
@@ -169,6 +171,7 @@ export const RaylaneSubagentCard = memo(function RaylaneSubagentCard({
 
   const childRef =
     agent.childThreadId !== null ? scopeThreadRef(agent.environmentId, agent.childThreadId) : null;
+  const trigger = useSideThreadTrigger();
   const ownApprovals =
     agent.childThreadId === null
       ? []
@@ -275,9 +278,14 @@ export const RaylaneSubagentCard = memo(function RaylaneSubagentCard({
           role="button"
           tabIndex={0}
           aria-expanded={expanded}
-          onClick={onToggle}
+          onClick={(event) => {
+            if (!(event.target as HTMLElement).closest("button")) onToggle();
+          }}
           onKeyDown={(event) => {
-            if (event.key === "Enter" || event.key === " ") {
+            if (
+              event.target === event.currentTarget &&
+              (event.key === "Enter" || event.key === " ")
+            ) {
               event.preventDefault();
               onToggle();
             }
@@ -297,11 +305,8 @@ export const RaylaneSubagentCard = memo(function RaylaneSubagentCard({
               <button
                 type="button"
                 className="rl-icon-xs"
-                aria-label={gt("Open thread")}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onOpenThread(agent.childThreadId!);
-                }}
+                aria-label={gt("Open {title}", { title: agent.title || title })}
+                {...trigger((intent) => onOpenThread(agent.childThreadId!, intent))}
               >
                 <Columns2Icon size={12} aria-hidden />
               </button>
@@ -349,9 +354,14 @@ export const RaylaneSubagentCard = memo(function RaylaneSubagentCard({
           role="button"
           tabIndex={0}
           aria-expanded={expanded}
-          onClick={onToggle}
+          onClick={(event) => {
+            if (!(event.target as HTMLElement).closest("button")) onToggle();
+          }}
           onKeyDown={(event) => {
-            if (event.key === "Enter" || event.key === " ") {
+            if (
+              event.target === event.currentTarget &&
+              (event.key === "Enter" || event.key === " ")
+            ) {
               event.preventDefault();
               onToggle();
             }
@@ -385,11 +395,8 @@ export const RaylaneSubagentCard = memo(function RaylaneSubagentCard({
               <button
                 type="button"
                 className="rl-icon-xs"
-                aria-label={gt("Open thread")}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onOpenThread(agent.childThreadId!);
-                }}
+                aria-label={gt("Open {title}", { title: agent.title || title })}
+                {...trigger((intent) => onOpenThread(agent.childThreadId!, intent))}
               >
                 <Columns2Icon size={12} aria-hidden />
               </button>

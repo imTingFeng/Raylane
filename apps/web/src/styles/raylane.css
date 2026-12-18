@@ -175,9 +175,11 @@ html.raylane-ui.dark {
   flex-basis: 1px;
   background: var(--rl-line);
 }
-.rl-shell [data-v2-arc-drawer-trigger],
-.rl-shell [data-v2-arc-drawer] {
-  display: none;
+@media (min-width: 48rem) {
+  .rl-shell [data-v2-arc-drawer-trigger],
+  .rl-shell [data-v2-arc-drawer] {
+    display: none;
+  }
 }
 
 /* Flat quiet tabs & session header */
@@ -222,7 +224,9 @@ html.raylane-ui.dark {
 }
 
 /* Hide duplicate quotas in composer strip (shown once in bottom RaylaneStatusBar) */
-.rl-shell [data-cobyte-slot="statusBarItem"] [data-subscription-quota] {
+.rl-shell:has([data-raylane-status-bar])
+  [data-cobyte-slot="statusBarItem"]
+  [data-subscription-quota] {
   display: none;
 }
 
@@ -383,6 +387,7 @@ html.electron-macos:not(.electron-fullscreen) .rl-side {
   color: var(--foreground);
 }
 .rl-row {
+  position: relative;
   display: flex;
   width: 100%;
   align-items: center;
@@ -406,13 +411,27 @@ html.electron-macos:not(.electron-fullscreen) .rl-side {
   font-weight: 500;
 }
 .rl-row-title {
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  padding: 6px 0;
+  margin-block: -6px;
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.rl-row-title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.rl-row-title ~ :not(.rl-row-time) {
+  position: relative;
+}
 .rl-row-time {
+  pointer-events: none;
   flex: none;
   font-size: 11px;
   font-weight: 400;
@@ -461,6 +480,7 @@ html.electron-macos:not(.electron-fullscreen) .rl-side {
   border-top: 1px solid var(--rl-line-soft);
 }
 .rl-foot-settings {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 7px;

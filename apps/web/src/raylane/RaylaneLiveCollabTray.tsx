@@ -1,7 +1,7 @@
+import type { SideThreadOpenIntent } from "@cobyte/client-runtime/side-thread";
 import { scopedThreadKey } from "@cobyte/client-runtime/environment";
 import type { ThreadStructure } from "@cobyte/client-runtime/state/shell";
 import {
-  AuthOrchestrationOperateScope,
   isOrchestrationV2WorkActive,
   type EnvironmentId,
   type OrchestrationV2PendingBackgroundTask,
@@ -14,7 +14,7 @@ import { backgroundWorkHoldsCompletion } from "@cobyte/shared/orchestrationV2Pen
 import { formatDuration } from "@cobyte/shared/orchestrationTimingCopy";
 import { useAtomValue } from "@effect/atom-react";
 import * as DateTime from "effect/DateTime";
-import { useGT, useMessages } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, ChevronRightIcon, SquareIcon, TerminalIcon } from "lucide-react";
 import { memo, useEffect, useState } from "react";
 import { create } from "zustand";
@@ -26,15 +26,14 @@ import {
 import { ShellCommandBlock } from "~/components/chat/ShellCommandBlock";
 import { tickTextContent } from "~/lib/tickTextContent";
 import { useQuietThreadProjection, useQuietThreadShells } from "~/state/entities";
-import { useEnvironmentScope } from "~/state/session";
-import { childThreadApprovalsAtom, threadEnvironment } from "~/state/threads";
-import { useOrchestrationCommand } from "~/state/use-orchestration-command";
+import { childThreadApprovalsAtom } from "~/state/threads";
 import { formatCommandIntentName, resolveCommandPresentation } from "./commandIntent";
 import { RaylaneSubagentCard, type RaylaneSubagentSummary } from "./RaylaneSubagentCard";
 
 export interface RaylaneBackgroundWorkProps {
   readonly tasks: ReadonlyArray<OrchestrationV2PendingBackgroundTask>;
   readonly turnItems: ThreadStructure["turnItems"];
+  readonly stopsGeneration: boolean;
   readonly stopDisabled: boolean;
   readonly stopping: boolean;
   readonly onStop: () => Promise<void>;
@@ -92,7 +91,9 @@ function toSummary(
 
 function useActiveCollabState(threadRef: ScopedThreadRef | null) {
   const projection = useQuietThreadProjection(threadRef)?.projection ?? null;
-  const approvals = useAtomValue(childThreadApprovalsAtom(threadRef));
+  const approvals = useAtomValue(childThreadApprovalsAtom(threadRef)).filter(
+    (entry) => entry.thread.environmentId === threadRef?.environmentId,
+  );
   const threadKey = threadRef ? scopedThreadKey(threadRef) : "";
   const collapsed = useRaylaneCollabUiStore((s) => Boolean(s.collapsedByThread[threadKey]));
   const setCollapsed = useRaylaneCollabUiStore((s) => s.setCollapsed);
@@ -178,21 +179,14 @@ interface LiveProcessItem {
   readonly outputItemId: TurnItemId | undefined;
   readonly outputThreadId: ThreadId;
   readonly isRunning: boolean;
-  readonly isLiveTurnCommand: boolean;
 }
 
 const BackgroundProcessRow = memo(function BackgroundProcessRow({
   environmentId,
   processItem,
-  stopDisabled,
-  stopping,
-  onStop,
 }: {
   readonly environmentId: EnvironmentId;
   readonly processItem: LiveProcessItem;
-  readonly stopDisabled: boolean;
-  readonly stopping: boolean;
-  readonly onStop: () => Promise<void>;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -235,18 +229,7 @@ const BackgroundProcessRow = memo(function BackgroundProcessRow({
               )}
             />
           ) : null}
-          <button
-            type="button"
-            className="rl-btn-stop"
-            disabled={stopDisabled}
-            onClick={(event) => {
-              event.stopPropagation();
-              void onStop();
-            }}
-          >
-            <SquareIcon size={9} fill="currentColor" aria-hidden />
-            <span>{stopping ? gt("Stopping") : gt("Stop")}</span>
-          </button>
+
           <span className="rl-chev" aria-hidden>
             {expanded ? <ChevronDownIcon size={12} /> : <ChevronRightIcon size={12} />}
           </span>
@@ -289,7 +272,7 @@ export function RaylaneLiveCollabTray({
 }: {
   readonly threadRef: ScopedThreadRef | null;
   readonly backgroundWork?: RaylaneBackgroundWorkProps | undefined;
-  readonly onOpenThread: (threadId: ThreadId) => void;
+  readonly onOpenThread: (threadId: ThreadId, intent?: SideThreadOpenIntent) => void;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -303,14 +286,6 @@ export function RaylaneLiveCollabTray({
     approvals,
     activeAgents,
   } = useActiveCollabState(threadRef);
-  const canOperate = useEnvironmentScope(
-    threadRef?.environmentId ?? null,
-    AuthOrchestrationOperateScope,
-  );
-  const interruptTurn = useOrchestrationCommand(threadEnvironment.interruptTurn, {
-    reportFailure: false,
-  });
-  const [stoppingLive, setStoppingLive] = useState(false);
   const [thresholdNowMs, setThresholdNowMs] = useState(() => Date.now());
 
   const activeLiveCommands = (projection?.turnItems ?? []).flatMap((item) =>
@@ -370,7 +345,6 @@ export function RaylaneLiveCollabTray({
       outputItemId: item.id,
       outputThreadId: item.threadId ?? threadRef.threadId,
       isRunning: item.status === "running",
-      isLiveTurnCommand: true,
     });
   }
 
@@ -418,7 +392,6 @@ export function RaylaneLiveCollabTray({
       outputItemId: task.itemId ?? commandItem?.id,
       outputThreadId: task.sourceThreadId ?? matched?.threadId ?? threadRef.threadId,
       isRunning: matched?.status === "running",
-      isLiveTurnCommand: false,
     });
   }
 
@@ -434,19 +407,6 @@ export function RaylaneLiveCollabTray({
     activeAgents[0]?.id ??
     null;
   const resolvedFocusId = focusedAgentId === undefined ? defaultFocusedId : focusedAgentId;
-
-  const stopLiveCommand = async () => {
-    if (!canOperate || stoppingLive) return;
-    setStoppingLive(true);
-    try {
-      await interruptTurn({
-        environmentId: threadRef.environmentId,
-        input: { threadId: threadRef.threadId },
-      });
-    } finally {
-      setStoppingLive(false);
-    }
-  };
 
   return (
     <section
@@ -476,6 +436,25 @@ export function RaylaneLiveCollabTray({
             </>
           ) : null}
         </div>
+        {backgroundWork && backgroundWork.tasks.length > 0 ? (
+          <button
+            type="button"
+            className="rl-btn-stop"
+            disabled={backgroundWork.stopDisabled}
+            onClick={() => void backgroundWork.onStop()}
+          >
+            <SquareIcon size={9} aria-hidden />
+            {backgroundWork.stopping ? (
+              gt("Stopping")
+            ) : backgroundWork.stopsGeneration ? (
+              gt("Stop generation")
+            ) : (
+              <>
+                {gt("Stop")} {"\u00b7"} <T>Background work</T>
+              </>
+            )}
+          </button>
+        ) : null}
         <button
           type="button"
           className="rl-btn-ghost"
@@ -492,19 +471,6 @@ export function RaylaneLiveCollabTray({
               key={processItem.key}
               environmentId={threadRef.environmentId}
               processItem={processItem}
-              stopDisabled={
-                processItem.isLiveTurnCommand
-                  ? !canOperate || stoppingLive
-                  : (backgroundWork?.stopDisabled ?? true)
-              }
-              stopping={
-                processItem.isLiveTurnCommand ? stoppingLive : (backgroundWork?.stopping ?? false)
-              }
-              onStop={
-                processItem.isLiveTurnCommand
-                  ? stopLiveCommand
-                  : (backgroundWork?.onStop ?? (async () => {}))
-              }
             />
           ))}
 
