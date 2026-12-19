@@ -613,7 +613,7 @@ public struct ThreadsListView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 projectFilterChip(id: nil, title: L10n.tr("All Projects", zh: "全部项目"))
-                ForEach(effectiveProjects) { project in
+                ForEach(effectiveProjects.sortedByProjectName()) { project in
                     projectFilterChip(id: project.id, title: project.title)
                 }
                 Button {

@@ -203,7 +203,7 @@ private struct ContextQuickSwitcherSheet: View {
                     }
                     .buttonStyle(.plain)
 
-                    ForEach(shellStore.projects) { project in
+                    ForEach(shellStore.projects.sortedByProjectName()) { project in
                         let isSelected = shellStore.activeProjectId == project.id
                         Button {
                             CoByteHaptics.selection()

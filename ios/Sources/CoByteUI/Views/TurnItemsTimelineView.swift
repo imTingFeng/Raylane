@@ -20,6 +20,11 @@ public enum TimelineTurnEntry: Identifiable, Equatable, Sendable {
 }
 
 public enum TurnItemGrouping {
+    /// Keep task lists, actionable checkpoints, notices and rendered results visible.
+    static func isExecutionDetail(_ item: RelayTurnItem) -> Bool {
+        item.kind == "tool_call" || item.kind == "reasoning"
+    }
+
     private static let readOnlyToolMarkers: [String] = [
         "read", "search", "grep", "glob", "list", "find", "view",
         "inspect", "fetch", "stat", "ls", "cat", "git_status", "git_log",
@@ -122,6 +127,7 @@ public struct TurnItemsTimelineView: View {
     public let onRollbackCheckpoint: (RelayTurnItem) -> Void
     public let onQuoteText: (String) -> Void
 
+    @State private var showsExecutionDetails = false
     @State private var expandedIds: Set<String> = []
 
     public init(
@@ -141,15 +147,37 @@ public struct TurnItemsTimelineView: View {
     }
 
     public var body: some View {
-        let grouped = TurnItemGrouping.group(items)
+        let details = items.filter(TurnItemGrouping.isExecutionDetail)
         VStack(alignment: .leading, spacing: 8) {
-            ForEach(grouped) { entry in
-                switch entry {
-                case .readOnlyBatch(let id, let batch):
-                    readOnlyBatchView(id: id, batch: batch)
-                case .single(let item):
-                    singleItemView(item)
+            if !details.isEmpty {
+                DisclosureGroup(isExpanded: $showsExecutionDetails) {
+                    if showsExecutionDetails {
+                        VStack(alignment: .leading, spacing: 8) {
+                            ForEach(TurnItemGrouping.group(details)) { entry in
+                                switch entry {
+                                case .readOnlyBatch(let id, let batch):
+                                    readOnlyBatchView(id: id, batch: batch)
+                                case .single(let item):
+                                    singleItemView(item)
+                                }
+                            }
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "terminal")
+                        Text(L10n.tr("Execution details (\(details.count))", zh: "执行过程（\(details.count)）"))
+                        if details.contains(where: { $0.status == "failed" || $0.status == "error" }) {
+                            Label(L10n.tr("Failed steps", zh: "有失败步骤"), systemImage: "exclamationmark.triangle")
+                                .foregroundStyle(.orange)
+                        }
+                    }
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
                 }
+            }
+            ForEach(items.filter { !TurnItemGrouping.isExecutionDetail($0) }) { item in
+                singleItemView(item)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

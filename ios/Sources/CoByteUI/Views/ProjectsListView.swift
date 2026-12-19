@@ -20,6 +20,16 @@ public struct ProjectSummary: Identifiable, Hashable, Sendable {
     }
 }
 
+extension Array where Element == ProjectSummary {
+    /// Sort display names naturally without changing the host's selection or cache order.
+    func sortedByProjectName() -> [ProjectSummary] {
+        sorted { lhs, rhs in
+            let order = lhs.title.compare(rhs.title, options: [.caseInsensitive, .numeric], locale: .current)
+            return order == .orderedSame ? lhs.id < rhs.id : order == .orderedAscending
+        }
+    }
+}
+
 public struct ProjectsListView: View {
     public let projects: [ProjectSummary]
     public let connector: RelayClientConnector?
@@ -99,7 +109,7 @@ public struct ProjectsListView: View {
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 8)
             } else {
-                ForEach(displayedProjects) { project in
+                ForEach(displayedProjects.sortedByProjectName()) { project in
                     projectSection(project)
                 }
             }

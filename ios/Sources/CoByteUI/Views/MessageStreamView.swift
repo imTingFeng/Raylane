@@ -420,14 +420,14 @@ public struct MessageStreamView: View {
                                     .padding(.bottom, 4)
                                 }
 
-                                if isLoading && !hasHydratedThread && displayedMessages.isEmpty {
+                                if isLoading && !hasHydratedThread && displayedMessages.isEmpty && syncedTurnItems.isEmpty {
                                     HStack(spacing: 10) {
                                         ProgressView()
                                         Text(L10n.tr("Syncing conversation...", zh: "正在同步会话..."))
                                             .foregroundStyle(.secondary)
                                     }
                                     .padding(.vertical, 12)
-                                } else if displayedMessages.isEmpty && visibleOutboxItems.isEmpty {
+                                } else if displayedMessages.isEmpty && syncedTurnItems.isEmpty && visibleOutboxItems.isEmpty {
                                     VStack(alignment: .leading, spacing: 6) {
                                         Text(L10n.tr("Ready to collaborate.", zh: "随时开始协作。"))
                                             .font(.headline)
@@ -437,31 +437,8 @@ public struct MessageStreamView: View {
                                     }
                                     .padding(.vertical, 16)
                                 } else {
-                                    ForEach(displayedMessages) { message in
-                                        fullWidthMessageRow(message)
-                                            .id(message.id)
-                                    }
-
-                                    if !syncedTurnItems.isEmpty {
-                                        TurnItemsTimelineView(
-                                            items: syncedTurnItems,
-                                            onOpenGitDiff: { filePath in
-                                                onOpenWorkbench?(.gitDiff, filePath, nil)
-                                            },
-                                            onOpenTerminal: {
-                                                onOpenWorkbench?(.terminal, nil, nil)
-                                            },
-                                            onOpenHtmlArtifact: { html in
-                                                onOpenWorkbench?(.htmlArtifact, nil, html)
-                                            },
-                                            onRollbackCheckpoint: { checkpoint in
-                                                checkpointPendingRollback = checkpoint
-                                            },
-                                            onQuoteText: { quoted in
-                                                appendQuoteToDraft(quoted)
-                                            }
-                                        )
-                                        .id("cobyte-turn-items-tail")
+                                    ForEach(ConversationRow.rows(messages: displayedMessages, items: syncedTurnItems)) { row in
+                                        conversationRow(row)
                                     }
 
                                     ForEach(visibleOutboxItems) { outboxItem in
@@ -820,6 +797,23 @@ public struct MessageStreamView: View {
         }
         .task(id: streamTaskKey) {
             await hydrateAndObserveThread()
+        }
+    }
+
+    @ViewBuilder
+    private func conversationRow(_ row: ConversationRow) -> some View {
+        switch row {
+        case .message(let message):
+            fullWidthMessageRow(message)
+        case .activity(_, let items):
+            TurnItemsTimelineView(
+                items: items,
+                onOpenGitDiff: { onOpenWorkbench?(.gitDiff, $0, nil) },
+                onOpenTerminal: { onOpenWorkbench?(.terminal, nil, nil) },
+                onOpenHtmlArtifact: { onOpenWorkbench?(.htmlArtifact, nil, $0) },
+                onRollbackCheckpoint: { checkpointPendingRollback = $0 },
+                onQuoteText: { appendQuoteToDraft($0) }
+            )
         }
     }
 

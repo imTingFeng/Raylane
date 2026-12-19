@@ -1698,7 +1698,7 @@ private struct ShareInboxComposerSheet: View {
                     } else {
                         if !projects.isEmpty {
                             Picker(L10n.tr("Project", zh: "项目"), selection: $selectedProjectId) {
-                                ForEach(projects) { project in
+                                ForEach(projects.sortedByProjectName()) { project in
                                     Text(project.title).tag(project.id)
                                 }
                             }
