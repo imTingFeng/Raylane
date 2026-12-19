@@ -27,6 +27,7 @@ export interface HostSummary {
 }
 
 export interface ShellThreadRow {
+  updatedAtMs?: number;
   id: string;
   title: string;
   projectId: string;
@@ -138,6 +139,15 @@ export interface HostPushConfig {
 }
 
 export type Action =
+  | { type: "newThread"; hostId: string; projectId: string; commandId: string }
+  | {
+      type: "sendFiles";
+      hostId: string;
+      threadId: string;
+      commandId: string;
+      text: string;
+      files: File[];
+    }
   | { type: "begin"; fragment: string; tier: Tier; replaceAll?: boolean }
   | { type: "confirm"; sas: string }
   | { type: "resume"; hostId?: string }
@@ -188,6 +198,10 @@ export type Action =
   | { type: "rtc.end"; id: number; status?: number; error?: string | undefined };
 
 export type Notice =
+  | { type: "created"; commandId: string; threadId: string }
+  | { type: "writeFailed"; commandId: string; message: string }
+  | { type: "upload"; commandId: string; progress: number }
+  | { type: "filesSent"; commandId: string }
   | { type: "sas"; value: string; hostLabel: string; keyReplaced?: boolean | undefined }
   | { type: "paired"; tier: Tier; host: HostSummary }
   | { type: "hosts"; items: HostSummary[]; activeHostId: string | null }
