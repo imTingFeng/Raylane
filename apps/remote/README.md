@@ -8,6 +8,12 @@ Lightweight, zero-`effect` Preact PWA (`<= 120 KiB` gzip budget) for pairing a p
 - **On-demand shared UI modules (`packages/ui-modules/*`)**: `ui.diff-viewer`, `ui.quick-commands`, `ui.media-viewer`, `ui.terminal-lite`, `ui.doc-pdf`, `ui.doc-office`, `ui.math-mermaid`, and `ui.decision-deck` load dynamically only when enabled, pass host Ed25519 signature + SHA-256 dual verification, mount inside an opaque `sandbox="allow-scripts"` iframe (`connect-src 'none'`), and purge cleanly from Cache Storage when disabled.
 - **Offline Outbox & Web Push**: Optimistic local bubbles with idempotent `commandId` retry/dedupe indicators (zero blocking reconnect modals), opt-in redacted Web Push subscription bridge (`push.config`/`push.subscribe`/`push.unsubscribe`), and deep-link routing (`?host=&thread=&view=approval&request=`).
 
+## Mobile conversations
+
+Swipe the project row to filter conversations. Projects with the most recently updated conversations appear first. Choose **+ New**, select a project, then confirm to open a conversation using the host defaults. In the composer, **+** opens Photos and Files. Tap a selected item to remove it. Files must be non-empty and at most 25 MiB each. The host treats PNG, JPEG, WebP and GIF up to 10 MiB as images. Files stay in memory until sent and must be selected again after reload. Retry failed uploads from the same conversation.
+
+Reloading an unlocked saved-device tab restores its host, project and conversation within the 15-minute inactivity window. Locking the device clears this tab's position. Private sessions require pairing again. Run the isolated browser checks with `node apps/remote/scripts/browser-smoke.mjs --mobile` after building.
+
 ## Build Static Output
 
 ```sh

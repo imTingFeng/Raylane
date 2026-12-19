@@ -5,6 +5,7 @@ import {
   openReply,
   sealRequest,
   verifySignedModule,
+  base64url,
   fromBase64url,
   type SignedModule,
 } from "@cobyte/surface-bridge/remote";
@@ -997,6 +998,102 @@ async function handle(action: Action) {
       await cacheValue("outbox", outbox);
       post({ type: "outbox", items: outbox.map((entry) => ({ ...entry })) });
       await refresh();
+      return;
+    }
+    case "newThread":
+    case "sendFiles": {
+      const { commandId, hostId } = action;
+      const conn = connection;
+      try {
+        if (!paired || !conn || conn.hostId !== hostId)
+          throw new Error("Host changed. Please try again.");
+        if (action.type === "newThread") {
+          const { projectId } = action;
+          const reply = await rpcFor<{ threadId: string; title: string; projectId: string }>(
+            conn,
+            "thread.create",
+            { projectId, commandId, source: "web" },
+          );
+          if (!reply.threadId || reply.projectId !== projectId)
+            throw new Error("Host did not confirm the new conversation.");
+          if (!shell.threads.some((t) => t.id === reply.threadId)) {
+            shell = {
+              ...shell,
+              threads: [
+                {
+                  id: reply.threadId,
+                  title: reply.title || "New thread",
+                  running: false,
+                  projectId,
+                  updatedAtMs: Date.now(),
+                },
+                ...shell.threads,
+              ],
+            };
+            post({ type: "shell", value: shell });
+          }
+          post({ type: "created", commandId, threadId: reply.threadId });
+        } else {
+          const { files, text, threadId } = action;
+          const checkTarget = () => {
+            if (connection !== conn || selected !== threadId || !paired)
+              throw new Error("Conversation changed. Retry in the original conversation.");
+          };
+          const attachmentIds: string[] = [];
+          const total = files.reduce((n, file) => n + file.size, 0);
+          if (!total) throw new Error("Select a non-empty file.");
+          let uploaded = 0;
+          // Each encrypted request must fit the relay envelope even after base64 expansion.
+          const chunkSize = 128 * 1024;
+          for (const file of files) {
+            const uploadId = crypto.randomUUID();
+            const totalChunks = Math.ceil(file.size / chunkSize);
+            for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex++) {
+              checkTarget();
+              const data = await file
+                .slice(chunkIndex * chunkSize, (chunkIndex + 1) * chunkSize)
+                .arrayBuffer();
+              const part = await rpcFor<{ completed: boolean; attachmentId?: string }>(
+                conn,
+                "media.upload",
+                {
+                  uploadId,
+                  fileName: file.name,
+                  mimeType: file.type || "application/octet-stream",
+                  totalBytes: file.size,
+                  chunkIndex,
+                  totalChunks,
+                  dataBase64: base64url(data),
+                },
+              );
+              if (chunkIndex === totalChunks - 1) {
+                if (!part.completed || !part.attachmentId)
+                  throw new Error("Upload was not confirmed.");
+                attachmentIds.push(part.attachmentId);
+              }
+              uploaded += data.byteLength;
+              post({ type: "upload", commandId, progress: Math.floor((uploaded / total) * 100) });
+            }
+          }
+          checkTarget();
+          await rpcFor(conn, "message.send", {
+            threadId,
+            commandId,
+            text,
+            attachmentIds,
+            source: "web",
+          });
+          post({ type: "filesSent", commandId });
+          threadHead = -1;
+        }
+        wake();
+      } catch (e) {
+        post({
+          type: "writeFailed",
+          commandId,
+          message: e instanceof Error ? e.message : "Request failed. Please retry.",
+        });
+      }
       return;
     }
     case "write": {

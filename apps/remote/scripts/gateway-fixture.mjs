@@ -158,9 +158,19 @@ export async function gatewayFixture(options = {}) {
   let rejectTransport = false;
   let seq = 1;
   let drop = false;
+  let unavailable = false;
   let firstId;
   let repeat = 0;
 
+  const created = new Map();
+  const uploaded = new Map();
+  const fileMessages = [];
+  const extra = options.mobileProjects
+    ? Array.from({ length: 45 }, (_, i) => ({
+        id: "p" + i,
+        title: "Project " + i + " " + "long title ".repeat(9),
+      }))
+    : [];
   const gateway = new RemoteGateway({
     audit: async (event) => {
       audit.push(event);
@@ -205,15 +215,47 @@ export async function gatewayFixture(options = {}) {
       if (op === "sync.shell")
         return {
           seq,
-          projects: [{ id: projectId, title: projectTitle }],
-          threads: [{ id: threadId, title: threadTitle, projectId, running }],
+          projects: [{ id: projectId, title: projectTitle }, ...extra],
+          threads: [
+            { id: threadId, title: threadTitle, projectId, running, updatedAtMs: 1 },
+            ...extra.slice(0, -1).map((p, i) => ({
+              id: "row" + i,
+              title: p.title,
+              projectId: p.id,
+              running: false,
+              updatedAtMs: i + 2,
+            })),
+            ...created.values(),
+          ],
         };
       if (op === "sync.thread") return { seq, cards, messages, running, historyCursor: null };
+      if (op === "thread.create") {
+        const id = "remote-" + args.commandId;
+        if (!created.has(id))
+          created.set(id, {
+            id,
+            projectId: args.projectId,
+            title: "New thread",
+            running: false,
+            updatedAtMs: Date.now(),
+          });
+        return { threadId: id, projectId: args.projectId, title: "New thread", seq: ++seq };
+      }
+      if (op === "media.upload") {
+        const parts = uploaded.get(args.uploadId) ?? [];
+        if (parts.length !== args.chunkIndex) throw Error("Bad chunk order");
+        parts.push(Buffer.from(args.dataBase64, "base64url"));
+        uploaded.set(args.uploadId, parts);
+        if (parts.length < args.totalChunks) return { completed: false };
+        if (Buffer.concat(parts).length !== args.totalBytes) throw Error("Bad upload size");
+        return { completed: true, attachmentId: args.uploadId };
+      }
       if (commands.has(args.commandId)) {
         repeat++;
         return { seq };
       }
       if (op === "message.send") {
+        if (args.attachmentIds?.length) fileMessages.push(args);
         messages.push({ id: args.commandId, role: "user", text: args.text });
         firstId = args.commandId;
       } else if (op === "approval.respond" || op === "question.respond") {
@@ -240,6 +282,9 @@ export async function gatewayFixture(options = {}) {
     audit,
     messages,
     pushSubscriptions,
+    created,
+    uploaded,
+    fileMessages,
     local(text, attachments) {
       messages.push({
         id: crypto.randomUUID(),
@@ -298,6 +343,9 @@ export async function gatewayFixture(options = {}) {
       drop = true;
       firstId = undefined;
     },
+    setUnavailable(block) {
+      unavailable = block;
+    },
     transportUnavailable(block) {
       rejectTransport = block;
     },
@@ -317,6 +365,10 @@ export async function gatewayFixture(options = {}) {
       return repeat;
     },
     async route(req, res) {
+      if (unavailable) {
+        res.writeHead(503).end();
+        return;
+      }
       if (rejectTransport) {
         res.writeHead(401).end();
         return;

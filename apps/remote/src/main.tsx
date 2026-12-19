@@ -50,6 +50,9 @@ const sas = signal("");
 const sasHostLabel = signal("");
 const sasKeyReplaced = signal(false);
 const error = signal("");
+function setError(message: string) {
+  error.value = message;
+}
 const tier = signal<Tier>(matchMedia("(max-width: 720px)").matches ? 1 : 0);
 const theme = signal<"light" | "dark">("light");
 const hosts = signal<HostSummary[]>([]);
@@ -58,6 +61,80 @@ const activeHost = signal<HostSummary | null>(null);
 const shell = signal(emptyShell);
 const selected = signal<string | null>(null);
 const project = signal("");
+const createProject = signal<string | null>(null);
+const creating = signal(false);
+let createId = "";
+type UploadDraft = {
+  files: { id: string; file: File }[];
+  commandId: string;
+  text: string;
+  progress: number | null;
+};
+const uploads = signal(new Map<string, UploadDraft>());
+function updateFiles(key: string, draft?: UploadDraft) {
+  const next = new Map(uploads.value);
+  if (draft) next.set(key, draft);
+  else next.delete(key);
+  uploads.value = next;
+}
+
+// Only resume a previously unlocked tab within its original idle period.
+const idleTimeout = 15 * 60 * 1000;
+const positionKey = "cobyte.remote.position";
+type Position = {
+  hostId: string;
+  deviceId: string;
+  project: string;
+  threadId: string | null;
+  expires: number;
+  scroll: number;
+};
+function readPosition(): Position | null {
+  try {
+    const p = JSON.parse(sessionStorage.getItem(positionKey) || "null") as Position | null;
+    return p && p.expires > Date.now() && p.expires <= Date.now() + idleTimeout ? p : null;
+  } catch {
+    return null;
+  }
+}
+let restoring = fragment ? null : readPosition();
+const resuming = signal(!!restoring);
+let listScroll = 0;
+function remember() {
+  const host = activeHost.value;
+  if (!paired.value || !host || tier.value === 0 || restoring || switchingHost.value) return;
+  try {
+    sessionStorage.setItem(
+      positionKey,
+      JSON.stringify({
+        hostId: host.hostId,
+        deviceId: host.deviceId,
+        project: project.value,
+        threadId: selected.value,
+        expires: deadline,
+        scroll: listScroll,
+      } satisfies Position),
+    );
+  } catch {
+    /* Storage may be disabled in private browsers. */
+  }
+}
+function cancelResume() {
+  restoring = null;
+  resuming.value = false;
+  try {
+    sessionStorage.removeItem(positionKey);
+  } catch {
+    /* No persistent tab storage. */
+  }
+}
+function filterProject(id: string) {
+  project.value = id;
+  listScroll = 0;
+  const list = document.querySelector(".threads");
+  if (list) list.scrollTop = 0;
+  remember();
+}
 const status = signal<ConnectionStatus>("Idle");
 const thread = signal<Thread>(emptyThread);
 const outbox = signal<Command[]>([]);
@@ -170,6 +247,7 @@ function drive(action: Action) {
     worker = new Worker(new URL("./remote.worker.ts", import.meta.url), { type: "module" });
     worker.onmessage = (e: MessageEvent<Notice>) => receive(e.data);
     worker.onerror = () => {
+      if (resuming.value) cancelResume();
       busy.value = false;
       switchingHost.value = false;
       error.value = "The secure worker could not complete the request.";
@@ -189,11 +267,12 @@ function activity() {
     lock("Locked after 15 minutes of inactivity.");
     return;
   }
-  deadline = Date.now() + 15 * 60 * 1000;
+  deadline = Date.now() + idleTimeout;
+  remember();
   clearTimeout(expireTimer);
   expireTimer = window.setTimeout(
     () => lock("Locked after 15 minutes of inactivity."),
-    15 * 60 * 1000,
+    idleTimeout,
   );
 }
 
@@ -203,7 +282,15 @@ function clearFrame() {
   pendingThread = undefined;
 }
 
+function resetWriting() {
+  createProject.value = null;
+  createId = "";
+  creating.value = false;
+  uploads.value = new Map();
+  listScroll = 0;
+}
 function clearActiveConversationView() {
+  resetWriting();
   clearFrame();
   pendingDraftClears.clear();
   batch(() => {
@@ -226,6 +313,7 @@ function clearActiveConversationView() {
 
 function switchHost(hostId: string) {
   if (!hostId || activeHost.value?.hostId === hostId) return;
+  cancelResume();
   clearActiveConversationView();
   switchingHost.value = true;
   busy.value = true;
@@ -235,6 +323,8 @@ function switchHost(hostId: string) {
 }
 
 function lock(reason: string) {
+  cancelResume();
+  resetWriting();
   rtcBridge.closeAll();
   worker?.terminate();
   worker = undefined;
@@ -280,6 +370,7 @@ function select(id: string | null) {
   composerDraft.value = id ? (draftsByThread.get(draftKey(hostId, id)) ?? "") : "";
   openPanel.value = false;
   if (!id) focusedRequestId.value = null;
+  remember();
   drive({ type: "select", id, ...(hostId ? { hostId } : {}) });
 }
 
@@ -345,6 +436,7 @@ function receive(msg: Notice) {
       activity();
       break;
     case "paired":
+      resuming.value = false;
       clearActiveConversationView();
       batch(() => {
         paired.value = true;
@@ -369,6 +461,19 @@ function receive(msg: Notice) {
       applyDeepLinkIfReady();
       break;
     case "hosts":
+      if (restoring && !paired.value && !fragment && !busy.value) {
+        const target = restoring;
+        if (
+          msg.items.some((h) => h.hostId === target.hostId && h.deviceId === target.deviceId) &&
+          target.expires > Date.now()
+        ) {
+          hosts.value = msg.items;
+          hostsLoaded.value = true;
+          start({ type: "resume", hostId: target.hostId });
+          break;
+        }
+        cancelResume();
+      }
       batch(() => {
         hosts.value = msg.items;
         hostsLoaded.value = true;
@@ -389,6 +494,29 @@ function receive(msg: Notice) {
       break;
     case "shell":
       shell.value = msg.value;
+      if (restoring && (msg.value.seq || msg.value.projects.length || msg.value.threads.length)) {
+        const p = restoring;
+        restoring = null;
+        if (
+          !pendingDeepLink.value &&
+          p.hostId === activeHost.value?.hostId &&
+          p.deviceId === activeHost.value.deviceId
+        ) {
+          project.value =
+            p.project === "__active__" || msg.value.projects.some((i) => i.id === p.project)
+              ? p.project
+              : "";
+          listScroll = p.scroll || 0;
+          if (msg.value.threads.some((t) => t.id === p.threadId)) select(p.threadId);
+          remember();
+        }
+      }
+      if (
+        project.value &&
+        project.value !== "__active__" &&
+        !msg.value.projects.some((p) => p.id === project.value)
+      )
+        filterProject("");
       if (selected.value && !msg.value.threads.some((t) => t.id === selected.value)) select(null);
       applyDeepLinkIfReady();
       break;
@@ -398,6 +526,37 @@ function receive(msg: Notice) {
         if (!nextFrame) nextFrame = requestAnimationFrame(applyThread);
       }
       break;
+    case "created":
+      if (createId === msg.commandId) {
+        filterProject(createProject.value || "");
+        createProject.value = null;
+        creating.value = false;
+        createId = "";
+        select(msg.threadId);
+      }
+      break;
+    case "writeFailed":
+    case "filesSent":
+    case "upload": {
+      if (msg.type === "writeFailed" && createId === msg.commandId) {
+        creating.value = false;
+        error.value = msg.message;
+      }
+      for (const [key, draft] of uploads.value) {
+        if (draft.commandId !== msg.commandId) continue;
+        if (msg.type === "filesSent") {
+          updateFiles(key);
+          draftsByThread.delete(key);
+          if (selected.value && draftKey(activeHost.value?.hostId, selected.value) === key) {
+            composerDraft.value = "";
+          }
+        } else {
+          updateFiles(key, { ...draft, progress: msg.type === "upload" ? msg.progress : null });
+          if (msg.type === "writeFailed") error.value = msg.message;
+        }
+      }
+      break;
+    }
     case "outbox":
       outbox.value = msg.items;
       break;
@@ -452,6 +611,7 @@ function receive(msg: Notice) {
       lock(msg.reason);
       break;
     case "error":
+      if (resuming.value) cancelResume();
       busy.value = false;
       switchingHost.value = false;
       error.value = msg.message;
@@ -473,7 +633,16 @@ addEventListener("online", () => {
     drive({ type: "refresh" });
   }
 });
-addEventListener("pagehide", () => lock(""));
+window.addEventListener("pagehide", (event) => {
+  remember();
+  if (!event.persisted) {
+    rtcBridge.closeAll();
+    worker?.terminate();
+  }
+});
+addEventListener("pageshow", () => {
+  if (deadline && Date.now() >= deadline) lock("Locked after 15 minutes of inactivity.");
+});
 addEventListener("hashchange", () => {
   const invite = location.hash.slice(1);
   if (!invite) return;
@@ -495,12 +664,18 @@ if (!fragment && typeof indexedDB !== "undefined") {
       indexedDB.databases &&
       !(await indexedDB.databases()).some((d) => d.name === "cobyte-remote")
     ) {
+      cancelResume();
       hostsLoaded.value = true;
       return;
     }
     drive({ type: "hosts.list" });
-  })();
+  })().catch(() => {
+    cancelResume();
+    hostsLoaded.value = true;
+    error.value = "Saved device storage unavailable.";
+  });
 } else {
+  cancelResume();
   hostsLoaded.value = true;
 }
 
@@ -930,11 +1105,48 @@ function HostApprovalsBanner() {
   );
 }
 
+function AttachmentChip({
+  file,
+  disabled,
+  remove,
+}: {
+  file: File;
+  disabled: boolean;
+  remove: () => void;
+}) {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {
+      setUrl("");
+      return;
+    }
+    const src = URL.createObjectURL(file);
+    setUrl(src);
+    return () => URL.revokeObjectURL(src);
+  }, [file]);
+  return (
+    <button type="button" disabled={disabled} onClick={remove} aria-label={"Remove " + file.name}>
+      {url && <img src={url} alt="" />}
+      <span>{file.name}</span> ×
+    </button>
+  );
+}
 function Conversation() {
   const id = selected.value;
   const [quote, setQuote] = useState<string>("");
   const [tiersOpen, setTiersOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const photoRef = useRef<HTMLInputElement>(null);
+  const fileKey = draftKey(activeHost.value?.hostId, id ?? "");
+  const upload = uploads.value.get(fileKey);
+  const sendingFiles = upload?.progress != null;
+  const [picking, setPicking] = useState(false);
+  const sendingRef = useRef(false);
+  useEffect(() => {
+    if (sendingRef.current && !upload) setQuote("");
+    sendingRef.current = sendingFiles;
+  }, [upload, sendingFiles]);
 
   if (!id) return <div class="empty">Select a conversation</div>;
   const draft = composerDraft.value;
@@ -978,11 +1190,53 @@ function Conversation() {
     composerDraft.value = next;
   }
 
+  function pickFiles(input: HTMLInputElement) {
+    const added = Array.from(input.files ?? []);
+    input.value = "";
+    setPicking(false);
+    if (!added.length || readOnly || sendingFiles) return;
+    if (added.some((f) => f.size === 0 || f.size > 25 * 1024 * 1024)) {
+      setError("Choose non-empty files up to 25 MiB each.");
+      return;
+    }
+    updateFiles(fileKey, {
+      files: [
+        ...(upload?.files ?? []),
+        ...added.map((file) => ({ id: crypto.randomUUID(), file })),
+      ],
+      commandId: "",
+      text: "",
+      progress: null,
+    });
+  }
   function submit(e: Event) {
     e.preventDefault();
     const body = draft.trim();
-    if (!body || !id || switchingHost.value) return;
+    if (
+      (!body && !upload) ||
+      !id ||
+      readOnly ||
+      switchingHost.value ||
+      uploads.value.get(fileKey)?.progress != null
+    )
+      return;
     const text = quote ? `> ${quote}\n\n${body}` : body;
+    if (upload && activeHost.value) {
+      const commandId =
+        upload.commandId && upload.text === text ? upload.commandId : crypto.randomUUID();
+      updateFiles(fileKey, { ...upload, commandId, text, progress: 0 });
+      setError("");
+      setPicking(false);
+      drive({
+        type: "sendFiles",
+        hostId: activeHost.value.hostId,
+        threadId: id,
+        files: upload.files.map(({ file }) => file),
+        text,
+        commandId,
+      });
+      return;
+    }
     // Keep the draft intact until the worker confirms local outbox persistence (`outbox.enqueued`).
     send({ op: "message.send", args: { threadId: id, commandId: crypto.randomUUID(), text } }, () =>
       setQuote(""),
@@ -1262,7 +1516,63 @@ function Conversation() {
           Media
         </button>
       </div>
+      {upload && (
+        <div class="file-chips" data-hscroll="true">
+          {upload.files.map(({ id: fileId, file }) => (
+            <AttachmentChip
+              key={fileId}
+              file={file}
+              disabled={sendingFiles}
+              remove={() => {
+                const files = upload.files.filter((entry) => entry.id !== fileId);
+                updateFiles(
+                  fileKey,
+                  files.length ? { files, commandId: "", text: "", progress: null } : undefined,
+                );
+              }}
+            />
+          ))}
+          {sendingFiles && <strong role="status">{upload.progress}%</strong>}
+        </div>
+      )}
+      {picking && (
+        <div class="file-chips" aria-label="Attach">
+          <button type="button" onClick={() => photoRef.current?.click()}>
+            Photos
+          </button>
+          <button type="button" onClick={() => fileRef.current?.click()}>
+            Files
+          </button>
+        </div>
+      )}
+      <input
+        hidden
+        type="file"
+        multiple
+        ref={fileRef}
+        aria-label="Choose files"
+        onChange={(e) => pickFiles(e.currentTarget)}
+      />
+      <input
+        hidden
+        type="file"
+        multiple
+        accept="image/*"
+        ref={photoRef}
+        aria-label="Choose photos"
+        onChange={(e) => pickFiles(e.currentTarget)}
+      />
       <form class="composer" onSubmit={submit}>
+        <button
+          type="button"
+          class="attach-btn"
+          aria-label="Attach photos or files"
+          aria-expanded={picking}
+          disabled={sendingFiles || readOnly || switchingHost.value}
+          onClick={() => setPicking(!picking)}
+        >
+          {picking ? "×" : "+"}
+        </button>
         <button
           type="button"
           class="slash-btn"
@@ -1276,12 +1586,16 @@ function Conversation() {
           ref={inputRef}
           aria-label="Message"
           value={draft}
-          disabled={switchingHost.value}
+          disabled={switchingHost.value || readOnly || sendingFiles}
           onInput={(e) => updateDraft(e.currentTarget.value)}
-          placeholder="Message your host…"
+          placeholder={readOnly ? "Read-only device" : "Message your host…"}
           maxLength={16384}
         />
-        <button type="submit" class="primary" disabled={switchingHost.value || !draft.trim()}>
+        <button
+          type="submit"
+          class="primary"
+          disabled={switchingHost.value || readOnly || sendingFiles || (!draft.trim() && !upload)}
+        >
           Send
         </button>
       </form>
@@ -1672,10 +1986,39 @@ function DeviceSheet() {
 function Workspace() {
   const [edgeOffset, setEdgeOffset] = useState(0);
   const edgeStartRef = useRef<{ x: number; y: number } | null>(null);
-  const threads = shell.value.threads.filter((t) => {
-    if (project.value === "__active__") return t.running;
-    return !project.value || t.projectId === project.value;
-  });
+  const snapshot = shell.value;
+  const list = useRef<HTMLDivElement>(null);
+  const tabs = useRef<HTMLDivElement>(null);
+  const projects = useMemo(() => {
+    const latest = new Map<string, number>();
+    snapshot.threads.forEach((t, i) =>
+      latest.set(t.projectId, Math.max(latest.get(t.projectId) ?? -Infinity, t.updatedAtMs ?? -i)),
+    );
+    return [...snapshot.projects].sort(
+      (a, b) => (latest.get(b.id) ?? -Infinity) - (latest.get(a.id) ?? -Infinity),
+    );
+  }, [snapshot]);
+  useEffect(() => {
+    if (!selected.value && list.current) {
+      list.current.scrollTo({ top: listScroll, behavior: "instant" });
+      tabs.current
+        ?.querySelector('[aria-selected="true"]')
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  }, [selected.value, project.value, activeHost.value?.hostId, !!snapshot.threads.length]);
+  useEffect(() => {
+    if (createProject.value !== null) {
+      document
+        .querySelector('.project-options [aria-pressed="true"]')
+        ?.scrollIntoView({ block: "nearest" });
+    }
+  }, [createProject.value !== null]);
+  const threads = [...snapshot.threads]
+    .sort((a, b) => (b.updatedAtMs ?? 0) - (a.updatedAtMs ?? 0))
+    .filter((t) => {
+      if (project.value === "__active__") return t.running;
+      return !project.value || t.projectId === project.value;
+    });
   const currentHost = activeHost.value;
 
   return (
@@ -1704,22 +2047,22 @@ function Workspace() {
           <p class="nav-host-pill">{currentHost?.label ?? "CoByte Host"} · E2EE</p>
         )}
         <h2>Projects</h2>
-        <button type="button" aria-pressed={!project.value} onClick={() => (project.value = "")}>
+        <button type="button" aria-pressed={!project.value} onClick={() => filterProject("")}>
           All conversations
         </button>
         <button
           type="button"
           aria-pressed={project.value === "__active__"}
-          onClick={() => (project.value = "__active__")}
+          onClick={() => filterProject("__active__")}
         >
           Active running
         </button>
-        {shell.value.projects.map((p) => (
+        {projects.map((p) => (
           <button
             type="button"
             aria-pressed={project.value === p.id}
             key={p.id}
-            onClick={() => (project.value = p.id)}
+            onClick={() => filterProject(p.id)}
           >
             {p.title}
           </button>
@@ -1742,6 +2085,25 @@ function Workspace() {
               {transportMode.value === "webrtc" ? "P2P" : "Relay"}
             </small>
           </div>
+          {status.value === "Offline (cached)" && (
+            <button type="button" onClick={() => drive({ type: "refresh" })}>
+              Retry
+            </button>
+          )}
+          <button
+            class="new-thread primary"
+            type="button"
+            aria-label="New conversation"
+            disabled={hostAccess.value === "read" || switchingHost.value || !projects.length}
+            onClick={() => {
+              createProject.value =
+                projects.find((p) => p.id === project.value)?.id ?? projects[0]?.id ?? "";
+              createId = "";
+              error.value = "";
+            }}
+          >
+            + New
+          </button>
           {hosts.value.length > 1 && tier.value > 0 && (
             <select
               class="mobile-host"
@@ -1765,12 +2127,12 @@ function Workspace() {
             ☰
           </button>
         </header>
-        <div class="project-pills" role="tablist" aria-label="Project filter pills">
+        <div ref={tabs} class="project-pills" role="tablist" aria-label="Project filter pills">
           <button
             type="button"
             role="tab"
             aria-selected={!project.value}
-            onClick={() => (project.value = "")}
+            onClick={() => filterProject("")}
           >
             All
           </button>
@@ -1778,38 +2140,30 @@ function Workspace() {
             type="button"
             role="tab"
             aria-selected={project.value === "__active__"}
-            onClick={() => (project.value = "__active__")}
+            onClick={() => filterProject("__active__")}
           >
             Active
           </button>
-          {shell.value.projects.map((p) => (
+          {projects.map((p) => (
             <button
               type="button"
               role="tab"
               key={p.id}
               aria-selected={project.value === p.id}
-              onClick={() => (project.value = p.id)}
+              onClick={() => filterProject(p.id)}
             >
               {p.title}
             </button>
           ))}
         </div>
-        <select
-          class="mobile-project"
-          aria-label="Filter project"
-          value={project.value}
-          onChange={(e) => (project.value = e.currentTarget.value)}
-        >
-          <option value="">All projects</option>
-          <option value="__active__">Active running</option>
-          {shell.value.projects.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.title}
-            </option>
-          ))}
-        </select>
         <HostApprovalsBanner />
-        <div class="threads">
+        <div
+          class="threads"
+          ref={list}
+          onScroll={(e) => {
+            if (!selected.value) listScroll = e.currentTarget.scrollTop;
+          }}
+        >
           {threads.map((t) => (
             <button
               type="button"
@@ -1877,6 +2231,72 @@ function Workspace() {
       >
         <Conversation key={selected.value ?? ""} />
       </section>
+      {createProject.value !== null && (
+        <div
+          class="shade"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !creating.value) createProject.value = null;
+          }}
+        >
+          <section
+            class="sheet project-picker"
+            role="dialog"
+            aria-modal="true"
+            aria-label="New conversation"
+          >
+            <header>
+              <h2>New conversation</h2>
+              <button
+                type="button"
+                disabled={creating.value}
+                onClick={() => (createProject.value = null)}
+              >
+                Cancel
+              </button>
+            </header>
+            <div class="project-options" aria-label="Choose project">
+              {projects.map((p) => (
+                <button
+                  type="button"
+                  key={p.id}
+                  aria-pressed={createProject.value === p.id}
+                  disabled={creating.value}
+                  onClick={() => {
+                    if (createProject.value !== p.id) createId = "";
+                    createProject.value = p.id;
+                  }}
+                >
+                  <span>{p.title}</span>
+                  {createProject.value === p.id && " ✓"}
+                </button>
+              ))}
+            </div>
+            <button
+              class="primary"
+              type="button"
+              disabled={
+                creating.value ||
+                hostAccess.value === "read" ||
+                !projects.some((p) => p.id === createProject.value)
+              }
+              onClick={() => {
+                if (creating.value || !currentHost || !createProject.value) return;
+                creating.value = true;
+                createId ||= crypto.randomUUID();
+                error.value = "";
+                drive({
+                  type: "newThread",
+                  hostId: currentHost.hostId,
+                  projectId: createProject.value,
+                  commandId: createId,
+                });
+              }}
+            >
+              {creating.value ? "Creating…" : "Create conversation"}
+            </button>
+          </section>
+        </div>
+      )}
       {openPanel.value && <DeviceSheet />}
       {error.value && (
         <div role="alert" class="toast">
@@ -1891,6 +2311,12 @@ function Workspace() {
 }
 
 function App() {
+  if (resuming.value)
+    return (
+      <main class="resume-state" role="status">
+        Connecting…
+      </main>
+    );
   return paired.value ? <Workspace /> : <Pair />;
 }
 

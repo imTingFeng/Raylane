@@ -681,7 +681,6 @@ header > span,
 }
 .back,
 .mobile-settings,
-.mobile-project,
 .mobile-host {
   display: none;
 }
@@ -735,17 +734,12 @@ header > span,
   }
   .back,
   .mobile-settings,
-  .mobile-project,
   .mobile-host {
     display: block;
   }
   .mobile-host {
     max-width: 132px;
     padding: 0.35rem 0.45rem;
-    min-height: 44px;
-  }
-  .mobile-project {
-    margin: 0.5rem 0.65rem 0.2rem;
     min-height: 44px;
   }
   .workspace header {
@@ -919,4 +913,203 @@ header > span,
   border-radius: 6px;
   background: var(--surface-alt);
   font-size: 0.68rem;
+}
+
+.resume-state {
+  display: grid;
+  place-items: center;
+  height: 100dvh;
+  color: var(--muted);
+}
+.workspace > aside > header,
+.project-pills,
+.composer,
+.detail-pane > header {
+  flex: none;
+}
+.project-pills {
+  min-width: 0;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.project-pills button,
+.file-chips button {
+  flex: none;
+  max-width: 70vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.threads {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: hidden;
+}
+.threads button {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  text-align: left;
+}
+.threads button span,
+.project-options span,
+.file-chips span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.thread-row-main {
+  min-width: 0;
+}
+.thread-row-main small {
+  flex: none;
+}
+.thread-meta {
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+.new-thread {
+  white-space: nowrap;
+  flex: none;
+  min-height: 40px;
+}
+.project-picker {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: min(75dvh, 580px);
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+.project-picker header {
+  padding: 0;
+  min-height: 44px;
+}
+.project-options {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+}
+.project-options button,
+.file-chips button {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+}
+.project-options button {
+  width: 100%;
+  justify-content: space-between;
+  border: 0;
+}
+.project-options button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.project-picker > button {
+  min-height: 46px;
+  text-align: center;
+}
+.file-chips {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.4rem 0.8rem;
+  overflow-x: auto;
+  flex: none;
+  min-width: 0;
+}
+.file-chips img {
+  width: 32px;
+  height: 32px;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.file-chips strong {
+  position: sticky;
+  right: 0;
+  background: var(--surface);
+  padding: 0.3rem;
+}
+.attach-btn {
+  font-size: 1.45rem;
+  padding: 0;
+  width: 44px;
+  flex: none;
+  text-align: center;
+}
+.composer input {
+  min-width: 0;
+}
+@media (max-width: 720px) {
+  .workspace > aside {
+    overflow: hidden;
+  }
+  .workspace > aside > header {
+    gap: 0.35rem;
+    flex-wrap: wrap;
+    padding-bottom: 0.4rem;
+  }
+  .aside-title {
+    flex: 1 1 8rem;
+    overflow: hidden;
+  }
+  .aside-title h2 {
+    font-size: 1.1rem;
+  }
+  .mobile-host {
+    order: 4;
+    width: 100%;
+    max-width: 100%;
+  }
+  .project-pills {
+    padding: 0.5rem 0.8rem;
+  }
+  .project-pills button {
+    flex-shrink: 0;
+    max-width: 46vw;
+    border-color: transparent;
+    background: var(--surface-alt);
+  }
+  .threads button {
+    padding: 0.9rem 0.65rem;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+  }
+  .thread-row-main span {
+    font-weight: 550;
+  }
+  .thread-meta span {
+    max-width: 100%;
+  }
+  .workspace .project-picker {
+    width: 100vw;
+    max-width: 100vw;
+  }
+  .workspace .project-picker header {
+    padding: 0;
+  }
+  .composer {
+    gap: 0.3rem;
+    padding-inline: max(0.5rem, env(safe-area-inset-left)) max(0.5rem, env(safe-area-inset-right));
+  }
+  .composer button {
+    padding-inline: 0.5rem;
+  }
+  .detail-pane header {
+    gap: 0.3rem;
+  }
+  .detail-pane header h2 {
+    min-width: 0;
+  }
+  .quick-rail {
+    flex: none;
+  }
+}
+@media (max-height: 480px) and (max-width: 720px) {
+  .quick-rail,
+  .runtime-strip {
+    display: none;
+  }
 }
