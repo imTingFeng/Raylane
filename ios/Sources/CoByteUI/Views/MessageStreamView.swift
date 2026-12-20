@@ -88,10 +88,36 @@ public struct ApprovalPrompt: Identifiable, Hashable, Sendable {
     }
 }
 
-private struct BottomSentinelMaxYKey: PreferenceKey {
-    static var defaultValue: CGFloat = .infinity
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+struct ConversationViewport: Equatable {
+    let contentHeight: CGFloat
+    let viewportHeight: CGFloat
+    let bottom: CGFloat
+}
+
+private struct ConversationViewportKey: PreferenceKey {
+    static var defaultValue: ConversationViewport? { nil }
+    static func reduce(value: inout ConversationViewport?, nextValue: () -> ConversationViewport?) {
         value = nextValue()
+    }
+}
+
+struct ConversationScrollState: Equatable {
+    var isPinned = true
+    private var contentHeight: CGFloat = 0
+    private var viewportHeight: CGFloat = 0
+
+    /// Only a scroll at a stable size can detach the reader from live output.
+    mutating func shouldFollow(_ viewport: ConversationViewport, loadingHistory: Bool) -> Bool {
+        guard viewport.viewportHeight > 0, viewport.contentHeight > 0 else { return false }
+        let resized = contentHeight != viewport.contentHeight || viewportHeight != viewport.viewportHeight
+        contentHeight = viewport.contentHeight
+        viewportHeight = viewport.viewportHeight
+        let distance = viewport.bottom - viewport.viewportHeight
+        if !loadingHistory && isPinned && resized {
+            return contentHeight > viewportHeight && abs(distance) > 1
+        }
+        isPinned = distance <= 80
+        return false
     }
 }
 
@@ -160,9 +186,7 @@ public struct MessageStreamView: View {
     @State private var observedOutboxItems: [PersistentOutboxItem] = []
     @State private var errorMessage: LocalizedBannerMessage?
 
-    // Scroll pinning state (strict < 80pt threshold)
-    @State private var isPinnedToBottom = true
-    @State private var viewportHeight: CGFloat = 600
+    @State private var scrollState = ConversationScrollState()
 
     // 40ms (~25 FPS) streaming delta coalescer state
     @State private var pendingDeltaMessages: [RelayThreadMessageItem]?
@@ -253,7 +277,7 @@ public struct MessageStreamView: View {
     }
 
     private var displayedMessages: [StreamMessage] {
-        effectiveConnector != nil ? syncedMessages : messages
+        effectiveConnector != nil || hasHydratedThread ? syncedMessages : messages
     }
 
     private var displayedCards: [RelayPendingCard] {
@@ -340,16 +364,13 @@ public struct MessageStreamView: View {
         CollaborationPolicy.RuntimePermissionOption.threadLabel(for: currentRuntimeMode)
     }
 
-    private var scrollBottomSignature: String {
-        let last = displayedMessages.last
-        return "\(displayedMessages.count)::\(last?.id ?? "")::\(last?.text.count ?? 0)::\(syncedTurnItems.count)::\(visibleOutboxItems.count)::\(isWorkInProgress ? 1 : 0)"
+    private var hasConversationRows: Bool {
+        !displayedMessages.isEmpty || !syncedTurnItems.isEmpty || !visibleOutboxItems.isEmpty
     }
 
     private var streamTaskKey: String {
-        let hostKey = connectionManager?.activeHost?.hostId
-            ?? connector.map { String(describing: ObjectIdentifier($0)) }
-            ?? "static"
-        return "\(hostKey)::\(threadId ?? "none")"
+        let connection = effectiveConnector.map { String(describing: ObjectIdentifier($0)) } ?? "static"
+        return "\(cacheScope)::\(connection)::\(threadId ?? "none")"
     }
 
     public var body: some View {
@@ -420,14 +441,15 @@ public struct MessageStreamView: View {
                                     .padding(.bottom, 4)
                                 }
 
-                                if isLoading && !hasHydratedThread && displayedMessages.isEmpty && syncedTurnItems.isEmpty {
+                                if !hasConversationRows && !hasHydratedThread && effectiveConnector != nil
+                                    && (isLoading || errorMessage == nil) {
                                     HStack(spacing: 10) {
                                         ProgressView()
                                         Text(L10n.tr("Syncing conversation...", zh: "正在同步会话..."))
                                             .foregroundStyle(.secondary)
                                     }
                                     .padding(.vertical, 12)
-                                } else if displayedMessages.isEmpty && syncedTurnItems.isEmpty && visibleOutboxItems.isEmpty {
+                                } else if !hasConversationRows {
                                     VStack(alignment: .leading, spacing: 6) {
                                         Text(L10n.tr("Ready to collaborate.", zh: "随时开始协作。"))
                                             .font(.headline)
@@ -469,45 +491,47 @@ public struct MessageStreamView: View {
                                         .id("cobyte-running-indicator")
                                     }
                                 }
-
-                                // Bottom Sentinel tracking scroll pin threshold (< 80pt)
-                                Color.clear
-                                    .frame(height: 1)
-                                    .id("cobyte-bottom-sentinel")
-                                    .background(
-                                        GeometryReader { sentinelGeo in
-                                            Color.clear.preference(
-                                                key: BottomSentinelMaxYKey.self,
-                                                value: sentinelGeo.frame(in: .named("cobyte-stream-scroll")).maxY
-                                            )
-                                        }
-                                    )
                             }
                             .padding(.horizontal, 16)
                             .padding(.vertical, 12)
+                            .background {
+                                GeometryReader { content in
+                                    Color.clear.preference(
+                                        key: ConversationViewportKey.self,
+                                        value: ConversationViewport(
+                                            contentHeight: content.size.height,
+                                            viewportHeight: outerGeo.size.height,
+                                            bottom: content.frame(in: .named("cobyte-stream-scroll")).maxY
+                                        )
+                                    )
+                                }
+                            }
+
+                            // Keep the target mounted even when SwiftUI recycles the last message.
+                            Color.clear.frame(height: 1).id("cobyte-bottom-sentinel")
                         }
+                        .defaultScrollAnchor(hasConversationRows ? .bottom : .top)
+                        .id(hasConversationRows)
                         .coordinateSpace(name: "cobyte-stream-scroll")
                         .scrollDismissesKeyboard(.interactively)
                         .refreshable {
                             _ = await refreshThreadState(forceFull: true)
                         }
-                        .onPreferenceChange(BottomSentinelMaxYKey.self) { sentinelMaxY in
-                            let distanceFromBottom = sentinelMaxY - viewportHeight
-                            let nextPinned = distanceFromBottom <= 80
-                            if isPinnedToBottom != nextPinned {
-                                isPinnedToBottom = nextPinned
+                        .onPreferenceChange(ConversationViewportKey.self) { viewport in
+                            guard let viewport, hasConversationRows else { return }
+                            var next = scrollState
+                            let follow = next.shouldFollow(viewport, loadingHistory: isLoadingOlderHistory)
+                            if next != scrollState { scrollState = next }
+                            if follow {
+                                proxy.scrollTo("cobyte-bottom-sentinel", anchor: .bottom)
                             }
-                        }
-                        .onChange(of: scrollBottomSignature) { _, _ in
-                            guard !isLoadingOlderHistory, isPinnedToBottom else { return }
-                            proxy.scrollTo("cobyte-bottom-sentinel", anchor: .bottom)
                         }
 
                         // Floating "↓ Jump to Live" Pill when scrolled up
-                        if !isPinnedToBottom && !displayedMessages.isEmpty {
+                        if !scrollState.isPinned && hasConversationRows {
                             Button {
                                 CoByteHaptics.selection()
-                                isPinnedToBottom = true
+                                scrollState.isPinned = true
                                 withAnimation(.easeOut(duration: 0.22)) {
                                     proxy.scrollTo("cobyte-bottom-sentinel", anchor: .bottom)
                                 }
@@ -527,12 +551,6 @@ public struct MessageStreamView: View {
                             .padding(.bottom, 12)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                         }
-                    }
-                    .onAppear {
-                        viewportHeight = outerGeo.size.height
-                    }
-                    .onChange(of: outerGeo.size.height) { _, nextHeight in
-                        viewportHeight = nextHeight
                     }
                 }
             }
@@ -739,16 +757,13 @@ public struct MessageStreamView: View {
                 draftText = draftStore.draft(for: threadId)
             }
             updateForegroundPushFocus(isVisible: true)
-            if let connectionManager, let threadId, !threadId.isEmpty {
-                connectionManager.setWatchTarget(.thread(threadId), afterSequence: lastThreadSequence)
-            }
         }
         .onDisappear {
             deltaFlushTask?.cancel()
             flushPendingDeltasNow()
             quickLookCoordinator.dismissAndCleanup()
             updateForegroundPushFocus(isVisible: false)
-            if let connectionManager {
+            if let connectionManager, let threadId, connectionManager.activeWatchTarget == .thread(threadId) {
                 connectionManager.setWatchTarget(.shell)
             }
         }
@@ -985,21 +1000,23 @@ public struct MessageStreamView: View {
         guard let threadId, !threadId.isEmpty else { return }
 
         // 1. Asynchronous cache hydration (zero main-thread disk stalls, works offline)
-        if (effectiveConnector != nil || messages.isEmpty),
-           let cached = await snapshotCache.loadThreadAsync(threadId: threadId, scope: cacheScope)
+        if !hasHydratedThread, (effectiveConnector != nil || messages.isEmpty),
+           let cached = await snapshotCache.loadThreadAsync(threadId: threadId, scope: cacheScope),
+           !Task.isCancelled, !hasHydratedThread
         {
             applyCachedThreadSnapshot(cached)
         }
 
-        guard effectiveConnector != nil else { return }
+        guard !Task.isCancelled, effectiveConnector != nil else { return }
 
         // 2. Initial sync snapshot
         _ = await refreshThreadState(forceFull: false)
+        guard !Task.isCancelled else { return }
 
         // 3. Consume single active SSE stream from AppConnectionManager (no duplicate stream!)
         if let connectionManager {
-            connectionManager.setWatchTarget(.thread(threadId), afterSequence: lastThreadSequence)
             let stream = connectionManager.subscribeEvents()
+            connectionManager.setWatchTarget(.thread(threadId), afterSequence: lastThreadSequence)
             for await event in stream {
                 if Task.isCancelled { return }
                 guard event.threadId == threadId else { continue }
@@ -1093,7 +1110,7 @@ public struct MessageStreamView: View {
         if let model = cached.model { currentModel = model }
         if let coord = cached.coordinator { currentCoordinator = coord }
         if let mode = cached.runtimeMode, !mode.isEmpty { currentRuntimeMode = mode }
-        hasHydratedThread = true
+        hasHydratedThread = !syncedMessages.isEmpty || !syncedTurnItems.isEmpty
         syncMediaCacheAndPrefetch(for: syncedMessages)
     }
 
@@ -1143,7 +1160,8 @@ public struct MessageStreamView: View {
         defer { isLoading = false }
 
         do {
-            let afterSeq: UInt64? = (!forceFull && lastThreadSequence > 0) ? lastThreadSequence : nil
+            let hasContent = !syncedMessages.isEmpty || !syncedTurnItems.isEmpty
+            let afterSeq: UInt64? = (!forceFull && hasContent && lastThreadSequence > 0) ? lastThreadSequence : nil
             let omitCatalog = !forceFull && !activeModels.isEmpty && !activeTemplates.isEmpty
             let snapshot = try await connector.fetchThreadSnapshot(
                 threadId: threadId,
@@ -1152,7 +1170,8 @@ public struct MessageStreamView: View {
                 includeChildren: true,
                 omitCatalog: omitCatalog
             )
-            lastThreadSequence = max(lastThreadSequence, snapshot.seq)
+            guard !Task.isCancelled, snapshot.seq >= lastThreadSequence else { return false }
+            lastThreadSequence = snapshot.seq
             connectionManager?.recordSequence(snapshot.seq, for: .thread(threadId))
             if let av = snapshot.approvalVersion { lastApprovalVersion = av }
             if let running = snapshot.running { isThreadRunning = running }
@@ -1223,7 +1242,7 @@ public struct MessageStreamView: View {
         if let threadId {
             draftStore?.clearDraft(for: threadId)
         }
-        isPinnedToBottom = true
+        scrollState.isPinned = true
 
         guard let threadId, !threadId.isEmpty else {
             onSendMessage(text)

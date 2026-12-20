@@ -19,7 +19,7 @@ public struct ThreadSummary: Identifiable, Hashable, Sendable {
     public let relationshipToParent: String?
     public let sideChat: Bool
     public let workflowStep: Bool
-    public let archived: Bool
+    public internal(set) var archived: Bool
     public let isChild: Bool
     public let runtimeMode: String?
     public let model: RelayModelSummary?
@@ -209,13 +209,24 @@ public struct ThreadSummary: Identifiable, Hashable, Sendable {
     }
 }
 
-private enum ThreadListFilter: String, CaseIterable, Identifiable {
+enum ThreadListFilter: String, CaseIterable, Identifiable {
     case active = "Active"
     case running = "Running"
     case attention = "Needs Review"
     case archived = "Archived"
 
     var id: String { rawValue }
+
+    func includes(_ thread: ThreadSummary) -> Bool {
+        guard !thread.isChildThread else { return false }
+        if thread.archived { return self == .archived }
+        switch self {
+        case .active: return true
+        case .running: return thread.isRunning
+        case .attention: return thread.pendingApprovalCount > 0
+        case .archived: return false
+        }
+    }
 
     var displayTitle: String {
         switch self {
@@ -353,21 +364,9 @@ public struct ThreadsListView: View {
         let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
 
         let filtered = allThreadPool.filter { thread in
-            if thread.isChildThread {
-                return false
-            }
+            guard activeFilter.includes(thread) else { return false }
             if let projectScope, !projectScope.isEmpty, thread.projectId != projectScope {
                 return false
-            }
-            switch activeFilter {
-            case .active:
-                if thread.archived { return false }
-            case .running:
-                if thread.archived || !thread.isRunning { return false }
-            case .attention:
-                if thread.archived || thread.pendingApprovalCount == 0 { return false }
-            case .archived:
-                if !thread.archived { return false }
             }
             if !query.isEmpty {
                 let inTitle = thread.title.lowercased().contains(query)
@@ -601,7 +600,7 @@ public struct ThreadsListView: View {
         .task(id: cacheScope) {
             if shellStore == nil {
                 await hydrateStandaloneAsync()
-            } else if let shellStore, !shellStore.hasLoaded {
+            } else if connectionManager == nil, let shellStore, !shellStore.hasLoaded {
                 await performRefresh(forceFull: false)
             }
         }
@@ -1085,6 +1084,17 @@ public struct ThreadsListView: View {
             if action == .delete {
                 shellStore?.mergeThreadUpdates([], removedIds: [thread.id], snapshotCache: snapshotCache, scope: cacheScope)
                 standaloneThreads.removeAll { $0.id == thread.id }
+            } else if action == .archive || action == .unarchive,
+                      var updated = allThreadPool.first(where: { $0.id == thread.id }) {
+                // The command succeeded even if the follow-up refresh goes offline.
+                updated.archived = action == .archive
+                if let shellStore {
+                    shellStore.mergeThreadUpdates([updated], snapshotCache: snapshotCache, scope: cacheScope)
+                } else {
+                    standaloneThreads = CockpitShellStore.mergeThreads(
+                        existing: standaloneThreads, updates: [updated], removedIds: []
+                    )
+                }
             }
             await performRefresh(forceFull: true)
         } catch {

@@ -72,6 +72,11 @@ public final class CockpitShellStore: ObservableObject {
 
     public private(set) var lastShellSequence: UInt64 = 0
     public private(set) var lastApprovalVersion: UInt64?
+    // Cached rows can predate a missed archive even when the stored cursor is current.
+    private var hasLiveBaseline = false
+    var resumeSequence: UInt64? {
+        hasLiveBaseline && lastShellSequence > 0 ? lastShellSequence : nil
+    }
 
     private var eventStreamTask: Task<Void, Never>?
     private var observedScope: String?
@@ -160,12 +165,13 @@ public final class CockpitShellStore: ObservableObject {
         scope: String
     ) async {
         if observedScope != scope {
+            stopObservingEvents()
             observedScope = scope
             resetStateForHostSwitch()
         }
-        if let cached = await snapshotCache.loadShellAsync(scope: scope) {
-            applyCachedShell(cached)
-        }
+        guard !hasLoaded, let cached = await snapshotCache.loadShellAsync(scope: scope) else { return }
+        guard !Task.isCancelled, observedScope == scope, !hasLoaded else { return }
+        applyCachedShell(cached)
     }
 
     /// Subscribes to `AppConnectionManager`'s single active SSE event fan-out for shell updates.
@@ -178,8 +184,8 @@ public final class CockpitShellStore: ObservableObject {
         observedConnectionManager = connectionManager
         observedScope = scope
         eventStreamTask?.cancel()
+        let stream = connectionManager.subscribeEvents()
         eventStreamTask = Task { @MainActor [weak self] in
-            let stream = connectionManager.subscribeEvents()
             for await event in stream {
                 guard let self, !Task.isCancelled else { return }
                 guard event.threadId == "shell" else { continue }
@@ -189,11 +195,11 @@ public final class CockpitShellStore: ObservableObject {
                        || payload.removedThreadIds != nil
                        || payload.hostApprovals != nil
                 {
-                    self.applyStreamPayload(
+                    guard self.applyStreamPayload(
                         payload,
                         scope: scope,
                         connector: connectionManager.connector ?? fallbackConnector
-                    )
+                    ) else { continue }
                     await self.persistShellAsync(snapshotCache: snapshotCache, scope: scope)
                 } else {
                     await self.refreshShell(
@@ -225,6 +231,7 @@ public final class CockpitShellStore: ObservableObject {
         selectedWorktreeByProject = [:]
         lastShellSequence = 0
         lastApprovalVersion = nil
+        hasLiveBaseline = false
         hasLoaded = false
         errorMessage = nil
     }
@@ -238,22 +245,24 @@ public final class CockpitShellStore: ObservableObject {
         scope: String,
         forceFull: Bool = false
     ) async -> Bool {
-        guard let connector else { return false }
+        guard let connector, observedScope == nil || observedScope == scope else { return false }
         if !hasLoaded {
             isLoading = true
         }
         defer { isLoading = false }
 
         do {
-            let afterSeq: UInt64? = (!forceFull && lastShellSequence > 0) ? lastShellSequence : nil
+            let afterSeq = forceFull ? nil : resumeSequence
             let omitCatalog = !forceFull && !availableModels.isEmpty
             let snapshot = try await connector.fetchShellSnapshot(
                 afterSequence: afterSeq,
-                afterApprovalVersion: !forceFull ? lastApprovalVersion : nil,
+                afterApprovalVersion: afterSeq == nil ? nil : lastApprovalVersion,
                 omitCatalog: omitCatalog
             )
-            applyShellReply(snapshot, scope: scope, connector: connector)
-            errorMessage = nil
+            guard !Task.isCancelled, applyShellReply(snapshot, scope: scope, connector: connector) else {
+                return false
+            }
+            observedConnectionManager?.recordSequence(snapshot.seq, for: .shell)
             await persistShellAsync(snapshotCache: snapshotCache, scope: scope)
             return true
         } catch is CancellationError {
@@ -261,7 +270,7 @@ public final class CockpitShellStore: ObservableObject {
         } catch RelayClientConnectorError.cancelled {
             return false
         } catch {
-            if !hasLoaded {
+            if !Task.isCancelled && (observedScope == nil || observedScope == scope) {
                 errorMessage = LocalizedBannerMessage(error: error)
             }
             return false
@@ -295,6 +304,7 @@ public final class CockpitShellStore: ObservableObject {
         snapshotCache: LocalSnapshotCache? = nil,
         scope: String? = nil
     ) {
+        if let scope, let observedScope, scope != observedScope { return }
         threads = Self.mergeThreads(existing: threads, updates: updates, removedIds: removedIds)
         if let snapshotCache, let scope {
             Task { @MainActor in
@@ -343,13 +353,15 @@ public final class CockpitShellStore: ObservableObject {
         }
     }
 
-    private func applyShellReply(
+    func applyShellReply(
         _ snapshot: RelayShellSnapshotReply,
         scope: String,
         connector: RelayClientConnector?
-    ) {
+    ) -> Bool {
+        guard observedScope == nil || observedScope == scope,
+              snapshot.seq >= lastShellSequence else { return false }
         let previousById = Dictionary(uniqueKeysWithValues: threads.map { ($0.id, $0) })
-        lastShellSequence = max(lastShellSequence, snapshot.seq)
+        lastShellSequence = snapshot.seq
         if let av = snapshot.approvalVersion {
             lastApprovalVersion = av
         }
@@ -368,8 +380,8 @@ public final class CockpitShellStore: ObservableObject {
         if let approvals = snapshot.hostApprovals {
             hostApprovals = approvals
         }
-        if snapshot.unchanged != true, let rawThreads = snapshot.threads {
-            let mapped = rawThreads.map(ThreadSummary.init(from:))
+        if snapshot.unchanged != true, snapshot.threads != nil || snapshot.delta == true {
+            let mapped = (snapshot.threads ?? []).map(ThreadSummary.init(from:))
             let removed = snapshot.removedThreadIds ?? []
             if snapshot.delta == true {
                 threads = Self.mergeThreads(
@@ -379,6 +391,7 @@ public final class CockpitShellStore: ObservableObject {
                 )
             } else {
                 threads = Self.sortThreads(mapped)
+                hasLiveBaseline = true
             }
             updateHotThreadTracking(
                 previousById: previousById,
@@ -389,49 +402,29 @@ public final class CockpitShellStore: ObservableObject {
             )
         }
         hasLoaded = true
+        errorMessage = nil
+        return true
     }
 
-    private func applyStreamPayload(
+    func applyStreamPayload(
         _ payload: RelayStreamEventPayload,
         scope: String,
         connector: RelayClientConnector?
-    ) {
-        let previousById = Dictionary(uniqueKeysWithValues: threads.map { ($0.id, $0) })
-        lastShellSequence = max(lastShellSequence, payload.seq)
-        if let av = payload.approvalVersion {
-            lastApprovalVersion = av
-        }
-        if let rawProjects = payload.projects {
-            projects = rawProjects.map(ProjectSummary.init(from:))
-        }
-        if let approvals = payload.hostApprovals {
-            hostApprovals = approvals
-        }
-        let removed = payload.removedThreadIds ?? []
-        if let rawThreads = payload.threads {
-            let mapped = rawThreads.map(ThreadSummary.init(from:))
-            threads = Self.mergeThreads(
-                existing: threads,
-                updates: mapped,
-                removedIds: removed
-            )
-            updateHotThreadTracking(
-                previousById: previousById,
-                updatedThreads: mapped,
-                removedIds: removed,
-                scope: scope,
-                connector: connector
-            )
-        } else if !removed.isEmpty {
-            threads = Self.mergeThreads(
-                existing: threads,
-                updates: [],
-                removedIds: removed
-            )
-            HotThreadTracker.shared.removeThreads(scope: scope, threadIds: removed)
-        }
-        hasLoaded = true
-        errorMessage = nil
+    ) -> Bool {
+        guard payload.seq > lastShellSequence else { return false }
+        return applyShellReply(
+            RelayShellSnapshotReply(
+                seq: payload.seq,
+                delta: true,
+                projects: payload.projects,
+                threads: payload.threads,
+                removedThreadIds: payload.removedThreadIds,
+                hostApprovals: payload.hostApprovals,
+                approvalVersion: payload.approvalVersion
+            ),
+            scope: scope,
+            connector: connector
+        )
     }
 
     private func updateHotThreadTracking(
@@ -477,6 +470,7 @@ public final class CockpitShellStore: ObservableObject {
     }
 
     public func persistShellAsync(snapshotCache: LocalSnapshotCache, scope: String) async {
+        guard observedScope == nil || observedScope == scope else { return }
         let snapshot = CachedShellSnapshot(
             seq: lastShellSequence,
             approvalVersion: lastApprovalVersion,

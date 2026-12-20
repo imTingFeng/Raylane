@@ -424,6 +424,17 @@ public struct CoByteRootView: View {
                 await hydrateAndSyncActiveHost()
             }
         }
+        .onChange(of: activeThread?.id) { previous, current in
+            // The single live stream watched the conversation while the list was hidden.
+            guard previous != nil, current == nil, isEffectiveSessionActive else { return }
+            Task {
+                await shellStore.refreshShell(
+                    connector: effectiveConnector,
+                    snapshotCache: snapshotCache,
+                    scope: resolvedCacheScope
+                )
+            }
+        }
         .onChange(of: scenePhase) { _, newPhase in
             Task { @MainActor in
                 switch newPhase {
@@ -857,6 +868,7 @@ public struct CoByteRootView: View {
                 openWorkbench(tab: tab, detent: htmlPayload != nil ? .large : .half)
             }
         )
+        .id("\(resolvedCacheScope)::\(latest.id)")
     }
 
     // MARK: - Lifecycle, Workbench & Deep-Link Stack Preservation
@@ -879,7 +891,7 @@ public struct CoByteRootView: View {
             )
         } else if startInMessageStream,
                   navigationPath.isEmpty,
-                  let first = shellStore.threads.first(where: { !$0.isChildThread && !$0.archived }) ?? threads.first
+                  let first = (shellStore.hasLoaded ? shellStore.threads : threads).first(where: ThreadListFilter.active.includes)
         {
             if isCompactLayout {
                 navigationPath = [.messages(first)]
@@ -899,22 +911,23 @@ public struct CoByteRootView: View {
         pushPreferences.activeForegroundDeviceId = connectionManager.activeHost?.deviceId
         let scope = resolvedCacheScope
         await shellStore.hydrateFromCacheAsync(snapshotCache: snapshotCache, scope: scope)
+        guard !Task.isCancelled, scope == resolvedCacheScope else { return }
         shellStore.startObservingEvents(
             connectionManager: connectionManager,
             fallbackConnector: connector,
             snapshotCache: snapshotCache,
             scope: scope
         )
-        if activeThread == nil {
-            connectionManager.setWatchTarget(.shell, afterSequence: shellStore.lastShellSequence)
-        }
-        await syncEcosystemSurfaces()
         _ = await shellStore.refreshShell(
             connector: effectiveConnector,
             snapshotCache: snapshotCache,
             scope: scope,
             forceFull: false
         )
+        guard !Task.isCancelled, scope == resolvedCacheScope else { return }
+        if activeThread == nil {
+            connectionManager.setWatchTarget(.shell, afterSequence: shellStore.lastShellSequence)
+        }
         await syncEcosystemSurfaces()
     }
 
