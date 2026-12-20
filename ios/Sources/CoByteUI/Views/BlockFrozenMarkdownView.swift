@@ -319,10 +319,20 @@ private struct FrozenMarkdownBlockRow: View, Equatable {
                 .textSelection(.enabled)
 
         case .paragraph(let text):
-            inlineMarkdownText(text)
-                .font(.body)
-                .fixedSize(horizontal: false, vertical: true)
-                .textSelection(.enabled)
+            if let link = MessageFileLink.standalone(text) {
+                Link(destination: link.destination) {
+                    Label(link.title, systemImage: link.isImage ? "photo" : "doc")
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(3)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(.bordered)
+            } else {
+                inlineMarkdownText(text)
+                    .font(.body)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
 
         case .listItem(let kind, let text):
             HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -386,15 +396,7 @@ private struct FrozenMarkdownBlockRow: View, Equatable {
     }
 
     private func inlineMarkdownText(_ raw: String) -> Text {
-        if let attributed = try? AttributedString(
-            markdown: raw,
-            options: AttributedString.MarkdownParsingOptions(
-                interpretedSyntax: .inlineOnlyPreservingWhitespace
-            )
-        ) {
-            return Text(attributed)
-        }
-        return Text(raw)
+        Text(MessageFileLink.attributed(raw))
     }
 }
 
@@ -410,7 +412,7 @@ private struct MarkdownTableView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 0) {
                     ForEach(0..<columnCount, id: \.self) { col in
-                        Text(col < headers.count ? headers[col] : "")
+                        Text(MessageFileLink.attributed(col < headers.count ? headers[col] : ""))
                             .font(.caption.weight(.semibold))
                             .frame(minWidth: 96, alignment: .leading)
                             .padding(.horizontal, 10)
@@ -424,7 +426,7 @@ private struct MarkdownTableView: View {
                 ForEach(Array(rows.enumerated()), id: \.offset) { rowIdx, row in
                     HStack(spacing: 0) {
                         ForEach(0..<columnCount, id: \.self) { col in
-                            Text(col < row.count ? row[col] : "")
+                            Text(MessageFileLink.attributed(col < row.count ? row[col] : ""))
                                 .font(.caption)
                                 .frame(minWidth: 96, alignment: .leading)
                                 .padding(.horizontal, 10)

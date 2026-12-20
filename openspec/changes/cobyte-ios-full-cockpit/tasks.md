@@ -50,3 +50,9 @@
   - Pending macOS runner execution: `swift build --package-path ios`, `swift test --package-path ios` (`CoByteCoreTests` + `CoBytePluginUITests`), `xcodegen generate --spec ios/XcodeApp/project.yml --project ios/XcodeApp`, and unsigned `xcodebuild` Simulator build via `.github/workflows/ios-swiftpm.yml` + `unsigned_dry_run` archive via `.github/workflows/release-ios-native.yml`.
 - [ ] 5.4 **Physical Device & TestFlight Live Soak Acceptance**:
   - Pending hardware verification: zero regression check on desktop `apps/desktop`, plus physical iPhone / iPad smoke verification (QR pairing + FaceID, LAN direct ↔ Relay failover, 60fps L1 streaming, mutually exclusive Composer/Decision Tray, PTY terminal with 2-row 44pt bar, S/M/L WebCore Diff `@cite` + Quick Look + 21 Settings pages, Live Activity, WidgetKit, Share Extension, and TestFlight install).
+
+## 6. Conversation file previews
+
+- [x] 6.1 Render file and image links and open workspace files in Quick Look.
+- [x] 6.2 Add revision-checked workspace chunks with legacy read compatibility.
+- [x] 6.3 Cover Markdown links, workspace boundaries, complete and interrupted reads in regression tests.

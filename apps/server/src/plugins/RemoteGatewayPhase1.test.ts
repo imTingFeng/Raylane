@@ -29,6 +29,7 @@ import {
   ProviderSessionId,
   RuntimeRequestId,
   TurnItemId,
+  type RemoteWorkspaceFileChunk,
   type SecretRequestAnswerInput,
 } from "@cobyte/contracts";
 import * as HostProcess from "@cobyte/shared/HostProcess";
@@ -261,6 +262,7 @@ it.effect(
         ["terminal.session", { action: "open", projectId }],
         ["git.ops", { projectId, action: "status" }],
         ["fs.ops", { projectId, action: "list" }],
+        ["fs.ops", { projectId, action: "read", path: "src/app.ts", offset: 0 }],
         ["rpc.call", { method: "server.probe" }],
         ["rpc.http", { method: "GET", path: "/api/test" }],
       ];
@@ -1160,6 +1162,42 @@ it.effect(
       )) as { encoding: string; content: string; truncated: boolean };
       expect(readRes.encoding).toBe("utf8");
       expect(readRes.content).toContain("COBYTE_SEARCH_HIT");
+      yield* Effect.promise(async () => {
+        const path = "preview.bin";
+        const target = NodePath.join(repoDir, path);
+        const read = (params: Record<string, unknown>) =>
+          client.send("fs.ops", { projectId, action: "read", path, ...params });
+        const offset = 512 * 1024;
+        const bytes = Buffer.concat([Buffer.alloc(offset - 1, 65), Buffer.from("图\0")]);
+        await NodeFSP.writeFile(target, bytes);
+        await expect(read({})).resolves.toMatchObject({ truncated: true, sizeBytes: bytes.length });
+        const first = (await read({ offset: 0 })) as RemoteWorkspaceFileChunk;
+        expect(first).toMatchObject({ offset: 0, encoding: "base64", truncated: true });
+        const { revision } = first;
+        const last = (await read({ offset, revision })) as RemoteWorkspaceFileChunk;
+        expect(last).toMatchObject({ offset, revision, truncated: false, sizeBytes: bytes.length });
+        expect(Buffer.from(first.content, "base64").equals(bytes.subarray(0, offset))).toBe(true);
+        expect(Buffer.from(last.content, "base64").equals(bytes.subarray(offset))).toBe(true);
+        for (const params of [
+          { offset },
+          { offset: -1 },
+          { offset: 1.5 },
+          { offset: "0" },
+          { offset: offset * 2, revision },
+        ]) {
+          await expect(read(params)).rejects.toMatchObject({ status: 400 });
+        }
+        await expect(read({ offset: 0, path: "../secret.txt" })).rejects.toMatchObject({
+          status: 403,
+        });
+        await NodeFSP.appendFile(target, "changed");
+        await expect(read({ offset, revision })).rejects.toMatchObject({ status: 409 });
+        await NodeFSP.truncate(target, 32 * 1024 * 1024);
+        await expect(read({ offset: 0 })).resolves.toMatchObject({ truncated: true });
+        await NodeFSP.appendFile(target, "!");
+        await expect(read({ offset: 0 })).rejects.toMatchObject({ status: 413 });
+        await NodeFSP.unlink(target);
+      });
       const searchRes = (yield* Effect.promise(() =>
         client.send("fs.ops", { projectId, action: "search", query: "COBYTE_SEARCH_HIT" }),
       )) as { results: Array<{ path: string; kind: string; line?: number }> };

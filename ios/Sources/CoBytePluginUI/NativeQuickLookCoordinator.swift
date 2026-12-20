@@ -153,7 +153,16 @@ public final class NativeQuickLookCoordinator: ObservableObject {
             return
         }
 
-        guard let connector = connectionManager.connector else {
+        await openWorkspacePreview(request: request, context: context, connector: connectionManager.connector)
+    }
+
+    public func openWorkspacePreview(
+        request: WebCoreQuickLookRequest,
+        context: CoByteWorkbenchContext,
+        connector: RelayClientConnector?
+    ) async {
+        guard !isLoading else { return }
+        guard let connector else {
             errorMessage = LocalizedBannerMessage(error: NativeQuickLookError.notConnected)
             return
         }
@@ -167,6 +176,7 @@ public final class NativeQuickLookCoordinator: ObservableObject {
                 context: context,
                 connector: connector
             )
+            try Task.checkCancellation()
             let item = try writeProtectedTempFile(
                 bytes: bytes,
                 preferredName: resolvedFileName,
@@ -251,6 +261,89 @@ public final class NativeQuickLookCoordinator: ObservableObject {
 
     // MARK: - Remote Fetch & Protected Temp File Creation
 
+    /// Host paths can be Windows paths even on iOS. Only send a relative file
+    /// name to fs.ops, which also checks the resolved path on the host.
+    nonisolated static func relativePath(_ raw: String, root: String?) throws -> String {
+        let denied = NativeQuickLookError.remoteReadFailed(LocalizedText(
+            "This file is outside the current workspace.",
+            zh: "文件不在当前工作区内。"
+        ))
+        var path = raw.replacingOccurrences(of: "\\", with: "/")
+        guard !path.hasPrefix("//"), !path.contains("\0") else { throw denied }
+        let drive = path.range(of: #"^/?[A-Za-z]:/"#, options: .regularExpression) != nil
+        if drive && path.hasPrefix("/") { path.removeFirst() }
+        if path.hasPrefix("/") || drive {
+            guard var base = root?.replacingOccurrences(of: "\\", with: "/"), !base.isEmpty else {
+                throw NativeQuickLookError.missingProjectContext
+            }
+            if !base.hasSuffix("/") { base += "/" }
+            guard let prefix = path.range(of: base, options: drive ? [.anchored, .caseInsensitive] : [.anchored]) else {
+                throw denied
+            }
+            path.removeSubrange(prefix)
+        }
+        let parts = path.split(separator: "/").filter { $0 != "." }
+        guard !parts.isEmpty, !parts.contains(".."), !path.contains(":"), !path.hasPrefix("~") else {
+            throw denied
+        }
+        return parts.joined(separator: "/")
+    }
+
+    nonisolated static func downloadWorkspaceFile(
+        read: (Int, String?) async throws -> RelayFsOpReply
+    ) async throws -> Data {
+        let invalid = NativeQuickLookError.remoteReadFailed(LocalizedText(
+            "The file changed or was incomplete. Reopen it to try again.",
+            zh: "文件已更改或传输不完整，请重新打开。"
+        ))
+        let chunkSize = 512 * 1024
+        var data = Data()
+        var revision: String?
+        var expectedSize: Int?
+        while true {
+            try Task.checkCancellation()
+            let reply = try await read(data.count, revision)
+            try Task.checkCancellation()
+            guard let size = reply.sizeBytes, size >= 0 else { throw invalid }
+            guard size <= 32 * 1024 * 1024 else {
+                throw NativeQuickLookError.remoteReadFailed(LocalizedText(
+                    "Workspace previews are limited to 32 MiB.", zh: "项目文件预览上限为 32 MiB。"
+                ))
+            }
+            guard size > 0 else { throw NativeQuickLookError.emptyPayload }
+            guard let content = reply.content else { throw invalid }
+            // Older hosts ignore the offset and return a single text or binary preview.
+            if data.isEmpty, reply.offset == nil, reply.revision == nil {
+                guard reply.truncated == false, size <= chunkSize else {
+                    throw NativeQuickLookError.remoteReadFailed(LocalizedText(
+                        "Update CoByte on the host to open files larger than 512 KiB.",
+                        zh: "请更新电脑端 CoByte 以打开超过 512 KiB 的文件。"
+                    ))
+                }
+                if reply.encoding == "utf8" {
+                    let text = Data(content.utf8)
+                    // The host's legacy UTF-8 decoder strips the byte order mark.
+                    if text.count + 3 == size { return Data([0xef, 0xbb, 0xbf]) + text }
+                    guard text.count == size else { throw invalid }
+                    return text
+                }
+                guard reply.encoding == "base64", let bytes = Data(base64Encoded: content),
+                      bytes.count == size else { throw invalid }
+                return bytes
+            }
+            guard reply.offset == data.count, let current = reply.revision, !current.isEmpty,
+                  revision == nil || revision == current, expectedSize == nil || expectedSize == size,
+                  reply.encoding == "base64", let bytes = Data(base64Encoded: content),
+                  bytes.count == min(chunkSize, size - data.count),
+                  reply.truncated == (data.count + bytes.count < size) else { throw invalid }
+            if data.isEmpty { data.reserveCapacity(size) }
+            data.append(bytes)
+            if data.count == size { return data }
+            revision = current
+            expectedSize = size
+        }
+    }
+
     private func fetchPreviewBytes(
         request: WebCoreQuickLookRequest,
         context: CoByteWorkbenchContext,
@@ -260,49 +353,24 @@ public final class NativeQuickLookCoordinator: ObservableObject {
             guard let projectId = request.projectId ?? context.projectId, !projectId.isEmpty else {
                 throw NativeQuickLookError.missingProjectContext
             }
-            let reply = try await connector.fsOps(
-                action: "read",
-                projectId: projectId,
-                worktreePath: request.worktreePath ?? context.worktreePath,
-                path: filePath
-            )
-            let data: Data
-            if reply.encoding?.lowercased() == "base64" {
-                guard let content = reply.content, let decoded = Data(base64Encoded: content) else {
-                    throw NativeQuickLookError.remoteReadFailed(
-                        LocalizedText("Failed to decode base64 file content.", zh: "解码 Base64 文件内容失败。")
-                    )
-                }
-                data = decoded
-            } else {
-                data = Data((reply.content ?? "").utf8)
+            let worktree = request.worktreePath ?? context.worktreePath
+            var root = worktree
+            if root == nil, filePath.range(of: #"^([/\\]|[a-zA-Z]:)"#, options: .regularExpression) != nil {
+                root = try await connector.fetchProjectDetail(projectId: projectId).workspaceRoot
             }
-            let defaultName = (filePath as NSString).lastPathComponent
+            let relative = try Self.relativePath(filePath, root: root)
+            let data = try await Self.downloadWorkspaceFile { offset, revision in
+                var params: [String: RelayJSONValue] = ["offset": .int(Int64(offset))]
+                if let revision { params["revision"] = .string(revision) }
+                return try await connector.fsOps(
+                    action: "read", projectId: projectId, worktreePath: worktree,
+                    path: relative, extraParams: params
+                )
+            }
+            let defaultName = (relative as NSString).lastPathComponent
             let resolvedName = request.fileName?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
                 ? request.fileName!
                 : defaultName
-            return (data, resolvedName)
-        }
-
-        if let attachmentId = request.attachmentId, !attachmentId.isEmpty {
-            let safeId = attachmentId
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-                .addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? attachmentId
-            let reply = try await connector.rpcHttp(
-                method: "GET",
-                path: "/api/attachments/\(safeId)"
-            )
-            guard (200...299).contains(reply.status), let data = reply.decodedBodyData() else {
-                throw NativeQuickLookError.remoteReadFailed(
-                    LocalizedText(
-                        "Attachment preview failed (HTTP \(reply.status)).",
-                        zh: "附件预览失败（HTTP \(reply.status)）。"
-                    )
-                )
-            }
-            let resolvedName = request.fileName?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
-                ? request.fileName!
-                : attachmentId
             return (data, resolvedName)
         }
 
@@ -411,6 +479,9 @@ public struct NativeQuickLookSheetView: View {
                 .navigationTitle(item.title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        ShareLink(item: item.fileURL)
+                    }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(L10n.tr("Done", zh: "完成"), action: onDismiss)
                     }

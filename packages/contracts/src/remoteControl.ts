@@ -16,6 +16,19 @@ export function remoteControlEndpoint(primaryBase: string | URL): URL {
 
 export type RemoteDeviceAccess = "read" | "chat" | "full";
 
+/** fs.ops read with a byte offset. Subsequent requests echo the first revision. */
+export interface RemoteWorkspaceFileChunk {
+  readonly path: string;
+  readonly offset: number;
+  readonly revision: string;
+  readonly sizeBytes: number;
+  readonly truncated: boolean;
+  readonly encoding: "base64";
+  readonly content: string;
+}
+
+export const REMOTE_WORKSPACE_FILE_MAX_BYTES = 32 * 1024 * 1024;
+
 export type RemoteControlAction =
   | { readonly action: "status" | "enable" | "pause" | "invite" | "diagnostics" }
   | {

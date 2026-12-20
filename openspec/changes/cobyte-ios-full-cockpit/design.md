@@ -194,3 +194,9 @@ Rather than re-implementing 20+ complex desktop surfaces in SwiftUI (causing log
 - **Zero Plaintext Secrets**: `request_secret` inputs never touch `LocalSnapshotCache`, `PersistentOutbox` plaintext logs, `WKWebView` storage, or Crash/Widget timelines.
 - **Sandboxed WebCore**: `WKWebView` loads only bundled `cobyte-embed://` assets (with strict CSP blocking external script execution and network leaks outside the native E2EE bridge; Remote Browser Preview frames stream through authenticated host preview RPCs).
 - **Zero Telemetry**: Verified by `node scripts/check-zero-telemetry.ts`; no analytics SDKs, crash telemetry endpoints, or external CLI credential readers are introduced.
+
+## Conversation file previews
+
+Markdown links and image embeds use native Quick Look for project files and the system browser for web images. Only a tap starts a read. The client translates host paths relative to the conversation workspace. The host still checks full access, path containment and symlinks on each request.
+
+An optional byte `offset` on `fs.ops` read opts into base64 chunks up to 512 KiB. Repeat the first reply's `revision` on subsequent reads. Reject files over 32 MiB, out-of-order chunks and revision changes. Only complete files enter protected temporary storage. Existing reads without an offset keep their current response. Older hosts can return complete small files or a truncated preview that requires a host update.

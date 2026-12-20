@@ -80,3 +80,17 @@ All server-side changes for the full-RPC and PTY tunnel SHALL reside within `plu
 
 - **WHEN** `node scripts/check-seams.ts --base develop` and `node scripts/check-zero-telemetry.ts` are executed against the branch
 - **THEN** both gates pass with zero seam violations, zero reverse-dependency errors, and zero telemetry findings
+
+### Requirement: Bounded workspace file transfer
+
+The host SHALL support optional chunked reads up to 32 MiB per regular file under the existing full-control workspace boundary.
+
+#### Scenario: A preview spans several reads
+
+- **WHEN** a full-control client requests consecutive chunks of the same file
+- **THEN** each response carries the byte offset, total size, revision and up to 512 KiB of base64-encoded file bytes
+
+#### Scenario: A read cannot safely complete
+
+- **WHEN** access is denied, a path escapes the workspace, a file exceeds the limit or its revision changes
+- **THEN** the host rejects the request and the client discards the incomplete preview

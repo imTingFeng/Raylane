@@ -1,6 +1,7 @@
 // @effect-diagnostics nodeBuiltinImport:off globalDate:off globalTimers:off globalFetch:off cryptoRandomUUID:off -- Host bridge executes bounded local git/fs/pty/loopback operations behind full-access remote E2EE checks.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "node:crypto";
+import type * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeModule from "node:module";
 import * as NodeNet from "node:net";
@@ -8,10 +9,12 @@ import * as NodePath from "node:path";
 import {
   ChatAttachmentId,
   ProjectId,
+  REMOTE_WORKSPACE_FILE_MAX_BYTES,
   ServerSettings as ServerSettingsSchema,
   ThreadId,
   type ChatAttachment,
   type OrchestrationProjectShell,
+  type RemoteWorkspaceFileChunk,
   type ServerProvider,
   type ServerSettings,
 } from "@cobyte/contracts";
@@ -978,6 +981,12 @@ export async function handleGitOps(input: {
   throw new RemoteError(400, `Unsupported git action: ${action}`);
 }
 
+function fileRevision({ dev, ino, size, mtimeMs, ctimeMs }: NodeFS.Stats): string {
+  return NodeCrypto.createHash("sha256")
+    .update(JSON.stringify([dev, ino, size, mtimeMs, ctimeMs]))
+    .digest("base64url");
+}
+
 export async function handleFsOps(input: {
   readonly params: Record<string, unknown>;
   readonly projects: ProjectStoreV2["Service"];
@@ -1059,17 +1068,54 @@ export async function handleFsOps(input: {
     if (!stat.isFile()) {
       throw new RemoteError(400, "Target path is not a regular file.");
     }
-    const bytesToRead = Math.min(stat.size, MAX_FS_READ_BYTES);
-    const buf = Buffer.allocUnsafe(bytesToRead);
+    const chunked = params.offset !== undefined;
+    const start = chunked ? params.offset : 0;
+    if (
+      typeof start !== "number" ||
+      !Number.isSafeInteger(start) ||
+      start < 0 ||
+      start % MAX_FS_READ_BYTES !== 0 ||
+      (start > 0 && typeof params.revision !== "string") ||
+      (!chunked && params.revision !== undefined)
+    ) {
+      throw new RemoteError(400, "Invalid file offset or missing revision.");
+    }
     const fh = await NodeFSP.open(absPath, "r");
     try {
+      const opened = await fh.stat();
+      if (!opened.isFile() || (start > 0 && start >= opened.size)) {
+        throw new RemoteError(400, "Invalid file or offset.");
+      }
+      if (chunked && opened.size > REMOTE_WORKSPACE_FILE_MAX_BYTES) {
+        throw new RemoteError(413, "Workspace file preview exceeds 32 MiB.");
+      }
+      const revision = chunked ? fileRevision(opened) : undefined;
+      if (params.revision !== undefined && params.revision !== revision) {
+        throw new RemoteError(409, "File changed during preview. Please reopen it.");
+      }
+      const bytesToRead = Math.min(opened.size - start, MAX_FS_READ_BYTES);
+      const buf = Buffer.allocUnsafe(bytesToRead);
       let offset = 0;
       while (offset < bytesToRead) {
-        const { bytesRead } = await fh.read(buf, offset, bytesToRead - offset, offset);
+        const { bytesRead } = await fh.read(buf, offset, bytesToRead - offset, start + offset);
         if (bytesRead <= 0) break;
         offset += bytesRead;
       }
       const slice = buf.subarray(0, offset);
+      if (revision !== undefined) {
+        if (offset !== bytesToRead || fileRevision(await fh.stat()) !== revision) {
+          throw new RemoteError(409, "File changed during preview. Please reopen it.");
+        }
+        return {
+          path: relPath,
+          offset: start,
+          revision,
+          sizeBytes: opened.size,
+          truncated: start + offset < opened.size,
+          encoding: "base64",
+          content: slice.toString("base64"),
+        } satisfies RemoteWorkspaceFileChunk;
+      }
       const sample = slice.subarray(0, Math.min(8192, slice.byteLength));
       let binary = sample.includes(0);
       let content = "";
@@ -1082,8 +1128,8 @@ export async function handleFsOps(input: {
       }
       return {
         path: relPath,
-        sizeBytes: stat.size,
-        truncated: stat.size > MAX_FS_READ_BYTES,
+        sizeBytes: opened.size,
+        truncated: opened.size > MAX_FS_READ_BYTES,
         encoding: binary ? ("base64" as const) : ("utf8" as const),
         content: binary ? slice.toString("base64") : content,
       };

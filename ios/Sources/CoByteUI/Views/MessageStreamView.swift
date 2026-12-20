@@ -199,6 +199,7 @@ public struct MessageStreamView: View {
     @State private var isRefreshingSubagents = false
     @State private var checkpointPendingRollback: RelayTurnItem?
     @StateObject private var quickLookCoordinator = NativeQuickLookCoordinator()
+    @State private var previewPath: String?
     @State private var fallbackLightboxItem: RelayAttachmentItem?
 
     public init(
@@ -375,6 +376,29 @@ public struct MessageStreamView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
+            if quickLookCoordinator.isLoading {
+                ProgressView(L10n.tr("Opening file…", zh: "正在打开文件…"))
+                    .controlSize(.small)
+                    .padding(.vertical, 6)
+            } else if let failure = quickLookCoordinator.errorMessage {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(failure.text(in: language.resolvedLocale))
+                            .foregroundStyle(.red)
+                        if let previewPath {
+                            Text(previewPath).textSelection(.enabled)
+                        }
+                    }
+                    .font(.footnote)
+                    Spacer()
+                    Button(L10n.tr("Dismiss", zh: "关闭")) {
+                        quickLookCoordinator.errorMessage = nil
+                        previewPath = nil
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 6)
+            }
             if let errorMessage {
                 HStack(spacing: 8) {
                     Text(errorMessage.text(in: language.resolvedLocale))
@@ -717,7 +741,10 @@ public struct MessageStreamView: View {
         .sheet(isPresented: $isSubagentsSheetPresented) {
             subagentsSheet
         }
-        .sheet(item: $quickLookCoordinator.activeItem) { previewItem in
+        .sheet(item: $quickLookCoordinator.activeItem, onDismiss: {
+            quickLookCoordinator.dismissAndCleanup()
+            previewPath = nil
+        }) { previewItem in
             NativeQuickLookSheetView(item: previewItem) {
                 quickLookCoordinator.dismissAndCleanup()
             }
@@ -761,6 +788,7 @@ public struct MessageStreamView: View {
         .onDisappear {
             deltaFlushTask?.cancel()
             flushPendingDeltasNow()
+            previewPath = nil
             quickLookCoordinator.dismissAndCleanup()
             updateForegroundPushFocus(isVisible: false)
             if let connectionManager, let threadId, connectionManager.activeWatchTarget == .thread(threadId) {
@@ -812,6 +840,21 @@ public struct MessageStreamView: View {
         }
         .task(id: streamTaskKey) {
             await hydrateAndObserveThread()
+        }
+        .task(id: previewPath) {
+            guard let previewPath else { return }
+            if let access = currentDeviceAccess, access != "full" {
+                quickLookCoordinator.errorMessage = LocalizedBannerMessage(
+                    "Workspace files require a full-control connection.",
+                    zh: "查看项目文件需要完全控制权限。"
+                )
+                return
+            }
+            await quickLookCoordinator.openWorkspacePreview(
+                request: WebCoreQuickLookRequest(filePath: previewPath),
+                context: CoByteWorkbenchContext(projectId: projectId, worktreePath: worktreePath, threadId: threadId),
+                connector: effectiveConnector
+            )
         }
     }
 
@@ -921,6 +964,17 @@ public struct MessageStreamView: View {
                 .padding(.vertical, 2)
             }
         }
+        .environment(\.openURL, OpenURLAction { url in
+            if let path = MessageFileLink.hostPath(for: url) {
+                guard !quickLookCoordinator.isLoading else { return .discarded }
+                previewPath = path
+                return .handled
+            }
+            switch url.scheme?.lowercased() {
+            case "https", "http", "mailto": return .systemAction
+            default: return .discarded
+            }
+        })
     }
 
     // MARK: - Subagents Sheet
@@ -1689,6 +1743,8 @@ public struct MessageStreamView: View {
 
     @MainActor
     private func openDocumentAttachment(_ item: RelayAttachmentItem) {
+        guard !quickLookCoordinator.isLoading else { return }
+        previewPath = nil
         #if os(iOS) && canImport(QuickLook) && canImport(UIKit)
         let activeThreadId = threadId ?? ""
         let scope = cacheScope

@@ -113,3 +113,17 @@ Specify the resilient `CoByteCore` networking, storage, and multi-host vault arc
 
 - **WHEN** multiple follow-up messages are queued on an active thread and the user opens the queue badge in the Super Composer
 - **THEN** a half-sheet lists queued turns in execution order with controls to promote to steer, reorder, edit, or cancel, firing graded haptic feedback on confirmation
+
+### Requirement: Visible conversation files and images
+
+The client SHALL keep file links and Markdown images visible even with empty alt text and SHALL only open them on user action.
+
+#### Scenario: A reply contains a generated image or document
+
+- **WHEN** the user taps a workspace link or image
+- **THEN** the client previews the complete file or shows an actionable error with the path
+
+#### Scenario: A reply contains a web image
+
+- **WHEN** the user taps the image link
+- **THEN** the system opens the web URL without sending it to the workspace reader
