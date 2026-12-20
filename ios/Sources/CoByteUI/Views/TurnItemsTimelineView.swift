@@ -474,6 +474,7 @@ public struct TurnItemsTimelineView: View {
             actionTitle: swipeTitle,
             actionIcon: swipeIcon,
             actionTint: swipeTint,
+            allowsSwipe: !isExpanded,
             onAction: {
                 CoByteHaptics.detentSnap()
                 if hasFile {
@@ -540,6 +541,7 @@ public struct TurnItemsTimelineView: View {
                         ScrollView(.horizontal, showsIndicators: true) {
                             Text(diff)
                                 .font(.system(size: 11, design: .monospaced))
+                                .fixedSize(horizontal: true, vertical: true)
                                 .padding(8)
                                 .textSelection(.enabled)
                         }
@@ -548,6 +550,7 @@ public struct TurnItemsTimelineView: View {
                         ScrollView(.horizontal, showsIndicators: true) {
                             Text(detail)
                                 .font(.system(size: 11, design: .monospaced))
+                                .fixedSize(horizontal: true, vertical: true)
                                 .padding(8)
                                 .textSelection(.enabled)
                         }
@@ -604,12 +607,13 @@ public struct TurnItemsTimelineView: View {
     }
 }
 
-/// Non-blocking contextual left-swipe row safe inside `ScrollView` + `LazyVStack`.
-/// Only engages on decisive horizontal swipes (`|dx| > |dy| * 1.6`) so vertical scrolling stays 120Hz.
+/// A nested horizontal scroll view needs sole ownership of the pan gesture.
+/// Long press keeps the same action available on those rows.
 public struct ContextualSwipeRow<Content: View>: View {
     public let actionTitle: String
     public let actionIcon: String
     public let actionTint: Color
+    private let allowsSwipe: Bool
     public let onAction: () -> Void
     @ViewBuilder public let content: () -> Content
 
@@ -622,17 +626,34 @@ public struct ContextualSwipeRow<Content: View>: View {
         actionTitle: String,
         actionIcon: String,
         actionTint: Color,
+        allowsSwipe: Bool = true,
         onAction: @escaping () -> Void,
         @ViewBuilder content: @escaping () -> Content
     ) {
         self.actionTitle = actionTitle
         self.actionIcon = actionIcon
         self.actionTint = actionTint
+        self.allowsSwipe = allowsSwipe
         self.onAction = onAction
         self.content = content
     }
 
     public var body: some View {
+        Group {
+            if allowsSwipe {
+                swipeableContent
+            } else {
+                content()
+            }
+        }
+        .contextMenu {
+            Button(action: onAction) {
+                Label(actionTitle, systemImage: actionIcon)
+            }
+        }
+    }
+
+    private var swipeableContent: some View {
         ZStack(alignment: .trailing) {
             if offsetX < -10 {
                 HStack(spacing: 4) {
@@ -675,12 +696,5 @@ public struct ContextualSwipeRow<Content: View>: View {
                     }
                 }
         )
-        .contextMenu {
-            Button {
-                onAction()
-            } label: {
-                Label(actionTitle, systemImage: actionIcon)
-            }
-        }
     }
 }

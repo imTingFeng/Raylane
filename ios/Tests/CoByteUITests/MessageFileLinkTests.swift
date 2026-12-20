@@ -3,6 +3,21 @@ import XCTest
 @testable import CoByteUI
 
 final class MessageFileLinkTests: XCTestCase {
+    func testOnlyLocalImageLinksBecomeInlinePreviews() {
+        let links = MessageFileLink.workspaceImages(in:
+            "Before ![](<D:/Demo/图 1.png>) [again](<D:/Demo/图 1.png>) [B](b.JPG) [PDF](c.pdf) ![](https://example.com/x.png) " +
+            "`![](code.png)`"
+        )
+        XCTAssertEqual(links.compactMap { MessageFileLink.hostPath(for: $0.destination) }, ["D:/Demo/图 1.png", "b.JPG"])
+    }
+
+    func testTableAndCodeRowsOwnHorizontalGestures() {
+        let reply = "Intro\n\n| A | B | C |\n| --- | --- | --- |\n| 1 | 2 | 3 |\n\n~~~text\nwide tree\n~~~"
+        let blocks = MarkdownBlockParser.parse(reply)
+        XCTAssertEqual(blocks.map(\.scrollsHorizontally), [false, true, true])
+        XCTAssertFalse(MarkdownBlockParser.parse("A normal reply").contains(where: \.scrollsHorizontally))
+    }
+
     func testEmptyImageLabelUsesDecodedFilename() throws {
         let image = try XCTUnwrap(MessageFileLink.standalone("![](<D:/Demo/图 A%23%25.png>)"))
         XCTAssertEqual(image.title, "图 A#%.png")

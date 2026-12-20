@@ -159,37 +159,62 @@ public final class NativeQuickLookCoordinator: ObservableObject {
     public func openWorkspacePreview(
         request: WebCoreQuickLookRequest,
         context: CoByteWorkbenchContext,
-        connector: RelayClientConnector?
+        connector: RelayClientConnector?,
+        cacheScope: String? = nil
     ) async {
         guard !isLoading else { return }
-        guard let connector else {
-            errorMessage = LocalizedBannerMessage(error: NativeQuickLookError.notConnected)
-            return
-        }
-
         isLoading = true
         errorMessage = nil
+        defer { isLoading = false }
 
         do {
-            let (bytes, resolvedFileName) = try await fetchPreviewBytes(
-                request: request,
-                context: context,
-                connector: connector
+            guard let path = request.filePath, !path.isEmpty else { throw NativeQuickLookError.missingTarget }
+            guard let project = request.projectId ?? context.projectId, !project.isEmpty else {
+                throw NativeQuickLookError.missingProjectContext
+            }
+            let worktree = request.worktreePath ?? context.worktreePath
+            var relative: String?
+            func read(_ offset: Int, _ revision: String?, _ ifRevision: String?) async throws -> RelayFsOpReply {
+                guard let connector else { throw NativeQuickLookError.notConnected }
+                if relative == nil {
+                    relative = try await Self.resolvePath(path, projectId: project, worktree: worktree, connector: connector)
+                }
+                var params: [String: RelayJSONValue] = ["offset": .int(Int64(offset))]
+                if let revision { params["revision"] = .string(revision) }
+                if let ifRevision { params["ifRevision"] = .string(ifRevision) }
+                return try await connector.fsOps(
+                    action: "read", projectId: project, worktreePath: worktree,
+                    path: relative, extraParams: params
+                )
+            }
+            let image = WorkspaceImage(
+                scope: cacheScope, projectId: project, worktree: worktree, path: path, threadId: context.threadId
             )
+            let result: WorkspaceImage.Original
+            if let image {
+                result = try await image.original(online: connector != nil, read: read)
+            } else {
+                result = .temporary(try await Self.downloadWorkspaceFile { try await read($0, $1, nil) })
+            }
             try Task.checkCancellation()
-            let item = try writeProtectedTempFile(
-                bytes: bytes,
-                preferredName: resolvedFileName,
-                mimeType: request.mimeType
-            )
-
-            tempCleanupBox.trackTempDirectory(item.directoryURL)
-            activeItem = item
-            isLoading = false
+            let name = request.fileName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let title = name.isEmpty ? path : name
+            switch result {
+            case .cached(let lease, let count):
+                tempCleanupBox.trackLease(lease)
+                activeItem = NativeQuickLookPreviewItem(
+                    fileURL: lease.fileURL, directoryURL: lease.fileURL.deletingLastPathComponent(),
+                    title: Self.sanitizeFileName(title, mimeType: request.mimeType),
+                    byteCount: count, isCachedLease: true
+                )
+            case .temporary(let bytes):
+                let item = try writeProtectedTempFile(bytes: bytes, preferredName: title, mimeType: request.mimeType)
+                tempCleanupBox.trackTempDirectory(item.directoryURL)
+                activeItem = item
+            }
         } catch is CancellationError {
-            isLoading = false
+            return
         } catch {
-            isLoading = false
             errorMessage = LocalizedBannerMessage(error: error)
         }
     }
@@ -344,37 +369,14 @@ public final class NativeQuickLookCoordinator: ObservableObject {
         }
     }
 
-    private func fetchPreviewBytes(
-        request: WebCoreQuickLookRequest,
-        context: CoByteWorkbenchContext,
-        connector: RelayClientConnector
-    ) async throws -> (Data, String) {
-        if let filePath = request.filePath, !filePath.isEmpty {
-            guard let projectId = request.projectId ?? context.projectId, !projectId.isEmpty else {
-                throw NativeQuickLookError.missingProjectContext
-            }
-            let worktree = request.worktreePath ?? context.worktreePath
-            var root = worktree
-            if root == nil, filePath.range(of: #"^([/\\]|[a-zA-Z]:)"#, options: .regularExpression) != nil {
-                root = try await connector.fetchProjectDetail(projectId: projectId).workspaceRoot
-            }
-            let relative = try Self.relativePath(filePath, root: root)
-            let data = try await Self.downloadWorkspaceFile { offset, revision in
-                var params: [String: RelayJSONValue] = ["offset": .int(Int64(offset))]
-                if let revision { params["revision"] = .string(revision) }
-                return try await connector.fsOps(
-                    action: "read", projectId: projectId, worktreePath: worktree,
-                    path: relative, extraParams: params
-                )
-            }
-            let defaultName = (relative as NSString).lastPathComponent
-            let resolvedName = request.fileName?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
-                ? request.fileName!
-                : defaultName
-            return (data, resolvedName)
+    nonisolated static func resolvePath(
+        _ path: String, projectId: String, worktree: String?, connector: RelayClientConnector
+    ) async throws -> String {
+        var root = worktree
+        if root == nil, path.range(of: #"^([/\\]|[a-zA-Z]:)"#, options: .regularExpression) != nil {
+            root = try await connector.fetchProjectDetail(projectId: projectId).workspaceRoot
         }
-
-        throw NativeQuickLookError.missingTarget
+        return try relativePath(path, root: root)
     }
 
     private func writeProtectedTempFile(

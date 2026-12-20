@@ -52,6 +52,16 @@ struct MessageFileLink {
         return String(url.absoluteString.dropFirst(scheme.count + 1)).removingPercentEncoding
     }
 
+    static func workspaceImages(in text: String) -> [MessageFileLink] {
+        guard text.contains("](") else { return [] }
+        var seen = Set<URL>()
+        return inline.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { match in
+            guard let item = link(match, in: text), item.isImage, item.destination.scheme == scheme,
+                  seen.insert(item.destination).inserted else { return nil }
+            return item
+        }
+    }
+
     private static func link(_ match: NSTextCheckingResult, in text: String) -> MessageFileLink? {
         guard match.range(at: 1).location == NSNotFound,
               let label = Range(match.range(at: 3), in: text),

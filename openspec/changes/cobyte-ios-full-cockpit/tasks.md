@@ -56,3 +56,5 @@
 - [x] 6.1 Render file and image links and open workspace files in Quick Look.
 - [x] 6.2 Add revision-checked workspace chunks with legacy read compatibility.
 - [x] 6.3 Cover Markdown links, workspace boundaries, complete and interrupted reads in regression tests.
+- [x] 6.4 Render and cache revision-aware workspace images and reuse protected original leases.
+- [x] 6.5 Isolate horizontal content from row gestures and cover image caching and scroll ownership in tests.

@@ -30,6 +30,7 @@ import {
   RuntimeRequestId,
   TurnItemId,
   type RemoteWorkspaceFileChunk,
+  type RemoteWorkspaceImagePreview,
   type SecretRequestAnswerInput,
 } from "@cobyte/contracts";
 import * as HostProcess from "@cobyte/shared/HostProcess";
@@ -263,6 +264,7 @@ it.effect(
         ["git.ops", { projectId, action: "status" }],
         ["fs.ops", { projectId, action: "list" }],
         ["fs.ops", { projectId, action: "read", path: "src/app.ts", offset: 0 }],
+        ["fs.ops", { projectId, action: "imagePreview", path: "image.png" }],
         ["rpc.call", { method: "server.probe" }],
         ["rpc.http", { method: "GET", path: "/api/test" }],
       ];
@@ -1174,6 +1176,9 @@ it.effect(
         const first = (await read({ offset: 0 })) as RemoteWorkspaceFileChunk;
         expect(first).toMatchObject({ offset: 0, encoding: "base64", truncated: true });
         const { revision } = first;
+        const unchanged = await read({ offset: 0, ifRevision: revision });
+        expect(unchanged).toMatchObject({ unchanged: true, revision });
+        expect(unchanged).not.toHaveProperty("content");
         const last = (await read({ offset, revision })) as RemoteWorkspaceFileChunk;
         expect(last).toMatchObject({ offset, revision, truncated: false, sizeBytes: bytes.length });
         expect(Buffer.from(first.content, "base64").equals(bytes.subarray(0, offset))).toBe(true);
@@ -1197,6 +1202,30 @@ it.effect(
         await NodeFSP.appendFile(target, "!");
         await expect(read({ offset: 0 })).rejects.toMatchObject({ status: 413 });
         await NodeFSP.unlink(target);
+        const preview = (path: string, ifRevision?: string) =>
+          client.send("fs.ops", { projectId, action: "imagePreview", path, ifRevision });
+        await expect(preview("../secret.png")).rejects.toMatchObject({ status: 403 });
+        await expect(preview("src/app.ts")).rejects.toMatchObject({ status: 400 });
+        const png = Buffer.from(
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+          "base64",
+        );
+        const imagePath = NodePath.join(repoDir, "image.png");
+        await NodeFSP.writeFile(imagePath, png);
+        const thumb = (await preview("image.png")) as RemoteWorkspaceImagePreview;
+        expect(Buffer.from(thumb.content, "base64").toString("ascii", 8, 12)).toBe("WEBP");
+        await expect(preview("image.png", thumb.revision)).resolves.toMatchObject({
+          unchanged: true,
+        });
+        await NodeFSP.appendFile(imagePath, "updated");
+        await expect(
+          read({ path: "image.png", offset: 0, ifRevision: thumb.revision }),
+        ).resolves.toMatchObject({
+          content: Buffer.concat([png, Buffer.from("updated")]).toString("base64"),
+        });
+        await NodeFSP.truncate(imagePath, 32 * 1024 * 1024 + 1);
+        await expect(preview("image.png")).rejects.toMatchObject({ status: 413 });
+        await NodeFSP.unlink(imagePath);
       });
       const searchRes = (yield* Effect.promise(() =>
         client.send("fs.ops", { projectId, action: "search", query: "COBYTE_SEARCH_HIT" }),

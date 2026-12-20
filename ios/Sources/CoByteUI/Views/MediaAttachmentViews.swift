@@ -1,4 +1,5 @@
 import CoByteCore
+import CoBytePluginUI
 import Foundation
 import SwiftUI
 #if canImport(UIKit) && os(iOS)
@@ -6,6 +7,70 @@ import UIKit
 #elseif canImport(AppKit) && os(macOS)
 import AppKit
 #endif
+
+struct WorkspaceImageContext: Sendable {
+    let scope: String
+    let projectId: String?
+    let worktree: String?
+    let threadId: String?
+    let connector: RelayClientConnector?
+
+    func image(for link: MessageFileLink) -> WorkspaceImage? {
+        guard link.isImage, let path = MessageFileLink.hostPath(for: link.destination) else { return nil }
+        return WorkspaceImage(scope: scope, projectId: projectId, worktree: worktree, path: path, threadId: threadId)
+    }
+}
+
+private struct WorkspaceImageContextKey: EnvironmentKey {
+    static let defaultValue: WorkspaceImageContext? = nil
+}
+
+extension EnvironmentValues {
+    var workspaceImageContext: WorkspaceImageContext? {
+        get { self[WorkspaceImageContextKey.self] }
+        set { self[WorkspaceImageContextKey.self] = newValue }
+    }
+}
+
+struct WorkspaceImageThumbnail: View {
+    let image: WorkspaceImage
+    let link: MessageFileLink
+    let connector: RelayClientConnector?
+    let showTitle: Bool
+    @State private var thumbnail: Image?
+
+    var body: some View {
+        Link(destination: link.destination) {
+            VStack(alignment: .leading, spacing: 4) {
+                if let thumbnail {
+                    thumbnail.resizable().scaledToFit()
+                        .frame(maxWidth: 340, maxHeight: 260, alignment: .leading)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                        .accessibilityLabel(link.title)
+                }
+                if showTitle {
+                    Label(link.title, systemImage: "photo")
+                        .font(.callout).lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .padding(.vertical, 4)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.tint)
+        .task(id: connector.map { ObjectIdentifier($0) }) {
+            let cached = await image.cachedThumbnail()
+            guard !Task.isCancelled else { return }
+            thumbnail = cached.flatMap { EncryptedThumbCard.makeImage(from: $0) }
+            guard let connector else { return }
+            // A legacy host may only support the original. The link stays usable.
+            if let bytes = try? await image.refreshThumbnail(connector: connector, hasThumbnail: thumbnail != nil),
+               !Task.isCancelled, let updated = EncryptedThumbCard.makeImage(from: bytes) {
+                thumbnail = updated
+            }
+        }
+    }
+}
 
 /// Horizontal strip of lazy-loaded encrypted image thumbnails and document chips attached to a message.
 public struct MediaAttachmentStripView: View {
@@ -46,6 +111,7 @@ public struct MediaAttachmentStripView: View {
                                 item: item,
                                 threadId: threadId,
                                 cacheScope: cacheScope,
+                                singleImage: attachments.count == 1,
                                 connector: connector
                             )
                         }
@@ -115,6 +181,7 @@ private struct EncryptedThumbCard: View {
     let item: RelayAttachmentItem
     let threadId: String
     let cacheScope: String
+    let singleImage: Bool
     let connector: RelayClientConnector?
 
     @State private var imageData: Data?
@@ -128,7 +195,7 @@ private struct EncryptedThumbCard: View {
             if let imageData, let swiftUIImage = Self.makeImage(from: imageData) {
                 swiftUIImage
                     .resizable()
-                    .scaledToFill()
+                    .aspectRatio(contentMode: singleImage ? .fit : .fill)
             } else if failed {
                 VStack(spacing: 4) {
                     Image(systemName: "photo")
@@ -144,7 +211,7 @@ private struct EncryptedThumbCard: View {
                     .controlSize(.small)
             }
         }
-        .frame(width: 96, height: 96)
+        .frame(width: singleImage ? 232 : 96, height: singleImage ? 176 : 96)
         .clipShape(RoundedRectangle(cornerRadius: 10))
         .overlay(
             RoundedRectangle(cornerRadius: 10)
@@ -218,11 +285,12 @@ public struct MediaLightboxSheetView: View {
                     if item.mimeType.lowercased().hasPrefix("image/"),
                        let img = EncryptedThumbCard.makeImage(from: fullData)
                     {
-                        img
-                            .resizable()
-                            .scaledToFit()
-                            .scaleEffect(scale)
-                            .gesture(
+                        GeometryReader { proxy in
+                            ScrollView([.horizontal, .vertical], showsIndicators: false) {
+                                img.resizable().scaledToFit()
+                                    .frame(width: proxy.size.width * scale, height: proxy.size.height * scale)
+                            }
+                            .simultaneousGesture(
                                 MagnificationGesture()
                                     .onChanged { value in
                                         scale = min(5.0, max(1.0, lastScale * value))
@@ -237,6 +305,7 @@ public struct MediaLightboxSheetView: View {
                                     lastScale = scale
                                 }
                             }
+                        }
                     } else if let text = String(data: fullData, encoding: .utf8) {
                         ScrollView([.vertical, .horizontal]) {
                             Text(text)

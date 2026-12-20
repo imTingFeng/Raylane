@@ -11,7 +11,7 @@ CoByte already ships end-to-end encrypted (E2EE) remote connectivity across `inf
 
 ## What Changes
 
-- Make file links and generated image embeds in chat open on demand. Extend full-control project file previews to 32 MiB without changing legacy reads or granting access outside the workspace.
+- Show bounded workspace thumbnails in chat and open originals on demand. Reuse protected local media across previews and let tables, code, attachment strips and expanded tool output own horizontal scrolling. Keep the 32 MiB full-control boundary and legacy reads.
 
 - **Dual-Mode E2EE Full-RPC & PTY Multiplex Tunnel**: Backward-compatibly extend `builtin.remote-gateway`, `apps/server/src/plugins/RemoteGatewayHttp.ts`, `apps/server/src/plugins/RemoteOrchestration.ts`, and `infra/cobyte-relay` with incremental text delta + rich `turnItems` SSE events, 64 KB AEAD chunked `media.upload`, broadened `actionToken` authorization for `deviceAccess === "full"`, and a `/v1/remote/ws-tunnel` endpoint for E2EE full-RPC and interactive PTY frame forwarding strictly gated by `full` PoP device authentication.
 - **iOS `CoByteCore` Resilience & Zero-Jank Engine**: Introduce a singleton `AppConnectionManager` built on HTTP/2 `URLSession.bytes(for:)` and `NWPathMonitor`, wire `LanDirectController` with pinned host Ed25519 fingerprint verification and automatic Relay fallback, upgrade `SessionKeychain` to a multi-host vault with lossless `session.current` migration, add an encrypted disk `PersistentOutbox` with idempotent `requestId` replay, and convert `LocalSnapshotCache` to debounced background persistence with zero main-thread Keychain/disk I/O.

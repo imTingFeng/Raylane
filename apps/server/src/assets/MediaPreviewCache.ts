@@ -225,7 +225,7 @@ async function lookupCachedFile(
 
 const MAX_THUMBNAIL_SOURCE_BYTES = 50 * 1024 * 1024;
 
-async function generateImageThumbnailBuffer(
+export async function generateImageThumbnailBuffer(
   source: string | Uint8Array,
   width: 480 | 960,
 ): Promise<Uint8Array | null> {

@@ -37,6 +37,7 @@ extension LocalMediaCache {
         kind: MediaCacheItemKind,
         threadId: String,
         messageId: String? = nil,
+        sourceRevision: String? = nil,
         fileName: String,
         mimeType: String,
         reason: MediaWriteReason,
@@ -63,7 +64,11 @@ extension LocalMediaCache {
             return false
         }
 
-        let ceiling = MediaCachePreferences.singleFileCeilingBytes(forMaxCacheBytes: evictionContext.maxCacheBytes)
+        // Workspace images can exceed the attachment upload limit. Keep the
+        // per-file share of the user's selected disk budget unchanged.
+        let ceiling = sourceRevision != nil && reason == .userInitiated
+            ? min(32 * 1024 * 1024, evictionContext.maxCacheBytes / 4)
+            : MediaCachePreferences.singleFileCeilingBytes(forMaxCacheBytes: evictionContext.maxCacheBytes)
         if kind == .original && incomingBytes > ceiling {
             if reason == .userInitiated && incomingBytes <= Int64(Self.maxMemoryOriginalBytes) {
                 storeInMemoryLRU(
@@ -130,11 +135,12 @@ extension LocalMediaCache {
             kind: kind,
             threadId: threadId,
             messageId: messageId,
+            sourceRevision: sourceRevision,
             fileName: fileName,
             mimeType: mimeType,
             relativePath: relativePath,
             sizeBytes: incomingBytes,
-            createdAtMs: existingEntry?.createdAtMs ?? effectiveNowMs,
+            createdAtMs: sourceRevision == nil ? (existingEntry?.createdAtMs ?? effectiveNowMs) : effectiveNowMs,
             lastAccessedAtMs: effectiveNowMs,
             pendingDeleteOnUnpin: false
         )

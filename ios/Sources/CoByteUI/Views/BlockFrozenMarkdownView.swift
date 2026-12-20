@@ -24,6 +24,13 @@ public struct MarkdownBlock: Identifiable, Equatable, Hashable, Sendable {
     public let id: String
     public let kind: MarkdownBlockKind
 
+    var scrollsHorizontally: Bool {
+        switch kind {
+        case .table, .codeBlock: return true
+        default: return false
+        }
+    }
+
     public init(id: String, kind: MarkdownBlockKind) {
         self.id = id
         self.kind = kind
@@ -277,18 +284,23 @@ public struct BlockFrozenMarkdownView: View {
     @ObservedObject private var appLanguage = AppLanguageController.shared
 
     public let markdown: String
+    private let blocks: [MarkdownBlock]
     public let onCiteCode: ((String?, String) -> Void)?
 
     public init(
         markdown: String,
         onCiteCode: ((String?, String) -> Void)? = nil
     ) {
+        self.init(markdown: markdown, blocks: MarkdownBlockParser.parse(markdown), onCiteCode: onCiteCode)
+    }
+
+    init(markdown: String, blocks: [MarkdownBlock], onCiteCode: ((String?, String) -> Void)?) {
         self.markdown = markdown
+        self.blocks = blocks
         self.onCiteCode = onCiteCode
     }
 
     public var body: some View {
-        let blocks = MarkdownBlockParser.parse(markdown)
         let locale = appLanguage.resolvedLocale
         VStack(alignment: .leading, spacing: 10) {
             ForEach(blocks) { block in
@@ -301,6 +313,7 @@ public struct BlockFrozenMarkdownView: View {
 }
 
 private struct FrozenMarkdownBlockRow: View, Equatable {
+    @Environment(\.workspaceImageContext) private var imageContext
     let block: MarkdownBlock
     let locale: ResolvedAppLocale
     let onCiteCode: ((String?, String) -> Void)?
@@ -320,18 +333,24 @@ private struct FrozenMarkdownBlockRow: View, Equatable {
 
         case .paragraph(let text):
             if let link = MessageFileLink.standalone(text) {
-                Link(destination: link.destination) {
-                    Label(link.title, systemImage: link.isImage ? "photo" : "doc")
-                        .multilineTextAlignment(.leading)
-                        .lineLimit(3)
-                        .padding(.vertical, 6)
+                if let image = imageContext?.image(for: link) {
+                    WorkspaceImageThumbnail(image: image, link: link, connector: imageContext?.connector, showTitle: true)
+                        .id(image)
+                } else {
+                    Link(destination: link.destination) {
+                        Label(link.title, systemImage: link.isImage ? "photo" : "doc")
+                            .multilineTextAlignment(.leading)
+                            .lineLimit(3)
+                            .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.bordered)
                 }
-                .buttonStyle(.bordered)
             } else {
                 inlineMarkdownText(text)
                     .font(.body)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
+                inlineImages(text)
             }
 
         case .listItem(let kind, let text):
@@ -356,6 +375,7 @@ private struct FrozenMarkdownBlockRow: View, Equatable {
                     .textSelection(.enabled)
             }
             .padding(.leading, 4)
+            inlineImages(text)
 
         case .blockquote(let text):
             HStack(alignment: .top, spacing: 10) {
@@ -395,6 +415,18 @@ private struct FrozenMarkdownBlockRow: View, Equatable {
         }
     }
 
+    @ViewBuilder
+    private func inlineImages(_ text: String) -> some View {
+        if let imageContext {
+            ForEach(MessageFileLink.workspaceImages(in: text), id: \.destination) { link in
+                if let image = imageContext.image(for: link) {
+                    WorkspaceImageThumbnail(image: image, link: link, connector: imageContext.connector, showTitle: false)
+                        .id(image)
+                }
+            }
+        }
+    }
+
     private func inlineMarkdownText(_ raw: String) -> Text {
         Text(MessageFileLink.attributed(raw))
     }
@@ -409,36 +441,39 @@ private struct MarkdownTableView: View {
     var body: some View {
         let columnCount = max(headers.count, rows.map(\.count).max() ?? 0)
         ScrollView(.horizontal, showsIndicators: true) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 0) {
+            Grid(alignment: .topLeading, horizontalSpacing: 0, verticalSpacing: 0) {
+                GridRow {
                     ForEach(0..<columnCount, id: \.self) { col in
                         Text(MessageFileLink.attributed(col < headers.count ? headers[col] : ""))
                             .font(.caption.weight(.semibold))
-                            .frame(minWidth: 96, alignment: .leading)
+                            .frame(minWidth: 96, maxWidth: 240, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 8)
                     }
                 }
                 .background(CoByteTheme.surfaceSecondary)
 
-                Divider()
+                Divider().gridCellUnsizedAxes(.horizontal)
 
                 ForEach(Array(rows.enumerated()), id: \.offset) { rowIdx, row in
-                    HStack(spacing: 0) {
+                    GridRow {
                         ForEach(0..<columnCount, id: \.self) { col in
                             Text(MessageFileLink.attributed(col < row.count ? row[col] : ""))
                                 .font(.caption)
-                                .frame(minWidth: 96, alignment: .leading)
+                                .frame(minWidth: 96, maxWidth: 240, alignment: .leading)
+                                .fixedSize(horizontal: false, vertical: true)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 7)
                         }
                     }
                     .background(rowIdx.isMultiple(of: 2) ? Color.clear : CoByteTheme.surfaceSecondary.opacity(0.45))
                     if rowIdx < rows.count - 1 {
-                        Divider()
+                        Divider().gridCellUnsizedAxes(.horizontal)
                     }
                 }
             }
+            .fixedSize(horizontal: true, vertical: true)
             .overlay(
                 RoundedRectangle(cornerRadius: 8)
                     .strokeBorder(CoByteTheme.separator.opacity(0.55), lineWidth: 0.8)
@@ -538,6 +573,7 @@ private struct MarkdownCodeBlockView: View {
                     .padding(.trailing, 12)
                     .textSelection(.enabled)
                 }
+                .fixedSize(horizontal: true, vertical: true)
                 .padding(.vertical, 10)
             }
             .background(CoByteTheme.codeSurface)

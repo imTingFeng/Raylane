@@ -85,6 +85,16 @@ All server-side changes for the full-RPC and PTY tunnel SHALL reside within `plu
 
 The host SHALL support optional chunked reads up to 32 MiB per regular file under the existing full-control workspace boundary.
 
+#### Scenario: A visible image is cached
+
+- **WHEN** a full-control client calls `fs.ops` with `imagePreview` or an initial chunk read and the current `ifRevision`
+- **THEN** the host validates the path and file limits and returns unchanged metadata without file bytes
+
+#### Scenario: A thumbnail is missing
+
+- **WHEN** a full-control client requests a preview of a supported workspace image without a current revision
+- **THEN** the host returns a bounded WebP thumbnail or an error without returning the entire original
+
 #### Scenario: A preview spans several reads
 
 - **WHEN** a full-control client requests consecutive chunks of the same file

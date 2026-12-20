@@ -15,6 +15,7 @@ import {
   type ChatAttachment,
   type OrchestrationProjectShell,
   type RemoteWorkspaceFileChunk,
+  type RemoteWorkspaceImagePreview,
   type ServerProvider,
   type ServerSettings,
 } from "@cobyte/contracts";
@@ -24,6 +25,7 @@ import * as HostProcess from "@cobyte/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import { generateImageThumbnailBuffer } from "../assets/MediaPreviewCache.ts";
 import { resolveAttachmentRelativePath } from "../attachmentPaths.ts";
 import {
   attachmentFileExtension,
@@ -48,6 +50,7 @@ const PARTIAL_UPLOAD_TTL_MS = 10 * 60 * 1000;
 const COMPLETED_UPLOAD_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_IMAGE_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 const MAX_FS_READ_BYTES = 512 * 1024;
+let activeWorkspaceThumbnails = 0;
 const MAX_FS_SEARCH_FILES = 5000;
 const MAX_FS_SEARCH_FILE_BYTES = 256 * 1024;
 const MAX_GIT_DIFF_CHARS = 1024 * 1024;
@@ -1056,7 +1059,7 @@ export async function handleFsOps(input: {
     };
   }
 
-  if (action === "read") {
+  if (action === "read" || action === "imagePreview") {
     const { absPath, relPath } = await resolveWorkspacePath(
       cwd,
       typeof params.path === "string" ? params.path : undefined,
@@ -1067,6 +1070,13 @@ export async function handleFsOps(input: {
     });
     if (!stat.isFile()) {
       throw new RemoteError(400, "Target path is not a regular file.");
+    }
+    const thumbnail = action === "imagePreview";
+    if (
+      thumbnail &&
+      (!/\.(?:png|jpe?g|gif|webp|avif|heic|heif)$/iu.test(relPath) || params.offset !== undefined)
+    ) {
+      throw new RemoteError(400, "Expected a workspace image.");
     }
     const chunked = params.offset !== undefined;
     const start = chunked ? params.offset : 0;
@@ -1080,20 +1090,33 @@ export async function handleFsOps(input: {
     ) {
       throw new RemoteError(400, "Invalid file offset or missing revision.");
     }
+    let decodingThumbnail = false;
     const fh = await NodeFSP.open(absPath, "r");
     try {
       const opened = await fh.stat();
       if (!opened.isFile() || (start > 0 && start >= opened.size)) {
         throw new RemoteError(400, "Invalid file or offset.");
       }
-      if (chunked && opened.size > REMOTE_WORKSPACE_FILE_MAX_BYTES) {
+      if ((chunked || thumbnail) && opened.size > REMOTE_WORKSPACE_FILE_MAX_BYTES) {
         throw new RemoteError(413, "Workspace file preview exceeds 32 MiB.");
       }
-      const revision = chunked ? fileRevision(opened) : undefined;
+      const revision = chunked || thumbnail ? fileRevision(opened) : undefined;
       if (params.revision !== undefined && params.revision !== revision) {
         throw new RemoteError(409, "File changed during preview. Please reopen it.");
       }
-      const bytesToRead = Math.min(opened.size - start, MAX_FS_READ_BYTES);
+      if (start === 0 && revision && params.ifRevision === revision) {
+        return { path: relPath, revision, sizeBytes: opened.size, unchanged: true };
+      }
+      if (thumbnail && activeWorkspaceThumbnails >= 2) {
+        throw new RemoteError(429, "Image preview queue busy.");
+      }
+      if (thumbnail) {
+        activeWorkspaceThumbnails++;
+        decodingThumbnail = true;
+      }
+      const bytesToRead = thumbnail
+        ? opened.size
+        : Math.min(opened.size - start, MAX_FS_READ_BYTES);
       const buf = Buffer.allocUnsafe(bytesToRead);
       let offset = 0;
       while (offset < bytesToRead) {
@@ -1105,6 +1128,19 @@ export async function handleFsOps(input: {
       if (revision !== undefined) {
         if (offset !== bytesToRead || fileRevision(await fh.stat()) !== revision) {
           throw new RemoteError(409, "File changed during preview. Please reopen it.");
+        }
+        if (thumbnail) {
+          const bytes = await generateImageThumbnailBuffer(slice, 480);
+          if (!bytes || bytes.byteLength > 256 * 1024) {
+            throw new RemoteError(422, "Image preview unavailable. Open the original.");
+          }
+          return {
+            path: relPath,
+            revision,
+            sizeBytes: opened.size,
+            encoding: "base64",
+            content: Buffer.from(bytes).toString("base64"),
+          } satisfies RemoteWorkspaceImagePreview;
         }
         return {
           path: relPath,
@@ -1134,6 +1170,7 @@ export async function handleFsOps(input: {
         content: binary ? slice.toString("base64") : content,
       };
     } finally {
+      if (decodingThumbnail) activeWorkspaceThumbnails--;
       await fh.close().catch(() => undefined);
     }
   }

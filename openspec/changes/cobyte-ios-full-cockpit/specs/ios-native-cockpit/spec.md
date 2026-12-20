@@ -116,7 +116,17 @@ Specify the resilient `CoByteCore` networking, storage, and multi-host vault arc
 
 ### Requirement: Visible conversation files and images
 
-The client SHALL keep file links and Markdown images visible even with empty alt text and SHALL only open them on user action.
+The client SHALL keep file links and Markdown images visible even with empty alt text, show local workspace thumbnails with full access and open originals on user action.
+
+#### Scenario: Reopening a workspace image
+
+- **WHEN** the user dismisses a cached original and reopens it immediately
+- **THEN** the reader reuses the protected local image without downloading it again and never serves an image from a different host or worktree
+
+#### Scenario: Reading a wide message
+
+- **WHEN** the user pans a table, code block, attachment strip or expanded tool output
+- **THEN** the content scrolls horizontally without triggering a row action and the action remains available by long press
 
 #### Scenario: A reply contains a generated image or document
 

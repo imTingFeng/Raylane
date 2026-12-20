@@ -13,6 +13,7 @@ internal struct MediaCacheEntry: Codable, Equatable, Sendable {
     let kind: MediaCacheItemKind
     let threadId: String
     let messageId: String?
+    var sourceRevision: String? = nil
     let fileName: String
     let mimeType: String
     let relativePath: String

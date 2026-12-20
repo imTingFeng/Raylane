@@ -681,6 +681,7 @@ public struct RelayFsOpReply: Codable, Equatable, Sendable {
     public let results: [RelayFsSearchResult]?
     public let offset: Int?
     public let revision: String?
+    public let unchanged: Bool?
     public let sizeBytes: Int?
     public let truncated: Bool?
     public let encoding: String?
@@ -693,6 +694,7 @@ public struct RelayFsOpReply: Codable, Equatable, Sendable {
         results: [RelayFsSearchResult]? = nil,
         offset: Int? = nil,
         revision: String? = nil,
+        unchanged: Bool? = nil,
         sizeBytes: Int? = nil,
         truncated: Bool? = nil,
         encoding: String? = nil,
@@ -704,6 +706,7 @@ public struct RelayFsOpReply: Codable, Equatable, Sendable {
         self.results = results
         self.offset = offset
         self.revision = revision
+        self.unchanged = unchanged
         self.sizeBytes = sizeBytes
         self.truncated = truncated
         self.encoding = encoding

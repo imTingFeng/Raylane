@@ -29,6 +29,16 @@ export interface RemoteWorkspaceFileChunk {
 
 export const REMOTE_WORKSPACE_FILE_MAX_BYTES = 32 * 1024 * 1024;
 
+/** fs.ops imagePreview returns a WebP. A matching ifRevision on a preview
+ * or initial read returns only the original file metadata. */
+export interface RemoteWorkspaceImagePreview {
+  readonly path: string;
+  readonly revision: string;
+  readonly sizeBytes: number;
+  readonly encoding: "base64";
+  readonly content: string;
+}
+
 export type RemoteControlAction =
   | { readonly action: "status" | "enable" | "pause" | "invite" | "diagnostics" }
   | {

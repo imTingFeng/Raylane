@@ -48,6 +48,20 @@ public actor LocalMediaCache {
 
     // MARK: - Reading & Active Leases
 
+    public var diskBudget: Int64 { preferences.maxCacheBytes }
+
+    /// Unlike attachments, a workspace path can point to different contents over time.
+    public func fileVersion(
+        scope: String, attachmentId: String, kind: MediaCacheItemKind
+    ) -> (revision: String, savedAtMs: UInt64, sizeBytes: Int)? {
+        let digest = Self.digestKey(scope)
+        ensureHydrated(scopeDigest: digest)
+        let key = Self.entryKey(kind: kind, attachmentId: attachmentId)
+        guard let entry = manifestsByScope[digest]?.entries[key], !entry.pendingDeleteOnUnpin,
+              let revision = entry.sourceRevision else { return nil }
+        return (revision, entry.createdAtMs, Int(entry.sizeBytes))
+    }
+
     /// Returns cached bytes from memory or disk, updating `lastAccessedAtMs` and scheduling a debounced manifest flush.
     public func readData(
         scope: String,

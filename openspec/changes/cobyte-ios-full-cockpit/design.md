@@ -197,6 +197,12 @@ Rather than re-implementing 20+ complex desktop surfaces in SwiftUI (causing log
 
 ## Conversation file previews
 
-Markdown links and image embeds use native Quick Look for project files and the system browser for web images. Only a tap starts a read. The client translates host paths relative to the conversation workspace. The host still checks full access, path containment and symlinks on each request.
+Visible local image links request a 480 px WebP through the full-control workspace resolver. The client shows cached thumbnails immediately. The host compares optional `ifRevision` on image previews and initial file reads before loading bytes. Unchanged files return metadata only. Remote web images remain explicit links.
+
+Store images in the existing host-scoped media cache under a digest of project, worktree and path. Pin the original for the lifetime of Quick Look. Reopen within one minute from disk unless a newer thumbnail indicates a different revision. Older online reads revalidate. Respect cache limits, eviction and clearing. Documents remain temporary.
+
+For rows with horizontal content, omit the parent drag recognizer entirely and retain its context menu. Grid columns share widths and wrap long cells. Code remains unwrapped.
+
+Markdown links and image embeds use native Quick Look for project files and the system browser for web images. Only a tap downloads the original. The client translates host paths relative to the conversation workspace. The host still checks full access, path containment and symlinks on each request.
 
 An optional byte `offset` on `fs.ops` read opts into base64 chunks up to 512 KiB. Repeat the first reply's `revision` on subsequent reads. Reject files over 32 MiB, out-of-order chunks and revision changes. Only complete files enter protected temporary storage. Existing reads without an offset keep their current response. Older hosts can return complete small files or a truncated preview that requires a host update.

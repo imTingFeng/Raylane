@@ -82,6 +82,19 @@ public actor MediaTransferCoordinator {
 
     // MARK: - Unified Offline-First Foreground Loaders
 
+    public func workspaceThumbnail(
+        connector: RelayClientConnector, projectId: String, worktreePath: String?,
+        path: String, ifRevision: String?
+    ) async throws -> RelayFsOpReply {
+        try await acquireThumbSlot(isBackground: false)
+        defer { releaseThumbSlot(isBackground: false) }
+        try Task.checkCancellation()
+        return try await connector.fsOps(
+            action: "imagePreview", projectId: projectId, worktreePath: worktreePath,
+            path: path, extraParams: ifRevision.map { ["ifRevision": .string($0)] } ?? [:]
+        )
+    }
+
     /// Loads a thumbnail offline-first from `LocalMediaCache`, falling back to `media.thumb` with concurrency cap and busy backoff.
     public func loadThumbnail(
         item: RelayAttachmentItem,

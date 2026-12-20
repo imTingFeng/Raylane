@@ -374,6 +374,16 @@ public struct MessageStreamView: View {
         return "\(cacheScope)::\(connection)::\(threadId ?? "none")"
     }
 
+    private var workspaceImageContext: WorkspaceImageContext? {
+        guard currentDeviceAccess == "full" else { return nil }
+        let network = connectionManager?.networkPath ?? NetworkPathSnapshot()
+        let canFetch = network.isSatisfied && !network.isConstrained
+        return WorkspaceImageContext(
+            scope: cacheScope, projectId: projectId, worktree: worktreePath, threadId: threadId,
+            connector: canFetch ? effectiveConnector : nil
+        )
+    }
+
     public var body: some View {
         VStack(spacing: 0) {
             if quickLookCoordinator.isLoading {
@@ -853,7 +863,8 @@ public struct MessageStreamView: View {
             await quickLookCoordinator.openWorkspacePreview(
                 request: WebCoreQuickLookRequest(filePath: previewPath),
                 context: CoByteWorkbenchContext(projectId: projectId, worktreePath: worktreePath, threadId: threadId),
-                connector: effectiveConnector
+                connector: effectiveConnector,
+                cacheScope: workspaceImageContext?.scope
             )
         }
     }
@@ -877,12 +888,13 @@ public struct MessageStreamView: View {
 
     // MARK: - Full-Width Message Row (Reclaims 80pt Width)
 
-    @ViewBuilder
     private func fullWidthMessageRow(_ message: StreamMessage) -> some View {
-        ContextualSwipeRow(
+        let blocks = message.role == .user ? [] : MarkdownBlockParser.parse(message.text)
+        return ContextualSwipeRow(
             actionTitle: L10n.tr("Quote", zh: "引用"),
             actionIcon: "quote.bubble.fill",
             actionTint: .accentColor,
+            allowsSwipe: message.attachments.isEmpty && !blocks.contains(where: \.scrollsHorizontally),
             onAction: {
                 CoByteHaptics.lightImpact()
                 appendQuoteToDraft(message.text)
@@ -951,6 +963,7 @@ public struct MessageStreamView: View {
                     if !message.text.isEmpty {
                         BlockFrozenMarkdownView(
                             markdown: message.text,
+                            blocks: blocks,
                             onCiteCode: { language, code in
                                 let firstLine = code.components(separatedBy: "\n").first ?? ""
                                 let snippet = firstLine.trimmingCharacters(in: .whitespaces).prefix(60)
@@ -964,6 +977,7 @@ public struct MessageStreamView: View {
                 .padding(.vertical, 2)
             }
         }
+        .environment(\.workspaceImageContext, workspaceImageContext)
         .environment(\.openURL, OpenURLAction { url in
             if let path = MessageFileLink.hostPath(for: url) {
                 guard !quickLookCoordinator.isLoading else { return .discarded }
