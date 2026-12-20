@@ -58,3 +58,5 @@
 - [x] 6.3 Cover Markdown links, workspace boundaries, complete and interrupted reads in regression tests.
 - [x] 6.4 Render and cache revision-aware workspace images and reuse protected original leases.
 - [x] 6.5 Isolate horizontal content from row gestures and cover image caching and scroll ownership in tests.
+- [x] 6.6 Project saved HTML galleries into encrypted media, including historical pages and cached empty cards.
+- [x] 6.7 Render inline galleries and wrapped tables with shared column widths and content-sized rows.

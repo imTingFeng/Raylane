@@ -78,6 +78,7 @@ import { SessionStore } from "../auth/SessionStore.ts";
 import { ServerConfig } from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
+import { encodeThreadHistoryCursor } from "../orchestration-v2/threadHistoryPaging.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as ProviderReplayHarness from "../orchestration-v2/testkit/ProviderReplayHarness.ts";
 import * as ApplicationEvents from "../persistence/OrchestrationEventStore.ts";
@@ -838,6 +839,62 @@ it.effect(
           }),
         ]),
       );
+      yield* Effect.promise(async () => {
+        const png =
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+        const path = NodePath.join(attachmentsDir, `${htmlAttachmentId}.html`);
+        const large = Buffer.alloc(420 * 1024, 17);
+        await NodeFSP.writeFile(
+          path,
+          `<h3>设计图</h3><img src="data:image/png;base64,${png}" alt="图一.png">
+          <img src="/outside/private.png"><img src="https://example.org/a.png">
+          <img alt='Second' src='data:image/png;base64,${large.toString("base64")}'>`,
+        );
+        const updated = (await client.send("sync.thread", { threadId })) as {
+          turnItems: Array<{
+            kind: string;
+            html?: string;
+            images?: Array<{ id: string; name: string }>;
+          }>;
+        };
+        const artifact = updated.turnItems.find((item) => item.kind === "html_render");
+        expect(artifact?.html).toBe("");
+        expect(artifact?.images?.map((image) => image.name)).toEqual(["图一.png", "Second"]);
+        expect(JSON.stringify(artifact)).not.toContain("base64");
+        const first = artifact!.images![0]!.id;
+        const second = artifact!.images![1]!.id;
+        const older = await client.send("sync.thread", {
+          threadId,
+          historyCursor: encodeThreadHistoryCursor({
+            snapshotSequence: 0,
+            sourceThreadId: threadId,
+            sourceItemId: "item-html-1",
+            position: 18,
+            inclusive: true,
+          }),
+        });
+        expect(older).toMatchObject({ turnItems: [artifact] });
+        const thumb = await client.send("media.thumb", { attachmentId: first, index: 0 });
+        expect(thumb).toMatchObject({ mimeType: "image/webp", total: 1 });
+        const chunk = (await client.send("media.chunk", { attachmentId: second, index: 6 })) as {
+          data: string;
+        };
+        expect(Buffer.from(fromBase64url(chunk.data)).equals(large.subarray(6 * 65536))).toBe(true);
+        const read = (id: string) => remote.readMedia(id, { signal: new AbortController().signal });
+        const parts = JSON.parse(first) as unknown[];
+        for (const [position, replacement] of [
+          [0, "other-thread"],
+          [1, "other-item"],
+          [2, "other-html"],
+          [3, "old"],
+          [4, -1],
+          [4, 2],
+        ] as const) {
+          await expect(read(JSON.stringify(parts.with(position, replacement)))).rejects.toThrow();
+        }
+        await NodeFSP.writeFile(path, "<p>Replaced</p>");
+        await expect(read(first)).rejects.toThrow();
+      });
       expect(snap.cards).toEqual(
         expect.arrayContaining([
           expect.objectContaining({

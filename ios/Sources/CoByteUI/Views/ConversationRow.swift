@@ -3,6 +3,15 @@ import Foundation
 
 /// Rows keep message identities intact for history pagination and live updates.
 enum ConversationRow: Identifiable {
+    static func needsArtifactRefresh(_ items: [RelayTurnItem]) -> Bool {
+        items.contains { $0.kind == "html_render" && $0.images == nil && $0.html?.isEmpty != false }
+    }
+
+    static func prependArtifacts(_ older: [RelayTurnItem], to current: [RelayTurnItem]) -> [RelayTurnItem] {
+        var seen = Set(current.map(\.id))
+        return older.filter { $0.kind == "html_render" && seen.insert($0.id).inserted } + current
+    }
+
     case message(StreamMessage)
     case activity(id: String, items: [RelayTurnItem])
 

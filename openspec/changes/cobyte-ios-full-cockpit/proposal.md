@@ -2,6 +2,8 @@
 
 ## Why
 
+The mobile conversation should also show image results from saved HTML cards and keep long, wrapped table rows legible at phone widths.
+
 CoByte already ships end-to-end encrypted (E2EE) remote connectivity across `infra/cobyte-relay`, `plugins/plugin-remote-gateway`, `packages/surface-bridge`, and the Phase 1 native SwiftPM foundation under `ios/` (`CoByteCore`, `CoByteUI`, `CoBytePluginUI`, `CoByteApp`, plus `ios/XcodeApp` with Notification Service Extension). However, the current iOS client only covers minimal pairing, basic chat viewing, and narrow approval cards. Several production bottlenecks prevent it from serving as a complete mobile engineering cockpit:
 
 1. **Transport and main-thread jank**: `RelayClientConnector` currently streams `/v1/remote/events` over raw HTTP/1.1 `URLSessionStreamTask` (prone to 60-second silent hangs on cellular/Wi-Fi handoffs and duplicate SSE connections), `LanDirectController` is not wired into the active transport lifecycle, `SessionKeychain` stores a single `session.current` slot instead of a multi-host vault, outbox entries live in memory only, and `LocalSnapshotCache` triggers synchronous main-thread reads and full-JSON disk thrashing (~35ms stalls).

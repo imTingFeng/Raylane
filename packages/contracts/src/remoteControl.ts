@@ -29,6 +29,14 @@ export interface RemoteWorkspaceFileChunk {
 
 export const REMOTE_WORKSPACE_FILE_MAX_BYTES = 32 * 1024 * 1024;
 
+/** A snapshot carries only descriptors. The opaque id works with media.thumb and media.chunk. */
+export interface RemoteHtmlImage {
+  readonly id: string;
+  readonly name: string;
+  readonly mimeType: string;
+  readonly sizeBytes: number;
+}
+
 /** fs.ops imagePreview returns a WebP. A matching ifRevision on a preview
  * or initial read returns only the original file metadata. */
 export interface RemoteWorkspaceImagePreview {

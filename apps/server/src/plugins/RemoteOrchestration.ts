@@ -51,7 +51,8 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
-import { resolveAttachmentPath, resolveAttachmentPathById } from "../attachmentStore.ts";
+import { resolveAttachmentPath } from "../attachmentStore.ts";
+import { RemoteHtmlArtifacts } from "./RemoteHtmlArtifacts.ts";
 import {
   DispatchModeLimit,
   type DispatchModeRefusal,
@@ -528,25 +529,9 @@ function compactUnknownText(value: unknown, maxChars: number): string | undefine
   }
 }
 
-async function readBoundedHtmlRender(
-  attachmentsDir: string,
-  attachmentId: string,
-): Promise<string> {
-  const path = resolveAttachmentPathById({ attachmentsDir, attachmentId });
-  if (!path) return "";
-  try {
-    const stat = await NodeFSP.stat(path);
-    if (!stat.isFile() || stat.size > 512 * 1024) return "";
-    const content = await NodeFSP.readFile(path, "utf8");
-    return content.slice(0, 256 * 1024);
-  } catch {
-    return "";
-  }
-}
-
 async function projectRemoteTurnItems(
-  projection: OrchestrationV2ThreadProjection,
-  attachmentsDir: string,
+  projection: Pick<OrchestrationV2ThreadProjection, "turnItems">,
+  artifacts: RemoteHtmlArtifacts,
 ) {
   const out: Array<Record<string, unknown>> = [];
   for (const item of projection.turnItems) {
@@ -636,13 +621,13 @@ async function projectRemoteTurnItems(
     if (item.type === "dynamic_tool") {
       const htmlRef = htmlRenderFromToolItem(item);
       if (htmlRef) {
-        const html = await readBoundedHtmlRender(attachmentsDir, htmlRef.attachmentId);
+        const artifact = await artifacts.project(item.threadId, item.id, htmlRef.attachmentId);
         out.push({
           id: item.id,
           ...(turnId ? { turnId } : {}),
           kind: "html_render",
           title: htmlRef.title,
-          html,
+          ...artifact,
         });
         continue;
       }
@@ -847,6 +832,7 @@ export function makeRemoteOrchestration(
   extras?: RemoteOrchestrationExtras,
 ) {
   const mediaUploads = new RemoteMediaUploadStore({ attachmentsDir });
+  const artifacts = new RemoteHtmlArtifacts(attachmentsDir);
   const terminalManager = new RemoteTerminalManager(
     extras?.loadNodePty ? { loadNodePty: extras.loadNodePty } : undefined,
   );
@@ -1412,15 +1398,20 @@ export function makeRemoteOrchestration(
             threadId,
             field(params.historyCursor, 2048),
             undefined,
-            true,
+            false,
+            "deferred",
           ),
         );
         const ids = page.items.flatMap(({ item }) =>
           item.type === "user_message" || item.type === "assistant_message" ? [item.messageId] : [],
         );
         const byId = await run(orchestrator.getMessagesById(threadId, ids));
+        const turnItems = page.items.flatMap(({ item }) =>
+          item.type === "dynamic_tool" && htmlRenderFromToolItem(item) ? [item] : [],
+        );
         return {
           seq: page.snapshotSequence,
+          turnItems: await projectRemoteTurnItems({ turnItems }, artifacts),
           messages: ids.flatMap((id) => {
             const m = byId.get(id);
             return m ? [remoteMessage(m)] : [];
@@ -1536,7 +1527,7 @@ export function makeRemoteOrchestration(
       ]);
       const bounded = buildBoundedThreadProjection(snapshot);
       const [turnItems, childThreads] = await Promise.all([
-        projectRemoteTurnItems(bounded.projection, attachmentsDir),
+        projectRemoteTurnItems(bounded.projection, artifacts),
         includeChildren
           ? loadChildShellRows(threadId, meta.providers, meta.settings)
           : Promise.resolve(undefined),
@@ -2344,7 +2335,7 @@ export function makeRemoteOrchestration(
             : undefined;
         const turnItems =
           incrementalDelta && needTurnItems && boundedProjection
-            ? await projectRemoteTurnItems(boundedProjection, attachmentsDir)
+            ? await projectRemoteTurnItems(boundedProjection, artifacts)
             : undefined;
 
         const baseFrame = {
@@ -2382,6 +2373,28 @@ export function makeRemoteOrchestration(
 
   async function readMedia(locator: string, context: { signal: AbortSignal }) {
     const parts: unknown = JSON.parse(locator);
+    if (Array.isArray(parts) && parts.length === 5) {
+      const threadId = ThreadId.make(field(parts[0]));
+      const itemId = TurnItemId.make(field(parts[1], 1024));
+      const item = await Effect.runPromise(orchestrator.getTurnItem({ threadId, itemId }), {
+        signal: context.signal,
+      });
+      const ref =
+        item?.type === "dynamic_tool" && item.threadId === threadId
+          ? htmlRenderFromToolItem(item)
+          : undefined;
+      const index: unknown = parts[4];
+      if (
+        !ref ||
+        ref.attachmentId !== parts[2] ||
+        typeof index !== "number" ||
+        !Number.isSafeInteger(index) ||
+        index < 0
+      ) {
+        throw new Error("Unknown artifact image.");
+      }
+      return artifacts.read(ref.attachmentId, field(parts[3]), index);
+    }
     if (!Array.isArray(parts) || parts.length !== 3) throw new Error("Invalid media locator.");
     const threadId = ThreadId.make(field(parts[0]));
     const messageId = MessageId.make(field(parts[1]));

@@ -3,6 +3,25 @@ import XCTest
 @testable import CoByteUI
 
 final class ConversationRowTests: XCTestCase {
+    func testHistoryRefreshAndSwipeThroughThreeImageCardsInOneTurn() throws {
+        let old = try JSONDecoder().decode(RelayTurnItem.self, from: Data(
+            #"{"id":"card","kind":"html_render","title":"Old","html":""}"#.utf8
+        ))
+        XCTAssertTrue(ConversationRow.needsArtifactRefresh([old]))
+        let images = (0..<6).map { RelayAttachmentItem(id: "\($0)", name: "\($0).png", mimeType: "image/png", sizeBytes: 100) }
+        let cards = [0, 2, 4].map { index in
+            RelayTurnItem(id: "card-\(index)", turnId: "one", kind: "html_render", title: "Art",
+                          html: "", images: [images[index], images[index + 1]])
+        }
+        let other = RelayTurnItem(id: "other", turnId: "two", kind: "html_render", title: "Other",
+                                  images: [RelayAttachmentItem(id: "other", name: "other.png", mimeType: "image/png", sizeBytes: 20)])
+        let cached = try JSONDecoder().decode([RelayTurnItem].self, from: JSONEncoder().encode(cards))
+        let merged = ConversationRow.prependArtifacts(cached, to: [cards[2], other])
+        XCTAssertEqual(merged, cards + [other])
+        XCTAssertFalse(ConversationRow.needsArtifactRefresh(merged))
+        XCTAssertEqual(TurnItemsTimelineView.galleryImages(for: images[3], in: merged), images)
+    }
+
     func testEachTurnEndsWithItsReplyEvenWhenWorkArrivesOutOfOrder() {
         let messages = [
             StreamMessage(id: "q1", role: .user, text: "First"),

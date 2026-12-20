@@ -434,52 +434,72 @@ private struct FrozenMarkdownBlockRow: View, Equatable {
 
 // MARK: - Horizontally Scrollable Table
 
-private struct MarkdownTableView: View {
+struct MarkdownTableView: View {
     let headers: [String]
     let rows: [[String]]
+    @Environment(\.workspaceImageContext) private var imageContext
+    @ScaledMetric(relativeTo: .caption) private var unit: CGFloat = 12
+
+    init(headers: [String], rows: [[String]]) {
+        self.headers = headers
+        self.rows = rows
+    }
+
+    static func widths(headers: [String], rows: [[String]], unit: CGFloat) -> [CGFloat] {
+        let count = max(headers.count, rows.map(\.count).max() ?? 0)
+        var units = Array(repeating: 8, count: count)
+        for cells in [headers] + rows {
+            for (index, cell) in cells.enumerated() where units[index] < 20 {
+                let length = cell.unicodeScalars.prefix(40).reduce(0) { $0 + ($1.isASCII ? 1 : 2) }
+                units[index] = min(20, max(units[index], (length + 1) / 2))
+            }
+        }
+        return units.map { CGFloat($0) * unit }
+    }
 
     var body: some View {
-        let columnCount = max(headers.count, rows.map(\.count).max() ?? 0)
+        let widths = Self.widths(headers: headers, rows: rows, unit: unit)
         ScrollView(.horizontal, showsIndicators: true) {
-            Grid(alignment: .topLeading, horizontalSpacing: 0, verticalSpacing: 0) {
-                GridRow {
-                    ForEach(0..<columnCount, id: \.self) { col in
-                        Text(MessageFileLink.attributed(col < headers.count ? headers[col] : ""))
-                            .font(.caption.weight(.semibold))
-                            .frame(minWidth: 96, maxWidth: 240, alignment: .leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 8)
-                    }
-                }
-                .background(CoByteTheme.surfaceSecondary)
-
-                Divider().gridCellUnsizedAxes(.horizontal)
-
-                ForEach(Array(rows.enumerated()), id: \.offset) { rowIdx, row in
-                    GridRow {
-                        ForEach(0..<columnCount, id: \.self) { col in
-                            Text(MessageFileLink.attributed(col < row.count ? row[col] : ""))
-                                .font(.caption)
-                                .frame(minWidth: 96, maxWidth: 240, alignment: .leading)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 7)
-                        }
-                    }
-                    .background(rowIdx.isMultiple(of: 2) ? Color.clear : CoByteTheme.surfaceSecondary.opacity(0.45))
-                    if rowIdx < rows.count - 1 {
-                        Divider().gridCellUnsizedAxes(.horizontal)
-                    }
+            VStack(alignment: .leading, spacing: 0) {
+                row(headers, widths: widths, header: true)
+                    .background(CoByteTheme.surfaceSecondary)
+                ForEach(Array(rows.enumerated()), id: \.offset) { index, cells in
+                    row(cells, widths: widths, header: false)
+                        .background(index.isMultiple(of: 2) ? Color.clear : CoByteTheme.surfaceSecondary.opacity(0.45))
+                        .overlay(alignment: .top) { Divider() }
                 }
             }
-            .fixedSize(horizontal: true, vertical: true)
-            .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .strokeBorder(CoByteTheme.separator.opacity(0.55), lineWidth: 0.8)
-            )
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(CoByteTheme.separator.opacity(0.55), lineWidth: 0.8))
             .clipShape(RoundedRectangle(cornerRadius: 8))
         }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    // Propose the final column width before measuring wrapped text. The tallest cell sizes its row.
+    private func row(_ cells: [String], widths: [CGFloat], header: Bool) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(widths.indices, id: \.self) { column in
+                let cell = column < cells.count ? cells[column] : ""
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(MessageFileLink.attributed(cell))
+                        .font(header ? .caption.weight(.semibold) : .caption)
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let imageContext {
+                        ForEach(MessageFileLink.workspaceImages(in: cell), id: \.destination) { link in
+                            if let image = imageContext.image(for: link) {
+                                WorkspaceImageThumbnail(image: image, link: link, connector: imageContext.connector, showTitle: false)
+                                    .id(image)
+                            }
+                        }
+                    }
+                }
+                .frame(width: widths[column], alignment: .topLeading)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

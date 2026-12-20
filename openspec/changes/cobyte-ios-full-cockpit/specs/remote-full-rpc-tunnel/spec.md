@@ -81,6 +81,16 @@ All server-side changes for the full-RPC and PTY tunnel SHALL reside within `plu
 - **WHEN** `node scripts/check-seams.ts --base develop` and `node scripts/check-zero-telemetry.ts` are executed against the branch
 - **THEN** both gates pass with zero seam violations, zero reverse-dependency errors, and zero telemetry findings
 
+### Requirement: Bounded artifact image transfer
+
+The host SHALL expose embedded PNG, JPEG, WebP, GIF and AVIF images from saved HTML cards through the existing encrypted media channel.
+
+#### Scenario: An image gallery exceeds the inline HTML limit
+
+- **WHEN** a recent or historical turn contains a saved HTML gallery
+- **THEN** sync returns descriptors for up to 32 embedded images within the 25 MiB page and 10 MiB per-image limits, without including large originals
+- **AND** media requests verify the owning thread, tool item, attachment, revision and image index without resolving markup paths or fetching external resources
+
 ### Requirement: Bounded workspace file transfer
 
 The host SHALL support optional chunked reads up to 32 MiB per regular file under the existing full-control workspace boundary.

@@ -877,6 +877,9 @@ public struct MessageStreamView: View {
         case .activity(_, let items):
             TurnItemsTimelineView(
                 items: items,
+                threadId: threadId ?? "",
+                cacheScope: cacheScope,
+                connector: effectiveConnector,
                 onOpenGitDiff: { onOpenWorkbench?(.gitDiff, $0, nil) },
                 onOpenTerminal: { onOpenWorkbench?(.terminal, nil, nil) },
                 onOpenHtmlArtifact: { onOpenWorkbench?(.htmlArtifact, nil, $0) },
@@ -1077,8 +1080,8 @@ public struct MessageStreamView: View {
 
         guard !Task.isCancelled, effectiveConnector != nil else { return }
 
-        // 2. Initial sync snapshot
-        _ = await refreshThreadState(forceFull: false)
+        // Old hosts cached empty HTML cards without image descriptors, even at the current sequence.
+        _ = await refreshThreadState(forceFull: ConversationRow.needsArtifactRefresh(syncedTurnItems))
         guard !Task.isCancelled else { return }
 
         // 3. Consume single active SSE stream from AppConnectionManager (no duplicate stream!)
@@ -1454,6 +1457,9 @@ public struct MessageStreamView: View {
             if let rawMessages = page.messages, !rawMessages.isEmpty {
                 let older = rawMessages.map(StreamMessage.init(from:))
                 syncedMessages = Self.prependMessages(older: older, existing: syncedMessages)
+            }
+            if let older = page.turnItems {
+                syncedTurnItems = ConversationRow.prependArtifacts(older, to: syncedTurnItems)
             }
             let nextCursor = page.historyCursor?.trimmingCharacters(in: .whitespacesAndNewlines)
             historyCursor = (nextCursor?.isEmpty == false) ? nextCursor : nil

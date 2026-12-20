@@ -177,7 +177,7 @@ public struct MediaAttachmentStripView: View {
     }
 }
 
-private struct EncryptedThumbCard: View {
+struct EncryptedThumbCard: View {
     let item: RelayAttachmentItem
     let threadId: String
     let cacheScope: String
@@ -217,8 +217,9 @@ private struct EncryptedThumbCard: View {
             RoundedRectangle(cornerRadius: 10)
                 .strokeBorder(CoByteTheme.separator.opacity(0.45), lineWidth: 0.8)
         )
-        .task(id: "\(cacheScope)::\(item.id)") {
-            guard imageData == nil else { return }
+        .task(id: "\(cacheScope)::\(item.id)::\(String(describing: connector.map { ObjectIdentifier($0) }))") {
+            imageData = nil
+            failed = false
             do {
                 imageData = try await MediaTransferCoordinator.shared.loadThumbnail(
                     item: item,
@@ -226,6 +227,8 @@ private struct EncryptedThumbCard: View {
                     threadId: threadId,
                     connector: connector
                 )
+            } catch is CancellationError {
+                return
             } catch {
                 failed = true
             }
@@ -239,6 +242,51 @@ private struct EncryptedThumbCard: View {
         return NSImage(data: data).map { Image(nsImage: $0) }
         #else
         return nil
+        #endif
+    }
+}
+
+/// Only the selected page requests an original. Neighbouring pages stay thumbnail-only.
+struct ArtifactImageGallery: View {
+    let images: [RelayAttachmentItem]
+    @State private var selection: String
+    let threadId: String
+    let cacheScope: String
+    let connector: RelayClientConnector?
+    let onClose: () -> Void
+
+    init(images: [RelayAttachmentItem], initial: RelayAttachmentItem,
+         threadId: String, cacheScope: String, connector: RelayClientConnector?, onClose: @escaping () -> Void) {
+        self.images = images
+        _selection = State(initialValue: initial.id)
+        self.threadId = threadId
+        self.cacheScope = cacheScope
+        self.connector = connector
+        self.onClose = onClose
+    }
+
+    var body: some View {
+        TabView(selection: $selection) {
+            ForEach(images) { image in
+                ZStack {
+                    Color.black.ignoresSafeArea()
+                    if image.id == selection {
+                        MediaLightboxSheetView(
+                            item: image, threadId: threadId, cacheScope: cacheScope,
+                            connector: connector, onClose: onClose
+                        )
+                    } else {
+                        EncryptedThumbCard(
+                            item: image, threadId: threadId, cacheScope: cacheScope,
+                            singleImage: true, connector: connector
+                        )
+                    }
+                }
+                .tag(image.id)
+            }
+        }
+        #if os(iOS)
+        .tabViewStyle(.page(indexDisplayMode: images.count > 1 ? .always : .never))
         #endif
     }
 }
@@ -286,7 +334,7 @@ public struct MediaLightboxSheetView: View {
                        let img = EncryptedThumbCard.makeImage(from: fullData)
                     {
                         GeometryReader { proxy in
-                            ScrollView([.horizontal, .vertical], showsIndicators: false) {
+                            ScrollView(scale > 1 ? [.horizontal, .vertical] : [], showsIndicators: false) {
                                 img.resizable().scaledToFit()
                                     .frame(width: proxy.size.width * scale, height: proxy.size.height * scale)
                             }
@@ -388,6 +436,10 @@ public struct MediaLightboxSheetView: View {
                     }
                 }
             )
+            guard !Task.isCancelled else {
+                lease?.release()
+                return
+            }
             fullData = bytes
             if let lease {
                 activeLease?.release()

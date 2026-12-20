@@ -118,6 +118,16 @@ Specify the resilient `CoByteCore` networking, storage, and multi-host vault arc
 
 The client SHALL keep file links and Markdown images visible even with empty alt text, show local workspace thumbnails with full access and open originals on user action.
 
+#### Scenario: Viewing a multi-card gallery
+
+- **WHEN** several HTML cards in one turn contain images
+- **THEN** the user sees thumbnails in the conversation and can open, zoom and page through the originals in order without loading unrelated turns
+
+#### Scenario: Long cells in a wide table
+
+- **WHEN** table cells contain wrapped text or workspace image links
+- **THEN** rows grow to fit their tallest cell, columns stay aligned, and eligible images display inside the cells
+
 #### Scenario: Reopening a workspace image
 
 - **WHEN** the user dismisses a cached original and reopens it immediately

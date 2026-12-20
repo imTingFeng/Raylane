@@ -66,6 +66,7 @@ public struct RelayTurnItem: Codable, Equatable, Hashable, Sendable, Identifiabl
     public let steps: [RelayTaskStepItem]?
     public let checkpointId: String?
     public let html: String?
+    public let images: [RelayAttachmentItem]?
     public let createdAtMs: UInt64?
 
     public init(
@@ -83,6 +84,7 @@ public struct RelayTurnItem: Codable, Equatable, Hashable, Sendable, Identifiabl
         steps: [RelayTaskStepItem]? = nil,
         checkpointId: String? = nil,
         html: String? = nil,
+        images: [RelayAttachmentItem]? = nil,
         createdAtMs: UInt64? = nil
     ) {
         self.id = id
@@ -99,6 +101,7 @@ public struct RelayTurnItem: Codable, Equatable, Hashable, Sendable, Identifiabl
         self.steps = steps
         self.checkpointId = checkpointId
         self.html = html
+        self.images = images
         self.createdAtMs = createdAtMs
     }
 }

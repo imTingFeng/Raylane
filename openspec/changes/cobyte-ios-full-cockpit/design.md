@@ -206,3 +206,9 @@ For rows with horizontal content, omit the parent drag recognizer entirely and r
 Markdown links and image embeds use native Quick Look for project files and the system browser for web images. Only a tap downloads the original. The client translates host paths relative to the conversation workspace. The host still checks full access, path containment and symlinks on each request.
 
 An optional byte `offset` on `fs.ops` read opts into base64 chunks up to 512 KiB. Repeat the first reply's `revision` on subsequent reads. Reject files over 32 MiB, out-of-order chunks and revision changes. Only complete files enter protected temporary storage. Existing reads without an offset keep their current response. Older hosts can return complete small files or a truncated preview that requires a host update.
+
+## Inline artifact images and table layout
+
+Project saved HTML image tags into revision-bound media descriptors. The host indexes only embedded raster data, never executes the document or follows external references, and checks the owning turn on every media request. Existing encrypted thumbnail and chunk transfers fill the protected media cache. A bounded host cache avoids decoding an entire image for each chunk. Older history pages include rendered cards, and legacy empty cards request a fresh snapshot.
+
+Use one set of bounded column widths per table. Each row measures wrapped text and thumbnails at those widths before the next row is placed. Horizontal panning remains independent of row actions.

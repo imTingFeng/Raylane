@@ -124,6 +124,10 @@ public struct TurnItemsTimelineView: View {
     public let onOpenGitDiff: (String?) -> Void
     public let onOpenTerminal: () -> Void
     public let onOpenHtmlArtifact: (String) -> Void
+    private let threadId: String
+    private let cacheScope: String
+    private let connector: RelayClientConnector?
+    @State private var selectedImage: RelayAttachmentItem?
     public let onRollbackCheckpoint: (RelayTurnItem) -> Void
     public let onQuoteText: (String) -> Void
 
@@ -132,6 +136,9 @@ public struct TurnItemsTimelineView: View {
 
     public init(
         items: [RelayTurnItem],
+        threadId: String = "",
+        cacheScope: String = "default",
+        connector: RelayClientConnector? = nil,
         onOpenGitDiff: @escaping (String?) -> Void = { _ in },
         onOpenTerminal: @escaping () -> Void = {},
         onOpenHtmlArtifact: @escaping (String) -> Void = { _ in },
@@ -139,6 +146,9 @@ public struct TurnItemsTimelineView: View {
         onQuoteText: @escaping (String) -> Void = { _ in }
     ) {
         self.items = items
+        self.threadId = threadId
+        self.cacheScope = cacheScope
+        self.connector = connector
         self.onOpenGitDiff = onOpenGitDiff
         self.onOpenTerminal = onOpenTerminal
         self.onOpenHtmlArtifact = onOpenHtmlArtifact
@@ -179,6 +189,16 @@ public struct TurnItemsTimelineView: View {
             ForEach(items.filter { !TurnItemGrouping.isExecutionDetail($0) }) { item in
                 singleItemView(item)
             }
+        }
+        .sheet(item: $selectedImage) { selected in
+            ArtifactImageGallery(
+                images: Self.galleryImages(for: selected, in: items),
+                initial: selected,
+                threadId: threadId,
+                cacheScope: cacheScope,
+                connector: connector,
+                onClose: { selectedImage = nil }
+            )
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -411,7 +431,48 @@ public struct TurnItemsTimelineView: View {
         }
     }
 
+    nonisolated static func galleryImages(for selected: RelayAttachmentItem, in items: [RelayTurnItem]) -> [RelayAttachmentItem] {
+        let cards = items.filter { $0.kind == "html_render" }
+        guard let owner = cards.first(where: { $0.images?.contains(selected) == true }) else { return [selected] }
+        var seen = Set<String>()
+        return cards.filter { $0.id == owner.id || (owner.turnId != nil && $0.turnId == owner.turnId) }
+            .flatMap { $0.images ?? [] }
+            .filter { seen.insert($0.id).inserted }
+    }
+
+    @ViewBuilder
     private func htmlArtifactCard(_ item: RelayTurnItem) -> some View {
+        let canOpen = item.html?.isEmpty == false
+        if let images = item.images, !images.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                if !canOpen {
+                    Text(item.title).font(.subheadline.weight(.semibold))
+                }
+                ForEach(images) { image in
+                    Button {
+                        selectedImage = image
+                    } label: {
+                        EncryptedThumbCard(
+                            item: image, threadId: threadId, cacheScope: cacheScope,
+                            singleImage: true, connector: connector
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(image.name)
+                }
+            }
+        } else if !canOpen {
+            Label(L10n.tr("Preview unavailable. Open on desktop.", zh: "预览不可用，请在电脑端查看。"),
+                  systemImage: "doc.richtext")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        if canOpen {
+            htmlPreviewButton(item)
+        }
+    }
+
+    private func htmlPreviewButton(_ item: RelayTurnItem) -> some View {
         Button {
             if let html = item.html, !html.isEmpty {
                 CoByteHaptics.detentSnap()
