@@ -57,6 +57,7 @@ export function watchLocalUi({ stateDir, version }: { stateDir: string; version:
   let lastSignature = "";
   let generation = 0;
   let closed = false;
+  let awaitingReady = false;
   let deadline: ReturnType<typeof NodeTimers.setTimeout> | undefined;
   const origin = "cobyte://app/";
   const reload = () => {
@@ -67,15 +68,17 @@ export function watchLocalUi({ stateDir, version }: { stateDir: string; version:
   };
   const ready = (event: Electron.IpcMainEvent, signature: unknown) => {
     if (
+      awaitingReady &&
       signature === lastSignature &&
       event.senderFrame === event.sender.mainFrame &&
       event.sender.getURL().startsWith(origin)
     ) {
+      awaitingReady = false;
       clearTimeout(deadline);
       deadline = undefined;
     }
   };
-  const refresh = async () => {
+  const refresh = async (live: boolean) => {
     const revision = ++generation;
     try {
       const stat = await NodeFSP.stat(file).catch((error: NodeJS.ErrnoException) => {
@@ -102,13 +105,10 @@ export function watchLocalUi({ stateDir, version }: { stateDir: string; version:
       }
       lastSignature = signature;
       clearTimeout(deadline);
+      deadline = undefined;
       current = next;
-      if (next)
-        deadline = NodeTimers.setTimeout(() => {
-          current = undefined;
-          reload();
-        }, 30000);
-      reload();
+      awaitingReady = next !== undefined;
+      if (live) reload();
     } catch {
       // An interrupted or untrusted delivery must never displace the active renderer.
       NodeProcess.emitWarning("Local UI snapshot rejected.");
@@ -118,16 +118,28 @@ export function watchLocalUi({ stateDir, version }: { stateDir: string; version:
   try {
     NodeFS.mkdirSync(directory, { recursive: true });
     watcher = NodeFS.watch(directory, (_event, name) => {
-      if (!name || name === "current.ui") void refresh();
+      if (!name || name === "current.ui") void initial.then(() => refresh(true));
     });
     watcher.on("error", () => watcher.close());
   } catch {
     return;
   }
   Electron.ipcMain.on("raylane:ui-ready", ready);
-  void refresh();
+  // Finish selecting the initial asset set before the first navigation can request HTML.
+  const initial = refresh(false);
   return {
+    initial,
     current: () => current,
+    entryServed: (snapshot: ReadonlyMap<string, Uint8Array>) => {
+      if (closed || snapshot !== current || !awaitingReady || deadline) return;
+      deadline = NodeTimers.setTimeout(() => {
+        deadline = undefined;
+        awaitingReady = false;
+        current = undefined;
+        lastSignature = "";
+        reload();
+      }, 30000);
+    },
     close: () => {
       closed = true;
       clearTimeout(deadline);

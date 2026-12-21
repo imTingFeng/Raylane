@@ -219,6 +219,7 @@ const serveDesktopAsset = Effect.fn("desktop.protocol.serveAsset")(function* (
   request: Request,
   assetDirectory: string,
   snapshot?: ReadonlyMap<string, Uint8Array>,
+  entryServed?: (snapshot: ReadonlyMap<string, Uint8Array>) => void,
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -250,6 +251,9 @@ const serveDesktopAsset = Effect.fn("desktop.protocol.serveAsset")(function* (
     ? snapshot.get(path.relative(root, filePath).replaceAll("\\", "/"))
     : yield* fileSystem.readFile(filePath).pipe(Effect.orElseSucceed(() => null));
   if (!contents) return new Response(null, { status: 404 });
+  if (snapshot && request.method === "GET" && filePath === path.join(root, "index.html")) {
+    entryServed?.(snapshot);
+  }
   return new Response(request.method === "HEAD" ? null : new Uint8Array(contents), {
     headers: {
       "content-type": Option.getOrElse(Mime.getType(filePath), () => "application/octet-stream"),
@@ -291,6 +295,7 @@ export const make = Effect.gen(function* () {
           )
         : undefined;
 
+      if (updates) yield* Effect.promise(() => updates.initial);
       yield* Effect.acquireRelease(
         Effect.try({
           try: () => {
@@ -298,7 +303,12 @@ export const make = Effect.gen(function* () {
               if ("assetDirectory" in input) {
                 return withContentSecurityPolicy(
                   await runPromise(
-                    serveDesktopAsset(request, input.assetDirectory, updates?.current()),
+                    serveDesktopAsset(
+                      request,
+                      input.assetDirectory,
+                      updates?.current(),
+                      updates?.entryServed,
+                    ),
                   ),
                   contentSecurityPolicy,
                 );
