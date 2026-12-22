@@ -269,6 +269,85 @@ it.effect(
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
 
+it.effect("gives custom endpoint Claude models effort levels from the catalog or Claude Code", () =>
+  Effect.gen(function* () {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const configDir = yield* fileSystem.makeTempDirectoryScoped();
+    const http = HttpClient.make((request) =>
+      Effect.succeed(
+        HttpClientResponse.fromWeb(
+          request,
+          Response.json({
+            data: [
+              { id: "claude-opus-5-6" },
+              { id: "claude-sonnet-5-6" },
+              { id: "claude-opus-9" },
+              { id: "colab-35b" },
+            ],
+          }),
+        ),
+      ),
+    );
+    const provider = yield* checkClaudeProviderStatus(
+      yield* decodeClaudeSettings({ binaryPath: "claude" }),
+      () =>
+        Effect.succeed({
+          email: undefined,
+          subscriptionType: undefined,
+          tokenSource: "apiKey",
+          apiKeySource: undefined,
+          apiProvider: undefined,
+          slashCommands: [],
+          models: [
+            {
+              value: "opus",
+              resolvedModel: "claude-opus-9[1m]",
+              displayName: "Opus",
+              description: "",
+              supportsEffort: true,
+              supportedEffortLevels: ["low", "high"],
+            },
+          ],
+        }),
+      { CLAUDE_CONFIG_DIR: configDir, ANTHROPIC_BASE_URL: "https://relay.example" },
+    ).pipe(
+      Effect.provideService(
+        ChildProcessSpawner.ChildProcessSpawner,
+        makeFakeClaudeVersionSpawner("2.1.355 (Claude Code)\n"),
+      ),
+      Effect.provideService(HttpClient.HttpClient, http),
+    );
+
+    const summary = provider.models.map((model) => {
+      const descriptors = model.capabilities?.optionDescriptors ?? [];
+      const effort = descriptors.find((descriptor) => descriptor.id === "effort");
+      const options = effort?.type === "select" ? effort.options : [];
+      return {
+        name: model.name,
+        controls: descriptors.map((descriptor) => descriptor.id),
+        efforts: options.map((option) => option.id),
+        default: options.find((option) => option.isDefault)?.id,
+      };
+    });
+    const current = {
+      controls: ["effort", "ultracode"],
+      efforts: ["low", "medium", "high", "xhigh", "max", "ultrathink"],
+      default: "medium",
+    };
+    assert.deepEqual(summary, [
+      { name: "Claude Opus 5.6", ...current },
+      { name: "Claude Sonnet 5.6", ...current },
+      {
+        name: "claude-opus-9",
+        controls: ["effort"],
+        efforts: ["default", "low", "high"],
+        default: "default",
+      },
+      { name: "colab-35b", controls: [], efforts: [], default: undefined },
+    ]);
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
+
 it.effect(
   "falls back to built-in Claude catalog on /v1/models 404 and skips discovery for official api.anthropic.com",
   () =>

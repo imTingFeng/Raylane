@@ -175,6 +175,40 @@ function stripClaudeContextWindowSuffix(value: string): string {
   return value.replace(/\[[^\]]*\]$/, "").trim();
 }
 
+function claudeReportedCapabilities(info: ClaudeModelInfo): ModelCapabilities {
+  const efforts = info.supportsEffort ? (info.supportedEffortLevels ?? []) : [];
+  if (efforts.length === 0) return EMPTY_CAPABILITIES;
+  return {
+    optionDescriptors: [
+      {
+        id: "effort",
+        label: "Reasoning",
+        type: "select",
+        // `default` is not an effort, so choosing it sends none and Claude Code picks.
+        options: [
+          { id: "default", label: "Default", isDefault: true },
+          ...efforts.map((id) => ({ id, label: CLAUDE_EFFORT_LABELS[id] ?? id })),
+        ],
+      },
+    ],
+  };
+}
+
+/** Finds what Claude Code reports for an endpoint model id the catalog does not list. */
+export function resolveClaudeReportedCapabilities(
+  reported: ReadonlyArray<ClaudeModelInfo> | undefined,
+  slug: string,
+): ModelCapabilities | undefined {
+  const id = stripClaudeContextWindowSuffix(slug).toLowerCase();
+  // Rows are often aliases such as `opus`, so the resolved wire id has to match too.
+  const info = reported?.find((row) =>
+    [row.value, row.resolvedModel ?? ""].some(
+      (value) => stripClaudeContextWindowSuffix(value).toLowerCase() === id,
+    ),
+  );
+  return info && claudeReportedCapabilities(info);
+}
+
 export function claudeReportedModels(
   catalog: ClaudeModelCatalog,
   customModels: ReadonlyArray<CustomModelSetting>,
@@ -197,27 +231,11 @@ export function claudeReportedModels(
       .filter((id) => id.length > 0);
     if (ids.some((id) => known.has(id))) continue;
     for (const id of ids) known.add(id);
-    const efforts = info.supportsEffort ? (info.supportedEffortLevels ?? []) : [];
     models.push({
       slug,
       name: info.displayName.trim() || slug,
       isCustom: false,
-      capabilities: {
-        optionDescriptors: efforts.length
-          ? [
-              {
-                id: "effort",
-                label: "Reasoning",
-                type: "select",
-                // `default` is not an effort, so choosing it sends none and Claude Code picks.
-                options: [
-                  { id: "default", label: "Default", isDefault: true },
-                  ...efforts.map((id) => ({ id, label: CLAUDE_EFFORT_LABELS[id] ?? id })),
-                ],
-              },
-            ]
-          : [],
-      },
+      capabilities: claudeReportedCapabilities(info),
     });
   }
   return models;

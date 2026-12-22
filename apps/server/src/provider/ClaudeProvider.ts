@@ -79,6 +79,7 @@ import {
   formatClaudeVersionUpgradeMessage,
   resolveClaudeCatalogModel,
   resolveClaudeModelsForVersion,
+  resolveClaudeReportedCapabilities,
   resolveClaudeUpdateRequiredModels,
   withUltracodeToggle,
 } from "./ClaudeModelCatalog.ts";
@@ -861,11 +862,13 @@ export const checkClaudeProviderStatus = Effect.fn("checkClaudeProviderStatus")(
           discovered: discoveredEndpointModels,
           matchKnownModel: (slug) => {
             const stripped = slug.replace(/-\d{8}$/u, "");
-            return (
+            const known =
               versionModels.find((candidate) => candidate.slug === slug) ??
               resolveClaudeCatalogModel(modelCatalog, slug)?.model ??
-              resolveClaudeCatalogModel(modelCatalog, stripped)?.model
-            );
+              resolveClaudeCatalogModel(modelCatalog, stripped)?.model;
+            if (known) return known;
+            const reported = resolveClaudeReportedCapabilities(capabilities?.models, slug);
+            return reported && { slug, name: slug, isCustom: false, capabilities: reported };
           },
           defaultCapabilities: DEFAULT_CLAUDE_MODEL_CAPABILITIES,
         })
