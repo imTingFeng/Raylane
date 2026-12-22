@@ -5277,8 +5277,13 @@
       padding-inline: 8px;
       margin-right: auto;
     }
-    .raylane .app nav footer .settingsLink:hover {
+    .raylane .app nav footer .settingsLink:hover,
+    .raylane .app nav footer .settingsLink.active {
       color: var(--rl-ink);
+    }
+    .raylane .app nav footer .settingsLink.active {
+      background: var(--rl-select);
+      font-weight: 550;
     }
     @media (max-width: 400px) {
       .raylane .app #quick button {
@@ -5394,7 +5399,8 @@
       margin-left: auto;
       flex: none;
     }
-    .raylane .app .list .mMark {
+    .raylane .app .list .mMark,
+    .raylane .app .rowHover .mMark {
       width: 15px;
       height: 15px;
       display: inline-grid;
@@ -5404,12 +5410,17 @@
       opacity: 0.58;
       transition: opacity 0.12s;
     }
-    .raylane .app .list .mMark svg {
+    .raylane .app .rowHover .mMark {
+      opacity: 0.95;
+    }
+    .raylane .app .list .mMark svg,
+    .raylane .app .rowHover .mMark svg {
       width: 12px;
       height: 12px;
       stroke-width: 2;
     }
-    .raylane .app .list .mMark .lucide-sparkle {
+    .raylane .app .list .mMark .lucide-sparkle,
+    .raylane .app .rowHover .mMark .lucide-sparkle {
       fill: currentColor;
       stroke: none;
       width: 12.5px;
@@ -5419,13 +5430,15 @@
     .raylane .app .list .tRow.active .mMark {
       opacity: 1;
     }
-    /* t3code-style overlapping model stack when main model switched */
-    .raylane .app .list .mStack {
+    /* Overlapping model stack rendered in hover details when main model switched */
+    .raylane .app .list .mStack,
+    .raylane .app .rowHover .mStack {
       display: inline-flex;
       align-items: center;
       flex: none;
     }
-    .raylane .app .list .mStack .mMark {
+    .raylane .app .list .mStack .mMark,
+    .raylane .app .rowHover .mStack .mMark {
       width: 16px;
       height: 16px;
       border-radius: 50%;
@@ -5433,15 +5446,34 @@
       box-shadow: 0 0 0 1.5px var(--rl-side);
       opacity: 0.72;
     }
-    .raylane .app .list .mStack .mMark:last-child {
-      opacity: 0.96;
+    .raylane .app .rowHover .mStack .mMark {
+      background: var(--rl-surface);
+      box-shadow: 0 0 0 1.5px var(--rl-high);
+      opacity: 0.92;
     }
-    .raylane .app .list .mStack .mMark + .mMark {
+    .raylane .app .list .mStack .mMark:last-child,
+    .raylane .app .rowHover .mStack .mMark:last-child {
+      opacity: 1;
+    }
+    .raylane .app .list .mStack .mMark + .mMark,
+    .raylane .app .rowHover .mStack .mMark + .mMark {
       margin-left: -5px;
     }
-    .raylane .app .list .mStack .mMark svg {
+    .raylane .app .list .mStack .mMark svg,
+    .raylane .app .rowHover .mStack .mMark svg {
       width: 10.5px;
       height: 10.5px;
+    }
+    .raylane .app .rowHover .rhModelVal {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .raylane .app .rowHover .rhModelVal > span:last-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .raylane .app .list .tRow.active .mStack .mMark {
       box-shadow: 0 0 0 1.5px var(--rl-select);
@@ -5814,6 +5846,10 @@
       padding: 2px 0;
       min-width: 0;
     }
+    .raylane .app .rowHover .rhLine > span {
+      flex: none;
+      white-space: nowrap;
+    }
     .raylane .app .rowHover .rhLine svg {
       width: 12.5px;
       height: 12.5px;
@@ -5917,6 +5953,476 @@
     .raylane .app .stats .ctxPill.warn {
       color: var(--rl-gold);
       background: color-mix(in srgb, var(--rl-gold) 14%, transparent);
+    }
+    .raylane .app .stats .ctxPill.on {
+      background: var(--rl-select);
+      color: var(--rl-ink);
+    }
+    /* Composer pre-send compact / keep chip & standalone context compaction popover */
+    .raylane .app .compose > .box .preCompactBtn {
+      height: 26px;
+      padding: 0 8px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 520;
+      font-variant-numeric: tabular-nums;
+      gap: 4px;
+      flex: none;
+      white-space: nowrap;
+      color: var(--rl-sub);
+      border: 1px solid var(--rl-line);
+      background: var(--rl-high);
+    }
+    .raylane .app .compose > .box .preCompactBtn:hover {
+      background: var(--rl-select);
+      color: var(--rl-ink);
+    }
+    .raylane .app .compose > .box .preCompactBtn[aria-pressed="true"] {
+      color: var(--rl-blue);
+      border-color: color-mix(in srgb, var(--rl-blue) 40%, var(--rl-line));
+      background: color-mix(in srgb, var(--rl-blue) 12%, var(--rl-high));
+    }
+    .raylane .app .compose > .box .preCompactBtn svg {
+      width: 12.5px;
+      height: 12.5px;
+    }
+    .raylane .app .compose > .box .preCompactBtn em {
+      font-style: normal;
+      color: var(--rl-dim);
+      font-weight: 450;
+    }
+    .raylane .app .compose > .box .preCompactBtn[aria-pressed="true"] em {
+      color: color-mix(in srgb, var(--rl-blue) 78%, var(--rl-dim));
+    }
+    .raylane .app .ctxPop {
+      position: absolute;
+      left: 12px;
+      bottom: 34px;
+      width: min(326px, calc(100% - 24px));
+      z-index: 22;
+      padding: 12px 13px;
+      border-radius: 12px;
+      background: var(--rl-high);
+      border: 1px solid var(--edge);
+      box-shadow: 0 14px 36px var(--rl-shade);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .raylane .app .ctxPop .cpHead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--rl-dim);
+      font-size: 11.5px;
+      font-weight: 560;
+    }
+    .raylane .app .ctxPop .cpHead b {
+      color: var(--rl-ink);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+    }
+    .raylane .app .ctxPop .cpTokens {
+      font: 13px/1.3 var(--font-mono);
+      font-weight: 600;
+      color: var(--rl-ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .raylane .app .ctxPop .cpModel {
+      font-size: 11.5px;
+      color: var(--rl-dim);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .raylane .app .ctxPop .cpTag {
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--rl-gold) 15%, transparent);
+      color: var(--rl-gold);
+    }
+    .raylane .app .ctxPop .cpBar {
+      height: 5px;
+      border-radius: 99px;
+      background: var(--faded);
+      overflow: hidden;
+    }
+    .raylane .app .ctxPop .cpBar > i {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--rl-blue);
+      transition: width 0.25s ease;
+    }
+    .raylane .app .ctxPop .cpBar > i.warn {
+      background: var(--rl-gold);
+    }
+    .raylane .app .ctxPop .cpBar > i.crit {
+      background: var(--rl-red);
+    }
+    .raylane .app .ctxPop .cpSeg {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 8px;
+      background: var(--rl-surface);
+      border: 1px solid var(--rl-line);
+    }
+    .raylane .app .ctxPop .cpSeg button {
+      height: 25px;
+      padding: 0 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      color: var(--rl-dim);
+      justify-content: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .raylane .app .ctxPop .cpSeg button[aria-pressed="true"] {
+      background: var(--rl-select);
+      color: var(--rl-ink);
+      font-weight: 560;
+    }
+    .raylane .app .ctxPop .cpNote {
+      font-size: 11px;
+      color: var(--rl-dim);
+      line-height: 1.45;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .raylane .app .ctxPop .cpNote button {
+      color: var(--rl-blue);
+      font-size: 11px;
+      padding: 1px 4px;
+      border-radius: 4px;
+      flex: none;
+    }
+    .raylane .app .ctxPop .cpBtn {
+      width: 100%;
+      height: 31px;
+      border-radius: 8px;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 560;
+      background: var(--rl-surface);
+      border: 1px solid var(--edge);
+      color: var(--rl-ink);
+    }
+    .raylane .app .ctxPop .cpBtn:hover:not(:disabled) {
+      background: var(--rl-select);
+    }
+    .raylane .app .ctxPop .cpBtn.pri {
+      background: color-mix(in srgb, var(--rl-blue) 16%, var(--rl-surface));
+      border-color: color-mix(in srgb, var(--rl-blue) 42%, var(--edge));
+      color: var(--rl-blue);
+    }
+    .raylane .app .ctxPop .cpBtn.pri:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--rl-blue) 24%, var(--rl-surface));
+    }
+    .raylane .app .ctxPop .cpBtn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .raylane .app .ctxPop .cpWarn {
+      font-size: 11px;
+      color: var(--rl-gold);
+      line-height: 1.4;
+    }
+    .raylane .app .ctxPop .cpModelPick {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 7px;
+      border-radius: 8px;
+      background: var(--rl-surface);
+      border: 1px solid var(--rl-line);
+      font-size: 11.5px;
+    }
+    .raylane .app .ctxPop .cpModelPick label {
+      color: var(--rl-dim);
+      flex: none;
+      white-space: nowrap;
+    }
+    .raylane .app .ctxPop .cpModelPick select {
+      flex: 1;
+      min-width: 0;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 6px;
+      background: var(--rl-high);
+      border: 1px solid var(--rl-line);
+      color: var(--rl-ink);
+      font: inherit;
+      cursor: pointer;
+    }
+    .raylane .app .ctxPop .cpModelPick button {
+      flex: none;
+      height: 24px;
+      padding: 0 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      color: var(--rl-blue);
+      background: color-mix(in srgb, var(--rl-blue) 11%, transparent);
+      white-space: nowrap;
+    }
+    .raylane .app .ctxPop .cpModelPick button:hover {
+      background: color-mix(in srgb, var(--rl-blue) 19%, transparent);
+    }
+    .raylane .app .ctxPop .cpReceipt {
+      font-size: 11px;
+      color: var(--rl-green);
+      background: color-mix(in srgb, var(--rl-green) 10%, transparent);
+      border-radius: 7px;
+      padding: 6px 8px;
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .raylane .app .ctxPop .cpReceipt button {
+      align-self: flex-start;
+      font-size: 11px;
+      color: var(--rl-blue);
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+    .raylane .app .ctxPop .cpReceipt button:hover {
+      background: color-mix(in srgb, var(--rl-blue) 14%, transparent);
+    }
+    .raylane .app .ctxPop .cpFoot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--rl-line);
+    }
+    .raylane .app .ctxPop .cpFoot button {
+      font-size: 11px;
+      color: var(--rl-dim);
+      padding: 2px 5px;
+      border-radius: 5px;
+    }
+    .raylane .app .ctxPop .cpFoot button:hover {
+      background: var(--rl-select);
+      color: var(--rl-ink);
+    }
+    .raylane .app .compactNotice {
+      border-radius: 9px;
+      background: color-mix(in srgb, var(--rl-blue) 7%, var(--rl-surface));
+      border: 1px solid color-mix(in srgb, var(--rl-blue) 24%, var(--rl-line));
+      font-size: 11.5px;
+      color: var(--rl-sub);
+      margin: 6px 0;
+      overflow: hidden;
+    }
+    .raylane .app .compactNotice summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 10px;
+      user-select: none;
+    }
+    .raylane .app .compactNotice summary::-webkit-details-marker {
+      display: none;
+    }
+    .raylane .app .compactNotice summary:hover {
+      background: color-mix(in srgb, var(--rl-blue) 7%, transparent);
+    }
+    .raylane .app .compactNotice summary > svg:first-child {
+      width: 13px;
+      height: 13px;
+      color: var(--rl-blue);
+      flex: none;
+    }
+    .raylane .app .compactNotice .cnSumTxt {
+      flex: 1;
+      min-width: 0;
+      color: var(--rl-ink);
+    }
+    .raylane .app .compactNotice .cnDelta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--rl-green);
+      flex: none;
+    }
+    .raylane .app .compactNotice .cnToggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      color: var(--rl-blue);
+      flex: none;
+      white-space: nowrap;
+    }
+    .raylane .app .compactNotice .cnToggle svg {
+      width: 12px;
+      height: 12px;
+      transition: transform 0.15s;
+    }
+    .raylane .app .compactNotice[open] .cnToggle svg {
+      transform: rotate(180deg);
+    }
+    .raylane .app .compactNotice .cnBody {
+      border-top: 1px solid var(--rl-line);
+      padding: 9px 11px 10px;
+      background: var(--rl-surface);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .raylane .app .compactNotice .cnGrid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 780px) {
+      .raylane .app .compactNotice .cnGrid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .raylane .app .compactNotice .cnCol {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+    .raylane .app .compactNotice .cnColHead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--rl-dim);
+      padding-bottom: 3px;
+      border-bottom: 1px solid var(--rl-line);
+    }
+    .raylane .app .compactNotice .cnColHead.kept {
+      color: var(--rl-green);
+    }
+    .raylane .app .compactNotice .cnColHead.dropped {
+      color: var(--rl-gold);
+    }
+    .raylane .app .compactNotice .cnItem {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      padding: 3px 0;
+    }
+    .raylane .app .compactNotice .cnItem b {
+      color: var(--rl-ink);
+      font-weight: 540;
+      display: block;
+    }
+    .raylane .app .compactNotice .cnItem small {
+      color: var(--rl-dim);
+      font-size: 11px;
+      display: block;
+    }
+    .raylane .app .compactNotice .cnRecover {
+      flex: none;
+      height: 21px;
+      padding: 0 6px;
+      border-radius: 5px;
+      font-size: 10.5px;
+      color: var(--rl-blue);
+      background: color-mix(in srgb, var(--rl-blue) 10%, transparent);
+      white-space: nowrap;
+    }
+    .raylane .app .compactNotice .cnRecover:hover {
+      background: color-mix(in srgb, var(--rl-blue) 18%, transparent);
+    }
+    .raylane .app .compactNotice .cnActs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--rl-line);
+      flex-wrap: wrap;
+    }
+    .raylane .app .compactNotice .cnActs button {
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      color: var(--rl-sub);
+      background: var(--rl-high);
+      border: 1px solid var(--rl-line);
+      gap: 4px;
+    }
+    .raylane .app .compactNotice .cnActs button:hover {
+      background: var(--rl-select);
+      color: var(--rl-ink);
+    }
+    .raylane .app .compactDiffBox {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12px;
+    }
+    .raylane .app .compactDiffBox .cdMeta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--rl-surface);
+      border: 1px solid var(--rl-line);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+    .raylane .app .compactDiffBox .cdPre {
+      margin: 0;
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: var(--rl-surface);
+      border: 1px solid var(--rl-line);
+      font: 11.5px/1.55 var(--font-sans);
+      color: var(--rl-sub);
+      white-space: pre-wrap;
+    }
+    .raylane .app .compactDiffBox .cdDrop {
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: var(--rl-surface);
+      border: 1px solid var(--rl-line);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .raylane .app .compactDiffBox .cdDrop b {
+      display: block;
+      color: var(--rl-ink);
+      font-size: 12px;
+    }
+    .raylane .app .compactDiffBox .cdDrop small {
+      display: block;
+      color: var(--rl-dim);
+      font-size: 11px;
+      margin-top: 2px;
+    }
+    @media (max-width: 520px) {
+      .raylane .app .compose > .box .preCompactBtn span {
+        display: none;
+      }
     }
     .raylane .app .ctxRing {
       width: 13px;
@@ -6862,86 +7368,48 @@
       background: color-mix(in srgb, var(--rl-blue) 14%, transparent);
       color: var(--rl-blue);
     }
-    .raylane .app .sidePop {
-      margin-bottom: 6px;
-      border-radius: 11px;
-      background: var(--rl-high);
-      border: 1px solid color-mix(in srgb, var(--rl-blue) 42%, var(--edge));
-      box-shadow: 0 12px 30px var(--rl-shade);
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      max-height: 310px;
+    /* Unified child-session mini-window hosting /side read-only mode */
+    .raylane .app .peek.side {
+      --paint: var(--rl-blue);
     }
-    .raylane .app .sidePop[hidden],
-    .raylane .app .sidePane[hidden] {
-      display: none;
-    }
-    .raylane .app .sidePane {
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-      overflow: hidden;
-    }
-    .raylane .app .sideHead {
-      display: flex;
+    .raylane .app .peek.side .box .recipient {
+      display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 7px 10px;
-      border-bottom: 1px solid var(--rl-line);
-      background: color-mix(in srgb, var(--rl-blue) 8%, transparent);
-      font-size: 11.5px;
+      gap: 4px;
+      flex: none;
+      white-space: nowrap;
+      font-size: 11px;
+      color: var(--rl-blue);
+      padding-right: 7px;
+      border-right: 1px solid var(--rl-line);
+    }
+    .raylane .app .peek.side .box .recipient svg {
+      width: 12px;
+      height: 12px;
+    }
+    .raylane .app .peek.side .sidePill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: color-mix(in srgb, var(--rl-blue) 15%, transparent);
+      color: var(--rl-blue);
+      font-size: 10.5px;
+      font-weight: 560;
       flex: none;
     }
-    .raylane .app .sideBadge {
+    .raylane .app .peek.side .sideModeBar {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 1px 7px;
-      border-radius: 99px;
-      background: color-mix(in srgb, var(--rl-blue) 16%, transparent);
-      color: var(--rl-blue);
-      font-weight: 560;
-      font-size: 11px;
-      flex: none;
     }
-    .raylane .app .sideBadge i {
-      width: 5.5px;
-      height: 5.5px;
-      border-radius: 50%;
-      background: currentColor;
-    }
-    .raylane .app .sideHead .sideLife {
-      color: var(--rl-dim);
-      font-size: 10.5px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .raylane .app .sideHead button {
-      height: 22px;
-      padding: 0 6px;
-      border-radius: 6px;
-      font-size: 11px;
-      color: var(--rl-dim);
-      gap: 3px;
-      flex: none;
-    }
-    .raylane .app .sideHead button:hover {
-      background: var(--rl-select);
-      color: var(--rl-ink);
-    }
-    .raylane .app .sideBody {
-      flex: 1;
-      overflow-y: auto;
-      padding: 9px 11px;
+    .raylane .app .peek.side .journal {
       display: flex;
       flex-direction: column;
       gap: 8px;
-      font-size: 12.5px;
-      scrollbar-width: thin;
     }
-    .raylane .app .sideMe {
+    .raylane .app .peek.side .sideMe {
       align-self: flex-end;
       background: var(--rl-select);
       color: var(--rl-ink);
@@ -6949,25 +7417,60 @@
       border-radius: 9px 9px 3px 9px;
       max-width: 86%;
       line-height: 1.45;
+      font-size: 12.5px;
     }
-    .raylane .app .sideAi {
+    .raylane .app .peek.side .sideAi {
       color: var(--rl-sub);
       line-height: 1.5;
       display: flex;
       flex-direction: column;
       gap: 5px;
+      font-size: 12.5px;
     }
-    .raylane .app .sideAi .sideRefBtn {
+    .raylane .app .peek.side .sideAi .sideRefBtn {
       align-self: flex-start;
-      height: 21px;
+      height: 22px;
       padding: 0 7px;
       border-radius: 6px;
       font-size: 11px;
       color: var(--rl-blue);
-      background: color-mix(in srgb, var(--rl-blue) 10%, transparent);
+      background: color-mix(in srgb, var(--rl-blue) 11%, transparent);
     }
-    .raylane .app .sideAi .sideRefBtn:hover {
+    .raylane .app .peek.side .sideAi .sideRefBtn:hover {
       background: color-mix(in srgb, var(--rl-blue) 18%, transparent);
+    }
+    .raylane .app .childMenu .cmSide {
+      margin-top: 3px;
+      padding: 0 8px;
+      height: 30px;
+      border-radius: 7px;
+      border-top: 1px solid var(--rl-line);
+      border-top-left-radius: 0;
+      border-top-right-radius: 0;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--rl-ink);
+    }
+    .raylane .app .childMenu .cmSide.cur {
+      background: color-mix(in srgb, var(--rl-blue) 15%, var(--rl-select));
+      font-weight: 560;
+    }
+    .raylane .app .childMenu .cmSide .cmSideIco {
+      width: 15px;
+      height: 15px;
+      display: inline-grid;
+      place-items: center;
+      color: var(--rl-blue);
+      flex: none;
+    }
+    .raylane .app .childMenu .cmSide .cmSideTag {
+      margin-left: auto;
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: color-mix(in srgb, var(--rl-blue) 14%, transparent);
+      color: var(--rl-blue);
+      flex: none;
     }
     .raylane .app .handoffCard {
       border: 1px solid color-mix(in srgb, var(--rl-blue) 36%, var(--rl-line));
@@ -7011,49 +7514,17 @@
     }
     .raylane .app .handoffCard .hoBtn.pri {
       background: var(--rl-blue);
-      color: #fff;
+      color: #0d1624;
       border-color: transparent;
-      font-weight: 550;
+      font-weight: 600;
+    }
+    .light.raylane .app .handoffCard .hoBtn.pri {
+      color: #fff;
     }
     .raylane .app .handoffCard .hoBtn.ghost {
       background: transparent;
       border-color: transparent;
       color: var(--rl-dim);
-    }
-    .raylane .app .sideFoot {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 8px;
-      border-top: 1px solid var(--rl-line);
-      background: var(--rl-surface);
-      flex: none;
-    }
-    .raylane .app .sideFoot input {
-      flex: 1;
-      min-width: 0;
-      font-size: 12px;
-      color: var(--rl-ink);
-      background: none;
-      border: 0;
-      outline: none;
-    }
-    .raylane .app .sideFoot .sideTag {
-      font-size: 10px;
-      padding: 1px 6px;
-      border-radius: 99px;
-      background: var(--faded);
-      color: var(--rl-dim);
-      flex: none;
-    }
-    .raylane .app .sideFoot button {
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
-      background: var(--rl-blue);
-      color: #fff;
-      justify-content: center;
-      flex: none;
     }
     .raylane .app .sideRefNotice {
       border-left: 2.5px solid var(--rl-blue);
@@ -7069,6 +7540,203 @@
       font-size: 11px;
       color: var(--rl-blue);
       margin-bottom: 2px;
+    }
+    /* Full-page Settings Route */
+    .raylane .app.inSettings > main,
+    .raylane .app.inSettings > aside {
+      display: none;
+    }
+    .raylane .app .settingsRoute {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--rl-bg);
+      color: var(--rl-ink);
+    }
+    .raylane .app .settingsRoute > header {
+      height: 54px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--rl-line);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: none;
+    }
+    .raylane .app .settingsRoute .srBack {
+      height: 28px;
+      padding: 0 10px 0 7px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      color: var(--rl-sub);
+      background: var(--rl-surface);
+      border: 1px solid var(--rl-line);
+      gap: 5px;
+    }
+    .raylane .app .settingsRoute .srBack:hover {
+      background: var(--rl-select);
+      color: var(--rl-ink);
+    }
+    .raylane .app .settingsRoute .srTitle {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--rl-ink);
+    }
+    .raylane .app .settingsRoute .srScope {
+      font-size: 11.5px;
+      padding: 2px 9px;
+      border-radius: 99px;
+      background: var(--rl-surface);
+      border: 1px solid var(--rl-line);
+      color: var(--rl-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .raylane .app .settingsRoute .srScope.remote {
+      color: var(--rl-blue);
+      border-color: color-mix(in srgb, var(--rl-blue) 35%, var(--rl-line));
+      background: color-mix(in srgb, var(--rl-blue) 9%, var(--rl-surface));
+    }
+    .raylane .app .settingsRoute .srBody {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      overflow: hidden;
+    }
+    .raylane .app .settingsRoute .srNav {
+      width: 204px;
+      flex: none;
+      border-right: 1px solid var(--rl-line);
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      background: color-mix(in srgb, var(--rl-side) 55%, var(--rl-bg));
+      overflow-y: auto;
+    }
+    .raylane .app .settingsRoute .srNavBtn {
+      width: 100%;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      color: var(--rl-sub);
+      justify-content: flex-start;
+      gap: 8px;
+    }
+    .raylane .app .settingsRoute .srNavBtn:hover {
+      background: var(--rl-line);
+      color: var(--rl-ink);
+    }
+    .raylane .app .settingsRoute .srNavBtn[aria-current="page"] {
+      background: var(--rl-select);
+      color: var(--rl-ink);
+      font-weight: 560;
+    }
+    .raylane .app .settingsRoute .srNavHint {
+      margin-top: auto;
+      padding: 10px 10px 2px;
+      font-size: 11px;
+      color: var(--rl-dim);
+      line-height: 1.5;
+    }
+    .raylane .app .settingsRoute .srMain {
+      flex: 1;
+      min-width: 0;
+      overflow-y: auto;
+      padding: 22px 28px 34px;
+    }
+    .raylane .app .settingsRoute .srInner {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .raylane .app .settingsRoute .srHead h2 {
+      margin: 0 0 3px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--rl-ink);
+    }
+    .raylane .app .settingsRoute .srHead p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--rl-dim);
+    }
+    .raylane .app .settingsRoute .srGroup {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .raylane .app .settingsRoute .srGroupTitle {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--rl-dim);
+      letter-spacing: 0.02em;
+      padding: 0 2px;
+    }
+    .raylane .app .settingsRoute .srKbdGrid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .raylane .app .settingsRoute .srKbdItem {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--rl-surface);
+      border: 1px solid var(--rl-line);
+      font-size: 12px;
+      color: var(--rl-sub);
+    }
+    .raylane .app .settingsRoute .srKbdItem kbd {
+      font: 11px/1 var(--font-mono);
+      padding: 3px 6px;
+      border-radius: 5px;
+      background: var(--rl-high);
+      border: 1px solid var(--rl-line);
+      color: var(--rl-ink);
+      flex: none;
+    }
+    .raylane .app .settingsRoute .srPluginGrid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    @media (max-width: 900px) {
+      .raylane .app .settingsRoute .srBody {
+        flex-direction: column;
+      }
+      .raylane .app .settingsRoute .srNav {
+        width: auto;
+        flex-direction: row;
+        border-right: 0;
+        border-bottom: 1px solid var(--rl-line);
+        padding: 8px 12px;
+        overflow-x: auto;
+        gap: 5px;
+      }
+      .raylane .app .settingsRoute .srNavBtn {
+        width: auto;
+        flex: none;
+        height: 29px;
+        padding: 0 10px;
+      }
+      .raylane .app .settingsRoute .srNavHint {
+        display: none;
+      }
+      .raylane .app .settingsRoute .srMain {
+        padding: 16px 16px 26px;
+      }
+      .raylane .app .settingsRoute .srKbdGrid,
+      .raylane .app .settingsRoute .srPluginGrid {
+        grid-template-columns: 1fr;
+      }
     }
     /* P0-2 Runtime: tool fold, queue bar, stop button, error recovery */
     .raylane .app .toolFold {
@@ -8343,10 +9011,10 @@
             >
               <div class="sample">
                 <span class="row"
-                  >GPT <i class="ring" style="--c: var(--rl-gpt); --x: 82%; --y: 46%"></i></span
+                  >GPT <i class="ring" style="--c: var(--rl-gpt); --x: 46%; --y: 82%"></i></span
                 ><span class="row"
-                  >Gemini <i class="ring" style="--c: var(--rl-gem); --x: 67%; --y: 52%"></i
-                  ><i class="ring shared" style="--c: var(--rl-cl); --x: 62%; --y: 66%"></i
+                  >Gemini <i class="ring" style="--c: var(--rl-gem); --x: 52%; --y: 67%"></i
+                  ><i class="ring shared" style="--c: var(--rl-cl); --x: 66%; --y: 62%"></i
                 ></span>
               </div>
               <div class="legend row">
@@ -8568,7 +9236,6 @@
         <div class="compose">
           <div class="tray" hidden id="taskbar"></div>
           <div id="mini" role="region" class="peek mini" hidden></div>
-          <div id="sidePop" role="region" class="sidePop" hidden aria-label="侧边会话 /side"></div>
           <div class="tray" id="tray">
             <div class="trayHead row">
               <button id="trayToggle" aria-controls="liveRows" onclick="foldTray()">
@@ -8649,7 +9316,7 @@
               class="sideTrigger"
               id="sideBtn"
               onclick="toggleSideChat()"
-              title="侧边会话 /side（Alt+/ · 只读问进度/细节，不打断主会话）"
+              title="只读提问 /side（Alt+/ · 并入子会话小窗，只读不打断主会话）"
               aria-expanded="false"
             >
               <svg
@@ -8707,6 +9374,13 @@
               >
                 <path d="m6 9 6 6 6-6"></path>
               </svg></button
+            ><button
+              class="preCompactBtn"
+              id="preCompactBtn"
+              hidden
+              onclick="togglePreCompact()"
+              aria-pressed="true"
+            ></button
             ><button class="send" id="sendBtn" onclick="sendOrStop()" title="预览发送">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -8726,12 +9400,20 @@
               </svg>
             </button>
           </div>
+          <div
+            id="ctxPop"
+            class="ctxPop"
+            hidden
+            role="dialog"
+            aria-label="上下文窗口与快捷压缩"
+          ></div>
           <div class="stats">
             <button
               class="ctxPill"
               id="ctxPill"
-              onclick="toggleSessionStatus()"
-              title="当前上下文窗口 · 点击查看或压缩"
+              onclick="toggleCtxPop()"
+              aria-expanded="false"
+              title="当前上下文窗口 · 点击查看详情或快捷压缩"
             >
               <i class="ctxRing"></i><span><span class="ctxWord">上下文 </span>42%</span></button
             ><span class="row"
@@ -8758,30 +9440,30 @@
             <div class="quotas">
               <button aria-label="GPT">
                 <span class="qname">GPT</span
-                ><i class="ring" style="--c: var(--rl-gpt); --x: 82%; --y: 46%"></i>16.5k<span
+                ><i class="ring" style="--c: var(--rl-gpt); --x: 46%; --y: 82%"></i>16.5k<span
                   class="tip"
-                  >GPT　5h 剩余 82% · 1 小时 26 分后重置<br />周额度剩余 46% · 周五重置<br />余额
+                  >GPT　周额度剩余 46% · 周五重置<br />5h 剩余 82% · 1 小时 26 分后重置<br />余额
                   16.5k</span
                 ></button
               ><button aria-label="Gemini">
                 <span class="qname">Gemini</span
-                ><i class="ring" style="--c: var(--rl-gem); --x: 67%; --y: 52%"></i
+                ><i class="ring" style="--c: var(--rl-gem); --x: 52%; --y: 67%"></i
                 ><i
                   class="ring shared"
                   style="
                     --c: var(--rl-cl);
-                    --x: 62%;
-                    --y: 66%;
+                    --x: 66%;
+                    --y: 62%;
                     background: conic-gradient(
                       var(--rl-gpt),
-                      var(--rl-cl) 62%,
-                      var(--rl-select) 62%
+                      var(--rl-cl) 66%,
+                      var(--rl-select) 66%
                     );
                   "
                 ></i
                 ><span class="tip"
-                  >Gemini　5h 剩余 67% · 周剩余 52%<br />GPT / Claude　5h 剩余 62% · 周剩余
-                  66%</span
+                  >Gemini　周剩余 52% · 5h 剩余 67%<br />GPT / Claude　周剩余 66% · 5h 剩余
+                  62%</span
                 >
               </button>
             </div>
@@ -8894,7 +9576,6 @@
           </button>
         </header>
         <div class="pane fill scroll asideExtra" hidden id="extra"></div>
-        <div id="sidePane" class="sidePane pane fill" hidden></div>
         <div id="child" class="peek pane fill"></div>
         <div id="changes" class="fill scroll pane" hidden></div>
         <div id="term" class="fill scroll pane" hidden></div>
@@ -8953,6 +9634,7 @@
           <div id="inside" class="inside"></div>
         </section>
       </aside>
+      <section id="settingsRoute" class="settingsRoute" hidden aria-label="设置"></section>
       <div id="rowHover" class="rowHover" hidden role="tooltip"></div>
       <section id="scopePop" class="scopePop" hidden aria-label="显示范围表盘"></section>
       <div id="ctxMenu" class="ctxMenu" hidden role="menu"></div>
@@ -9000,6 +9682,7 @@
         $("#theme").innerHTML = document.documentElement.classList.contains("light")
           ? '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-moon" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"></path></svg>'
           : '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sun" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>';
+        if (typeof settingsOpen !== "undefined" && settingsOpen) settings(settingsSec);
       }
       function expand() {
         const tr = $("#trace");
@@ -9341,54 +10024,71 @@
       }
       function childMenuHTML(activeKey, inline) {
         const act = inline ? "switchMini" : "pop";
-        const rootTitle = chats[0]?.name || "订阅额度显示";
+        const rootTitle = home() ? chats[0]?.name || "订阅额度显示" : current().name;
         const rootRow =
-          '<button class="cmRoot" onclick="mainFocus()" title="返回 L0 主会话"><span class="cmTag">L0</span><span class="cut">主干 · ' +
+          '<button class="cmRoot" onclick="mainFocus()" title="返回主会话"><span class="cmTag">主</span><span class="cut">' +
           esc(rootTitle) +
           '</span><small class="space">主会话</small></button>';
-        const rows = orderedWorkers()
-          .map((node) => {
-            const j = node.key,
-              done = finished || !taskInfo[j].doing,
-              [nm, md, tier] = roles[j];
-            const parentName = node.parent ? roles[node.parent][0] : "";
-            const subTxt = md;
-            const statusEl = done
-              ? '<span class="doneCk" title="已完成">' + I.CircleCheck + "</span>"
-              : '<i class="live" title="' + (j === "c" ? "复核中" : "进行中") + '"></i>';
-            return (
-              '<button class="cmNode' +
-              (j === activeKey ? " cur" : "") +
-              (done ? " isDone" : "") +
-              '" aria-current="' +
-              (j === activeKey ? "true" : "false") +
-              '" title="' +
-              (parentName ? roles[node.parent][2] + " " + parentName + " → " : "L0 主干 → ") +
-              tier +
-              " " +
-              nm +
-              "（" +
-              md +
-              '）" onclick="' +
-              act +
-              "('" +
-              j +
-              "')\">" +
-              workerTreeGuides(node) +
-              roleIcon(j) +
-              '<span class="cut">' +
-              esc(nm) +
-              '</span><em class="cmSub">' +
-              esc(subTxt) +
-              '</em><span class="cmMeta"><span>' +
-              esc(tier) +
-              "</span>" +
-              statusEl +
-              "</span></button>"
-            );
-          })
-          .join("");
-        return rootRow + rows;
+        const rows = home()
+          ? orderedWorkers()
+              .map((node) => {
+                const j = node.key,
+                  done = finished || !taskInfo[j].doing,
+                  [nm, md, tier] = roles[j];
+                const parentName = node.parent ? roles[node.parent][0] : "";
+                const subTxt = md;
+                const statusEl = done
+                  ? '<span class="doneCk" title="已完成">' + I.CircleCheck + "</span>"
+                  : '<i class="live" title="' + (j === "c" ? "复核中" : "进行中") + '"></i>';
+                return (
+                  '<button class="cmNode' +
+                  (j === activeKey ? " cur" : "") +
+                  (done ? " isDone" : "") +
+                  '" aria-current="' +
+                  (j === activeKey ? "true" : "false") +
+                  '" title="' +
+                  (parentName ? roles[node.parent][2] + " " + parentName + " → " : "L0 主干 → ") +
+                  tier +
+                  " " +
+                  nm +
+                  "（" +
+                  md +
+                  '）" onclick="' +
+                  act +
+                  "('" +
+                  j +
+                  "')\">" +
+                  workerTreeGuides(node) +
+                  roleIcon(j) +
+                  '<span class="cut">' +
+                  esc(nm) +
+                  '</span><em class="cmSub">' +
+                  esc(subTxt) +
+                  '</em><span class="cmMeta"><span>' +
+                  esc(tier) +
+                  "</span>" +
+                  statusEl +
+                  "</span></button>"
+                );
+              })
+              .join("")
+          : "";
+        const st = typeof ensureSideState === "function" ? ensureSideState() : null;
+        const sideMeta = st?.handoff?.state === "pending" ? "待同步" : "只读";
+        const sideRow =
+          '<button class="cmSide' +
+          (activeKey === "side" ? " cur" : "") +
+          '" aria-current="' +
+          (activeKey === "side" ? "true" : "false") +
+          '" onclick="' +
+          act +
+          '(\'side\')" title="只读提问 /side（不打断主会话、不修改工作区）">' +
+          '<span class="cmSideIco">' +
+          I.MessageSquare +
+          '</span><span class="cut">只读提问 /side</span><span class="cmSideTag">' +
+          sideMeta +
+          "</span></button>";
+        return rootRow + rows + sideRow;
       }
       function workerCrumbHTML(k, inline) {
         const act = inline ? "switchMini" : "pop";
@@ -9499,9 +10199,13 @@
           roleIcon("b") +
           ' Helium · 断网回归 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span><span class="dim">6 项通过，已收到测试回执。</span></button>',
         b: '<div class="bubble">只验证断网、重连与额度显示，不改业务代码。</div><div class="readstep"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flask-conical" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"></path><path d="M6.453 15h11.094"></path><path d="M8.5 2h7"></path></svg> 运行额度组件测试</div><button class="item" onclick="tab(\'term\')"><div class="row green"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg> 6 / 6 通过 <span class="space"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up-right" aria-hidden="true"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></span></div><div class="row nums">vp test run quotas</div></button><p>模拟断网后，两组额度都保留了灰环。重连后，原有颜色和数值恢复。</p><div class="readstep"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-corner-down-right" aria-hidden="true"><path d="m15 10 5 5-5 5"></path><path d="M4 4v7a4 4 0 0 0 4 4h12"></path></svg> 已向 Astra 回报</div>',
-        c: '<div class="bubble">独立检查额度环和悬停提示。只读复核，不修改文件。</div><div class="readstep"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-scan-eye" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><circle cx="12" cy="12" r="1"></circle><path d="M18.944 12.33a1 1 0 0 0 0-.66 7.5 7.5 0 0 0-13.888 0 1 1 0 0 0 0 .66 7.5 7.5 0 0 0 13.888 0"></path></svg> 已检查双环布局</div><div class="previewQuota"><div class="row sampleRow">Gemini <i class="ring" style="--c:var(--sky);--x:67%;--y:52%"></i><i class="ring" style="--c:var(--rl-cl);--x:62%;--y:66%;background:conic-gradient(var(--sea),var(--rl-cl) 62%,var(--rl-select) 62%)"></i></div><div class="row sub">Gemini<span class="space">5h 67% · 周 52%</span></div><div class="row sub">GPT / Claude<span class="space">5h 62% · 周 66%</span></div></div><p>悬停任意一组都能看到完整额度。刷新失败后，两组圆环仍然在原位。</p><div class="readstep"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-monitor" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"></rect><line x1="8" x2="16" y1="21" y2="21"></line><line x1="12" x2="12" y1="17" y2="21"></line></svg> 窄窗口 · 768 px</div>',
+        c: '<div class="bubble">独立检查额度环和悬停提示。只读复核，不修改文件。</div><div class="readstep"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-scan-eye" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><circle cx="12" cy="12" r="1"></circle><path d="M18.944 12.33a1 1 0 0 0 0-.66 7.5 7.5 0 0 0-13.888 0 1 1 0 0 0 0 .66 7.5 7.5 0 0 0 13.888 0"></path></svg> 已检查双环布局</div><div class="previewQuota"><div class="row sampleRow">Gemini <i class="ring" style="--c:var(--sky);--x:52%;--y:67%"></i><i class="ring shared" style="--c:var(--rl-cl);--x:66%;--y:62%;background:conic-gradient(var(--sea),var(--rl-cl) 66%,var(--rl-select) 66%)"></i></div><div class="row sub">Gemini<span class="space">周 52% · 5h 67%</span></div><div class="row sub">GPT / Claude<span class="space">周 66% · 5h 62%</span></div></div><p>悬停任意一组都能看到完整额度。刷新失败后，两组圆环仍然在原位。</p><div class="readstep"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-monitor" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"></rect><line x1="8" x2="16" y1="21" y2="21"></line><line x1="12" x2="12" y1="17" y2="21"></line></svg> 窄窗口 · 768 px</div>',
       };
       function renderPeek(el, k) {
+        if (k === "side") {
+          renderSidePeek(el, el.id === "mini");
+          return;
+        }
         let [name, model, tier, cls, desc] = roles[k],
           done = finished || k === "b",
           inline = el.id === "mini";
@@ -9605,17 +10309,42 @@
         const j = el.querySelector(".journal");
         if (messages[k].length) j.scrollTop = j.scrollHeight;
       }
+      let lastWorkerMini = null;
       function closeMini() {
+        const wasSide = miniKey === "side";
         miniKey = null;
         $("#mini").hidden = true;
+        if (wasSide && typeof sideChats !== "undefined") {
+          const st = sideChats.get(sideKey());
+          if (st && !st.docked) st.open = false;
+        }
+        if (typeof syncSideTrigger === "function") syncSideTrigger();
         tray();
       }
       function switchMini(k) {
+        if (typeof closeSettings === "function") closeSettings(true);
+        if (typeof closeCtxPop === "function") closeCtxPop();
         closeModels();
-        if (typeof closeSidePop === "function") closeSidePop(true);
+        if (k === "side") {
+          if (miniKey && miniKey !== "side") lastWorkerMini = miniKey;
+          const st = ensureSideState();
+          st.open = true;
+          st.docked = false;
+          if (!$("#child").hidden && active === "side") {
+            if (home()) tab(sessionMode === "rail" ? "details" : "changes");
+            else aux(auxIndex, false);
+          }
+        } else if (miniKey === "side") {
+          const st = sideChats.get(sideKey());
+          if (st && !st.docked) st.open = false;
+          lastWorkerMini = k;
+        } else {
+          lastWorkerMini = k;
+        }
         miniKey = k;
         $("#mini").hidden = false;
         renderPeek($("#mini"), k);
+        if (typeof syncSideTrigger === "function") syncSideTrigger();
         tray();
       }
       function mini(k) {
@@ -9623,11 +10352,24 @@
         else switchMini(k);
       }
       function pop(k) {
+        if (typeof closeSettings === "function") closeSettings(true);
+        if (k === "side") {
+          const st = ensureSideState();
+          st.open = true;
+          st.docked = true;
+        } else if (active === "side" && typeof sideChats !== "undefined") {
+          const st = sideChats.get(sideKey());
+          if (st) st.docked = false;
+        }
         closeMini();
         active = k;
         renderPeek($("#child"), k);
         tab("child");
+        if (!home()) {
+          all(".tabs.alt button").forEach((el) => el.classList.remove("active"));
+        }
         all(".event").forEach((x) => x.classList.toggle("active", x.id === k));
+        if (typeof syncSideTrigger === "function") syncSideTrigger();
       }
       function mainFocus() {
         if (small.matches || narrow.matches) app.classList.add("hideR");
@@ -9850,6 +10592,11 @@
         EyeOff:
           '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.7 5.1A10.7 10.7 0 0 1 12 5c7 0 10 7 10 7a13 13 0 0 1-1.7 2.7"/><path d="M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><line x1="2" y1="2" x2="22" y2="22"/></svg>',
         Eye: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
+        ArrowUp:
+          '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>',
+        CornerDownRight:
+          '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 10 5 5-5 5"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/></svg>',
+        Plug: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>',
       });
       const projects = ["无项目", "CoByte", "Daybreak", "Xingwan", "Atelier"],
         colors = ["dim", "blue", "purple", "orange", "green"],
@@ -10252,8 +10999,11 @@
             branch: "fix/win-sign",
             diff: [4, 1, 1],
             ctx: [168000, 200000],
+            coldResume: true,
+            nativeCompact: false,
+            relayLabel: "中转站 · 无原生 /compact",
             usage: { tok: "1.82M", run: "18m 05s", think: "5m 12s", cost: "$1.45" },
-            note: "上下文较高，可先压缩再继续。",
+            note: "上下文较高且上游无原生 /compact，可用自定义模型快捷压缩。",
             errorMsg: "本轮执行失败：本地签名证书未找到",
             updatedMin: 11 * 60 + 20,
             updated: 96,
@@ -10672,10 +11422,8 @@
         $("#inside").scrollTop = 0;
         const back = $("#toolBack");
         back.innerHTML = I.ArrowLeft;
-        const toSettings = title === "演示说明" || (title === "模型与协作" && prevPanel.settings);
-        back.title = toSettings ? "返回设置" : "返回";
-        back.onclick = toSettings ? settings : leaveTool;
-        prevPanel.settings = title === "设置" || toSettings;
+        back.title = "返回";
+        back.onclick = leaveTool;
       }
       function inlineRecord(anchor, title, body) {
         if (!anchor?.closest(".story")) {
@@ -10879,7 +11627,6 @@
               "</span>";
           else if (t.worktree && !opts.showProj)
             right += '<span class="wtTag" title="独立 Worktree">' + I.GitBranch + "WT</span>";
-          right += modelStackHTML(t);
           if (kids.length) {
             const badgeTxt = liveKids ? "+" + liveKids : String(kids.length);
             right +=
@@ -11779,6 +12526,7 @@
         if (node) node.open = true;
       }
       function newChat(p = 0, assistant = false) {
+        if (typeof closeSettings === "function") closeSettings(true);
         showTool(
           "新建",
           '<div id="createForm"><div class="createType" role="group" aria-label="创建类型">类型<button onclick="createKind(false)">会话</button><button onclick="createKind(true)">助手</button></div>' +
@@ -12075,6 +12823,7 @@
         if ($("#collab")) leaveTool();
       }
       function modelMenu() {
+        if (typeof closeSettings === "function") closeSettings(true);
         if ($("#collab")) {
           leaveTool();
           return;
@@ -12198,6 +12947,8 @@
           meta.innerHTML = h;
           ctxBtn.hidden = false;
           ctxBtn.classList.toggle("warn", warn);
+          ctxBtn.classList.toggle("on", !!ctxPopOpen);
+          ctxBtn.setAttribute("aria-expanded", String(!!ctxPopOpen));
           ctxBtn.title =
             "当前上下文窗口：" +
             fmtK(t.ctx[0]) +
@@ -12206,7 +12957,7 @@
             "（" +
             pct +
             "%" +
-            (warn ? " · 建议压缩" : "") +
+            (warn ? " · 建议快捷压缩" : " · 点击查看或压缩") +
             "）";
           ctxBtn.innerHTML =
             '<i class="ctxRing" style="--cp:' +
@@ -12218,6 +12969,8 @@
             "%</span>";
           trig.title = sessionMode === "rail" ? "打开右栏概览" : "展开当前会话状态";
         }
+        if (typeof renderPreCompactBtn === "function") renderPreCompactBtn();
+        if (typeof renderCtxPop === "function" && ctxPopOpen) renderCtxPop();
         const envEl = $("#envChip");
         if (envEl) {
           envEl.hidden = !remoteEnv;
@@ -12371,6 +13124,8 @@
         else aux(auxIndex, false);
       }
       function openSessionPop() {
+        if (typeof closeSettings === "function") closeSettings(true);
+        if (typeof closeCtxPop === "function") closeCtxPop();
         if (bi >= 0) {
           aux(2);
           return;
@@ -12425,13 +13180,464 @@
         }
         topbar();
       }
-      function compactContext() {
+      let ctxPopOpen = false,
+        ctxPopEngineOverride = null;
+      const COMPACT_MODELS = ["Gemini Flash", "GPT-5.4 mini", "Claude Haiku"];
+      const COMPACT_THRESHOLDS = [160000, 200000, 0];
+      function activeCompactEngine() {
+        return ctxPopEngineOverride || setPrefs.compactEngine;
+      }
+      function shouldOfferPreCompact(t) {
+        if (!t || bi >= 0 || mainStreaming) return false;
+        const used = t.ctx?.[0] || 0;
+        const pct = ctxPct(t);
+        const overAuto = setPrefs.compactAutoThreshold > 0 && used >= setPrefs.compactAutoThreshold;
+        return !!(t.coldResume || pct >= 75 || overAuto);
+      }
+      function renderPreCompactBtn() {
+        const btn = $("#preCompactBtn");
+        if (!btn) return;
+        const t = current();
+        if (!shouldOfferPreCompact(t)) {
+          btn.hidden = true;
+          return;
+        }
+        const keep = !!t.keepFullHistory;
+        const tok = fmtK(t.ctx[0]);
+        const engLabel =
+          setPrefs.compactEngine === "custom" ? setPrefs.compactModel : "原生 /compact";
+        const sig = keep + "|" + tok + "|" + engLabel;
+        btn.hidden = false;
+        if (btn.dataset.sig === sig) return;
+        btn.dataset.sig = sig;
+        btn.setAttribute("aria-pressed", String(!keep));
+        btn.title = keep
+          ? "下一条发送将保留全部 " + tok + " 历史（点击切换为发送前先由 " + engLabel + " 压缩）"
+          : "下一条发送前先由 " + engLabel + " 压缩 " + tok + " 历史（点击切换为保留完整历史）";
+        btn.innerHTML =
+          I.Minimize2 + "<span>" + (keep ? "保留" : "压缩") + "</span><em>" + tok + "</em>";
+      }
+      function togglePreCompact() {
         if (bi >= 0) return;
         const t = current();
-        t.ctx = [Math.max(8500, Math.round(t.ctx[0] * 0.42)), t.ctx[1]];
+        t.keepFullHistory = !t.keepFullHistory;
+        renderPreCompactBtn();
+        toast(
+          t.keepFullHistory
+            ? "已切换为「保留 " + fmtK(t.ctx[0]) + "」· 下一条将保留完整历史直接发送"
+            : "已切换为「压缩 " +
+                fmtK(t.ctx[0]) +
+                "」· 下一条发送前先由 " +
+                (setPrefs.compactEngine === "custom" ? setPrefs.compactModel : "原生 /compact") +
+                " 压缩",
+        );
+      }
+      function toggleCtxPop() {
+        if (ctxPopOpen) closeCtxPop();
+        else openCtxPop();
+      }
+      function syncCtxPillState() {
+        const ctxBtn = $("#ctxPill");
+        if (!ctxBtn) return;
+        ctxBtn.classList.toggle("on", !!ctxPopOpen);
+        ctxBtn.setAttribute("aria-expanded", String(!!ctxPopOpen));
+      }
+      function openCtxPop() {
+        if (bi >= 0) return;
+        if (typeof closeSettings === "function") closeSettings(true);
+        closeSessionPop();
+        closeMini();
+        closeModels();
+        closeComposerPop();
+        ctxPopEngineOverride = null;
+        ctxPopOpen = true;
+        renderCtxPop();
+        $("#ctxPop").hidden = false;
+        syncCtxPillState();
+      }
+      function closeCtxPop() {
+        if (!ctxPopOpen) return;
+        ctxPopOpen = false;
+        ctxPopEngineOverride = null;
+        const el = $("#ctxPop");
+        if (el) el.hidden = true;
+        syncCtxPillState();
+      }
+      const compactRecords = [];
+      function setCtxPopEngine(engine) {
+        ctxPopEngineOverride = engine;
+        renderCtxPop();
+      }
+      function setCompactModelFromPop(model) {
+        setPrefs.compactModel = model;
+        renderPreCompactBtn();
+        renderCtxPop();
+        if (settingsOpen) settings(1);
+        toast("已切换自定义压缩模型为 " + model);
+      }
+      function restoreDroppedToDraft(recId, itemIdx) {
+        const rec = compactRecords[recId];
+        const item = rec?.droppedItems?.[itemIdx];
+        if (!item) return;
+        const prefix = draft.value.trim() ? draft.value.trim() + "\n" : "";
+        draft.value =
+          prefix + "[补回压缩省略项 · " + item.label + "] " + item.detail + "（请继续纳入约束）";
+        draft.oninput();
+        draft.focus();
+        toast("已将「" + item.label + "」填入主输入框，确认后发送即可补回");
+      }
+      function supplementCompactToDraft() {
+        const prefix = draft.value.trim() ? draft.value.trim() + "\n" : "";
+        draft.value = prefix + "[补充压缩遗漏要点] ";
+        draft.oninput();
+        draft.focus();
+      }
+      function openCompactDiff(recId) {
+        const rec = compactRecords[recId];
+        if (!rec) return;
+        closeCtxPop();
+        showTool(
+          "压缩前后对比",
+          '<div class="compactDiffBox">' +
+            '<div class="cdMeta"><span>' +
+            esc(rec.engine === "custom" ? "自定义外部压缩 · " + rec.model : "原生 /compact") +
+            '</span><b class="cGreen">' +
+            fmtK(rec.before) +
+            " → " +
+            fmtK(rec.after) +
+            " (−" +
+            rec.ratioPct +
+            "%)</b></div>" +
+            "<div><b>压缩后注入新会话的完整交接摘要（" +
+            fmtK(rec.after) +
+            '）</b><pre class="cdPre" style="margin-top:5px">' +
+            esc(rec.injectedPrompt) +
+            "</pre></div>" +
+            "<div><b>压缩前被省略 / 折叠的历史内容（释放 " +
+            fmtK(rec.saved) +
+            '）</b><div style="display:flex;flex-direction:column;gap:6px;margin-top:5px">' +
+            rec.droppedItems
+              .map(
+                (it, i) =>
+                  '<div class="cdDrop"><div><b>' +
+                  esc(it.label) +
+                  ' <span class="dim mono">−' +
+                  esc(it.tokens) +
+                  "</span></b><small>" +
+                  esc(it.detail) +
+                  '</small></div><button class="btn" onclick="restoreDroppedToDraft(' +
+                  rec.id +
+                  "," +
+                  i +
+                  ')">补回</button></div>',
+              )
+              .join("") +
+            "</div></div>" +
+            '<div class="actions"><button class="btn space" onclick="supplementCompactToDraft()">补充其他遗漏要点</button><button class="primary" onclick="leaveTool()">关闭</button></div>' +
+            "</div>",
+        );
+      }
+      function compactNoticeHTML(rec, beforeSend = false) {
+        const titlePrefix = beforeSend ? "发送前已压缩 · " : "";
+        const headText =
+          titlePrefix +
+          (rec.engine === "custom"
+            ? "由 " + rec.model + " 外部压缩（新原生会话）"
+            : "执行原生 /compact");
+        return (
+          '<details class="compactNotice" data-pin="0" data-compact-id="' +
+          rec.id +
+          '" ontoggle="if(home())rail();else otherRail();">' +
+          "<summary>" +
+          I.Minimize2 +
+          '<span class="cnSumTxt cut">' +
+          esc(headText) +
+          '</span><span class="cnDelta">' +
+          fmtK(rec.before) +
+          " → " +
+          fmtK(rec.after) +
+          " (−" +
+          rec.ratioPct +
+          '%)</span><span class="cnToggle">前后变化' +
+          I.ChevronDown +
+          "</span></summary>" +
+          '<div class="cnBody">' +
+          '<div class="cnGrid">' +
+          '<div class="cnCol"><div class="cnColHead kept"><span>✓ 压缩后保留（新会话注入）</span><span class="mono">' +
+          fmtK(rec.after) +
+          "</span></div>" +
+          rec.keptItems
+            .map(
+              (it) =>
+                '<div class="cnItem"><div><b>' +
+                esc(it.tag) +
+                "</b><small>" +
+                esc(it.text) +
+                "</small></div></div>",
+            )
+            .join("") +
+          "</div>" +
+          '<div class="cnCol"><div class="cnColHead dropped"><span>− 已折叠 / 省略内容</span><span class="mono">−' +
+          fmtK(rec.saved) +
+          "</span></div>" +
+          rec.droppedItems
+            .map(
+              (it, idx) =>
+                '<div class="cnItem"><div><b>' +
+                esc(it.label) +
+                ' <span class="dim mono">' +
+                esc(it.tokens) +
+                "</span></b><small>" +
+                esc(it.detail) +
+                '</small></div><button class="cnRecover" onclick="restoreDroppedToDraft(' +
+                rec.id +
+                "," +
+                idx +
+                ')" title="将该省略项内容填回主输入框">补回</button></div>',
+            )
+            .join("") +
+          "</div></div>" +
+          '<div class="cnActs">' +
+          '<button onclick="openCompactDiff(' +
+          rec.id +
+          ')">' +
+          I.FileText +
+          "查看完整交接摘要与对照</button>" +
+          '<button onclick="supplementCompactToDraft()">' +
+          I.Pencil +
+          "补充遗漏要点</button>" +
+          "</div></div></details>"
+        );
+      }
+      function simulateHighContext() {
+        if (bi >= 0) return;
+        const t = current();
+        t.ctx = [252000, Math.max(t.ctx[1], 1000000)];
+        t.coldResume = true;
+        t.keepFullHistory = false;
+        t.lastCompact = null;
+        t.lastCompactId = null;
         topbar();
         refreshSessionViews();
-        toast("演示 · 已压缩上下文至 " + ctxPct(t) + "%");
+        toast("演示 · 已模拟 252k 冷会话（发送键旁已亮出「压缩 / 保留」快捷开关）");
+      }
+      function renderCtxPop() {
+        const el = $("#ctxPop");
+        if (!el || bi >= 0) return;
+        const t = current(),
+          pct = ctxPct(t),
+          eng = activeCompactEngine();
+        const nativeBlocked = eng === "native" && t.nativeCompact === false;
+        const barCls = pct >= 90 ? "crit" : pct >= 70 ? "warn" : "";
+        const autoTxt =
+          setPrefs.compactAutoThreshold > 0
+            ? "超过 " + fmtK(setPrefs.compactAutoThreshold) + " 时自动压缩"
+            : "仅手动触发压缩";
+        const subDesc =
+          eng === "custom"
+            ? "由独立模型 " +
+              esc(setPrefs.compactModel) +
+              " 生成摘要并切干净新会话，不走当前主模型，避免中转站卡顿与高价消耗。"
+            : nativeBlocked
+              ? "当前服务商未提供原生 /compact，可切到「自定义模型」立即压缩。"
+              : "向当前服务商发送原生 /compact 指令，不提交输入框草稿。";
+        const modelRow =
+          eng === "custom"
+            ? '<div class="cpModelPick">' +
+              '<label for="ctxModelSel">摘要模型</label>' +
+              '<select id="ctxModelSel" aria-label="选择自定义压缩模型" onchange="setCompactModelFromPop(this.value)">' +
+              COMPACT_MODELS.map(
+                (m) =>
+                  '<option value="' +
+                  esc(m) +
+                  '"' +
+                  (m === setPrefs.compactModel ? " selected" : "") +
+                  ">" +
+                  esc(m) +
+                  "</option>",
+              ).join("") +
+              "</select>" +
+              '<button onclick="closeCtxPop();settings(1)" title="前往全页设置配置更多模型与阈值">更多设置</button>' +
+              "</div>"
+            : "";
+        el.innerHTML =
+          '<div class="cpHead"><span>上下文窗口</span><b>' +
+          pct +
+          "%</b></div>" +
+          '<div class="cpTokens">' +
+          t.ctx[0].toLocaleString("en-US") +
+          " / " +
+          t.ctx[1].toLocaleString("en-US") +
+          " 词元</div>" +
+          '<div class="cpModel"><span>' +
+          esc(catalog[t.model][0]) +
+          "</span>" +
+          (t.relayLabel ? '<span class="cpTag">' + esc(t.relayLabel) + "</span>" : "") +
+          (t.coldResume ? '<span class="cpTag">冷会话恢复</span>' : "") +
+          "</div>" +
+          '<div class="cpBar"><i class="' +
+          barCls +
+          '" style="width:' +
+          pct +
+          '%"></i></div>' +
+          '<div class="cpSeg" role="group" aria-label="本次压缩方式">' +
+          '<button aria-pressed="' +
+          (eng === "custom") +
+          '" onclick="setCtxPopEngine(\'custom\')">自定义模型</button>' +
+          '<button aria-pressed="' +
+          (eng === "native") +
+          '" onclick="setCtxPopEngine(\'native\')">原生 /compact</button>' +
+          "</div>" +
+          modelRow +
+          '<div class="cpNote"><span>' +
+          autoTxt +
+          '</span><button onclick="closeCtxPop();settings(1)">压缩设置</button></div>' +
+          '<button class="cpBtn' +
+          (nativeBlocked ? "" : " pri") +
+          '" ' +
+          (nativeBlocked ? "disabled " : "") +
+          'onclick="compactContext({ engine: activeCompactEngine() })">' +
+          I.Minimize2 +
+          (eng === "custom"
+            ? "立即压缩 · " + esc(setPrefs.compactModel)
+            : "立即压缩 · 原生 /compact") +
+          "</button>" +
+          (nativeBlocked
+            ? '<div class="cpWarn">当前无法原生压缩：' + subDesc + "</div>"
+            : '<div class="cpNote"><span>' + subDesc + "</span></div>") +
+          (t.lastCompact
+            ? '<div class="cpReceipt"><span>✓ ' +
+              esc(t.lastCompact) +
+              "</span>" +
+              (t.lastCompactId != null
+                ? '<button onclick="openCompactDiff(' +
+                  t.lastCompactId +
+                  ')">查看压缩前后对比与摘要 →</button>'
+                : "") +
+              "</div>"
+            : "") +
+          '<div class="cpFoot">' +
+          (shouldOfferPreCompact(t)
+            ? '<button onclick="togglePreCompact();renderCtxPop()">' +
+              (t.keepFullHistory ? "切为发送前压缩" : "切为保留完整历史") +
+              "</button>"
+            : '<button onclick="simulateHighContext()">模拟 252k 冷会话</button>') +
+          '<button onclick="closeCtxPop();openSessionPop()">完整会话概览 →</button>' +
+          "</div>";
+      }
+      function compactContext(opts = {}) {
+        if (bi >= 0) return null;
+        const t = current();
+        const eng = opts.engine || activeCompactEngine();
+        if (eng === "native" && t.nativeCompact === false) {
+          toast("当前服务商不支持原生 /compact，请改用自定义模型压缩");
+          return null;
+        }
+        const before = t.ctx[0];
+        const ratio = eng === "custom" ? 0.14 : 0.34;
+        const after = Math.min(before, Math.max(9200, Math.round(before * ratio)));
+        const saved = Math.max(0, before - after);
+        const ratioPct = Math.round((saved / Math.max(1, before)) * 100);
+        const usedModel = eng === "custom" ? setPrefs.compactModel : catalog[t.model][0];
+        t.ctx = [after, t.ctx[1]];
+        t.coldResume = false;
+        t.keepFullHistory = false;
+        const summary =
+          eng === "custom"
+            ? "已由 " +
+              setPrefs.compactModel +
+              " 外部压缩：" +
+              fmtK(before) +
+              " → " +
+              fmtK(after) +
+              "（切换新原生会话，草稿已保留）"
+            : "已执行原生 /compact：" + fmtK(before) + " → " + fmtK(after) + "（草稿已保留）";
+        const drop1 = Math.max(1000, Math.round(saved * 0.56));
+        const drop2 = Math.max(1000, Math.round(saved * 0.3));
+        const drop3 = Math.max(800, saved - drop1 - drop2);
+        const rec = {
+          id: compactRecords.length,
+          engine: eng,
+          model: usedModel,
+          before,
+          after,
+          saved,
+          ratioPct,
+          summary,
+          keptItems: [
+            {
+              tag: "核心目标与硬约束",
+              text: t.note || "保持当前任务目标与边界约束不变（不改动未授权范围）",
+            },
+            {
+              tag: "工作区与已改动文件",
+              text: t.diff
+                ? (t.branch || "develop") +
+                  " · 已改动 " +
+                  t.diff[2] +
+                  " 个文件（+" +
+                  t.diff[0] +
+                  " −" +
+                  t.diff[1] +
+                  "）"
+                : "分支 " + (t.branch || "develop") + " 当前状态",
+            },
+            {
+              tag: "近期对话与未决事项",
+              text: "完整保留最近 2 轮问答原文、待确认审批与未完成验证项",
+            },
+          ],
+          droppedItems: [
+            {
+              label: "早期文件读取与搜索原始输出",
+              tokens: fmtK(drop1),
+              detail: "共 14 次只读文件全量内容与 grep 原始匹配行，结论已提炼进摘要。",
+            },
+            {
+              label: "历史测试与终端完整日志",
+              tokens: fmtK(drop2),
+              detail: "已通过的单测/构建冗长 stdout 与中间排查堆栈，仅保留通过结果。",
+            },
+            {
+              label: "早期探索草稿与已替换方案",
+              tokens: fmtK(drop3),
+              detail: "最初讨论但已被当前定稿否决的备选布局与中间过程。",
+            },
+          ],
+          injectedPrompt:
+            "【会话交接摘要 · " +
+            t.name +
+            "】\n" +
+            "1. 目标与硬约束：" +
+            (t.note || "围绕「" + t.name + "」推进，遵循既有范围约束。") +
+            "\n" +
+            "2. 工作区现状：分支 " +
+            (t.branch || "develop") +
+            (t.diff
+              ? "，当前改动 " + t.diff[2] + " 个文件（+" + t.diff[0] + " −" + t.diff[1] + "）"
+              : "") +
+            "。\n" +
+            "3. 已完成与验证：核心改动已同步并保留最近 2 轮原文上下文；已折叠历史只读工具输出与冗长日志以释放 " +
+            fmtK(saved) +
+            " 词元。\n" +
+            "4. 下一步：基于本摘要继续响应用户后续指令。",
+        };
+        compactRecords.push(rec);
+        t.lastCompact = summary;
+        t.lastCompactId = rec.id;
+        if (!opts.beforeSend) {
+          const targetEl = home() ? $("#story") : $("#other");
+          if (targetEl) {
+            targetEl.insertAdjacentHTML("beforeend", compactNoticeHTML(rec, false));
+            if (home()) rail();
+            else otherRail();
+            tail();
+          }
+        }
+        topbar();
+        refreshSessionViews();
+        if (!opts.silent) toast(summary);
+        return rec;
       }
       function saveNote(v) {
         if (bi >= 0) return;
@@ -12467,8 +13673,10 @@
         else aux(auxIndex);
       }
       function openChat(index, isBot = false) {
+        if (typeof closeSettings === "function") closeSettings(true);
         if (emptyMode) toggleEmptyMode(false);
         closeModels();
+        closeCtxPop();
         closeSessionPop();
         closeScopePop();
         closeCtxMenu();
@@ -13106,7 +14314,7 @@
                 btn("ArrowLeft", "返回管理助手", "openChat(" + t.owner + ",true)")
               : "");
           if (ci === 1) html += btn("CheckCheck", "冷启动回归记录", "startupTest()");
-          if (ci === 2) html += btn("Settings2", "打开精简设置", "settings()");
+          if (ci === 2) html += btn("Settings2", "打开全页设置", "settings()");
         }
         $("#extra").innerHTML = html;
         if (show) tab("extra");
@@ -13347,6 +14555,16 @@
         }
         t.updatedMin = simNowMin;
         t.updated = ++updatedSeq;
+        let preCompactRec = null;
+        if (bi < 0 && shouldOfferPreCompact(t) && !t.keepFullHistory) {
+          preCompactRec = compactContext({
+            engine: setPrefs.compactEngine,
+            beforeSend: true,
+            silent: true,
+          });
+        } else if (bi < 0 && t.coldResume && t.keepFullHistory) {
+          t.coldResume = false;
+        }
         if (t.inputMsg) t.inputMsg = null;
         if (t.errorMsg) t.errorMsg = null;
         t.log.push(e);
@@ -13359,11 +14577,12 @@
           let el = $("#story");
           el.insertAdjacentHTML(
             "beforeend",
-            (e.fromSide
-              ? '<div class="sideRefNotice" data-pin="0"><b>来自侧边会话的参考 · 已同步主会话</b>' +
-                esc(raw) +
-                "</div>"
-              : "") +
+            (preCompactRec ? compactNoticeHTML(preCompactRec, true) : "") +
+              (e.fromSide
+                ? '<div class="sideRefNotice" data-pin="0"><b>来自侧边会话的参考 · 已同步主会话</b>' +
+                  esc(raw) +
+                  "</div>"
+                : "") +
               logHTML({ log: [e] })
                 .replace("branchInfo(0,this)", "branchInfo(" + (t.log.length - 1) + ",this)")
                 .replace('data-lane="1"', 'data-pin="0"'),
@@ -13373,30 +14592,128 @@
           rail();
         } else {
           renderOther();
+          if (preCompactRec) {
+            $("#other").insertAdjacentHTML("beforeend", compactNoticeHTML(preCompactRec, true));
+            otherRail();
+          }
           aux(auxIndex, false);
         }
         navHTML();
         topbar();
         refreshSessionViews();
         tail();
-        toast(opts.fromSide ? "已由侧边会话通知主会话处理" : "本地演示 · 未调用真实模型");
+        toast(
+          preCompactRec
+            ? preCompactRec.summary
+            : opts.fromSide
+              ? "已由侧边会话通知主会话处理"
+              : "本地演示 · 未调用真实模型",
+        );
       }
-      let settingsSec = 0;
+      let settingsSec = 0,
+        settingsOpen = false,
+        settingsReturnEl = null;
       const setPrefs = {
         autoFoldDecision: true,
         highRiskLocalOnly: true,
         sideAutoClose: true,
         wtPolicy: "按需开启",
+        compactEngine: "custom",
+        compactModel: "Gemini Flash",
+        compactAutoThreshold: 160000,
+        plugins: {
+          github: true,
+          gitlab: true,
+          preview: true,
+          snapshot: true,
+        },
       };
+      function cycleCompactModel() {
+        const idx = COMPACT_MODELS.indexOf(setPrefs.compactModel);
+        setPrefs.compactModel = COMPACT_MODELS[(idx + 1) % COMPACT_MODELS.length];
+        if (settingsOpen) settings(1);
+        topbar();
+      }
+      function cycleCompactThreshold() {
+        const idx = COMPACT_THRESHOLDS.indexOf(setPrefs.compactAutoThreshold);
+        setPrefs.compactAutoThreshold = COMPACT_THRESHOLDS[(idx + 1) % COMPACT_THRESHOLDS.length];
+        if (settingsOpen) settings(1);
+        topbar();
+      }
+      function closeSettings(silent = false) {
+        if (!settingsOpen) return;
+        settingsOpen = false;
+        app.classList.remove("inSettings");
+        $("#settingsRoute").hidden = true;
+        const link = $(".settingsLink");
+        if (link) {
+          link.classList.remove("active");
+          link.removeAttribute("aria-current");
+        }
+        if (!silent && settingsReturnEl?.isConnected) {
+          settingsReturnEl.focus({ preventScroll: true });
+        }
+        settingsReturnEl = null;
+        requestAnimationFrame(() => {
+          rail();
+          otherRail();
+        });
+      }
+      function togglePluginPref(key, sec) {
+        setPrefs.plugins[key] = !setPrefs.plugins[key];
+        settings(sec);
+        toast("插件状态已更新（演示）");
+      }
       function settings(sec = settingsSec) {
         settingsSec = sec;
-        const tabs = ["外观与交互", "模型与账号", "工作区与安全", "连接与插件"];
+        closeModels();
+        closeCtxPop();
+        closeSessionPop();
+        closeScopePop();
+        closeCtxMenu();
+        closeCmdPalette();
+        closeComposerPop();
+        hideRowHover();
+        leaveTool();
+        if (!settingsOpen) {
+          settingsOpen = true;
+          settingsReturnEl = document.activeElement;
+          app.classList.add("inSettings");
+          if (small.matches) app.classList.add("hideL");
+          const link = $(".settingsLink");
+          if (link) {
+            link.classList.add("active");
+            link.setAttribute("aria-current", "page");
+          }
+        }
+        const navItems = [
+          { id: 0, label: "外观与交互", icon: "Sun", desc: "主题、列表视图、决策卡与快捷键" },
+          {
+            id: 1,
+            label: "模型与账号",
+            icon: "Layers",
+            desc: "服务商账号健康、订阅额度与协作模板",
+          },
+          {
+            id: 2,
+            label: "工作区与安全",
+            icon: "ShieldCheck",
+            desc: "高风险审批、Worktree 隔离与只读提问",
+          },
+          {
+            id: 3,
+            label: "连接与插件",
+            icon: "Plug",
+            desc: "本机/远程运行环境、内置插件与零遥测审计",
+          },
+        ];
         const isLight = document.documentElement.classList.contains("light");
+        const enabledPluginCount = Object.values(setPrefs.plugins).filter(Boolean).length;
         let pane = "";
         if (sec === 0) {
           pane =
-            '<div class="setList">' +
-            '<div class="setItem"><div><b>外观主题</b><small>深色或浅色低对比中性表面</small></div><button class="btn" onclick="toggleTheme();settings(0)">' +
+            '<div class="srGroup"><div class="srGroupTitle">界面与列表</div><div class="setList">' +
+            '<div class="setItem"><div><b>外观主题</b><small>深色或浅色低对比中性表面</small></div><button class="btn" onclick="toggleTheme()">' +
             (isLight ? "浅色 ⌄" : "深色 ⌄") +
             "</button></div>" +
             "<div class=\"setItem\"><div><b>侧栏默认视图</b><small>按项目分组（含空项目）或按最近时间流</small></div><button class=\"btn\" onclick=\"setListView(listView==='project'?'recent':'project');settings(0)\">" +
@@ -13407,37 +14724,62 @@
             '" role="switch" aria-checked="' +
             setPrefs.autoFoldDecision +
             '" onclick="setPrefs.autoFoldDecision=!setPrefs.autoFoldDecision;settings(0)"><i></i></button></div>' +
-            '<div class="setItem"><div><b>快捷键与体验引导</b><small>Ctrl+K 命令面板 · Alt+/ 侧边会话 · 右键管理条目</small></div><button class="btn" onclick="help()">查看</button></div>' +
-            "</div>";
+            "</div></div>" +
+            '<div class="srGroup"><div class="srGroupTitle">常用快捷键</div><div class="srKbdGrid">' +
+            '<div class="srKbdItem"><span>全局命令面板</span><kbd>Ctrl + K</kbd></div>' +
+            '<div class="srKbdItem"><span>只读提问 /side（小窗）</span><kbd>Alt + /</kbd></div>' +
+            '<div class="srKbdItem"><span>新建会话 / 助手</span><kbd>Ctrl + N</kbd></div>' +
+            '<div class="srKbdItem"><span>返回工作区 / 收起浮层</span><kbd>Esc</kbd></div>' +
+            "</div></div>";
         } else if (sec === 1) {
           pane =
-            '<div class="setList">' +
+            '<div class="srGroup"><div class="srGroupTitle">已连接账号健康</div><div class="setList">' +
             '<div class="setItem"><div><b>Gemini · Pro</b><small>' +
-            (stale ? "刷新失败 · 保留灰环" : "已连接 · 5h 剩余 67% · 共享额度正常") +
+            (stale ? "刷新失败 · 保留灰环" : "已连接 · 周 52% · 5h 剩余 67% · 共享额度正常") +
             '</small></div><span class="setPill' +
             (stale ? "" : " ok") +
             '">' +
             (stale ? "离线" : "健康") +
             "</span></div>" +
             '<div class="setItem"><div><b>GPT · Codex</b><small>' +
-            (stale ? "刷新失败 · 保留灰环" : "已连接 · 5h 剩余 82% · 余额 16.5k") +
+            (stale ? "刷新失败 · 保留灰环" : "已连接 · 周 46% · 5h 剩余 82% · 余额 16.5k") +
             '</small></div><span class="setPill' +
             (stale ? "" : " ok") +
             '">' +
             (stale ? "离线" : "健康") +
             "</span></div>" +
+            '<div class="setItem"><div><b>Claude · Anthropic</b><small>支持多账号 OAuth / 密钥隔离（零明文存储）</small></div><span class="setPill">未配置</span></div>' +
+            "</div></div>" +
+            '<div class="srGroup"><div class="srGroupTitle">上下文与压缩策略</div><div class="setList">' +
+            "<div class=\"setItem\"><div><b>默认压缩引擎</b><small>自定义模型走独立轻量通道生成交接摘要并切新会话，避免主模型高价消耗与中转站卡死</small></div><button class=\"btn\" onclick=\"setPrefs.compactEngine=setPrefs.compactEngine==='custom'?'native':'custom';settings(1);topbar()\">" +
+            (setPrefs.compactEngine === "custom"
+              ? "自定义模型（推荐）⌄"
+              : "服务商原生 /compact ⌄") +
+            "</button></div>" +
+            '<div class="setItem" style="' +
+            (setPrefs.compactEngine === "custom" ? "" : "opacity:.55") +
+            '"><div><b>自定义摘要模型</b><small>用于快捷「立即压缩」与发送前压缩的独立轻量模型</small></div><button class="btn" onclick="cycleCompactModel()">' +
+            esc(setPrefs.compactModel) +
+            " ⌄</button></div>" +
+            '<div class="setItem"><div><b>自动压缩触发阈值</b><small>未达阈值时仍可点击底栏上下文胶囊或输入框开关随时手动压缩</small></div><button class="btn" onclick="cycleCompactThreshold()">' +
+            (setPrefs.compactAutoThreshold > 0
+              ? fmtK(setPrefs.compactAutoThreshold) + " tokens ⌄"
+              : "仅手动压缩 ⌄") +
+            "</button></div>" +
+            "</div></div>" +
+            '<div class="srGroup"><div class="srGroupTitle">默认分工与额度显示</div><div class="setList">' +
             '<div class="setItem"><div><b>默认主模型与协作模板</b><small>' +
             esc(modelName(current())) +
             " · " +
             esc(modes[current().policy]) +
-            '</small></div><button class="btn" onclick="modelMenu()">编辑模板</button></div>' +
+            '</small></div><button class="btn" onclick="closeSettings(true);modelMenu()">编辑模板</button></div>' +
             '<div class="setItem"><div><b>订阅额度模拟</b><small>测试断网灰环保留或恢复隐藏的额度圈</small></div><div class="row" style="gap:5px"><button class="btn" onclick="setStale();settings(1)">' +
             (stale ? "恢复连接" : "模拟断网") +
             '</button><button class="btn" onclick="restoreQuotas()">恢复显示</button></div></div>' +
-            "</div>";
+            "</div></div>";
         } else if (sec === 2) {
           pane =
-            '<div class="setList">' +
+            '<div class="srGroup"><div class="srGroupTitle">执行隔离与权限边界</div><div class="setList">' +
             '<div class="setItem"><div><b>高风险操作人工审批</b><small>危险命令、防火墙与未签名插件仅限本机主会话确认</small></div><button class="switcher ' +
             (setPrefs.highRiskLocalOnly ? "yes" : "") +
             '" role="switch" aria-checked="' +
@@ -13446,16 +14788,24 @@
             "<div class=\"setItem\"><div><b>新会话 Worktree 策略</b><small>并行改动同一项目时自动隔离目录</small></div><button class=\"btn\" onclick=\"setPrefs.wtPolicy=setPrefs.wtPolicy==='按需开启'?'独立 Worktree':'按需开启';settings(2)\">" +
             esc(setPrefs.wtPolicy) +
             " ⌄</button></div>" +
-            '<div class="setItem"><div><b>侧边会话 /side 自动关闭</b><small>工作区只读、可通知主会话，并随主会话结束自动关闭</small></div><button class="switcher ' +
+            '<div class="setItem"><div><b>只读提问 /side 自动关闭</b><small>并入子会话小窗 · 只读不写文件，随主会话结束自动关闭</small></div><button class="switcher ' +
             (setPrefs.sideAutoClose ? "yes" : "") +
             '" role="switch" aria-checked="' +
             setPrefs.sideAutoClose +
             '" onclick="setPrefs.sideAutoClose=!setPrefs.sideAutoClose;settings(2)"><i></i></button></div>' +
-            '<div class="setItem"><div><b>安全与边界态预览</b><small>一键体验高风险审批卡或首次空工作区</small></div><div class="row" style="gap:5px"><button class="btn" onclick="leaveTool();openChat(4)">高风险审批</button><button class="btn" onclick="leaveTool();toggleEmptyMode(true)">空工作区</button></div></div>' +
-            "</div>";
+            "</div></div>" +
+            '<div class="srGroup"><div class="srGroupTitle">边界态演示入口</div><div class="setList">' +
+            '<div class="setItem"><div><b>安全审批与空工作区预览</b><small>返回工作区并直接切换到高风险审批卡或空工作区</small></div><div class="row" style="gap:5px"><button class="btn" onclick="closeSettings(true);openChat(4)">高风险审批</button><button class="btn" onclick="closeSettings(true);toggleEmptyMode(true)">空工作区</button></div></div>' +
+            "</div></div>";
         } else {
+          const pluginMeta = [
+            ["github", "official.scm-github", "GitHub PR / Issue 联动"],
+            ["gitlab", "official.scm-gitlab", "GitLab Merge Request"],
+            ["preview", "official.preview", "内嵌浏览器预览与录屏"],
+            ["snapshot", "official.snapshot", "会话检查点与回溯快照"],
+          ];
           pane =
-            '<div class="setList">' +
+            '<div class="srGroup"><div class="srGroupTitle">运行环境与连接</div><div class="setList">' +
             '<div class="setItem"><div><b>运行环境（本机 / 远程）</b><small>' +
             (remoteEnv
               ? remoteEnv.label + " · " + remoteEnv.ping
@@ -13466,33 +14816,75 @@
             '<div class="setItem"><div><b>连接稳定性模拟</b><small>测试断线细横幅与草稿保护（不弹窗）</small></div><button class="btn" onclick="toggleReconnectBanner(!reconnOpen);settings(3)">' +
             (reconnOpen ? "恢复在线" : "模拟断线") +
             "</button></div>" +
-            '<div class="setItem"><div><b>插件微内核（4 个已启用）</b><small>GitHub · GitLab · Preview · Snapshot</small></div><button class="btn" onclick="toast(\'演示 · 4 个内置插件热重载完成\')">热重载</button></div>' +
-            '<details class="ovFold" style="margin-top:2px"><summary>' +
-            I.Wrench +
-            "高级诊断与演示重置" +
-            I.ChevronRight +
-            '</summary><div style="display:flex;gap:6px;margin-top:6px"><button class="btn" onclick="toast(\'零遥测审计链完整 · 0 条外部上报\')">检查审计链</button><button class="btn" onclick="location.reload()">重置演示</button></div></details>' +
-            "</div>";
-        }
-        showTool(
-          "设置",
-          '<div class="setTabs" role="tablist">' +
-            tabs
+            "</div></div>" +
+            '<div class="srGroup"><div class="srGroupTitle">内置插件微内核（' +
+            enabledPluginCount +
+            ' / 4 已启用）</div><div class="srPluginGrid">' +
+            pluginMeta
               .map(
-                (lb, i) =>
-                  '<button aria-pressed="' +
-                  (i === sec) +
-                  '" onclick="settings(' +
-                  i +
-                  ')">' +
-                  lb +
-                  "</button>",
+                ([k, id, desc]) =>
+                  '<div class="setItem"><div><b>' +
+                  id +
+                  "</b><small>" +
+                  desc +
+                  '</small></div><button class="switcher ' +
+                  (setPrefs.plugins[k] ? "yes" : "") +
+                  '" role="switch" aria-checked="' +
+                  setPrefs.plugins[k] +
+                  '" onclick="togglePluginPref(\'' +
+                  k +
+                  "',3)\"><i></i></button></div>",
               )
               .join("") +
-            "</div>" +
-            pane +
-            '<p class="dim" style="margin-top:10px">Raylane 精简设置 · 离线演示，刷新后重置。</p>',
-        );
+            '</div></div><div class="srGroup"><div class="srGroupTitle">诊断与审计</div><div class="setList">' +
+            '<div class="setItem"><div><b>热重载与零遥测审计链</b><small>双模插件热重载 · 本地哈希链控制面审计日志</small></div><div class="row" style="gap:5px"><button class="btn" onclick="toast(\'演示 · 插件热重载完成\')">热重载</button><button class="btn" onclick="toast(\'零遥测审计链完整 · 0 条外部上报\')">检查审计链</button><button class="btn" onclick="location.reload()">重置演示</button></div></div>' +
+            "</div></div>";
+        }
+        const curMeta = navItems[sec] || navItems[0];
+        const route = $("#settingsRoute");
+        route.innerHTML =
+          "<header>" +
+          '<button class="tool openL" onclick="panel(\'L\')" title="展开侧栏">' +
+          I.PanelLeft +
+          "</button>" +
+          '<button class="srBack" onclick="closeSettings()" title="返回工作区（Esc）">' +
+          I.ArrowLeft +
+          "返回工作区</button>" +
+          '<span class="srTitle">设置</span>' +
+          '<span class="space"></span>' +
+          '<span class="srScope' +
+          (remoteEnv ? " remote" : "") +
+          '">' +
+          (remoteEnv ? esc(remoteEnv.label) : "本机 · 127.0.0.1:4318") +
+          "</span>" +
+          "</header>" +
+          '<div class="srBody">' +
+          '<div class="srNav" role="tablist" aria-label="设置分组">' +
+          navItems
+            .map(
+              (item) =>
+                '<button class="srNavBtn" aria-current="' +
+                (item.id === sec ? "page" : "false") +
+                '" onclick="settings(' +
+                item.id +
+                ')">' +
+                (I[item.icon] || I.Settings2) +
+                "<span>" +
+                item.label +
+                "</span></button>",
+            )
+            .join("") +
+          '<div class="srNavHint">偏好即时保存在本地 · 按 Esc 返回工作区</div>' +
+          "</div>" +
+          '<div class="srMain scroll"><div class="srInner">' +
+          '<div class="srHead"><h2>' +
+          curMeta.label +
+          "</h2><p>" +
+          curMeta.desc +
+          "</p></div>" +
+          pane +
+          "</div></div></div>";
+        route.hidden = false;
       }
       function restoreQuotas() {
         all(".quotas button").forEach((x) => (x.hidden = false));
@@ -13506,7 +14898,7 @@
       function help() {
         showTool(
           "体验路径",
-          "<p><b>P0 核心</b>：点击输入框旁图标或按 Alt+/（输入 /side）打开只读侧边会话，可通知主会话处理并随主会话自动关闭；输入 / 或 @ 唤起指令与引用；左下角查看 4 组精简设置。</p><p><b>P1 工作台</b>：Ctrl+K 打开 Raycast 命令面板（可穿透已隐藏项）；右栏「改动」支持勾选/单文件回滚/AI 生成提交；右栏「终端」管理后台长进程并与侧栏沙漏联动；切到「模型与协作」查看异常恢复卡与高风险安全审批卡。</p><p><b>P2 边界态</b>：悬停对话消息可使用复制、问 /side、分叉新会话；悬停右缘导览条按锚点跳转；在命令面板或设置中可一键体验空工作区、断线重连细条与远程环境徽标。</p>",
+          "<p><b>P0 核心</b>：点击输入框旁图标或按 Alt+/（输入 /side）在子会话小窗中打开只读提问模式，可与子会话一键切换、通知主会话处理并随主会话自动关闭；输入 / 或 @ 唤起指令与引用；左下角进入全页设置路由。</p><p><b>P1 工作台</b>：Ctrl+K 打开 Raycast 命令面板（可穿透已隐藏项）；右栏「改动」支持勾选/单文件回滚/AI 生成提交；右栏「终端」管理后台长进程并与侧栏沙漏联动；切到「模型与协作」查看异常恢复卡与高风险安全审批卡。</p><p><b>P2 边界态</b>：悬停侧栏会话行查看模型栈、分支与路径详情；悬停对话消息可使用复制、问 /side、分叉新会话；悬停右缘导览条按锚点跳转；在命令面板或设置中可一键体验空工作区、断线重连细条与远程环境徽标。</p>",
         );
       }
       function quotaSample() {
@@ -13514,7 +14906,7 @@
           "额度参考.png",
           '<div class="sample">' +
             $(".attach .sample").innerHTML +
-            "</div><p>外圈为 5 小时额度，内圈为周额度。共享额度用双色渐变，悬停任一 Gemini 圆环查看整组。</p>" +
+            "</div><p>外圈为周额度，内圈为 5 小时额度。共享额度用双色渐变，悬停任一 Gemini 圆环查看整组。</p>" +
             btn("RefreshCw", stale ? "恢复连接" : "模拟断网", "setStale()"),
         );
       }
@@ -13750,10 +15142,12 @@
           "</b></div>" +
           '<div class="rhLine">' +
           I.Layers +
-          "<span>模型</span><b>" +
+          '<span>模型</span><b class="rhModelVal">' +
+          modelStackHTML(t) +
+          "<span>" +
           esc(hist ? hist + "（已切换）" : catalog[t.model][0]) +
           (st.count ? " + " + st.count + " 子会话" : " · " + esc(modes[t.policy])) +
-          "</b></div>" +
+          "</span></b></div>" +
           '<div class="rhFoot' +
           footCls +
           '">' +
@@ -13852,7 +15246,7 @@
       ];
       let highRiskState = { status: "pending", auditId: "" };
 
-      /* P0-1: Side Chat (/side) — read-only companion with notify-main handoff & auto-close */
+      /* P0-1: Side Chat (/side) — unified read-only mode inside child-session mini-window (#mini / #child) */
       const sideChats = new Map();
       function sideKey() {
         return bi >= 0 ? "bot:" + bi : "chat:" + ci;
@@ -13863,6 +15257,7 @@
           sideChats.set(key, {
             open: false,
             docked: false,
+            draft: "",
             msgs: isHome
               ? [
                   {
@@ -13877,7 +15272,7 @@
               : [
                   {
                     role: "ai",
-                    text: "我是只读侧边会话 /side：可以随时问我当前进度、代码细节或验证思路，不会打断主会话，也不会写入主上下文。若聊出要改的内容，可一键通知主会话处理。",
+                    text: "这里是子会话小窗的「只读提问 /side」模式：可随时问进度、代码细节或验证思路，不打断主会话、不修改工作区。聊出要改的内容时可一键通知主会话处理。",
                   },
                 ],
             handoff: isHome
@@ -13890,7 +15285,19 @@
         }
         return sideChats.get(key);
       }
-      function sideHTML(st, docked) {
+      function syncSideTrigger() {
+        const btnEl = $("#sideBtn");
+        if (!btnEl) return;
+        const isOpen =
+          miniKey === "side" ||
+          (active === "side" && !$("#child").hidden && !app.classList.contains("hideR"));
+        btnEl.classList.toggle("on", isOpen);
+        btnEl.setAttribute("aria-expanded", String(isOpen));
+      }
+      function renderSidePeek(el, inline) {
+        const st = ensureSideState();
+        el.className = "peek side" + (inline ? " mini" : " pane fill");
+        el.setAttribute("aria-label", "只读提问 /side");
         const acts = st.handoff
           ? st.handoff.state === "sent"
             ? '<span class="cGreen" style="font-size:11.5px;font-weight:550">✓ 已通知主会话（' +
@@ -13899,26 +15306,52 @@
             : st.handoff.state === "filled"
               ? '<span class="cBlue" style="font-size:11.5px">已填入主输入框（等待你确认发送）</span><button class="hoBtn ghost" onclick="sideResetHandoff()">还原</button>'
               : st.handoff.state === "ignored"
-                ? '<span class="dim" style="font-size:11.5px">已忽略，仅保留在侧边会话</span><button class="hoBtn ghost" onclick="sideResetHandoff()">还原</button>'
+                ? '<span class="dim" style="font-size:11.5px">已忽略，仅保留在只读提问</span><button class="hoBtn ghost" onclick="sideResetHandoff()">还原</button>'
                 : '<button class="hoBtn pri" onclick="sideNotifyMain()">通知主会话处理</button><button class="hoBtn" onclick="sideFillMain()">仅填入主输入框</button><button class="hoBtn ghost" onclick="sideIgnoreHandoff()">暂不通知</button>'
           : "";
-        return (
-          '<div class="sideHead">' +
-          '<span class="sideBadge"><i></i>侧边会话 /side</span>' +
-          '<span class="sideLife">只读 · 随主会话自动关闭</span>' +
-          '<span class="space"></span>' +
-          (docked
-            ? '<button onclick="undockSideChat()" title="切回输入框上方轻浮层">' +
-              I.ArrowDownLeft +
-              "浮层</button>"
-            : '<button onclick="dockSideChat()" title="固定到右栏持续对照">' +
-              I.ArrowUpRight +
-              "右栏</button>") +
-          '<button onclick="closeSidePop(false)" title="手动关闭侧边会话">' +
-          I.X +
+        const sep =
+          '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>';
+        const backWorker =
+          home() && lastWorkerMini && roles[lastWorkerMini]
+            ? sep +
+              '<button onclick="' +
+              (inline ? "switchMini" : "pop") +
+              "('" +
+              lastWorkerMini +
+              '\')" title="切回刚才查看的子会话">切回 ' +
+              esc(roles[lastWorkerMini][0]) +
+              "</button>"
+            : "";
+        el.innerHTML =
+          '<div class="crumb"><button onclick="mainFocus()">' +
+          (home() ? "L0 主干" : esc(current().name)) +
           "</button>" +
-          "</div>" +
-          '<div class="sideBody">' +
+          sep +
+          "<span>只读提问 · /side</span>" +
+          backWorker +
+          '</div><h3 class="row">' +
+          '<i class="model" style="color:var(--rl-blue)">' +
+          I.MessageSquare +
+          "</i>" +
+          "<button class=\"titlebtn\" onclick=\"this.closest('.peek').querySelector('.childMenu').toggleAttribute('hidden')\">只读提问 /side " +
+          I.ChevronDown +
+          '</button><span class="sidePill">只读</span><span class="space"></span>' +
+          (inline
+            ? '<button class="closeMini" title="固定到右栏" onclick="dockSideChat()">' +
+              I.ArrowUpRight +
+              '</button><button class="closeMini" title="关闭小窗" onclick="closeSidePop(false)">' +
+              I.X +
+              "</button>"
+            : '<button class="closeMini" title="切回输入框上方小窗" onclick="undockSideChat()">' +
+              I.ArrowDownLeft +
+              '</button><button class="closeMini" title="关闭只读提问" onclick="closeSidePop(false)">' +
+              I.X +
+              "</button>") +
+          '</h3><div class="childMenu" hidden>' +
+          childMenuHTML("side", inline) +
+          '</div><div class="byline">工作区只读 · 不打断主会话<span class="space dim">' +
+          (setPrefs.sideAutoClose ? "随主会话结束自动关闭" : "手动关闭") +
+          '</span></div><div class="journal scroll">' +
           st.msgs
             .map((m, idx) =>
               m.role === "me"
@@ -13935,62 +15368,48 @@
             )
             .join("") +
           (st.handoff
-            ? '<div class="handoffCard"><div class="hoTop">⇄ 同步给主会话处理（侧边建议）</div><div class="hoTxt">' +
+            ? '<div class="handoffCard"><div class="hoTop">⇄ 同步给主会话处理（只读建议）</div><div class="hoTxt">' +
               esc(st.handoff.text) +
               '</div><div class="hoActs">' +
               acts +
               "</div></div>"
             : "") +
-          "</div>" +
-          '<form class="sideFoot" onsubmit="event.preventDefault();sendSideMsg(this.querySelector(\'input\'))">' +
-          '<input aria-label="侧边会话提问" placeholder="在侧边追问进度或细节（不打断主会话）…" autocomplete="off">' +
-          '<span class="sideTag">Helium 快答</span>' +
-          '<button type="submit" title="发送侧边提问">' +
-          I.Send +
-          "</button>" +
-          "</form>"
-        );
+          '</div><form class="row box"><label class="recipient" for="sideReply">' +
+          I.MessageSquare +
+          '只读 · Helium</label><input id="sideReply" aria-label="只读提问" placeholder="追问进度或细节，不打断主会话…" autocomplete="off"><button type="submit" title="发送只读提问" class="send">' +
+          I.ArrowUp +
+          "</button></form>" +
+          '<div class="caption">' +
+          I.CornerDownRight +
+          " 不会修改文件，需要改动时可一键通知主会话</div>";
+        const field = el.querySelector("input");
+        field.value = st.draft || "";
+        field.oninput = () => {
+          st.draft = field.value;
+        };
+        el.querySelector("form").onsubmit = (e) => {
+          e.preventDefault();
+          sendSideMsg(field);
+        };
+        const j = el.querySelector(".journal");
+        if (j) j.scrollTop = j.scrollHeight;
       }
       function renderSideUI() {
-        const st = ensureSideState(),
-          popEl = $("#sidePop"),
-          paneEl = $("#sidePane"),
-          btnEl = $("#sideBtn");
-        if (btnEl) {
-          btnEl.classList.toggle("on", st.open);
-          btnEl.setAttribute("aria-expanded", String(st.open));
-        }
-        if (!st.open) {
-          popEl.hidden = true;
-          if (!paneEl.hidden) {
-            paneEl.hidden = true;
-            if (home()) tab(sessionMode === "rail" ? "details" : "changes");
+        const st = ensureSideState();
+        if (st.open) {
+          if (st.docked) {
+            if (active === "side") renderSidePeek($("#child"), false);
+          } else if (miniKey === "side") {
+            renderSidePeek($("#mini"), true);
           }
-          return;
         }
-        if (st.docked) {
-          popEl.hidden = true;
-          paneEl.innerHTML = sideHTML(st, true);
-          tab("sidePane");
-          const b = paneEl.querySelector(".sideBody");
-          if (b) b.scrollTop = b.scrollHeight;
-        } else {
-          if (!paneEl.hidden) {
-            paneEl.hidden = true;
-            if (home()) tab("changes");
-          }
-          popEl.innerHTML = sideHTML(st, false);
-          popEl.hidden = false;
-          const b = popEl.querySelector(".sideBody");
-          if (b) b.scrollTop = b.scrollHeight;
-        }
+        syncSideTrigger();
       }
       function openSideChat(initialQuestion = "") {
-        closeMini();
+        if (typeof closeSettings === "function") closeSettings(true);
         closeModels();
         closeComposerPop();
         const st = ensureSideState();
-        st.open = true;
         if (initialQuestion) {
           st.msgs.push({ role: "me", text: initialQuestion });
           st.msgs.push({
@@ -14000,69 +15419,92 @@
               initialQuestion.slice(0, 26) +
               "」不影响主会话进程。若希望按这个思路改代码，可以点下面按钮通知主会话处理。",
           });
-          st.handoff = { text: "根据侧边讨论补充：" + initialQuestion, state: "pending" };
+          st.handoff = { text: "根据只读提问补充：" + initialQuestion, state: "pending" };
         }
-        renderSideUI();
-        const inp = (st.docked ? $("#sidePane") : $("#sidePop")).querySelector("input");
+        if (st.docked) pop("side");
+        else switchMini("side");
+        const host = st.docked ? $("#child") : $("#mini");
+        const inp = host?.querySelector("input");
         if (inp) inp.focus();
       }
       function toggleSideChat() {
         const st = ensureSideState();
-        if (st.open) closeSidePop(false);
+        const visible =
+          miniKey === "side" ||
+          (active === "side" && !$("#child").hidden && !app.classList.contains("hideR"));
+        if (visible) closeSidePop(false);
         else openSideChat();
       }
       function closeSidePop(silent = false) {
         const st = ensureSideState();
-        if (!st.open) return;
+        const wasVisible =
+          st.open || miniKey === "side" || (active === "side" && !$("#child").hidden);
+        if (!wasVisible) return;
         st.open = false;
         st.docked = false;
-        renderSideUI();
-        if (!silent) toast("侧边会话已关闭（不保留在左侧列表）");
+        if (miniKey === "side") closeMini();
+        if (active === "side") {
+          active = "a";
+          if (!$("#child").hidden) {
+            if (home()) tab(sessionMode === "rail" ? "details" : "changes");
+            else aux(auxIndex);
+          }
+        }
+        syncSideTrigger();
+        if (!silent) toast("只读提问 /side 已关闭（不保留在左侧列表）");
       }
       function syncSideOnSwitch() {
-        $("#sidePop").hidden = true;
         const cur = sideChats.get(sideKey());
         if (cur && !cur.docked) cur.open = false;
+        if (active === "side") active = "a";
+        syncSideTrigger();
       }
       function autoCloseSideChat(chatId, reason) {
         if (!setPrefs.sideAutoClose) return;
         const key = "chat:" + chatId,
           st = sideChats.get(key);
-        if (st && st.open) {
+        const isCurrent = key === sideKey();
+        if (st && (st.open || (isCurrent && (miniKey === "side" || active === "side")))) {
           st.open = false;
           st.docked = false;
           sideChats.delete(key);
-          renderSideUI();
-          toast(reason || "侧边会话已随主会话自动关闭");
+          if (isCurrent) {
+            if (miniKey === "side") closeMini();
+            if (active === "side") {
+              active = "a";
+              if (!$("#child").hidden) {
+                if (home()) tab(sessionMode === "rail" ? "details" : "changes");
+                else aux(auxIndex);
+              }
+            }
+          }
+          syncSideTrigger();
+          toast(reason || "只读提问 /side 已随主会话自动关闭");
         } else sideChats.delete(key);
       }
       function dockSideChat() {
-        const st = ensureSideState();
-        st.open = true;
-        st.docked = true;
-        renderSideUI();
+        pop("side");
       }
       function undockSideChat() {
-        const st = ensureSideState();
-        st.open = true;
-        st.docked = false;
-        renderSideUI();
+        switchMini("side");
       }
       function sendSideMsg(input) {
         const txt = input.value.trim();
         if (!txt) return;
         const st = ensureSideState();
+        st.draft = "";
         st.msgs.push({ role: "me", text: txt });
         const needsEdit = /改|修|加|调|换|顺手|优化|bug|fix/i.test(txt);
         st.msgs.push({
           role: "ai",
           text: needsEdit
-            ? "我已对照当前改动只读核对过，这个调整确实合理；侧边会话不直接改文件，已帮你生成给主会话的处理建议："
+            ? "我已对照当前改动只读核对过，这个调整确实合理；只读模式不直接改文件，已帮你生成给主会话的处理建议："
             : "（只读快答 · 未影响主进程）当前主会话改动集中在额度提示层与状态轨，上下文 42% 正常，未发现冲突。",
         });
-        if (needsEdit) st.handoff = { text: "侧边会话讨论建议：" + txt, state: "pending" };
+        if (needsEdit) st.handoff = { text: "只读提问讨论建议：" + txt, state: "pending" };
         renderSideUI();
-        const nextInp = (st.docked ? $("#sidePane") : $("#sidePop")).querySelector("input");
+        const host = st.docked ? $("#child") : $("#mini");
+        const nextInp = host?.querySelector("input");
         if (nextInp) nextInp.focus();
       }
       function sideNotifyMain() {
@@ -14164,6 +15606,7 @@
         return toolFoldAndStreamHTML();
       }
       function startStreamDemo() {
+        if (typeof closeSettings === "function") closeSettings(true);
         if (mainStreaming) return;
         mainStreaming = true;
         if (!mainQueue.length)
@@ -14488,6 +15931,7 @@
           '</span><button class="pri space" onclick="doGitCommit()">提交改动</button><button onclick="toast(\'演示 · 已打开创建 PR 草稿\')">创建 PR</button></div></div>';
       }
       function openGitTab() {
+        if (typeof closeSettings === "function") closeSettings(true);
         renderGitPane();
         if (home()) tab("changes");
         else aux(1);
@@ -14584,6 +16028,7 @@
           body;
       }
       function openTermTab(idx = 0) {
+        if (typeof closeSettings === "function") closeSettings(true);
         termTabIdx = idx;
         renderTermPane();
         if (home()) tab("term");
@@ -14622,6 +16067,7 @@
       function openCmdPalette() {
         closeScopePop();
         closeCtxMenu();
+        closeCtxPop();
         closeSessionPop();
         closeComposerPop();
         hideRowHover();
@@ -14645,10 +16091,18 @@
           {
             sec: "快捷动作",
             icon: "⇄",
-            label: "打开侧边会话（/side）",
-            sub: "只读问进度/细节，可通知主会话",
+            label: "打开只读提问（/side · 子会话小窗）",
+            sub: "在子会话小窗中只读问进度/细节，可通知主会话",
             kbd: "Alt /",
             fn: () => openSideChat(),
+          },
+          {
+            sec: "快捷动作",
+            icon: "↘",
+            label: "上下文窗口与自定义模型快捷压缩",
+            sub: "随时手动压缩或切换发送前「压缩 / 保留」",
+            kbd: "/compact",
+            fn: () => openCtxPop(),
           },
           {
             sec: "快捷动作",
@@ -14677,7 +16131,7 @@
           {
             sec: "快捷动作",
             icon: "⚙",
-            label: "打开精简设置（4 组分层）",
+            label: "打开全页设置（4 组分层）",
             sub: "外观、模型账号、工作区安全、连接插件",
             kbd: "设置",
             fn: () => settings(0),
@@ -14852,6 +16306,7 @@
 
       /* P2-1: Empty Workspace Onboarding */
       function toggleEmptyMode(on) {
+        if (on && typeof closeSettings === "function") closeSettings(true);
         emptyMode = on;
         $("#emptyView").hidden = !on;
         $("#story").hidden = on || !home();
@@ -15045,6 +16500,8 @@
       details();
       applyView();
       function applyHash() {
+        if (location.hash !== "#settings" && typeof closeSettings === "function")
+          closeSettings(true);
         if (location.hash === "#review") {
           folded = false;
           switchMini("c");
@@ -15056,7 +16513,10 @@
         else if (location.hash === "#tray") foldTray();
         else if (location.hash === "#reports") finish();
         else if (location.hash === "#session") openSessionPop();
-        else if (location.hash === "#outputs") openChat(11);
+        else if (location.hash === "#compact") {
+          openChat(4);
+          openCtxPop();
+        } else if (location.hash === "#outputs") openChat(11);
         else if (location.hash === "#scope") toggleScopePop($("#funnelBtn"));
         else if (location.hash === "#side") openSideChat();
         else if (location.hash === "#settings") settings(0);
@@ -15074,8 +16534,13 @@
 
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
+          if (settingsOpen) {
+            closeSettings();
+            return;
+          }
           closeMini();
           closeSidePop(true);
+          closeCtxPop();
           closeSessionPop();
           closeScopePop();
           closeCtxMenu();
@@ -15083,6 +16548,11 @@
           closeComposerPop();
           hideRowHover();
           all(".childMenu:not([hidden])").forEach((m) => (m.hidden = true));
+        }
+      });
+      document.addEventListener("pointerdown", (e) => {
+        if (ctxPopOpen && !e.target.closest("#ctxPop") && !e.target.closest("#ctxPill")) {
+          closeCtxPop();
         }
       });
     </script>
