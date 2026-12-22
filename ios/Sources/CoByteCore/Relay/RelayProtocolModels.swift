@@ -174,6 +174,7 @@ public struct RelayThreadItem: Codable, Equatable, Hashable, Sendable {
     public let title: String
     public let running: Bool?
     public let updatedAtMs: UInt64?
+    public let latestUserSentAtMs: UInt64?
     public let preview: String?
     public let parentThreadId: String?
     public let rootThreadId: String?
@@ -211,6 +212,7 @@ public struct RelayThreadItem: Codable, Equatable, Hashable, Sendable {
         title: String,
         running: Bool? = nil,
         updatedAtMs: UInt64? = nil,
+        latestUserSentAtMs: UInt64? = nil,
         preview: String? = nil,
         parentThreadId: String? = nil,
         rootThreadId: String? = nil,
@@ -236,6 +238,7 @@ public struct RelayThreadItem: Codable, Equatable, Hashable, Sendable {
         self.title = title
         self.running = running
         self.updatedAtMs = updatedAtMs
+        self.latestUserSentAtMs = latestUserSentAtMs
         self.preview = preview
         self.parentThreadId = parentThreadId
         self.rootThreadId = rootThreadId

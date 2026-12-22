@@ -1021,8 +1021,8 @@ public struct MessageStreamView: View {
                                     }
                                     Text(child.title).font(.headline).lineLimit(1)
                                     Spacer()
-                                    if child.updatedAtMs > 0 {
-                                        Text(CoByteDateFormatters.shared.relativeTime(fromMs: child.updatedAtMs))
+                                    if let sentAt = child.latestUserSentAtMs, sentAt > 0 {
+                                        Text(CoByteDateFormatters.shared.relativeTime(fromMs: sentAt))
                                             .font(.caption2)
                                             .foregroundStyle(.secondary)
                                     }

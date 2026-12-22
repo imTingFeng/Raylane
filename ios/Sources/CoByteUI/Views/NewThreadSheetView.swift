@@ -252,7 +252,7 @@ public struct NewThreadSheetView: View {
                 reasoningEffort: selectedReasoningEffort.isEmpty ? nil : selectedReasoningEffort
             )
 
-            let created = ThreadSummary(
+            var created = ThreadSummary(
                 id: reply.threadId,
                 projectId: reply.projectId ?? selectedProjectId,
                 title: reply.title ?? (resolvedTitle.isEmpty ? L10n.tr("New thread", zh: "新会话") : resolvedTitle),
@@ -272,11 +272,9 @@ public struct NewThreadSheetView: View {
                 branch: resolvedBranch.isEmpty ? projectDetail?.currentBranch : resolvedBranch
             )
 
-            if !resolvedPrompt.isEmpty {
-                _ = try? await connector.sendMessage(
-                    threadId: reply.threadId,
-                    text: resolvedPrompt
-                )
+            if !resolvedPrompt.isEmpty,
+               (try? await connector.sendMessage(threadId: reply.threadId, text: resolvedPrompt)) != nil {
+                created.latestUserSentAtMs = UInt64(max(0, Date().timeIntervalSince1970 * 1000))
             }
 
             CoByteHaptics.success()

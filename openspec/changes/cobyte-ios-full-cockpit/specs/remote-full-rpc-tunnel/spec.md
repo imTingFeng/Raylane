@@ -114,3 +114,13 @@ The host SHALL support optional chunked reads up to 32 MiB per regular file unde
 
 - **WHEN** access is denied, a path escapes the workspace, a file exceeds the limit or its revision changes
 - **THEN** the host rejects the request and the client discards the incomplete preview
+
+### Requirement: Personal send time in remote thread summaries
+
+The host SHALL keep the original send time of the latest personal message separate from thread activity in full and incremental summaries.
+
+#### Scenario: A scheduled prompt uses the user role
+
+- **WHEN** an assistant reply, scheduled prompt, agent wake, notification or metadata change follows a personal message
+- **THEN** `latestUserSentAtMs` retains the personal message creation time while `updatedAtMs` remains available for synchronization
+- **AND** a thread with no personal message reports zero for `latestUserSentAtMs`

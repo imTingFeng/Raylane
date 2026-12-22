@@ -167,6 +167,8 @@ export interface RelayThreadRow {
   title: string;
   running: boolean;
   updatedAtMs?: number;
+  /** Zero when nobody has sent a personal message. Older hosts omit this field. */
+  latestUserSentAtMs?: number;
   preview?: string;
   parentThreadId?: string;
   rootThreadId?: string;

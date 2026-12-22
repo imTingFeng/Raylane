@@ -90,6 +90,12 @@ Specify the resilient `CoByteCore` networking, storage, and multi-host vault arc
 - **WHEN** the user scans a host pairing QR code, confirms the 6-digit SAS matches the PC host, and enables FaceID protection
 - **THEN** the host is stored in the multi-host vault and subsequent cold launches or sensitive secret actions require FaceID/passcode verification before revealing session contents
 
+#### Scenario: A settled conversation receives background activity
+
+- **WHEN** the app loads a cached list, receives a full snapshot or applies a live update
+- **THEN** within the pinned and regular groups it sorts conversations by the latest personal send time and shows that same time on the right
+- **AND** automatic activity cannot promote a conversation, and rows without a known personal send time display no timestamp
+
 #### Scenario: User navigates nested Subagents from parent thread
 
 - **WHEN** a parent coordinator thread spawns child subagent threads

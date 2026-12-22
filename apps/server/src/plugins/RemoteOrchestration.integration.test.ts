@@ -11,6 +11,7 @@ import {
   ProviderDriverKind,
   ProviderSessionId,
   RuntimeRequestId,
+  ScheduledTaskId,
   ThreadId,
   TurnItemId,
 } from "@cobyte/contracts";
@@ -122,6 +123,82 @@ it.effect(
         );
         expect(rows).toEqual([expect.objectContaining({ text: "Mobile message" })]);
       }
+    }).pipe(Effect.provide(layer)),
+);
+
+it.effect(
+  "keeps personal send time independent of assistant activity, scheduled prompts and user-role wakes",
+  () =>
+    Effect.gen(function* () {
+      const { mobile, threadId } = yield* openThread("thread:remote-recency");
+      const sink = yield* EventSink.EventSinkV2;
+      const sent = DateTime.makeUnsafe("2026-12-15T01:06:58.000Z");
+      const later = DateTime.add(sent, { days: 7 });
+      const initial = (yield* Effect.promise(() => mobile("sync.shell"))) as { seq: number };
+      expect(initial).toMatchObject({ threads: [{ id: threadId, latestUserSentAtMs: 0 }] });
+      const message = (
+        id: string,
+        at: DateTime.Utc,
+        createdBy: "user" | "agent",
+        creationSource: "web" | "mobile" | "provider" | "mcp",
+      ) => ({
+        id: EventId.make("event:" + id),
+        type: "message.updated" as const,
+        threadId,
+        occurredAt: at,
+        payload: {
+          id: MessageId.make(id),
+          threadId,
+          role: "user" as const,
+          createdBy,
+          creationSource,
+          text: id,
+          runId: null,
+          nodeId: null,
+          streaming: false,
+          attachments: [],
+          createdAt: at,
+          updatedAt: at,
+        },
+      });
+      const edited = message("edited", later, "user", "web");
+      const scheduled = message("scheduled", later, "user", "web");
+      const notice = message("notice", later, "user", "mobile");
+      const reply = message("reply", later, "agent", "provider");
+      yield* sink.write({
+        events: [
+          message("personal", sent, "user", "mobile"),
+          {
+            ...edited,
+            payload: { ...edited.payload, createdAt: DateTime.subtract(sent, { hours: 1 }) },
+          },
+          {
+            ...scheduled,
+            payload: { ...scheduled.payload, scheduledTaskId: ScheduledTaskId.make("task") },
+          },
+          message("wake", later, "agent", "mcp"),
+          {
+            ...notice,
+            payload: {
+              ...notice.payload,
+              notification: { source: { kind: "monitor" }, outcome: "updated", summary: "CI" },
+            },
+          },
+          { ...reply, payload: { ...reply.payload, role: "assistant" } },
+        ],
+      });
+      const expected = { id: threadId, latestUserSentAtMs: DateTime.toEpochMillis(sent) };
+      expect(
+        yield* Effect.promise(() => mobile("sync.shell", { afterSequence: initial.seq })),
+      ).toMatchObject({ delta: true, threads: [expected] });
+      expect(yield* Effect.promise(() => mobile("sync.shell"))).toMatchObject({
+        threads: [expected],
+      });
+      const next = DateTime.add(later, { minutes: 1 });
+      yield* sink.write({ events: [message("next", next, "user", "web")] });
+      expect(yield* Effect.promise(() => mobile("sync.shell"))).toMatchObject({
+        threads: [{ id: threadId, latestUserSentAtMs: DateTime.toEpochMillis(next) }],
+      });
     }).pipe(Effect.provide(layer)),
 );
 

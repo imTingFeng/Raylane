@@ -60,3 +60,4 @@
 - [x] 6.5 Isolate horizontal content from row gestures and cover image caching and scroll ownership in tests.
 - [x] 6.6 Project saved HTML galleries into encrypted media, including historical pages and cached empty cards.
 - [x] 6.7 Render inline galleries and wrapped tables with shared column widths and content-sized rows.
+- [x] 6.8 Order and date recent conversations by personal sends while retaining host activity for synchronization.

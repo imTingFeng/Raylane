@@ -14,6 +14,7 @@ public struct ThreadSummary: Identifiable, Hashable, Sendable {
     public let preview: String
     public let isRunning: Bool
     public let updatedAtMs: UInt64
+    public internal(set) var latestUserSentAtMs: UInt64?
     public let parentThreadId: String?
     public let rootThreadId: String?
     public let relationshipToParent: String?
@@ -75,6 +76,7 @@ public struct ThreadSummary: Identifiable, Hashable, Sendable {
         preview: String = "",
         isRunning: Bool = false,
         updatedAtMs: UInt64 = 0,
+        latestUserSentAtMs: UInt64? = nil,
         parentThreadId: String? = nil,
         rootThreadId: String? = nil,
         relationshipToParent: String? = nil,
@@ -100,6 +102,7 @@ public struct ThreadSummary: Identifiable, Hashable, Sendable {
         self.preview = preview
         self.isRunning = isRunning
         self.updatedAtMs = updatedAtMs
+        self.latestUserSentAtMs = latestUserSentAtMs
         self.parentThreadId = parentThreadId
         self.rootThreadId = rootThreadId
         self.relationshipToParent = relationshipToParent
@@ -139,6 +142,7 @@ public struct ThreadSummary: Identifiable, Hashable, Sendable {
             preview: derivedPreview,
             isRunning: running,
             updatedAtMs: item.updatedAtMs ?? 0,
+            latestUserSentAtMs: item.latestUserSentAtMs,
             parentThreadId: item.parentThreadId,
             rootThreadId: item.rootThreadId,
             relationshipToParent: item.relationshipToParent,
@@ -167,6 +171,7 @@ public struct ThreadSummary: Identifiable, Hashable, Sendable {
             title: title,
             running: isRunning,
             updatedAtMs: updatedAtMs,
+            latestUserSentAtMs: latestUserSentAtMs,
             preview: preview.isEmpty ? nil : preview,
             parentThreadId: parentThreadId,
             rootThreadId: rootThreadId,
@@ -201,8 +206,10 @@ public struct ThreadSummary: Identifiable, Hashable, Sendable {
                 if lhs.isRunning != rhs.isRunning {
                     return lhs.isRunning && !rhs.isRunning
                 }
-                if lhs.updatedAtMs != rhs.updatedAtMs {
-                    return lhs.updatedAtMs > rhs.updatedAtMs
+                let left = lhs.latestUserSentAtMs ?? 0
+                let right = rhs.latestUserSentAtMs ?? 0
+                if left != right {
+                    return left > right
                 }
                 return lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedAscending
             }
@@ -947,8 +954,8 @@ public struct ThreadsListView: View {
                         .foregroundStyle(.white)
                 }
 
-                if thread.updatedAtMs > 0 {
-                    Text(CoByteDateFormatters.shared.relativeTime(fromMs: thread.updatedAtMs))
+                if let sentAt = thread.latestUserSentAtMs, sentAt > 0 {
+                    Text(CoByteDateFormatters.shared.relativeTime(fromMs: sentAt))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }

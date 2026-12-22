@@ -485,17 +485,14 @@ public final class CockpitShellStore: ObservableObject {
     }
 
     public static func sortThreads(_ items: [ThreadSummary]) -> [ThreadSummary] {
-        items.enumerated()
-            .sorted { lhs, rhs in
-                if lhs.element.pinned != rhs.element.pinned {
-                    return lhs.element.pinned && !rhs.element.pinned
-                }
-                if lhs.element.updatedAtMs != rhs.element.updatedAtMs {
-                    return lhs.element.updatedAtMs > rhs.element.updatedAtMs
-                }
-                return lhs.offset < rhs.offset
-            }
-            .map(\.element)
+        items.sorted { lhs, rhs in
+            if lhs.pinned != rhs.pinned { return lhs.pinned }
+            // Keep legacy rows in their supplied order without treating host activity as a send.
+            guard let left = lhs.latestUserSentAtMs else { return false }
+            guard let right = rhs.latestUserSentAtMs else { return true }
+            if left != right { return left > right }
+            return lhs.id < rhs.id
+        }
     }
 
     public static func mergeThreads(

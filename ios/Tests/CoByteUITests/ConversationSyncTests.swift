@@ -59,6 +59,45 @@ final class ConversationSyncTests: XCTestCase {
     }
 
     @MainActor
+    func testRecentsUseOnlyPersonalSendsAcrossShellUpdatesAndCache() async throws {
+        let scope = UUID().uuidString
+        let store = CockpitShellStore()
+        func row(_ id: String, _ sent: UInt64?, _ activity: UInt64, pinned: Bool = false) -> RelayThreadItem {
+            RelayThreadItem(
+                id: id, projectId: "p", title: id, updatedAtMs: activity, latestUserSentAtMs: sent,
+                pinned: pinned, settled: id == "old"
+            )
+        }
+        let initial = RelayShellSnapshotReply(seq: 1, threads: [
+            row("automated", 0, 1000), row("old", 100, 900), row("recent", 200, 210), row("pin", 10, 10, pinned: true)
+        ])
+        XCTAssertTrue(store.applyShellReply(initial, scope: scope, connector: nil))
+        XCTAssertEqual(store.threads.map(\.id), ["pin", "recent", "old", "automated"])
+        XCTAssertTrue(store.applyStreamPayload(
+            .init(seq: 2, threads: [row("old", 100, 2000)]), scope: scope, connector: nil
+        ))
+        XCTAssertEqual(store.threads.map(\.id), ["pin", "recent", "old", "automated"])
+        XCTAssertEqual(store.thread(for: "old")?.updatedAtMs, 2000)
+        XCTAssertEqual(store.thread(for: "old")?.latestUserSentAtMs, 100)
+        XCTAssertTrue(store.applyShellReply(
+            .init(seq: 3, delta: true, threads: [row("old", 300, 2010)]), scope: scope, connector: nil
+        ))
+        let cache = LocalSnapshotCache(rootDirectory: FileManager.default.temporaryDirectory.appendingPathComponent(scope))
+        await store.persistShellAsync(snapshotCache: cache, scope: scope)
+        let restored = CockpitShellStore()
+        await restored.hydrateFromCacheAsync(snapshotCache: cache, scope: scope)
+        XCTAssertEqual(restored.threads.map(\.id), ["pin", "old", "recent", "automated"])
+        XCTAssertEqual(restored.thread(for: "old")?.latestUserSentAtMs, 300)
+        XCTAssertEqual(restored.thread(for: "automated")?.latestUserSentAtMs, 0)
+        await cache.clearAllAsync()
+
+        let legacy = try JSONDecoder().decode(
+            RelayThreadItem.self, from: Data(#"{"id":"legacy","projectId":"p","title":"Legacy","updatedAtMs":9999}"#.utf8)
+        )
+        XCTAssertNil(ThreadSummary(from: legacy).latestUserSentAtMs)
+    }
+
+    @MainActor
     func testLateFetchAndReplayedFramesCannotUndoArchiveOrRemoval() async {
         let scope = UUID().uuidString
         let store = CockpitShellStore()

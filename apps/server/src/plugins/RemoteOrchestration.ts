@@ -474,6 +474,7 @@ function shellRow(
     title: t.title,
     running: t.activeRunId !== null,
     updatedAtMs: DateTime.toEpochMillis(t.updatedAt),
+    latestUserSentAtMs: t.latestUserSentAt ? DateTime.toEpochMillis(t.latestUserSentAt) : 0,
     ...(preview ? { preview } : {}),
     ...(t.lineage.parentThreadId ? { parentThreadId: t.lineage.parentThreadId } : {}),
     ...(t.lineage.rootThreadId !== t.id ? { rootThreadId: t.lineage.rootThreadId } : {}),
@@ -833,6 +834,8 @@ export function makeRemoteOrchestration(
 ) {
   const mediaUploads = new RemoteMediaUploadStore({ attachmentsDir });
   const artifacts = new RemoteHtmlArtifacts(attachmentsDir);
+  const remoteShell = (threadIds?: ReadonlyArray<ThreadId>) =>
+    orchestrator.getShellSnapshot({ includeUserSentAt: true, ...(threadIds ? { threadIds } : {}) });
   const terminalManager = new RemoteTerminalManager(
     extras?.loadNodePty ? { loadNodePty: extras.loadNodePty } : undefined,
   );
@@ -963,7 +966,7 @@ export function makeRemoteOrchestration(
           : [],
       );
       if (childIds.length === 0) return [];
-      const snapshot = await run(orchestrator.getShellSnapshot({ threadIds: childIds }));
+      const snapshot = await run(remoteShell(childIds));
       return snapshot.threads
         .map((t) => shellRow(t, providers, settings))
         .toSorted((a, b) => b.updatedAtMs - a.updatedAtMs);
@@ -1003,9 +1006,7 @@ export function makeRemoteOrchestration(
       };
       if (changed) {
         const ids = [...new Set(changed.flatMap((e) => ("event" in e ? [e.event.threadId] : [])))];
-        const snapshot = ids.length
-          ? await run(orchestrator.getShellSnapshot({ threadIds: ids }))
-          : undefined;
+        const snapshot = ids.length ? await run(remoteShell(ids)) : undefined;
         const threads = (snapshot?.threads ?? [])
           .map((t) => shellRow(t, providers, settings))
           .toSorted((a, b) => b.updatedAtMs - a.updatedAtMs);
@@ -1028,11 +1029,7 @@ export function makeRemoteOrchestration(
         index,
         DateTime.toEpochMillis(await run(DateTime.now)),
       );
-      const snapshot = await run(
-        selectedIds
-          ? orchestrator.getShellSnapshot({ threadIds: selectedIds })
-          : orchestrator.getShellSnapshot(),
-      );
+      const snapshot = await run(remoteShell(selectedIds));
       const hostDefaults = summarizeHostDefaults(providers, settings);
       const availableModels = omitCatalog ? [] : summarizeAvailableModels(providers, settings);
       const coordinatorTemplates = omitCatalog ? [] : summarizeCoordinatorTemplates(settings);
@@ -2173,9 +2170,7 @@ export function makeRemoteOrchestration(
         if (isShellWatch) {
           const dirtyIds = [...new Set(batch.map((item) => item.event.threadId))];
           const [snapshot, meta, approvalMeta] = await Promise.all([
-            dirtyIds.length > 0
-              ? run(orchestrator.getShellSnapshot({ threadIds: dirtyIds }))
-              : Promise.resolve(undefined),
+            dirtyIds.length > 0 ? run(remoteShell(dirtyIds)) : Promise.resolve(undefined),
             loadRuntimeMeta(),
             loadPendingHostApprovals(),
           ]);
@@ -2307,7 +2302,7 @@ export function makeRemoteOrchestration(
           needShellMeta ? run(orchestrator.getThreadShell(targetThreadId)) : Promise.resolve(null),
           needMeta ? loadRuntimeMeta() : Promise.resolve({ settings: null, providers: [] }),
           dirtyChildIds.size > 0
-            ? run(orchestrator.getShellSnapshot({ threadIds: [...dirtyChildIds] }))
+            ? run(remoteShell([...dirtyChildIds]))
             : Promise.resolve(undefined),
           needWindow
             ? run(

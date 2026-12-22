@@ -1838,7 +1838,7 @@ private struct ShareInboxComposerSheet: View {
                 ? L10n.tr("Shared \(allAttachments.count) attachment(s).", zh: "已分享 \(allAttachments.count) 个附件。")
                 : trimmedPrompt
 
-            if destinationMode == .existingThread, let thread = selectedThread {
+            if destinationMode == .existingThread, var thread = selectedThread {
                 uploadProgressText = LocalizedBannerMessage("Sending message...", zh: "正在发送消息…")
                 _ = try await connector.sendMessage(
                     threadId: thread.id,
@@ -1846,6 +1846,7 @@ private struct ShareInboxComposerSheet: View {
                     attachmentIds: attachmentIds.isEmpty ? nil : attachmentIds
                 )
                 CoByteHaptics.success()
+                thread.latestUserSentAtMs = UInt64(max(0, Date().timeIntervalSince1970 * 1000))
                 onSentToThread(thread)
                 return
             }
@@ -1861,13 +1862,15 @@ private struct ShareInboxComposerSheet: View {
                 text: finalText,
                 attachmentIds: attachmentIds.isEmpty ? nil : attachmentIds
             )
+            let sentAt = UInt64(max(0, Date().timeIntervalSince1970 * 1000))
             let createdSummary = ThreadSummary(
                 id: createdReply.threadId,
                 projectId: createdReply.projectId ?? selectedProjectId,
                 title: createdReply.title ?? (trimmedTitle.isEmpty ? L10n.tr("Shared Thread", zh: "分享的对话") : trimmedTitle),
                 preview: finalText,
                 isRunning: true,
-                updatedAtMs: UInt64(max(0, Date().timeIntervalSince1970 * 1000.0)),
+                updatedAtMs: sentAt,
+                latestUserSentAtMs: sentAt,
                 runtimeMode: createdReply.runtimeMode
             )
             CoByteHaptics.success()
