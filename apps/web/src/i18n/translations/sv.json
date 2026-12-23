@@ -3042,10 +3042,7 @@
     {
       "t": "span",
       "i": 2,
-      "c": [
-        " ",
-        "på datorn som öppnade den här sidan"
-      ]
+      "c": [" ", "på datorn som öppnade den här sidan"]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3057,10 +3054,7 @@
     {
       "t": "span",
       "i": 2,
-      "c": [
-        " ",
-        "· den som kör den får den här åtkomsten"
-      ]
+      "c": [" ", "· den som kör den får den här åtkomsten"]
     }
   ],
   "c54cc9c75db9dc58": "Godkänn bara en inloggning som du själv precis har startat.",
@@ -7690,6 +7684,7 @@
   "ff486e0f7aa61bc5": "Instans-ID måste börja med en bokstav och bara innehålla bokstäver, siffror, '-' eller '_'.",
   "c3cf8ee8fcb7d8a1": "En instans med namnet ''{id}'' finns redan.",
   "9f2a9c1ecf2b3f8e": "{provider}-arbetsyta",
+  "174241d3551156b1": "Ange dsh eller den fullständiga sökvägen till lib/bin.js för DeepSeek Harness på {environment}.",
   "cd26865546ebd847": "Körbar fil krävs.",
   "910aa6598e17c4d7": "Välj en ACP eller konfigurera en manuellt.",
   "be466e646129e4ec": "Lokalt ACP-kommando",

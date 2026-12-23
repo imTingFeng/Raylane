@@ -1,4 +1,21 @@
 import { msg } from "gt-react";
+import { isAbsolutePath } from "@cobyte/shared/path";
+
+export function deepSeekHarnessConfig(executable: string) {
+  const commandArgs = ["--profile", "acp"];
+  if (
+    executable === "dsh" ||
+    executable === "dsh.exe" ||
+    (isAbsolutePath(executable) && /[\\/]dsh(?:\.exe)?$/iu.test(executable))
+  ) {
+    return { source: "local", commandPath: executable, commandArgs };
+  }
+  // Node resolves relative script paths in the project being opened.
+  if (isAbsolutePath(executable) && /[\\/]lib[\\/]bin\.js$/iu.test(executable)) {
+    return { source: "local", commandPath: "node", commandArgs: [executable, ...commandArgs] };
+  }
+  return null;
+}
 
 export type WizardNavigation =
   | { readonly kind: "navigate"; readonly step: number }

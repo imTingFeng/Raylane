@@ -28,11 +28,27 @@ provider instance's environment overrides to use ACP v1.
 Search only shows agents that can run on the connected server. Registry agents are third-party
 code; review an agent's source and license before adding it.
 
+## Add DeepSeek Harness
+
+1. Install and configure [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
+   on the environment that runs CoByte. Make sure its ACP profile has access to your model.
+2. In **Settings → Providers → Add provider**, choose **DeepSeek Harness**.
+3. Keep `dsh` if the environment can run it directly, or enter its full executable path.
+   For a Windows npm installation with a `dsh.cmd` wrapper, enter the absolute path to
+   `node_modules\@deepseek-ai\dsh\lib\bin.js`. For a built source checkout, point to
+   `apps/cli/lib/bin.js`. Both script options require `node` on the environment's PATH.
+4. Leave **API key** blank to use the Harness configuration, or enter a key for this
+   instance. CoByte stores it separately as a sensitive `DEEPSEEK_API_KEY` variable.
+5. Select **Next**, confirm the label and instance ID, then select **Add instance**.
+
+CoByte supplies `--profile acp` and reads models and reasoning options from Harness.
+The preset creates a local ACP instance. Existing manual instances keep their settings.
+
 ## Add a local command
 
 In **Settings → Providers → Add provider**, select **Show more**, then **Local ACP command**. Enter the executable
 name or path on the selected environment, add one literal argument per row, and choose a display
-name. For DeepSeek Harness, use `dsh` with arguments `--profile` and `acp`.
+name.
 
 Local commands require no registry entry or download. Environment overrides apply to the command;
 credentials and skills remain managed by the installed agent or its wrapper. Models and reasoning

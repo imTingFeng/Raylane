@@ -238,6 +238,57 @@ describe("AddProviderInstanceDialog environment routing", () => {
     expect(actions.onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  it("adds DeepSeek Harness from the featured providers without a registry install", async () => {
+    setup();
+    await using _screen = await render(dialog());
+    await act(async () => radio("DeepSeek Harness")!.click());
+    expect(input("#deepseek-executable").value).toBe("dsh");
+    await click("Next");
+    await click("Add instance");
+    expect(settingsHooks.useMutation).toHaveBeenCalledWith(remoteEnvironmentId);
+    expect(settingsHooks.mutate).toHaveBeenCalledWith({
+      operation: "create",
+      instanceId: "acpRegistry_deepseek_harness",
+      instance: {
+        driver: "acpRegistry",
+        enabled: true,
+        displayName: "DeepSeek Harness",
+        config: { source: "local", commandPath: "dsh", commandArgs: ["--profile", "acp"] },
+      },
+    });
+    expect(actions.onOpenChange).toHaveBeenCalledWith(false);
+    expect(signInStep()).toBeNull();
+  });
+
+  it("requires an absolute DeepSeek script and keeps spaces in the Node argument", async () => {
+    setup();
+    await using _screen = await render(dialog());
+    await act(async () => radio("DeepSeek Harness")!.click());
+    await type("#deepseek-executable", "apps/cli/lib/bin.js");
+    await click("Next");
+    expect(input("#deepseek-executable").getAttribute("aria-invalid")).toBe("true");
+    const script = "D:\\AI Tools\\deepseek-harness\\apps\\cli\\lib\\bin.js";
+    await type("#deepseek-executable", script);
+    expect(input("#deepseek-api-key").type).toBe("password");
+    await type("#deepseek-api-key", "test-only");
+    await click("Next");
+    await click("Back");
+    expect(input("#deepseek-executable").value).toBe(script);
+    await click("Next");
+    await click("Add instance");
+    expect(settingsHooks.mutate).toHaveBeenCalledWith({
+      operation: "create",
+      instanceId: "acpRegistry_deepseek_harness",
+      instance: {
+        driver: "acpRegistry",
+        enabled: true,
+        displayName: "DeepSeek Harness",
+        config: { source: "local", commandPath: "node", commandArgs: [script, "--profile", "acp"] },
+        environment: [{ name: "DEEPSEEK_API_KEY", value: "test-only", sensitive: true }],
+      },
+    });
+  });
+
   it("creates a local command in the selected environment without a sign-in step", async () => {
     setup();
     await using _screen = await render(dialog());

@@ -472,15 +472,18 @@ describe("ACP Registry probe", () => {
       }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
 
-  it.live("keeps DeepSeek Harness probe history in a temporary directory", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const directory = yield* fs.makeTempDirectoryScoped({ prefix: "acp-probe-dsh-" });
-      const launcher = NodePath.join(directory, "dsh-fixture.mjs");
-      const launchLog = NodePath.join(directory, "launch.json");
-      yield* fs.writeFileString(
-        launcher,
-        `
+  it.live.each(["dsh", "node.exe"])(
+    "keeps DeepSeek Harness probe history temporary with %s",
+    (commandPath) =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "acp-probe-dsh-" });
+        const launcher = NodePath.join(directory, "@deepseek-ai", "dsh", "lib", "bin.js");
+        yield* fs.makeDirectory(NodePath.dirname(launcher), { recursive: true });
+        const launchLog = NodePath.join(directory, "launch.json");
+        yield* fs.writeFileString(
+          launcher,
+          `
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 const [,, agentPath, logPath, ...args] = process.argv;
@@ -490,47 +493,47 @@ const patch = patchPath === null ? null : JSON.parse(readFileSync(patchPath, "ut
 writeFileSync(logPath, JSON.stringify({ args, patch }));
 await import(pathToFileURL(agentPath).href);
 `,
-      );
-      const userPatch = NodePath.join(directory, "user-patch.json");
-      yield* fs.writeFileString(userPatch, "[]");
-      const commandArgs = ["--profile", "acp", "--patch", userPatch];
-      const catalog = AcpRegistrySupport.AcpRegistryCatalog.of({
-        search: () => Effect.die("unused search"),
-        prepare: () => Effect.die("unused prepare"),
-        refreshIndex: () => Effect.succeed(false),
-        invalidateIndex: () => Effect.void,
-        inspect: () => Effect.die("unused inspect"),
-        uninstallManagedBinary: () => Effect.die("unused uninstall"),
-        resolve: () =>
-          Effect.succeed({
-            distribution: "local",
-            spawn: {
-              command: process.execPath,
-              args: [launcher, mockAgentPath, launchLog, ...commandArgs],
-            },
-          }),
-      });
-      const result = yield* probeAcpRegistryConfiguration({
-        instanceId,
-        settings: decodeSettings({ source: "local", commandPath: "dsh", commandArgs }),
-        cwd: directory,
-        environment: process.env,
-      }).pipe(Effect.provideService(AcpRegistrySupport.AcpRegistryCatalog, catalog));
-      expect(result.probe.ready).toBe(true);
-      expect(result.probe.models.length).toBeGreaterThan(0);
+        );
+        const userPatch = NodePath.join(directory, "user-patch.json");
+        yield* fs.writeFileString(userPatch, "[]");
+        const commandArgs = ["--profile", "acp", "--patch", userPatch];
+        const catalog = AcpRegistrySupport.AcpRegistryCatalog.of({
+          search: () => Effect.die("unused search"),
+          prepare: () => Effect.die("unused prepare"),
+          refreshIndex: () => Effect.succeed(false),
+          invalidateIndex: () => Effect.void,
+          inspect: () => Effect.die("unused inspect"),
+          uninstallManagedBinary: () => Effect.die("unused uninstall"),
+          resolve: () =>
+            Effect.succeed({
+              distribution: "local",
+              spawn: {
+                command: process.execPath,
+                args: [launcher, mockAgentPath, launchLog, ...commandArgs],
+              },
+            }),
+        });
+        const result = yield* probeAcpRegistryConfiguration({
+          instanceId,
+          settings: decodeSettings({ source: "local", commandPath, commandArgs }),
+          cwd: directory,
+          environment: process.env,
+        }).pipe(Effect.provideService(AcpRegistrySupport.AcpRegistryCatalog, catalog));
+        expect(result.probe.ready).toBe(true);
+        expect(result.probe.models.length).toBeGreaterThan(0);
 
-      const { args, patch } = JSON.parse(yield* fs.readFileString(launchLog));
-      expect(args).toEqual([...commandArgs, "--patch", expect.any(String)]);
-      const probeDirectory = NodePath.dirname(args.at(-1));
-      expect(patch).toEqual([
-        {
-          id: "session-persistence-jsonl",
-          config: { root: NodePath.join(probeDirectory, "sessions") },
-        },
-        { id: "session-projection-cache", disabled: true },
-      ]);
-      expect(yield* fs.exists(probeDirectory)).toBe(false);
-    }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+        const { args, patch } = JSON.parse(yield* fs.readFileString(launchLog));
+        expect(args).toEqual([...commandArgs, "--patch", expect.any(String)]);
+        const probeDirectory = NodePath.dirname(args.at(-1));
+        expect(patch).toEqual([
+          {
+            id: "session-persistence-jsonl",
+            config: { root: NodePath.join(probeDirectory, "sessions") },
+          },
+          { id: "session-projection-cache", disabled: true },
+        ]);
+        expect(yield* fs.exists(probeDirectory)).toBe(false);
+      }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
 
   it.live.each([

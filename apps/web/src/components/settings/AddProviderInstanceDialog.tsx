@@ -49,6 +49,7 @@ import {
   ADD_PROVIDER_WIZARD_STEPS,
   ACP_REGISTRY_WIZARD_STEPS,
   LOCAL_ACP_WIZARD_STEPS,
+  deepSeekHarnessConfig,
   resolveAcpRegistryWizardNavigation,
   resolveWizardNavigation,
   updateProviderIdentityDraft,
@@ -61,7 +62,11 @@ import { ProviderWizardAuthenticationStep } from "./ProviderWizardAuthentication
 import { resolveOfficialAcpRegistryIconUrl } from "./AcpRegistryIcon";
 import { AddManagedCodexAccountDialog } from "./CodexSetupSection";
 import { MultipleAccountsNote } from "./MultipleAccountsNote";
-import { ProviderEnvironmentSection } from "./ProviderInstanceCard";
+import {
+  nextProviderEnvironmentWithFieldValue,
+  ProviderEnvironmentSection,
+} from "./ProviderInstanceCard";
+import { SecretInput } from "./SecretInput";
 import { getSecretSources } from "./SecretSourceInput";
 
 const INSTANCE_ID_PATTERN = /^[a-zA-Z][a-zA-Z0-9_-]*$/;
@@ -71,7 +76,13 @@ const DEFAULT_DRIVER_OPTION = providerClients.definitions[0]!;
 const DRIVER_OPTIONS = providerClients.definitions.filter(
   (option) => option.driverKind !== ACP_REGISTRY_DRIVER_KIND,
 );
-const FEATURED_DRIVER_OPTIONS = DRIVER_OPTIONS.filter((option) => option.featured !== false);
+const DEEPSEEK_LABEL = "DeepSeek Harness";
+const DEEPSEEK_KEY_NAME = "DEEPSEEK_API_KEY";
+const DEEPSEEK_KEY_FIELD = { name: DEEPSEEK_KEY_NAME, label: DEEPSEEK_KEY_NAME, sensitive: true };
+const FEATURED_DRIVER_OPTIONS = [
+  ...DRIVER_OPTIONS.filter((option) => option.featured !== false),
+  { driverKind: ACP_REGISTRY_DRIVER_KIND, label: DEEPSEEK_LABEL },
+];
 const MORE_DRIVER_OPTIONS = DRIVER_OPTIONS.filter((option) => option.featured === false);
 const EMPTY_CONFIG_DRAFT: Record<string, unknown> = {};
 function validateInstanceId(
@@ -97,8 +108,10 @@ function ProviderOptionGrid({
   onValueChange,
   ...labelProps
 }: {
-  readonly options: ReadonlyArray<ProviderClientDefinition>;
-  readonly value: ProviderDriverKind;
+  readonly options: ReadonlyArray<
+    Pick<ProviderClientDefinition, "driverKind" | "label" | "badgeLabel">
+  >;
+  readonly value: string;
   readonly disabled: boolean;
   readonly onValueChange: (value: string) => void;
   readonly "aria-label"?: string;
@@ -180,7 +193,7 @@ export function AddProviderInstanceDialog({
   const [localEnvironment, setLocalEnvironment] = useState<
     ReadonlyArray<ProviderInstanceEnvironmentVariable>
   >([]);
-  const [isManualAcpConfiguration, setIsManualAcpConfiguration] = useState(false);
+  const [acpMode, setAcpMode] = useState<"registry" | "manual" | "deepseek">("registry");
   const [showMoreProviders, setShowMoreProviders] = useState(initialShowMoreProviders);
   const [configByDriver, setConfigByDriver] = useState<Record<string, Record<string, unknown>>>({});
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
@@ -197,6 +210,8 @@ export function AddProviderInstanceDialog({
 
   const driverOption = providerClients.get(driver) ?? DEFAULT_DRIVER_OPTION;
   const isAcpRegistry = driver === ACP_REGISTRY_DRIVER_KIND;
+  const isDeepSeek = acpMode === "deepseek";
+  const isManualAcpConfiguration = acpMode === "manual";
   const showRegistrySearch =
     !createdInstanceId &&
     !addingChatGptAccount &&
@@ -230,20 +245,36 @@ export function AddProviderInstanceDialog({
   const previewLabel = label.trim() || gt("{provider} Workspace", { provider: driverOption.label });
 
   const configDraft = configByDriver[driver] ?? EMPTY_CONFIG_DRAFT;
-  const isLocalAcp = isAcpRegistry && isManualAcpConfiguration && configDraft.source === "local";
+  const isLocalAcp = isAcpRegistry && acpMode !== "registry" && configDraft.source === "local";
   const localCommandPath =
     typeof configDraft.commandPath === "string" ? configDraft.commandPath.trim() : "";
+  const deepSeekHint = gt(
+    "Enter dsh or the full path to DeepSeek Harness’s lib/bin.js on {environment}.",
+    {
+      environment: environmentLabel,
+    },
+  );
+  const deepSeekConfig = isDeepSeek ? deepSeekHarnessConfig(localCommandPath) : null;
+  const deepSeekKey = localEnvironment.find(
+    (variable) => variable.name === DEEPSEEK_KEY_FIELD.name,
+  )?.value;
   const manualAgentId = typeof configDraft.agentId === "string" ? configDraft.agentId.trim() : "";
   const acpSelectionError = isLocalAcp
-    ? localCommandPath.length > 0
-      ? null
-      : gt("Executable is required.")
+    ? !localCommandPath
+      ? gt("Executable is required.")
+      : isDeepSeek && !deepSeekConfig
+        ? deepSeekHint
+        : null
     : selectedAcp !== null || (isManualAcpConfiguration && manualAgentId.length > 0)
       ? null
       : gt("Select an ACP or configure one manually.");
   const wizardStepSummaries = isAcpRegistry
     ? ([
-        isLocalAcp ? gt("Local ACP command") : (selectedAcp?.name ?? (manualAgentId || null)),
+        isDeepSeek
+          ? DEEPSEEK_LABEL
+          : isLocalAcp
+            ? gt("Local ACP command")
+            : (selectedAcp?.name ?? (manualAgentId || null)),
         previewLabel,
         null,
       ] as const)
@@ -260,8 +291,13 @@ export function AddProviderInstanceDialog({
     });
   };
   const selectDriver = (value: string) => {
+    if (value === ACP_REGISTRY_DRIVER_KIND) {
+      handleLocalAcpConfiguration("deepseek");
+      return;
+    }
     setDriver(ProviderDriverKind.make(value));
-    setIsManualAcpConfiguration(false);
+    setLocalEnvironment([]);
+    setAcpMode("registry");
     setHasAttemptedSubmit(false);
   };
   const setIdentityDraft = (update: Partial<ProviderIdentityDraft>) => {
@@ -311,7 +347,8 @@ export function AddProviderInstanceDialog({
       existingIds,
     );
     setSelectedAcp(agent);
-    setIsManualAcpConfiguration(false);
+    setLocalEnvironment([]);
+    setAcpMode("registry");
     setIdentityByDriver((existing) =>
       updateProviderIdentityDraft(existing, ACP_REGISTRY_DRIVER_KIND, {
         label: nextLabel,
@@ -333,7 +370,8 @@ export function AddProviderInstanceDialog({
   const handleManualAcpConfiguration = () => {
     setDriver(ACP_REGISTRY_DRIVER_KIND);
     setSelectedAcp(null);
-    setIsManualAcpConfiguration(true);
+    setLocalEnvironment([]);
+    setAcpMode("manual");
     setConfigByDriver((existing) => {
       const next = { ...existing };
       delete next[ACP_REGISTRY_DRIVER_KIND];
@@ -348,17 +386,20 @@ export function AddProviderInstanceDialog({
     setHasAttemptedSubmit(false);
   };
 
-  const handleLocalAcpConfiguration = () => {
+  const handleLocalAcpConfiguration = (mode: "manual" | "deepseek") => {
     setDriver(ACP_REGISTRY_DRIVER_KIND);
     setSelectedAcp(null);
-    setIsManualAcpConfiguration(true);
+    setAcpMode(mode);
     setConfigByDriver((existing) => ({
       ...existing,
-      [ACP_REGISTRY_DRIVER_KIND]: { source: "local", commandArgs: [] },
+      [ACP_REGISTRY_DRIVER_KIND]:
+        mode === "deepseek"
+          ? { source: "local", commandPath: "dsh" }
+          : { source: "local", commandArgs: [] },
     }));
     setIdentityByDriver((existing) =>
       updateProviderIdentityDraft(existing, ACP_REGISTRY_DRIVER_KIND, {
-        label: gt("Local ACP"),
+        label: mode === "deepseek" ? DEEPSEEK_LABEL : gt("Local ACP"),
         instanceIdOverride: null,
       }),
     );
@@ -375,7 +416,7 @@ export function AddProviderInstanceDialog({
     const config =
       driver === "codex"
         ? { ...configByDriver[driver], setupMode: "existing" }
-        : (configByDriver[driver] ?? {});
+        : (deepSeekConfig ?? configDraft);
     const hasConfig = Object.keys(config).length > 0;
     const normalizedAccentColor = normalizeProviderAccentColor(accentColor);
 
@@ -418,7 +459,7 @@ export function AddProviderInstanceDialog({
       type: "success",
       title: gt("Provider instance added"),
       description: gt("{provider} instance ''{instanceId}'' was added.", {
-        provider: driverOption.label,
+        provider: isDeepSeek ? DEEPSEEK_LABEL : driverOption.label,
         instanceId,
       }),
     });
@@ -484,12 +525,69 @@ export function AddProviderInstanceDialog({
                 </div>
                 <ProviderOptionGrid
                   options={FEATURED_DRIVER_OPTIONS}
-                  value={driver}
+                  value={isAcpRegistry && !isDeepSeek ? "" : driver}
                   disabled={isPreparingRegistryAgent}
                   onValueChange={selectDriver}
                   aria-labelledby="add-instance-driver-label"
                 />
                 <MultipleAccountsNote environmentId={environmentId} driver={driver} />
+                {isDeepSeek ? (
+                  <SettingsGroup variant="plain">
+                    <SettingsRow
+                      title={<label htmlFor="deepseek-executable">{gt("Executable")}</label>}
+                      description={
+                        <span
+                          id="deepseek-executable-hint"
+                          className={cn(
+                            hasAttemptedSubmit && acpSelectionError && "text-destructive",
+                          )}
+                        >
+                          {deepSeekHint}
+                        </span>
+                      }
+                      control={
+                        <Input
+                          id="deepseek-executable"
+                          aria-describedby="deepseek-executable-hint"
+                          aria-invalid={hasAttemptedSubmit && !!acpSelectionError}
+                          size="sm"
+                          className="w-full @min-[32rem]/settings-row:w-56"
+                          spellCheck={false}
+                          value={
+                            typeof configDraft.commandPath === "string"
+                              ? configDraft.commandPath
+                              : ""
+                          }
+                          onChange={(event) =>
+                            setConfigDraft({ ...configDraft, commandPath: event.target.value })
+                          }
+                        />
+                      }
+                    />
+                    <SettingsRow
+                      title={<label htmlFor="deepseek-api-key">{gt("API key (optional)")}</label>}
+                      description={DEEPSEEK_KEY_FIELD.label}
+                      control={
+                        <SecretInput
+                          id="deepseek-api-key"
+                          size="sm"
+                          className="w-full @min-[32rem]/settings-row:w-56"
+                          value={typeof deepSeekKey === "string" ? deepSeekKey : ""}
+                          onCommit={(value) =>
+                            setLocalEnvironment(
+                              nextProviderEnvironmentWithFieldValue([], DEEPSEEK_KEY_FIELD, value),
+                            )
+                          }
+                        />
+                      }
+                    />
+                    {hasAttemptedSubmit && acpSelectionError && !localCommandPath ? (
+                      <p role="alert" className="text-2xs text-destructive">
+                        {acpSelectionError}
+                      </p>
+                    ) : null}
+                  </SettingsGroup>
+                ) : null}
               </div>
 
               {wizardStep === 0 ? (
@@ -539,7 +637,7 @@ export function AddProviderInstanceDialog({
                             </div>
                             <Button
                               onClick={() => {
-                                setIsManualAcpConfiguration(false);
+                                setAcpMode("registry");
                                 setHasAttemptedSubmit(false);
                               }}
                               size="xs"
@@ -578,9 +676,12 @@ export function AddProviderInstanceDialog({
                             providerInstances={settings.providerInstances}
                             onPrepared={handleAcpPrepared}
                             onManualConfiguration={handleManualAcpConfiguration}
-                            onLocalConfiguration={handleLocalAcpConfiguration}
+                            onLocalConfiguration={() => handleLocalAcpConfiguration("manual")}
                           />
-                          {isAcpRegistry && hasAttemptedSubmit && acpSelectionError ? (
+                          {isAcpRegistry &&
+                          !isDeepSeek &&
+                          hasAttemptedSubmit &&
+                          acpSelectionError ? (
                             <p className="mt-2 text-2xs text-destructive">{acpSelectionError}</p>
                           ) : null}
                         </>

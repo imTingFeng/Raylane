@@ -3043,10 +3043,7 @@
     {
       "t": "span",
       "i": 2,
-      "c": [
-        " ",
-        "auf dem Computer, der diese Seite geöffnet hat"
-      ]
+      "c": [" ", "auf dem Computer, der diese Seite geöffnet hat"]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3058,10 +3055,7 @@
     {
       "t": "span",
       "i": 2,
-      "c": [
-        " ",
-        "· wer es ausführt, erhält diesen Zugriff"
-      ]
+      "c": [" ", "· wer es ausführt, erhält diesen Zugriff"]
     }
   ],
   "c54cc9c75db9dc58": "Genehmige nur eine Anmeldung, die du gerade selbst gestartet hast.",
@@ -7684,6 +7678,7 @@
   "ff486e0f7aa61bc5": "Die Instanz-ID muss mit einem Buchstaben beginnen und darf nur Buchstaben, Ziffern, '-' oder '_' enthalten.",
   "c3cf8ee8fcb7d8a1": "Eine Instanz namens ''{id}'' existiert bereits.",
   "9f2a9c1ecf2b3f8e": "{provider}-Workspace",
+  "174241d3551156b1": "Gib dsh oder den vollständigen Pfad zur Datei lib/bin.js von DeepSeek Harness auf {environment} ein.",
   "cd26865546ebd847": "Programmdatei ist erforderlich.",
   "910aa6598e17c4d7": "Wähle einen ACP oder konfiguriere einen manuell.",
   "be466e646129e4ec": "Lokaler ACP-Befehl",

@@ -3042,10 +3042,7 @@
     {
       "t": "span",
       "i": 2,
-      "c": [
-        " ",
-        "sur l’ordinateur qui a ouvert cette page"
-      ]
+      "c": [" ", "sur l’ordinateur qui a ouvert cette page"]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3057,10 +3054,7 @@
     {
       "t": "span",
       "i": 2,
-      "c": [
-        " ",
-        "· quiconque l’exécute obtient cet accès"
-      ]
+      "c": [" ", "· quiconque l’exécute obtient cet accès"]
     }
   ],
   "c54cc9c75db9dc58": "N’approuvez qu’une connexion que vous venez de lancer.",
@@ -7683,6 +7677,7 @@
   "ff486e0f7aa61bc5": "L’ID d’instance doit commencer par une lettre et n’utiliser que des lettres, des chiffres, '-' ou '_'.",
   "c3cf8ee8fcb7d8a1": "Une instance nommée ''{id}'' existe déjà.",
   "9f2a9c1ecf2b3f8e": "Espace de travail {provider}",
+  "174241d3551156b1": "Saisissez dsh ou le chemin complet du fichier lib/bin.js de DeepSeek Harness sur {environment}.",
   "cd26865546ebd847": "L’exécutable est obligatoire.",
   "910aa6598e17c4d7": "Sélectionnez un ACP ou configurez-en un manuellement.",
   "be466e646129e4ec": "Commande ACP locale",
