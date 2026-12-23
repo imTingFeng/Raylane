@@ -36,7 +36,20 @@ An assistant may create or resume a conversation. Reuse its stable identity acro
 
 Avoid a third entry point for direct chat. Apply policy changes to future work and preserve running branches. Enforce dispatcher tool boundaries on the server. Keep the root responsive during long work. Bot ownership is separate from execution depth. Retain explicit depth, concurrency and cost limits.
 
-The example template uses Helium at L0, Astra High at L1 and Helium at L2. Neon High covers engineering and fallback, Carbon High covers visual or independent review, and Astra xhigh handles deep reasoning. Send one complex goal to one strong L1 before splitting. Assign unrelated goals independently. Each brief carries constraints, scope and acceptance criteria. Ask the owner for missing evidence. Record changes, checks, results and remaining gaps. Never treat a model report as independent verification.
+### Choosing an owner for each request
+
+In Automatic, keep work with the current model when it already has the right context. In Dispatcher, L0 handles the conversation and checks receipts. Give each production goal one L1 owner who can investigate, implement and verify it directly. L2 is optional. Current model only never starts a worker automatically.
+
+1. Check the user's explicit target and the latest constraints first. Consult only authorized task summaries for the relevant project and workspace. Compare the requested outcome, affected files or assets, accepted decisions, current revision and outstanding work. A matching model, project name, recent activity or spare capacity alone never qualifies a thread.
+2. Continue with the same L1 when its evidence is current and its context saves work. Send a correction to the active task or queue a dependent follow-up once. A completed owner can resume on a related request. Preserve the thread identity and account for new work separately. Answer status questions from existing receipts without waking anyone.
+3. Keep unrelated completed threads closed. Preserve their history without background turns, polling, assigned capacity or periodic reactivation. Respect explicit stops, pauses and archives. If no suitable owner exists, start one for the new goal. If only the evidence remains useful, transfer the relevant decisions, scope, constraints, artifacts, checks and gaps. Recheck stale assumptions. Ask a focused question when ambiguity could affect the wrong deliverable.
+4. Delegate further only for a clear gain in elapsed time, context cost, expertise or independence. Keep one writer per asset and output directory. Run deterministic checks with tools. Return missing evidence to its owner. L0 checks coverage, L1 owns technical acceptance, and independent review targets specific risks. Do not count self-review as independent verification.
+
+The example uses Helium for coordination and routine work, Astra for complex reasoning and 3D, and Neon for engineering, performance and visual judgment. Use a different qualified reviewer when Neon owns the change. Carbon is opt-in. DeepSeek is an optional candidate for scoped work, first-pass review or backup coordination after role-specific validation.
+
+Compare similar accepted outcomes across the entire task. Track elapsed time, uncached input, cache reads and writes, output, review, retries, rework, each subscription's remaining allowance and reset time, and actual API charges. Flag missing usage. Neither a lighter root turn nor a read count alone justifies splitting. Keep capacity for upcoming specialist work.
+
+**Acceptance example.** Three L1 threads completed inventory UI, frame timing and character modeling. A new inventory filter resumes only the UI owner. A status question starts zero turns in those threads. A separate audio system starts a new owner even if the UI model is idle. A retired inventory branch requires a fresh handoff if incompatible. Neither the timing nor the modeling thread receives a message in any of these cases.
 
 ## Workspace
 

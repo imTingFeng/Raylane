@@ -9085,7 +9085,7 @@
                     ></path></svg></i
                 >Helium <span class="tag">L0 指挥</span>
               </div>
-              <p>已交给 Astra 统筹实现和测试，改完后由 Carbon 独立复核。</p>
+              <p>已交给 Astra 统筹实现和测试，改完后由 Neon 独立复核。</p>
             </div>
             <button class="event l1" data-pin="1" id="a" onclick="mini('a')">
               <span class="evtop"
@@ -9212,7 +9212,7 @@
                     <path
                       d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"
                     ></path></svg></i
-                ><span class="evtTitle">独立复核</span><small>Carbon</small
+                ><span class="evtTitle">独立复核</span><small>Neon</small
                 ><span class="extra" id="reviewTime">检查中</span
                 ><svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -9584,9 +9584,12 @@
           <div class="row">主干 · L0<b>Helium</b></div>
           <div class="row">主任务 · L1<b>Astra High</b></div>
           <div class="row">专项验证 · L2<b>Helium</b></div>
-          <div class="row">独立复核<b>Carbon High</b></div>
+          <div class="row">独立复核<b>Neon High</b></div>
           <p>只改客户端，不动 Server，不打包。</p>
-          <p class="dim">回报需附改动范围、实测结果和未覆盖项。主干只核对回执，不直接执行。</p>
+          <p class="dim">
+            继续修改额度提示时，优先交给原
+            L1。其他已完成的子会话保持关闭。主干只核对改动、实测和未覆盖项。
+          </p>
           <button class="toggleTo" onclick="pop(active)">
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -9837,10 +9840,10 @@
         ],
         c: [
           "独立复核",
-          "Carbon",
+          "Neon",
           "复核",
           "reviewer",
-          "Gemini · Carbon High",
+          "Gemini · Neon High",
           '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sparkle" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path></svg>',
         ],
       };
@@ -10394,11 +10397,11 @@
         $("#reviewLine").textContent = "提示未越界，深浅色检查通过。";
         $("#story").insertAdjacentHTML(
           "beforeend",
-          '<div class="summary" data-pin="0" id="summary"><div class="speaker row root"><i class="model"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sparkle" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path></svg></i>Helium <span class="tag">L0 汇总</span></div><p>两组额度已共用一个提示框，断网时保留灰环。Carbon 复核通过。按你的要求，只改了客户端，未打包。</p><details class="receipt"><summary>' +
+          '<div class="summary" data-pin="0" id="summary"><div class="speaker row root"><i class="model"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sparkle" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path></svg></i>Helium <span class="tag">L0 汇总</span></div><p>两组额度已共用一个提示框，断网时保留灰环。Neon 复核通过。按你的要求，只改了客户端，未打包。</p><details class="receipt"><summary>' +
             I.CheckCheck +
             ' 交付记录<span class="space dim">2 个文件 · 6 项通过</span>' +
             I.ChevronRight +
-            '</summary><button onclick="tab(\'changes\')"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-diff" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M9 10h6"></path><path d="M12 13V7"></path><path d="M9 17h6"></path></svg> 查看改动 <span class="dim">2 个文件 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></button><button onclick="tab(\'term\')"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flask-conical" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"></path><path d="M6.453 15h11.094"></path><path d="M8.5 2h7"></path></svg> 实测记录 <span class="dim">6 项通过 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></button><button onclick="pop(\'c\')"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-check" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg> 独立复核 <span class="dim">Carbon <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></button></details><div class="gap"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-triangle-alert" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg> 未覆盖真实账号的跨周重置。</div></div>',
+            '</summary><button onclick="tab(\'changes\')"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-diff" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M9 10h6"></path><path d="M12 13V7"></path><path d="M9 17h6"></path></svg> 查看改动 <span class="dim">2 个文件 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></button><button onclick="tab(\'term\')"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flask-conical" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"></path><path d="M6.453 15h11.094"></path><path d="M8.5 2h7"></path></svg> 实测记录 <span class="dim">6 项通过 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></button><button onclick="pop(\'c\')"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-check" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg> 独立复核 <span class="dim">Neon <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></span></button></details><div class="gap"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-triangle-alert" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg> 未覆盖真实账号的跨周重置。</div></div>',
         );
         if (typeof autoCloseSideChat === "function")
           autoCloseSideChat(0, "主会话已汇总完成，侧边会话已自动关闭");
@@ -10606,7 +10609,7 @@
         null,
         { model: 0, policy: 1, wt: "按需开启" },
         { model: 0, policy: 0, wt: "独立 Worktree" },
-        { model: 3, policy: 0, wt: "主工作区" },
+        { model: 2, policy: 0, wt: "主工作区" },
         { model: 1, policy: 0, wt: "按需开启" },
       ];
       const catalog = [
@@ -10676,12 +10679,13 @@
       ];
       const templates = [
         {
-          name: "Helium × Astra × Pro",
-          slots: [0, 1, 0, 3, 2, 3, 1, 2].map((model, i) => ({
+          name: "Helium × Astra × Neon",
+          slots: [0, 1, 0, 2, 2, 2, 1, 2].map((model, i) => ({
             model,
             effort: i === 6 ? "xhigh" : "",
           })),
-          notes: "单一复杂目标先交给一位负责人。回执附上改动范围、验证结果和未覆盖项。",
+          notes:
+            "先看已有 L1 的范围和成果。相关且能节省工作就续做，无关就保持关闭。单一目标由一人负责，仅在并行、专长或独立验证有收益时再拆。回执附改动、实测和缺口。",
         },
       ];
       const activeTeam = (t) => t.team || templates[0];
@@ -10890,7 +10894,7 @@
           name: "美术总监",
           project: 3,
           scope: [3],
-          model: 3,
+          model: 2,
           logo: "Aperture",
           rules: [
             [
@@ -11103,7 +11107,7 @@
           0,
           -1,
           "应该怎么搭配模型？",
-          "主干使用轻量模型，复杂开发由强模型统筹。重要改动交给独立模型复核。",
+          "按任务选择负责人，相关工作优先续做。重要改动由未参与实施的模型复核。",
           0,
           0,
           {
@@ -11153,11 +11157,11 @@
         ...meta,
       }));
       const jobs = [
-        { id: 0, status: 1, msg: "复核窄窗口的悬浮提示", who: "Carbon" },
+        { id: 0, status: 1, msg: "复核窄窗口的悬浮提示", who: "Neon" },
         { id: 1, status: 0, msg: "核对启动时的界面版本", who: "Astra" },
         { id: 2, status: 2, msg: "确认常用设置保留范围", who: "Neon" },
         { id: 6, status: 2, msg: "确认 33 项资源清单", who: "Helium" },
-        { id: 8, status: 1, msg: "对比高光和暗部颜色", who: "Carbon" },
+        { id: 8, status: 1, msg: "对比高光和暗部颜色", who: "Neon" },
       ];
       const BOT_COMPACT_THRESHOLD = 4;
       const SCOPE_STOPS = [
@@ -12689,7 +12693,7 @@
           '<div class="strategy">' +
           [
             "简单任务直接处理，需要时再派给子会话。",
-            "主干负责对话和调度，分析与执行交给子会话。",
+            "主干对话和派单。相关工作优先续用原 L1，无关的已完成会话保持关闭。",
             "仅由主模型处理，模板中的子会话分工暂停使用。",
           ][t.policy] +
           "</div>" +
@@ -13962,7 +13966,7 @@
           '<div class="richTblWrap"><table class="richTbl"><thead><tr><th>角色</th><th>模型</th><th class="numR">TTFT</th><th class="numR">吞吐</th><th>定位</th></tr></thead><tbody id="richTblBody">' +
           '<tr data-t="0.8"><td>L0 主干</td><td>Helium</td><td class="numR">0.8s</td><td class="numR">118 tok/s</td><td><span class="richBadge g">常驻对话</span></td></tr>' +
           '<tr data-t="1.6"><td>L1 交付</td><td>Astra High</td><td class="numR">1.6s</td><td class="numR">74 tok/s</td><td><span class="richBadge b">统筹实现</span></td></tr>' +
-          '<tr data-t="1.2"><td>独立复核</td><td>Carbon High</td><td class="numR">1.2s</td><td class="numR">89 tok/s</td><td><span class="richBadge b">只读验收</span></td></tr>' +
+          '<tr data-t="1.2"><td>独立复核</td><td>Neon High</td><td class="numR">1.2s</td><td class="numR">89 tok/s</td><td><span class="richBadge b">只读验收</span></td></tr>' +
           "</tbody></table></div></div></div>" +
           '<div class="richSec" data-pin="0"><div class="richHead"><span class="richTag">图片 / 画廊</span><b>单图轻脚标与多图网格，点击在右栏放大预览</b></div>' +
           '<div class="richImgGrid">' +
@@ -14454,7 +14458,7 @@
           draft.oninput();
           if (home()) {
             switchMini("c");
-            toast("已打开独立复核（Carbon High）");
+            toast("已打开独立复核（Neon High）");
           } else {
             toast("演示 · 已为当前会话派出独立只读复核");
           }
@@ -15714,7 +15718,7 @@
       const SLASH_CMDS = [
         { cmd: "/side", desc: "打开侧边会话（只读问进度/细节，可通知主会话）", hint: "Alt+/" },
         { cmd: "/compact", desc: "压缩当前上下文窗口，保留决策与约束", hint: "上下文" },
-        { cmd: "/review", desc: "派出独立只读复核子会话检查当前改动", hint: "Carbon" },
+        { cmd: "/review", desc: "派出独立只读复核子会话检查当前改动", hint: "Neon" },
         { cmd: "/branch", desc: "基于当前位置分叉一条新会话", hint: "不改主线" },
         { cmd: "/stream", desc: "模拟主会话流式生成与待发队列", hint: "演示态" },
       ];
