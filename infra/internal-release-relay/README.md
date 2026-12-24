@@ -27,7 +27,7 @@ Run the command once for an enrollment token (`INTERNAL_RELAY_ENROLLMENT_TOKEN_S
 
    ```dotenv
    INTERNAL_RELAY_PUBLIC_BASE_URL=https://updates-internal.example.com
-   INTERNAL_RELAY_GITHUB_REPOSITORY=kaku1210/CoByte
+   INTERNAL_RELAY_GITHUB_REPOSITORY=imTingFeng/CoByte
    INTERNAL_RELAY_OIDC_AUDIENCE=cobyte-internal-release
    INTERNAL_RELAY_BUILD_ENVIRONMENT=desktop-internal-build
    INTERNAL_RELAY_PUBLISH_ENVIRONMENT=desktop-internal-publish

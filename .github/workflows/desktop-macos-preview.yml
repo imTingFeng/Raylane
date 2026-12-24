@@ -92,7 +92,7 @@ jobs:
       # channel. The Linux browser secret helper is not part of a macOS app.
       - name: Build JS bundle
         env:
-          COBYTE_TELEMETRY_CHANNEL: ${{ github.repository == 'kaku1210/CoByte' && 'preview' || 'dev' }}
+          COBYTE_TELEMETRY_CHANNEL: ${{ github.repository == 'imTingFeng/CoByte' && 'preview' || 'dev' }}
         run: vp run ${{ steps.bundle_build.outputs.script }}
 
       # Same layout as release.yml's js-bundle so release-desktop.yml can
