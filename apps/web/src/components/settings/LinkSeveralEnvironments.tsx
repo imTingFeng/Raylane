@@ -6,13 +6,13 @@ import {
   linkBatchSummary,
   linkListState,
   runLinkBatch,
-} from "@cobyte/client-runtime/link-batch";
-import { squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/link-batch";
+import { squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
 import {
   AuthAccessWriteScope,
   type AuthMcpClientAccess,
   type EnvironmentId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Result from "effect/Result";
 import { T, useGT, useMessages } from "gt-react";
 import { useId, useRef, useState } from "react";

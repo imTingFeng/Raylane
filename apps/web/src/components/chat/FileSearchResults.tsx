@@ -1,6 +1,6 @@
-import type { OrchestrationV2FileSearchResult } from "@cobyte/contracts";
-import { groupFileSearchResults } from "@cobyte/client-runtime/work-log/item-detail";
-import { splitSearchText, type SearchRange } from "@cobyte/shared/paletteSearch";
+import type { OrchestrationV2FileSearchResult } from "@raylane/contracts";
+import { groupFileSearchResults } from "@raylane/client-runtime/work-log/item-detail";
+import { splitSearchText, type SearchRange } from "@raylane/shared/paletteSearch";
 import { useGT } from "gt-react";
 
 import { formatWorkspaceRelativePath } from "../../filePathDisplay";

@@ -2,7 +2,7 @@ import {
   applyServerProviderDeltas,
   type ServerConfig,
   type ServerConfigStreamEvent,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 

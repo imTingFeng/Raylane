@@ -1,7 +1,7 @@
 import { assert, it } from "@effect/vitest";
-import { EnvironmentId, MessageId, ThreadId } from "@cobyte/contracts";
-import { serializeAssistantCitation } from "@cobyte/shared/assistantCitations";
-import * as NodeSqliteClient from "@cobyte/shared/nodeSqliteClient";
+import { EnvironmentId, MessageId, ThreadId } from "@raylane/contracts";
+import { serializeAssistantCitation } from "@raylane/shared/assistantCitations";
+import * as NodeSqliteClient from "@raylane/shared/nodeSqliteClient";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 
@@ -48,7 +48,7 @@ it.layer(NodeSqliteClient.layer({ filename: ":memory:" }))(
         `;
         yield* insertMessage("quoted", `${quote} quiet silver lantern`);
         yield* insertMessage("plain", "quiet silver lantern");
-        yield* insertMessage("invalid", "[Assistant quote](cobyte-citation://v1/not-a-citation)");
+        yield* insertMessage("invalid", "[Assistant quote](raylane-citation://v1/not-a-citation)");
         yield* insertMessage("unreadable", 20261001);
         yield* insertMessage(
           "accented",

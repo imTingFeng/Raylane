@@ -12,8 +12,8 @@ import {
   type DesktopUpdateCenterState,
   type DesktopUpdateSource,
   type QuickLocalUpdateLastResult,
-} from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -67,7 +67,7 @@ export class UpdateCenterError extends Schema.TaggedError<UpdateCenterError>()(
   }
 }
 const fail = (detail: string) => Effect.fail(new UpdateCenterError({ detail }));
-const PackageInfo = Schema.Struct({ cobyteBuildInfo: DesktopBuildInfo });
+const PackageInfo = Schema.Struct({ raylaneBuildInfo: DesktopBuildInfo });
 const GITHUB_REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
 const REMOTE_CHECK_INTERVAL_MS = 30 * 60 * 1000;
 const LOCAL_CHECK_INTERVAL = "10 minutes";
@@ -100,7 +100,7 @@ export const LocalUpdateCoordinatorLauncher = Context.Reference<
     readonly requestPath: string;
     readonly unattended?: boolean | undefined;
   }) => Effect.Effect<void, WindowsLocalUpdateError>
->("@cobyte/desktop/updates/LocalUpdateCoordinatorLauncher", {
+>("@raylane/desktop/updates/LocalUpdateCoordinatorLauncher", {
   defaultValue: () => startLocalUpdateCoordinator,
 });
 
@@ -116,7 +116,7 @@ export class DesktopUpdateCenter extends Context.Service<
     readonly check: Effect.Effect<DesktopUpdateCenterState>;
     readonly install: Effect.Effect<boolean, UpdateCenterError>;
   }
->()("@cobyte/desktop/updates/DesktopUpdateCenter") {}
+>()("@raylane/desktop/updates/DesktopUpdateCenter") {}
 
 /** Owns checks in the desktop scope; no timers or executable paths come from a remote environment. */
 export const make = Effect.gen(function* () {
@@ -142,7 +142,7 @@ export const make = Effect.gen(function* () {
       Effect.option,
     );
   const build: DesktopBuildInfo = Option.isSome(parsed)
-    ? parsed.value.cobyteBuildInfo
+    ? parsed.value.raylaneBuildInfo
     : {
         artifactVersion: environment.appVersion,
         upstreamVersion: null,
@@ -438,7 +438,7 @@ export const make = Effect.gen(function* () {
                 ...state.release,
                 status: "unsupported" as const,
                 message:
-                  "This build does not record a release repository. Install a newer CoByte build.",
+                  "This build does not record a release repository. Install a newer Raylane build.",
               };
             const release = yield* latestRelease(build.repository);
             if (release === null)
@@ -592,7 +592,7 @@ export const make = Effect.gen(function* () {
           .exists(path.join(target, ".components-transaction.json"))
           .pipe(Effect.orElseSucceed(() => true)))
       ) {
-        return yield* fail("Use the CoByte Preview installer to change components.");
+        return yield* fail("Use the Raylane installer to change components.");
       }
       if (path.dirname(target) === target) break;
     }
@@ -607,12 +607,12 @@ export const make = Effect.gen(function* () {
       if (!options.unattended) {
         const owner = Option.getOrUndefined(yield* windows.focusedMainOrFirst);
         const fastSwitchNote = unpackedDir
-          ? "CoByte will prepare the new files while staying open, then restart to switch versions."
+          ? "Raylane will prepare the new files while staying open, then restart to switch versions."
           : "A separate window will show installer progress. The updated app will relaunch automatically.";
         const answer = yield* dialog.showMessageBox(
           {
             type: "question",
-            title: "Update CoByte",
+            title: "Update Raylane",
             message: `Quit and update to ${local.version}?`,
             detail: `Current version: ${build.artifactVersion}\nInstall directory: ${installDirectory}\nInstaller: ${installer}\n\nUpdating stops the desktop-managed server and its running tasks, even if “Keep server running on exit” is on.\n\n${fastSwitchNote}`,
             buttons: ["Cancel", "Quit & Update"],
@@ -624,7 +624,7 @@ export const make = Effect.gen(function* () {
         );
         if (answer.response !== 1) return false;
       }
-      // Pre-stage unpacked files on the same volume while CoByte stays running so post-quit downtime is minimal.
+      // Pre-stage unpacked files on the same volume while Raylane stays running so post-quit downtime is minimal.
       const staged = unpackedDir
         ? yield* prepareStagedLocalUpdate({
             unpackedSourceDir: unpackedDir,
@@ -636,7 +636,7 @@ export const make = Effect.gen(function* () {
       const stagedDirectory = Option.map(staged, (result) => result.stageDirectory);
 
       // The coordinator outlives this installation, so it runs from a temporary copy.
-      const temporary = yield* fs.makeTempDirectory({ prefix: "cobyte-local-update-" });
+      const temporary = yield* fs.makeTempDirectory({ prefix: "raylane-local-update-" });
       const script = path.join(temporary, "local-update.ps1");
       const requestPath = path.join(temporary, "request.json");
       const shutdownReadyPath = path.join(temporary, "shutdown-ready");

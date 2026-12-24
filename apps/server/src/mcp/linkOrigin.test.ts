@@ -13,7 +13,7 @@ import {
   ProviderInstanceId,
   RunId,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { pendingUploadsLayer } from "./DelegatedImages.ts";
@@ -24,9 +24,9 @@ import * as ServerConfig from "../config.ts";
 import { CodexProviderCapabilitiesV2 } from "../orchestration-v2/Adapters/CodexAdapterV2.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
-import type * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+import type * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
-import { makeSubagentChildThread } from "@cobyte/provider-core/server/subagentProjection";
+import { makeSubagentChildThread } from "@raylane/provider-core/server/subagentProjection";
 import * as ThreadForkService from "../orchestration-v2/ThreadForkService.ts";
 import * as ThreadLaunch from "../orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
@@ -52,7 +52,7 @@ import * as PeerLinkRequests from "../peer/PeerLinkRequests.ts";
 import * as PeerLinks from "../peer/PeerLinks.ts";
 
 // A linked environment's session drives this one's real orchestrator through
-// its real CoByte tools. What the link starts carries its origin, and the link
+// its real Raylane tools. What the link starts carries its origin, and the link
 // changes only that.
 
 const instanceId = ProviderInstanceId.make("codex");
@@ -141,8 +141,8 @@ const layerTools = Layer.mergeAll(
           id === projectId
             ? Option.some({
                 id,
-                title: "cobyte",
-                workspaceRoot: "/p/cobyte",
+                title: "raylane",
+                workspaceRoot: "/p/raylane",
                 defaultModelSelection: null,
                 scripts: [],
                 createdAt: "2026-10-18T00:00:00.000Z",
@@ -166,7 +166,7 @@ const layerTools = Layer.mergeAll(
         Effect.succeed({
           id: input.projectId,
           title: input.title ?? "Untitled",
-          workspaceRoot: "/p/cobyte",
+          workspaceRoot: "/p/raylane",
           defaultModelSelection: null,
           scripts: [],
           createdAt: "2026-10-18T00:00:00.000Z",
@@ -196,7 +196,7 @@ const layerTools = Layer.mergeAll(
       cloneRepository: (input) =>
         Effect.succeed({
           cwd: input.destinationPath,
-          remoteUrl: "https://github.com/kaku1210/CoByte.git",
+          remoteUrl: "https://github.com/imTingFeng/Raylane.git",
           repository: null,
         }),
     }),
@@ -230,7 +230,7 @@ const clientScope = (
   environmentId: EnvironmentId.make("environment:box"),
   requestNamespace: `client:${sessionId}`,
   thread: undefined,
-  client: { sessionId, label: `CoByte · ${sessionId}`, access, linked },
+  client: { sessionId, label: `Raylane · ${sessionId}`, access, linked },
   capabilities: new Set(["orchestration", "worktree", "pull-requests"]),
   issuedAt: 0,
 });
@@ -262,7 +262,7 @@ const launch = (
   title: string,
   extra: Record<string, unknown> = {},
 ) =>
-  call(scope, "cobyte_thread_launch", {
+  call(scope, "raylane_thread_launch", {
     projectId,
     title,
     modelSelection: { instanceId, model: "gpt-5" },
@@ -303,7 +303,7 @@ it.layer(Layer.provideMerge(layerTools, layerOrchestration))("work a link starts
       const shell = yield* projections.getThreadShell(launched);
       assert.deepEqual(shell?.linkOrigin, {
         sessionId: "laptop",
-        label: "CoByte · laptop",
+        label: "Raylane · laptop",
         access: "auto",
       });
 
@@ -365,7 +365,7 @@ it.layer(Layer.provideMerge(layerTools, layerOrchestration))("work a link starts
       const users = yield* usersOwnThread;
       const ownLaunch = yield* launch(laptop, "The laptop's");
       const rename = (scope: McpInvocationContext.McpInvocationScope, threadId: ThreadId) =>
-        call(scope, "cobyte_thread_update", {
+        call(scope, "raylane_thread_update", {
           threadId,
           action: "rename",
           title: `Renamed by ${scope.client!.sessionId}`,
@@ -382,8 +382,8 @@ it.layer(Layer.provideMerge(layerTools, layerOrchestration))("work a link starts
       assert.equal((yield* rename(claudeCode, users)).isError, false);
       // Naming this environment's own id is still this environment's thread.
       for (const [name, args] of [
-        ["cobyte_thread_send", { message: "From the laptop." }],
-        ["cobyte_thread_interrupt", {}],
+        ["raylane_thread_send", { message: "From the laptop." }],
+        ["raylane_thread_interrupt", {}],
       ] as const) {
         const result = yield* call(laptop, name, {
           ...args,
@@ -400,7 +400,7 @@ it.layer(Layer.provideMerge(layerTools, layerOrchestration))("work a link starts
       );
 
       // Reads are not fenced.
-      const read = yield* call(laptop, "cobyte_thread_read", { threadId: users });
+      const read = yield* call(laptop, "raylane_thread_read", { threadId: users });
       assert.equal(read.isError, false);
     }),
   );
@@ -412,19 +412,19 @@ it.layer(Layer.provideMerge(layerTools, layerOrchestration))("work a link starts
       const launched = yield* launch(trusted, "Started from the desk");
       assert.deepEqual((yield* projections.getThreadShell(launched))?.linkOrigin, {
         sessionId: "trusted",
-        label: "CoByte · trusted",
+        label: "Raylane · trusted",
         access: "full-access",
       });
 
-      const renamed = yield* call(trusted, "cobyte_thread_update", {
+      const renamed = yield* call(trusted, "raylane_thread_update", {
         threadId: users,
         action: "rename",
         title: "Renamed from the desk",
       });
       assert.equal(renamed.isError, false, JSON.stringify(renamed.content));
       for (const [name, args] of [
-        ["cobyte_project_update", { projectId, title: "The desk's now" }],
-        ["cobyte_project_create", { title: "cobyte", workspaceRoot: "/p/cobyte" }],
+        ["raylane_project_update", { projectId, title: "The desk's now" }],
+        ["raylane_project_create", { title: "raylane", workspaceRoot: "/p/raylane" }],
       ] as const) {
         const changed = yield* call(trusted, name, args);
         assert.equal(changed.isError, false, `${name}: ${JSON.stringify(changed.content)}`);

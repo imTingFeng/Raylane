@@ -114,7 +114,7 @@ it.effect.each([true, false])("never exports relay spans externally (%s)", (enab
     Layer.provide(
       layer(
         { tracesUrl: "https://traces.example.com", tracesDataset: "relay", tracesToken: "token" },
-        { serviceName: "cobyte-test", runtime: "node", serviceInstanceId: "id", client: "test" },
+        { serviceName: "raylane-test", runtime: "node", serviceInstanceId: "id", client: "test" },
         { isEnabled: () => enabled },
       ),
     ),

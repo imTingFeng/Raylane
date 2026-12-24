@@ -1,4 +1,4 @@
-import { RuntimeRequestId, type ProviderApprovalOption } from "@cobyte/contracts";
+import { RuntimeRequestId, type ProviderApprovalOption } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

@@ -11,7 +11,7 @@ import {
   ThreadId,
   ThreadIssueLinkSource,
   TrimmedNonEmptyString,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Schema from "effect/Schema";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
@@ -67,7 +67,7 @@ export class IssueTargetIncompleteError extends Schema.TaggedError<IssueTargetIn
   {},
 ) {
   override get message(): string {
-    return "Pass either url, or key (with projectId when not running inside a CoByte thread).";
+    return "Pass either url, or key (with projectId when not running inside a Raylane thread).";
   }
 }
 
@@ -76,7 +76,7 @@ export class IssueProjectRequiredError extends Schema.TaggedError<IssueProjectRe
   {},
 ) {
   override get message(): string {
-    return "Pass projectId: this MCP client is not running inside a CoByte thread.";
+    return "Pass projectId: this MCP client is not running inside a Raylane thread.";
   }
 }
 
@@ -85,7 +85,7 @@ export class IssueThreadRequiredError extends Schema.TaggedError<IssueThreadRequ
   {},
 ) {
   override get message(): string {
-    return "Pass threadId: this MCP client is not running inside a CoByte thread.";
+    return "Pass threadId: this MCP client is not running inside a Raylane thread.";
   }
 }
 
@@ -340,7 +340,7 @@ const SetIssueStateTool = Tool.make("set_issue_state", {
 
 const LinkIssueTool = Tool.make("link_issue", {
   description:
-    "Link an issue to a thread so CoByte shows it beside the thread. Link every issue you work on or file.",
+    "Link an issue to a thread so Raylane shows it beside the thread. Link every issue you work on or file.",
   parameters: Schema.Struct({ ...IssueTargetInput.fields, ...ThreadTargetInput.fields }),
   success: LinkIssueResult,
   failure: IssueToolError,

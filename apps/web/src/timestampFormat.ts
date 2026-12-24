@@ -1,4 +1,4 @@
-import { type TimestampFormat } from "@cobyte/contracts/settings";
+import { type TimestampFormat } from "@raylane/contracts/settings";
 import { msg } from "gt-react";
 
 import { DEFAULT_LOCALE } from "./i18n/locales";

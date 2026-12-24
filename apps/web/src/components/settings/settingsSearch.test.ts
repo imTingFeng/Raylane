@@ -3,8 +3,8 @@ import {
   EnvironmentId,
   makeProviderSettingsSchema,
   SourceControlProviderKind,
-} from "@cobyte/contracts";
-import { UNKNOWN_SOURCE_CONTROL_CLIENT } from "@cobyte/client-runtime/source-control-clients";
+} from "@raylane/contracts";
+import { UNKNOWN_SOURCE_CONTROL_CLIENT } from "@raylane/client-runtime/source-control-clients";
 import * as Schema from "effect/Schema";
 import { decodeMsg } from "gt-react";
 

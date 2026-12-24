@@ -131,7 +131,7 @@ const NOTICE_TEXT_EXTENSIONS = new Set([
   ".txt",
   ".unlicense",
 ]);
-const FIRST_PARTY_PACKAGE_PREFIXES = ["@cobyte/", "@cobyte/"] as const;
+const FIRST_PARTY_PACKAGE_PREFIXES = ["@raylane/", "@raylane/"] as const;
 const isFirstPartyPackage = (name: string): boolean =>
   FIRST_PARTY_PACKAGE_PREFIXES.some((prefix) => name.startsWith(prefix));
 
@@ -598,8 +598,8 @@ async function collectProductionDependencyPackages(
       // The client imports only browser descriptors. Vite tracks their emitted modules
       // separately; server SDKs ship in the corresponding driver archives.
       if (
-        packageJson.name === "@cobyte/client-runtime" &&
-        /^@cobyte\/provider-(?:cursor|fx|grok|kiro|muse|opencode|pi)$/.test(dependencyName)
+        packageJson.name === "@raylane/client-runtime" &&
+        /^@raylane\/provider-(?:cursor|fx|grok|kiro|muse|opencode|pi)$/.test(dependencyName)
       )
         continue;
       const resolved = await resolveDependencyPackage(dependencyName, packageJsonPath);
@@ -1054,7 +1054,7 @@ function serializeManifest(manifest: ThirdPartyLicenseManifest): string {
 
 export function thirdPartyLicensesPlugin(options: ThirdPartyLicensesPluginOptions): Plugin {
   return {
-    name: "cobyte:third-party-licenses",
+    name: "raylane:third-party-licenses",
     configureServer(server) {
       let manifestPromise: Promise<ThirdPartyLicenseManifest> | null = null;
       server.middlewares.use((request, response, next) => {

@@ -1,4 +1,4 @@
-import { normalizeProjectPathForComparison } from "@cobyte/shared/path";
+import { normalizeProjectPathForComparison } from "@raylane/shared/path";
 
 export type FirstRunDecision = "pending" | "app" | "wizard";
 

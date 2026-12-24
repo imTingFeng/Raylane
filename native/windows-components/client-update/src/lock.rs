@@ -36,7 +36,7 @@ impl Lease {
     pub fn acquire(key: &str) -> Result<Self> {
         // Match Files.Name and Lease in Installation.cs so setup and the launcher serialize with us.
         let identity = format!("{}|{}", user_sid()?, key.to_uppercase());
-        let name = format!("CoByte-Components-{}", hex::encode(Sha256::digest(identity.as_bytes())));
+        let name = format!("Raylane-Components-{}", hex::encode(Sha256::digest(identity.as_bytes())));
         let wide: Vec<_> = name.encode_utf16().chain([0]).collect();
         unsafe {
             let handle = CreateMutexW(ptr::null(), 0, wide.as_ptr());

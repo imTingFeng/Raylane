@@ -2,22 +2,22 @@ import type {
   ProviderApprovalOption,
   ProviderUserInputAnswers,
   UserInputQuestion,
-} from "@cobyte/contracts";
-import { isWorkspaceImagePreviewPath } from "@cobyte/shared/filePreview";
-import { resolveCoByteMcpToolId } from "@cobyte/shared/cobyteMcpToolPresentation";
-import { SEND_TO_USER_TOOL_NAME } from "@cobyte/shared/toolOutput";
+} from "@raylane/contracts";
+import { isWorkspaceImagePreviewPath } from "@raylane/shared/filePreview";
+import { resolveRaylaneMcpToolId } from "@raylane/shared/raylaneMcpToolPresentation";
+import { SEND_TO_USER_TOOL_NAME } from "@raylane/shared/toolOutput";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import type * as EffectAcpSchema from "effect-acp/compat";
 import * as AcpWireSchema from "effect-acp/schema-v1";
 
-import { unknownRecord } from "@cobyte/provider-acp/server/clientPolicy";
+import { unknownRecord } from "@raylane/provider-acp/server/clientPolicy";
 import {
   ACP_MCP_SERVER_NAME,
   extractMcpToolCallIdentity,
   type AcpToolCallState,
-} from "@cobyte/provider-acp/server/runtimeModel";
+} from "@raylane/provider-acp/server/runtimeModel";
 
 import {
   ANTIGRAVITY_EDIT_DIFF_OMITTED,
@@ -93,7 +93,7 @@ export function isAntigravityUserInputRequest(
   return request.toolCall.toolCallId.startsWith("interaction_");
 }
 
-/** Antigravity auto-allows progress messages only when the request names CoByte's MCP server. */
+/** Antigravity auto-allows progress messages only when the request names Raylane's MCP server. */
 export function isAntigravitySendToUserPermissionRequest(
   request: EffectAcpSchema.RequestPermissionRequest,
 ): boolean {
@@ -122,7 +122,7 @@ export function isAntigravitySendToUserPermissionRequest(
     return false;
   }
   const titleName = title?.replace(/^(?:Run(?:ning)?|MCP Tool) /, "");
-  // Require unambiguous CoByte server identity so bare legacy titles from other MCP servers go through policy.
+  // Require unambiguous Raylane server identity so bare legacy titles from other MCP servers go through policy.
   const hasServerIdentity =
     (titleName !== undefined && ANTIGRAVITY_QUALIFIED_SEND_TO_USER_NAMES.has(titleName)) ||
     (isProxiedMcpTitle &&
@@ -461,10 +461,10 @@ function stripAntigravityToolSummary(value: unknown): unknown {
 }
 
 /**
- * agy adds its own `toolSummary` to MCP call arguments. CoByte records results against the
- * original arguments. Strip the summary on CoByte calls and untitled updates before matching.
+ * agy adds its own `toolSummary` to MCP call arguments. Raylane records results against the
+ * original arguments. Strip the summary on Raylane calls and untitled updates before matching.
  */
-function withoutCoByteMcpToolSummary(
+function withoutRaylaneMcpToolSummary(
   update: Extract<
     EffectAcpSchema.SessionNotification["update"],
     { readonly sessionUpdate: "tool_call" | "tool_call_update" }
@@ -485,7 +485,7 @@ function withoutCoByteMcpToolSummary(
     if (
       identity === undefined ||
       (identity.server !== ACP_MCP_SERVER_NAME &&
-        resolveCoByteMcpToolId(`${identity.server}.${identity.tool}`) === null)
+        resolveRaylaneMcpToolId(`${identity.server}.${identity.tool}`) === null)
     ) {
       return rawInput;
     }
@@ -514,7 +514,7 @@ export function normalizeAntigravitySessionUpdate(
       ...update,
       ...(typeof update.title === "string" ? { title: boundText(update.title) } : {}),
       ...(update.rawInput !== undefined
-        ? { rawInput: sanitizeAntigravityToolPayload(withoutCoByteMcpToolSummary(update)) }
+        ? { rawInput: sanitizeAntigravityToolPayload(withoutRaylaneMcpToolSummary(update)) }
         : {}),
       ...(update.rawOutput !== undefined
         ? { rawOutput: sanitizeAntigravityToolPayload(update.rawOutput) }

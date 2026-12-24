@@ -2,7 +2,7 @@
 // The DOM lib types the function this scenario runs in the page.
 import { expect } from "e2e";
 
-import { test, WEB } from "./cobyte.ts";
+import { test, WEB } from "./raylane.ts";
 
 const LINES = ["Plan", "   Step one", "   Step two", "        Detail a", "        Detail b"];
 

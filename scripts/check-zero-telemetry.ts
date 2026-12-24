@@ -17,7 +17,7 @@ export interface TelemetryViolation {
 
 const IGNORED_DIRS = new Set([
   ".bytedock",
-  ".cobyte",
+  ".raylane",
   ".generated",
   ".git",
   ".repos",

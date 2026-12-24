@@ -60,7 +60,7 @@ permissions:
 jobs:
   resolve_branch_build:
     name: Resolve Beta or Internal source
-    if: github.repository == 'imTingFeng/CoByte' && github.event_name == 'workflow_dispatch' && (inputs.channel == 'beta' || inputs.channel == 'internal')
+    if: github.repository == 'imTingFeng/Raylane' && github.event_name == 'workflow_dispatch' && (inputs.channel == 'beta' || inputs.channel == 'internal')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -215,7 +215,7 @@ jobs:
       - name: Setup dependencies
         uses: ./.github/actions/setup-ci-deps
         with:
-          install-args: --filter=cobyte... --filter=@cobyte/web... --filter=@cobyte/desktop... --filter=@cobyte/scripts...
+          install-args: --filter=raylane... --filter=@raylane/web... --filter=@raylane/desktop... --filter=@raylane/scripts...
           save-pnpm-store: false
 
       - name: Set up Rust
@@ -260,14 +260,14 @@ jobs:
           CHANNEL: ${{ inputs.channel }}
           VERSION: ${{ needs.resolve_branch_build.outputs.version }}
           SOURCE_BRANCH: ${{ needs.resolve_branch_build.outputs.branch }}
-          COBYTE_DESKTOP_UPDATE_REPOSITORY: ${{ vars.COBYTE_DESKTOP_UPDATE_REPOSITORY || github.repository }}
+          RAYLANE_DESKTOP_UPDATE_REPOSITORY: ${{ vars.COBYTE_DESKTOP_UPDATE_REPOSITORY || github.repository }}
           # Optional Beta JSON feed override; defaults to this repository's update-feed/beta.json release asset.
-          COBYTE_DESKTOP_BETA_UPDATE_URL: ${{ vars.COBYTE_DESKTOP_BETA_UPDATE_URL }}
+          RAYLANE_DESKTOP_BETA_UPDATE_URL: ${{ vars.COBYTE_DESKTOP_BETA_UPDATE_URL }}
           # Unified Internal Relay base URL (auto-derives explicit update/feed URLs when overrides are unset).
-          COBYTE_INTERNAL_RELEASE_URL: ${{ vars.COBYTE_INTERNAL_RELEASE_URL }}
-          COBYTE_DESKTOP_INTERNAL_UPDATE_URL: ${{ vars.COBYTE_DESKTOP_INTERNAL_UPDATE_URL }}
-          COBYTE_DESKTOP_INTERNAL_UPDATE_FEED_URL: ${{ vars.COBYTE_DESKTOP_INTERNAL_UPDATE_FEED_URL }}
-          COBYTE_DESKTOP_REUSE_RESOURCE_MONITOR: ${{ matrix.platform == 'win' }}
+          RAYLANE_INTERNAL_RELEASE_URL: ${{ vars.COBYTE_INTERNAL_RELEASE_URL }}
+          RAYLANE_DESKTOP_INTERNAL_UPDATE_URL: ${{ vars.COBYTE_DESKTOP_INTERNAL_UPDATE_URL }}
+          RAYLANE_DESKTOP_INTERNAL_UPDATE_FEED_URL: ${{ vars.COBYTE_DESKTOP_INTERNAL_UPDATE_FEED_URL }}
+          RAYLANE_DESKTOP_REUSE_RESOURCE_MONITOR: ${{ matrix.platform == 'win' }}
           CSC_LINK: ${{ secrets.CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
@@ -284,18 +284,18 @@ jobs:
           AZURE_TRUSTED_SIGNING_PUBLISHER_NAME: ${{ secrets.AZURE_TRUSTED_SIGNING_PUBLISHER_NAME }}
         run: |
           set -euo pipefail
-          if [[ -n "${COBYTE_INTERNAL_RELEASE_URL:-}" ]]; then
-            internal_base="${COBYTE_INTERNAL_RELEASE_URL%/}"
-            if [[ -z "${COBYTE_DESKTOP_INTERNAL_UPDATE_URL:-}" ]]; then
-              export COBYTE_DESKTOP_INTERNAL_UPDATE_URL="$internal_base"
+          if [[ -n "${RAYLANE_INTERNAL_RELEASE_URL:-}" ]]; then
+            internal_base="${RAYLANE_INTERNAL_RELEASE_URL%/}"
+            if [[ -z "${RAYLANE_DESKTOP_INTERNAL_UPDATE_URL:-}" ]]; then
+              export RAYLANE_DESKTOP_INTERNAL_UPDATE_URL="$internal_base"
             fi
-            if [[ -z "${COBYTE_DESKTOP_INTERNAL_UPDATE_FEED_URL:-}" ]]; then
-              export COBYTE_DESKTOP_INTERNAL_UPDATE_FEED_URL="$internal_base/internal.json"
+            if [[ -z "${RAYLANE_DESKTOP_INTERNAL_UPDATE_FEED_URL:-}" ]]; then
+              export RAYLANE_DESKTOP_INTERNAL_UPDATE_FEED_URL="$internal_base/internal.json"
             fi
           fi
           if [[ "$CHANNEL" == "internal" ]]; then
-            if [[ -z "${COBYTE_DESKTOP_INTERNAL_UPDATE_URL:-}" && -z "${COBYTE_DESKTOP_INTERNAL_UPDATE_FEED_URL:-}" ]]; then
-              echo "::error::Configure COBYTE_INTERNAL_RELEASE_URL (or COBYTE_DESKTOP_INTERNAL_UPDATE_URL) for Internal channel builds." >&2
+            if [[ -z "${RAYLANE_DESKTOP_INTERNAL_UPDATE_URL:-}" && -z "${RAYLANE_DESKTOP_INTERNAL_UPDATE_FEED_URL:-}" ]]; then
+              echo "::error::Configure RAYLANE_INTERNAL_RELEASE_URL (or RAYLANE_DESKTOP_INTERNAL_UPDATE_URL) for Internal channel builds." >&2
               exit 1
             fi
           fi
@@ -330,11 +330,11 @@ jobs:
             (umask 077 && printf '%s' "$APPLE_API_KEY" > "$key_path")
             export APPLE_API_KEY="$key_path"
             if has_all "${APPLE_TEAM_ID:-}" "${MACOS_PROVISIONING_PROFILE:-}"; then
-              profile_path="$RUNNER_TEMP/cobyte.provisionprofile"
+              profile_path="$RUNNER_TEMP/raylane.provisionprofile"
               printf '%s' "$MACOS_PROVISIONING_PROFILE" | base64 -D > "$profile_path"
               security cms -D -i "$profile_path" >/dev/null
-              export COBYTE_APPLE_TEAM_ID="$APPLE_TEAM_ID"
-              export COBYTE_MACOS_PROVISIONING_PROFILE="$profile_path"
+              export RAYLANE_APPLE_TEAM_ID="$APPLE_TEAM_ID"
+              export RAYLANE_MACOS_PROVISIONING_PROFILE="$profile_path"
             fi
             echo "macOS signing enabled."
             mac_signed=true
@@ -358,8 +358,8 @@ jobs:
           vp run dist:desktop:artifact "${args[@]}"
 
           if [[ "$mac_signed" == "true" ]]; then
-            dmg="$GITHUB_WORKSPACE/branch-artifacts/CoByte-${VERSION}-${{ matrix.arch }}.dmg"
-            mount="$(mktemp -d "$RUNNER_TEMP/cobyte-dmg.XXXXXXXX")"
+            dmg="$GITHUB_WORKSPACE/branch-artifacts/Raylane-${VERSION}-${{ matrix.arch }}.dmg"
+            mount="$(mktemp -d "$RUNNER_TEMP/raylane-dmg.XXXXXXXX")"
             trap 'hdiutil detach "$mount" >/dev/null || true; rm -f "$key_path"' EXIT
             hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$dmg"
             shopt -s nullglob
@@ -457,9 +457,9 @@ jobs:
             const { createReadStream, readdirSync, statSync } = require('node:fs');
             const base = URL.parse(process.env.RELAY_URL || '');
             if (!base || base.protocol !== 'https:' || base.username || base.password || base.search || base.hash) {
-              throw new Error('Configure an HTTPS Internal release relay base URL (COBYTE_INTERNAL_RELEASE_URL).');
+              throw new Error('Configure an HTTPS Internal release relay base URL (RAYLANE_INTERNAL_RELEASE_URL).');
             }
-            const token = await core.getIDToken('cobyte-internal-release');
+            const token = await core.getIDToken('raylane-internal-release');
             const prefix = base.href.replace(/\/$/, '') + '/staging/' + context.runId + '/' + process.env.TARGET;
             const files = readdirSync('branch-release');
             if (!files.includes('desktop-build-info.json')) {
@@ -551,7 +551,7 @@ jobs:
       - name: Setup dependencies
         uses: ./.github/actions/setup-ci-deps
         with:
-          install-args: --filter=cobyte... --filter=@cobyte/web... --filter=@cobyte/desktop... --filter=@cobyte/scripts...
+          install-args: --filter=raylane... --filter=@raylane/web... --filter=@raylane/desktop... --filter=@raylane/scripts...
           save-pnpm-store: false
 
       - name: Set up Rust
@@ -582,27 +582,27 @@ jobs:
           CHANNEL: ${{ inputs.channel }}
           VERSION: ${{ needs.resolve_branch_build.outputs.version }}
           SOURCE_BRANCH: ${{ needs.resolve_branch_build.outputs.branch }}
-          COBYTE_DESKTOP_UPDATE_REPOSITORY: ${{ vars.COBYTE_DESKTOP_UPDATE_REPOSITORY || github.repository }}
-          COBYTE_DESKTOP_BETA_UPDATE_URL: ${{ vars.COBYTE_DESKTOP_BETA_UPDATE_URL }}
-          COBYTE_INTERNAL_RELEASE_URL: ${{ vars.COBYTE_INTERNAL_RELEASE_URL }}
-          COBYTE_DESKTOP_INTERNAL_UPDATE_URL: ${{ vars.COBYTE_DESKTOP_INTERNAL_UPDATE_URL }}
-          COBYTE_DESKTOP_INTERNAL_UPDATE_FEED_URL: ${{ vars.COBYTE_DESKTOP_INTERNAL_UPDATE_FEED_URL }}
-          COBYTE_DESKTOP_REUSE_RESOURCE_MONITOR: ${{ matrix.platform == 'win' }}
-          COBYTE_DESKTOP_UNTRUSTED_BUNDLE: "true"
+          RAYLANE_DESKTOP_UPDATE_REPOSITORY: ${{ vars.COBYTE_DESKTOP_UPDATE_REPOSITORY || github.repository }}
+          RAYLANE_DESKTOP_BETA_UPDATE_URL: ${{ vars.COBYTE_DESKTOP_BETA_UPDATE_URL }}
+          RAYLANE_INTERNAL_RELEASE_URL: ${{ vars.COBYTE_INTERNAL_RELEASE_URL }}
+          RAYLANE_DESKTOP_INTERNAL_UPDATE_URL: ${{ vars.COBYTE_DESKTOP_INTERNAL_UPDATE_URL }}
+          RAYLANE_DESKTOP_INTERNAL_UPDATE_FEED_URL: ${{ vars.COBYTE_DESKTOP_INTERNAL_UPDATE_FEED_URL }}
+          RAYLANE_DESKTOP_REUSE_RESOURCE_MONITOR: ${{ matrix.platform == 'win' }}
+          RAYLANE_DESKTOP_UNTRUSTED_BUNDLE: "true"
         run: |
           set -euo pipefail
-          if [[ -n "${COBYTE_INTERNAL_RELEASE_URL:-}" ]]; then
-            internal_base="${COBYTE_INTERNAL_RELEASE_URL%/}"
-            if [[ -z "${COBYTE_DESKTOP_INTERNAL_UPDATE_URL:-}" ]]; then
-              export COBYTE_DESKTOP_INTERNAL_UPDATE_URL="$internal_base"
+          if [[ -n "${RAYLANE_INTERNAL_RELEASE_URL:-}" ]]; then
+            internal_base="${RAYLANE_INTERNAL_RELEASE_URL%/}"
+            if [[ -z "${RAYLANE_DESKTOP_INTERNAL_UPDATE_URL:-}" ]]; then
+              export RAYLANE_DESKTOP_INTERNAL_UPDATE_URL="$internal_base"
             fi
-            if [[ -z "${COBYTE_DESKTOP_INTERNAL_UPDATE_FEED_URL:-}" ]]; then
-              export COBYTE_DESKTOP_INTERNAL_UPDATE_FEED_URL="$internal_base/internal.json"
+            if [[ -z "${RAYLANE_DESKTOP_INTERNAL_UPDATE_FEED_URL:-}" ]]; then
+              export RAYLANE_DESKTOP_INTERNAL_UPDATE_FEED_URL="$internal_base/internal.json"
             fi
           fi
           if [[ "$CHANNEL" == "internal" ]]; then
-            if [[ -z "${COBYTE_DESKTOP_INTERNAL_UPDATE_URL:-}" && -z "${COBYTE_DESKTOP_INTERNAL_UPDATE_FEED_URL:-}" ]]; then
-              echo "::error::Configure COBYTE_INTERNAL_RELEASE_URL (or COBYTE_DESKTOP_INTERNAL_UPDATE_URL) for Internal channel builds." >&2
+            if [[ -z "${RAYLANE_DESKTOP_INTERNAL_UPDATE_URL:-}" && -z "${RAYLANE_DESKTOP_INTERNAL_UPDATE_FEED_URL:-}" ]]; then
+              echo "::error::Configure RAYLANE_INTERNAL_RELEASE_URL (or RAYLANE_DESKTOP_INTERNAL_UPDATE_URL) for Internal channel builds." >&2
               exit 1
             fi
           fi
@@ -704,7 +704,7 @@ jobs:
       - name: Setup dependencies
         uses: ./.github/actions/setup-ci-deps
         with:
-          install-args: --filter=@cobyte/scripts...
+          install-args: --filter=@raylane/scripts...
 
       - name: Download Beta release assets
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -768,7 +768,7 @@ jobs:
         with:
           tag_name: v${{ needs.resolve_branch_build.outputs.version }}
           target_commitish: ${{ needs.resolve_branch_build.outputs.ref }}
-          name: CoByte Beta ${{ needs.resolve_branch_build.outputs.version }}
+          name: Raylane Beta ${{ needs.resolve_branch_build.outputs.version }}
           prerelease: true
           draft: true
           make_latest: false
@@ -810,7 +810,7 @@ jobs:
           script: |
             const base = URL.parse(process.env.RELAY_URL || '');
             if (!base || base.protocol !== 'https:' || base.username || base.password || base.search || base.hash) {
-              throw new Error('Configure an HTTPS Internal release relay base URL (COBYTE_INTERNAL_RELEASE_URL).');
+              throw new Error('Configure an HTTPS Internal release relay base URL (RAYLANE_INTERNAL_RELEASE_URL).');
             }
             const sourceBranch = process.env.SOURCE_BRANCH;
             const sourceRevision = process.env.SOURCE_REVISION;
@@ -831,7 +831,7 @@ jobs:
             } catch (error) {
               core.warning('Could not read source commit summary for Internal release notes: ' + String(error));
             }
-            const token = await core.getIDToken('cobyte-internal-release');
+            const token = await core.getIDToken('raylane-internal-release');
             const result = await fetch(base.href.replace(/\/$/, '') + '/promote/' + context.runId, {
               method: 'PUT',
               headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
@@ -851,7 +851,7 @@ jobs:
   # (`github.sha`) directly instead of falling back to legacy nightly commits.
   resolve_commit:
     name: Resolve release commit
-    if: github.repository == 'imTingFeng/CoByte' && inputs.channel != 'beta' && inputs.channel != 'internal' && (github.event_name != 'schedule' || vars.PAUSE_NIGHTLY != 'true')
+    if: github.repository == 'imTingFeng/Raylane' && inputs.channel != 'beta' && inputs.channel != 'internal' && (github.event_name != 'schedule' || vars.PAUSE_NIGHTLY != 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -1006,7 +1006,7 @@ jobs:
             echo "release_channel=stable" >> "$GITHUB_OUTPUT"
             echo "version=$version" >> "$GITHUB_OUTPUT"
             echo "tag=v$version" >> "$GITHUB_OUTPUT"
-            echo "name=CoByte v$version" >> "$GITHUB_OUTPUT"
+            echo "name=Raylane v$version" >> "$GITHUB_OUTPUT"
             echo "cli_dist_tag=latest" >> "$GITHUB_OUTPUT"
             if [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
               echo "is_prerelease=false" >> "$GITHUB_OUTPUT"
@@ -1055,7 +1055,7 @@ jobs:
           task-cache-read-token: ${{ secrets.COBYTE_TASK_CACHE_READ_TOKEN }}
 
       - name: Ensure Electron runtime is installed
-        run: vp run --filter @cobyte/desktop ensure:electron
+        run: vp run --filter @raylane/desktop ensure:electron
 
       - name: Check
         run: vp check
@@ -1087,7 +1087,7 @@ jobs:
           task-cache-read-token: ${{ secrets.COBYTE_TASK_CACHE_READ_TOKEN }}
 
       - name: Ensure Electron runtime is installed
-        run: vp run --filter @cobyte/desktop ensure:electron
+        run: vp run --filter @raylane/desktop ensure:electron
 
       - uses: ./.github/actions/setup-apt-mirrors
 
@@ -1096,7 +1096,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y libsecret-1-dev pkg-config build-essential
 
       - name: Test
-        run: vp run --parallel --concurrency-limit 4 --filter '!cobyte' --filter '!@cobyte/monorepo' --filter '!@cobyte/web' test
+        run: vp run --parallel --concurrency-limit 4 --filter '!raylane' --filter '!@raylane/monorepo' --filter '!@raylane/web' test
 
   # Web browser tests time out when they share a runner with the other package
   # suites: Chromium gets too little CPU and diff workers miss their 10s start budget.
@@ -1149,13 +1149,13 @@ jobs:
           fi
 
       - name: Test
-        run: vp run --filter @cobyte/web test --shard ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: vp run --filter @raylane/web test --shard ${{ matrix.shard }}/${{ strategy.job-total }}
 
       # Browser tests run source modules; this boots the production chunk graph.
       - name: Boot the built web client
         if: matrix.shard == 1
         run: |
-          vp run --filter @cobyte/web build
+          vp run --filter @raylane/web build
           node apps/web/scripts/verify-built-boot.ts
 
   # Server test files run one at a time, so more small runners beat fewer big ones.
@@ -1184,14 +1184,14 @@ jobs:
         with:
           task-cache-read-token: ${{ secrets.COBYTE_TASK_CACHE_READ_TOKEN }}
 
-      # No Electron setup here: `cobyte` (apps/server) has no Electron dependency
+      # No Electron setup here: `raylane` (apps/server) has no Electron dependency
       # and none of its tests touch the runtime. Only the non-server `test`
-      # job, which covers @cobyte/desktop, needs the download.
+      # job, which covers @raylane/desktop, needs the download.
       - name: Install Chromium for server browser integration tests
         run: node apps/server/node_modules/playwright-core/cli.js install --with-deps --only-shell chromium
 
       - name: Test
-        run: vp run --filter cobyte test --shard ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: vp run --filter raylane test --shard ${{ matrix.shard }}/${{ strategy.job-total }}
 
   # The platform-independent JS (server bundle, web client, Electron main) is
   # built exactly once here and handed to every platform job as `js-bundle`.
@@ -1225,7 +1225,7 @@ jobs:
       - name: Setup dependencies
         uses: ./.github/actions/setup-ci-deps
         with:
-          install-args: --filter=cobyte... --filter=@cobyte/web... --filter=@cobyte/desktop... --filter=@cobyte/scripts...
+          install-args: --filter=raylane... --filter=@raylane/web... --filter=@raylane/desktop... --filter=@raylane/scripts...
         env:
           pnpm_config_cache_dir: ${{ runner.temp }}/pnpm-metadata
 
@@ -1247,7 +1247,7 @@ jobs:
         if: steps.bundle_build.outputs.script == 'build:desktop'
         run: sudo apt-get update && sudo apt-get install -y libsecret-1-dev pkg-config
 
-      # Runs cobyte#build (which depends on @cobyte/web#build) and the desktop
+      # Runs raylane#build (which depends on @raylane/web#build) and the desktop
       # bundle, so apps/server/dist holds the server bundle plus the web client
       # and apps/desktop/dist-electron the Electron main. build:desktop:bundle
       # skips the Linux browser secret helper, which this artifact does not
@@ -1256,7 +1256,7 @@ jobs:
       # other repositories report "dev" telemetry.
       - name: Build JS bundle
         env:
-          COBYTE_TELEMETRY_CHANNEL: ${{ github.repository == 'imTingFeng/CoByte' && needs.preflight.outputs.release_channel || 'dev' }}
+          RAYLANE_TELEMETRY_CHANNEL: ${{ github.repository == 'imTingFeng/Raylane' && needs.preflight.outputs.release_channel || 'dev' }}
         run: vp run ${{ steps.bundle_build.outputs.script }}
 
       # Two paths under apps/ so the artifact root is apps/; consumers download
@@ -1283,7 +1283,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: npm-launcher
-          path: npm-packages/cobyte.tgz
+          path: npm-packages/raylane.tgz
           if-no-files-found: error
           retention-days: 30
 
@@ -1491,7 +1491,7 @@ jobs:
       - name: Setup dependencies
         uses: ./.github/actions/setup-ci-deps
         with:
-          install-args: --filter=@cobyte/scripts...
+          install-args: --filter=@raylane/scripts...
 
       - name: Download all desktop artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -1515,7 +1515,7 @@ jobs:
           set -euo pipefail
           cd release-assets
           shopt -s nullglob
-          archives=(t3-*.tar.gz t3-*.zip)
+          archives=(raylane-*.tar.gz raylane-*.zip)
           if [[ ${#archives[@]} -eq 0 ]]; then
             echo "No CLI archives were produced." >&2
             exit 1
@@ -1666,7 +1666,7 @@ jobs:
           > [!WARNING]
           > **This is a preview build. Do not install it unless you know exactly why you are here.**
           >
-          > Preview builds are cut by maintainers from unreleased branches to exercise the release pipeline. They can be broken, receive no fixes, are never offered as updates, and are not supported. If you want CoByte, install the [latest release](https://github.com/imTingFeng/CoByte/releases/latest) or a nightly instead.
+          > Preview builds are cut by maintainers from unreleased branches to exercise the release pipeline. They can be broken, receive no fixes, are never offered as updates, and are not supported. If you want Raylane, install the [latest release](https://github.com/imTingFeng/Raylane/releases/latest) or a nightly instead.
 
           Built from `${{ needs.preflight.outputs.ref }}`.
           EOF
@@ -1724,7 +1724,7 @@ jobs:
   update_feed:
     name: Check the update feed
     needs: [preflight, release]
-    if: ${{ !cancelled() && github.repository == 'imTingFeng/CoByte' && ((github.event_name == 'schedule' && vars.PAUSE_NIGHTLY != 'true') || needs.preflight.outputs.release_channel == 'nightly') }}
+    if: ${{ !cancelled() && github.repository == 'imTingFeng/Raylane' && ((github.event_name == 'schedule' && vars.PAUSE_NIGHTLY != 'true') || needs.preflight.outputs.release_channel == 'nightly') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -1786,7 +1786,7 @@ jobs:
           echo "::error::The first nightly in releases.atom is not $RELEASE_TAG. Nightly installs older than 0.1.10-nightly.20261112.4603 cannot reach it, and neither can later builds that do not read the pointer when the feed names an older nightly. A preview from a branch not rebased onto main is the usual cause. See docs/operations/03_release.md#update-feed."
           exit 1
 
-  # The `cobyte` npm package is a launcher that downloads this version's CLI
+  # The `raylane` npm package is a launcher that downloads this version's CLI
   # archive from the GitHub Release, so it publishes only once that release
   # exists. A preview release stays a draft, whose files are not public, so
   # a preview never publishes the launcher.
@@ -1796,7 +1796,7 @@ jobs:
     if: ${{ !failure() && !cancelled() && needs.preflight.result == 'success' && needs.release.result == 'success' && needs.preflight.outputs.release_channel != 'preview' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # npm's trusted publisher for `cobyte` names this environment, which admits only
+    # npm's trusted publisher for `raylane` names this environment, which admits only
     # main and v* tags.
     environment: production
     permissions:
@@ -1842,9 +1842,9 @@ jobs:
         env:
           RELEASE_VERSION: ${{ needs.preflight.outputs.version }}
         run: |
-          built="$(tar -xzOf npm-packages/cobyte.tgz package/package.json | jq -r .version)"
+          built="$(tar -xzOf npm-packages/raylane.tgz package/package.json | jq -r .version)"
           if [[ "$built" != "$RELEASE_VERSION" ]]; then
-            echo "::error::npm-launcher holds cobyte@$built, expected cobyte@$RELEASE_VERSION." >&2
+            echo "::error::npm-launcher holds raylane@$built, expected raylane@$RELEASE_VERSION." >&2
             exit 1
           fi
 
@@ -1853,8 +1853,8 @@ jobs:
           DIST_TAG: ${{ needs.preflight.outputs.cli_dist_tag }}
         run: |
           # The ./ keeps npm from reading the path as a GitHub owner/repo spec.
-          if ! npm publish --access public --tag "$DIST_TAG" --provenance ./npm-packages/cobyte.tgz; then
-            echo "::error::npm publish failed. Make sure package cobyte has a trusted publisher registered for .github/workflows/release.yml (see docs/operations/03_release.md)." >&2
+          if ! npm publish --access public --tag "$DIST_TAG" --provenance ./npm-packages/raylane.tgz; then
+            echo "::error::npm publish failed. Make sure package raylane has a trusted publisher registered for .github/workflows/release.yml (see docs/operations/03_release.md)." >&2
             exit 1
           fi
 
@@ -1883,7 +1883,7 @@ jobs:
     outputs:
       deployment_url: ${{ steps.deploy.outputs.deployment_url }}
     env:
-      COBYTE_WEB_ROUTER_URL: ${{ vars.COBYTE_WEB_ROUTER_URL }}
+      RAYLANE_WEB_ROUTER_URL: ${{ vars.COBYTE_WEB_ROUTER_URL }}
       VERCEL_TEAM_SLUG: ${{ vars.VERCEL_TEAM_SLUG }}
     steps:
       - name: Checkout
@@ -1898,7 +1898,7 @@ jobs:
       - name: Setup dependencies
         uses: ./.github/actions/setup-ci-deps
         with:
-          install-args: --filter=@cobyte/scripts... --filter=@cobyte/web...
+          install-args: --filter=@raylane/scripts... --filter=@raylane/web...
 
       - name: Align package versions to release version
         run: node scripts/update-release-package-versions.ts "${{ needs.preflight.outputs.version }}"
@@ -1922,7 +1922,7 @@ jobs:
             exit 1
           fi
 
-          router_url="${COBYTE_WEB_ROUTER_URL:-https://app.cobyte.didyou.eat}"
+          router_url="${RAYLANE_WEB_ROUTER_URL:-https://app.cobyte.didyou.eat}"
           if [[ "${{ needs.preflight.outputs.release_channel }}" == "stable" ]]; then
             channel_name="latest"
           else
@@ -1963,9 +1963,9 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-      COBYTE_WEB_ROUTER_URL: ${{ vars.COBYTE_WEB_ROUTER_URL }}
-      COBYTE_WEB_LATEST_DOMAIN: ${{ vars.COBYTE_WEB_LATEST_DOMAIN }}
-      COBYTE_WEB_NIGHTLY_DOMAIN: ${{ vars.COBYTE_WEB_NIGHTLY_DOMAIN }}
+      RAYLANE_WEB_ROUTER_URL: ${{ vars.COBYTE_WEB_ROUTER_URL }}
+      RAYLANE_WEB_LATEST_DOMAIN: ${{ vars.COBYTE_WEB_LATEST_DOMAIN }}
+      RAYLANE_WEB_NIGHTLY_DOMAIN: ${{ vars.COBYTE_WEB_NIGHTLY_DOMAIN }}
       VERCEL_TEAM_SLUG: ${{ vars.VERCEL_TEAM_SLUG }}
     steps:
       # Only what setup-ci-deps reads to install vp and Node. The alias call
@@ -1995,9 +1995,9 @@ jobs:
             exit 1
           fi
 
-          router_url="${COBYTE_WEB_ROUTER_URL:-https://app.cobyte.didyou.eat}"
-          latest_domain="${COBYTE_WEB_LATEST_DOMAIN:-latest.app.cobyte.didyou.eat}"
-          nightly_domain="${COBYTE_WEB_NIGHTLY_DOMAIN:-nightly.app.cobyte.didyou.eat}"
+          router_url="${RAYLANE_WEB_ROUTER_URL:-https://app.cobyte.didyou.eat}"
+          latest_domain="${RAYLANE_WEB_LATEST_DOMAIN:-latest.app.cobyte.didyou.eat}"
+          nightly_domain="${RAYLANE_WEB_NIGHTLY_DOMAIN:-nightly.app.cobyte.didyou.eat}"
           router_domain="${router_url#http://}"
           router_domain="${router_domain#https://}"
           router_domain="${router_domain%%/*}"
@@ -2124,7 +2124,7 @@ jobs:
       - name: Setup dependencies
         uses: ./.github/actions/setup-ci-deps
         with:
-          install-args: --filter=@cobyte/scripts...
+          install-args: --filter=@raylane/scripts...
 
       - name: Read published release notes
         if: needs.preflight.outputs.is_prerelease == 'true'

@@ -1,4 +1,4 @@
-import type { OrchestrationV2HistoricalMessage } from "@cobyte/contracts";
+import type { OrchestrationV2HistoricalMessage } from "@raylane/contracts";
 import {
   type AgentFeedbackMode,
   ChatAttachment,
@@ -36,7 +36,7 @@ import {
   RunId,
   ThreadId,
   TurnItemId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Context from "effect/Context";
 import * as Schema from "effect/Schema";
 import type * as Effect from "effect/Effect";
@@ -70,7 +70,7 @@ export const ProviderAdapterV2RuntimePolicy = Schema.Struct({
   sandboxPolicy: Schema.optional(Schema.Unknown),
   /**
    * The administrator's ceiling, when a managed policy sets one. `runtimeMode` is already under
-   * it; adapters use it to refuse native mode choices a user makes beside CoByte's own.
+   * it; adapters use it to refuse native mode choices a user makes beside Raylane's own.
    */
   maxRuntimeMode: Schema.optional(RuntimeMode),
   workspace: Schema.optional(ProviderAdapterV2RuntimeWorkspace),
@@ -915,4 +915,4 @@ export class ProviderAdapterV2 extends Context.Service<
       input: ProviderAdapterV2OpenSessionInput,
     ) => Effect.Effect<ProviderAdapterV2SessionRuntime, ProviderAdapterV2Error, Scope.Scope>;
   }
->()("@cobyte/provider-core/server/ProviderAdapter/ProviderAdapterV2") {}
+>()("@raylane/provider-core/server/ProviderAdapter/ProviderAdapterV2") {}

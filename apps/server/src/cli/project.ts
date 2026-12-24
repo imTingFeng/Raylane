@@ -6,10 +6,10 @@ import {
   type ProjectMutation,
   type ProjectSnapshot,
   ProjectId,
-} from "@cobyte/contracts";
-import { expandHomePath } from "@cobyte/provider-core/server/pathExpansion";
-import { splitsSurrogatePair } from "@cobyte/shared/assistantCitations";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/contracts";
+import { expandHomePath } from "@raylane/provider-core/server/pathExpansion";
+import { splitsSurrogatePair } from "@raylane/shared/assistantCitations";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Console from "effect/Console";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -33,7 +33,7 @@ import * as ProjectFaviconResolver from "../project/ProjectFaviconResolver.ts";
 import * as RepositoryIdentityResolver from "../project/RepositoryIdentityResolver.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import { projectMutationOperation } from "../project/ProjectMutation.ts";
-import * as CoByteProjectFileLoader from "../project/CoByteProjectFileLoader.ts";
+import * as RaylaneProjectFileLoader from "../project/RaylaneProjectFileLoader.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { discoverFolders, mergeProjectFolders } from "../workspace/WorkspaceFolders.ts";
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
@@ -204,7 +204,7 @@ const makeProjectCliRuntimeLayer = (layerProjectService: typeof RuntimeLayer.lay
     Layer.provideMerge(
       ProjectFaviconResolver.layer.pipe(
         Layer.provide(WorkspacePaths.layer),
-        Layer.provide(CoByteProjectFileLoader.layer),
+        Layer.provide(RaylaneProjectFileLoader.layer),
       ),
     ),
     Layer.provideMerge(WorkspacePaths.layer),

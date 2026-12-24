@@ -6,11 +6,11 @@ import type {
   OrchestrationV2TurnItem,
   ThreadId,
   ThreadPullRequestLink,
-} from "@cobyte/contracts";
-import { isOrchestrationV2WorkActive } from "@cobyte/contracts";
+} from "@raylane/contracts";
+import { isOrchestrationV2WorkActive } from "@raylane/contracts";
 import * as Predicate from "effect/Predicate";
 
-import { resolveCoByteMcpToolId } from "./cobyteMcpToolPresentation.ts";
+import { resolveRaylaneMcpToolId } from "./raylaneMcpToolPresentation.ts";
 
 const BACKGROUND_TURN_ITEM_TYPES = new Set<OrchestrationV2TurnItem["type"]>([
   "command_execution",
@@ -71,9 +71,9 @@ export function deriveBlockedOnThreadWait(input: {
       continue;
     }
     if (item.type !== "dynamic_tool") return false;
-    const tool = resolveCoByteMcpToolId(item.toolName);
+    const tool = resolveRaylaneMcpToolId(item.toolName);
     if (
-      tool !== "cobyte_thread_wait" &&
+      tool !== "raylane_thread_wait" &&
       !(
         tool === "delegate_task" &&
         Predicate.isObject(item.input) &&

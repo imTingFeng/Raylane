@@ -1,4 +1,4 @@
-import type { ScopedThreadRef } from "@cobyte/contracts";
+import type { ScopedThreadRef } from "@raylane/contracts";
 
 type SettleAndAdvance = (threadRef: ScopedThreadRef) => void;
 

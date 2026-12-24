@@ -1,5 +1,5 @@
 {
-  "name": "@cobyte/client-runtime",
+  "name": "@raylane/client-runtime",
   "private": true,
   "type": "module",
   "exports": {
@@ -183,9 +183,9 @@
       "types": "./src/providerSubProviders.ts",
       "default": "./src/providerSubProviders.ts"
     },
-    "./cobyteToolSummary": {
-      "types": "./src/cobyteToolSummary.ts",
-      "default": "./src/cobyteToolSummary.ts"
+    "./raylaneToolSummary": {
+      "types": "./src/raylaneToolSummary.ts",
+      "default": "./src/raylaneToolSummary.ts"
     },
     "./relay": {
       "types": "./src/relay/index.ts",
@@ -626,13 +626,13 @@
     "bench": "vp test bench"
   },
   "dependencies": {
-    "@cobyte/contracts": "workspace:*",
-    "@cobyte/provider-acp-registry": "workspace:*",
-    "@cobyte/provider-core": "workspace:*",
-    "@cobyte/shared": "workspace:*",
-    "@cobyte/source-control-core": "workspace:*",
-    "@cobyte/source-control-definitions": "workspace:*",
     "@pierre/diffs": "catalog:",
+    "@raylane/contracts": "workspace:*",
+    "@raylane/provider-acp-registry": "workspace:*",
+    "@raylane/provider-core": "workspace:*",
+    "@raylane/shared": "workspace:*",
+    "@raylane/source-control-core": "workspace:*",
+    "@raylane/source-control-definitions": "workspace:*",
     "effect": "catalog:",
     "gt-i18n": "1.0.40",
     "jszip": "3.10.1",

@@ -1,5 +1,5 @@
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
-import { type AssetResource, EnvironmentId } from "@cobyte/contracts";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
+import { type AssetResource, EnvironmentId } from "@raylane/contracts";
 import { expect, it, vi } from "vite-plus/test";
 
 import { render } from "../../../test/render";

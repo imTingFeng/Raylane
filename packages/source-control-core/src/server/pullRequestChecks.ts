@@ -2,7 +2,7 @@ import type {
   PullRequestCheck,
   PullRequestCheckStatus,
   PullRequestChecksState,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 

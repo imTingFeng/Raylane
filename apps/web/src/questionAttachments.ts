@@ -1,18 +1,18 @@
-import { scopedThreadKey, scopeThreadRef } from "@cobyte/client-runtime/environment";
-import type { PendingUserInputDraftAnswer } from "@cobyte/client-runtime/state/pending-user-input";
+import { scopedThreadKey, scopeThreadRef } from "@raylane/client-runtime/environment";
+import type { PendingUserInputDraftAnswer } from "@raylane/client-runtime/state/pending-user-input";
 import {
   onThreadRequestsResolved,
   pruneResolvedUserInputDrafts,
   resolvedQuestionDraftKeys,
   userInputDraftKey,
-} from "@cobyte/client-runtime/state/thread-requests";
+} from "@raylane/client-runtime/state/thread-requests";
 import type {
   EnvironmentId,
   RuntimeRequestId,
   ScopedThreadRef,
   ThreadContextRecord,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { create } from "zustand";
 import { DraftId, useComposerDraftStore } from "./composerDraftStore";
 import {

@@ -1,5 +1,5 @@
-import { resolveProviderProbeTimeoutMs } from "@cobyte/provider-core/server/snapshotProbe";
-import { CodexSettings, ProviderDriverKind } from "@cobyte/contracts";
+import { resolveProviderProbeTimeoutMs } from "@raylane/provider-core/server/snapshotProbe";
+import { CodexSettings, ProviderDriverKind } from "@raylane/contracts";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import type * as Signature from "effect/crypto/Signature";
@@ -15,11 +15,11 @@ import { ChildProcessSpawner } from "effect/process";
 
 import type * as CodexUsageHistory from "../../usage/CodexUsageHistory.ts";
 import { makeCodexTextGeneration } from "../../textGeneration/CodexTextGeneration.ts";
-import * as ProviderLatestVersions from "@cobyte/provider-core/server/ProviderLatestVersions";
-import * as ProviderHost from "@cobyte/provider-core/server/ProviderHost";
+import * as ProviderLatestVersions from "@raylane/provider-core/server/ProviderLatestVersions";
+import * as ProviderHost from "@raylane/provider-core/server/ProviderHost";
 import * as ServerConfig from "../../config.ts";
-import { expandHomePath } from "@cobyte/provider-core/server/pathExpansion";
-import * as ProviderEventLoggers from "@cobyte/provider-core/server/ProviderEventLoggers";
+import { expandHomePath } from "@raylane/provider-core/server/pathExpansion";
+import * as ProviderEventLoggers from "@raylane/provider-core/server/ProviderEventLoggers";
 import {
   createCodexAdapterV2,
   type CodexAdapterV2DriverEnv,
@@ -33,24 +33,24 @@ import {
   withCodexAppServerClient,
 } from "../CodexProvider.ts";
 import { resolveCodexLaunchArgs } from "../codexLaunchArgs.ts";
-import { makeManagedServerProvider } from "@cobyte/provider-core/server/managedProvider";
-import * as ModelCatalog from "@cobyte/provider-core/server/ModelCatalog";
+import { makeManagedServerProvider } from "@raylane/provider-core/server/managedProvider";
+import * as ModelCatalog from "@raylane/provider-core/server/ModelCatalog";
 import { applyCodexModelCatalog } from "../codexModelCatalog.ts";
-import type { ProviderDriver, ProviderInstance } from "@cobyte/provider-core/server/driver";
-import { withInstanceIdentity } from "@cobyte/provider-core/server/instanceIdentity";
-import { mergeProviderInstanceEnvironment } from "@cobyte/provider-core/server/instanceEnvironment";
+import type { ProviderDriver, ProviderInstance } from "@raylane/provider-core/server/driver";
+import { withInstanceIdentity } from "@raylane/provider-core/server/instanceIdentity";
+import { mergeProviderInstanceEnvironment } from "@raylane/provider-core/server/instanceEnvironment";
 import {
   enrichProviderSnapshotWithVersionAdvisory,
   makeCachedProviderMaintenanceResolution,
   makePackageManagedProviderMaintenanceResolver,
   resolveProviderMaintenanceCapabilitiesEffect,
   type ProviderMaintenanceCapabilities,
-} from "@cobyte/provider-core/server/maintenanceResolver";
+} from "@raylane/provider-core/server/maintenanceResolver";
 import {
   haveProviderSnapshotSettingsChanged,
   makeProviderSnapshotSettingsSource,
   type ProviderSnapshotSettings,
-} from "@cobyte/provider-core/server/snapshotSettings";
+} from "@raylane/provider-core/server/snapshotSettings";
 import {
   codexContinuationIdentity,
   codexHomeLaunchArgs,
@@ -63,7 +63,7 @@ import * as CodexInstallation from "../CodexInstallation.ts";
 import * as CodexManagedTokenBroker from "../CodexManagedTokenBroker.ts";
 import * as ServerSecretStore from "../../auth/ServerSecretStore.ts";
 import * as ServerEnvironment from "../../environment/ServerEnvironment.ts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 const decodeCodexSettings = Schema.decodeSync(CodexSettings);
 
 const DRIVER_KIND = ProviderDriverKind.make("codex");

@@ -1,5 +1,5 @@
-import { EnvironmentId, MessageId, ThreadId, type AssistantCitation } from "@cobyte/contracts";
-import { serializeAssistantCitation } from "@cobyte/shared/assistantCitations";
+import { EnvironmentId, MessageId, ThreadId, type AssistantCitation } from "@raylane/contracts";
+import { serializeAssistantCitation } from "@raylane/shared/assistantCitations";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -155,7 +155,7 @@ describe("splitPromptIntoComposerSegments", () => {
 
   it("keeps malformed citation links as editable text", () => {
     const prompt =
-      "[Assistant quote](cobyte-citation://v1/env/thread/message?text=missing+metadata)";
+      "[Assistant quote](raylane-citation://v1/env/thread/message?text=missing+metadata)";
 
     expect(splitPromptIntoComposerSegments(prompt)).toEqual([{ type: "text", text: prompt }]);
   });

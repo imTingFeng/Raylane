@@ -1,4 +1,4 @@
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
 import {
   WORKSPACE_DOCK_LAYOUT_VERSION,
   WORKSPACE_MAIN_GROUP_ID,
@@ -7,8 +7,8 @@ import {
   createSessionPanelId,
   setDirectoryMode,
   type WorkspaceDockLayoutState,
-} from "@cobyte/client-runtime/state/workspace-layout";
-import { EnvironmentId, ProjectId, ThreadId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/state/workspace-layout";
+import { EnvironmentId, ProjectId, ThreadId } from "@raylane/contracts";
 import { useEffect } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
@@ -34,8 +34,8 @@ const mockShellState = vi.hoisted(() => ({
     {
       environmentId: "env-local" as EnvironmentId,
       id: "proj-1" as ProjectId,
-      title: "cobyte",
-      workspaceRoot: "/repo/cobyte",
+      title: "raylane",
+      workspaceRoot: "/repo/raylane",
       archivedAt: null,
     },
   ],
@@ -117,7 +117,7 @@ describe("WorkspaceDockShell V2 session host stability and Side Chat exit sync",
           )}
         />,
       );
-      const arena = () => screen.container.querySelector<HTMLElement>("[data-cobyte-dockview]");
+      const arena = () => screen.container.querySelector<HTMLElement>("[data-raylane-dockview]");
       const trigger = () =>
         screen.container.querySelector<HTMLButtonElement>("[data-v2-arc-drawer-trigger]");
       const drawer = () => screen.container.querySelector<HTMLElement>("[data-v2-arc-drawer]");

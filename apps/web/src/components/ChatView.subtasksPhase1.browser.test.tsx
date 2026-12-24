@@ -1,7 +1,7 @@
 import "~/index.css";
 import { createMemoryHistory } from "@tanstack/react-router";
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
-import { collectAssistantCitations } from "@cobyte/shared/assistantCitations";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import { collectAssistantCitations } from "@raylane/shared/assistantCitations";
 import {
   ContextTransferId,
   ORCHESTRATION_V2_WS_METHODS,
@@ -9,8 +9,8 @@ import {
   TurnItemId,
   WS_METHODS,
   type OrchestrationV2TurnItem,
-} from "@cobyte/contracts";
-import { DEFAULT_CLIENT_SETTINGS } from "@cobyte/contracts/settings";
+} from "@raylane/contracts";
+import { DEFAULT_CLIENT_SETTINGS } from "@raylane/contracts/settings";
 import type * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -55,7 +55,7 @@ vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
 
 vi.mock(import("~/i18n/runtime"), async () => {
   const { getClientSettings, subscribeClientSettings } = await import("~/hooks/useSettings");
-  const { resolveLanguagePreference } = await import("@cobyte/shared/uiLanguage");
+  const { resolveLanguagePreference } = await import("@raylane/shared/uiLanguage");
   const zh = (await import("~/i18n/translations/zh.json")).default;
   const english = {
     locale: "en",

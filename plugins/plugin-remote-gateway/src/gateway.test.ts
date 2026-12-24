@@ -13,8 +13,8 @@ import {
   sealRequest,
   verifySignedModule,
   type SignedModule,
-} from "@cobyte/surface-bridge/remote";
-import { REMOTE_UI_MODULE_IDS, type RemoteUiModuleDescriptor } from "@cobyte/surface-bridge";
+} from "@raylane/surface-bridge/remote";
+import { REMOTE_UI_MODULE_IDS, type RemoteUiModuleDescriptor } from "@raylane/surface-bridge";
 import {
   RemoteGateway,
   type GatewayOptions,
@@ -123,9 +123,9 @@ describe("consented remote sessions", () => {
     });
     const proof = await sealRequest(session, "message.send", {
       commandId: crypto.randomUUID(),
-      text: "COBYTE_CANARY_991",
+      text: "RAYLANE_CANARY_991",
     });
-    expect(JSON.stringify(proof)).not.toContain("COBYTE_CANARY_991");
+    expect(JSON.stringify(proof)).not.toContain("RAYLANE_CANARY_991");
     const other = await identityKeys();
     const stolen = await sealRequest(
       { ...session, identity: other.privateKey },

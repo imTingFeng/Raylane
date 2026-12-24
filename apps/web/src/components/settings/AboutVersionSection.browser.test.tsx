@@ -4,7 +4,7 @@ import type {
   DesktopBridge,
   DesktopUpdateState,
   InternalDeviceRegistrationState,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 

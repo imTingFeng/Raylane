@@ -3,7 +3,7 @@ import {
   ThreadId,
   type OrchestrationV2ThreadShell,
   type OrchestrationV2ServerCommand,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Deferred from "effect/Deferred";
 import * as Stream from "effect/Stream";
 import * as Effect from "effect/Effect";
@@ -28,13 +28,13 @@ it.effect.each([false, true])(
       schemaVersion: 2,
       snapshotSequence: 0,
       threads: [
-        thread("generated", "cobyte/unify-converter-branches", "/worktree"),
-        thread("shared", "cobyte/bfc349ae", "/link/worktree"),
+        thread("generated", "raylane/unify-converter-branches", "/worktree"),
+        thread("shared", "raylane/bfc349ae", "/link/worktree"),
         thread("current", "union", "/worktree"),
         thread("root", "main", null),
         thread("other", "feature", "/other"),
       ],
-      archivedThreads: [thread("archived", "cobyte/bfc349ae", "/worktree")],
+      archivedThreads: [thread("archived", "raylane/bfc349ae", "/worktree")],
     };
     return Effect.gen(function* () {
       yield* Layer.build(WorktreeBranchSync.layer);
@@ -51,9 +51,9 @@ it.effect.each([false, true])(
           ];
         }),
         [
-          ["generated", "union", "cobyte/unify-converter-branches", "/worktree"],
-          ["shared", "union", "cobyte/bfc349ae", "/link/worktree"],
-          ["archived", "union", "cobyte/bfc349ae", "/worktree"],
+          ["generated", "union", "raylane/unify-converter-branches", "/worktree"],
+          ["shared", "union", "raylane/bfc349ae", "/link/worktree"],
+          ["archived", "union", "raylane/bfc349ae", "/worktree"],
         ],
       );
     }).pipe(
@@ -73,7 +73,7 @@ it.effect.each([false, true])(
               ),
           }),
           Layer.mock(VcsStatusBroadcaster.VcsStatusBroadcaster)({
-            streamBranchChanges: Stream.fromIterable([null, "cobyte/bfc349ae", "union"]).pipe(
+            streamBranchChanges: Stream.fromIterable([null, "raylane/bfc349ae", "union"]).pipe(
               Stream.map((refName) => ({
                 cwd: "/worktree",
                 refName,

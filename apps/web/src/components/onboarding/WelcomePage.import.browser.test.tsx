@@ -11,7 +11,7 @@ import {
   type AuthEnvironmentScope,
   type AuthSessionState,
   type ServerProvider,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
 
@@ -46,7 +46,7 @@ const state = vi.hoisted(() => ({
   closeTerminal: vi.fn(),
 }));
 
-vi.mock(import("@cobyte/client-runtime/state/session"), async (original) => {
+vi.mock(import("@raylane/client-runtime/state/session"), async (original) => {
   const actual = await original();
   return {
     ...actual,
@@ -183,7 +183,7 @@ function session(scopes: ReadonlyArray<AuthEnvironmentScope>): AuthSessionState 
       policy: "remote-reachable",
       bootstrapMethods: ["one-time-token"],
       sessionMethods: ["bearer-access-token"],
-      sessionCookieName: "cobyte_session",
+      sessionCookieName: "raylane_session",
     },
   };
 }
@@ -528,7 +528,7 @@ it("stays busy while setup saves after an import with nothing to open", async ()
   expect(state.createProject).toHaveBeenCalledOnce();
 });
 
-it("leaves projects already in CoByte out of the default import, unless the box is checked", async () => {
+it("leaves projects already in Raylane out of the default import, unless the box is checked", async () => {
   using _now = setup();
   const existing = ProjectId.make("existing");
   const justAdded = ProjectId.make("just-added");
@@ -547,7 +547,7 @@ it("leaves projects already in CoByte out of the default import, unless the box 
     await vi.waitFor(() => expect(pageText()).toContain("Import 1 project and their threads"));
   }
 
-  // With every project already in CoByte, checking the box still picks them.
+  // With every project already in Raylane, checking the box still picks them.
   appAtomRegistry.set(candidatesAtom(), appAtomRegistry.get(candidatesAtom()).slice(0, 2));
   await using _screen = await mountWelcome();
   await click("Rescan");
@@ -569,7 +569,7 @@ it("keeps the started projects checked when the page opens again after a quit", 
     await click("Import 2 projects and start");
     await vi.waitFor(() => expect(state.importThreads).toHaveBeenCalledOnce());
   }
-  // The app quit during the first project's history; it now exists in CoByte.
+  // The app quit during the first project's history; it now exists in Raylane.
   const [first] = appAtomRegistry.get(projectsAtom());
   appAtomRegistry.set(candidatesAtom(), [
     candidate("/projects/first", { alreadyImported: true, projectId: first!.id }),

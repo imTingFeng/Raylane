@@ -1,4 +1,4 @@
-import { SourceControlProviderKind, type VcsStatusResult } from "@cobyte/contracts";
+import { SourceControlProviderKind, type VcsStatusResult } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { sourceControlClients } from "../sourceControlClients.ts";

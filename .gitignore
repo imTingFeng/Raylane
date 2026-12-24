@@ -17,6 +17,7 @@ build/
 .logs/
 release/
 release-mock/
+.raylane
 .cobyte
 .t3
 .repos/

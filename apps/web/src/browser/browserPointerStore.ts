@@ -1,4 +1,4 @@
-import type { DesktopPreviewPointerEvent } from "@cobyte/contracts";
+import type { DesktopPreviewPointerEvent } from "@raylane/contracts";
 import { create } from "zustand";
 
 interface BrowserPointerStoreState {

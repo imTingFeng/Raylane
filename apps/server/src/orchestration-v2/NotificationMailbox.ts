@@ -3,7 +3,7 @@ import {
   type MessageId,
   type OrchestrationV2ConversationMessage,
   type OrchestrationV2ThreadProjection,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 export function isBufferedProviderNotification(
   message: Pick<

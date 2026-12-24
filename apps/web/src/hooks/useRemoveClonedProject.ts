@@ -1,7 +1,7 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { useRouter } from "@tanstack/react-router";
-import { squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
-import type { ScopedProjectRef } from "@cobyte/contracts";
+import { squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
+import type { ScopedProjectRef } from "@raylane/contracts";
 import { msg } from "gt-react";
 
 import { useComposerDraftStore } from "../composerDraftStore";

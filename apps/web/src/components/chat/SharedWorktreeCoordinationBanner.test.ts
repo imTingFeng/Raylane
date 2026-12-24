@@ -1,5 +1,5 @@
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
-import type { EnvironmentThreadShell } from "@cobyte/client-runtime/state/models";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@raylane/client-runtime/state/models";
 import {
   EnvironmentId,
   IsoDateTime,
@@ -9,7 +9,7 @@ import {
   ThreadId,
   TurnItemId,
   type SharedWorktreeCoordinationSnapshot,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -402,8 +402,8 @@ describe("hasVisibleActivity", () => {
       ],
       observedUnverifiedPaths: [
         {
-          path: "docs/cobyte/DEVELOPMENT_STATUS.md",
-          normalizedPath: "docs/cobyte/DEVELOPMENT_STATUS.md",
+          path: "docs/raylane/DEVELOPMENT_STATUS.md",
+          normalizedPath: "docs/raylane/DEVELOPMENT_STATUS.md",
           attribution: "observed_unverified",
           reason: "external_or_unattributed",
           insertions: 33,

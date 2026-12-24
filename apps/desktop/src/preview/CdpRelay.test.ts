@@ -25,7 +25,7 @@ const makeRelay = (target: CdpRelayTarget, write: (raw: string) => void) =>
   createCdpRelayConnection(target, write, () => {});
 
 // Each relay reply resolves after a few microtasks; one macrotask lets them all land.
-// oxlint-disable-next-line cobyte/no-real-time-wait-in-tests -- a zero-delay macrotask boundary, not a wait for time
+// oxlint-disable-next-line raylane/no-real-time-wait-in-tests -- a zero-delay macrotask boundary, not a wait for time
 const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 describe("CDP relay", () => {

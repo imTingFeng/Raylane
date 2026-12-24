@@ -25,8 +25,8 @@ fn wide(text: &str) -> Vec<u16> {
 fn launch() -> io::Result<i32> {
     let exe = env::current_exe()?;
     let worker = match exe.file_name().and_then(|s| s.to_str()) {
-        Some(name) if name.eq_ignore_ascii_case("CoByte.exe") => "Raylane.Launcher.exe",
-        Some(name) if name.eq_ignore_ascii_case("CoByteServer.exe") => "Raylane.Server.exe",
+        Some(name) if name.eq_ignore_ascii_case("Raylane.exe") => "Raylane.Launcher.exe",
+        Some(name) if name.eq_ignore_ascii_case("RaylaneServer.exe") => "Raylane.Server.exe",
         _ => return Err(io::Error::other("Unexpected Raylane entry point.")),
     };
     let name = format!("Local\\Raylane.Startup.{}", process::id());
@@ -69,7 +69,7 @@ fn main() {
                 Some("--control" | "--preferences" | "--attach")
             ) {
                 let message = wide(&error.to_string());
-                let title = wide("Raylane Preview");
+                let title = wide("Raylane");
                 unsafe { MessageBoxW(0, message.as_ptr(), title.as_ptr(), 0x10); }
             }
             process::exit(1);

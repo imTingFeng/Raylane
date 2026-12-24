@@ -1,4 +1,4 @@
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";

@@ -1,4 +1,4 @@
-import type { ShortcutKeyboardLayoutMap } from "@cobyte/shared/keybindings";
+import type { ShortcutKeyboardLayoutMap } from "@raylane/shared/keybindings";
 
 interface KeyboardLayoutSource extends Partial<
   Pick<EventTarget, "addEventListener" | "removeEventListener">

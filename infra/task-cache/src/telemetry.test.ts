@@ -42,10 +42,10 @@ it("counts only confirmed hits, preserves their tier, and never transmits comman
 it("deduplicates shared summaries and retries delivery without credentials in queued records", async () => {
   const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cache-observer-"));
   const home = NodePath.join(root, "home");
-  const endpoint = "https://cache.example/projects/cobyte";
+  const endpoint = "https://cache.example/projects/raylane";
   try {
-    const stopA = observeSummaries(root, endpoint, { COBYTE_TASK_CACHE_HOST: "test-host" }, home);
-    const stopB = observeSummaries(root, endpoint, { COBYTE_TASK_CACHE_HOST: "test-host" }, home);
+    const stopA = observeSummaries(root, endpoint, { RAYLANE_TASK_CACHE_HOST: "test-host" }, home);
+    const stopB = observeSummaries(root, endpoint, { RAYLANE_TASK_CACHE_HOST: "test-host" }, home);
     const version = NodePath.join(root, "node_modules/.vite/task-cache/v18");
     NodeFS.mkdirSync(version);
     NodeFS.writeFileSync(
@@ -56,15 +56,15 @@ it("deduplicates shared summaries and retries delivery without credentials in qu
     );
     stopA();
     stopB();
-    const queue = NodePath.join(home, ".cache/cobyte-task-cache/telemetry");
+    const queue = NodePath.join(home, ".cache/raylane-task-cache/telemetry");
     const files = NodeFS.readdirSync(queue);
     expect(files).toHaveLength(1);
     const serialized = NodeFS.readFileSync(NodePath.join(queue, files[0]!), "utf8");
     expect(serialized).not.toContain("SECRET");
     expect(JSON.parse(serialized).event.host).toBe("test-host");
-    NodeFS.mkdirSync(NodePath.join(home, ".config/cobyte-task-cache"), { recursive: true });
+    NodeFS.mkdirSync(NodePath.join(home, ".config/raylane-task-cache"), { recursive: true });
     NodeFS.writeFileSync(
-      NodePath.join(home, ".config/cobyte-task-cache/credentials.json"),
+      NodePath.join(home, ".config/raylane-task-cache/credentials.json"),
       JSON.stringify({ [endpoint]: { name: "alice", token: "secret-token" } }),
     );
     using request = vi
@@ -90,23 +90,23 @@ it("deduplicates shared summaries and retries delivery without credentials in qu
 
 it("skips unauthenticated endpoints without consuming the delivery budget", async () => {
   const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cache-queue-"));
-  const endpoint = "https://cache.example/projects/cobyte";
+  const endpoint = "https://cache.example/projects/raylane";
   try {
-    const queue = NodePath.join(home, ".cache/cobyte-task-cache/telemetry");
+    const queue = NodePath.join(home, ".cache/raylane-task-cache/telemetry");
     NodeFS.mkdirSync(queue, { recursive: true });
     const skipped = Array.from({ length: 101 }, (_, i) => `a${i}.json`);
     for (const file of skipped)
       NodeFS.writeFileSync(
         NodePath.join(queue, file),
-        JSON.stringify({ endpoint: "https://old.example/projects/cobyte", event: { id: file } }),
+        JSON.stringify({ endpoint: "https://old.example/projects/raylane", event: { id: file } }),
       );
     NodeFS.writeFileSync(
       NodePath.join(queue, "b.json"),
       JSON.stringify({ endpoint, event: { id: "current" } }),
     );
-    NodeFS.mkdirSync(NodePath.join(home, ".config/cobyte-task-cache"), { recursive: true });
+    NodeFS.mkdirSync(NodePath.join(home, ".config/raylane-task-cache"), { recursive: true });
     NodeFS.writeFileSync(
-      NodePath.join(home, ".config/cobyte-task-cache/credentials.json"),
+      NodePath.join(home, ".config/raylane-task-cache/credentials.json"),
       JSON.stringify({ [endpoint]: { name: "alice", token: "secret-token" } }),
     );
     using request = vi
@@ -135,8 +135,8 @@ it("excludes tasks that explicitly disable caching from the hit-rate denominator
 it("drops revoked credentials and continues delivering other queued endpoints", async () => {
   const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cache-revoked-"));
   try {
-    const queue = NodePath.join(home, ".cache/cobyte-task-cache/telemetry");
-    const state = NodePath.join(home, ".config/cobyte-task-cache");
+    const queue = NodePath.join(home, ".cache/raylane-task-cache/telemetry");
+    const state = NodePath.join(home, ".config/raylane-task-cache");
     NodeFS.mkdirSync(queue, { recursive: true });
     NodeFS.mkdirSync(state, { recursive: true });
     NodeFS.writeFileSync(
@@ -168,10 +168,10 @@ it("drops revoked credentials and continues delivering other queued endpoints", 
 
 it("delivers an event queued while the previous flusher releases its lock", async () => {
   const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cache-handoff-"));
-  const endpoint = "https://cache.example/projects/cobyte";
+  const endpoint = "https://cache.example/projects/raylane";
   try {
-    const queue = NodePath.join(home, ".cache/cobyte-task-cache/telemetry");
-    const state = NodePath.join(home, ".config/cobyte-task-cache");
+    const queue = NodePath.join(home, ".cache/raylane-task-cache/telemetry");
+    const state = NodePath.join(home, ".config/raylane-task-cache");
     NodeFS.mkdirSync(queue, { recursive: true });
     NodeFS.mkdirSync(state, { recursive: true });
     NodeFS.writeFileSync(

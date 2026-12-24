@@ -3,7 +3,7 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeHttp2 from "node:http2";
 import * as NodeNet from "node:net";
 import * as NodeTls from "node:tls";
-import { base64url, fromBase64url, type RemoteCryptoKey } from "@cobyte/surface-bridge/remote";
+import { base64url, fromBase64url, type RemoteCryptoKey } from "@raylane/surface-bridge/remote";
 
 export type ApnsEnvironment = "production" | "sandbox";
 
@@ -102,7 +102,7 @@ const APNS_ORIGINS: Readonly<Record<ApnsEnvironment, string>> = {
   production: "https://api.push.apple.com",
   sandbox: "https://api.sandbox.push.apple.com",
 };
-const PUSH_CIPHER_VERSION = "cobyte.push.v1";
+const PUSH_CIPHER_VERSION = "raylane.push.v1";
 const JWT_CACHE_WINDOW_SECONDS = 50 * 60;
 const DEFAULT_APNS_TIMEOUT_MS = 10_000;
 const ACTION_TOKEN_DEFAULT_TTL_MS = 5 * 60_000;
@@ -209,7 +209,7 @@ function sanitizeAlertField(raw: string, maxLen: number): string {
 
 /**
  * Encrypts sensitive notification details (`c.d`) with the paired session's `toClient` AES-256-GCM key.
- * AAD is canonical JSON `["cobyte.push.v1", deviceId, eventId]`; wire format is `base64url(iv(12B) || ct || tag(16B))`.
+ * AAD is canonical JSON `["raylane.push.v1", deviceId, eventId]`; wire format is `base64url(iv(12B) || ct || tag(16B))`.
  */
 export async function sealPushDetail(
   toClientKey: RemoteCryptoKey,
@@ -235,7 +235,7 @@ export async function sealPushDetail(
   return base64url(combined);
 }
 
-/** Decrypts a `cobyte.push.v1` `c.d` payload using the shared `toClient` AES-256-GCM key. */
+/** Decrypts a `raylane.push.v1` `c.d` payload using the shared `toClient` AES-256-GCM key. */
 export async function openPushDetail(
   toClientKey: RemoteCryptoKey,
   deviceId: string,

@@ -1,4 +1,4 @@
-import { SourceControlProviderKind } from "@cobyte/contracts";
+import { SourceControlProviderKind } from "@raylane/contracts";
 import {
   buildCommitUrl,
   changeRequestUrlBelow,
@@ -11,7 +11,7 @@ import {
   repositoryUrlFromPagePath,
   projectChangeRequestHost,
   remoteWebOrigin,
-} from "@cobyte/source-control-core/shared/definition";
+} from "@raylane/source-control-core/shared/definition";
 import { icon } from "./icon.ts";
 import { gitLabReferenceAutolinks } from "./referenceAutolinks.ts";
 

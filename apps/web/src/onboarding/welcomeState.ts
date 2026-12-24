@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@cobyte/contracts";
+import type { EnvironmentId } from "@raylane/contracts";
 import * as Schema from "effect/Schema";
 
 /**
@@ -17,4 +17,4 @@ export type WelcomeImportSelection = typeof WelcomeImportSelection.Type;
 export const StoredWelcomeImportSelection = Schema.NullOr(WelcomeImportSelection);
 
 export const welcomeImportSelectionKey = (environmentId: EnvironmentId) =>
-  `cobyte:welcome-import-selection:${environmentId}`;
+  `raylane:welcome-import-selection:${environmentId}`;

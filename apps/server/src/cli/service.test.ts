@@ -1,7 +1,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import * as NetService from "@cobyte/shared/Net";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import * as NetService from "@raylane/shared/Net";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -21,8 +21,8 @@ const status = {
   supported: true,
   installed: true,
   current: true,
-  unitPath: "/home/me/.config/systemd/user/cobyte.service",
-  logPath: "/home/me/.cobyte/userdata/logs/boot-service.log",
+  unitPath: "/home/me/.config/systemd/user/raylane.service",
+  logPath: "/home/me/.raylane/userdata/logs/boot-service.log",
 } as const;
 
 const newerServiceStatus = { ...status, current: false, installedVersion: "999.0.0" };
@@ -45,8 +45,8 @@ function makeTestService(
       Effect.sync(() => {
         installOptions.push(options);
         return {
-          program: ["/test/t3/runtime/versions/1.0.0/t3", "__service-launcher"],
-          baseDir: "/test/t3",
+          program: ["/test/raylane/runtime/versions/1.0.0/raylane", "__service-launcher"],
+          baseDir: "/test/raylane",
           unitPath: serviceStatus.unitPath,
           logPath: serviceStatus.logPath,
         };
@@ -76,8 +76,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("service commands
       {
         command,
         label: "another home's service",
-        status: { ...newerServiceStatus, otherBaseDir: "/srv/t3" },
-        error: { _tag: "BootServiceOtherBaseDirError", installedBaseDir: "/srv/t3" },
+        status: { ...newerServiceStatus, otherBaseDir: "/srv/raylane" },
+        error: { _tag: "BootServiceOtherBaseDirError", installedBaseDir: "/srv/raylane" },
       },
     ]),
   )(
@@ -85,7 +85,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("service commands
     ({ command, status: serviceStatus, error: expected }) =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
-        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-cli-test-" });
+        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-service-cli-test-" });
         const { service, installOptions } = makeTestService(serviceStatus);
         vi.spyOn(BootService, "layer").mockReturnValue(
           Layer.succeed(BootService.BootService, service),
@@ -107,25 +107,25 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("service commands
   );
 
   it.effect.each([
-    { label: "a new service", installed: false, env: "", expected: "COBYTE_LAN=false\n" },
-    // Services installed before COBYTE_LAN existed keep listening on the local network.
+    { label: "a new service", installed: false, env: "", expected: "RAYLANE_LAN=false\n" },
+    // Services installed before RAYLANE_LAN existed keep listening on the local network.
     { label: "an older service", installed: true, env: "", expected: "" },
     {
       label: "a set host",
       installed: false,
-      env: "COBYTE_HOST=::\n",
-      expected: "COBYTE_HOST=::\n",
+      env: "RAYLANE_HOST=::\n",
+      expected: "RAYLANE_HOST=::\n",
     },
     {
       label: "a quoted multiline value",
       installed: false,
-      env: 'CUSTOM="first\nCOBYTE_LAN=example\nlast"\n',
-      expected: 'CUSTOM="first\nCOBYTE_LAN=example\nlast"\nCOBYTE_LAN=false\n',
+      env: 'CUSTOM="first\nRAYLANE_LAN=example\nlast"\n',
+      expected: 'CUSTOM="first\nRAYLANE_LAN=example\nlast"\nRAYLANE_LAN=false\n',
     },
   ])("install keeps $label off the local network only when it is new", (input) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-cli-test-" });
+      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-service-cli-test-" });
       yield* fs.writeFileString(`${baseDir}/service.env`, input.env);
       const { service } = makeTestService({
         ...status,
@@ -159,11 +159,11 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("service commands
     }),
   );
 
-  it.effect("protect refuses root before creating any T3 directories", () =>
+  it.effect("protect refuses root before creating any Raylane directories", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const parent = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-cli-test-" });
-      const baseDir = `${parent}/t3`;
+      const parent = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-service-cli-test-" });
+      const baseDir = `${parent}/raylane`;
       vi.spyOn(BootService, "layer").mockReturnValue(
         Layer.succeed(BootService.BootService, makeTestService(status).service),
       );
@@ -196,13 +196,13 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("service commands
     (command) =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
-        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-cli-test-" });
+        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-service-cli-test-" });
         const { service, installOptions } = makeTestService(status);
         vi.spyOn(BootService, "layer").mockReturnValue(
           Layer.succeed(BootService.BootService, service),
         );
         const node = "/home/me/.nvm/versions/node/v26.8.2/bin/node";
-        const script = "/home/me/.nvm/versions/node/v26.8.2/lib/node_modules/t3/dist/bin.mjs";
+        const script = "/home/me/.nvm/versions/node/v26.8.2/lib/node_modules/raylane/dist/bin.mjs";
 
         const output = yield* Command.runWith(serviceCommand, { version: packageJson.version })([
           command,
@@ -222,7 +222,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("service commands
             ),
           ),
         );
-        expect(output).toContain(`t3@${packageJson.version}`);
+        expect(output).toContain(`raylane@${packageJson.version}`);
         expect(output).toContain(script);
         expect(installOptions).toEqual([]);
       }),
@@ -251,7 +251,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("service commands
   ])("status of $label names its next step with --base-dir", (input) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-cli-test-" });
+      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-service-cli-test-" });
       vi.spyOn(BootService, "layer").mockReturnValue(
         Layer.succeed(BootService.BootService, makeTestService(input.status).service),
       );
@@ -284,11 +284,11 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("service commands
   ])("uninstall removes only $label", (input) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-cli-test-" });
+      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-service-cli-test-" });
       const { service, uninstalls } = makeTestService({
         ...status,
-        installedBaseDir: input.otherHome ? "/home/me/.t3" : baseDir,
-        ...(input.otherHome ? { otherBaseDir: "/home/me/.t3" } : {}),
+        installedBaseDir: input.otherHome ? "/home/me/.raylane" : baseDir,
+        ...(input.otherHome ? { otherBaseDir: "/home/me/.raylane" } : {}),
       });
       vi.spyOn(BootService, "layer").mockReturnValue(
         Layer.succeed(
@@ -318,7 +318,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NetService.layer))("service commands
         ),
       );
       expect(uninstalls).toEqual(input.removed);
-      expect(output).toContain(input.otherHome ? "--base-dir '/home/me/.t3'" : "Removed");
+      expect(output).toContain(input.otherHome ? "--base-dir '/home/me/.raylane'" : "Removed");
     }),
   );
 });

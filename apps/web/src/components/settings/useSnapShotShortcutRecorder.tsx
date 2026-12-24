@@ -1,11 +1,11 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import {
   isModifierPairShortcut,
   type SnapShotModifier,
   type SnapShotShortcut,
-} from "@cobyte/contracts";
-import { parseKeybindingShortcut } from "@cobyte/shared/keybindings";
+} from "@raylane/contracts";
+import { parseKeybindingShortcut } from "@raylane/shared/keybindings";
 import { useGT } from "gt-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { getDesktopSnapShotBridge } from "../../lib/desktopSnapShot";
@@ -81,7 +81,7 @@ export function useSnapShotShortcutRecorder({
       );
     }
   };
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- releases the desktop bridge's SnapShot shortcut suppression on unmount
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- releases the desktop bridge's SnapShot shortcut suppression on unmount
   useEffect(
     () => () => {
       requests.clear();

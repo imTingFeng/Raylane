@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as NodeSqliteClient from "@cobyte/shared/nodeSqliteClient";
+import * as NodeSqliteClient from "@raylane/shared/nodeSqliteClient";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -10,11 +10,11 @@ import * as Ref from "effect/Ref";
 import * as Logger from "effect/Logger";
 import * as Console from "effect/Console";
 import * as NodeUtil from "node:util";
-import type { DatabaseMigrationProgress as Progress } from "@cobyte/contracts";
+import type { DatabaseMigrationProgress as Progress } from "@raylane/contracts";
 import {
   databaseMigrationProgress,
   DATABASE_MIGRATION_PROGRESS_MESSAGE,
-} from "@cobyte/shared/databaseMigrationLog";
+} from "@raylane/shared/databaseMigrationLog";
 import * as DatabaseMigrationProgress from "./DatabaseMigrationProgress.ts";
 
 import { hasPendingMigrations, migrationManifest, runMigrations } from "./Migrations.ts";

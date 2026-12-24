@@ -1,5 +1,5 @@
 // @effect-diagnostics nodeBuiltinImport:off - Build bootstrap reads optional root env files before an Effect runtime exists.
-import { identityFrontendApiHostnameFromPublishableKey } from "@cobyte/shared/relayAuth";
+import { identityFrontendApiHostnameFromPublishableKey } from "@raylane/shared/relayAuth";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
@@ -15,7 +15,7 @@ export function resolveIdentityDomain(key: string): string {
   }
 }
 
-export interface CoBytePublicConfig {
+export interface RaylanePublicConfig {
   readonly clerkPublishableKey: string | undefined;
   readonly clerkJwtTemplate: string | undefined;
   readonly clerkCliOAuthClientId: string | undefined;
@@ -43,65 +43,65 @@ export function loadRepoEnv({
     ...baseEnv,
     ...(config.clerkPublishableKey
       ? {
-          COBYTE_IDENTITY_PUBLISHABLE_KEY: config.clerkPublishableKey,
+          RAYLANE_IDENTITY_PUBLISHABLE_KEY: config.clerkPublishableKey,
           VITE_IDENTITY_PUBLISHABLE_KEY: config.clerkPublishableKey,
-          COBYTE_CLERK_PUBLISHABLE_KEY: config.clerkPublishableKey,
+          RAYLANE_CLERK_PUBLISHABLE_KEY: config.clerkPublishableKey,
           VITE_CLERK_PUBLISHABLE_KEY: config.clerkPublishableKey,
           EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: config.clerkPublishableKey,
         }
       : {}),
     ...(config.clerkJwtTemplate
       ? {
-          COBYTE_IDENTITY_JWT_TEMPLATE: config.clerkJwtTemplate,
+          RAYLANE_IDENTITY_JWT_TEMPLATE: config.clerkJwtTemplate,
           VITE_IDENTITY_JWT_TEMPLATE: config.clerkJwtTemplate,
-          COBYTE_CLERK_JWT_TEMPLATE: config.clerkJwtTemplate,
+          RAYLANE_CLERK_JWT_TEMPLATE: config.clerkJwtTemplate,
           VITE_CLERK_JWT_TEMPLATE: config.clerkJwtTemplate,
           EXPO_PUBLIC_CLERK_JWT_TEMPLATE: config.clerkJwtTemplate,
         }
       : {}),
     ...(config.clerkCliOAuthClientId
       ? {
-          COBYTE_IDENTITY_CLI_OAUTH_CLIENT_ID: config.clerkCliOAuthClientId,
+          RAYLANE_IDENTITY_CLI_OAUTH_CLIENT_ID: config.clerkCliOAuthClientId,
           VITE_IDENTITY_CLI_OAUTH_CLIENT_ID: config.clerkCliOAuthClientId,
-          COBYTE_CLERK_CLI_OAUTH_CLIENT_ID: config.clerkCliOAuthClientId,
+          RAYLANE_CLERK_CLI_OAUTH_CLIENT_ID: config.clerkCliOAuthClientId,
           VITE_CLERK_CLI_OAUTH_CLIENT_ID: config.clerkCliOAuthClientId,
         }
       : {}),
     ...(config.relayUrl
       ? {
-          COBYTE_RELAY_URL: config.relayUrl,
-          VITE_COBYTE_RELAY_URL: config.relayUrl,
+          RAYLANE_RELAY_URL: config.relayUrl,
+          VITE_RAYLANE_RELAY_URL: config.relayUrl,
         }
       : {}),
   };
 }
 
-function resolvePublicConfig(...sources: readonly Environment[]): CoBytePublicConfig {
+function resolvePublicConfig(...sources: readonly Environment[]): RaylanePublicConfig {
   return {
     clerkPublishableKey: firstNonEmpty(
       sources,
-      "COBYTE_IDENTITY_PUBLISHABLE_KEY",
+      "RAYLANE_IDENTITY_PUBLISHABLE_KEY",
       "VITE_IDENTITY_PUBLISHABLE_KEY",
-      "COBYTE_CLERK_PUBLISHABLE_KEY",
+      "RAYLANE_CLERK_PUBLISHABLE_KEY",
       "VITE_CLERK_PUBLISHABLE_KEY",
       "EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY",
     ),
     clerkJwtTemplate: firstNonEmpty(
       sources,
-      "COBYTE_IDENTITY_JWT_TEMPLATE",
+      "RAYLANE_IDENTITY_JWT_TEMPLATE",
       "VITE_IDENTITY_JWT_TEMPLATE",
-      "COBYTE_CLERK_JWT_TEMPLATE",
+      "RAYLANE_CLERK_JWT_TEMPLATE",
       "VITE_CLERK_JWT_TEMPLATE",
       "EXPO_PUBLIC_CLERK_JWT_TEMPLATE",
     ),
     clerkCliOAuthClientId: firstNonEmpty(
       sources,
-      "COBYTE_IDENTITY_CLI_OAUTH_CLIENT_ID",
+      "RAYLANE_IDENTITY_CLI_OAUTH_CLIENT_ID",
       "VITE_IDENTITY_CLI_OAUTH_CLIENT_ID",
-      "COBYTE_CLERK_CLI_OAUTH_CLIENT_ID",
+      "RAYLANE_CLERK_CLI_OAUTH_CLIENT_ID",
       "VITE_CLERK_CLI_OAUTH_CLIENT_ID",
     ),
-    relayUrl: firstNonEmpty(sources, "COBYTE_RELAY_URL", "VITE_COBYTE_RELAY_URL"),
+    relayUrl: firstNonEmpty(sources, "RAYLANE_RELAY_URL", "VITE_RAYLANE_RELAY_URL"),
   };
 }
 

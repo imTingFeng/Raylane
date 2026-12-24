@@ -5,11 +5,11 @@ import * as NodeModule from "node:module";
 import * as NodePath from "node:path";
 
 import { describe, expect, it, vi } from "@effect/vitest";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 
-import * as AcpSessionRuntime from "@cobyte/provider-acp/server/AcpSessionRuntime";
+import * as AcpSessionRuntime from "@raylane/provider-acp/server/AcpSessionRuntime";
 
 const identity = (
   pid: number,
@@ -142,7 +142,7 @@ describe("terminatePosixOwnedProcessTree", () => {
       const scratchRoot = NodePath.join(process.cwd(), "tmp");
       NodeFS.mkdirSync(scratchRoot, { recursive: true });
       const scratch = NodeFS.mkdtempSync(NodePath.join(scratchRoot, "acp-cgroup-wrapper-"));
-      const linkedNode = NodePath.join(scratch, "CoByte AppImage 'quoted'");
+      const linkedNode = NodePath.join(scratch, "Raylane AppImage 'quoted'");
       const bareGrok = NodePath.join(scratch, "grok");
       const relativeBin = NodePath.join(scratch, "relative-bin");
       const directoryBin = NodePath.join(scratch, "directory-bin");
@@ -183,7 +183,7 @@ describe("terminatePosixOwnedProcessTree", () => {
         "fs.writeFileSync(process.argv[1], JSON.stringify({",
         "  args: process.argv.slice(2),",
         "  electron: process.env.ELECTRON_RUN_AS_NODE,",
-        "  wrapper: process.env.COBYTE_ACP_CGROUP_WRAPPER,",
+        "  wrapper: process.env.RAYLANE_ACP_CGROUP_WRAPPER,",
         "}));",
       ].join("\n");
       const wrapped = AcpSessionRuntime.wrapCommandForLinuxCgroup(lease, linkedNode, [
@@ -200,7 +200,7 @@ describe("terminatePosixOwnedProcessTree", () => {
           env: {
             ...process.env,
             ELECTRON_RUN_AS_NODE: "1",
-            COBYTE_ACP_CGROUP_WRAPPER: "1",
+            RAYLANE_ACP_CGROUP_WRAPPER: "1",
           },
         });
         expect(result.status, result.stderr).toBe(0);
@@ -240,7 +240,7 @@ describe("terminatePosixOwnedProcessTree", () => {
     try {
       const wrapped = AcpSessionRuntime.wrapCommandForLinuxCgroup(lease, "/bin/sh", [
         "-c",
-        'printf "%s\\n" "$0" "$1" "$2" "$3" "${ELECTRON_RUN_AS_NODE-}" "${COBYTE_ACP_CGROUP_WRAPPER-}" > "$4"',
+        'printf "%s\\n" "$0" "$1" "$2" "$3" "${ELECTRON_RUN_AS_NODE-}" "${RAYLANE_ACP_CGROUP_WRAPPER-}" > "$4"',
         "packaged-target",
         "space value",
         "single'quote",
@@ -252,7 +252,7 @@ describe("terminatePosixOwnedProcessTree", () => {
         env: {
           ...process.env,
           ELECTRON_RUN_AS_NODE: "1",
-          COBYTE_ACP_CGROUP_WRAPPER: "1",
+          RAYLANE_ACP_CGROUP_WRAPPER: "1",
         },
       });
       expect(result.status, result.stderr).toBe(0);
@@ -577,7 +577,7 @@ describe("terminatePosixOwnedProcessTree", () => {
   );
 
   it.live(
-    "re-admits a still-owned child after PID reuse and never signals the CoByte session",
+    "re-admits a still-owned child after PID reuse and never signals the Raylane session",
     () =>
       Effect.gen(function* () {
         const reused = identity(110, 100, 110, 110, "reused");

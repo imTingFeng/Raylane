@@ -1,13 +1,13 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentThreadShell } from "@cobyte/client-runtime/state/models";
+import type { EnvironmentThreadShell } from "@raylane/client-runtime/state/models";
 import {
   isListedSettledThread,
   settledShelfFrontier,
   sortOlderSettledScopes,
   unloadedOlderSettledCount,
   type OlderSettledScope,
-} from "@cobyte/client-runtime/state/threads";
-import type { EnvironmentId, ProjectId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/state/threads";
+import type { EnvironmentId, ProjectId } from "@raylane/contracts";
 import { useEffect, useState } from "react";
 
 import { appAtomRegistry } from "../rpc/atomRegistry";
@@ -37,7 +37,7 @@ export function useOlderSettledShelf(input: {
   }));
   const shelfKey = JSON.stringify(shelfScopes);
   const shelf = useAtomValue(olderSettledThreads.shelfAtom(shelfScopes));
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- mounts the requested older settled pages into the thread family registry while shown
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- mounts the requested older settled pages into the thread family registry while shown
   useEffect(() => {
     const releases = (JSON.parse(shelfKey) as typeof shelfScopes).flatMap(({ scope, pages }) =>
       pages === 0

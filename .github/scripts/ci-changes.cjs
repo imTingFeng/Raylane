@@ -20,25 +20,25 @@ const RUNS_EVERYTHING = [
 // Includes cross-package reads absent from package.json dependencies.
 const EXTRA_OWNERS = [
   // Vite configs and tsconfigs of these apps import scripts/lib directly.
-  [/^scripts\/lib\//, ["@cobyte/desktop", "@cobyte/web", "cobyte"]],
+  [/^scripts\/lib\//, ["@raylane/desktop", "@raylane/web", "raylane"]],
   // scripts/build-desktop-artifact.ts reads the GNOME extension manifest.
-  [/^apps\/desktop\/gnome-extension\//, ["@cobyte/scripts"]],
-  [/^native\/browser-secret\//, ["@cobyte/desktop"]],
-  [/^native\/kde-snap-shot\//, ["@cobyte/desktop"]],
-  [/^native\/libghostty-vt\//, ["@cobyte/web"]],
+  [/^apps\/desktop\/gnome-extension\//, ["@raylane/scripts"]],
+  [/^native\/browser-secret\//, ["@raylane/desktop"]],
+  [/^native\/kde-snap-shot\//, ["@raylane/desktop"]],
+  [/^native\/libghostty-vt\//, ["@raylane/web"]],
   // apps/server/src/cloud/ConnectReachability.test.ts checks the guide's headings.
-  [/^docs\/user\/cobyte-connect-troubleshooting\.md$/, ["cobyte"]],
+  [/^docs\/user\/raylane-connect-troubleshooting\.md$/, ["raylane"]],
 ];
 const RUST = /^native\/(resource-monitor|kde-snap-shot|hyprland-snap-shot)\//;
 
 // These tests read other packages without declaring dependencies.
 const TEST_ONLY_DEPS = {
   // Evals import the server's source to test its real model-facing text.
-  "@cobyte/evals": ["cobyte"],
-  "@cobyte/scripts": ["@cobyte/desktop", "@cobyte/web", "cobyte"],
+  "@raylane/evals": ["raylane"],
+  "@raylane/scripts": ["@raylane/desktop", "@raylane/web", "raylane"],
 };
 // The server bundles the web build without importing it.
-const BUILD_ONLY_DEPS = { cobyte: ["@cobyte/web"] };
+const BUILD_ONLY_DEPS = { raylane: ["@raylane/web"] };
 
 // Startup, migration, settlement, and sidebar paths that decide whether an upgraded user's
 // threads show after launch. Build runs scripts/smoke-desktop-app.ts for them, so they do not
@@ -55,7 +55,7 @@ const DESKTOP_LAUNCH = [
   /^scripts\/(smoke-desktop-app\.ts|fixtures\/desktop-launch\/)/,
 ];
 
-const OWN_TEST_JOB = new Set(["cobyte", "@cobyte/web", "@cobyte/monorepo"]);
+const OWN_TEST_JOB = new Set(["raylane", "@raylane/web", "@raylane/monorepo"]);
 
 function readWorkspace() {
   const patterns = [];
@@ -104,7 +104,7 @@ function ownersOf(file, packages) {
   if (path.posix.basename(file) === "package.json") return null;
   if (RUNS_EVERYTHING.some((pattern) => pattern.test(file))) return null;
   // scripts/build-desktop-artifact.test.ts reads the crates' sources.
-  if (RUST.test(file)) return ["@cobyte/scripts", ...extra];
+  if (RUST.test(file)) return ["@raylane/scripts", ...extra];
 
   const owner = packages
     .filter((pkg) => file.startsWith(`${pkg.dir}/`))
@@ -145,7 +145,7 @@ function decide(files, packages, full) {
         }
       }
     }
-    scriptsChanged = affected.has("@cobyte/scripts");
+    scriptsChanged = affected.has("@raylane/scripts");
     for (const [name, deps] of Object.entries(TEST_ONLY_DEPS)) {
       if (deps.some((dep) => affected.has(dep))) affected.add(name);
     }
@@ -165,13 +165,13 @@ function decide(files, packages, full) {
     affected: [...affected].sort(),
     outputs: {
       typecheck: affected.size > 0,
-      build: has("@cobyte/desktop") || has("cobyte") || has("@cobyte/web") || desktopLaunch,
+      build: has("@raylane/desktop") || has("raylane") || has("@raylane/web") || desktopLaunch,
       desktop_launch: desktopLaunch,
       test: tested.length > 0,
       // Empty means every package the Test job covers.
       test_packages: everything ? "" : tested.map((pkg) => pkg.name).join(" "),
-      test_web: has("@cobyte/web"),
-      test_server: has("cobyte"),
+      test_web: has("@raylane/web"),
+      test_server: has("raylane"),
       rust: everything || rust,
       release_smoke: scriptsChanged,
     },

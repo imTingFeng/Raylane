@@ -4,8 +4,8 @@ import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
-import * as NetService from "@cobyte/shared/Net";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as NetService from "@raylane/shared/Net";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import { assert, describe, it } from "@effect/vitest";
 import * as ByteSize from "effect/ByteSize";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -57,7 +57,7 @@ function mockProcess(exit: number | PlatformError.PlatformError) {
 
 const devServerInput = {
   mode: "dev:server",
-  cobyteHome: "/tmp/cobyte-dev-runner",
+  raylaneHome: "/tmp/raylane-dev-runner",
   browser: undefined,
   autoBootstrapProjectFromCwd: undefined,
   logWebSocketEvents: undefined,
@@ -75,10 +75,10 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
     it.effect("forwards the reusable auth token to web dev and removes it for desktop", () =>
       Effect.gen(function* () {
         const input = {
-          baseEnv: { COBYTE_DEV_AUTH_TOKEN: "reusable-dev-auth-token-that-is-long-enough" },
+          baseEnv: { RAYLANE_DEV_AUTH_TOKEN: "reusable-dev-auth-token-that-is-long-enough" },
           serverOffset: 0,
           webOffset: 0,
-          cobyteHome: undefined,
+          raylaneHome: undefined,
           browser: undefined,
           autoBootstrapProjectFromCwd: undefined,
           logWebSocketEvents: undefined,
@@ -89,8 +89,8 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
         const web = yield* createDevRunnerEnv({ ...input, mode: "dev" });
         const desktop = yield* createDevRunnerEnv({ ...input, mode: "dev:desktop" });
 
-        assert.equal(web.COBYTE_DEV_AUTH_TOKEN, input.baseEnv.COBYTE_DEV_AUTH_TOKEN);
-        assert.equal(desktop.COBYTE_DEV_AUTH_TOKEN, undefined);
+        assert.equal(web.RAYLANE_DEV_AUTH_TOKEN, input.baseEnv.RAYLANE_DEV_AUTH_TOKEN);
+        assert.equal(desktop.RAYLANE_DEV_AUTH_TOKEN, undefined);
       }),
     );
 
@@ -100,7 +100,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
           mode: "dev",
           serverOffset: 0,
           webOffset: 0,
-          cobyteHome: undefined,
+          raylaneHome: undefined,
           browser: undefined,
           autoBootstrapProjectFromCwd: undefined,
           logWebSocketEvents: undefined,
@@ -111,11 +111,11 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
         const byDefault = yield* createDevRunnerEnv({ ...input, baseEnv: {} });
         const optedIn = yield* createDevRunnerEnv({
           ...input,
-          baseEnv: { COBYTE_TELEMETRY_ENABLED: "true" },
+          baseEnv: { RAYLANE_TELEMETRY_ENABLED: "true" },
         });
 
-        assert.equal(byDefault.COBYTE_TELEMETRY_ENABLED, "false");
-        assert.equal(optedIn.COBYTE_TELEMETRY_ENABLED, "true");
+        assert.equal(byDefault.RAYLANE_TELEMETRY_ENABLED, "false");
+        assert.equal(optedIn.RAYLANE_TELEMETRY_ENABLED, "true");
       }),
     );
 
@@ -124,12 +124,12 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
         const env = yield* createDevRunnerEnv({
           mode: "dev",
           baseEnv: {
-            COBYTE_SERVICE_LAUNCHER_CONTEXT: '{"childVersion":"9.9.9"}',
-            COBYTE_BOOT_SERVICE_UNIT: "cobyte.service",
+            RAYLANE_SERVICE_LAUNCHER_CONTEXT: '{"childVersion":"9.9.9"}',
+            RAYLANE_BOOT_SERVICE_UNIT: "raylane.service",
           },
           serverOffset: 0,
           webOffset: 0,
-          cobyteHome: undefined,
+          raylaneHome: undefined,
           browser: undefined,
           autoBootstrapProjectFromCwd: undefined,
           logWebSocketEvents: undefined,
@@ -138,8 +138,8 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
           devUrl: undefined,
         });
 
-        assert.equal(env.COBYTE_SERVICE_LAUNCHER_CONTEXT, undefined);
-        assert.equal(env.COBYTE_BOOT_SERVICE_UNIT, undefined);
+        assert.equal(env.RAYLANE_SERVICE_LAUNCHER_CONTEXT, undefined);
+        assert.equal(env.RAYLANE_BOOT_SERVICE_UNIT, undefined);
       }),
     );
 
@@ -155,7 +155,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
             },
             serverOffset: 0,
             webOffset: 0,
-            cobyteHome: undefined,
+            raylaneHome: undefined,
             browser: undefined,
             autoBootstrapProjectFromCwd: undefined,
             logWebSocketEvents: undefined,
@@ -166,8 +166,8 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
 
           assert.equal(env.VITE_HTTP_URL, undefined);
           assert.equal(env.VITE_WS_URL, undefined);
-          assert.equal(env.COBYTE_PORT, "13773");
-          assert.equal(env.COBYTE_SINGLE_ORIGIN_DEV, "1");
+          assert.equal(env.RAYLANE_PORT, "13773");
+          assert.equal(env.RAYLANE_SINGLE_ORIGIN_DEV, "1");
         }),
     );
 
@@ -178,7 +178,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
           baseEnv: { HOST: "0.0.0.0" },
           serverOffset: 0,
           webOffset: 0,
-          cobyteHome: undefined,
+          raylaneHome: undefined,
           browser: undefined,
           autoBootstrapProjectFromCwd: undefined,
           logWebSocketEvents: undefined,
@@ -191,14 +191,14 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
       }),
     );
 
-    it.effect("drops an inherited COBYTE_HOST and COBYTE_LAN from a parent CoByte server", () =>
+    it.effect("drops an inherited RAYLANE_HOST and RAYLANE_LAN from a parent Raylane server", () =>
       Effect.gen(function* () {
         const env = yield* createDevRunnerEnv({
           mode: "dev",
-          baseEnv: { COBYTE_PORT: "3773", COBYTE_HOST: "0.0.0.0", COBYTE_LAN: "true" },
+          baseEnv: { RAYLANE_PORT: "3773", RAYLANE_HOST: "0.0.0.0", RAYLANE_LAN: "true" },
           serverOffset: 0,
           webOffset: 0,
-          cobyteHome: undefined,
+          raylaneHome: undefined,
           browser: undefined,
           autoBootstrapProjectFromCwd: undefined,
           logWebSocketEvents: undefined,
@@ -207,15 +207,15 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
           devUrl: undefined,
         });
 
-        assert.equal(env.COBYTE_PORT, "13773");
-        assert.equal(env.COBYTE_HOST, undefined);
-        assert.equal(env.COBYTE_LAN, undefined);
+        assert.equal(env.RAYLANE_PORT, "13773");
+        assert.equal(env.RAYLANE_HOST, undefined);
+        assert.equal(env.RAYLANE_LAN, undefined);
       }),
     );
   });
 
   describe("cli", () => {
-    it("ignores the parent CoByte server's COBYTE_PORT and COBYTE_HOST", () => {
+    it("ignores the parent Raylane server's RAYLANE_PORT and RAYLANE_HOST", () => {
       const result = NodeChildProcess.spawnSync(
         process.execPath,
         ["scripts/dev-runner.ts", "dev:server", "--dry-run"],
@@ -224,8 +224,8 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
           encoding: "utf8",
           env: {
             ...process.env,
-            COBYTE_PORT: "3773",
-            COBYTE_HOST: "0.0.0.0",
+            RAYLANE_PORT: "3773",
+            RAYLANE_HOST: "0.0.0.0",
           },
         },
       );
@@ -479,7 +479,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
             Effect.provideService(FileSystem.FileSystem, {
               ...fs,
               exists: (file) =>
-                NodePath.basename(file) === "cobyte-resource-monitor"
+                NodePath.basename(file) === "raylane-resource-monitor"
                   ? Effect.succeed(
                       built !== undefined && NodePath.basename(NodePath.dirname(file)) === built,
                     )
@@ -501,14 +501,14 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
         }),
     );
 
-    it.effect("ignores an ambient COBYTE_HOME when no home is resolved", () =>
+    it.effect("ignores an ambient RAYLANE_HOME when no home is resolved", () =>
       Effect.gen(function* () {
         const env = yield* createDevRunnerEnv({
           mode: "dev",
-          baseEnv: { COBYTE_HOME: "/home/user/.t3" },
+          baseEnv: { RAYLANE_HOME: "/home/user/.t3" },
           serverOffset: 0,
           webOffset: 0,
-          cobyteHome: undefined,
+          raylaneHome: undefined,
           browser: undefined,
           autoBootstrapProjectFromCwd: undefined,
           logWebSocketEvents: undefined,
@@ -517,20 +517,20 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
           devUrl: undefined,
         });
 
-        assert.equal(env.COBYTE_HOME, undefined);
+        assert.equal(env.RAYLANE_HOME, undefined);
       }),
     );
 
     it.effect("expands a home-relative T3 home the way the server does", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const homeFor = (cobyteHome: string) =>
+        const homeFor = (raylaneHome: string) =>
           createDevRunnerEnv({
             mode: "dev",
             baseEnv: {},
             serverOffset: 0,
             webOffset: 0,
-            cobyteHome,
+            raylaneHome,
             browser: undefined,
             autoBootstrapProjectFromCwd: undefined,
             logWebSocketEvents: undefined,
@@ -539,7 +539,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
             devUrl: undefined,
           }).pipe(
             Effect.provideService(HostProcess.HomeDirectory, "/home/dev"),
-            Effect.map((env) => env.COBYTE_HOME),
+            Effect.map((env) => env.RAYLANE_HOME),
           );
 
         assert.equal(yield* homeFor("~/t3-dev"), path.join("/home/dev", "t3-dev"));
@@ -549,9 +549,9 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
         assert.equal(yield* homeFor("~someone/t3-dev"), path.resolve("~someone/t3-dev"));
         assert.equal(yield* homeFor("relative/t3-dev"), path.resolve("relative/t3-dev"));
         assert.equal(yield* homeFor("/tmp/t3-dev"), path.resolve("/tmp/t3-dev"));
-        // An explicit ~/.cobyte would put state in the live userdata; leaving it implicit selects ~/.cobyte/dev.
-        assert.equal(yield* homeFor("~/.cobyte"), undefined);
-        assert.equal(yield* homeFor("/home/dev/.cobyte/"), undefined);
+        // An explicit ~/.raylane would put state in the live userdata; leaving it implicit selects ~/.raylane/dev.
+        assert.equal(yield* homeFor("~/.raylane"), undefined);
+        assert.equal(yield* homeFor("/home/dev/.raylane/"), undefined);
       }),
     );
 
@@ -586,7 +586,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
     // A shared origin means a remote browser, where unbundled dev's
     // per-module waterfall pays a tailnet round trip per import level. The
     // runner defaults bundled dev on for the spawned stack, but only
-    // defaults: an explicit COBYTE_BUNDLED_DEV (even "0") must pass through.
+    // defaults: an explicit RAYLANE_BUNDLED_DEV (even "0") must pass through.
     describe("--share spawn wiring", () => {
       const shareSpawned = (input: {
         readonly ambientBundledDev?: string | undefined;
@@ -649,17 +649,17 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
               HostProcess.Environment,
               input.ambientBundledDev === undefined
                 ? {}
-                : { COBYTE_BUNDLED_DEV: input.ambientBundledDev },
+                : { RAYLANE_BUNDLED_DEV: input.ambientBundledDev },
             ),
           );
 
           return { env: captured, vpArgs, tailscaleCalls };
         });
 
-      it.effect("keeps an explicit COBYTE_BUNDLED_DEV=0 opt-out", () =>
+      it.effect("keeps an explicit RAYLANE_BUNDLED_DEV=0 opt-out", () =>
         Effect.gen(function* () {
           const { env } = yield* shareSpawned({ ambientBundledDev: "0" });
-          assert.equal(env?.COBYTE_BUNDLED_DEV, "0");
+          assert.equal(env?.RAYLANE_BUNDLED_DEV, "0");
         }),
       );
 
@@ -667,13 +667,13 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
         Effect.gen(function* () {
           const { env, vpArgs, tailscaleCalls } = yield* shareSpawned({ built: true });
           assert.include(vpArgs, "dev:built");
-          assert.equal(env?.COBYTE_BUILT_DEV, "1");
-          assert.equal(env?.COBYTE_BUNDLED_DEV, undefined);
+          assert.equal(env?.RAYLANE_BUILT_DEV, "1");
+          assert.equal(env?.RAYLANE_BUNDLED_DEV, undefined);
           assert.equal(env?.VITE_DEV_SERVER_URL, `https://host.example.ts.net:${env?.PORT}/`);
           const serve = tailscaleCalls.find((args) => args.includes("--bg"));
           assert.deepEqual(serve?.slice(-2), [
             `--https=${env?.PORT}`,
-            `http://127.0.0.1:${env?.COBYTE_PORT}`,
+            `http://127.0.0.1:${env?.RAYLANE_PORT}`,
           ]);
         }),
       );
@@ -682,7 +682,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
         Effect.gen(function* () {
           const { env, tailscaleCalls } = yield* shareSpawned({ built: true, host: "::1" });
           const serve = tailscaleCalls.find((args) => args.includes("--bg"));
-          assert.equal(serve?.at(-1), `http://[::1]:${env?.COBYTE_PORT}`);
+          assert.equal(serve?.at(-1), `http://[::1]:${env?.RAYLANE_PORT}`);
         }),
       );
 
@@ -691,7 +691,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
         Effect.gen(function* () {
           const { env, tailscaleCalls } = yield* shareSpawned({ built: true, host: "localhost" });
           const serve = tailscaleCalls.find((args) => args.includes("--bg"));
-          assert.equal(serve?.at(-1), `http://localhost:${env?.COBYTE_PORT}`);
+          assert.equal(serve?.at(-1), `http://localhost:${env?.RAYLANE_PORT}`);
         }),
       );
 
@@ -700,7 +700,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
           const { env, vpArgs, tailscaleCalls } = yield* shareSpawned({});
           assert.include(vpArgs, "dev");
           assert.notInclude(vpArgs, "dev:built");
-          assert.equal(env?.COBYTE_BUNDLED_DEV, "1");
+          assert.equal(env?.RAYLANE_BUNDLED_DEV, "1");
           const serve = tailscaleCalls.find((args) => args.includes("--bg"));
           assert.equal(serve?.at(-1), `http://localhost:${env?.PORT}`);
         }),
@@ -775,7 +775,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
       );
 
       const spawnedHome = (input: {
-        readonly cobyteHome: string | undefined;
+        readonly raylaneHome: string | undefined;
         readonly cwd: string;
         readonly ambientHome: string | undefined;
       }) =>
@@ -793,19 +793,19 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
             }),
           );
 
-          yield* runDevRunnerWithInput({ ...devServerInput, cobyteHome: input.cobyteHome }).pipe(
+          yield* runDevRunnerWithInput({ ...devServerInput, raylaneHome: input.raylaneHome }).pipe(
             Effect.provide(Layer.mergeAll(emptyConfigLayer, netServiceLayer, spawnerLayer)),
             Effect.provideService(HostProcess.Platform, "linux"),
             Effect.provideService(HostProcess.WorkingDirectory, input.cwd),
-            // No ~/.cobyte here, so these runs never seed from this machine's install.
+            // No ~/.raylane here, so these runs never seed from this machine's install.
             Effect.provideService(HostProcess.HomeDirectory, NodePath.join(input.cwd, "home")),
             Effect.provideService(
               HostProcess.Environment,
-              input.ambientHome === undefined ? {} : { COBYTE_HOME: input.ambientHome },
+              input.ambientHome === undefined ? {} : { RAYLANE_HOME: input.ambientHome },
             ),
           );
 
-          return captured?.COBYTE_HOME;
+          return captured?.RAYLANE_HOME;
         });
 
       it.effect("prefers an explicit --home-dir over the worktree default", () =>
@@ -813,7 +813,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
           const path = yield* Path.Path;
           const root = yield* makeWorktree;
           const home = yield* spawnedHome({
-            cobyteHome: "/tmp/explicit-home",
+            raylaneHome: "/tmp/explicit-home",
             cwd: root,
             ambientHome: "/home/user/.t3",
           });
@@ -826,34 +826,34 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
           const path = yield* Path.Path;
           const root = yield* makeWorktree;
           const home = yield* spawnedHome({
-            cobyteHome: "   ",
+            raylaneHome: "   ",
             cwd: root,
             ambientHome: "/home/user/.t3",
           });
-          assert.equal(home, path.join(path.resolve(root), ".cobyte"));
+          assert.equal(home, path.join(path.resolve(root), ".raylane"));
         }).pipe(Effect.scoped),
       );
 
-      it.effect("prefers the worktree .t3 over an ambient COBYTE_HOME", () =>
+      it.effect("prefers the worktree .t3 over an ambient RAYLANE_HOME", () =>
         Effect.gen(function* () {
           const path = yield* Path.Path;
           const root = yield* makeWorktree;
           const home = yield* spawnedHome({
-            cobyteHome: undefined,
+            raylaneHome: undefined,
             cwd: root,
             ambientHome: "/home/user/.t3",
           });
-          assert.equal(home, path.join(path.resolve(root), ".cobyte"));
+          assert.equal(home, path.join(path.resolve(root), ".raylane"));
         }).pipe(Effect.scoped),
       );
 
-      it.effect("seeds a worktree database from ~/.cobyte only when it has none", () =>
+      it.effect("seeds a worktree database from ~/.raylane only when it has none", () =>
         Effect.gen(function* () {
           const path = yield* Path.Path;
           const root = yield* makeWorktree;
           const home = path.join(root, "home");
-          NodeFS.mkdirSync(path.join(home, ".cobyte", "userdata"), { recursive: true });
-          NodeFS.writeFileSync(path.join(home, ".cobyte", "userdata", "statev2.sqlite"), "");
+          NodeFS.mkdirSync(path.join(home, ".raylane", "userdata"), { recursive: true });
+          NodeFS.writeFileSync(path.join(home, ".raylane", "userdata", "statev2.sqlite"), "");
 
           const spawnedArgs = (seed: boolean | undefined) =>
             Effect.gen(function* () {
@@ -867,7 +867,11 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
                   return Effect.succeed(mockProcess(0));
                 }),
               );
-              yield* runDevRunnerWithInput({ ...devServerInput, cobyteHome: undefined, seed }).pipe(
+              yield* runDevRunnerWithInput({
+                ...devServerInput,
+                raylaneHome: undefined,
+                seed,
+              }).pipe(
                 Effect.provide(Layer.mergeAll(emptyConfigLayer, netServiceLayer, spawnerLayer)),
                 Effect.provideService(HostProcess.Platform, "linux"),
                 Effect.provideService(HostProcess.WorkingDirectory, root),
@@ -881,11 +885,11 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
 
           assert.deepStrictEqual(yield* spawnedArgs(false), []);
           const [seedArgs] = yield* spawnedArgs(undefined);
-          assert.includeMembers([...(seedArgs ?? [])], ["--base-dir", path.join(root, ".cobyte")]);
+          assert.includeMembers([...(seedArgs ?? [])], ["--base-dir", path.join(root, ".raylane")]);
 
           // Either database means the worktree already has data.
           for (const name of ["state.sqlite", "statev2.sqlite"]) {
-            const file = path.join(root, ".cobyte", "userdata", name);
+            const file = path.join(root, ".raylane", "userdata", name);
             NodeFS.mkdirSync(path.dirname(file), { recursive: true });
             NodeFS.writeFileSync(file, "");
             assert.deepStrictEqual(yield* spawnedArgs(undefined), []);
@@ -906,7 +910,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
             const path = yield* Path.Path;
             const root = yield* makeWorktree;
             const home = path.join(root, "home");
-            const source = path.join(home, ".cobyte", "userdata", "statev2.sqlite");
+            const source = path.join(home, ".raylane", "userdata", "statev2.sqlite");
             NodeFS.mkdirSync(path.dirname(source), { recursive: true });
             NodeFS.writeFileSync(source, "");
             const spawned: Array<ReadonlyArray<string>> = [];
@@ -919,7 +923,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
               }),
             );
 
-            yield* runDevRunnerWithInput({ ...devServerInput, cobyteHome: undefined }).pipe(
+            yield* runDevRunnerWithInput({ ...devServerInput, raylaneHome: undefined }).pipe(
               Effect.provide([
                 emptyConfigLayer,
                 netServiceLayer,
@@ -953,7 +957,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
             );
             assert.deepStrictEqual(spawned.at(-1), [
               "run",
-              "--filter=t3",
+              "--filter=raylane",
               "dev",
               ...devServerInput.runArgs,
             ]);
@@ -968,11 +972,11 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
           }).pipe(Effect.scoped),
       );
 
-      it.effect("falls back to an ambient COBYTE_HOME outside a worktree", () =>
+      it.effect("falls back to an ambient RAYLANE_HOME outside a worktree", () =>
         Effect.gen(function* () {
           const path = yield* Path.Path;
           const home = yield* spawnedHome({
-            cobyteHome: undefined,
+            raylaneHome: undefined,
             cwd: NodeOS.tmpdir(),
             ambientHome: "/home/user/.t3",
           });

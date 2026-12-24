@@ -1,15 +1,15 @@
 # ACP providers
 
-CoByte can run installed ACP commands or coding agents from the official
+Raylane can run installed ACP commands or coding agents from the official
 [ACP Registry](https://agentclientprotocol.com/get-started/registry). Registry agents bring their
-own models, tools, and sign-in, while CoByte provides projects, threads, checkpoints, and task
+own models, tools, and sign-in, while Raylane provides projects, threads, checkpoints, and task
 delegation.
 
-Agents that CoByte supports as their own providers, such as Codex, Claude, Cursor, Grok, OpenCode,
+Agents that Raylane supports as their own providers, such as Codex, Claude, Cursor, Grok, OpenCode,
 Pi, and [Antigravity](./providers-antigravity.md), don't appear in the Registry list. Enable them in
 **Settings → Providers** instead.
 
-CoByte prefers the current ACP v2 preview protocol and uses its richer messages, usage, plans,
+Raylane prefers the current ACP v2 preview protocol and uses its richer messages, usage, plans,
 configuration, compaction, and agent-terminal updates when the agent supports them. It also
 negotiates ACP v1 for Registry agents that have not migrated yet, so they continue to work through
 the same generic integration.
@@ -31,17 +31,17 @@ code; review an agent's source and license before adding it.
 ## Add DeepSeek Harness
 
 1. Install and configure [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
-   on the environment that runs CoByte. Make sure its ACP profile has access to your model.
+   on the environment that runs Raylane. Make sure its ACP profile has access to your model.
 2. In **Settings → Providers → Add provider**, choose **DeepSeek Harness**.
 3. Keep `dsh` if the environment can run it directly, or enter its full executable path.
    For a Windows npm installation with a `dsh.cmd` wrapper, enter the absolute path to
    `node_modules\@deepseek-ai\dsh\lib\bin.js`. For a built source checkout, point to
    `apps/cli/lib/bin.js`. Both script options require `node` on the environment's PATH.
 4. Leave **API key** blank to use the Harness configuration, or enter a key for this
-   instance. CoByte stores it separately as a sensitive `DEEPSEEK_API_KEY` variable.
+   instance. Raylane stores it separately as a sensitive `DEEPSEEK_API_KEY` variable.
 5. Select **Next**, confirm the label and instance ID, then select **Add instance**.
 
-CoByte supplies `--profile acp` and reads models and reasoning options from Harness.
+Raylane supplies `--profile acp` and reads models and reasoning options from Harness.
 The preset creates a local ACP instance. Existing manual instances keep their settings.
 
 ## Add a local command
@@ -52,22 +52,22 @@ name.
 
 Local commands require no registry entry or download. Environment overrides apply to the command;
 credentials and skills remain managed by the installed agent or its wrapper. Models and reasoning
-options come from ACP, including model IDs that contain JSON. CoByte launches the executable directly
+options come from ACP, including model IDs that contain JSON. Raylane launches the executable directly
 without expanding shell expressions.
 
 ## Where agents run
 
-Registry agents always run on the machine that hosts your CoByte server. That stays true when you
-connect through `app.cobyte.didyou.eat`, CoByte Connect, or a relay.
+Registry agents always run on the machine that hosts your Raylane server. That stays true when you
+connect through `app.cobyte.didyou.eat`, Raylane Connect, or a relay.
 
-Agents install under `tools/<agent-id>/<version>/` inside T3 home. CoByte verifies SHA-256 when the Registry entry
+Agents install under `tools/<agent-id>/<version>/` inside T3 home. Raylane verifies SHA-256 when the Registry entry
 provides one; entries without a checksum retain the Registry's HTTPS distribution guarantee.
 Registry `npx` and `uvx` packages use T3-owned npm prefixes and Python tool directories at the exact
 version published by the Registry. Their commands are available in a new server terminal for
 sign-in and direct use. Removing an agent's last provider instance removes T3-managed binary files
 but keeps package installs. To use an existing local binary, set **Executable override** explicitly.
 
-CoByte checks the Registry for new versions in the background and installs them for T3-managed
+Raylane checks the Registry for new versions in the background and installs them for T3-managed
 agents on the next provider check; a check is skipped while that agent is starting a session.
 Refreshing providers in Settings checks the Registry right away.
 
@@ -80,7 +80,7 @@ provider, mobile also offers **Settings → Providers**.
 Browser sign-in shows the agent's URL and waits for you to open or copy it before telling the
 agent to proceed. The page opens on your device, while the agent runs on the environment.
 Terminal methods run in an in-app terminal on that environment. On mobile, send responses
-through the terminal response field. CoByte reconnects after terminal login and waits for the
+through the terminal response field. Raylane reconnects after terminal login and waits for the
 agent to confirm sign-in before reporting success. You can cancel or retry an expired attempt.
 
 Browser and terminal sign-in leave credentials in the agent's own store. Agents that use API keys
@@ -108,21 +108,21 @@ is running update the picker without waiting for another provider probe.
 ## Commands and skills
 
 Slash commands the agent provides appear under **Provider** in the `/` menu while a session is
-running. Commands the agent names with a `$` prefix appear in CoByte's `$` skill menu instead.
+running. Commands the agent names with a `$` prefix appear in Raylane's `$` skill menu instead.
 
 ## Native sessions
 
 When an agent advertises ACP session listing and import support, expand its provider card,
-choose a project, and select **List sessions**. Importing one creates a deterministic CoByte thread
+choose a project, and select **List sessions**. Importing one creates a deterministic Raylane thread
 backed by that native session. Importing the same agent session again returns the existing thread,
 including when another client performs the import.
 
 The thread keeps the native session's title and last-update value as provider metadata without
-overwriting a title you set in CoByte. Agents that report ACP context usage drive the thread details
+overwriting a title you set in Raylane. Agents that report ACP context usage drive the thread details
 context window and cumulative cost metadata. See
 [commands and skills](./composer.md#commands-and-skills) to show it on web and desktop.
 Text resources and links render as assistant output;
-binary resources, images, and audio that CoByte cannot render yet appear as explicit placeholders
+binary resources, images, and audio that Raylane cannot render yet appear as explicit placeholders
 instead of disappearing.
 
 ## Permissions and terminals
@@ -132,13 +132,13 @@ approval rules. They start in their own default mode, and their mode picker in t
 menu switches it. How far an agent is confined depends on that mode and the agent's own settings,
 so use its sandbox and permission controls when that matters.
 
-When a registry agent asks for approval, CoByte answers by the thread's
+When a registry agent asks for approval, Raylane answers by the thread's
 [permission mode](./permission-modes.md): **Supervised** shows the request in the conversation,
 **Auto-accept edits** approves edits and shows the rest, and **Auto** and **Full access** approve
 automatically. File reads and searches never wait for approval.
 
-Devin runs its commands through CoByte's terminals, and those commands follow the thread's
-permission mode. For other agents, CoByte shows the command, output, and exit status the agent
+Devin runs its commands through Raylane's terminals, and those commands follow the thread's
+permission mode. For other agents, Raylane shows the command, output, and exit status the agent
 reports but does not run or stop their terminals.
 
 Registry agents can schedule work and use T3's MCP tools. Child-task presentation depends on what
@@ -148,7 +148,7 @@ remain agent-specific.
 ## Checkpoints
 
 Checkpoint rollback restores your files as usual. ACP agents cannot rewind their own conversation,
-so the next turn after a rollback starts a fresh agent session and CoByte sends it the kept
+so the next turn after a rollback starts a fresh agent session and Raylane sends it the kept
 conversation, without the turns you rolled back.
 
 Select an ACP model in **Settings → Threads → Text generation model** to use it for generated text,

@@ -1,7 +1,7 @@
 import { it } from "@effect/vitest";
 import { expect } from "vite-plus/test";
-import { RemoteGateway, type RemoteOperation } from "@cobyte/plugin-remote-gateway";
-import { beginPair, openReply, sealRequest } from "@cobyte/surface-bridge/remote";
+import { RemoteGateway, type RemoteOperation } from "@raylane/plugin-remote-gateway";
+import { beginPair, openReply, sealRequest } from "@raylane/surface-bridge/remote";
 import {
   CommandId,
   DEFAULT_COORDINATOR_ROLE_TEMPLATE_ID,
@@ -14,7 +14,7 @@ import {
   ScheduledTaskId,
   ThreadId,
   TurnItemId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -509,7 +509,7 @@ it.effect(
               status: "ready",
               models: [],
               supportsMultipleInstances: true,
-            } as unknown as import("@cobyte/contracts").ServerProvider,
+            } as unknown as import("@raylane/contracts").ServerProvider,
           ],
         },
       );

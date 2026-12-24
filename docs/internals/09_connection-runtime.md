@@ -10,7 +10,7 @@ Electron and Web use the same authenticated connection runtime. The native Windo
 stops on application quit by default. In **Settings → Environments → This app**, enable
 **Keep server running on exit** to leave local agents and terminals running after quit.
 Changing the preference restarts the backend immediately. Finish active work first.
-Reopen CoByte to reconnect. Disable the preference to return to normal hosting. This does
+Reopen Raylane to reconnect. Disable the preference to return to normal hosting. This does
 not install a service or start one at sign-in. macOS and WSL keep their existing lifecycle.
 
 On Windows, the desktop writes a short-lived stop request for the PID it launched.
@@ -25,11 +25,11 @@ the desktop writes its readiness marker. If a background PID remains alive, the 
 withholds that marker and the updater waits for exit or times out without changing the install.
 A detached backend has no live Electron control pipes for embedded desktop browser
 commands or server-initiated desktop updates. For an independently managed host, run
-`cobyte serve` or use the existing service commands. Desktop exit and update leave that host
+`raylane serve` or use the existing service commands. Desktop exit and update leave that host
 alone. With local execution disabled, the desktop only opens saved remote connections.
 
-The version 1 `server-runtime.json` record and `/.well-known/cobyte/environment` descriptor share
-the environment ID, protocol version and launcher mode. Use `cobyte status --json --live`
+The version 1 `server-runtime.json` record and `/.well-known/raylane/environment` descriptor share
+the environment ID, protocol version and launcher mode. Use `raylane status --json --live`
 for a bounded, credential-free loopback probe. It returns `runtime.state` as `verified`,
 `unverified` or `not-found`. Without `--live`, the CLI keeps its settings-only behavior.
 A verified descriptor cannot grant access or permission to stop a process.
@@ -39,7 +39,7 @@ descriptor before selecting a local host. If the home stays locked through the s
 grace period, Electron repeats these checks once. This lets a newly started host finish
 publishing its runtime record. An unverified owner still blocks local startup.
 For an independent server, Electron uses a saved pairing or the user pairs it with
-`cobyte pair`. This selection lasts for one desktop session.
+`raylane pair`. This selection lasts for one desktop session.
 For its own background backend, Electron decrypts a separate key file with safe storage
 and verifies a fresh readiness challenge before using the existing rotating credential.
 Never copy credentials into discovery records, command arguments or renderer settings.
@@ -65,12 +65,12 @@ continues to ship its own client. The desktop client target builds its Web asset
 loads them from `apps/web/dist-client`. It ignores inherited development URLs and backend ports.
 It omits the local CLI installer, backend recovery worker and bundled server update controls.
 
-The client-only desktop uses `$COBYTE_HOME/client` for its settings and connection catalog,
-with its Electron profile under `client/electron`. Without an override the base is `~/.cobyte`.
+The client-only desktop uses `$RAYLANE_HOME/client` for its settings and connection catalog,
+with its Electron profile under `client/electron`. Without an override the base is `~/.raylane`.
 Pair it once, then reopen it with the same home. Web stores its own catalog per browser origin.
 The regular desktop keeps its saved local hosting preference and its existing profile.
 
-For development, set `COBYTE_HOME` to a fresh directory in each process before starting it.
+For development, set `RAYLANE_HOME` to a fresh directory in each process before starting it.
 Keep the server, desktop test profile and installed application in separate homes.
 Use **Add pairing link** on the client and paste the server's pairing URL. To issue a fresh
 link, run `node apps/server/dist-server/bin.mjs auth pairing create --base-url <origin>`
@@ -91,7 +91,7 @@ entry so a refresh can restore the selected conversation.
 ### Packaging and independent upgrades
 
 For a single per-user Windows installer with optional roles, see the
-[Windows component preview](../cobyte/windows-component-preview.md). Its Server runs in
+[Windows component preview](../raylane/windows-component-preview.md). Its Server runs in
 the signed-in user session with a separate tray. Its Client connects through the same
 authenticated environment protocol. The commands below build the separate artifacts.
 
@@ -119,14 +119,14 @@ combined with `--browser-archive` or a prebuilt `--server-dir`.
 
 - **Server** — Extract the entire ZIP into a new folder. Run `.\serve.cmd --port 3773` in
   the foreground. In a second terminal in the same folder, run
-  `.\cobyte.cmd auth pairing create --base-url http://127.0.0.1:3773` for each local client.
+  `.\raylane.cmd auth pairing create --base-url http://127.0.0.1:3773` for each local client.
   Substitute the host's reachable origin for remote clients. Omitting `--base-url` gives
-  a code only. The launchers include Node and default to `%USERPROFILE%\.cobyte\server`.
-  Use the same `COBYTE_HOME` override in both terminals if you choose another data folder.
+  a code only. The launchers include Node and default to `%USERPROFILE%\.raylane\server`.
+  Use the same `RAYLANE_HOME` override in both terminals if you choose another data folder.
   Keep that folder separate from the combined application. Git and provider CLIs are host
   prerequisites for the features that use them.
 - **Electron** — The local, unsigned NSIS installer installs **Raylane Client**
-  (`dev.cobyte.client`). It has a separate profile, no bundled host and no combined updater.
+  (`dev.raylane.client`). It has a separate profile, no bundled host and no combined updater.
   The optional `--keep-unpacked` also saves the executable tree for local verification.
   The existing combined desktop build and installer keep their original identity.
 - **Web** — Serve the extracted static files at the site root with a history fallback to
@@ -171,7 +171,7 @@ host backup before starting an older server if the database changed.
 ### Local acceptance checks
 
 Build the host and Web targets, then run `vp run test:client:workspace`. Build the Electron
-client target first for `vp run test:client:desktop`. Set `COBYTE_TEST_BROWSER_CHANNEL=msedge`
+client target first for `vp run test:client:desktop`. Set `RAYLANE_TEST_BROWSER_CHANNEL=msedge`
 to use an installed Edge when the default Playwright browser is unavailable.
 The checks create temporary homes and a local Git project, disable external model instances
 and use the development replay agent. The Web check deliberately interrupts the first

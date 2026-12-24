@@ -6,12 +6,15 @@ export default defineConfig({
   publicDir: false,
   build: {
     target: "safari17",
-    outDir: NodePath.resolve(import.meta.dirname, "../../ios/Sources/CoBytePluginUI/Resources/RTC"),
+    outDir: NodePath.resolve(
+      import.meta.dirname,
+      "../../ios/Sources/RaylanePluginUI/Resources/RTC",
+    ),
     emptyOutDir: false,
     lib: {
       entry: NodePath.resolve(import.meta.dirname, "src/iosRtcEntry.ts"),
       formats: ["iife"],
-      name: "CoByteRtc",
+      name: "RaylaneRtc",
       fileName: () => "ios-rtc.js",
     },
   },

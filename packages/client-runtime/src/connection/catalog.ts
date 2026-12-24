@@ -1,4 +1,4 @@
-import { DesktopSshEnvironmentTargetSchema, EnvironmentId } from "@cobyte/contracts";
+import { DesktopSshEnvironmentTargetSchema, EnvironmentId } from "@raylane/contracts";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 

@@ -45,15 +45,15 @@ import {
   type ThreadPromptSuggestionInput,
   type ThreadPromptSuggestionResult,
   type ResolvedKeybindingsConfig,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import type {
   ConnectionAttemptError,
   ConnectionCatalogEntry,
   EnvironmentConnectionLease,
   RouteCheck,
-} from "@cobyte/client-runtime/connection";
-import type { WsRpcProtocolClient } from "@cobyte/client-runtime/rpc";
-import { DEFAULT_RESOLVED_KEYBINDINGS } from "@cobyte/shared/keybindings";
+} from "@raylane/client-runtime/connection";
+import type { WsRpcProtocolClient } from "@raylane/client-runtime/rpc";
+import { DEFAULT_RESOLVED_KEYBINDINGS } from "@raylane/shared/keybindings";
 import { APP_VERSION } from "~/branding";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -89,7 +89,7 @@ const auth = {
   policy: "loopback-browser",
   bootstrapMethods: ["one-time-token"],
   sessionMethods: ["browser-session-cookie"],
-  sessionCookieName: "cobyte_session",
+  sessionCookieName: "raylane_session",
 };
 
 const readyProvider = (
@@ -130,13 +130,13 @@ const makeServerConfig = (
     },
     auth,
     cwd: "/workspace/render",
-    keybindingsConfigPath: "/workspace/.cobyte/keybindings.json",
+    keybindingsConfigPath: "/workspace/.raylane/keybindings.json",
     keybindings: [],
     issues: [],
     providers,
     availableEditors: [],
     observability: {
-      logsDirectoryPath: "/workspace/.cobyte/logs",
+      logsDirectoryPath: "/workspace/.raylane/logs",
       localTracingEnabled: false,
       otlpTracesEnabled: false,
       otlpMetricsEnabled: false,
@@ -768,7 +768,7 @@ export function installFakeEnvironment(
   globalThis.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.href);
     if (url.origin !== window.location.origin) return realFetch(input, init);
-    if (url.pathname === "/.well-known/cobyte/environment") return json(encodedDescriptor);
+    if (url.pathname === "/.well-known/raylane/environment") return json(encodedDescriptor);
     if (url.pathname === "/api/auth/session") {
       return json({
         authenticated: true,

@@ -1,5 +1,5 @@
-import * as SecretResolverCore from "@cobyte/secret-provider-core/server/SecretResolver";
-import type { ServerSettings } from "@cobyte/contracts";
+import * as SecretResolverCore from "@raylane/secret-provider-core/server/SecretResolver";
+import type { ServerSettings } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema"; // cobyte-seam-import:secret-ns-broker

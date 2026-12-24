@@ -1,11 +1,11 @@
 import * as Schema from "effect/Schema";
 import * as Effect from "effect/Effect";
 import { limitTitleMessage } from "./threadTitleContext.ts";
-import type { BranchNamingOptions, ChatAttachment } from "@cobyte/contracts";
+import type { BranchNamingOptions, ChatAttachment } from "@raylane/contracts";
 
 import { limitSection } from "./textGenerationUtils.ts";
 import type { ReviewGuideStackLayer } from "./textGeneration.ts";
-import type { TextGenerationPolicy } from "@cobyte/provider-core/server/textGenerationPolicy";
+import type { TextGenerationPolicy } from "@raylane/provider-core/server/textGenerationPolicy";
 
 const EARLIER_CONTENT_TRUNCATION_MARKER = "[Earlier content truncated]\n\n";
 
@@ -412,7 +412,7 @@ function initialThreadTitlePrompt(
   projectTitle: string | undefined,
   hasInstructions: boolean,
 ): string {
-  return `Generate a title that will help the user recognize this CoByte thread weeks later.
+  return `Generate a title that will help the user recognize this Raylane thread weeks later.
 Return JSON with keys title and needsRefinement.
 Set needsRefinement to true only if the subject is still unknown, such as an unresolved link, "fix this", or an unexplained attachment. Otherwise set it to false.
 
@@ -446,7 +446,7 @@ function regenerateThreadTitlePrompt(
   projectTitle: string | undefined,
   hasInstructions: boolean,
 ): string {
-  return `Regenerate the title for an existing CoByte thread so the user can recognize it weeks later.
+  return `Regenerate the title for an existing Raylane thread so the user can recognize it weeks later.
 The previous title was ${JSON.stringify(previousTitle)}.
 Return JSON with keys title and needsRefinement. Set needsRefinement to false.
 
@@ -593,7 +593,7 @@ export function buildSubtaskSummaryPrompt(input: SubtaskSummaryPromptInput) {
     "- constraints: concise list of hard constraints, boundaries, or prohibitions from the parent thread (empty array if none)",
     "- decisions: concise list of settled decisions already made up to the cutoff (empty array if none)",
     "- openQuestions: concise list of unresolved questions, risks, or pending items (empty array if none)",
-    "- keyAnchors: concise list of durable anchors (file paths, symbols, commands, or cutoff references useful for follow-up via cobyte_thread_read)",
+    "- keyAnchors: concise list of durable anchors (file paths, symbols, commands, or cutoff references useful for follow-up via raylane_thread_read)",
     `- summary: concise, non-empty semantic summary of context up to the cutoff; keep the full JSON output compact and within roughly ${targetMaxChars} characters`,
     "- preserve technical accuracy, exact identifiers, and the primary language of the conversation; never fabricate facts not present in the source",
     "",

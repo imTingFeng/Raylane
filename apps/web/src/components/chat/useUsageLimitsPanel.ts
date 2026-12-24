@@ -5,8 +5,8 @@ import type {
   ProviderInstanceId,
   ServerProvider,
   UsageLimitSourceSnapshots,
-} from "@cobyte/contracts";
-import { collectProviderUsageLimits, hasProviderUsageLimits } from "@cobyte/shared/usageLimits";
+} from "@raylane/contracts";
+import { collectProviderUsageLimits, hasProviderUsageLimits } from "@raylane/shared/usageLimits";
 import { useState } from "react";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { toastManager } from "../ui/toast";

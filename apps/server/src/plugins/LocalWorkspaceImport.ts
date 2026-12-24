@@ -15,7 +15,7 @@ import {
   type ServerProvider,
   type ServerSettings,
   type ServerSettingsPatch,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import type { ProjectService } from "../project/ProjectService.ts";
@@ -59,7 +59,7 @@ const inspect = Effect.fn("LocalWorkspaceImport.inspect")(function* (
 ) {
   const paths = yield* Effect.try({
     try: () => localProfilePaths(deps.stateDir),
-    catch: () => failure("No separate local CoByte profile was found. Check the Server computer."),
+    catch: () => failure("No separate local Raylane profile was found. Check the Server computer."),
   });
   const [current, projects] = yield* Effect.all([
     deps.settings.getSettings.pipe(Effect.map(redactSettings)),
@@ -324,7 +324,7 @@ export const runLocalImport = Effect.fn("LocalWorkspaceImport.run")(function* (
       kind: "config-sync",
       targetId: CONTROL_PLANE_PLUGIN_ID,
       reasons: ["local-project-provider-import"],
-      summary: `Import ${counts.providers} providers and ${counts.projects} projects from local CoByte`,
+      summary: `Import ${counts.providers} providers and ${counts.projects} projects from local Raylane`,
       requestedBy: {
         kind: "local-client",
         sessionHash: NodeCrypto.createHash("sha256").update(actorId).digest("hex"),

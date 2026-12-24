@@ -7,9 +7,9 @@ import {
   agentScopeCommand,
   type AgentScopeShape,
   type AgentSystemdScope,
-} from "@cobyte/shared/AgentScope";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { resolveCommandPath } from "@cobyte/shared/shell";
+} from "@raylane/shared/AgentScope";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { resolveCommandPath } from "@raylane/shared/shell";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -20,9 +20,9 @@ import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as ProviderProcesses from "./providerProcesses.ts";
 
-const AGENT_SLICE = "app-cobyte-agents.slice";
+const AGENT_SLICE = "app-raylane-agents.slice";
 // Owns every agent slice and competes with the server's unit or scope under app.slice.
-const AGENTS_PARENT_SLICE = "app-cobyte.slice";
+const AGENTS_PARENT_SLICE = "app-raylane.slice";
 // Low weights yield CPU and disk to the server under contention, where the user manager
 // has those controllers: current systemd delegates cpu, rarely io. TasksMax keeps agents
 // below logind's 33% per-user task limit, leaving forks for the server.
@@ -30,7 +30,7 @@ const AGENTS_PARENT_PROPERTIES = ["CPUWeight=10", "IOWeight=10", "TasksMax=25%"]
 
 export function ownedAgentSlice(stateDir: string): string {
   const hash = NodeCrypto.createHash("sha256").update(stateDir).digest("hex").slice(0, 12);
-  return `app-cobyte-agents-${hash}.slice`;
+  return `app-raylane-agents-${hash}.slice`;
 }
 
 const GiB = 1024 ** 3;
@@ -357,7 +357,7 @@ export const make = Effect.gen(function* () {
   );
 
   const stop = Effect.fn("AgentScope.stop")(function* (unit: string) {
-    if (!unit.startsWith("cobyte-") || !unit.endsWith(".scope")) return;
+    if (!unit.startsWith("raylane-") || !unit.endsWith(".scope")) return;
     const scope = yield* systemd;
     if (scope === undefined) return;
     const state = yield* readScope(scope.systemctl, unit);
@@ -437,7 +437,7 @@ export const make = Effect.gen(function* () {
       const scope = yield* systemd;
       if (scope === undefined) return agentScopeCommand({ command: resolved, args });
       yield* scope.applyMemoryLimits;
-      const unit = `cobyte-${name}-${NodeCrypto.randomUUID().slice(0, 8)}.scope`;
+      const unit = `raylane-${name}-${NodeCrypto.randomUUID().slice(0, 8)}.scope`;
       // A continuing shared scope cannot attribute a tool's OOM to one thread.
       // Clear the launch thread's previous scope instead.
       const continuing = shared === true && scope.supportsOomPolicy;

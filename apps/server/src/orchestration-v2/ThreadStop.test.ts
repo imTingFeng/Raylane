@@ -16,7 +16,7 @@ import {
   ScheduledTaskId,
   ThreadId,
   TurnItemId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -43,8 +43,8 @@ import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as ProviderSessionManager from "./ProviderSessionManager.ts";
 import * as ThreadManagementService from "./ThreadManagementService.ts";
 import * as ProviderReplayHarness from "./testkit/ProviderReplayHarness.ts";
-import { checkpointWorkspace } from "@cobyte/provider-testing/replayWorkspace";
-import type * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+import { checkpointWorkspace } from "@raylane/provider-testing/replayWorkspace";
+import type * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 
 const instanceId = ProviderInstanceId.make("codex");
 const modelSelection = { instanceId, model: "gpt-5.1-codex" };
@@ -78,7 +78,7 @@ const encodeEffectRequest = Schema.encodeSync(Schema.fromJsonString(Orchestratio
 
 const pullRequest = (number: number) => ({
   host: "github.com",
-  repository: "kaku1210/CoByte",
+  repository: "imTingFeng/Raylane",
   number,
 });
 
@@ -111,7 +111,7 @@ const watch = (threadId: ThreadId, number: number) =>
       threadId,
       ...pullRequest(number),
       watching: true,
-      link: { url: `https://github.com/kaku1210/CoByte/pull/${number}`, source: "agent" },
+      link: { url: `https://github.com/imTingFeng/Raylane/pull/${number}`, source: "agent" },
     });
   });
 

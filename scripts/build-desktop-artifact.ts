@@ -15,8 +15,8 @@ import {
   type DirectoryRecord,
 } from "@electron/asar";
 
-import { fromYaml } from "@cobyte/shared/schemaYaml";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import { fromYaml } from "@raylane/shared/schemaYaml";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import {
   type DesktopBuildChannel,
   type DesktopBuildInfo,
@@ -24,10 +24,10 @@ import {
   desktopUpdaterChannel,
   LOCAL_PACKAGE_INFO_FILE,
   LOCAL_UNPACKED_DIR_NAME,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
-import { identityFrontendApiHostnameFromPublishableKey } from "@cobyte/shared/relayAuth";
-import { resolveSpawnCommand } from "@cobyte/shared/shell";
+import { identityFrontendApiHostnameFromPublishableKey } from "@raylane/shared/relayAuth";
+import { resolveSpawnCommand } from "@raylane/shared/shell";
 import rootPackageJson from "../package.json" with { type: "json" };
 import desktopPackageJson from "../apps/desktop/package.json" with { type: "json" };
 import gnomeCaptureBundle from "../apps/desktop/gnome-extension/bundle.json" with { type: "json" };
@@ -78,7 +78,7 @@ import { Command, Flag } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 const LINUX_ICON_SIZES = [16, 22, 24, 32, 48, 64, 128, 256, 512] as const;
-const DESKTOP_APP_ID = "dev.cobyte.desktop";
+const DESKTOP_APP_ID = "dev.raylane.desktop";
 const APPLE_TEAM_ID_PATTERN = /^[A-Z0-9]{10}$/u;
 
 const BuildPlatform = Schema.Literals(["mac", "linux", "win"]);
@@ -170,14 +170,14 @@ export function resolveResourceMonitorRustTargets(
 }
 
 export function resourceMonitorExecutableName(platform: typeof BuildPlatform.Type): string {
-  return platform === "win" ? "cobyte-resource-monitor.exe" : "cobyte-resource-monitor";
+  return platform === "win" ? "raylane-resource-monitor.exe" : "raylane-resource-monitor";
 }
 
 const PLATFORM_CONFIG: Record<typeof BuildPlatform.Type, PlatformConfig> = {
   mac: {
     cliFlag: "--mac",
     defaultTarget: "dmg",
-    // Standard CoByte releases ship independent darwin-arm64 (primary) and darwin-x64 (legacy Intel)
+    // Standard Raylane releases ship independent darwin-arm64 (primary) and darwin-x64 (legacy Intel)
     // DMGs rather than universal fat bundles.
     archChoices: ["arm64", "x64"],
   },
@@ -288,7 +288,7 @@ export class UnsupportedDesktopBuildArchitectureError extends Schema.TaggedError
 ) {
   override get message(): string {
     if (this.platform === "mac" && this.arch === "universal") {
-      return "Unsupported architecture 'universal' for mac: CoByte builds independent per-architecture macOS packages (--arch arm64 primary, --arch x64 optional legacy Intel) and does not ship universal fat DMGs.";
+      return "Unsupported architecture 'universal' for mac: Raylane builds independent per-architecture macOS packages (--arch arm64 primary, --arch x64 optional legacy Intel) and does not ship universal fat DMGs.";
     }
     return `Unsupported architecture '${this.arch}' for ${this.platform}.`;
   }
@@ -1025,12 +1025,12 @@ interface ResolvedBuildOptions {
 }
 
 interface StagePackageJson {
-  readonly cobyteBuildInfo: DesktopBuildInfo;
+  readonly raylaneBuildInfo: DesktopBuildInfo;
   readonly name: string;
   readonly version: string;
   readonly buildVersion: string;
-  readonly cobyteCommitHash: string;
-  readonly cobyteWebAuthn?: MacWebAuthnEntitlements;
+  readonly raylaneCommitHash: string;
+  readonly raylaneWebAuthn?: MacWebAuthnEntitlements;
   readonly private: true;
   readonly packageManager: string;
   readonly description: string;
@@ -1242,7 +1242,7 @@ export class InvalidAppleTeamIdError extends Schema.TaggedError<InvalidAppleTeam
   },
 ) {
   override get message(): string {
-    return `COBYTE_APPLE_TEAM_ID '${this.teamId}' must be a 10-character Apple Developer Team ID.`;
+    return `RAYLANE_APPLE_TEAM_ID '${this.teamId}' must be a 10-character Apple Developer Team ID.`;
   }
 }
 
@@ -1251,7 +1251,7 @@ export class MissingMacPasskeyProvisioningProfileError extends Schema.TaggedErro
   {},
 ) {
   override get message(): string {
-    return "COBYTE_MACOS_PROVISIONING_PROFILE must point to an Associated Domains provisioning profile.";
+    return "RAYLANE_MACOS_PROVISIONING_PROFILE must point to an Associated Domains provisioning profile.";
   }
 }
 
@@ -1260,7 +1260,7 @@ export class MissingMacPasskeyDomainConfigurationError extends Schema.TaggedErro
   {},
 ) {
   override get message(): string {
-    return "COBYTE_CLERK_PUBLISHABLE_KEY or COBYTE_CLERK_PASSKEY_RP_DOMAINS is required for signed macOS passkey builds.";
+    return "RAYLANE_CLERK_PUBLISHABLE_KEY or RAYLANE_CLERK_PASSKEY_RP_DOMAINS is required for signed macOS passkey builds.";
   }
 }
 
@@ -1271,7 +1271,7 @@ export class InvalidMacPasskeyPublishableKeyError extends Schema.TaggedError<Inv
   },
 ) {
   override get message(): string {
-    return "COBYTE_CLERK_PUBLISHABLE_KEY is invalid.";
+    return "RAYLANE_CLERK_PUBLISHABLE_KEY is invalid.";
   }
 }
 
@@ -1339,22 +1339,22 @@ function normalizePasskeyRpDomain(value: string): string {
 export function resolveMacPasskeySigningConfiguration(
   env: Readonly<Record<string, string | undefined>>,
 ): MacPasskeySigningConfiguration {
-  const teamId = env.COBYTE_APPLE_TEAM_ID?.trim().toUpperCase() ?? "";
+  const teamId = env.RAYLANE_APPLE_TEAM_ID?.trim().toUpperCase() ?? "";
   if (!APPLE_TEAM_ID_PATTERN.test(teamId)) {
     throw new InvalidAppleTeamIdError({ teamId });
   }
 
-  const provisioningProfilePath = env.COBYTE_MACOS_PROVISIONING_PROFILE?.trim() ?? "";
+  const provisioningProfilePath = env.RAYLANE_MACOS_PROVISIONING_PROFILE?.trim() ?? "";
   if (provisioningProfilePath.length === 0) {
     throw new MissingMacPasskeyProvisioningProfileError();
   }
 
-  const configuredRpDomains = env.COBYTE_CLERK_PASSKEY_RP_DOMAINS?.trim();
+  const configuredRpDomains = env.RAYLANE_CLERK_PASSKEY_RP_DOMAINS?.trim();
   let rpDomains: readonly string[];
   if (configuredRpDomains) {
     rpDomains = configuredRpDomains.split(",").map(normalizePasskeyRpDomain);
   } else {
-    const publishableKey = env.COBYTE_CLERK_PUBLISHABLE_KEY?.trim();
+    const publishableKey = env.RAYLANE_CLERK_PUBLISHABLE_KEY?.trim();
     if (!publishableKey) {
       throw new MissingMacPasskeyDomainConfigurationError();
     }
@@ -1655,18 +1655,20 @@ const AzureTrustedSigningOptionsConfig = Config.all({
 });
 
 const BuildEnvConfig = Config.all({
-  platform: Config.schema(BuildPlatform, "COBYTE_DESKTOP_PLATFORM").pipe(Config.option),
-  target: Config.String("COBYTE_DESKTOP_TARGET").pipe(Config.option),
-  arch: Config.schema(BuildArch, "COBYTE_DESKTOP_ARCH").pipe(Config.option),
-  version: Config.String("COBYTE_DESKTOP_VERSION").pipe(Config.option),
-  outputDir: Config.String("COBYTE_DESKTOP_OUTPUT_DIR").pipe(Config.option),
-  skipBuild: Config.Boolean("COBYTE_DESKTOP_SKIP_BUILD").pipe(Config.withDefault(false)),
-  keepStage: Config.Boolean("COBYTE_DESKTOP_KEEP_STAGE").pipe(Config.withDefault(false)),
-  signed: Config.Boolean("COBYTE_DESKTOP_SIGNED").pipe(Config.withDefault(false)),
-  verbose: Config.Boolean("COBYTE_DESKTOP_VERBOSE").pipe(Config.withDefault(false)),
-  mockUpdates: Config.Boolean("COBYTE_DESKTOP_MOCK_UPDATES").pipe(Config.withDefault(false)),
-  mockUpdateServerPort: Config.String("COBYTE_DESKTOP_MOCK_UPDATE_SERVER_PORT").pipe(Config.option),
-  wslRuntime: Config.String("COBYTE_DESKTOP_WSL_RUNTIME").pipe(Config.option),
+  platform: Config.schema(BuildPlatform, "RAYLANE_DESKTOP_PLATFORM").pipe(Config.option),
+  target: Config.String("RAYLANE_DESKTOP_TARGET").pipe(Config.option),
+  arch: Config.schema(BuildArch, "RAYLANE_DESKTOP_ARCH").pipe(Config.option),
+  version: Config.String("RAYLANE_DESKTOP_VERSION").pipe(Config.option),
+  outputDir: Config.String("RAYLANE_DESKTOP_OUTPUT_DIR").pipe(Config.option),
+  skipBuild: Config.Boolean("RAYLANE_DESKTOP_SKIP_BUILD").pipe(Config.withDefault(false)),
+  keepStage: Config.Boolean("RAYLANE_DESKTOP_KEEP_STAGE").pipe(Config.withDefault(false)),
+  signed: Config.Boolean("RAYLANE_DESKTOP_SIGNED").pipe(Config.withDefault(false)),
+  verbose: Config.Boolean("RAYLANE_DESKTOP_VERBOSE").pipe(Config.withDefault(false)),
+  mockUpdates: Config.Boolean("RAYLANE_DESKTOP_MOCK_UPDATES").pipe(Config.withDefault(false)),
+  mockUpdateServerPort: Config.String("RAYLANE_DESKTOP_MOCK_UPDATE_SERVER_PORT").pipe(
+    Config.option,
+  ),
+  wslRuntime: Config.String("RAYLANE_DESKTOP_WSL_RUNTIME").pipe(Config.option),
 });
 
 const MockUpdateServerPortSchema = Schema.NumberFromString.check(
@@ -1879,8 +1881,8 @@ const buildDesktopBundlesUnlocked = Effect.fn("buildDesktopBundlesUnlocked")(fun
             shell: spawnCommand.shell,
             env: {
               APP_VERSION: appVersion,
-              COBYTE_DESKTOP_DISTRIBUTION: "true",
-              ...(targetPlatform ? { COBYTE_DESKTOP_PLATFORM: targetPlatform } : {}),
+              RAYLANE_DESKTOP_DISTRIBUTION: "true",
+              ...(targetPlatform ? { RAYLANE_DESKTOP_PLATFORM: targetPlatform } : {}),
             },
             extendEnv: true,
           }),
@@ -1944,11 +1946,11 @@ const rustTargetIsInstalled = Effect.fn("rustTargetIsInstalled")(function* (targ
 export const preflightLinuxDesktopBuild = Effect.fn("preflightLinuxDesktopBuild")(function* (
   arch: typeof BuildArch.Type = "x64",
 ) {
-  const reuseResourceMonitor = yield* Config.Boolean("COBYTE_DESKTOP_REUSE_RESOURCE_MONITOR").pipe(
+  const reuseResourceMonitor = yield* Config.Boolean("RAYLANE_DESKTOP_REUSE_RESOURCE_MONITOR").pipe(
     Config.withDefault(false),
   );
   const reuseCaptureHelpers = yield* Config.Boolean(
-    "COBYTE_DESKTOP_REUSE_LINUX_CAPTURE_HELPERS",
+    "RAYLANE_DESKTOP_REUSE_LINUX_CAPTURE_HELPERS",
   ).pipe(Config.withDefault(false));
   const needsRust = !reuseResourceMonitor || !reuseCaptureHelpers;
   const rustTarget = resolveResourceMonitorRustTargets("linux", arch)[0]!;
@@ -1985,7 +1987,7 @@ export const preflightMacDesktopBuild = Effect.fn("preflightMacDesktopBuild")(fu
   arch: typeof BuildArch.Type,
 ) {
   const rustTargets = resolveResourceMonitorRustTargets("mac", arch);
-  const reuseResourceMonitor = yield* Config.Boolean("COBYTE_DESKTOP_REUSE_RESOURCE_MONITOR").pipe(
+  const reuseResourceMonitor = yield* Config.Boolean("RAYLANE_DESKTOP_REUSE_RESOURCE_MONITOR").pipe(
     Config.withDefault(false),
   );
   const checks = yield* Effect.all(
@@ -2043,7 +2045,7 @@ export const preflightWindowsDesktopBuild = Effect.fn("preflightWindowsDesktopBu
   function* (input: { readonly arch: typeof BuildArch.Type; readonly bundlesWslRuntime: boolean }) {
     const rustTarget = resolveResourceMonitorRustTargets("win", input.arch)[0]!;
     const reuseResourceMonitor = yield* Config.Boolean(
-      "COBYTE_DESKTOP_REUSE_RESOURCE_MONITOR",
+      "RAYLANE_DESKTOP_REUSE_RESOURCE_MONITOR",
     ).pipe(Config.withDefault(false));
     const python = yield* resolvePythonForNodeGyp();
     const checks = yield* Effect.all(
@@ -2233,7 +2235,7 @@ export const copyDirectoryPreservingSymlinks = Effect.fn("copyDirectoryPreservin
 export const verifyPackagedBundleIsSelfContained = Effect.fn("verifyPackagedBundleIsSelfContained")(
   function* (input: { readonly asarPath: string; readonly verbose: boolean }) {
     // A PR preview's bundle is untrusted and this job may hold signing secrets, so never run it.
-    if (yield* Config.Boolean("COBYTE_DESKTOP_UNTRUSTED_BUNDLE").pipe(Config.withDefault(false))) {
+    if (yield* Config.Boolean("RAYLANE_DESKTOP_UNTRUSTED_BUNDLE").pipe(Config.withDefault(false))) {
       yield* Effect.log(
         "[desktop-artifact] Skipped the bundle self-check for an untrusted bundle.",
       );
@@ -2243,7 +2245,7 @@ export const verifyPackagedBundleIsSelfContained = Effect.fn("verifyPackagedBund
     const path = yield* Path.Path;
 
     const probeRoot = yield* fs.makeTempDirectoryScoped({
-      prefix: "cobyte-bundle-selfcheck-",
+      prefix: "raylane-bundle-selfcheck-",
     });
     const extractedApp = path.join(probeRoot, "extracted");
     const probeApp = path.join(probeRoot, "app");
@@ -2324,7 +2326,7 @@ export const stageLinuxCaptureHelper = Effect.fn("stageLinuxCaptureHelper")(func
   const path = yield* Path.Path;
   const [rustTarget] = resolveResourceMonitorRustTargets("linux", input.arch);
   // CI skips Rust on helper-cache hits; allow reuse without rebuilding.
-  const reuseHelpers = yield* Config.Boolean("COBYTE_DESKTOP_REUSE_LINUX_CAPTURE_HELPERS").pipe(
+  const reuseHelpers = yield* Config.Boolean("RAYLANE_DESKTOP_REUSE_LINUX_CAPTURE_HELPERS").pipe(
     Config.withDefault(false),
   );
   const binaryPath = path.join(
@@ -2387,7 +2389,7 @@ export const stageResourceMonitor = Effect.fn("stageResourceMonitor")(function* 
   const manifestPath = path.join(input.repoRoot, "native/resource-monitor/Cargo.toml");
   const executableName = resourceMonitorExecutableName(input.platform);
   const rustTargets = resolveResourceMonitorRustTargets(input.platform, input.arch);
-  const reuseResourceMonitor = yield* Config.Boolean("COBYTE_DESKTOP_REUSE_RESOURCE_MONITOR").pipe(
+  const reuseResourceMonitor = yield* Config.Boolean("RAYLANE_DESKTOP_REUSE_RESOURCE_MONITOR").pipe(
     Config.withDefault(false),
   );
   const builtBinaries: string[] = [];
@@ -2538,7 +2540,7 @@ const stageMacIcons = Effect.fn("build-desktop-artifact.stageMacIcons")(function
   }
 
   const tmpRoot = yield* fs.makeTempDirectoryScoped({
-    prefix: "cobyte-icon-build-",
+    prefix: "raylane-icon-build-",
   });
 
   const iconPngPath = path.join(stageResourcesDir, "icon.png");
@@ -2866,7 +2868,7 @@ export const resolveGitHubPublishConfig = Effect.fn("resolveGitHubPublishConfig"
   defaultRepository?: string,
 ) {
   const env = yield* Config.all({
-    updateRepository: Config.String("COBYTE_DESKTOP_UPDATE_REPOSITORY").pipe(Config.option),
+    updateRepository: Config.String("RAYLANE_DESKTOP_UPDATE_REPOSITORY").pipe(Config.option),
     githubRepository: Config.String("GITHUB_REPOSITORY").pipe(Config.option),
   });
   const slug = resolveUpdateRepositorySlug(env, defaultRepository);
@@ -2890,24 +2892,24 @@ function deriveInternalBaseUrlFromFeedUrl(feedUrl: URL): string {
 
 const resolveInternalUpdateUrls = Effect.fn("resolveInternalUpdateUrls")(function* () {
   const env = yield* Config.all({
-    internalUpdateUrl: Config.String("COBYTE_DESKTOP_INTERNAL_UPDATE_URL").pipe(Config.option),
-    internalReleaseUrl: Config.String("COBYTE_INTERNAL_RELEASE_URL").pipe(Config.option),
-    internalUpdateFeedUrl: Config.String("COBYTE_DESKTOP_INTERNAL_UPDATE_FEED_URL").pipe(
+    internalUpdateUrl: Config.String("RAYLANE_DESKTOP_INTERNAL_UPDATE_URL").pipe(Config.option),
+    internalReleaseUrl: Config.String("RAYLANE_INTERNAL_RELEASE_URL").pipe(Config.option),
+    internalUpdateFeedUrl: Config.String("RAYLANE_DESKTOP_INTERNAL_UPDATE_FEED_URL").pipe(
       Config.option,
     ),
   });
   const explicitInternalBase = yield* parseValidatedHttpsUpdateUrl(
-    "COBYTE_DESKTOP_INTERNAL_UPDATE_URL",
+    "RAYLANE_DESKTOP_INTERNAL_UPDATE_URL",
     Option.getOrUndefined(env.internalUpdateUrl),
     { allowSearch: false },
   );
   const unifiedInternalBase = yield* parseValidatedHttpsUpdateUrl(
-    "COBYTE_INTERNAL_RELEASE_URL",
+    "RAYLANE_INTERNAL_RELEASE_URL",
     Option.getOrUndefined(env.internalReleaseUrl),
     { allowSearch: false },
   );
   const explicitInternalFeed = yield* parseValidatedHttpsUpdateUrl(
-    "COBYTE_DESKTOP_INTERNAL_UPDATE_FEED_URL",
+    "RAYLANE_DESKTOP_INTERNAL_UPDATE_FEED_URL",
     Option.getOrUndefined(env.internalUpdateFeedUrl),
     { allowSearch: false },
   );
@@ -2968,12 +2970,12 @@ export const resolveAppUpdateFeedUrls = Effect.fn("resolveAppUpdateFeedUrls")(fu
     };
   }
   const env = yield* Config.all({
-    updateRepository: Config.String("COBYTE_DESKTOP_UPDATE_REPOSITORY").pipe(Config.option),
+    updateRepository: Config.String("RAYLANE_DESKTOP_UPDATE_REPOSITORY").pipe(Config.option),
     githubRepository: Config.String("GITHUB_REPOSITORY").pipe(Config.option),
-    betaUpdateUrl: Config.String("COBYTE_DESKTOP_BETA_UPDATE_URL").pipe(Config.option),
+    betaUpdateUrl: Config.String("RAYLANE_DESKTOP_BETA_UPDATE_URL").pipe(Config.option),
   });
   const explicitBeta = yield* parseValidatedHttpsUpdateUrl(
-    "COBYTE_DESKTOP_BETA_UPDATE_URL",
+    "RAYLANE_DESKTOP_BETA_UPDATE_URL",
     Option.getOrUndefined(env.betaUpdateUrl),
     { allowSearch: true },
   );
@@ -3028,8 +3030,8 @@ export const preflightDesktopUpdatePublishConfig = Effect.fn("preflightDesktopUp
         version: input.version,
         reason:
           updateChannel === "internal"
-            ? "Configure COBYTE_INTERNAL_RELEASE_URL (or COBYTE_DESKTOP_INTERNAL_UPDATE_URL / COBYTE_DESKTOP_INTERNAL_UPDATE_FEED_URL)."
-            : "Configure COBYTE_DESKTOP_UPDATE_REPOSITORY, GITHUB_REPOSITORY, or a git GitHub origin remote.",
+            ? "Configure RAYLANE_INTERNAL_RELEASE_URL (or RAYLANE_DESKTOP_INTERNAL_UPDATE_URL / RAYLANE_DESKTOP_INTERNAL_UPDATE_FEED_URL)."
+            : "Configure RAYLANE_DESKTOP_UPDATE_REPOSITORY, GITHUB_REPOSITORY, or a git GitHub origin remote.",
       });
     }
 
@@ -3038,7 +3040,7 @@ export const preflightDesktopUpdatePublishConfig = Effect.fn("preflightDesktopUp
         channel: input.channel,
         version: input.version,
         reason:
-          "Configure a valid owner/repo stableUpdateRepository via COBYTE_DESKTOP_UPDATE_REPOSITORY, GITHUB_REPOSITORY, or a git GitHub origin remote so users can switch back to Stable.",
+          "Configure a valid owner/repo stableUpdateRepository via RAYLANE_DESKTOP_UPDATE_REPOSITORY, GITHUB_REPOSITORY, or a git GitHub origin remote so users can switch back to Stable.",
       });
     }
 
@@ -3099,13 +3101,13 @@ export function resolvePackageManagerUserAgent(packageManager: string): string {
 }
 
 export function resolveDesktopProductName(version: string): string {
-  const productName = desktopPackageJson.productName ?? "CoByte";
+  const productName = desktopPackageJson.productName ?? "Raylane";
   return resolveDesktopUpdateChannel(version) === "nightly"
     ? `${productName} (Nightly)`
     : productName;
 }
 
-const DESKTOP_ARTIFACT_NAME = "CoByte-${version}-${arch}.${ext}";
+const DESKTOP_ARTIFACT_NAME = "Raylane-${version}-${arch}.${ext}";
 
 export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   platform: typeof BuildPlatform.Type,
@@ -3194,21 +3196,21 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
         // macOS 26 offers Messages/Mail codes in every text field unless opted out.
         NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac: true,
         NSLocalNetworkUsageDescription:
-          "CoByte connects to devices on your local network for remote environments and commands run by terminals and coding agents.",
+          "Raylane connects to devices on your local network for remote environments and commands run by terminals and coding agents.",
         NSCalendarsUsageDescription:
-          "Commands you run in CoByte may need access to your calendars.",
+          "Commands you run in Raylane may need access to your calendars.",
         NSCalendarsFullAccessUsageDescription:
-          "Commands you run in CoByte may need to read and write your calendar events.",
+          "Commands you run in Raylane may need to read and write your calendar events.",
         NSCalendarsWriteOnlyAccessUsageDescription:
-          "Commands you run in CoByte may need to add events to your calendars.",
+          "Commands you run in Raylane may need to add events to your calendars.",
         NSScreenCaptureUsageDescription:
-          "CoByte captures the active window when you use the window capture shortcut.",
+          "Raylane captures the active window when you use the window capture shortcut.",
         NSCameraUsageDescription:
-          "CoByte lets commands run by terminals and coding agents use the camera.",
+          "Raylane lets commands run by terminals and coding agents use the camera.",
         NSMicrophoneUsageDescription:
-          "CoByte lets commands run by terminals and coding agents use the microphone.",
+          "Raylane lets commands run by terminals and coding agents use the microphone.",
         NSAppleEventsUsageDescription:
-          "CoByte lets commands run by terminals and coding agents control other apps.",
+          "Raylane lets commands run by terminals and coding agents control other apps.",
         // macOS lists an app under Default web browser only when it opens web
         // pages as documents as well as http and https links (see protocols).
         CFBundleDocumentTypes: [
@@ -3222,8 +3224,8 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       },
       protocols: [
         {
-          name: "CoByte",
-          schemes: ["cobyte", "cobyte-dev"],
+          name: "Raylane",
+          schemes: ["raylane", "raylane-dev"],
         },
         {
           name: "Web site URL",
@@ -3268,15 +3270,15 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     buildConfig.afterPack = path.join(repoRoot, "scripts/linux-after-pack.ts");
     buildConfig.linux = {
       target: target === "AppImage" ? [target, "deb"] : [target],
-      executableName: "cobyte",
+      executableName: "raylane",
       icon: "icons",
       category: "Development",
       synopsis: "Desktop GUI for coding agents",
-      maintainer: "CoByte <hello@cobyte.didyou.eat>",
+      maintainer: "Raylane <hello@cobyte.didyou.eat>",
       protocols: [
         {
-          name: "CoByte",
-          schemes: ["cobyte", "cobyte-dev"],
+          name: "Raylane",
+          schemes: ["raylane", "raylane-dev"],
         },
       ],
       desktop: {
@@ -3291,15 +3293,15 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       buildConfig.appImage = {
         artifactName:
           updateChannel === "latest"
-            ? "CoByte-${arch}.${ext}"
-            : `CoByte-${channel}-\${arch}.\${ext}`,
+            ? "Raylane-${arch}.${ext}"
+            : `Raylane-${channel}-\${arch}.\${ext}`,
       };
     }
     buildConfig.deb = {
       // FPM runs outside the staged app directory, so source paths must be absolute.
       fpm: [
-        `${path.join(repoRoot, "apps/desktop/resources/linux/dev.cobyte.desktop.metainfo.xml")}=/usr/share/metainfo/dev.cobyte.desktop.metainfo.xml`,
-        `${path.join(repoRoot, "LICENSE")}=/usr/share/doc/cobyte/copyright`,
+        `${path.join(repoRoot, "apps/desktop/resources/linux/dev.raylane.desktop.metainfo.xml")}=/usr/share/metainfo/dev.raylane.desktop.metainfo.xml`,
+        `${path.join(repoRoot, "LICENSE")}=/usr/share/doc/raylane/copyright`,
       ],
       // Debian 13 and Ubuntu 24.04 use 64-bit-time names; retain old-name fallbacks.
       depends: [
@@ -3402,7 +3404,7 @@ export const stageWslRuntimeArchive = Effect.fn("stageWslRuntimeArchive")(functi
 
 // Match cliArchiveStem without its circular import. WSL uses the Windows host's architecture.
 export const wslRuntimeArchiveStem = (version: string, arch: typeof BuildArch.Type): string =>
-  `t3-${version}-linux-${arch}`;
+  `raylane-${version}-linux-${arch}`;
 
 export const parseWslRuntimeArchiveMembers = (listing: string): ReadonlyArray<string> =>
   listing
@@ -3487,7 +3489,7 @@ export const stageWindowsServerSidecar = Effect.fn("stageWindowsServerSidecar")(
     sidecarDependencies,
   );
   const sidecarPackageJson = {
-    name: "cobyte-server",
+    name: "raylane-server",
     version: input.appVersion,
     private: true,
     packageManager: rootPackageJson.packageManager,
@@ -3621,7 +3623,7 @@ export const verifyWindowsPrimaryFffNativeLoad = Effect.fn(
   if (hostPlatform !== "win32" || hostArchitecture !== input.targetArch) return;
 
   const probeRoot = yield* fs.makeTempDirectoryScoped({
-    prefix: "cobyte-windows-primary-native-probe-",
+    prefix: "raylane-windows-primary-native-probe-",
   });
   const fffEntryPath = path.join(input.asarPath, "node_modules/@ff-labs/fff-node/dist/index.js");
   const probeEnv = { ...process.env };
@@ -3857,7 +3859,7 @@ export const validateWindowsPackagedPayload = Effect.fn(
     return yield* new WindowsPackagedPayloadValidationError({
       reason: "resource-monitor-missing",
       packagedAppDir,
-      missingFiles: ["resource-monitor/cobyte-resource-monitor.exe"],
+      missingFiles: ["resource-monitor/raylane-resource-monitor.exe"],
     });
   }
 
@@ -3924,7 +3926,7 @@ export const validateWindowsPackagedPayload = Effect.fn(
       );
     }
     const members = parseWslRuntimeArchiveMembers(listing.stdout);
-    // The WSL installer finds t3 under the archive's single stem-named directory.
+    // The WSL installer finds raylane under the archive's single stem-named directory.
     const stem = wslRuntimeArchiveStem(input.appVersion, input.targetArch);
     const topLevel = new Set(members.map((member) => member.split("/")[0]));
     if (topLevel.size !== 1 || !topLevel.has(stem)) {
@@ -3934,7 +3936,7 @@ export const validateWindowsPackagedPayload = Effect.fn(
         ),
       );
     }
-    const requiredMembers = [`${stem}/t3`, `${stem}/client`, `${stem}/node_modules`];
+    const requiredMembers = [`${stem}/raylane`, `${stem}/client`, `${stem}/node_modules`];
     const missingMembers = requiredMembers.filter((member) => !members.includes(member));
     const ptyCandidates = [
       `${stem}/node_modules/node-pty/build/Release/pty.node`,
@@ -4241,7 +4243,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   });
   const mkdir = options.keepStage ? fs.makeTempDirectory : fs.makeTempDirectoryScoped;
   const stageRoot = yield* mkdir({
-    prefix: `cobyte-desktop-${options.platform}-stage-`,
+    prefix: `raylane-desktop-${options.platform}-stage-`,
   });
 
   const stageAppDir = path.join(stageRoot, "app");
@@ -4402,7 +4404,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     yield* fs.copy(repoBundledPluginsDir, path.join(stageProdResourcesDir, "bundled-plugins"));
   }
 
-  const pluginRegistryDir = yield* Config.String("COBYTE_PLUGIN_REGISTRY_DIR").pipe(
+  const pluginRegistryDir = yield* Config.String("RAYLANE_PLUGIN_REGISTRY_DIR").pipe(
     Config.withDefault(""),
   );
   const registryDirectory = pluginRegistryDir || path.join(repoRoot, "release/plugins");
@@ -4473,21 +4475,21 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       ? path.join(stageAppDir, WINDOWS_SERVER_RESOURCE_SOURCE_DIR, WINDOWS_SERVER_ASAR_RESOURCE)
       : undefined;
   const stagePackageJson: StagePackageJson = {
-    cobyteBuildInfo: buildInfo,
-    // Sets the default Windows install folder and updater cache; must differ from CoByte / CoByte.
-    name: "cobyte",
+    raylaneBuildInfo: buildInfo,
+    // Sets the default Windows install folder and updater cache; must differ from Raylane / Raylane.
+    name: "raylane",
     version: appVersion,
     buildVersion: appVersion,
-    cobyteCommitHash: commitHash,
+    raylaneCommitHash: commitHash,
     // Read by apps/desktop/src/preview/Passkeys.ts; must match the signed entitlements.
-    ...(macWebAuthn ? { cobyteWebAuthn: macWebAuthn } : {}),
+    ...(macWebAuthn ? { raylaneWebAuthn: macWebAuthn } : {}),
     private: true,
     packageManager: rootPackageJson.packageManager,
     description:
-      "CoByte is an open-source desktop app for coding agents. Work with your existing agent subscriptions, review code changes, and run commands in your projects. Connect from desktop, web, or mobile to continue working remotely.",
+      "Raylane is an open-source desktop app for coding agents. Work with your existing agent subscriptions, review code changes, and run commands in your projects. Connect from desktop, web, or mobile to continue working remotely.",
     license: "MIT",
     homepage: "https://cobyte.didyou.eat",
-    author: "CoByte",
+    author: "Raylane",
     main: "apps/desktop/dist-electron/boot.cjs",
     build: yield* createBuildConfig(
       options.platform,
@@ -4581,17 +4583,17 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     ...process.env,
   };
   buildEnv.npm_config_user_agent = resolvePackageManagerUserAgent(rootPackageJson.packageManager);
-  delete buildEnv.COBYTE_APP_UPDATE_BETA_FEED_URL;
-  delete buildEnv.COBYTE_APP_UPDATE_INTERNAL_FEED_URL;
-  delete buildEnv.COBYTE_APP_UPDATE_STABLE_REPOSITORY;
+  delete buildEnv.RAYLANE_APP_UPDATE_BETA_FEED_URL;
+  delete buildEnv.RAYLANE_APP_UPDATE_INTERNAL_FEED_URL;
+  delete buildEnv.RAYLANE_APP_UPDATE_STABLE_REPOSITORY;
   if (appUpdateFeedUrls.betaUpdateFeedUrl !== undefined) {
-    buildEnv.COBYTE_APP_UPDATE_BETA_FEED_URL = appUpdateFeedUrls.betaUpdateFeedUrl;
+    buildEnv.RAYLANE_APP_UPDATE_BETA_FEED_URL = appUpdateFeedUrls.betaUpdateFeedUrl;
   }
   if (appUpdateFeedUrls.internalUpdateFeedUrl !== undefined) {
-    buildEnv.COBYTE_APP_UPDATE_INTERNAL_FEED_URL = appUpdateFeedUrls.internalUpdateFeedUrl;
+    buildEnv.RAYLANE_APP_UPDATE_INTERNAL_FEED_URL = appUpdateFeedUrls.internalUpdateFeedUrl;
   }
   if (appUpdateFeedUrls.stableUpdateRepository !== undefined) {
-    buildEnv.COBYTE_APP_UPDATE_STABLE_REPOSITORY = appUpdateFeedUrls.stableUpdateRepository;
+    buildEnv.RAYLANE_APP_UPDATE_STABLE_REPOSITORY = appUpdateFeedUrls.stableUpdateRepository;
   }
   for (const [key, value] of Object.entries(buildEnv)) {
     if (value === "") {
@@ -4642,7 +4644,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   const builderArgs = [
     "exec",
     "--filter",
-    "@cobyte/desktop",
+    "@raylane/desktop",
     "--",
     "electron-builder",
     "--projectDir",
@@ -4660,7 +4662,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       shell: builderCommand.shell,
     }),
     {
-      label: `vp exec --filter @cobyte/desktop -- electron-builder --projectDir ${stageAppDir} ${platformConfig.cliFlag} --${options.arch} --publish never`,
+      label: `vp exec --filter @raylane/desktop -- electron-builder --projectDir ${stageAppDir} ${platformConfig.cliFlag} --${options.arch} --publish never`,
       verbose: options.verbose,
     },
   );
@@ -4674,12 +4676,12 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     });
   }
 
-  const allowLocalTestCatalogEnv = yield* Config.String("COBYTE_ALLOW_LOCAL_TEST_CATALOG").pipe(
+  const allowLocalTestCatalogEnv = yield* Config.String("RAYLANE_ALLOW_LOCAL_TEST_CATALOG").pipe(
     Config.withDefault(""),
   );
-  const pinnedCatalogPublicKeyPath = yield* Config.String("COBYTE_PLUGIN_REGISTRY_PUBLIC_KEY").pipe(
-    Config.withDefault(""),
-  );
+  const pinnedCatalogPublicKeyPath = yield* Config.String(
+    "RAYLANE_PLUGIN_REGISTRY_PUBLIC_KEY",
+  ).pipe(Config.withDefault(""));
   // Signed production builds require a release-signed catalog; unsigned preview/local builds may opt in.
   const allowLocalTestCatalog =
     !options.signed &&
@@ -4975,22 +4977,24 @@ export const copyDesktopBuildArtifacts = Effect.fn("copyDesktopBuildArtifacts")(
 
 const buildDesktopArtifactCli = Command.make("build-desktop-artifact", {
   platform: Flag.Literals("platform", BuildPlatform.literals).pipe(
-    Flag.withDescription("Build platform (env: COBYTE_DESKTOP_PLATFORM)."),
+    Flag.withDescription("Build platform (env: RAYLANE_DESKTOP_PLATFORM)."),
     Flag.optional,
   ),
   target: Flag.String("target").pipe(
     Flag.withDescription(
-      "Artifact target, for example dmg/AppImage/nsis (env: COBYTE_DESKTOP_TARGET).",
+      "Artifact target, for example dmg/AppImage/nsis (env: RAYLANE_DESKTOP_TARGET).",
     ),
     Flag.optional,
   ),
   arch: Flag.Literals("arch", BuildArch.literals).pipe(
-    Flag.withDescription("Build arch, for example arm64/x64/universal (env: COBYTE_DESKTOP_ARCH)."),
+    Flag.withDescription(
+      "Build arch, for example arm64/x64/universal (env: RAYLANE_DESKTOP_ARCH).",
+    ),
     Flag.optional,
   ),
   buildVersion: Flag.String("build-version").pipe(
     Flag.withDescription(
-      "Compiled bundle and desktop package version (env: COBYTE_DESKTOP_VERSION).",
+      "Compiled bundle and desktop package version (env: RAYLANE_DESKTOP_VERSION).",
     ),
     Flag.optional,
   ),
@@ -5004,46 +5008,46 @@ const buildDesktopArtifactCli = Command.make("build-desktop-artifact", {
     Flag.optional,
   ),
   outputDir: Flag.String("output-dir").pipe(
-    Flag.withDescription("Output directory for artifacts (env: COBYTE_DESKTOP_OUTPUT_DIR)."),
+    Flag.withDescription("Output directory for artifacts (env: RAYLANE_DESKTOP_OUTPUT_DIR)."),
     Flag.optional,
   ),
   skipBuild: Flag.Boolean("skip-build").pipe(
     Flag.withDescription(
-      "Skip `vp run build:desktop` and use existing dist artifacts (env: COBYTE_DESKTOP_SKIP_BUILD).",
+      "Skip `vp run build:desktop` and use existing dist artifacts (env: RAYLANE_DESKTOP_SKIP_BUILD).",
     ),
     Flag.optional,
   ),
   keepStage: Flag.Boolean("keep-stage").pipe(
-    Flag.withDescription("Keep temporary staging files (env: COBYTE_DESKTOP_KEEP_STAGE)."),
+    Flag.withDescription("Keep temporary staging files (env: RAYLANE_DESKTOP_KEEP_STAGE)."),
     Flag.optional,
   ),
   signed: Flag.Boolean("signed").pipe(
     Flag.withDescription(
-      "Enable signing/notarization discovery; Windows uses Azure Trusted Signing (env: COBYTE_DESKTOP_SIGNED).",
+      "Enable signing/notarization discovery; Windows uses Azure Trusted Signing (env: RAYLANE_DESKTOP_SIGNED).",
     ),
     Flag.optional,
   ),
   verbose: Flag.Boolean("verbose").pipe(
-    Flag.withDescription("Stream subprocess stdout (env: COBYTE_DESKTOP_VERBOSE)."),
+    Flag.withDescription("Stream subprocess stdout (env: RAYLANE_DESKTOP_VERBOSE)."),
     Flag.optional,
   ),
   mockUpdates: Flag.Boolean("mock-updates").pipe(
-    Flag.withDescription("Enable mock updates (env: COBYTE_DESKTOP_MOCK_UPDATES)."),
+    Flag.withDescription("Enable mock updates (env: RAYLANE_DESKTOP_MOCK_UPDATES)."),
     Flag.optional,
   ),
   mockUpdateServerPort: Flag.Int("mock-update-server-port").pipe(
     Flag.withSchema(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65535 }))),
-    Flag.withDescription("Mock update server port (env: COBYTE_DESKTOP_MOCK_UPDATE_SERVER_PORT)."),
+    Flag.withDescription("Mock update server port (env: RAYLANE_DESKTOP_MOCK_UPDATE_SERVER_PORT)."),
     Flag.optional,
   ),
   wslRuntime: Flag.String("wsl-runtime").pipe(
     Flag.withDescription(
-      "Path to the Linux CLI release archive (t3-<version>-linux-x64.tar.gz) to embed as the WSL runtime of a Windows build (env: COBYTE_DESKTOP_WSL_RUNTIME).",
+      "Path to the Linux CLI release archive (raylane-<version>-linux-x64.tar.gz) to embed as the WSL runtime of a Windows build (env: RAYLANE_DESKTOP_WSL_RUNTIME).",
     ),
     Flag.optional,
   ),
 }).pipe(
-  Command.withDescription("Build a desktop artifact for CoByte."),
+  Command.withDescription("Build a desktop artifact for Raylane."),
   Command.withHandler((input) => Effect.flatMap(resolveBuildOptions(input), buildDesktopArtifact)),
 );
 

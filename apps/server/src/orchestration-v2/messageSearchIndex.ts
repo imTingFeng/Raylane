@@ -1,5 +1,5 @@
-import { assistantCitationsToPlainText } from "@cobyte/shared/assistantCitations";
-import { ATTACHMENT_ONLY_BOOTSTRAP_PROMPT } from "@cobyte/shared/composerContextReferences";
+import { assistantCitationsToPlainText } from "@raylane/shared/assistantCitations";
+import { ATTACHMENT_ONLY_BOOTSTRAP_PROMPT } from "@raylane/shared/composerContextReferences";
 import * as Effect from "effect/Effect";
 import type * as SqlClient from "effect/sql/SqlClient";
 

@@ -6,9 +6,9 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using static CoByte.Components.PrivateDesktop;
+using static Raylane.Components.PrivateDesktop;
 
-namespace CoByte.Components
+namespace Raylane.Components
 {
     internal static class TrayTests
     {
@@ -79,10 +79,10 @@ namespace CoByte.Components
             Check(File.ReadAllText(Path.Combine(lab, "message")).Contains(first.origin), "Wrong status origin.");
             Choose("signIn");
             Check(Installation.Load(app.Root).signInServer && Registration.Read(Registration.RunKey,
-                "Raylane Preview Server") == Files.Quote(app.Start) + " --server", "Sign-in not enabled.");
+                "Raylane Server") == Files.Quote(app.Start) + " --server", "Sign-in not enabled.");
             Choose("signIn");
             Check(!Installation.Load(app.Root).signInServer && Registration.Read(Registration.RunKey,
-                "Raylane Preview Server") == null, "Sign-in still enabled.");
+                "Raylane Server") == null, "Sign-in still enabled.");
             CheckPairing(lab, first.origin, () => Choose("pair"));
             Choose("stop");
             await Until(control, "stopped");
@@ -104,7 +104,7 @@ namespace CoByte.Components
 
         public static int Main(string[] args)
         {
-            string lab = Environment.GetEnvironmentVariable("COBYTE_COMPONENT_LAB");
+            string lab = Environment.GetEnvironmentVariable("RAYLANE_COMPONENT_LAB");
             Check(File.Exists(Path.Combine(lab, ".component-lab")) && Files.Contains(lab, Installation.Home) &&
                 Files.Contains(lab, args.Single()), "Expected private test profile.");
             var app = Installation.Load(args[0]);

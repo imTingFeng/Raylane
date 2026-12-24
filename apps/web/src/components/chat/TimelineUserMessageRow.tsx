@@ -1,6 +1,6 @@
 import { copySnapshot as copySnapshotToClipboard } from "./copySnapshot";
 import { InlineAudioPreview } from "../files/InlineAudioPreview";
-import { filePreviewKind } from "@cobyte/shared/filePreview";
+import { filePreviewKind } from "@raylane/shared/filePreview";
 import type { MarkdownExtensions } from "~/markdown/wordsHast";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { findRevealRef } from "./markdownFindContext";
@@ -10,15 +10,15 @@ import {
   type ScheduledTaskId,
   type ServerProviderSkill,
   ThreadId,
-} from "@cobyte/contracts";
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
-import { resolveUserMessagePresentation } from "@cobyte/client-runtime/user-message";
+} from "@raylane/contracts";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import { resolveUserMessagePresentation } from "@raylane/client-runtime/user-message";
 import { Link } from "@tanstack/react-router";
 import { useQuietThreadShell } from "../../state/entities";
 import { useEnvironment } from "../../state/environments";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
-import { replaceComposerContextReferences } from "@cobyte/shared/composerContextReferences";
+import { replaceComposerContextReferences } from "@raylane/shared/composerContextReferences";
 import { memo, use, useState, type ReactNode } from "react";
 import {
   createMessageAttachmentPreviewProjector,
@@ -50,7 +50,7 @@ import {
   buildAssetPosterUrl,
   buildAssetThumbnailUrl,
   buildStableAssetCacheKey,
-  isCoByteAssetUrl,
+  isRaylaneAssetUrl,
   isLoopbackOriginUrl,
 } from "../../assets/mediaPreviewUrl";
 import { AttachmentImage } from "../media/AttachmentImage";
@@ -77,12 +77,12 @@ import {
 import {
   collectComposerContextReferences,
   formatComposerContextReference,
-} from "@cobyte/shared/composerContextReferences";
+} from "@raylane/shared/composerContextReferences";
 import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
   encodeComposerContextClipboardHtml,
   encodeComposerContextFragment,
-} from "@cobyte/shared/composerContextClipboard";
+} from "@raylane/shared/composerContextClipboard";
 import { chatMarkdownClipboardPayload } from "../../markdown-clipboard";
 import type { ChatMarkdownContextReference } from "../ChatMarkdown";
 import { cn } from "~/lib/utils";
@@ -493,7 +493,7 @@ function TimelineAttachmentImage({
   readonly className?: string | undefined;
 }) {
   const thumbUrl = buildAssetThumbnailUrl(src, width);
-  const isRemote = isCoByteAssetUrl(thumbUrl) && !isLoopbackOriginUrl(thumbUrl);
+  const isRemote = isRaylaneAssetUrl(thumbUrl) && !isLoopbackOriginUrl(thumbUrl);
   const cacheKey = buildStableAssetCacheKey({
     environmentId,
     resource: { _tag: "attachment", attachmentId },
@@ -959,12 +959,12 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
       className="group @container flex flex-col items-start gap-1"
       data-user-message-attribution={folded ? "agent" : undefined}
     >
-      {userMessage.attribution === "cobyte" ? (
+      {userMessage.attribution === "raylane" ? (
         <p
           className="ms-1 text-2xs text-muted-foreground/70"
-          data-user-message-attribution="cobyte"
+          data-user-message-attribution="raylane"
         >
-          <T>Sent by CoByte</T>
+          <T>Sent by Raylane</T>
         </p>
       ) : null}
       {(row.message.inputIntent === "steer" ||

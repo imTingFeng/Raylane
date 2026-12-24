@@ -2,12 +2,12 @@ import {
   type AtomCommandResult,
   isAtomCommandInterrupted,
   runAtomCommand,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import type {
   EnvironmentId,
   PullRequestFilesViewedResult,
   PullRequestRef,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import { msg } from "gt-react";
 

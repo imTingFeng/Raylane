@@ -3,14 +3,14 @@ import {
   compactDynamicToolOutput,
   mcpToolResultOutput,
   toolOutputImages,
-} from "@cobyte/shared/toolOutput";
+} from "@raylane/shared/toolOutput";
 import { makeProviderTextDeltaCoalescer } from "./ProviderTextDeltaCoalescer.ts";
 import { claudeTaskOutputRoot, tailClaudeTaskOutput } from "./ClaudeTaskOutputTail.ts";
 import {
   dynamicToolTitle,
   formatReadToolLabel,
   formatSearchToolLabel,
-} from "@cobyte/shared/toolActivity";
+} from "@raylane/shared/toolActivity";
 import { field, text } from "../unknownField.ts";
 import { mergeWorkflowAgentMetadata, type WorkflowAgentMetadata } from "../workflowAgentAnswers.ts";
 import {
@@ -25,8 +25,8 @@ import {
   parseClaudeWorkflowRunHandles,
 } from "./claudeWorkflowProgress.ts";
 
-import { isWorkspaceImagePreviewPath } from "@cobyte/shared/filePreview";
-import { pastedUrl } from "@cobyte/shared/oauthCallback";
+import { isWorkspaceImagePreviewPath } from "@raylane/shared/filePreview";
+import { pastedUrl } from "@raylane/shared/oauthCallback";
 import {
   addClaudeLedgerUsage,
   claudeLedgerDelta,
@@ -75,27 +75,27 @@ import type {
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- the SDK takes a Node ChildProcess for the CLI.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeUtil from "node:util";
-import { parseCliArgs } from "@cobyte/shared/cliArgs";
-import { fromLenientJson } from "@cobyte/shared/schemaJson";
+import { parseCliArgs } from "@raylane/shared/cliArgs";
+import { fromLenientJson } from "@raylane/shared/schemaJson";
 import {
   claudeMcpToolName,
   claudeMcpToolNamePart,
   claudeMcpToolPrefix,
   MCP_APP_OUTPUT_KEY,
   mcpAppToolResourceUri,
-} from "@cobyte/shared/mcpApp";
-import { AgentScope } from "@cobyte/shared/AgentScope";
+} from "@raylane/shared/mcpApp";
+import { AgentScope } from "@raylane/shared/AgentScope";
 import * as ProviderProcesses from "../../process/providerProcesses.ts";
 import * as SpawnWorker from "../../process/SpawnWorker.ts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { isReadOnlyDelegate } from "@cobyte/shared/coordinatorSpecialists";
-import { applyClaudePromptEffortPrefix } from "@cobyte/shared/model";
-import { compareSemverVersions } from "@cobyte/shared/semver";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { isReadOnlyDelegate } from "@raylane/shared/coordinatorSpecialists";
+import { applyClaudePromptEffortPrefix } from "@raylane/shared/model";
+import { compareSemverVersions } from "@raylane/shared/semver";
 import {
   CLAUDE_RESUME_COMPACTION_COMPACT_ANSWER,
   CLAUDE_RESUME_COMPACTION_NEVER_ANSWER,
   formatClaudeResumeCompactionQuestion,
-} from "@cobyte/shared/claudeCompaction";
+} from "@raylane/shared/claudeCompaction";
 import {
   type AgentFeedbackMode,
   type ChatAttachment,
@@ -141,7 +141,7 @@ import {
   resolveIdleCompaction,
   resolveThreadCoordinatorStrategy,
   isDelegatedAppThread,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import { FILE_HEADERS_ONLY, formatPatch, structuredPatch } from "diff";
 import * as Cause from "effect/Cause";
@@ -197,9 +197,9 @@ import * as ServerConfig from "../../config.ts";
 import * as PortScanner from "../../preview/PortScanner.ts";
 import * as ProcessRunner from "../../processRunner.ts";
 import * as ServerSettings from "../../serverSettings.ts";
-import { expandHomePath } from "@cobyte/provider-core/server/pathExpansion";
-import { spawnAndCollect } from "@cobyte/provider-core/server/snapshotProbe";
-import { signalProcessGroup } from "@cobyte/provider-core/server/processGroup";
+import { expandHomePath } from "@raylane/provider-core/server/pathExpansion";
+import { spawnAndCollect } from "@raylane/provider-core/server/snapshotProbe";
+import { signalProcessGroup } from "@raylane/provider-core/server/processGroup";
 import {
   claudeLocalSettingsDirectory,
   claudeSignedOutMessage,
@@ -220,47 +220,47 @@ import {
   boundProviderEventForLogging,
   shouldPersistProviderEvent,
 } from "../../provider/EventNdjsonLogger.ts";
-import * as ProviderEventLoggers from "@cobyte/provider-core/server/ProviderEventLoggers";
+import * as ProviderEventLoggers from "@raylane/provider-core/server/ProviderEventLoggers";
 import {
   claudeRateLimitEventToUpdate,
   type ClaudeScopedLimitNames,
 } from "../../provider/claudeUsageLimits.ts";
-import type { ManagedServerProvider } from "@cobyte/provider-core/server/snapshot";
+import type { ManagedServerProvider } from "@raylane/provider-core/server/snapshot";
 import {
-  COBYTE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
-  COBYTE_ORCHESTRATION_INSTRUCTIONS,
-} from "@cobyte/provider-core/server/orchestrationInstructions";
-import { buildRuntimeInstructions } from "@cobyte/provider-core/server/runtimeInstructions";
+  RAYLANE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
+  RAYLANE_ORCHESTRATION_INSTRUCTIONS,
+} from "@raylane/provider-core/server/orchestrationInstructions";
+import { buildRuntimeInstructions } from "@raylane/provider-core/server/runtimeInstructions";
 import {
   mcpToolPresentation,
   normalizeMcpText,
-} from "@cobyte/provider-core/server/mcpToolPresentation";
-import * as McpProviderSession from "@cobyte/provider-core/server/mcpSession";
-import * as McpProviderSessions from "@cobyte/provider-core/server/McpProviderSessions";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
+} from "@raylane/provider-core/server/mcpToolPresentation";
+import * as McpProviderSession from "@raylane/provider-core/server/mcpSession";
+import * as McpProviderSessions from "@raylane/provider-core/server/McpProviderSessions";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
 import {
   makeProviderFailure,
   makeProviderRetryTurnItem,
   PROVIDER_RETRY_BUDGET_MS,
   providerProcessExitGuidance,
-} from "@cobyte/provider-core/server/failure";
-import { turnScopedSelectionTransition } from "@cobyte/provider-core/server/selectionTransition";
-import { providerMessageTextWithAttachmentPaths } from "@cobyte/provider-core/server/attachmentPrompt";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+} from "@raylane/provider-core/server/failure";
+import { turnScopedSelectionTransition } from "@raylane/provider-core/server/selectionTransition";
+import { providerMessageTextWithAttachmentPaths } from "@raylane/provider-core/server/attachmentPrompt";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 import {
   ProviderAdapterDriverCreateError,
   type ProviderAdapterDriverCreateInput,
-} from "@cobyte/provider-core/server/adapterDriver";
+} from "@raylane/provider-core/server/adapterDriver";
 import {
   type BackgroundWorkReport,
   backgroundWorkNotification,
-} from "@cobyte/provider-core/server/notification";
-import * as ProviderContinuationRequests from "@cobyte/provider-core/server/ProviderContinuationRequests";
+} from "@raylane/provider-core/server/notification";
+import * as ProviderContinuationRequests from "@raylane/provider-core/server/ProviderContinuationRequests";
 import {
   makeSubagentChildThread,
   makeSubagentConversationArtifacts,
   subagentThreadTitle,
-} from "@cobyte/provider-core/server/subagentProjection";
+} from "@raylane/provider-core/server/subagentProjection";
 
 export const CLAUDE_PROVIDER = ProviderDriverKind.make("claudeAgent");
 /** The query exited before the turn attached, so the prompt was never offered. */
@@ -970,7 +970,7 @@ export interface ClaudeAgentSdkQueryRunnerShape {
 export class ClaudeAgentSdkQueryRunner extends Context.Service<
   ClaudeAgentSdkQueryRunner,
   ClaudeAgentSdkQueryRunnerShape
->()("cobyte/orchestration-v2/Adapters/ClaudeAdapterV2/ClaudeAgentSdkQueryRunner") {}
+>()("raylane/orchestration-v2/Adapters/ClaudeAdapterV2/ClaudeAgentSdkQueryRunner") {}
 
 export interface ClaudeAgentSdkSessionForkInput {
   readonly sessionId: string;
@@ -2507,12 +2507,12 @@ function splitClaudeSleepTimerSteps(tail: string): string[] | undefined {
 }
 
 // Claude Code defers MCP tools behind ToolSearch, so the agent only finds
-// cobyte_background_wait when the system prompt says when to reach for it.
+// raylane_background_wait when the system prompt says when to reach for it.
 const CLAUDE_BACKGROUND_WAIT_INSTRUCTIONS = `
 
 ### Background work you wait on
 
-To wait for a background command or Monitor you started (tests, a build), call \`cobyte_background_wait\` with its task ID before you end your turn. Do not mark work you leave running, or PRs. CoByte MCP tools are deferred: load one with ToolSearch before you call it.
+To wait for a background command or Monitor you started (tests, a build), call \`raylane_background_wait\` with its task ID before you end your turn. Do not mark work you leave running, or PRs. Raylane MCP tools are deferred: load one with ToolSearch before you call it.
 `;
 
 // Claude 5.1+ returns text written before a tool call as a progress update, which the API
@@ -2528,7 +2528,7 @@ const subagentDeviceInstructions: HookCallback = () =>
   Promise.resolve({
     hookSpecificOutput: {
       hookEventName: "SubagentStart",
-      additionalContext: COBYTE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
+      additionalContext: RAYLANE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
     },
   });
 
@@ -2549,7 +2549,7 @@ export function makeClaudeQueryOptions(input: {
   readonly environment?: NodeJS.ProcessEnv;
   readonly mcpServers?: ClaudeQueryOptions["mcpServers"];
   readonly agentFeedback?: AgentFeedbackMode;
-  /** The thread's CoByte MCP session holds the `device` capability. */
+  /** The thread's Raylane MCP session holds the `device` capability. */
   readonly deviceToolsAvailable?: boolean;
   readonly tools?: ClaudeAgentSdkQueryTools;
   readonly allowedTools?: ReadonlyArray<string>;
@@ -2715,11 +2715,11 @@ export function makeClaudeQueryOptions(input: {
         }) +
           (input.mcpServers === undefined
             ? ""
-            : COBYTE_ORCHESTRATION_INSTRUCTIONS +
+            : RAYLANE_ORCHESTRATION_INSTRUCTIONS +
               CLAUDE_BACKGROUND_WAIT_INSTRUCTIONS +
               CLAUDE_SEND_TO_USER_INSTRUCTIONS +
               (deviceInstructions
-                ? `\n${COBYTE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH}\n`
+                ? `\n${RAYLANE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH}\n`
                 : "")),
         ...launchAppendSystemPrompt,
       ].join("\n\n"),
@@ -2831,34 +2831,34 @@ export const readClaudeLaunchArgSettings = Effect.fn("ClaudeAdapterV2.readLaunch
   },
 );
 
-export const CLAUDE_T3_MCP_TOOL_WILDCARD = "mcp__cobyte__*";
+export const CLAUDE_T3_MCP_TOOL_WILDCARD = "mcp__raylane__*";
 
 // Keep in sync with OrchestratorToolkit Tool.Readonly annotations; ClaudeAdapterV2.test.ts checks this.
 export const CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS: ReadonlyArray<string> = [
-  "mcp__cobyte__orchestrator_capabilities",
-  "mcp__cobyte__list_scheduled_tasks",
-  "mcp__cobyte__cobyte_background_wait",
-  "mcp__cobyte__cobyte_thread_list",
-  "mcp__cobyte__cobyte_thread_wait",
-  "mcp__cobyte__cobyte_worktree_status",
-  "mcp__cobyte__cobyte_worktree_list",
-  "mcp__cobyte__cobyte_project_list",
-  "mcp__cobyte__cobyte_project_read",
-  "mcp__cobyte__cobyte_thread_search",
-  "mcp__cobyte__cobyte_preview_list",
-  "mcp__cobyte__cobyte_environment_read",
-  "mcp__cobyte__cobyte_environment_links",
-  "mcp__cobyte__cobyte_theme_read",
-  "mcp__cobyte__html_preview",
-  "mcp__cobyte__html_render",
-  "mcp__cobyte__send_to_user",
-  "mcp__cobyte__cobyte_submit_output",
+  "mcp__raylane__orchestrator_capabilities",
+  "mcp__raylane__list_scheduled_tasks",
+  "mcp__raylane__raylane_background_wait",
+  "mcp__raylane__raylane_thread_list",
+  "mcp__raylane__raylane_thread_wait",
+  "mcp__raylane__raylane_worktree_status",
+  "mcp__raylane__raylane_worktree_list",
+  "mcp__raylane__raylane_project_list",
+  "mcp__raylane__raylane_project_read",
+  "mcp__raylane__raylane_thread_search",
+  "mcp__raylane__raylane_preview_list",
+  "mcp__raylane__raylane_environment_read",
+  "mcp__raylane__raylane_environment_links",
+  "mcp__raylane__raylane_theme_read",
+  "mcp__raylane__html_preview",
+  "mcp__raylane__html_render",
+  "mcp__raylane__send_to_user",
+  "mcp__raylane__raylane_submit_output",
 ];
 
 // request_secret can wait an hour; exceed Claude's default 60 s timeout.
 export const CLAUDE_T3_MCP_TOOL_TIMEOUT_MS = 65 * 60 * 1_000;
 
-// allowedTools pre-approves calls; tools controls availability. Pre-approve CoByte tools for headless modes,
+// allowedTools pre-approves calls; tools controls availability. Pre-approve Raylane tools for headless modes,
 // limited to annotated read-only tools in read-only sandboxes.
 
 export function claudeMcpQueryOverrides(input: {
@@ -2879,7 +2879,7 @@ export function claudeMcpQueryOverrides(input: {
   return {
     allowedTools: Array.from(new Set([...(input.allowedTools ?? []), ...mcpAllowedTools])),
     mcpServers: {
-      cobyte: {
+      raylane: {
         type: "http",
         url: session.endpoint,
         headers: {
@@ -3800,15 +3800,15 @@ function permissionModeForClaudeRuntimePolicy(
 const CLAUDE_COLLABORATION_DISALLOWED_TOOLS: ReadonlyArray<string> = ["Agent"];
 
 /**
- * Disables Claude Code's native `Agent` tool while CoByte collaboration mode is active with
- * CoByte MCP attached so subtasks route through `delegate_task` to configured L1/L2 tiers
+ * Disables Claude Code's native `Agent` tool while Raylane collaboration mode is active with
+ * Raylane MCP attached so subtasks route through `delegate_task` to configured L1/L2 tiers
  * instead of silently spawning uncompacted subagents on the resident L0 model.
  */
 export function claudeCoordinatorDisallowedTools(input: {
   readonly coordinatorMode: OrchestrationV2AppThread["coordinatorMode"];
-  readonly hasCoByteMcp: boolean;
+  readonly hasRaylaneMcp: boolean;
 }): ReadonlyArray<string> | undefined {
-  if (!input.hasCoByteMcp) return undefined;
+  if (!input.hasRaylaneMcp) return undefined;
   const mode = input.coordinatorMode;
   if (mode?.enabled !== true) return undefined;
   return resolveThreadCoordinatorStrategy(mode) === "off"
@@ -4837,7 +4837,7 @@ export function permissionResultFromDecision(input: {
   readonly toolUseID: string;
   readonly suggestions?: Parameters<CanUseTool>[2]["suggestions"];
   readonly feedback?: string;
-  /** Under an administrator's ceiling, CoByte's mode is the only one; Claude cannot switch it. */
+  /** Under an administrator's ceiling, Raylane's mode is the only one; Claude cannot switch it. */
   readonly managedCeiling?: boolean;
 }): PermissionResult {
   if (input.decision === "accept" || input.decision === "acceptForSession") {
@@ -6481,7 +6481,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           const mcpSession = yield* mcpSessions.read(turnInput.threadId);
           const disallowedTools = claudeCoordinatorDisallowedTools({
             coordinatorMode: turnInput.appThread.coordinatorMode,
-            hasCoByteMcp: mcpSession !== undefined,
+            hasRaylaneMcp: mcpSession !== undefined,
           });
           const withDisallowed = (policy: ClaudeRuntimeQueryPolicy): ClaudeRuntimeQueryPolicy =>
             disallowedTools === undefined ? policy : { ...policy, disallowedTools };
@@ -9440,7 +9440,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             const { liveQuery, toolCall } = input;
             if (
               !toolCall.toolName.startsWith("mcp__") ||
-              toolCall.toolName.startsWith("mcp__cobyte__") ||
+              toolCall.toolName.startsWith("mcp__raylane__") ||
               !claudeSupportsMcpApps(liveQuery.capabilities)
             ) {
               return undefined;
@@ -11566,7 +11566,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               failure: makeProviderFailure({
                 class: "provider_error",
                 code: "claude_mod_ui_unsupported",
-                message: `The Claude Code mod "${focusedPlugin}" is waiting for input in its terminal pane, which CoByte cannot show. Disable the mod for sessions run from CoByte, or run the task in the Claude Code terminal.`,
+                message: `The Claude Code mod "${focusedPlugin}" is waiting for input in its terminal pane, which Raylane cannot show. Disable the mod for sessions run from Raylane, or run the task in the Claude Code terminal.`,
               }),
             });
             // Closing ends the CLI process and abandons the held tool call
@@ -13170,8 +13170,8 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               behavior: "deny",
               message:
                 toolName === "Agent"
-                  ? "Native Claude `Agent` tool is disabled in CoByte collaboration mode. Call `orchestrator_capabilities` once (if not yet called) and use CoByte MCP `delegate_task` so subtasks route to the configured L1/L2 tier models."
-                  : `Tool \`${toolName}\` is disabled by CoByte runtime policy for this session.`,
+                  ? "Native Claude `Agent` tool is disabled in Raylane collaboration mode. Call `orchestrator_capabilities` once (if not yet called) and use Raylane MCP `delegate_task` so subtasks route to the configured L1/L2 tier models."
+                  : `Tool \`${toolName}\` is disabled by Raylane runtime policy for this session.`,
               toolUseID: nativeRequestId,
             } satisfies PermissionResult;
           }

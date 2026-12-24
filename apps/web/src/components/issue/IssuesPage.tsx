@@ -7,9 +7,9 @@ import {
   issueFilterScopes,
   issueTrackerKey,
   type HeldIssuePage,
-} from "@cobyte/client-runtime/issue-list";
-import { issueTrackerDetailText } from "@cobyte/client-runtime/state/issue-trackers";
-import { issueEntryKey } from "@cobyte/client-runtime/state/issues";
+} from "@raylane/client-runtime/issue-list";
+import { issueTrackerDetailText } from "@raylane/client-runtime/state/issue-trackers";
+import { issueEntryKey } from "@raylane/client-runtime/state/issues";
 import type {
   EnvironmentId,
   IssueInvolvement,
@@ -19,7 +19,7 @@ import type {
   IssueTrackerKind,
   IssueTrackerSummary,
   ProjectId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import {
   ArrowDownUpIcon,
@@ -92,7 +92,7 @@ import {
   type RightPanelSurface,
 } from "~/rightPanelStore";
 import { useAtomCommand } from "~/state/use-atom-command";
-import { squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
+import { squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
 import { useProjects } from "~/state/entities";
 import { useEnvironments, useIssuesSupported } from "~/state/environments";
 import { issueEnvironment, useIssueList } from "~/state/issues";
@@ -428,7 +428,7 @@ export function IssuesPage() {
   };
 
   // A link into the page names an issue before any row was pressed.
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- opens the URL-linked issue in the right panel store
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- opens the URL-linked issue in the right panel store
   useEffect(() => {
     if (
       rightPanelRef === null ||
@@ -491,7 +491,7 @@ export function IssuesPage() {
     else toggleRightPanel();
   });
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- subscribes to the document right panel shortcut
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- subscribes to the document right panel shortcut
   useEffect(() => {
     document.addEventListener("keydown", onRightPanelKeyDown);
     return () => document.removeEventListener("keydown", onRightPanelKeyDown);
@@ -505,7 +505,7 @@ export function IssuesPage() {
   const listBody: ReactNode = !issuesSupported ? (
     <PullRequestsUnavailableState
       title={gt("Issues unavailable")}
-      error={gt("Update this environment's CoByte server to browse issues.")}
+      error={gt("Update this environment's Raylane server to browse issues.")}
     />
   ) : noneAnswered && list.isPending ? (
     <PullRequestListGhost />
@@ -769,7 +769,7 @@ export function IssuesPage() {
         rightPanelRef !== null ? (
           <FramelessDetailTabStrip
             open={rightPanelState.isOpen}
-            widthStorageKey="cobyte:issue-panel-width"
+            widthStorageKey="raylane:issue-panel-width"
             defaultWidth={typeof window === "undefined" ? 640 : Math.floor(window.innerWidth / 2)}
             surfaces={presence.value?.surfaces ?? []}
             environmentId={panelEnvironmentId}

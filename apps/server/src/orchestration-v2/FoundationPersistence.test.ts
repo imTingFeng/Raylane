@@ -25,9 +25,9 @@ import {
   RunId,
   ThreadId,
   TurnItemId,
-} from "@cobyte/contracts";
-import * as NodeSqliteClient from "@cobyte/shared/nodeSqliteClient";
-import type * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+} from "@raylane/contracts";
+import * as NodeSqliteClient from "@raylane/shared/nodeSqliteClient";
+import type * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Queue from "effect/Queue";
 import * as Arr from "effect/Array";
@@ -66,7 +66,7 @@ import * as EffectWorker from "./EffectWorker.ts";
 import * as EventSink from "./EventSink.ts";
 import * as ThreadViewers from "./ThreadViewers.ts";
 import * as EventStore from "./EventStore.ts";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
 import * as ProjectionMaintenance from "./ProjectionMaintenance.ts";
 import * as ProjectionReplay from "./testkit/ProjectionReplay.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
@@ -793,7 +793,7 @@ it.effect.each(
       Effect.withTracerEnabled(true),
       Effect.provideService(
         ConfigProvider.ConfigProvider,
-        ConfigProvider.fromUnknown({ COBYTE_PROVIDER_COMMIT_BATCHING: true }),
+        ConfigProvider.fromUnknown({ RAYLANE_PROVIDER_COMMIT_BATCHING: true }),
       ),
     );
   },
@@ -1299,7 +1299,7 @@ it.layer(layerTest)("orchestration V2 foundation persistence", (it) => {
       });
 
       let afterSequence = created[0]!.sequence;
-      // oxlint-disable-next-line cobyte/no-polling-loop-in-tests -- Fixed-count writes exercise the catch-up/live handoff; each iteration awaits its event rather than polling.
+      // oxlint-disable-next-line raylane/no-polling-loop-in-tests -- Fixed-count writes exercise the catch-up/live handoff; each iteration awaits its event rather than polling.
       for (let index = 1; index <= 32; index += 1) {
         const nextEvent = {
           id: EventId.make(`event:foundation-stream-race:${index}`),

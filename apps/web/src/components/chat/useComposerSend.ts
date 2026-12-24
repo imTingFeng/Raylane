@@ -1,7 +1,7 @@
 import { msg } from "gt-react";
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m } from "~/i18n/messages";
-import { isClearComposerCommand, parseSideChatCommand } from "@cobyte/shared/composerTrigger";
+import { isClearComposerCommand, parseSideChatCommand } from "@raylane/shared/composerTrigger";
 import { readWorktreeBaseBranch } from "../../worktreeRepositoryChoiceStore";
 import { armFreshSession, disarmFreshSession, readFreshSessionArm } from "./freshSessionArms";
 import {
@@ -19,7 +19,7 @@ import {
   withMessageContext,
   makeThreadErrorSetter,
 } from "../ChatView.logic";
-import { isUsageLimitsCommand } from "@cobyte/shared/usageLimits";
+import { isUsageLimitsCommand } from "@raylane/shared/usageLimits";
 import {
   AuthOrchestrationOperateScope,
   DEFAULT_MODEL,
@@ -32,24 +32,24 @@ import {
   type ThreadId,
   ProviderInteractionMode,
   RuntimeMode,
-} from "@cobyte/contracts";
-import { deriveThreadTitleSeed } from "@cobyte/client-runtime/operations";
-import { wasBootstrapThreadDeleted } from "@cobyte/client-runtime/errors";
+} from "@raylane/contracts";
+import { deriveThreadTitleSeed } from "@raylane/client-runtime/operations";
+import { wasBootstrapThreadDeleted } from "@raylane/client-runtime/errors";
 import {
   declinePendingApprovals,
   sendApprovalFeedback,
-} from "@cobyte/client-runtime/state/thread-requests";
+} from "@raylane/client-runtime/state/thread-requests";
 import {
   parseCodexFeedbackCommand,
   submitCodexFeedback,
   type CodexFeedbackSubmission,
-} from "@cobyte/client-runtime/state/threads";
+} from "@raylane/client-runtime/state/threads";
 import {
   scopedThreadKey,
   scopeProjectRef,
   scopeThreadRef,
-} from "@cobyte/client-runtime/environment";
-import { createModelSelection } from "@cobyte/shared/model";
+} from "@raylane/client-runtime/environment";
+import { createModelSelection } from "@raylane/shared/model";
 import { type SetStateAction, useLayoutEffect, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -57,7 +57,7 @@ import {
   settlePromise,
   squashAtomCommandFailure,
   type AtomCommandResult,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import {
   type ComposerSubmissionIntent,
   collapseExpandedComposerCursor,
@@ -109,7 +109,7 @@ import {
 } from "./composerSend.logic";
 import { useMultipleModelSend } from "./useMultipleModelSend";
 import type { SideChatMessage } from "./useSideChat";
-import { type ComposerDispatchMode } from "@cobyte/client-runtime/state/composer-dispatch";
+import { type ComposerDispatchMode } from "@raylane/client-runtime/state/composer-dispatch";
 import {
   getUploadedAttachments,
   refreshExpiredAttachmentUploads,
@@ -128,7 +128,7 @@ import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import {
   ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
   threadContextsOutsideEnvironment,
-} from "@cobyte/shared/composerContextReferences";
+} from "@raylane/shared/composerContextReferences";
 import {
   draftSendState,
   type MultipleModelTarget,
@@ -139,7 +139,7 @@ import {
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
-} from "@cobyte/client-runtime/state/shell";
+} from "@raylane/client-runtime/state/shell";
 import type { Dispatch } from "react";
 import type { ComposerThreadTarget } from "../../composerDraftStore";
 import type { ProviderInstanceEntry } from "../../providerInstances";
@@ -408,7 +408,7 @@ export function useComposerSend(input: ComposerSendInput) {
   // A send awaits uploads before it declines, so it reads the approvals pending by then.
   const pendingApprovalsRef = useRef(pendingApprovals);
   const respondingRequestIdsRef = useRef(respondingRequestIds);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- mirrors approvals into refs that an async send reads after awaiting uploads
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- mirrors approvals into refs that an async send reads after awaiting uploads
   useLayoutEffect(() => {
     pendingApprovalsRef.current = pendingApprovals;
     respondingRequestIdsRef.current = respondingRequestIds;

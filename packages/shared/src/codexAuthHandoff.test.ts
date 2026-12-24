@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { EnvironmentId, ProviderInstanceId } from "@cobyte/contracts";
+import { EnvironmentId, ProviderInstanceId } from "@raylane/contracts";
 import {
   codexAuthorizationRequest,
   codexAuthDeliveryUrl,

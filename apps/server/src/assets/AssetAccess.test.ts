@@ -10,9 +10,9 @@ import {
   SOURCE_CONTROL_MEDIA_ASSET,
   ThreadId,
   TurnItemId,
-} from "@cobyte/contracts";
-import { PROJECT_FAVICON_FALLBACK_MARKER } from "@cobyte/shared/projectFavicon";
-import { MCP_APP_MAX_HTML_BYTES } from "@cobyte/shared/mcpApp";
+} from "@raylane/contracts";
+import { PROJECT_FAVICON_FALLBACK_MARKER } from "@raylane/shared/projectFavicon";
+import { MCP_APP_MAX_HTML_BYTES } from "@raylane/shared/mcpApp";
 import { describe, expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -32,18 +32,18 @@ import * as ServerConfig from "../config.ts";
 import { makeFakeWslHost } from "../testUtils/fakeWsl.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ProjectFaviconResolver from "../project/ProjectFaviconResolver.ts";
-import * as CoByteProjectFileLoader from "../project/CoByteProjectFileLoader.ts";
+import * as RaylaneProjectFileLoader from "../project/RaylaneProjectFileLoader.ts";
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
 import { assetFileResponse } from "../http.ts";
 import { ASSET_ROUTE_PREFIX, issueAssetUrl, readMcpAppHtml, resolveAsset } from "./AssetAccess.ts";
 import * as NativeAppIconResolver from "./NativeAppIconResolver.ts";
 import * as RepositoryIdentityResolver from "../project/RepositoryIdentityResolver.ts";
-import { symlinksSupported } from "@cobyte/shared/testing/symlinks";
-import { fakeSourceControlDriverInstance } from "@cobyte/source-control-testing/fakeSourceControlDriver";
+import { symlinksSupported } from "@raylane/shared/testing/symlinks";
+import { fakeSourceControlDriverInstance } from "@raylane/source-control-testing/fakeSourceControlDriver";
 import * as BuiltInDrivers from "../sourceControl/builtInDrivers.ts";
 import { sourceControlDefinitions } from "../sourceControl/sourceControlDefinitions.ts";
 import { sourceControlMediaResponse } from "./sourceControlMediaResponse.ts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 
 vi.mock("node:fs/promises", async (importOriginal) => {
   const actual = await importOriginal<typeof NodeFSP>();
@@ -72,7 +72,7 @@ const screenshotItem = {
   ordinal: 1,
   status: "completed" as const,
   title: null,
-  toolName: "mcp__cobyte__device_screenshot",
+  toolName: "mcp__raylane__device_screenshot",
   input: { deviceId: "phone" },
   output: {
     content: [
@@ -120,7 +120,7 @@ const layerTest = Layer.mergeAll(
   WorkspacePaths.layer,
   ProjectFaviconResolver.layer.pipe(
     Layer.provide(WorkspacePaths.layer),
-    Layer.provide(CoByteProjectFileLoader.layer),
+    Layer.provide(RaylaneProjectFileLoader.layer),
   ),
   NativeAppIconResolver.layer.pipe(Layer.provide(layerConfig)),
   AssetSigner.layer.pipe(

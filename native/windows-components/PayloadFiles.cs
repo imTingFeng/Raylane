@@ -6,7 +6,7 @@ using System.Linq;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace CoByte.Components
+namespace Raylane.Components
 {
     internal sealed class Bundle
     {
@@ -96,7 +96,7 @@ namespace CoByte.Components
         {
             if (previous?.server == null) return;
             var path = previous.server.Resolve(previous.Root, "Server");
-            var manager = Path.Combine(path, "CoByteServer.exe");
+            var manager = Path.Combine(path, "RaylaneServer.exe");
             var runtime = Path.Combine(previous.ServerHome, @"userdata\server-runtime.json");
             try { manager = previous.Manager; }
             catch (Exception error) when (error is InvalidDataException || error is KeyNotFoundException)
@@ -148,7 +148,7 @@ namespace CoByte.Components
                     if (deadline.Elapsed.TotalSeconds >= 12)
                     {
 #if COMPONENT_TEST
-                        if (Environment.GetEnvironmentVariable("COBYTE_COMPONENT_LAB_RETRY") != "1" || retries++ >= 2)
+                        if (Environment.GetEnvironmentVariable("RAYLANE_COMPONENT_LAB_RETRY") != "1" || retries++ >= 2)
                             throw new IOException("Close " + Path.GetFileName(path) + " before changing this component.");
 #else
                         var message = UI.T("Windows is still using this file. Close the app or wait for the file to be released, then retry.");

@@ -1,6 +1,6 @@
-import { canCreateProjectInEnvironment } from "@cobyte/client-runtime/operations/projects";
-import type { EnvironmentProject } from "@cobyte/client-runtime/state/shell";
-import { AuthSourceControlWriteScope, resolveEnvironmentMachineKind } from "@cobyte/contracts";
+import { canCreateProjectInEnvironment } from "@raylane/client-runtime/operations/projects";
+import type { EnvironmentProject } from "@raylane/client-runtime/state/shell";
+import { AuthSourceControlWriteScope, resolveEnvironmentMachineKind } from "@raylane/contracts";
 
 import type { EnvironmentOption } from "../components/BranchToolbar.logic";
 import { useEnvironments } from "../state/environments";

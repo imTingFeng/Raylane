@@ -1,23 +1,23 @@
 import { msg } from "gt-react";
-import { errorDisplayMessage, thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { errorDisplayMessage, thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import { useThreadDetailsPreferences } from "./threadDetailsPreferences";
 import type { ToolCallDiffTarget } from "../../diffPanelStore";
-import type { EnvironmentProject } from "@cobyte/client-runtime/state/shell";
+import type { EnvironmentProject } from "@raylane/client-runtime/state/shell";
 import type { ThreadPreviewState } from "../../previewStateStore";
-import { formatFilePathForClipboard } from "@cobyte/client-runtime/media-actions";
-import { resolvePathLinkTarget } from "@cobyte/shared/fileLinks";
+import { formatFilePathForClipboard } from "@raylane/client-runtime/media-actions";
+import { resolvePathLinkTarget } from "@raylane/shared/fileLinks";
 import { useStableCallback } from "../../hooks/useStableCallback";
-import { type ScopedThreadRef, type PreviewSessionSnapshot } from "@cobyte/contracts";
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
-import { sideThreadComposer, sideThreadKindOf } from "@cobyte/client-runtime/side-thread";
+import { type ScopedThreadRef, type PreviewSessionSnapshot } from "@raylane/contracts";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import { sideThreadComposer, sideThreadKindOf } from "@raylane/client-runtime/side-thread";
 import { readThreadShell } from "../../state/entities";
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
 import { useEffect, useState } from "react";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import { useDiffPanelStore } from "../../diffPanelStore";
 import { type ThreadPanelPresentation } from "../../rightPanelLayout";
 import {
@@ -367,7 +367,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     return true;
   });
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- subscribes to the preview action bus to toggle the preview panel
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- subscribes to the preview action bus to toggle the preview panel
   useEffect(
     () =>
       embedded
@@ -378,7 +378,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     [embedded, togglePreviewPanelStable],
   );
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- registers the active chat's right-panel surface toggles so pinned quick commands respect surface availability checks
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- registers the active chat's right-panel surface toggles so pinned quick commands respect surface availability checks
   useEffect(() => {
     if (embedded || !activeThreadRef) return undefined;
     return registerActiveChatPanelHandlers(activeThreadRef, {

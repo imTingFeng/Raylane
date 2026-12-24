@@ -1,11 +1,11 @@
-import { isWorkspaceImagePreviewPath } from "@cobyte/shared/mediaPreview";
-import { COMPUTER_USE_TOOL_SOURCE, dynamicToolSurface } from "@cobyte/shared/toolActivity";
+import { isWorkspaceImagePreviewPath } from "@raylane/shared/mediaPreview";
+import { COMPUTER_USE_TOOL_SOURCE, dynamicToolSurface } from "@raylane/shared/toolActivity";
 import type {
   ToolActivityIcon,
   ToolActivityNativeAppReference,
   ToolActivitySource,
   ToolActivitySurface,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 export interface ExtractedToolActivityPresentation {
   readonly viewedImagePath?: string;

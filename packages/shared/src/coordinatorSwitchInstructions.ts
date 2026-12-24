@@ -3,7 +3,7 @@ import {
   type CoordinatorReviewMode,
   type CoordinatorStrategy,
   type SelectableCoordinatorStrategy,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 type SupportedLocaleKey = "en" | "de" | "es" | "fr" | "ja" | "ko" | "pt-BR" | "ru" | "sv" | "zh";
 

@@ -1,8 +1,8 @@
 import {
   formatProviderSubagentStatus,
   type ProviderSubagentStatus,
-} from "@cobyte/client-runtime/state/thread-execution";
-import { isOrchestrationV2WorkActive } from "@cobyte/contracts";
+} from "@raylane/client-runtime/state/thread-execution";
+import { isOrchestrationV2WorkActive } from "@raylane/contracts";
 import { T, useGT, useMessages } from "gt-react";
 import { ArrowUpLeftIcon } from "lucide-react";
 import type { ReactNode } from "react";

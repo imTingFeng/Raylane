@@ -78,7 +78,7 @@ export const removeLocalStorageItem = (key: string) => {
   }
 };
 
-const LOCAL_STORAGE_CHANGE_EVENT = "cobyte:local_storage_change";
+const LOCAL_STORAGE_CHANGE_EVENT = "raylane:local_storage_change";
 
 interface LocalStorageChangeDetail {
   key: string;

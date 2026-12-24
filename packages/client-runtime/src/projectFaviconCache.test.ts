@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import { EnvironmentId } from "@cobyte/contracts";
+import { EnvironmentId } from "@raylane/contracts";
 
 import {
   createProjectFaviconCache,

@@ -1,6 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off -- A single-executable server resolves native packages via createRequire.
 import * as NodeModule from "node:module";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Effect from "effect/Effect";
 
 const requireExternal = NodeModule.createRequire(import.meta.url);

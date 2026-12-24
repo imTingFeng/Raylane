@@ -5,8 +5,8 @@ import {
   type UiModuleClientExport,
   type UiModuleManifest,
   type UiModuleSurface,
-} from "@cobyte/plugin-ui-renderer/moduleProtocol";
-import type { SandboxEnvelope } from "@cobyte/plugin-ui-renderer/sandboxBridge";
+} from "@raylane/plugin-ui-renderer/moduleProtocol";
+import type { SandboxEnvelope } from "@raylane/plugin-ui-renderer/sandboxBridge";
 import { T, Var } from "gt-react";
 import { Component, type ErrorInfo, type ReactNode, useEffect, useRef, useState } from "react";
 
@@ -51,7 +51,7 @@ class PluginModuleErrorBoundary extends Component<
     if (this.state.crashed) {
       return (
         <div
-          data-cobyte-plugin-module-error={this.props.pluginId}
+          data-raylane-plugin-module-error={this.props.pluginId}
           className="rounded-md border border-error/40 bg-error-surface/40 p-3 text-xs text-error"
         >
           <T>
@@ -169,7 +169,7 @@ function FirstPartyPluginModuleInner({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [state, setState] = useState<ModuleLoadState>({ phase: "loading" });
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- loads, verifies, and mounts an imperative external ESM module into the host DOM container and cleans up its blob URL on unmount
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- loads, verifies, and mounts an imperative external ESM module into the host DOM container and cleans up its blob URL on unmount
   useEffect(() => {
     let cancelled = false;
     let disposeMounted: (() => void) | undefined;
@@ -243,13 +243,13 @@ function FirstPartyPluginModuleInner({
 
   return (
     <div
-      data-cobyte-plugin-module={manifest.pluginId}
-      data-cobyte-plugin-module-state={state.phase}
+      data-raylane-plugin-module={manifest.pluginId}
+      data-raylane-plugin-module-state={state.phase}
       className={className}
     >
       {state.phase === "error" ? (
         <div
-          data-cobyte-plugin-module-error={manifest.pluginId}
+          data-raylane-plugin-module-error={manifest.pluginId}
           className="rounded-md border border-error/40 bg-error-surface/40 p-3 text-xs text-error"
         >
           {state.message}

@@ -1,4 +1,4 @@
-import { isLocalLoopbackHost } from "@cobyte/shared/hostClassification";
+import { isLocalLoopbackHost } from "@raylane/shared/hostClassification";
 import * as Context from "effect/Context";
 import type * as HttpServerRequest from "effect/http/HttpServerRequest";
 
@@ -7,7 +7,7 @@ import { deriveAuthClientMetadata } from "../auth/utils.ts";
 
 /** Installed plugins can load server code. Evaluate this once on the authenticated upgrade. */
 export const CanInstallCatalogPlugin = Context.Reference<boolean>(
-  "cobyte/plugins/CanInstallCatalogPlugin",
+  "raylane/plugins/CanInstallCatalogPlugin",
   {
     defaultValue: () => false,
   },

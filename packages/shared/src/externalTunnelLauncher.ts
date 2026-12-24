@@ -26,7 +26,7 @@ export {
 };
 
 function currentPlatform(): NodeJS.Platform {
-  // oxlint-disable-next-line cobyte/no-global-process-runtime -- Pure zero-Effect Node-stdlib module shared with standalone plugins.
+  // oxlint-disable-next-line raylane/no-global-process-runtime -- Pure zero-Effect Node-stdlib module shared with standalone plugins.
   return NodeOS.platform();
 }
 
@@ -197,7 +197,7 @@ export function computeTunnelDirHash(rootDir: string): string {
 }
 
 export function windowsSupervisorMutexName(rootDir: string): string {
-  return `Local\\CoByteExternalTunnelSupervisor_${computeTunnelDirHash(rootDir)}`;
+  return `Local\\RaylaneExternalTunnelSupervisor_${computeTunnelDirHash(rootDir)}`;
 }
 
 /** Lossless 64-bit FILETIME comparison using canonical decimal strings / BigInt (never JS number). */
@@ -229,11 +229,11 @@ export function isEnvironmentHealthUrl(url: string): boolean {
   try {
     const parsed = new URL(trimmed);
     const normPath = parsed.pathname.replace(/\/+$/, "");
-    return /\/\.well-known\/(?:cobyte|t3)\/environment$/i.test(normPath);
+    return /\/\.well-known\/(?:raylane|t3)\/environment$/i.test(normPath);
   } catch {
     const withoutQuery = trimmed.split(/[?#]/, 1)[0] ?? "";
     const normPath = withoutQuery.replace(/\/+$/, "");
-    return /\/\.well-known\/(?:cobyte|t3)\/environment$/i.test(normPath);
+    return /\/\.well-known\/(?:raylane|t3)\/environment$/i.test(normPath);
   }
 }
 
@@ -251,7 +251,7 @@ export function isLegacyT3EnvironmentHealthUrl(url: string): boolean {
   }
 }
 
-/** Rewrites trailing `/.well-known/t3/environment` to `/.well-known/cobyte/environment`, preserving query params. */
+/** Rewrites trailing `/.well-known/t3/environment` to `/.well-known/raylane/environment`, preserving query params. */
 export function upgradeLegacyTunnelHealthUrl(url: string): string {
   const trimmed = url.trim();
   if (!trimmed) return "";
@@ -261,7 +261,7 @@ export function upgradeLegacyTunnelHealthUrl(url: string): string {
     if (/\/\.well-known\/t3\/environment$/i.test(normPath)) {
       parsed.pathname = normPath.replace(
         /\/\.well-known\/t3\/environment$/i,
-        "/.well-known/cobyte/environment",
+        "/.well-known/raylane/environment",
       );
       return parsed.toString();
     }
@@ -269,21 +269,21 @@ export function upgradeLegacyTunnelHealthUrl(url: string): string {
   } catch {
     return trimmed.replace(
       /\/\.well-known\/t3\/environment\/?(?=[?#]|$)/i,
-      "/.well-known/cobyte/environment",
+      "/.well-known/raylane/environment",
     );
   }
 }
 
-/** Rewrites trailing `/.well-known/cobyte/environment` back to `/.well-known/t3/environment` for 404-only legacy fallback, preserving query params. */
-export function downgradeCobyteToLegacyT3HealthUrl(url: string): string | null {
+/** Rewrites trailing `/.well-known/raylane/environment` back to `/.well-known/t3/environment` for 404-only legacy fallback, preserving query params. */
+export function downgradeRaylaneToLegacyT3HealthUrl(url: string): string | null {
   const trimmed = url.trim();
   if (!trimmed) return null;
   try {
     const parsed = new URL(trimmed);
     const normPath = parsed.pathname.replace(/\/+$/, "");
-    if (/\/\.well-known\/cobyte\/environment$/i.test(normPath)) {
+    if (/\/\.well-known\/raylane\/environment$/i.test(normPath)) {
       parsed.pathname = normPath.replace(
-        /\/\.well-known\/cobyte\/environment$/i,
+        /\/\.well-known\/raylane\/environment$/i,
         "/.well-known/t3/environment",
       );
       return parsed.toString();
@@ -292,9 +292,9 @@ export function downgradeCobyteToLegacyT3HealthUrl(url: string): string | null {
   } catch {
     const withoutQuery = trimmed.split(/[?#]/, 1)[0] ?? "";
     const normPath = withoutQuery.replace(/\/+$/, "");
-    if (!/\/\.well-known\/cobyte\/environment$/i.test(normPath)) return null;
+    if (!/\/\.well-known\/raylane\/environment$/i.test(normPath)) return null;
     return trimmed.replace(
-      /\/\.well-known\/cobyte\/environment\/?(?=[?#]|$)/i,
+      /\/\.well-known\/raylane\/environment\/?(?=[?#]|$)/i,
       "/.well-known/t3/environment",
     );
   }
@@ -652,7 +652,7 @@ export function computeTunnelConfigFingerprint(
   let sshTarget = "my-vps";
 
   // 1) Read defaults from launcher script in rootDir if present.
-  for (const scriptName of ["cobyte-tunnel.ps1", "cobyte-tunnel.sh"]) {
+  for (const scriptName of ["raylane-tunnel.ps1", "raylane-tunnel.sh"]) {
     const scriptPath = NodePath.join(rootDir, scriptName);
     try {
       if (NodeFS.existsSync(scriptPath)) {
@@ -1571,7 +1571,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 
-public static class CoByteTunnelControlWin32 {
+public static class RaylaneTunnelControlWin32 {
   private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
   private const uint PROCESS_TERMINATE = 0x0001;
   private const uint SYNCHRONIZE = 0x00100000;
@@ -1758,7 +1758,7 @@ async function isNonEmptyFile(filePath: string): Promise<boolean> {
 async function ensureWindowsWin32HelperDll(): Promise<string | null> {
   const dllPath = NodePath.join(
     NodeOS.tmpdir(),
-    `cobyte-tunnel-win32-${WIN32_INSPECT_HELPER_HASH}.dll`,
+    `raylane-tunnel-win32-${WIN32_INSPECT_HELPER_HASH}.dll`,
   );
   if (await isNonEmptyFile(dllPath)) {
     return dllPath;
@@ -1772,11 +1772,11 @@ async function ensureWindowsWin32HelperDll(): Promise<string | null> {
       const compileScript = `
 Add-Type -TypeDefinition @'
 ${WIN32_INSPECT_HELPER_CS}
-'@ -OutputAssembly $env:COBYTE_WIN32_HELPER_OUT
+'@ -OutputAssembly $env:RAYLANE_WIN32_HELPER_OUT
 `;
       const res = await runWindowsWin32Helper(
         compileScript,
-        { COBYTE_WIN32_HELPER_OUT: tmpDll },
+        { RAYLANE_WIN32_HELPER_OUT: tmpDll },
         20_000,
       );
       if (res.code !== 0 || !(await isNonEmptyFile(tmpDll))) {
@@ -1813,12 +1813,12 @@ async function runWindowsWin32HelperWithType(
   if (dllPath !== null) {
     const fastScript = `
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-[void][System.Reflection.Assembly]::LoadFrom($env:COBYTE_WIN32_HELPER_DLL)
+[void][System.Reflection.Assembly]::LoadFrom($env:RAYLANE_WIN32_HELPER_DLL)
 ${bodyScript}
 `;
     const fastRes = await runWindowsWin32Helper(
       fastScript,
-      { ...envVars, COBYTE_WIN32_HELPER_DLL: dllPath },
+      { ...envVars, RAYLANE_WIN32_HELPER_DLL: dllPath },
       timeoutMs,
     );
     if (fastRes.code === 0 || fastRes.stdout.trim().length > 0) {
@@ -1953,8 +1953,8 @@ export async function readProcessIdentity(
   if (!Number.isInteger(pid) || pid <= 0) return null;
   if (platform === "win32") {
     const res = await runWindowsWin32HelperWithType(
-      `[Console]::WriteLine([CoByteTunnelControlWin32]::ReadIdentity([int]$env:COBYTE_PID))`,
-      { COBYTE_PID: String(pid) },
+      `[Console]::WriteLine([RaylaneTunnelControlWin32]::ReadIdentity([int]$env:RAYLANE_PID))`,
+      { RAYLANE_PID: String(pid) },
     );
     const line = res.stdout.trim().split(/\r?\n/).at(-1) ?? "";
     const sepIdx = line.indexOf("|");
@@ -1990,8 +1990,8 @@ export async function probeSupervisorLifetimeLock(
     }
     const mutexName = windowsSupervisorMutexName(rootDir);
     const res = await runWindowsWin32HelperWithType(
-      `[Console]::WriteLine($(if ([CoByteTunnelControlWin32]::IsMutexHeld($env:COBYTE_MUTEX_NAME)) { "HELD" } else { "FREE" }))`,
-      { COBYTE_MUTEX_NAME: mutexName },
+      `[Console]::WriteLine($(if ([RaylaneTunnelControlWin32]::IsMutexHeld($env:RAYLANE_MUTEX_NAME)) { "HELD" } else { "FREE" }))`,
+      { RAYLANE_MUTEX_NAME: mutexName },
     );
     return res.stdout.trim().endsWith("HELD");
   }
@@ -2042,11 +2042,11 @@ export async function verifyProcessIdentityState(
   }
   if (platform === "win32") {
     const res = await runWindowsWin32HelperWithType(
-      `[Console]::WriteLine([CoByteTunnelControlWin32]::VerifyAliveState([int]$env:COBYTE_PID, $env:COBYTE_FT, $env:COBYTE_IMG))`,
+      `[Console]::WriteLine([RaylaneTunnelControlWin32]::VerifyAliveState([int]$env:RAYLANE_PID, $env:RAYLANE_FT, $env:RAYLANE_IMG))`,
       {
-        COBYTE_PID: String(target.pid),
-        COBYTE_FT: target.creationFileTime,
-        COBYTE_IMG: target.imagePath ?? "",
+        RAYLANE_PID: String(target.pid),
+        RAYLANE_FT: target.creationFileTime,
+        RAYLANE_IMG: target.imagePath ?? "",
       },
     );
     const out = res.stdout.trim().split(/\r?\n/).at(-1)?.trim();
@@ -2244,18 +2244,18 @@ export async function terminateVerifiedProcesses(
       })),
     );
     const body = `
-$items = ConvertFrom-Json -InputObject $env:COBYTE_TARGETS
-$waitMs = [int]$env:COBYTE_WAIT_MS
+$items = ConvertFrom-Json -InputObject $env:RAYLANE_TARGETS
+$waitMs = [int]$env:RAYLANE_WAIT_MS
 $out = @()
 foreach ($item in $items) {
-  $status = [CoByteTunnelControlWin32]::TerminateVerified([int]$item.pid, [string]$item.creationFileTime, [string]$item.imagePath, $waitMs)
+  $status = [RaylaneTunnelControlWin32]::TerminateVerified([int]$item.pid, [string]$item.creationFileTime, [string]$item.imagePath, $waitMs)
   $out += [ordered]@{ pid = [int]$item.pid; creationFileTime = [string]$item.creationFileTime; imagePath = [string]$item.imagePath; status = $status }
 }
 [Console]::WriteLine((ConvertTo-Json -InputObject @($out) -Compress))
 `;
     const res = await runWindowsWin32HelperWithType(
       body,
-      { COBYTE_TARGETS: payload, COBYTE_WAIT_MS: String(waitMs) },
+      { RAYLANE_TARGETS: payload, RAYLANE_WAIT_MS: String(waitMs) },
       Math.max(15_000, targets.length * (waitMs + 2000)),
     );
     try {

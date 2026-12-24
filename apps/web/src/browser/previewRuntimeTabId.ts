@@ -1,4 +1,4 @@
-import type { ScopedThreadRef } from "@cobyte/contracts";
+import type { ScopedThreadRef } from "@raylane/contracts";
 
 /** Desktop ids must distinguish environments and server restarts; server tab ids are process-local. */
 export function previewRuntimeTabId(

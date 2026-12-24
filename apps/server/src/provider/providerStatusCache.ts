@@ -2,14 +2,14 @@ import {
   type ProviderInstanceId,
   type ServerProvider,
   ServerProvider as ServerProviderSchema,
-} from "@cobyte/contracts";
-import { causeErrorTag } from "@cobyte/shared/observability";
+} from "@raylane/contracts";
+import { causeErrorTag } from "@raylane/shared/observability";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
-import { writeFileStringAtomically } from "@cobyte/shared/atomicWrite";
+import { writeFileStringAtomically } from "@raylane/shared/atomicWrite";
 
 const decodeProviderStatusCache = Schema.decodeUnknownEffect(
   Schema.fromJsonString(ServerProviderSchema),

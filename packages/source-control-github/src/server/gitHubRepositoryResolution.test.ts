@@ -177,7 +177,7 @@ describe("gitHubApiHostForRemote", () => {
       "git@[2001:db8::1]:team/repo.git",
     ]) {
       const remotes = [
-        "origin\tgit@github.com:kaku1210/CoByte.git (fetch)",
+        "origin\tgit@github.com:imTingFeng/Raylane.git (fetch)",
         `backup\t${url} (fetch)`,
       ].join("\n");
       assert.deepStrictEqual(
@@ -187,7 +187,10 @@ describe("gitHubApiHostForRemote", () => {
           hostHint: undefined,
           defaultHost: "github.com",
         }),
-        { host: "github.com", locator: { host: "github.com", owner: "kaku1210", name: "cobyte" } },
+        {
+          host: "github.com",
+          locator: { host: "github.com", owner: "imTingFeng", name: "raylane" },
+        },
         url,
       );
     }

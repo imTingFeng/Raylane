@@ -4,11 +4,11 @@ SetCompressor /SOLID lzma
 SetCompressorDictSize 32
 SetOverwrite on
 ManifestDPIAware true
-Name "Raylane Preview ${VERSION}"
+Name "Raylane ${VERSION}"
 OutFile "${OUTPUT}"
-InstallDir "$LOCALAPPDATA\Programs\Raylane Preview"
-BrandingText "Raylane Preview"
-!define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\CoByte.Components.Preview"
+InstallDir "$LOCALAPPDATA\Programs\Raylane"
+BrandingText "Raylane"
+!define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Raylane.Components"
 !define MUI_ICON "${ICON}"
 !define MUI_UNICON "${ICON}"
 !include "MUI2.nsh"
@@ -41,7 +41,7 @@ Var SetupPhase
 !insertmacro MUI_PAGE_DIRECTORY
 Page custom ShowOptions SaveOptions
 !insertmacro MUI_PAGE_INSTFILES
-!define MUI_FINISHPAGE_RUN "$INSTDIR\CoByte.exe"
+!define MUI_FINISHPAGE_RUN "$INSTDIR\Raylane.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "$(StartAfter)"
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW FinishOptions
 !insertmacro MUI_PAGE_FINISH
@@ -65,8 +65,8 @@ LangString OptionsTitle ${LANG_ENGLISH} "Review installation"
 LangString OptionsTitle ${LANG_SIMPCHINESE} "确认安装选项"
 LangString OptionsInfo ${LANG_ENGLISH} "Unselected components will be removed. Your profile and projects will be preserved."
 LangString OptionsInfo ${LANG_SIMPCHINESE} "未勾选的组件将被移除。用户数据和项目会保留。"
-LangString DesktopText ${LANG_ENGLISH} "Create a Raylane Preview desktop shortcut"
-LangString DesktopText ${LANG_SIMPCHINESE} "创建 Raylane Preview 桌面快捷方式"
+LangString DesktopText ${LANG_ENGLISH} "Create a Raylane desktop shortcut"
+LangString DesktopText ${LANG_SIMPCHINESE} "创建 Raylane 桌面快捷方式"
 LangString ClientLogin ${LANG_ENGLISH} "Start Client at sign-in"
 LangString ClientLogin ${LANG_SIMPCHINESE} "登录 Windows 时启动 Client"
 LangString ServerLogin ${LANG_ENGLISH} "Start Server at sign-in"
@@ -112,10 +112,10 @@ SectionEnd
 Section -Activate
   Call ReadSelection
   SetOutPath "$PLUGINSDIR\Stage"
-  File "${ROOT}\CoByte.exe"
+  File "${ROOT}\Raylane.exe"
   File "${ROOT}\Raylane.Launcher.exe"
   File "${ROOT}\bundle.json"
-  WriteUninstaller "$PLUGINSDIR\Stage\Uninstall CoByte Preview.exe"
+  WriteUninstaller "$PLUGINSDIR\Stage\Uninstall Raylane.exe"
   SetOutPath "$PLUGINSDIR\Stage\Maintenance"
   File "${ROOT}\Maintenance\ComponentSetup.exe"
   GetDlgItem $0 $HWNDPARENT 2

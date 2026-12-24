@@ -5,7 +5,7 @@ import type {
   ModelSelection,
   OrchestratorMcpDelegateTaskInput,
   OrchestratorMcpTarget,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 export const SPECIALIST_ROLES = ["visual", "engineering", "reasoning"] as const;
 export type SpecialistRole = (typeof SPECIALIST_ROLES)[number];
@@ -50,7 +50,9 @@ export function visualFeedback(evaluation: CoordinatorVisualEvaluation, text: st
 }
 
 export function specialistRole(condition: string): SpecialistRole | undefined {
-  return SPECIALIST_ROLES.find((role) => condition.trimStart().startsWith("[cobyte:" + role + "]"));
+  return SPECIALIST_ROLES.find((role) =>
+    condition.trimStart().startsWith("[raylane:" + role + "]"),
+  );
 }
 
 export function specialistCondition(condition: string, role?: SpecialistRole): string {
@@ -58,10 +60,10 @@ export function specialistCondition(condition: string, role?: SpecialistRole): s
   const body = current
     ? condition
         .trimStart()
-        .slice(current.length + "[cobyte:]".length)
+        .slice(current.length + "[raylane:]".length)
         .trimStart()
     : condition;
-  return role ? "[cobyte:" + role + "] " + body : body;
+  return role ? "[raylane:" + role + "] " + body : body;
 }
 
 export function usesSpecialists(routes: ReadonlyArray<CoordinatorConditionalRoute> | undefined) {

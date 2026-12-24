@@ -6,7 +6,7 @@ import {
   AuthMcpRegistrationError,
   EnvironmentHttpApi,
   mcpClientScopes,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import * as Result from "effect/Result";

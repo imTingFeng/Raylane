@@ -17,7 +17,7 @@ import {
   AuthSourceControlWriteScope,
   AuthTerminalOperateScope,
   AuthTerminalReadScope,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { mFallback, msg } from "gt-i18n";
 import type { MFunctionType } from "gt-i18n/types";
 
@@ -104,13 +104,13 @@ export const AUTH_SCOPE_OPTIONS: ReadonlyArray<{
   {
     scope: AuthRelayWriteScope,
     title: msg("Manage relay"),
-    description: msg("Update relay preferences or unlink CoByte Connect."),
+    description: msg("Update relay preferences or unlink Raylane Connect."),
   },
   {
     scope: AuthRelayConfigureScope,
     title: msg("Configure relay (admin)"),
     description: msg(
-      "Set up or replace CoByte Connect, including its trusted pairing credential issuer.",
+      "Set up or replace Raylane Connect, including its trusted pairing credential issuer.",
     ),
   },
 ];

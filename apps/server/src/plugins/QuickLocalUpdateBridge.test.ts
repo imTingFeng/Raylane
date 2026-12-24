@@ -7,7 +7,7 @@ import {
   QUICK_LOCAL_UPDATE_BRIDGE_REQUEST_FILE,
   QUICK_LOCAL_UPDATE_BRIDGE_STATUS_FILE,
   type QuickLocalUpdateBridgeStatus,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import { it } from "@effect/vitest";
@@ -44,7 +44,7 @@ function makeStatus(
     quickUpdateEnabled: true,
     autoInstallQuickUpdate: false,
     allowRemoteQuickUpdate: true,
-    sourcePath: "E:\\CoByte",
+    sourcePath: "E:\\Raylane",
     installedVersion: "0.1.0-plus.20261203.3",
     installing: false,
     local: {
@@ -65,7 +65,7 @@ function makeStatus(
 describe("QuickLocalUpdateBridge", () => {
   it.effect("reports desktopRunning=false when bridge status file is missing or PID is dead", () =>
     Effect.gen(function* () {
-      const stateDir = mkTempDir("cobyte-qlu-missing-");
+      const stateDir = mkTempDir("raylane-qlu-missing-");
       const missing = yield* getQuickLocalUpdateStatus(stateDir);
       expect(missing.desktopRunning).toBe(false);
       expect(missing.bridge).toBeNull();
@@ -85,7 +85,7 @@ describe("QuickLocalUpdateBridge", () => {
     "refuses remote install when allowRemoteQuickUpdate is disabled or no update is ready",
     () =>
       Effect.gen(function* () {
-        const stateDir = mkTempDir("cobyte-qlu-refuse-");
+        const stateDir = mkTempDir("raylane-qlu-refuse-");
         NodeFS.writeFileSync(
           NodePath.join(stateDir, QUICK_LOCAL_UPDATE_BRIDGE_STATUS_FILE),
           JSON.stringify(makeStatus({ allowRemoteQuickUpdate: false })),
@@ -138,7 +138,7 @@ describe("QuickLocalUpdateBridge", () => {
 
   it.effect("writes atomic request file and returns desktop acknowledgement when launching", () =>
     Effect.gen(function* () {
-      const stateDir = mkTempDir("cobyte-qlu-ack-");
+      const stateDir = mkTempDir("raylane-qlu-ack-");
       const statusPath = NodePath.join(stateDir, QUICK_LOCAL_UPDATE_BRIDGE_STATUS_FILE);
       const requestPath = NodePath.join(stateDir, QUICK_LOCAL_UPDATE_BRIDGE_REQUEST_FILE);
       const baseStatus = makeStatus();
@@ -171,7 +171,7 @@ describe("QuickLocalUpdateBridge", () => {
     "allows local-ai configure and direct local-ai install without allowRemoteQuickUpdate, while rejecting remote configure",
     () =>
       Effect.gen(function* () {
-        const stateDir = mkTempDir("cobyte-qlu-local-ai-");
+        const stateDir = mkTempDir("raylane-qlu-local-ai-");
         const statusPath = NodePath.join(stateDir, QUICK_LOCAL_UPDATE_BRIDGE_STATUS_FILE);
         const requestPath = NodePath.join(stateDir, QUICK_LOCAL_UPDATE_BRIDGE_REQUEST_FILE);
         NodeFS.writeFileSync(

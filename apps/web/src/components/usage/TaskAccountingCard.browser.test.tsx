@@ -5,8 +5,8 @@ import {
   ThreadId,
   type BillingCyclePlanRecord,
   type CurrencyCode,
-} from "@cobyte/contracts";
-import { buildTaskAccountingLedger } from "@cobyte/shared/coordinatorAccounting";
+} from "@raylane/contracts";
+import { buildTaskAccountingLedger } from "@raylane/shared/coordinatorAccounting";
 import { GTProvider } from "gt-react";
 import { StrictMode, type ReactNode } from "react";
 import { describe, expect, it } from "vite-plus/test";

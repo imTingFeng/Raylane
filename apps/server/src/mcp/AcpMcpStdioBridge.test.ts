@@ -58,8 +58,8 @@ describe("AcpMcpStdioBridge", () => {
     };
     process.env = {
       ...originalEnvironment,
-      COBYTE_ACP_MCP_ENDPOINT: "http://127.0.0.1:1/mcp",
-      COBYTE_ACP_MCP_AUTHORIZATION: "Bearer bridge-test",
+      RAYLANE_ACP_MCP_ENDPOINT: "http://127.0.0.1:1/mcp",
+      RAYLANE_ACP_MCP_AUTHORIZATION: "Bearer bridge-test",
     };
     const structuredContent = { taskId: "task-1", status: "failed" };
     const explanation = { type: "text", text: "The command failed." };
@@ -106,8 +106,8 @@ describe("AcpMcpStdioBridge", () => {
     };
     process.env = {
       ...originalEnvironment,
-      COBYTE_ACP_MCP_ENDPOINT: "http://127.0.0.1:1/mcp",
-      COBYTE_ACP_MCP_AUTHORIZATION: "Bearer bridge-test",
+      RAYLANE_ACP_MCP_ENDPOINT: "http://127.0.0.1:1/mcp",
+      RAYLANE_ACP_MCP_AUTHORIZATION: "Bearer bridge-test",
     };
     const calls: Array<unknown> = [];
     using _fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
@@ -431,7 +431,7 @@ describe("AcpMcpStdioBridge", () => {
       const fiber = yield* mcpToolSession({
         endpoint: "http://127.0.0.1:1/mcp",
         authorization: "Bearer bridge-test",
-        clientName: "cobyte-acp-cli",
+        clientName: "raylane-acp-cli",
         fetchImplementation: pendingFetch(started),
       }).pipe(
         Effect.flatMap((session) => session.call("orchestrator_capabilities", {})),
@@ -451,7 +451,7 @@ describe("AcpMcpStdioBridge", () => {
       const result = yield* mcpToolSession({
         endpoint: "http://127.0.0.1:1/mcp",
         authorization: "Bearer bridge-test",
-        clientName: "cobyte-acp-cli",
+        clientName: "raylane-acp-cli",
         fetchImplementation: async (_url, init) => {
           if (init?.method === "DELETE") return new Response(null, { status: 204 });
           const message = JSON.parse(String(init?.body)) as (typeof sent)[number];
@@ -482,7 +482,7 @@ describe("AcpMcpStdioBridge", () => {
 
   it.effect("keeps the server's JSON-RPC error on a failed tool call", () =>
     Effect.gen(function* () {
-      const rpcError = { code: -32602, message: "Tool 'cobyte_feedback' not found" };
+      const rpcError = { code: -32602, message: "Tool 'raylane_feedback' not found" };
       const error = yield* mcpToolSession({
         endpoint: "http://127.0.0.1:1/mcp",
         authorization: "Bearer bridge-test",
@@ -497,7 +497,7 @@ describe("AcpMcpStdioBridge", () => {
           return Response.json({ jsonrpc: "2.0", id: message.id, error: rpcError });
         },
       }).pipe(
-        Effect.flatMap((session) => session.call("cobyte_feedback", {})),
+        Effect.flatMap((session) => session.call("raylane_feedback", {})),
         Effect.scoped,
         Effect.asVoid,
         Effect.flip,
@@ -615,18 +615,18 @@ describe("AcpMcpStdioBridge", () => {
     }
   });
 
-  it("reads endpoint and authorization from COBYTE_ACP_MCP_CONFIG when env vars are omitted and rejects missing config", async () => {
+  it("reads endpoint and authorization from RAYLANE_ACP_MCP_CONFIG when env vars are omitted and rejects missing config", async () => {
     const originalEnvironment = process.env;
     const originalExitCode = process.exitCode;
-    const tempDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-acp-mcp-cfg-"));
+    const tempDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-acp-mcp-cfg-"));
     const configPath = NodePath.join(tempDir, "acp-mcp-target.json");
     try {
       // Unclaimed standby: config file does not exist yet -> must fail cleanly without leaking.
       process.env = {
         ...originalEnvironment,
-        COBYTE_ACP_MCP_ENDPOINT: undefined,
-        COBYTE_ACP_MCP_AUTHORIZATION: undefined,
-        COBYTE_ACP_MCP_CONFIG: configPath,
+        RAYLANE_ACP_MCP_ENDPOINT: undefined,
+        RAYLANE_ACP_MCP_AUTHORIZATION: undefined,
+        RAYLANE_ACP_MCP_CONFIG: configPath,
       };
       process.exitCode = undefined;
       let stderrText = "";
@@ -638,7 +638,7 @@ describe("AcpMcpStdioBridge", () => {
         await runAcpMcpCliFastPath("acp-mcp-call", ["task_status", '{"taskId":"t-1"}']);
       }
       expect(process.exitCode).toBe(2);
-      expect(stderrText).toContain("COBYTE_ACP_MCP_CONFIG");
+      expect(stderrText).toContain("RAYLANE_ACP_MCP_CONFIG");
 
       // Claimed standby: config file carries claiming thread's endpoint and authorization.
       await NodeFSP.writeFile(

@@ -40,8 +40,8 @@ export const resolveUserDataPath = Effect.fn("desktop.userData.resolveUserDataPa
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const names = input.isDevelopment
-      ? { current: "cobyte-dev", legacies: ["bytedock-dev", "T3 Code (Dev)"] as const }
-      : { current: "cobyte", legacies: ["bytedock", "t3code-plus", "t3code"] as const };
+      ? { current: "raylane-dev", legacies: ["bytedock-dev", "T3 Code (Dev)"] as const }
+      : { current: "raylane", legacies: ["bytedock", "t3code-plus", "t3code"] as const };
     const destinationPath = path.join(input.appDataDirectory, names.current);
     const inspect = (resourcePath: string) =>
       fs

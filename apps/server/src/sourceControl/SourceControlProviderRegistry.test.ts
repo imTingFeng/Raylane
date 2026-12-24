@@ -1,4 +1,4 @@
-import { SourceControlProviderKind } from "@cobyte/contracts";
+import { SourceControlProviderKind } from "@raylane/contracts";
 import { assert, it } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as DateTime from "effect/DateTime";
@@ -16,16 +16,16 @@ import {
   DEFAULT_SERVER_SETTINGS,
   VcsProcessSpawnError,
   VcsProcessTimeoutError,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import type {
   SourceControlCliDiscoverySpec,
   SourceControlManagedCliDiscoverySpec,
   SourceControlProviderDiscoverySpec,
-} from "@cobyte/source-control-core/server/discovery";
-import type * as SourceControlHost from "@cobyte/source-control-core/server/SourceControlHost";
-import { fakeSourceControlProvider } from "@cobyte/source-control-testing/fakeSourceControlDriver";
-import * as TestSourceControlHost from "@cobyte/source-control-testing/TestSourceControlHost";
-import { SpawnExecutableResolution } from "@cobyte/shared/shell";
+} from "@raylane/source-control-core/server/discovery";
+import type * as SourceControlHost from "@raylane/source-control-core/server/SourceControlHost";
+import { fakeSourceControlProvider } from "@raylane/source-control-testing/fakeSourceControlDriver";
+import * as TestSourceControlHost from "@raylane/source-control-testing/TestSourceControlHost";
+import { SpawnExecutableResolution } from "@raylane/shared/shell";
 
 import * as ServerSettings from "../serverSettings.ts";
 import * as ServerConfig from "../config.ts";
@@ -540,7 +540,7 @@ it.effect(
   () =>
     Effect.gen(function* () {
       const registry = yield* makeRegistry({
-        remotes: [{ name: "origin", url: "https://github.com/kaku1210/CoByte.git" }],
+        remotes: [{ name: "origin", url: "https://github.com/imTingFeng/Raylane.git" }],
         discovery: [claimingCli("github"), claimingCli("gitlab")],
       });
 
@@ -548,7 +548,7 @@ it.effect(
       assert.strictEqual(yield* registry.isKindEnabled(kind("gitlab")), true);
       assert.isDefined(
         registry.resolveLink({
-          url: new URL("https://github.com/kaku1210/CoByte/pull/1"),
+          url: new URL("https://github.com/imTingFeng/Raylane/pull/1"),
           cwd: "/repo",
         }),
       );
@@ -559,7 +559,7 @@ it.effect(
       assert.strictEqual(yield* registry.isKindEnabled(kind("gitlab")), true);
       assert.isUndefined(
         registry.resolveLink({
-          url: new URL("https://github.com/kaku1210/CoByte/pull/1"),
+          url: new URL("https://github.com/imTingFeng/Raylane/pull/1"),
           cwd: "/repo",
         }),
       );
@@ -574,7 +574,7 @@ it.effect(
       assert.strictEqual(yield* registry.isKindEnabled(kind("github")), true);
       assert.isDefined(
         registry.resolveLink({
-          url: new URL("https://github.com/kaku1210/CoByte/pull/1"),
+          url: new URL("https://github.com/imTingFeng/Raylane/pull/1"),
           cwd: "/repo",
         }),
       );

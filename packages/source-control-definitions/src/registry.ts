@@ -1,6 +1,6 @@
-import { makeSourceControlDefinitionRegistry } from "@cobyte/source-control-core/shared/definition";
-import * as GitHub from "@cobyte/source-control-github/shared/definition";
-import * as GitLab from "@cobyte/source-control-gitlab/shared/definition";
+import { makeSourceControlDefinitionRegistry } from "@raylane/source-control-core/shared/definition";
+import * as GitHub from "@raylane/source-control-github/shared/definition";
+import * as GitLab from "@raylane/source-control-gitlab/shared/definition";
 
 /**
  * Default-bundled SCM host definitions (GitHub & GitLab).

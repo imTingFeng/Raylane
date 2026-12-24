@@ -2,15 +2,15 @@ import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
-import { COBYTE_HOME } from "../e2e.config.ts";
-import { runPromise, test, WEB } from "./cobyte.ts";
+import { RAYLANE_HOME } from "../e2e.config.ts";
+import { runPromise, test, WEB } from "./raylane.ts";
 
 test(
   "Editing one inherited shortcut keeps the other shortcut for the same command",
   WEB,
   async ({ t3, app, screen }) => {
     await t3.project("inherited-shortcuts");
-    const keybindingsPath = `${COBYTE_HOME}/userdata/keybindings.json`;
+    const keybindingsPath = `${RAYLANE_HOME}/userdata/keybindings.json`;
     const original = await runPromise(
       Effect.flatMap(FileSystem.FileSystem, (fs) => fs.readFileString(keybindingsPath)),
     );

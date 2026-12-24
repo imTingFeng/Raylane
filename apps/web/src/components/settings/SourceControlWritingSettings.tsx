@@ -5,13 +5,13 @@ import {
   type ServerSettings,
   type SourceControlWritingStyleMode,
   textGeneratorForSelection,
-} from "@cobyte/contracts";
-import { DEFAULT_UNIFIED_SETTINGS } from "@cobyte/contracts/settings";
-import { createModelSelection, pickModelSelection } from "@cobyte/shared/model";
+} from "@raylane/contracts";
+import { DEFAULT_UNIFIED_SETTINGS } from "@raylane/contracts/settings";
+import { createModelSelection, pickModelSelection } from "@raylane/shared/model";
 import {
   resolveReviewGuideModelSelection,
   resolveSourceControlWriterModelSelection,
-} from "@cobyte/shared/serverSettings";
+} from "@raylane/shared/serverSettings";
 import { msg, T, useGT, useMessages } from "gt-react";
 
 import {

@@ -2,7 +2,7 @@ import {
   ExecutionEnvironmentDescriptor,
   ORCHESTRATION_PROTOCOL_VERSION,
   type ServerRuntimeRecord,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
@@ -23,7 +23,7 @@ export const probeLocalServer = Effect.fn("localServerDiscovery.probe")(function
     return null;
   const host = record.host === "::1" ? "[::1]" : "127.0.0.1";
   const origin = `http://${host}:${record.port}`;
-  const descriptor = yield* HttpClient.get(`${origin}/.well-known/cobyte/environment`).pipe(
+  const descriptor = yield* HttpClient.get(`${origin}/.well-known/raylane/environment`).pipe(
     Effect.flatMap(HttpClientResponse.filterStatusOk),
     Effect.flatMap(HttpClientResponse.schemaBodyJson(ExecutionEnvironmentDescriptor)),
     Effect.provide(FetchHttpClient.layer),

@@ -1,5 +1,5 @@
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
-import type { EnvironmentThreadShell } from "@cobyte/client-runtime/state/models";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@raylane/client-runtime/state/models";
 import { useGT } from "gt-react";
 
 import { useOpenPrLink } from "~/lib/openPullRequestLink";

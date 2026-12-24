@@ -1,5 +1,5 @@
-import { MessageId, ProviderDriverKind, ThreadId } from "@cobyte/contracts";
-import type * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+import { MessageId, ProviderDriverKind, ThreadId } from "@raylane/contracts";
+import type * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 import * as DateTime from "effect/DateTime";
 import { assert, describe, expect, it, vi } from "vite-plus/test";
 import { makeAssistantStreamingFilter, splitBufferedAssistantText } from "./assistantStreaming.ts";

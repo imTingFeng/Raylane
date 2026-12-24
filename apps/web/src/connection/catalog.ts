@@ -1,4 +1,4 @@
-import { createEnvironmentCatalogAtoms } from "@cobyte/client-runtime/state/connections";
+import { createEnvironmentCatalogAtoms } from "@raylane/client-runtime/state/connections";
 
 import { connectionAtomRuntime } from "./runtime";
 

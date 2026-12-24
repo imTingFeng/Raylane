@@ -1,4 +1,4 @@
-import { windowsPowerShellPath } from "@cobyte/shared/windowsSystem";
+import { windowsPowerShellPath } from "@raylane/shared/windowsSystem";
 import * as ChildProcess from "effect/process/ChildProcess";
 
 // Electron's process handle and pipe EOF can remain unsignaled on Windows well after its
@@ -27,14 +27,14 @@ function Read-ProbeOutput($stream) {
   return ,$result
 }
 $info = New-Object System.Diagnostics.ProcessStartInfo
-$info.FileName = $env:COBYTE_BROWSER_PROBE_EXECUTABLE
-$info.Arguments = $env:COBYTE_BROWSER_PROBE_ARGUMENTS
+$info.FileName = $env:RAYLANE_BROWSER_PROBE_EXECUTABLE
+$info.Arguments = $env:RAYLANE_BROWSER_PROBE_ARGUMENTS
 $info.UseShellExecute = $false
 $info.CreateNoWindow = $true
 $info.RedirectStandardOutput = $true
 $info.RedirectStandardError = $true
-$info.EnvironmentVariables['TEMP'] = $env:COBYTE_BROWSER_PROBE_CHILD_TEMP
-$info.EnvironmentVariables['TMP'] = $env:COBYTE_BROWSER_PROBE_CHILD_TEMP
+$info.EnvironmentVariables['TEMP'] = $env:RAYLANE_BROWSER_PROBE_CHILD_TEMP
+$info.EnvironmentVariables['TMP'] = $env:RAYLANE_BROWSER_PROBE_CHILD_TEMP
 $child = [Diagnostics.Process]::Start($info)
 try {
   $limit = [Diagnostics.Stopwatch]::StartNew()
@@ -48,7 +48,7 @@ try {
   if ($exitCode -eq 0) {
     [byte[]]$stdout = Read-ProbeOutput $child.StandardOutput.BaseStream
     if ($stdout.Length -gt 0) { throw 'Unexpected browser helper stdout' }
-    [IO.File]::WriteAllBytes($env:COBYTE_BROWSER_PROBE_RESULT, (Read-ProbeOutput $child.StandardError.BaseStream))
+    [IO.File]::WriteAllBytes($env:RAYLANE_BROWSER_PROBE_RESULT, (Read-ProbeOutput $child.StandardError.BaseStream))
   }
 } finally {
   if (-not $child.HasExited) { $child.Kill() }
@@ -77,10 +77,10 @@ export function windowsElectronBrowserProbe(
         // The Windows PowerShell compiler uses TEMP before the profile directory exists.
         TEMP: hostEnvironment.TEMP,
         TMP: hostEnvironment.TMP,
-        COBYTE_BROWSER_PROBE_CHILD_TEMP: environment.TEMP,
-        COBYTE_BROWSER_PROBE_EXECUTABLE: executable,
-        COBYTE_BROWSER_PROBE_ARGUMENTS: `-e "${escapedSource}" -- "${url}"`,
-        COBYTE_BROWSER_PROBE_RESULT: resultPath,
+        RAYLANE_BROWSER_PROBE_CHILD_TEMP: environment.TEMP,
+        RAYLANE_BROWSER_PROBE_EXECUTABLE: executable,
+        RAYLANE_BROWSER_PROBE_ARGUMENTS: `-e "${escapedSource}" -- "${url}"`,
+        RAYLANE_BROWSER_PROBE_RESULT: resultPath,
       },
       extendEnv: false,
       shell: false,

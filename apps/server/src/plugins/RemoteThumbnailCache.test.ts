@@ -6,7 +6,7 @@ import { expect, it } from "vite-plus/test";
 import { RemoteThumbnailCache } from "./RemoteThumbnailCache.ts";
 
 it("retains recent revisions across restarts and bounds concurrent writes", async () => {
-  const dir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-thumbnail-"));
+  const dir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-thumbnail-"));
   try {
     const cache = new RemoteThumbnailCache(dir, 2);
     const bytes = new Uint8Array([1, 2]);

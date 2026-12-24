@@ -1,4 +1,4 @@
-import { EnvironmentId, ThreadId } from "@cobyte/contracts";
+import { EnvironmentId, ThreadId } from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import { Atom } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";

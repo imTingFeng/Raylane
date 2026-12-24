@@ -3,7 +3,7 @@ import {
   type PullRequestDetail,
   type PullRequestReaction,
   type PullRequestReactionContent,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

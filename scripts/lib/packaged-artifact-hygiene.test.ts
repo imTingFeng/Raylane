@@ -55,7 +55,7 @@ function makeFatMachO(cpuTypes: ReadonlyArray<number>): Uint8Array {
 const seedBundledPlugins = Effect.fnUntraced(function* (resourcesDir: string) {
   yield* Effect.forEach(BUNDLED_DEFAULT_OFFICIAL_PLUGINS, (pluginId) =>
     writeFile(
-      NodePath.join(resourcesDir, "bundled-plugins", pluginId, "cobyte-plugin.json"),
+      NodePath.join(resourcesDir, "bundled-plugins", pluginId, "raylane-plugin.json"),
       JSON.stringify({ id: pluginId, version: "1.0.0" }),
     ),
   );
@@ -94,7 +94,7 @@ describe("packaged-artifact-hygiene", () => {
     "prunes patches, pdb/glb/map files, node-pty third_party/conpty, and redundant prebuilds",
     () =>
       Effect.gen(function* () {
-        const stageDir = yield* makeTempDir("cobyte-prune-stage-");
+        const stageDir = yield* makeTempDir("raylane-prune-stage-");
         yield* writeFile(NodePath.join(stageDir, "patches", "effect@4.1.5.patch"), "diff");
         yield* writeFile(
           NodePath.join(stageDir, "node_modules/node-pty/build/Release/conpty.node"),
@@ -171,7 +171,7 @@ describe("packaged-artifact-hygiene", () => {
     "passes clean Windows packaged resources with single playwright-core and 5 bundled plugins",
     () =>
       Effect.gen(function* () {
-        const root = yield* makeTempDir("cobyte-clean-win-");
+        const root = yield* makeTempDir("raylane-clean-win-");
         const appSrc = NodePath.join(root, "app-src");
         const serverSrc = NodePath.join(root, "server-src");
         const resourcesDir = NodePath.join(root, "resources");
@@ -273,7 +273,7 @@ describe("packaged-artifact-hygiene", () => {
     "rejects .patch/.pdb/.glb, @clerk/*, duplicate playwright-core, and missing bundled plugins",
     () =>
       Effect.gen(function* () {
-        const root = yield* makeTempDir("cobyte-dirty-win-");
+        const root = yield* makeTempDir("raylane-dirty-win-");
         const appSrc = NodePath.join(root, "app-src");
         const serverSrc = NodePath.join(root, "server-src");
         const resourcesDir = NodePath.join(root, "resources");
@@ -351,10 +351,10 @@ describe("packaged-artifact-hygiene", () => {
     "validates single-architecture Mach-O hygiene for both darwin-arm64 and darwin-x64",
     () =>
       Effect.gen(function* () {
-        const arm64Resources = yield* makeTempDir("cobyte-mac-arm64-");
+        const arm64Resources = yield* makeTempDir("raylane-mac-arm64-");
         yield* seedBundledPlugins(arm64Resources);
         yield* writeFile(
-          NodePath.join(arm64Resources, "resource-monitor", "cobyte-resource-monitor"),
+          NodePath.join(arm64Resources, "resource-monitor", "raylane-resource-monitor"),
           makeThinMachO64(0x0100000c),
         );
         yield* writeFile(
@@ -371,10 +371,10 @@ describe("packaged-artifact-hygiene", () => {
         );
         expect(arm64Error.violations.some((v) => v.kind === "macho-arch-mismatch")).toBe(true);
 
-        const x64Resources = yield* makeTempDir("cobyte-mac-x64-");
+        const x64Resources = yield* makeTempDir("raylane-mac-x64-");
         yield* seedBundledPlugins(x64Resources);
         yield* writeFile(
-          NodePath.join(x64Resources, "resource-monitor", "cobyte-resource-monitor"),
+          NodePath.join(x64Resources, "resource-monitor", "raylane-resource-monitor"),
           makeThinMachO64(0x01000007),
         );
         yield* writeFile(

@@ -1,5 +1,5 @@
-import { scopeThreadRef, scopedThreadKey } from "@cobyte/client-runtime/environment";
-import { ThreadId } from "@cobyte/contracts";
+import { scopeThreadRef, scopedThreadKey } from "@raylane/client-runtime/environment";
+import { ThreadId } from "@raylane/contracts";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import {

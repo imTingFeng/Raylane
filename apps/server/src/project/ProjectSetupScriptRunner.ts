@@ -1,12 +1,12 @@
-import { linkOriginIsFenced, ProjectId, type ProjectScript, ThreadId } from "@cobyte/contracts";
-import { splitsSurrogatePair } from "@cobyte/shared/assistantCitations";
+import { linkOriginIsFenced, ProjectId, type ProjectScript, ThreadId } from "@raylane/contracts";
+import { splitsSurrogatePair } from "@raylane/shared/assistantCitations";
 import {
   projectScriptRuntimeEnv,
   projectScriptTerminalInput,
   resolveProjectScripts,
   settleProjectScript,
   setupProjectScript,
-} from "@cobyte/shared/projectScripts";
+} from "@raylane/shared/projectScripts";
 
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -131,7 +131,7 @@ export class ProjectSetupScriptRunner extends Context.Service<
       input: ProjectSetupScriptRunnerInput,
     ) => Effect.Effect<ProjectSetupScriptRunnerResult, ProjectSetupScriptRunnerError>;
   }
->()("cobyte/project/ProjectSetupScriptRunner") {}
+>()("raylane/project/ProjectSetupScriptRunner") {}
 
 /** @public */
 // Random per-run tokens prevent script output from spoofing completion.
@@ -180,7 +180,7 @@ function resolveCompletionShell(shell: string): CompletionShell | null {
 const utf8 = new TextEncoder();
 // Canonical TTY input (before a line editor starts reading) caps a line below 1 KiB on Linux.
 const POSIX_MAX_LINE_BYTES = 1_023;
-const POSIX_APPEND = '__cobyte_command="$__cobyte_command"';
+const POSIX_APPEND = '__raylane_command="$__raylane_command"';
 
 function encodePosixScript(text: string): string {
   let encoded = "";
@@ -202,13 +202,13 @@ function wrapPosixCommand(command: string, sentinel: string): string {
   const normalized = command.replace(/\r\n/g, "\n");
   // The `_` suffix keeps trailing newlines; the subshell contains exits and syntax errors.
   const evaluate = (payload: string) =>
-    `( __cobyte_command=$(printf '%b_' ${payload}); eval "\${__cobyte_command%_}" ); printf '\\n${sentinel}%s\\n' "$?"`;
+    `( __raylane_command=$(printf '%b_' ${payload}); eval "\${__raylane_command%_}" ); printf '\\n${sentinel}%s\\n' "$?"`;
   const inline = evaluate(`'${encodePosixScript(normalized)}'`);
   if (utf8.encode(` ${inline}\r`).byteLength <= POSIX_MAX_LINE_BYTES) return inline;
 
   const maxChunkBytes = POSIX_MAX_LINE_BYTES - utf8.encode(` ${POSIX_APPEND}''\r`).byteLength;
   const lines: string[] = [];
-  let prefix = "__cobyte_command=";
+  let prefix = "__raylane_command=";
   let chunk = "";
   let chunkBytes = 0;
   for (const character of normalized) {
@@ -223,7 +223,7 @@ function wrapPosixCommand(command: string, sentinel: string): string {
     chunk += encoded;
     chunkBytes += bytes;
   }
-  lines.push(`${prefix}'${chunk}'`, `${evaluate('"$__cobyte_command"')}; unset __cobyte_command`);
+  lines.push(`${prefix}'${chunk}'`, `${evaluate('"$__raylane_command"')}; unset __raylane_command`);
   // The leading space gives every line the history suppression a short command gets.
   return lines.join("\r ");
 }
@@ -246,8 +246,8 @@ function wrapCommandForCompletion(
       // Nu resolves imports before running cd; source a file rooted in the worktree.
       return [
         "$env.LAST_EXIT_CODE = 0",
-        "let __t3f = try { mktemp --tmpdir-path $env.COBYTE_WORKTREE_PATH --suffix .nu .t3-setup-XXXXXXXX } catch {|e| print -e $e.msg; null }",
-        `if $__t3f == null { $env.LAST_EXIT_CODE = 1 } else { try { [$"rm --permanent ($__t3f | to nuon)" "${escaped}"] | str join (char newline) | save --force --raw $__t3f; ^$nu.current-exe --login --commands $"cd $env.COBYTE_WORKTREE_PATH; source ($__t3f | to nuon)" } catch {|e| if $e != null and $e.exit_code? == null { print -e $e.msg }; if $env.LAST_EXIT_CODE == 0 { $env.LAST_EXIT_CODE = 1 } } }`,
+        "let __t3f = try { mktemp --tmpdir-path $env.RAYLANE_WORKTREE_PATH --suffix .nu .t3-setup-XXXXXXXX } catch {|e| print -e $e.msg; null }",
+        `if $__t3f == null { $env.LAST_EXIT_CODE = 1 } else { try { [$"rm --permanent ($__t3f | to nuon)" "${escaped}"] | str join (char newline) | save --force --raw $__t3f; ^$nu.current-exe --login --commands $"cd $env.RAYLANE_WORKTREE_PATH; source ($__t3f | to nuon)" } catch {|e| if $e != null and $e.exit_code? == null { print -e $e.msg }; if $env.LAST_EXIT_CODE == 0 { $env.LAST_EXIT_CODE = 1 } } }`,
         "let __t3c = $env.LAST_EXIT_CODE",
         "try { if $__t3f != null and ($__t3f | path exists) { rm --permanent $__t3f } } catch {|e| print -e $e.msg }",
         `print $"\\n${sentinel}($__t3c)"`,
@@ -529,7 +529,7 @@ export const make = Effect.gen(function* () {
       // Before client attachment, truecolor probes wait for terminal replies nobody can send.
       COLORTERM: "",
       // Project scripts keep the default shell; the preference is for interactive terminals only.
-      COBYTE_TERMINAL_SHELL: "",
+      RAYLANE_TERMINAL_SHELL: "",
     };
     const observe = input.observeCompletion;
     const completionToken = observe ? (yield* random.uuidV4()).replaceAll("-", "") : null;

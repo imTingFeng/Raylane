@@ -1,5 +1,5 @@
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
-import type { ScopedThreadRef } from "@cobyte/contracts";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
+import type { ScopedThreadRef } from "@raylane/contracts";
 import { createContext } from "react";
 import { create } from "zustand";
 import type { TerminalContextSelection } from "~/lib/terminalContext";

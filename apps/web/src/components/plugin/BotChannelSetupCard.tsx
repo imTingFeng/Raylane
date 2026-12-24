@@ -1,5 +1,5 @@
-import { createEnvironmentRpcCommand } from "@cobyte/client-runtime/state/runtime";
-import { WS_METHODS, type EnvironmentId } from "@cobyte/contracts";
+import { createEnvironmentRpcCommand } from "@raylane/client-runtime/state/runtime";
+import { WS_METHODS, type EnvironmentId } from "@raylane/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { T, useGT, Var } from "gt-react";
 import {
@@ -28,7 +28,7 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
 
 const channelSetupInvokeCommand = createEnvironmentRpcCommand(connectionAtomRuntime, {
-  label: "cobyte:bot-channel:setup-invoke",
+  label: "raylane:bot-channel:setup-invoke",
   tag: WS_METHODS.pluginsInvoke,
 });
 
@@ -399,7 +399,7 @@ export function BotChannelSetupCard({
       setDraft({});
       onSuccess(
         gt(
-          "Imported QQ Official AppID, allowlist, and Client Secret into CoByte ServerSecretStore (source files untouched).",
+          "Imported QQ Official AppID, allowlist, and Client Secret into Raylane ServerSecretStore (source files untouched).",
         ),
       );
       onConfigSaved();
@@ -634,7 +634,7 @@ export function BotChannelSetupCard({
 
   return (
     <section
-      data-cobyte-channel-setup={pluginId}
+      data-raylane-channel-setup={pluginId}
       className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -699,7 +699,7 @@ export function BotChannelSetupCard({
       {/* QQ Official One-Click Read-Only Local Config Import */}
       {pluginId === "builtin.channel-qq-official" ? (
         <div
-          data-cobyte-qq-local-import="true"
+          data-raylane-qq-local-import="true"
           className="flex flex-col gap-2 rounded-md border border-primary/30 bg-primary/5 p-2.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -779,7 +779,7 @@ export function BotChannelSetupCard({
                   <InfoIcon className="mt-0.5 size-3 shrink-0" />
                   <span>
                     <T>
-                      Note: Avoid running DeskCourier --qq-official and CoByte QQ Official
+                      Note: Avoid running DeskCourier --qq-official and Raylane QQ Official
                       simultaneously with the same AppID, as Tencent single-shard Gateway
                       disconnects duplicate sessions.
                     </T>
@@ -1251,7 +1251,7 @@ export function BotChannelSetupCard({
 
         {pairingResult ? (
           <div
-            data-cobyte-pairing-code="true"
+            data-raylane-pairing-code="true"
             className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/30 bg-primary/5 px-2.5 py-1.5 text-2xs"
           >
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -1339,7 +1339,7 @@ export function BotChannelSetupCard({
 
         {simResult ? (
           <pre
-            data-cobyte-channel-sim-result="true"
+            data-raylane-channel-sim-result="true"
             className="max-h-24 overflow-auto rounded-md border border-border bg-muted/30 p-2 font-mono text-3xs whitespace-pre-wrap text-foreground"
           >
             {`${simResult.accepted ? "ACCEPTED" : "REJECTED"} (${simResult.reason})${simResult.replyText ? `\n${simResult.replyText}` : ""}`}

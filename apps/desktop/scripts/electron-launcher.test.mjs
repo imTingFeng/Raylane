@@ -19,9 +19,9 @@ describe("electron development launcher", () => {
   it("uses captured values only as fallbacks for a live runner environment", () => {
     const environmentScript = makeDevelopmentEnvironmentScript({
       VITE_DEV_SERVER_URL: "http://127.0.0.1:8526",
-      COBYTE_PORT: "16566",
-      COBYTE_HOME: "/tmp/t3",
-      COBYTE_OTLP_PROTOCOL: "http/protobuf",
+      RAYLANE_PORT: "16566",
+      RAYLANE_HOME: "/tmp/t3",
+      RAYLANE_OTLP_PROTOCOL: "http/protobuf",
     });
 
     assert.include(
@@ -30,7 +30,7 @@ describe("electron development launcher", () => {
     );
     assert.include(
       environmentScript,
-      "if [ -z \"${COBYTE_OTLP_PROTOCOL:-}\" ]; then export COBYTE_OTLP_PROTOCOL='http/protobuf'; fi",
+      "if [ -z \"${RAYLANE_OTLP_PROTOCOL:-}\" ]; then export RAYLANE_OTLP_PROTOCOL='http/protobuf'; fi",
     );
     assert.notInclude(environmentScript, "\nexport VITE_DEV_SERVER_URL=");
   });
@@ -50,7 +50,7 @@ describe("electron development launcher", () => {
     assert.notInclude(script, "VITE_DEV_SERVER_URL");
     assert.include(
       script,
-      "exec '/repo/node_modules/electron/Electron' --cobyte-dev-root='/repo/apps/desktop' '/repo/apps/desktop/dist-electron/main.cjs' \"$@\"",
+      "exec '/repo/node_modules/electron/Electron' --raylane-dev-root='/repo/apps/desktop' '/repo/apps/desktop/dist-electron/main.cjs' \"$@\"",
     );
   });
 
@@ -76,18 +76,18 @@ describe("electron development launcher", () => {
 
   it("keeps the native Electron executable name inside the branded macOS bundle", () => {
     const paths = resolveMacLauncherPaths(
-      "/repo/apps/desktop/.electron-runtime/CoByte (Dev).app",
-      "CoByte (Dev)",
+      "/repo/apps/desktop/.electron-runtime/Raylane (Dev).app",
+      "Raylane (Dev)",
     );
 
-    assert.equal(paths.launcherExecutableName, "CoByte (Dev) Launcher");
+    assert.equal(paths.launcherExecutableName, "Raylane (Dev) Launcher");
     assert.equal(
       paths.launcherBinaryPath,
-      "/repo/apps/desktop/.electron-runtime/CoByte (Dev).app/Contents/MacOS/CoByte (Dev) Launcher",
+      "/repo/apps/desktop/.electron-runtime/Raylane (Dev).app/Contents/MacOS/Raylane (Dev) Launcher",
     );
     assert.equal(
       paths.runtimeElectronBinaryPath,
-      "/repo/apps/desktop/.electron-runtime/CoByte (Dev).app/Contents/MacOS/Electron",
+      "/repo/apps/desktop/.electron-runtime/Raylane (Dev).app/Contents/MacOS/Electron",
     );
 
     const script = makeDevelopmentLauncherScript({
@@ -98,7 +98,7 @@ describe("electron development launcher", () => {
     });
     assert.include(
       script,
-      "exec '/repo/apps/desktop/.electron-runtime/CoByte (Dev).app/Contents/MacOS/Electron'",
+      "exec '/repo/apps/desktop/.electron-runtime/Raylane (Dev).app/Contents/MacOS/Electron'",
     );
     assert.notInclude(script, "node_modules/electron");
   });
@@ -108,7 +108,7 @@ describe("electron development launcher", () => {
     const launcherPath = NodePath.join(directory, "launcher");
     try {
       writeDevelopmentLauncherScript(launcherPath, "/runtime/Electron");
-      // oxlint-disable-next-line cobyte/no-global-process-runtime -- Windows chmod only toggles read-only.
+      // oxlint-disable-next-line raylane/no-global-process-runtime -- Windows chmod only toggles read-only.
       const windows = NodeOS.platform() === "win32";
       const mask = windows ? 0o200 : 0o777;
       NodeFS.chmodSync(launcherPath, windows ? 0o444 : 0o644);
@@ -255,21 +255,21 @@ it("dev supervisor stops Electron and exits once its parent process goes away", 
 });
 
 it
-  // oxlint-disable-next-line cobyte/no-global-process-runtime -- Native pgrep is unavailable on Windows.
+  // oxlint-disable-next-line raylane/no-global-process-runtime -- Native pgrep is unavailable on Windows.
   .skipIf(NodeOS.platform() === "win32")
   .each([
     "/tmp/t3-feature.one/apps/desktop",
     "/tmp/t3-feature.one [two](three)+?^${four}|back\\slash*/apps/desktop",
   ])("dev cleanup matches only the literal root argument: %s", async (desktopDir) => {
   const pattern = await startupCleanupPattern(desktopDir);
-  const flag = `--cobyte-dev-root=${desktopDir}`;
+  const flag = `--raylane-dev-root=${desktopDir}`;
   const argvCases = [
     [flag],
     [flag, "main.cjs"],
     [flag.replace(".one", "Xone")],
     [`${flag}-two`],
     [`prefix${flag}`],
-    [`--cobyte-dev-root=/other${desktopDir}`],
+    [`--raylane-dev-root=/other${desktopDir}`],
   ];
   const children = [];
   try {

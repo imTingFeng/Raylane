@@ -7,18 +7,18 @@ import {
 import wordsWasm from "@pierre/words/wasm";
 import { decodeHTML, decodeHTMLAttribute } from "entities";
 import { find, html as htmlSchema, svg as svgSchema } from "property-information";
-import { resolveCodexArtifactTemplate } from "@cobyte/shared/codexArtifactTemplates";
-import { resolveCodexFileCitationLink } from "@cobyte/shared/codexFileCitations";
-import type { ReferenceAutolink } from "@cobyte/client-runtime/source-control-clients";
-import { expandGithubEmojiAliases } from "@cobyte/client-runtime/pull-request-markdown";
-import { resolveChangeRequestMediaUrl } from "@cobyte/client-runtime/pull-request-references";
-import { GITHUB_ALERT_MARKER } from "@cobyte/shared/markdownGithubAlerts";
-import { absoluteFilePathMatches } from "@cobyte/shared/markdownLinks";
+import { resolveCodexArtifactTemplate } from "@raylane/shared/codexArtifactTemplates";
+import { resolveCodexFileCitationLink } from "@raylane/shared/codexFileCitations";
+import type { ReferenceAutolink } from "@raylane/client-runtime/source-control-clients";
+import { expandGithubEmojiAliases } from "@raylane/client-runtime/pull-request-markdown";
+import { resolveChangeRequestMediaUrl } from "@raylane/client-runtime/pull-request-references";
+import { GITHUB_ALERT_MARKER } from "@raylane/shared/markdownGithubAlerts";
+import { absoluteFilePathMatches } from "@raylane/shared/markdownLinks";
 import {
   rehypeNormalizeLocalEditorLinks,
   rehypePreserveImageSourceMeta,
   sanitizeChatHast,
-} from "@cobyte/shared/markdownHast";
+} from "@raylane/shared/markdownHast";
 
 import { rehypeChipPunctuation } from "../components/chat/markdownChipPunctuation";
 import { rehypeHeadingIds } from "../components/chat/markdownFragments";

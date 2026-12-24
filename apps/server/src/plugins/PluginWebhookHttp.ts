@@ -3,7 +3,7 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeNet from "node:net";
 
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
-import { CommandId, MessageId, ProjectId, ThreadId } from "@cobyte/contracts";
+import { CommandId, MessageId, ProjectId, ThreadId } from "@raylane/contracts";
 import * as ByteSize from "effect/ByteSize";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
@@ -45,7 +45,7 @@ const FORBIDDEN_FORWARD_HEADERS: ReadonlyArray<string> = [
   "forwarded",
   "cf-connecting-ip",
   "x-real-ip",
-  "x-cobyte-relay-delivery-id",
+  "x-raylane-relay-delivery-id",
 ];
 
 const SECURITY_HEADERS: Readonly<Record<string, string>> = {

@@ -1,6 +1,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it, vi } from "@effect/vitest";
-import { MessageId, ProjectId, ProviderInstanceId, RunId, ThreadId } from "@cobyte/contracts";
+import { MessageId, ProjectId, ProviderInstanceId, RunId, ThreadId } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Deferred from "effect/Deferred";
 import * as Fiber from "effect/Fiber";

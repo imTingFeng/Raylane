@@ -4,10 +4,14 @@ import { formatWorktreePathForDisplay } from "../../worktreeCleanup";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import { useSupportsMultiplePullRequests } from "~/hooks/useSupportsMultiplePullRequests";
 import { useDraggable } from "@dnd-kit/core";
-import { resolveThreadActivityTimestamp } from "@cobyte/client-runtime/state/thread-sort";
-import { type EnvironmentThreadSearchMatch } from "@cobyte/client-runtime/state/thread-search";
-import { scopeThreadRef, scopedThreadKey } from "@cobyte/client-runtime/environment";
-import type { ContextMenuSource, EnvironmentMachineKind, ScopedThreadRef } from "@cobyte/contracts";
+import { resolveThreadActivityTimestamp } from "@raylane/client-runtime/state/thread-sort";
+import { type EnvironmentThreadSearchMatch } from "@raylane/client-runtime/state/thread-search";
+import { scopeThreadRef, scopedThreadKey } from "@raylane/client-runtime/environment";
+import type {
+  ContextMenuSource,
+  EnvironmentMachineKind,
+  ScopedThreadRef,
+} from "@raylane/contracts";
 import {
   ArrowRightLeftIcon,
   CircleAlertIcon,
@@ -25,7 +29,7 @@ import { vcsEnvironment, vcsBranchRevalidation } from "../../state/vcs";
 import { useEnvironmentQuery } from "../../state/query";
 import { formatRelativeTime } from "../../timestampFormat";
 import type { SidebarThreadSummary } from "../../types";
-import type { EnvironmentProject } from "@cobyte/client-runtime/state/shell";
+import type { EnvironmentProject } from "@raylane/client-runtime/state/shell";
 import { cn } from "~/lib/utils";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import {

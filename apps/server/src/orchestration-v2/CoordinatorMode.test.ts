@@ -19,8 +19,8 @@ import {
   type OrchestrationV2AppThread,
   type OrchestrationV2Run,
   type ServerProvider,
-} from "@cobyte/contracts";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+} from "@raylane/contracts";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -28,7 +28,7 @@ import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
-import { resolveCoordinatorDelegationTarget } from "@cobyte/shared/coordinator";
+import { resolveCoordinatorDelegationTarget } from "@raylane/shared/coordinator";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import { CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES } from "../provider/CodexDeveloperInstructions.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
@@ -1034,7 +1034,7 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
                 condition:
                   scenario === "untagged"
                     ? "Independent checks"
-                    : "[cobyte:engineering] Independent checks",
+                    : "[raylane:engineering] Independent checks",
                 target,
               },
             ],
@@ -1961,7 +1961,7 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
         assert.isDefined(firstTurn.coordinatorInstructions);
         assert.include(
           firstTurn.coordinatorInstructions!,
-          "## CoByte L0 Coordinator Mode (Tiered Team)",
+          "## Raylane L0 Coordinator Mode (Tiered Team)",
         );
         assert.include(firstTurn.coordinatorInstructions!, "`codex/model-alpha` [root_thread]");
         assert.include(
@@ -1972,7 +1972,7 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
           firstTurn.coordinatorInstructions!,
           "`codex/model-gamma` [template_configured]",
         );
-        assert.include(firstTurn.message.text, "<cobyte_coordinator_instructions>");
+        assert.include(firstTurn.message.text, "<raylane_coordinator_instructions>");
         assert.include(firstTurn.message.text, "Build feature X");
 
         // 2. Disabled L0 thread receives zero coordinator instructions or inline wrapper.
@@ -2163,7 +2163,7 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
         // Legacy `general-batch` falls back cleanly to the single built-in `default` template.
         assert.include(
           l1SubCoordTurn.coordinatorInstructions!,
-          "## CoByte L1 Sub-Coordinator Mode (Default Coordinator)",
+          "## Raylane L1 Sub-Coordinator Mode (Default Coordinator)",
         );
         assert.include(
           l1SubCoordTurn.coordinatorInstructions!,
@@ -2175,7 +2175,7 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
         );
         assert.notInclude(l1SubCoordTurn.coordinatorInstructions!, "escalationRequestId");
         assert.notInclude(l1SubCoordTurn.coordinatorInstructions!, "L0 (coordinator)");
-        assert.include(l1SubCoordTurn.message.text, "<cobyte_coordinator_instructions>");
+        assert.include(l1SubCoordTurn.message.text, "<raylane_coordinator_instructions>");
         assert.include(l1SubCoordTurn.message.text, "Produce Episode 1 scenes");
       }).pipe(Effect.provide(layer));
     },
@@ -2243,7 +2243,7 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
             interactionMode: "default",
           },
           modelSelection,
-          hasCoByteMcp: true,
+          hasRaylaneMcp: true,
           coordinatorInstructions: turn.coordinatorInstructions,
         });
         const withoutMcp = yield* buildCodexTurnStartParams({
@@ -2255,15 +2255,15 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
             interactionMode: "default",
           },
           modelSelection,
-          hasCoByteMcp: false,
+          hasRaylaneMcp: false,
           coordinatorInstructions: turn.coordinatorInstructions,
         });
 
         for (const params of [withMcp, withoutMcp]) {
-          const entry = params.additionalContext?.cobyte_coordinator;
+          const entry = params.additionalContext?.raylane_coordinator;
           assert.isDefined(entry);
           assert.strictEqual(entry!.kind, "application");
-          assert.include(entry!.value, "## CoByte L0 Coordinator Mode");
+          assert.include(entry!.value, "## Raylane L0 Coordinator Mode");
           assert.isAtMost(
             Buffer.byteLength(entry!.value, "utf8"),
             CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES,
@@ -2369,7 +2369,7 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
         assert.isDefined(l0Turn.coordinatorInstructions);
         assert.isUndefined(childTurn.coordinatorInstructions);
         assert.include(childTurn.message.text, "Implement the feature directly");
-        assert.notInclude(childTurn.message.text, "<cobyte_coordinator_instructions>");
+        assert.notInclude(childTurn.message.text, "<raylane_coordinator_instructions>");
         assert.notInclude(childTurn.message.text, "Sub-Coordinator Mode");
       }).pipe(Effect.provide(layer));
     },
@@ -2447,7 +2447,7 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
         assert.include(turn.coordinatorInstructions!, "<=8000 chars");
         assert.include(turn.coordinatorInstructions!, "<=80 lines");
         assert.include(turn.coordinatorInstructions!, "No L0 ops loops");
-        assert.include(turn.message.text, "<cobyte_coordinator_instructions>");
+        assert.include(turn.message.text, "<raylane_coordinator_instructions>");
         assert.include(turn.message.text, "Cost discipline (pay-as-you-go L0");
       }).pipe(Effect.provide(layer));
     },

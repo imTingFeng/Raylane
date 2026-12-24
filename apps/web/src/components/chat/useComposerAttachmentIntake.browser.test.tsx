@@ -5,9 +5,9 @@ import {
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
   RuntimeRequestId,
   ThreadId,
-} from "@cobyte/contracts";
-import { scopeProjectRef, scopeThreadRef } from "@cobyte/client-runtime/environment";
-import { makeThreadRequestsResolvedAnnouncer } from "@cobyte/client-runtime/state/thread-requests";
+} from "@raylane/contracts";
+import { scopeProjectRef, scopeThreadRef } from "@raylane/client-runtime/environment";
+import { makeThreadRequestsResolvedAnnouncer } from "@raylane/client-runtime/state/thread-requests";
 import { expect, it, vi } from "vite-plus/test";
 import { AsyncResult } from "effect/reactivity";
 

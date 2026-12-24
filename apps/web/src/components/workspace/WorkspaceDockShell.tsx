@@ -1,10 +1,10 @@
-// cobyte-idea-sync:cobyte-web-ui-v2 -- Phase 1 V2 UnifiedDockTree + portal host cutover with atomic ui-slots-v01 dockPanel seam anchor
+// cobyte-idea-sync:raylane-web-ui-v2 -- Phase 1 V2 UnifiedDockTree + portal host cutover with atomic ui-slots-v01 dockPanel seam anchor
 import {
   dockPanelDefaultTitle,
   type DockDirectoryMode,
   type DockPanelDescriptor,
   type DockPanelKind,
-} from "@cobyte/client-runtime/state/workspace-layout";
+} from "@raylane/client-runtime/state/workspace-layout";
 import { T, useGT, useMessages } from "gt-react";
 import { PuzzleIcon } from "lucide-react";
 import * as Schema from "effect/Schema";
@@ -19,12 +19,12 @@ import { observeResize } from "~/lib/observeResize";
 import { type ThreadRouteTarget } from "~/threadRoutes";
 import {
   clearActivePluginDockPanel,
-  openCoByteModal,
+  openRaylaneModal,
   usePluginSlotState,
 } from "../plugin/PluginSlotStore";
-// end-cobyte-idea-sync:cobyte-web-ui-v2
+// end-cobyte-idea-sync:raylane-web-ui-v2
 import { PluginDockPanelHost } from "../plugin/PluginUiSlots"; // cobyte-seam-import:ui-slots-v01
-// cobyte-idea-sync:cobyte-web-ui-v2
+// cobyte-idea-sync:raylane-web-ui-v2
 import { DockMainPaneWidthContext } from "./activeChatActionsBridge";
 import { directoryDrawerLayout } from "./directoryDrawerLayout";
 import {
@@ -47,17 +47,17 @@ import { WorkspaceScratchpadPane } from "./WorkspaceScratchpadPane";
 
 function PluginDockPaneContent({ visible }: { readonly visible: boolean }) {
   const { activeDockPluginId, activeDockTree } = usePluginSlotState();
-  // end-cobyte-idea-sync:cobyte-web-ui-v2
+  // end-cobyte-idea-sync:raylane-web-ui-v2
   // cobyte-seam:ui-slots-v01
   if (activeDockPluginId && activeDockTree) {
     return <PluginDockPanelHost visible={visible} variant="dockview" />;
   }
   // end-cobyte-seam:ui-slots-v01
-  // cobyte-idea-sync:cobyte-web-ui-v2
+  // cobyte-idea-sync:raylane-web-ui-v2
   return (
     <div
-      data-cobyte-slot="dockPanel"
-      data-cobyte-dock-host="dockview"
+      data-raylane-slot="dockPanel"
+      data-raylane-dock-host="dockview"
       className="flex h-full min-h-0 flex-col items-center justify-center gap-3 p-6 text-center"
     >
       <div className="flex size-10 items-center justify-center rounded-lg border border-border bg-muted/40 text-muted-foreground">
@@ -69,13 +69,13 @@ function PluginDockPaneContent({ visible }: { readonly visible: boolean }) {
         </h3>
         <p className="text-xs text-muted-foreground">
           <T>
-            Plugin panels opened by CoByte plugins or MCP UI controls appear here and can be dragged
-            to any split edge.
+            Plugin panels opened by Raylane plugins or MCP UI controls appear here and can be
+            dragged to any split edge.
           </T>
         </p>
       </div>
-      <Button size="xs" variant="outline" onClick={() => openCoByteModal("plugins", "chat")}>
-        <T>Open CoByte Control Center</T>
+      <Button size="xs" variant="outline" onClick={() => openRaylaneModal("plugins", "chat")}>
+        <T>Open Raylane Control Center</T>
       </Button>
     </div>
   );
@@ -85,7 +85,7 @@ function MeasuredMainPane({ children }: { readonly children: ReactNode }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [paneWidth, setPaneWidth] = useState<number | null>(null);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- tracks the docked main chat pane width via ResizeObserver so narrow splits automatically use sheet presentation for right panels
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- tracks the docked main chat pane width via ResizeObserver so narrow splits automatically use sheet presentation for right panels
   useEffect(() => {
     const element = containerRef.current;
     if (!element) return;
@@ -107,7 +107,7 @@ function MeasuredMainPane({ children }: { readonly children: ReactNode }) {
 }
 
 /**
- * CoByte V2 workspace dock shell combining the optical equal-citizen portal host,
+ * Raylane V2 workspace dock shell combining the optical equal-citizen portal host,
  * the migrated `ui-slots-v01` `dockPanel` plugin host, and quick commands controls.
  */
 export function WorkspaceDockShell({
@@ -189,7 +189,7 @@ export function WorkspaceDockShell({
     (panel) => panel.kind === "session-directory",
   );
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- ensures the docked V2 Session Directory (tone-1) is mounted on initial workspace load when directoryMode is docked
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- ensures the docked V2 Session Directory (tone-1) is mounted on initial workspace load when directoryMode is docked
   useEffect(() => {
     if (
       !raylane &&
@@ -201,7 +201,7 @@ export function WorkspaceDockShell({
     }
   }, [hasDockedDirectory, hasFloatingDirectory, layout.directoryMode, raylane]);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- automatically reveals the plugin-dock pane when a plugin or MCP UI control pushes a new dockPanel payload into PluginSlotStore
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- automatically reveals the plugin-dock pane when a plugin or MCP UI control pushes a new dockPanel payload into PluginSlotStore
   useEffect(() => {
     if (!activeDockPluginId || !activeDockTree) {
       lastAutoOpenedDockRef.current = { pluginId: null, tree: null };
@@ -416,7 +416,7 @@ export function WorkspaceDockShell({
 
   return (
     <div
-      className={`flex ${raylane ? "h-full" : "h-dvh"} min-h-0 min-w-0 flex-1 flex-col overflow-hidden overscroll-y-none [&:has([data-chat-composer-minimized])_[data-cobyte-quick-commands-bar]]:hidden`}
+      className={`flex ${raylane ? "h-full" : "h-dvh"} min-h-0 min-w-0 flex-1 flex-col overflow-hidden overscroll-y-none [&:has([data-chat-composer-minimized])_[data-raylane-quick-commands-bar]]:hidden`}
       inert={background}
     >
       <div
@@ -489,4 +489,4 @@ export function WorkspaceDockShell({
     </div>
   );
 }
-// end-cobyte-idea-sync:cobyte-web-ui-v2
+// end-cobyte-idea-sync:raylane-web-ui-v2

@@ -1,4 +1,4 @@
-import { cutLineNoteStart } from "@cobyte/shared/diffCutLines";
+import { cutLineNoteStart } from "@raylane/shared/diffCutLines";
 
 const HIGHLIGHT_NAME = "t3-cut-line-note";
 

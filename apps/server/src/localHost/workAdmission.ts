@@ -33,7 +33,7 @@ export const readActivity = (sql: SqlClient.SqlClient) =>
   `.pipe(Effect.map((rows) => rows[0]!));
 
 export const workAdmission = Context.Reference<WorkAdmission | undefined>(
-  "cobyte/localHost/WorkAdmission",
+  "raylane/localHost/WorkAdmission",
   {
     defaultValue: () => undefined,
   },

@@ -1,9 +1,9 @@
-import { WS_METHODS, type ClientSettingsPatch, type EnvironmentId } from "@cobyte/contracts";
-import { errorDisplayMessage } from "@cobyte/client-runtime/errors";
+import { WS_METHODS, type ClientSettingsPatch, type EnvironmentId } from "@raylane/contracts";
+import { errorDisplayMessage } from "@raylane/client-runtime/errors";
 import {
   createEnvironmentRpcCommand,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import type {
   CreatedProviderStubSummary,
   LocalProviderSummary,
@@ -13,7 +13,7 @@ import type {
   PortableSyncManifest,
   ProviderMappingDecision,
   ProviderMappingSuggestion,
-} from "@cobyte/shared/portableConfigSync";
+} from "@raylane/shared/portableConfigSync";
 import { AsyncResult } from "effect/reactivity";
 import { T, useGT, Var } from "gt-react";
 import {
@@ -38,7 +38,7 @@ import { Button } from "../ui/button";
 const CONTROL_PLANE_PLUGIN_ID = "builtin.control-plane";
 
 const bundleSyncInvokeCommand = createEnvironmentRpcCommand(connectionAtomRuntime, {
-  label: "cobyte:config-bundle:invoke",
+  label: "raylane:config-bundle:invoke",
   tag: WS_METHODS.pluginsInvoke,
 });
 
@@ -603,7 +603,7 @@ export function PortableConfigJsonSection({
   const inspectBundleText = async (jsonText: string, fileName: string | null) => {
     const trimmed = jsonText.trim();
     if (!trimmed) {
-      setErrorText(gt("Paste or select a valid CoByte configuration JSON file."));
+      setErrorText(gt("Paste or select a valid Raylane configuration JSON file."));
       return;
     }
     setBusy(true);
@@ -746,8 +746,8 @@ export function PortableConfigJsonSection({
 
       <p className="text-2xs text-muted-foreground">
         <T>
-          You can also drop a CoByte config JSON file into chat and ask the AI to inspect and import
-          it with your provider mappings.
+          You can also drop a Raylane config JSON file into chat and ask the AI to inspect and
+          import it with your provider mappings.
         </T>
       </p>
 

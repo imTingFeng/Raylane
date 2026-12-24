@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { verifyStandaloneFiles } from "./standalone-payload.ts";
 
 describe("standalone distribution boundaries", () => {
-  const web = ["index.html", "third-party-licenses.json", "cobyte-client.json", "assets/index.js"];
+  const web = ["index.html", "third-party-licenses.json", "raylane-client.json", "assets/index.js"];
 
   it("requires deployable Web assets", () => {
     expect(() => verifyStandaloneFiles("web", web)).not.toThrow();
@@ -15,7 +15,7 @@ describe("standalone distribution boundaries", () => {
     ["web", "assets/secret.map"],
     ["desktop", "\\apps\\desktop\\dist-electron-client\\backend\\DesktopBackendRecoveryWorker.cjs"],
     ["desktop", "resources/server.asar"],
-    ["desktop", "node_modules/@cobyte/shared/package.json"],
+    ["desktop", "node_modules/@raylane/shared/package.json"],
     ["server", "server/client/index.html"],
     ["server", "electron.exe"],
     ["server", "userdata/statev2.sqlite"],
@@ -26,7 +26,7 @@ describe("standalone distribution boundaries", () => {
   it("allows only explicit on-demand builds to omit the pinned browser", () => {
     const server = [
       "serve.cmd",
-      "cobyte.cmd",
+      "raylane.cmd",
       "runtime/node.exe",
       "runtime/LICENSE",
       "server/bin.mjs",

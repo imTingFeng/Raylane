@@ -1,4 +1,4 @@
-import { SourceControlProviderKind } from "@cobyte/contracts";
+import { SourceControlProviderKind } from "@raylane/contracts";
 import * as NodePath from "@effect/platform-node/NodePath";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -18,19 +18,19 @@ import {
   GitCommandError,
   SourceControlProviderError,
   type SourceControlCloneRepositoryInput,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import * as ServerConfig from "../config.ts";
 import type { GitCloneProgressLine } from "../project/gitCloneProgress.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
-import type * as SourceControlProvider from "@cobyte/source-control-core/server/SourceControlProvider";
+import type * as SourceControlProvider from "@raylane/source-control-core/server/SourceControlProvider";
 import * as SourceControlProviderRegistry from "./SourceControlProviderRegistry.ts";
 import * as SourceControlRepositoryService from "./SourceControlRepositoryService.ts";
 
 const CLONE_URLS = {
-  nameWithOwner: "octocat/cobyte",
-  url: "https://github.com/octocat/cobyte",
-  sshUrl: "git@github.com:octocat/cobyte.git",
+  nameWithOwner: "octocat/raylane",
+  url: "https://github.com/octocat/raylane",
+  sshUrl: "git@github.com:octocat/raylane.git",
 };
 
 function makeProvider(
@@ -161,14 +161,14 @@ it.effect("clones a looked-up repository after creating missing parent directori
       prefix: "t3-source-control-clone-parent-",
     });
     const parent = path.join(temporaryDirectory, "missing", "nested");
-    const destinationPath = path.join(parent, "cobyte");
+    const destinationPath = path.join(parent, "raylane");
     const cloneCalls: Array<{ cwd: string; args: ReadonlyArray<string> }> = [];
 
     yield* Effect.gen(function* () {
       const service = yield* SourceControlRepositoryService.SourceControlRepositoryService;
       const result = yield* service.cloneRepository({
         provider: SourceControlProviderKind.make("github"),
-        repository: "octocat/cobyte",
+        repository: "octocat/raylane",
         destinationPath,
         protocol: "https",
       });
@@ -181,7 +181,7 @@ it.effect("clones a looked-up repository after creating missing parent directori
       assert.deepStrictEqual(cloneCalls, [
         {
           cwd: parent,
-          args: ["clone", "--progress", "--", CLONE_URLS.url, "cobyte"],
+          args: ["clone", "--progress", "--", CLONE_URLS.url, "raylane"],
         },
       ]);
     }).pipe(
@@ -311,16 +311,16 @@ it.effect("reports clone progress from git's stderr and keeps its error text on 
     const parent = yield* fs.makeTempDirectoryScoped({
       prefix: "t3-source-control-clone-progress-",
     });
-    const destinationPath = path.join(parent, "cobyte");
+    const destinationPath = path.join(parent, "raylane");
     const progress: Array<{ stage: string; percent: number | null; detail: string | null }> = [];
 
     const stderrLines = [
-      "Cloning into 'cobyte'...",
+      "Cloning into 'raylane'...",
       "remote: Enumerating objects: 10, done.",
       "Receiving objects:  40% (4/10), 1.00 MiB | 2.00 MiB/s",
       "Receiving objects: 100% (10/10), 2.50 MiB | 2.00 MiB/s, done.",
       "fatal: early EOF",
-      "fatal: unable to access 'https://user:s3c@ret@github.com/octocat/cobyte.git/': could not resolve host",
+      "fatal: unable to access 'https://user:s3c@ret@github.com/octocat/raylane.git/': could not resolve host",
     ];
     const error = yield* Effect.gen(function* () {
       const service = yield* SourceControlRepositoryService.SourceControlRepositoryService;
@@ -359,7 +359,7 @@ it.effect("reports clone progress from git's stderr and keeps its error text on 
     ]);
     assert.strictEqual(
       error.detail,
-      "fatal: early EOF fatal: unable to access 'https://github.com/octocat/cobyte.git/': could not resolve host",
+      "fatal: early EOF fatal: unable to access 'https://github.com/octocat/raylane.git/': could not resolve host",
     );
   }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
 );
@@ -369,7 +369,7 @@ it.effect("reports a Git LFS download as progress only while its partial files c
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const parent = yield* fs.makeTempDirectoryScoped({ prefix: "t3-source-control-clone-lfs-" });
-    const destinationPath = path.join(parent, "cobyte");
+    const destinationPath = path.join(parent, "raylane");
     const incomplete = path.join(destinationPath, ".git", "lfs", "incomplete");
     const progress = yield* Queue.unbounded<GitCloneProgressLine>();
     const firstDownloading = yield* Deferred.make<void>();
@@ -455,7 +455,7 @@ it.effect("says a clone that ran out of time timed out, not git's last remote li
       return yield* Effect.flip(
         service.cloneRepository({
           remoteUrl: CLONE_URLS.url,
-          destinationPath: path.join(parent, "cobyte"),
+          destinationPath: path.join(parent, "raylane"),
         }),
       );
     }).pipe(
@@ -544,7 +544,7 @@ const cloneInTemporaryDirectory = (
       const service = yield* SourceControlRepositoryService.SourceControlRepositoryService;
       return yield* service.cloneRepository({
         ...input,
-        destinationPath: path.join(parent, "cobyte"),
+        destinationPath: path.join(parent, "raylane"),
       });
     }).pipe(Effect.provide(layer({ git }).pipe(Layer.orDie)));
   }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)));
@@ -556,8 +556,8 @@ it.effect("retries a clone over HTTPS when the SSH login is refused", () =>
       remoteUrl: CLONE_URLS.sshUrl,
     });
 
-    assert.deepStrictEqual(urls, [CLONE_URLS.sshUrl, "https://github.com/octocat/cobyte.git"]);
-    assert.strictEqual(result.remoteUrl, "https://github.com/octocat/cobyte.git");
+    assert.deepStrictEqual(urls, [CLONE_URLS.sshUrl, "https://github.com/octocat/raylane.git"]);
+    assert.strictEqual(result.remoteUrl, "https://github.com/octocat/raylane.git");
   }),
 );
 
@@ -626,8 +626,8 @@ it.effect.each([
       token === "abc@secret"
         ? "https://github.com"
         : token === "path-token"
-          ? "https://github.com/octocat/cobyte's.git"
-          : "https://github.com/octocat/cobyte.git";
+          ? "https://github.com/octocat/raylane's.git"
+          : "https://github.com/octocat/raylane.git";
     const error = yield* Effect.flip(
       cloneInTemporaryDirectory(
         {
@@ -673,12 +673,12 @@ it.effect("strips embedded credentials from the remote URL it reports", () =>
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const parent = yield* fs.makeTempDirectoryScoped({ prefix: "t3-source-control-redact-" });
-    const destinationPath = path.join(parent, "cobyte");
+    const destinationPath = path.join(parent, "raylane");
     const cloneArgs: Array<ReadonlyArray<string>> = [];
     const result = yield* Effect.gen(function* () {
       const service = yield* SourceControlRepositoryService.SourceControlRepositoryService;
       return yield* service.prepareClone({
-        remoteUrl: "https://user:s3cret@github.com/octocat/cobyte.git",
+        remoteUrl: "https://user:s3cret@github.com/octocat/raylane.git",
         destinationPath,
       });
     }).pipe(
@@ -694,8 +694,8 @@ it.effect("strips embedded credentials from the remote URL it reports", () =>
         }),
       ),
     );
-    assert.equal(result.remoteUrl, "https://github.com/octocat/cobyte.git");
-    assert.equal(result.cloneUrl, "https://user:s3cret@github.com/octocat/cobyte.git");
+    assert.equal(result.remoteUrl, "https://github.com/octocat/raylane.git");
+    assert.equal(result.cloneUrl, "https://user:s3cret@github.com/octocat/raylane.git");
   }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
 );
 
@@ -738,15 +738,15 @@ it.effect("redacts query tokens and userinfo containing '@' from reported URLs",
     yield* Effect.gen(function* () {
       const service = yield* SourceControlRepositoryService.SourceControlRepositoryService;
       const query = yield* service.prepareClone({
-        remoteUrl: "https://github.com/octocat/cobyte.git?access_token=s3cret",
+        remoteUrl: "https://github.com/octocat/raylane.git?access_token=s3cret",
         destinationPath: path.join(parent, "a"),
       });
-      assert.equal(query.remoteUrl, "https://github.com/octocat/cobyte.git");
+      assert.equal(query.remoteUrl, "https://github.com/octocat/raylane.git");
       const nested = yield* service.prepareClone({
-        remoteUrl: "https://user:pa@rt@github.com/octocat/cobyte.git",
+        remoteUrl: "https://user:pa@rt@github.com/octocat/raylane.git",
         destinationPath: path.join(parent, "b"),
       });
-      assert.equal(nested.remoteUrl, "https://github.com/octocat/cobyte.git");
+      assert.equal(nested.remoteUrl, "https://github.com/octocat/raylane.git");
     }).pipe(Effect.provide(layer({})));
   }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
 );
@@ -756,7 +756,7 @@ it.effect("preserves destination probe failures instead of treating them as miss
     _tag: "PermissionDenied",
     module: "FileSystem",
     method: "exists",
-    pathOrDescriptor: "/restricted/cobyte",
+    pathOrDescriptor: "/restricted/raylane",
   });
 
   return Effect.gen(function* () {
@@ -764,7 +764,7 @@ it.effect("preserves destination probe failures instead of treating them as miss
     const error = yield* Effect.flip(
       service.cloneRepository({
         remoteUrl: CLONE_URLS.sshUrl,
-        destinationPath: "/restricted/cobyte",
+        destinationPath: "/restricted/raylane",
       }),
     );
 
@@ -791,7 +791,7 @@ it.effect("publishes to the remote name returned by ensureRemote", () => {
     const result = yield* service.publishRepository({
       cwd: "/workspace",
       provider: SourceControlProviderKind.make("github"),
-      repository: "octocat/cobyte",
+      repository: "octocat/raylane",
       visibility: "private",
       remoteName: "origin",
       protocol: "ssh",
@@ -842,7 +842,7 @@ it.effect("explains a rejected SSH push after creating the repository", () =>
       service.publishRepository({
         cwd: "/workspace",
         provider: SourceControlProviderKind.make("github"),
-        repository: "octocat/cobyte",
+        repository: "octocat/raylane",
         visibility: "private",
         protocol: "ssh",
       }),
@@ -851,7 +851,7 @@ it.effect("explains a rejected SSH push after creating the repository", () =>
     assert.strictEqual(error.operation, "publishRepository");
     assert.strictEqual(
       error.detail,
-      'Created octocat/cobyte and added it as remote "origin", but the push failed because SSH authentication was rejected. Add an SSH key to your account, or switch the remote to HTTPS with "git remote set-url origin https://github.com/octocat/cobyte", then push again.',
+      'Created octocat/raylane and added it as remote "origin", but the push failed because SSH authentication was rejected. Add an SSH key to your account, or switch the remote to HTTPS with "git remote set-url origin https://github.com/octocat/raylane", then push again.',
     );
     assert.instanceOf(error.cause, GitCommandError);
   }).pipe(Effect.provide(layer({ git: failingPush("authentication_failed") }))),
@@ -866,7 +866,7 @@ it.effect("switches an auto-selected remote to HTTPS when the SSH push is refuse
     const result = yield* service.publishRepository({
       cwd: "/workspace",
       provider: SourceControlProviderKind.make("github"),
-      repository: "octocat/cobyte",
+      repository: "octocat/raylane",
       visibility: "private",
     });
 
@@ -911,7 +911,7 @@ it.effect("says the repository exists when an unclassified publish push fails", 
       service.publishRepository({
         cwd: "/workspace",
         provider: SourceControlProviderKind.make("github"),
-        repository: "octocat/cobyte",
+        repository: "octocat/raylane",
         visibility: "private",
         protocol: "https",
       }),
@@ -919,7 +919,7 @@ it.effect("says the repository exists when an unclassified publish push fails", 
 
     assert.strictEqual(
       error.detail,
-      'Created octocat/cobyte and added it as remote "origin", but the push failed. Fix the problem, then push again.',
+      'Created octocat/raylane and added it as remote "origin", but the push failed. Fix the problem, then push again.',
     );
   }).pipe(Effect.provide(layer({ git: failingPush() }))),
 );
@@ -931,7 +931,7 @@ it.effect("publish succeeds with status remote_added when the local repo has no 
     const result = yield* service.publishRepository({
       cwd: "/workspace",
       provider: SourceControlProviderKind.make("github"),
-      repository: "octocat/cobyte",
+      repository: "octocat/raylane",
       visibility: "private",
       remoteName: "origin",
       protocol: "ssh",

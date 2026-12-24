@@ -1,9 +1,9 @@
-import { squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
+import { squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
 import {
   AuthTerminalOperateScope,
   type WorktreeLayoutCommand,
   type WorktreeLayoutCommandKind,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { useState } from "react";
 
@@ -24,7 +24,7 @@ const COMMAND_TITLES: Record<WorktreeLayoutCommandKind, string> = {
   remove: msg("Remove command"),
 };
 
-/** The `worktreeLayout` commands each checkout's `cobyte.json` declares, and whether they may run. */
+/** The `worktreeLayout` commands each checkout's `raylane.json` declares, and whether they may run. */
 export function ProjectWorktreeLayoutSettings({
   members,
 }: {
@@ -111,7 +111,7 @@ function CheckoutWorktreeLayout({
     <SettingsSection id="project-worktree-layout" title={gt("Worktree layout")}>
       <p className="px-3 py-2.5 text-xs text-muted-foreground sm:px-4">
         <T>
-          This project's <code>cobyte.json</code> sets up worktree threads with its own commands.
+          This project's <code>raylane.json</code> sets up worktree threads with its own commands.
           They run on this environment's machine with your permissions, and only as approved here: a
           command whose text changes needs approval again.
         </T>

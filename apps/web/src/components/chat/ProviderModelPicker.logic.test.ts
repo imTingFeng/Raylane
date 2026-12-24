@@ -1,4 +1,4 @@
-import { ProviderDriverKind } from "@cobyte/contracts";
+import { ProviderDriverKind } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { retainedModelWhileProviderLocked } from "./ProviderModelPicker.logic";

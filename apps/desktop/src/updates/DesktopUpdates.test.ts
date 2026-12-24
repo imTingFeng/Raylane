@@ -6,7 +6,7 @@ import * as NodePath from "node:path";
 import * as NodeSqlite from "node:sqlite";
 
 import { assert, describe, it } from "@effect/vitest";
-import { DESKTOP_UPDATE_RESTART_MARKER_FILE } from "@cobyte/contracts";
+import { DESKTOP_UPDATE_RESTART_MARKER_FILE } from "@raylane/contracts";
 import { computeReleaseNotes } from "electron-updater/out/providers/GitHubProvider.js";
 import { parseUpdateInfo } from "electron-updater/out/providers/Provider.js";
 import * as Cause from "effect/Cause";
@@ -49,14 +49,14 @@ const { parseXml } = requireFromUpdater("builder-util-runtime") as {
 const semver = requireFromUpdater("semver") as { parse: (version: string) => RunningVersion };
 
 const releaseTitle = (version: string) =>
-  version.includes("-beta.") ? `CoByte Beta ${version} (0123456789ab)` : `CoByte v${version}`;
+  version.includes("-beta.") ? `Raylane Beta ${version} (0123456789ab)` : `Raylane v${version}`;
 
 const releaseFeed = (...versions: ReadonlyArray<string>) =>
   parseXml(
     `<feed xmlns="http://www.w3.org/2005/Atom">${versions
       .map(
         (version) =>
-          `<entry><link rel="alternate" type="text/html" href="https://github.com/kaku1210/CoByte/releases/tag/v${version}"/><title>${releaseTitle(version)}</title><content type="html">&lt;ul&gt;&lt;li&gt;${version} change&lt;/li&gt;&lt;/ul&gt;</content></entry>`,
+          `<entry><link rel="alternate" type="text/html" href="https://github.com/imTingFeng/Raylane/releases/tag/v${version}"/><title>${releaseTitle(version)}</title><content type="html">&lt;ul&gt;&lt;li&gt;${version} change&lt;/li&gt;&lt;/ul&gt;</content></entry>`,
       )
       .join("")}</feed>`,
   );
@@ -155,7 +155,7 @@ describe("DesktopUpdates", () => {
   );
 
   it.effect("keeps the standalone client off the bundled desktop update feed", () => {
-    const harness = makeHarness({ env: { COBYTE_DESKTOP_CLIENT_ONLY: "true" } });
+    const harness = makeHarness({ env: { RAYLANE_DESKTOP_CLIENT_ONLY: "true" } });
     return Effect.scoped(
       Effect.gen(function* () {
         const updates = yield* DesktopUpdates.DesktopUpdates;
@@ -170,8 +170,8 @@ describe("DesktopUpdates", () => {
   });
 
   it.effect("keeps the disabled reason available after configuration and channel changes", () => {
-    const harness = makeHarness({ env: { COBYTE_DISABLE_AUTO_UPDATE: "true" } });
-    const reason = "Automatic updates are disabled by the COBYTE_DISABLE_AUTO_UPDATE setting.";
+    const harness = makeHarness({ env: { RAYLANE_DISABLE_AUTO_UPDATE: "true" } });
+    const reason = "Automatic updates are disabled by the RAYLANE_DISABLE_AUTO_UPDATE setting.";
 
     return Effect.scoped(
       Effect.gen(function* () {
@@ -710,7 +710,7 @@ describe("DesktopUpdates", () => {
   });
 
   it.effect("downloads again when the downloaded update file was deleted before install", () => {
-    const downloadedFile = "/cache/pending/CoByte-1.2.4-arm64.zip";
+    const downloadedFile = "/cache/pending/Raylane-1.2.4-arm64.zip";
     let installedFileExists: boolean | undefined;
     const harness = makeHarness({
       checkForUpdates: Effect.sync(() => harness.emit("update-available", { version: "1.2.4" })),
@@ -1483,7 +1483,7 @@ describe("DesktopUpdates", () => {
               deviceToken: "internal-device-secret-token",
               registeredAt: "2026-12-08T06:00:00.000Z",
               expiresAt: "2027-01-08T06:00:00.000Z",
-              relayOrigin: "https://relay.cobyte.internal",
+              relayOrigin: "https://relay.raylane.internal",
             }),
             { status: 200, headers: { "Content-Type": "application/json" } },
           );
@@ -1505,18 +1505,18 @@ describe("DesktopUpdates", () => {
           assert.isTrue(startupState.unrecoverable);
 
           const registered = yield* updates.registerInternalDevice({
-            relayUrl: "https://relay.cobyte.internal/",
+            relayUrl: "https://relay.raylane.internal/",
             enrollmentToken: "enroll-token-xyz",
             deviceName: "Workstation",
           });
           assert.isTrue(registered.registered);
           assert.isTrue(registered.encryptionAvailable);
-          assert.equal(registered.defaultRelayOrigin, "https://relay.cobyte.internal");
-          assert.equal(registered.registration?.relayOrigin, "https://relay.cobyte.internal");
+          assert.equal(registered.defaultRelayOrigin, "https://relay.raylane.internal");
+          assert.equal(registered.registration?.relayOrigin, "https://relay.raylane.internal");
           assert.notInclude(JSON.stringify(registered), "internal-device-secret-token");
 
           assert.equal(fetchCalls.length, 1);
-          assert.equal(fetchCalls[0]?.url, "https://relay.cobyte.internal/v1/devices/register");
+          assert.equal(fetchCalls[0]?.url, "https://relay.raylane.internal/v1/devices/register");
           assert.equal(fetchCalls[0]?.auth, "Bearer enroll-token-xyz");
           assert.equal(fetchCalls[0]?.body.deviceName, "Workstation");
 
@@ -1573,7 +1573,7 @@ describe("DesktopUpdates", () => {
 
           const error = yield* updates
             .registerInternalDevice({
-              relayUrl: "https://relay.cobyte.internal",
+              relayUrl: "https://relay.raylane.internal",
               enrollmentToken: "enroll-token-xyz",
             })
             .pipe(Effect.flip);
@@ -1614,7 +1614,7 @@ describe("DesktopUpdates", () => {
           internalDeviceRegistration: {
             deviceId: "dev-123",
             registeredAt: "2026-12-08T06:00:00.000Z",
-            relayOrigin: "https://relay.cobyte.internal",
+            relayOrigin: "https://relay.raylane.internal",
           },
         },
         safeStorage: mockSafeStorage,
@@ -1637,7 +1637,7 @@ describe("DesktopUpdates", () => {
           assert.isFalse(cleared.registered);
           assert.isNull(cleared.registration);
           assert.equal(revokeCalls.length, 1);
-          assert.equal(revokeCalls[0]?.url, "https://relay.cobyte.internal/v1/devices/revoke");
+          assert.equal(revokeCalls[0]?.url, "https://relay.raylane.internal/v1/devices/revoke");
           assert.equal(revokeCalls[0]?.auth, "Bearer device-bearer-999");
           assert.equal(revokeCalls[0]?.deviceId, "dev-123");
 
@@ -1677,7 +1677,7 @@ describe("DesktopUpdates", () => {
             metadata: {
               deviceId: "dev-retry",
               registeredAt: "2026-12-08T06:00:00.000Z",
-              relayOrigin: "https://relay.cobyte.internal",
+              relayOrigin: "https://relay.raylane.internal",
             },
           });
 
@@ -1854,7 +1854,7 @@ describe("DesktopUpdates", () => {
           internalDeviceRegistration: {
             deviceId: "dev-manifest",
             registeredAt: "2026-12-08T06:00:00.000Z",
-            relayOrigin: "https://relay.cobyte.internal",
+            relayOrigin: "https://relay.raylane.internal",
           },
         },
       });
@@ -1871,12 +1871,12 @@ describe("DesktopUpdates", () => {
                 feed,
               ): feed is Extract<
                 ElectronUpdater.ElectronUpdaterFeedUrl,
-                { provider: "cobyte-json" }
+                { provider: "raylane-json" }
               > =>
                 typeof feed === "object" &&
                 feed !== null &&
                 "provider" in feed &&
-                feed.provider === "cobyte-json",
+                feed.provider === "raylane-json",
             );
           assert.isDefined(jsonFeed);
 
@@ -1890,7 +1890,7 @@ describe("DesktopUpdates", () => {
               {
                 platform: "win32",
                 arch: "x64",
-                url: "https://relay.cobyte.internal/artifacts/CoByte-1.2.4-internal.20261208.2-x64.exe",
+                url: "https://relay.raylane.internal/artifacts/Raylane-1.2.4-internal.20261208.2-x64.exe",
                 sha256: "a".repeat(64),
                 sha512: "b".repeat(128),
               },
@@ -1958,7 +1958,7 @@ describe("DesktopUpdates", () => {
         "provider: generic",
         "channel: internal",
         "url: https://internal.example.com",
-        'stableUpdateRepository: "kaku1210/CoByte"',
+        'stableUpdateRepository: "imTingFeng/Raylane"',
       ].join("\n");
       const mockSafeStorage: ElectronSafeStorage.ElectronSafeStorage["Service"] = {
         isEncryptionAvailable: Effect.succeed(true),
@@ -1974,7 +1974,7 @@ describe("DesktopUpdates", () => {
         appVersion: "1.2.4-internal.20261208.1",
         savedChannel: "internal",
         appUpdateYml: internalAppUpdateYml,
-        env: { COBYTE_DESKTOP_MOCK_UPDATES: "false" },
+        env: { RAYLANE_DESKTOP_MOCK_UPDATES: "false" },
         initialSettings: {
           internalDeviceId: "dev-internal-1",
           internalDeviceToken: token,
@@ -1993,7 +1993,7 @@ describe("DesktopUpdates", () => {
         appVersion: "1.2.4-internal.20261208.1",
         savedChannel: "internal",
         appUpdateYml: internalAppUpdateYml,
-        env: { COBYTE_DESKTOP_MOCK_UPDATES: "false" },
+        env: { RAYLANE_DESKTOP_MOCK_UPDATES: "false" },
         safeStorage: mockSafeStorage,
         relayFetch: async () => new Response(null, { status: 204 }),
         initialSettings: {
@@ -2013,10 +2013,10 @@ describe("DesktopUpdates", () => {
         savedChannel: "internal",
         appUpdateYml: "provider: generic\nchannel: internal\nurl: https://internal.example.com\n",
         packageJson: JSON.stringify({
-          cobyteBuildInfo: {
+          raylaneBuildInfo: {
             artifactVersion: "1.2.4-internal.20261208.1",
             upstreamVersion: null,
-            repository: "kaku1210/CoByte",
+            repository: "imTingFeng/Raylane",
             sourceBranch: "develop",
             sourceRevision: "a".repeat(40),
             sourceDirty: false,
@@ -2026,7 +2026,7 @@ describe("DesktopUpdates", () => {
             arch: "x64",
           },
         }),
-        env: { COBYTE_DESKTOP_MOCK_UPDATES: "false" },
+        env: { RAYLANE_DESKTOP_MOCK_UPDATES: "false" },
         initialSettings: {
           internalDeviceToken: token,
           internalDeviceRegistration: {
@@ -2044,7 +2044,7 @@ describe("DesktopUpdates", () => {
         appVersion: "1.2.4-internal.20261208.1",
         savedChannel: "internal",
         appUpdateYml: "provider: generic\nchannel: internal\nurl: https://internal.example.com\n",
-        env: { COBYTE_DESKTOP_MOCK_UPDATES: "false" },
+        env: { RAYLANE_DESKTOP_MOCK_UPDATES: "false" },
         initialSettings: {
           internalDeviceToken: token,
           internalDeviceRegistration: {
@@ -2065,8 +2065,8 @@ describe("DesktopUpdates", () => {
             assert.equal(switched.channel, "stable");
             assert.deepEqual(switchHarness.feedUrls().at(-1), {
               provider: "github",
-              owner: "kaku1210",
-              repo: "CoByte",
+              owner: "imTingFeng",
+              repo: "Raylane",
               channel: "latest",
             });
           }),
@@ -2081,14 +2081,14 @@ describe("DesktopUpdates", () => {
             assert.equal((yield* updates.getState).channel, "stable");
             assert.deepEqual(disconnectHarness.feedUrls().at(-1), {
               provider: "github",
-              owner: "kaku1210",
-              repo: "CoByte",
+              owner: "imTingFeng",
+              repo: "Raylane",
               channel: "latest",
             });
           }),
         ).pipe(Effect.provide(Layer.merge(TestClock.layer(), disconnectHarness.layer)));
 
-        // 3. Falls back to cobyteBuildInfo.repository when stableUpdateRepository is absent.
+        // 3. Falls back to raylaneBuildInfo.repository when stableUpdateRepository is absent.
         yield* Effect.scoped(
           Effect.gen(function* () {
             const updates = yield* DesktopUpdates.DesktopUpdates;
@@ -2097,8 +2097,8 @@ describe("DesktopUpdates", () => {
             assert.equal(switched.channel, "stable");
             assert.deepEqual(buildInfoFallbackHarness.feedUrls().at(-1), {
               provider: "github",
-              owner: "kaku1210",
-              repo: "CoByte",
+              owner: "imTingFeng",
+              repo: "Raylane",
               channel: "latest",
             });
           }),
@@ -2183,7 +2183,7 @@ describe("DesktopUpdates", () => {
             internalDeviceRegistration: {
               deviceId: "dev-tri-state",
               registeredAt: "2026-12-08T06:00:00.000Z",
-              relayOrigin: "https://relay.cobyte.internal",
+              relayOrigin: "https://relay.raylane.internal",
             },
           },
         });
@@ -2198,7 +2198,7 @@ describe("DesktopUpdates", () => {
           {
             platform: "win32",
             arch: "x64",
-            url: "https://relay.cobyte.internal/artifacts/CoByte-1.2.3-internal.20261201.1-x64.exe",
+            url: "https://relay.raylane.internal/artifacts/Raylane-1.2.3-internal.20261201.1-x64.exe",
             sha256: "a".repeat(64),
             sha512: "b".repeat(128),
           },
@@ -2213,12 +2213,12 @@ describe("DesktopUpdates", () => {
               entry,
             ): entry is Extract<
               ElectronUpdater.ElectronUpdaterFeedUrl,
-              { provider: "cobyte-json" }
+              { provider: "raylane-json" }
             > =>
               typeof entry === "object" &&
               entry !== null &&
               "provider" in entry &&
-              entry.provider === "cobyte-json",
+              entry.provider === "raylane-json",
           );
         assert.isDefined(feed);
         return feed;
@@ -2507,13 +2507,13 @@ describe("DesktopUpdates", () => {
       const wslDistro = "Ubuntu";
       const expectedWslDbPath = DesktopUpdates.buildWslStateDatabaseUncPath(
         wslDistro,
-        "/home/dev/.cobyte",
+        "/home/dev/.raylane",
         "userdata",
       );
       const wslEnvStub = {
         isAvailable: true,
         distros: [{ name: wslDistro, isDefault: true, version: 2 as const }],
-        probeRuntime: () => ({ ok: true as const, resolvedPath: "/usr/bin", cobyteHome: null }),
+        probeRuntime: () => ({ ok: true as const, resolvedPath: "/usr/bin", raylaneHome: null }),
         getUserHome: () => Option.some("/home/dev"),
       };
 
@@ -2732,10 +2732,10 @@ describe("DesktopUpdates", () => {
         [
           "version: '1.2.3'",
           "files:",
-          "  - url: CoByte-1.2.3-x64.exe",
+          "  - url: Raylane-1.2.3-x64.exe",
           "    sha512: test-sha512-x64",
           "    size: 12345",
-          "  - url: CoByte-1.2.3-arm64.exe",
+          "  - url: Raylane-1.2.3-arm64.exe",
           "    sha512: test-sha512-arm64",
           "    size: 12346",
           ...(databaseMigration === undefined ? [] : [`databaseMigration: ${databaseMigration}`]),
@@ -2747,7 +2747,7 @@ describe("DesktopUpdates", () => {
         parseUpdateInfo(
           renderLatestYml(databaseMigration),
           "latest.yml",
-          new URL("https://github.com/kaku1210/CoByte/releases/latest/download/latest.yml"),
+          new URL("https://github.com/imTingFeng/Raylane/releases/latest/download/latest.yml"),
         );
 
       let activeUpdateInfo = parseLatestYml(80);
@@ -2846,9 +2846,9 @@ describe("DesktopUpdates", () => {
             "provider: generic",
             "channel: internal",
             "url: https://internal.example.com",
-            "stableUpdateRepository: kaku1210/CoByte",
+            "stableUpdateRepository: imTingFeng/Raylane",
           ].join("\n"),
-          env: { COBYTE_DESKTOP_MOCK_UPDATES: "false" },
+          env: { RAYLANE_DESKTOP_MOCK_UPDATES: "false" },
           safeStorage: mockSafeStorage,
           relayFetch: async () => new Response(null, { status: 204 }),
           localDatabaseMigration: { status: "ok", maxMigration: 80 },
@@ -2969,7 +2969,7 @@ describe("DesktopUpdates", () => {
         const wslDistro = "Ubuntu";
         const expectedWslDbPath = DesktopUpdates.buildWslStateDatabaseUncPath(
           wslDistro,
-          "/home/dev/.cobyte",
+          "/home/dev/.raylane",
           "userdata",
         );
 
@@ -2992,7 +2992,11 @@ describe("DesktopUpdates", () => {
                   )
                 : Effect.succeed([{ name: wslDistro, isDefault: true, version: 2 as const }]),
             ),
-            probeRuntime: () => ({ ok: true as const, resolvedPath: "/usr/bin", cobyteHome: null }),
+            probeRuntime: () => ({
+              ok: true as const,
+              resolvedPath: "/usr/bin",
+              raylaneHome: null,
+            }),
             getUserHome: () => Option.some("/home/dev"),
           },
           localDatabaseMigration: (databasePath) =>
@@ -3045,7 +3049,11 @@ describe("DesktopUpdates", () => {
                   )
                 : Effect.succeed([{ name: wslDistro, isDefault: true, version: 2 as const }]),
             ),
-            probeRuntime: () => ({ ok: true as const, resolvedPath: "/usr/bin", cobyteHome: null }),
+            probeRuntime: () => ({
+              ok: true as const,
+              resolvedPath: "/usr/bin",
+              raylaneHome: null,
+            }),
             getUserHome: () => Option.some("/home/dev"),
           },
           localDatabaseMigration: (databasePath) =>
@@ -3107,7 +3115,11 @@ describe("DesktopUpdates", () => {
               }
               return Effect.succeed([{ name: wslDistro, isDefault: true, version: 2 as const }]);
             }),
-            probeRuntime: () => ({ ok: true as const, resolvedPath: "/usr/bin", cobyteHome: null }),
+            probeRuntime: () => ({
+              ok: true as const,
+              resolvedPath: "/usr/bin",
+              raylaneHome: null,
+            }),
             getUserHome: () => Option.some("/home/dev"),
           },
           localDatabaseMigration: { status: "ok", maxMigration: 80 },
@@ -3155,7 +3167,7 @@ describe("DesktopUpdates", () => {
       const wslDistro = "Ubuntu";
       const expectedWslDbPath = DesktopUpdates.buildWslStateDatabaseUncPath(
         wslDistro,
-        "/home/dev/.cobyte",
+        "/home/dev/.raylane",
         "userdata",
       );
 
@@ -3176,7 +3188,11 @@ describe("DesktopUpdates", () => {
             ...(input.distroListError === undefined
               ? { distros: input.distros ?? [] }
               : { distroListError: input.distroListError }),
-            probeRuntime: () => ({ ok: true as const, resolvedPath: "/usr/bin", cobyteHome: null }),
+            probeRuntime: () => ({
+              ok: true as const,
+              resolvedPath: "/usr/bin",
+              raylaneHome: null,
+            }),
             getUserHome: () => Option.some("/home/dev"),
           },
           localDatabaseMigration: (databasePath) =>
@@ -3253,7 +3269,7 @@ describe("DesktopUpdates", () => {
         const wslDistro = "Ubuntu";
         const expectedWslDbPath = DesktopUpdates.buildWslStateDatabaseUncPath(
           wslDistro,
-          "/home/dev/.cobyte",
+          "/home/dev/.raylane",
           "userdata",
         );
 
@@ -3295,7 +3311,7 @@ describe("DesktopUpdates", () => {
               probeRuntime: () => ({
                 ok: true as const,
                 resolvedPath: "/usr/bin",
-                cobyteHome: null,
+                raylaneHome: null,
               }),
               getUserHome: () => Option.some("/home/dev"),
             },
@@ -3877,7 +3893,7 @@ describe("DesktopUpdates", () => {
                   typeof feedAfterClear === "object" && "provider" in feedAfterClear
                     ? feedAfterClear.provider
                     : undefined,
-                  "cobyte-json",
+                  "raylane-json",
                 );
 
                 // Release the delayed Beta -> Internal verification request.
@@ -4207,13 +4223,13 @@ describe("DesktopUpdates", () => {
           safeStorage: mockSafeStorage,
           relayFetch: async () => new Response(null, { status: 204 }),
           env: {
-            COBYTE_DESKTOP_MOCK_UPDATES: "false",
+            RAYLANE_DESKTOP_MOCK_UPDATES: "false",
           },
           appUpdateYml: [
             "provider: generic",
             "channel: internal",
             "url: https://internal.example.com",
-            "stableUpdateRepository: kaku1210/CoByte",
+            "stableUpdateRepository: imTingFeng/Raylane",
           ].join("\n"),
           initialSettings: {
             internalDeviceId: "dev-r7-5-rollback",
@@ -4292,8 +4308,8 @@ describe("DesktopUpdates", () => {
             const activeFeed = harness.feedUrls().at(-1);
             assert.deepStrictEqual(activeFeed, {
               provider: "github",
-              owner: "kaku1210",
-              repo: "CoByte",
+              owner: "imTingFeng",
+              repo: "Raylane",
               channel: "latest",
             });
 
@@ -4335,7 +4351,7 @@ describe("DesktopUpdates", () => {
           "provider: generic",
           "channel: internal",
           "url: https://internal.example.com",
-          "stableUpdateRepository: kaku1210/CoByte",
+          "stableUpdateRepository: imTingFeng/Raylane",
         ].join("\n");
 
         const harness1 = makeHarness({
@@ -4344,7 +4360,7 @@ describe("DesktopUpdates", () => {
           safeStorage: mockSafeStorage,
           relayFetch: async () => new Response(null, { status: 204 }),
           env: {
-            COBYTE_DESKTOP_MOCK_UPDATES: "false",
+            RAYLANE_DESKTOP_MOCK_UPDATES: "false",
           },
           appUpdateYml: sharedAppUpdateYml,
           initialSettings: {
@@ -4406,8 +4422,8 @@ describe("DesktopUpdates", () => {
 
             assert.deepStrictEqual(harness1.feedUrls().at(-1), {
               provider: "github",
-              owner: "kaku1210",
-              repo: "CoByte",
+              owner: "imTingFeng",
+              repo: "Raylane",
               channel: "latest",
             });
           }),
@@ -4419,7 +4435,7 @@ describe("DesktopUpdates", () => {
           settingsLayer: harness1.layerSettings,
           safeStorage: mockSafeStorage,
           env: {
-            COBYTE_DESKTOP_MOCK_UPDATES: "false",
+            RAYLANE_DESKTOP_MOCK_UPDATES: "false",
           },
           appUpdateYml: sharedAppUpdateYml,
         });
@@ -4442,8 +4458,8 @@ describe("DesktopUpdates", () => {
 
             assert.deepStrictEqual(harness2.feedUrls().at(-1), {
               provider: "github",
-              owner: "kaku1210",
-              repo: "CoByte",
+              owner: "imTingFeng",
+              repo: "Raylane",
               channel: "latest",
             });
           }),
@@ -4483,13 +4499,13 @@ describe("DesktopUpdates", () => {
           appVersion: "1.2.4",
           safeStorage: mockSafeStorage,
           env: {
-            COBYTE_DESKTOP_MOCK_UPDATES: "false",
+            RAYLANE_DESKTOP_MOCK_UPDATES: "false",
           },
           appUpdateYml: [
             "provider: github",
-            "owner: kaku1210",
-            "repo: CoByte",
-            "betaUpdateUrl: https://github.com/kaku1210/CoByte/releases/download/update-feed/beta.json",
+            "owner: imTingFeng",
+            "repo: Raylane",
+            "betaUpdateUrl: https://github.com/imTingFeng/Raylane/releases/download/update-feed/beta.json",
             "internalUpdateUrl: https://internal.example.com",
           ].join("\n"),
           initialSettings: {
@@ -4507,7 +4523,7 @@ describe("DesktopUpdates", () => {
               feed &&
               typeof feed === "object" &&
               "provider" in feed &&
-              feed.provider === "cobyte-json" &&
+              feed.provider === "raylane-json" &&
               nextFeedOffer !== null
             ) {
               const parsed = feed.parse(nextFeedOffer.manifest);
@@ -4537,7 +4553,7 @@ describe("DesktopUpdates", () => {
                 {
                   platform: "win32",
                   arch: "x64",
-                  url: `https://github.com/kaku1210/CoByte/releases/download/v${betaVersion}/CoByte-${betaVersion}-x64.exe`,
+                  url: `https://github.com/imTingFeng/Raylane/releases/download/v${betaVersion}/Raylane-${betaVersion}-x64.exe`,
                   sha256: "1".repeat(64),
                   sha512: validSha512,
                   size: 1024,
@@ -4545,7 +4561,7 @@ describe("DesktopUpdates", () => {
                 {
                   platform: "win32",
                   arch: "arm64",
-                  url: `https://github.com/kaku1210/CoByte/releases/download/v${betaVersion}/CoByte-${betaVersion}-arm64.exe`,
+                  url: `https://github.com/imTingFeng/Raylane/releases/download/v${betaVersion}/Raylane-${betaVersion}-arm64.exe`,
                   sha256: betaArm64Sha256,
                   sha512: validSha512,
                   size: 2048,
@@ -4560,7 +4576,7 @@ describe("DesktopUpdates", () => {
             assert.equal(betaState.availableVersion, betaVersion);
             assert.equal(
               lastParsedFile?.url,
-              `https://github.com/kaku1210/CoByte/releases/download/v${betaVersion}/CoByte-${betaVersion}-arm64.exe`,
+              `https://github.com/imTingFeng/Raylane/releases/download/v${betaVersion}/Raylane-${betaVersion}-arm64.exe`,
             );
             assert.equal(lastParsedFile?.sha2, betaArm64Sha256);
 
@@ -4570,13 +4586,13 @@ describe("DesktopUpdates", () => {
               betaFeed !== undefined &&
                 typeof betaFeed === "object" &&
                 "provider" in betaFeed &&
-                betaFeed.provider === "cobyte-json",
+                betaFeed.provider === "raylane-json",
             );
             if (
               betaFeed !== undefined &&
               typeof betaFeed === "object" &&
               "provider" in betaFeed &&
-              betaFeed.provider === "cobyte-json"
+              betaFeed.provider === "raylane-json"
             ) {
               assert.throws(() =>
                 betaFeed.parse({
@@ -4598,7 +4614,7 @@ describe("DesktopUpdates", () => {
                 {
                   platform: "win32",
                   arch: "x64",
-                  url: `https://internal.example.com/downloads/${internalVersion}/win-x64/CoByte-${internalVersion}-x64.exe`,
+                  url: `https://internal.example.com/downloads/${internalVersion}/win-x64/Raylane-${internalVersion}-x64.exe`,
                   sha256: "2".repeat(64),
                   sha512: validSha512,
                   size: 1024,
@@ -4606,7 +4622,7 @@ describe("DesktopUpdates", () => {
                 {
                   platform: "win32",
                   arch: "arm64",
-                  url: `https://internal.example.com/downloads/${internalVersion}/win-arm64/CoByte-${internalVersion}-arm64.exe`,
+                  url: `https://internal.example.com/downloads/${internalVersion}/win-arm64/Raylane-${internalVersion}-arm64.exe`,
                   sha256: internalArm64Sha256,
                   sha512: validSha512,
                   size: 2048,
@@ -4623,7 +4639,7 @@ describe("DesktopUpdates", () => {
             assert.equal(internalState.availableVersion, internalVersion);
             assert.equal(
               lastParsedFile?.url,
-              `https://internal.example.com/downloads/${internalVersion}/win-arm64/CoByte-${internalVersion}-arm64.exe`,
+              `https://internal.example.com/downloads/${internalVersion}/win-arm64/Raylane-${internalVersion}-arm64.exe`,
             );
             assert.equal(lastParsedFile?.sha2, internalArm64Sha256);
           }),
@@ -4677,7 +4693,7 @@ describe("aggregateDatabaseMigrationInspections", () => {
 
 describe("inspectLocalSqliteDatabaseMigration", () => {
   it("distinguishes absent DB files, readable migration heads, and corrupt/unreadable DB files", () => {
-    const tempDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-sqlite-inspect-"));
+    const tempDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-sqlite-inspect-"));
     try {
       const missingPath = NodePath.join(tempDir, "does-not-exist.sqlite");
       assert.deepEqual(DesktopUpdates.inspectLocalSqliteDatabaseMigration(missingPath), {

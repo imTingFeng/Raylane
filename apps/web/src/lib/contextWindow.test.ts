@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { ThreadStructureTurnItem } from "@cobyte/client-runtime/state/shell";
-import { OrchestrationV2ProviderTurnTokenUsage } from "@cobyte/contracts";
+import type { ThreadStructureTurnItem } from "@raylane/client-runtime/state/shell";
+import { OrchestrationV2ProviderTurnTokenUsage } from "@raylane/contracts";
 import * as Schema from "effect/Schema";
 import * as DateTime from "effect/DateTime";
 import {
@@ -10,13 +10,13 @@ import {
   ProviderThreadId,
   RunId,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { makeThreadProjectionFixture } from "../test-fixtures";
 import {
   deriveLatestContextWindowSnapshot,
   latestProviderTurnTokenUsage,
   shouldOfferResumeCompaction,
-} from "@cobyte/client-runtime/state/context-window";
+} from "@raylane/client-runtime/state/context-window";
 
 const decodeTokenUsage = Schema.decodeSync(OrchestrationV2ProviderTurnTokenUsage);
 

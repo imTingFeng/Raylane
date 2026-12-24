@@ -1,4 +1,4 @@
-import type { EnvironmentId, EnvironmentMachineKind } from "@cobyte/contracts";
+import type { EnvironmentId, EnvironmentMachineKind } from "@raylane/contracts";
 import { useGT } from "gt-react";
 
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";

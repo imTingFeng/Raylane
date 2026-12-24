@@ -5,7 +5,7 @@ import type {
   TaskComparisonMetricDelta,
   TaskComparisonPairReport,
   TaskComparisonSideSnapshot,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { roundCurrencyAmount } from "./coordinatorAccounting.ts";
 
 export interface EvaluateComparisonPairInput {

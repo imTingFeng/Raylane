@@ -6,7 +6,7 @@ import {
   resolveProjectProviderInstanceEnabled,
   type ServerProvider,
   type ServerSettings,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import { getOnboardingProviderState } from "./providerReadiness.logic";
 
@@ -85,7 +85,7 @@ export function turnedOnInstance(instance: ProviderInstanceConfig): ProviderInst
   };
 }
 
-/** A CLI the server knows is too old or otherwise broken for CoByte; Settings updates it. */
+/** A CLI the server knows is too old or otherwise broken for Raylane; Settings updates it. */
 export function isBrokenVersion(provider: ServerProvider) {
   return provider.installed && provider.compatibilityAdvisory?.status === "broken";
 }

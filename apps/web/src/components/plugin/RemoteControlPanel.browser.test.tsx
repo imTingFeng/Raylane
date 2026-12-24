@@ -3,7 +3,7 @@ import {
   type RemoteControlAction,
   type RemoteControlDiagnostics,
   type RemoteControlStatus,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { expect, it, vi } from "vite-plus/test";
 import { render } from "../../../test/render";
 import { RemoteControlPanel } from "./RemoteControlPanel";
@@ -356,7 +356,7 @@ it("toggles LAN direct and saves APNs credentials without echoing the private ke
   expect(calls).toContainEqual({ action: "configure-webrtc", enabled: true });
   await expect
     .element(
-      screen.getByText("CoByte network policy blocks WebRTC. LAN and relay remain available."),
+      screen.getByText("Raylane network policy blocks WebRTC. LAN and relay remain available."),
     )
     .toBeVisible();
   await expect
@@ -383,7 +383,7 @@ it("toggles LAN direct and saves APNs credentials without echoing the private ke
       enabled: true,
       teamId: "TEAM123456",
       keyId: "KEY1234567",
-      bundleId: "eat.didyou.cobyte",
+      bundleId: "eat.didyou.raylane",
       environment: "production",
     }),
   );

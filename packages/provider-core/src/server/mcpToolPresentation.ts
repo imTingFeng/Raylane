@@ -1,5 +1,5 @@
-import type { ToolActivityIcon, ToolActivitySource } from "@cobyte/contracts";
-import { resolveCoByteMcpToolDefinition } from "@cobyte/shared/cobyteMcpToolPresentation";
+import type { ToolActivityIcon, ToolActivitySource } from "@raylane/contracts";
+import { resolveRaylaneMcpToolDefinition } from "@raylane/shared/raylaneMcpToolPresentation";
 
 export function normalizeMcpText(value: unknown, maxLength = 160): string | undefined {
   if (typeof value !== "string") return undefined;
@@ -38,7 +38,7 @@ export function mcpToolPresentation(input: {
     typeof input.toolName === "string" ? /^mcp__(.+?)__(.+)$/i.exec(input.toolName) : null;
   const server = normalizeMcpText(input.serverName ?? qualified?.[1] ?? input.serverDisplayName);
   const tool = normalizeMcpText(qualified?.[2] ?? input.toolName);
-  if (server && tool && resolveCoByteMcpToolDefinition(`${server}.${tool}`)) return {};
+  if (server && tool && resolveRaylaneMcpToolDefinition(`${server}.${tool}`)) return {};
   const title =
     normalizeMcpText(input.title) ??
     (server && tool ? normalizeMcpText(tool.replace(/[_-]+/gu, " ")) : undefined);

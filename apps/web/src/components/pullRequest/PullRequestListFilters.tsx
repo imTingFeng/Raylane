@@ -7,7 +7,7 @@ import type {
   PullRequestListFilters,
   PullRequestListState,
   SourceControlProviderKind,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   CircleCheckIcon,
   CircleDashedIcon,

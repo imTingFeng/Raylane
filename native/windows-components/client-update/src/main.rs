@@ -19,7 +19,7 @@ use std::{
 use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MessageBoxW};
 use winreg::{RegKey, enums::{HKEY_CURRENT_USER, KEY_READ, KEY_SET_VALUE}};
 
-const KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\CoByte.Components.Preview";
+const KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Raylane.Components";
 
 fn retry<T>(mut action: impl FnMut() -> io::Result<T>) -> io::Result<T> {
     for attempt in 1..=8 {
@@ -42,9 +42,9 @@ fn offered(stage: &Path, expected: &str) -> Result<(Value, Payload)> {
 }
 
 fn apply(reg: &RegKey, stage: &Path, expected: &str) -> Result<()> {
-    let _setup = Lease::acquire("CoByte.Components.Preview.Setup")?;
+    let _setup = Lease::acquire("Raylane.Components.Setup")?;
     let key = reg.open_subkey_with_flags(KEY, KEY_READ | KEY_SET_VALUE)
-        .context("Install Raylane Preview first.")?;
+        .context("Install Raylane first.")?;
     let location: String = key.get_value("InstallLocation")?;
     let root = PathBuf::from(&location);
     ensure!(root.is_absolute() && !location.starts_with('\\') && root.parent().is_some()
@@ -58,7 +58,7 @@ fn apply(reg: &RegKey, stage: &Path, expected: &str) -> Result<()> {
     let original = record(&path)?;
     let mut app: Value = serde_json::from_slice(&original)?;
     let id: String = key.get_value("InstallationId")?;
-    ensure!(app["schema"] == 1 && app["product"] == "CoByte Components Preview"
+    ensure!(app["schema"] == 1 && app["product"] == "Raylane Components"
         && app["id"] == id && id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit())
         && key.get_value::<u32, _>("ClientSelected")? == 1,
         "The registered Preview Client does not match this folder.");
@@ -132,7 +132,7 @@ fn main() {
             eprintln!("{message}");
         } else {
             let text: Vec<_> = message.encode_utf16().chain([0]).collect();
-            let title: Vec<_> = "Raylane Preview".encode_utf16().chain([0]).collect();
+            let title: Vec<_> = "Raylane".encode_utf16().chain([0]).collect();
             unsafe { MessageBoxW(ptr::null_mut(), text.as_ptr(), title.as_ptr(), MB_ICONERROR); }
         }
         std::process::exit(1);

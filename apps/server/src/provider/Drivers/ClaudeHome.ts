@@ -1,12 +1,12 @@
-import type { ClaudeSettings, ProviderInstanceEnvironment } from "@cobyte/contracts";
+import type { ClaudeSettings, ProviderInstanceEnvironment } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
-import { mergeProviderInstanceEnvironment } from "@cobyte/provider-core/server/instanceEnvironment";
-import { expandHomePath } from "@cobyte/provider-core/server/pathExpansion";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import { mergeProviderInstanceEnvironment } from "@raylane/provider-core/server/instanceEnvironment";
+import { expandHomePath } from "@raylane/provider-core/server/pathExpansion";
+import * as HostProcess from "@raylane/shared/HostProcess";
 
 import { readClaudeSettingsEnv } from "./ClaudeSkills.ts";
 
@@ -63,8 +63,8 @@ const CLAUDE_HOST_SESSION_VARIABLES = [
 ];
 
 /**
- * Base env for the Claude processes CoByte runs, before `makeClaudeEnvironment`.
- * Claude Code reads its entrypoint from the process env, not its settings `env`, so CoByte applies that override itself.
+ * Base env for the Claude processes Raylane runs, before `makeClaudeEnvironment`.
+ * Claude Code reads its entrypoint from the process env, not its settings `env`, so Raylane applies that override itself.
  */
 export const mergeClaudeProcessEnvironment = Effect.fn("mergeClaudeProcessEnvironment")(function* (
   config: Pick<ClaudeSettings, "homePath">,
@@ -73,11 +73,11 @@ export const mergeClaudeProcessEnvironment = Effect.fn("mergeClaudeProcessEnviro
 ) {
   const baseEnvironment: NodeJS.ProcessEnv = {
     ...hostEnvironment,
-    CLAUDE_CODE_ENTRYPOINT: "cobyte",
+    CLAUDE_CODE_ENTRYPOINT: "raylane",
   };
   for (const name of CLAUDE_HOST_SESSION_VARIABLES) delete baseEnvironment[name];
   // The desktop runs the server as Node through Electron. Commands Claude runs inherit its env, so
-  // an Electron app they start (CoByte itself, VS Code) would run as Node and exit.
+  // an Electron app they start (Raylane itself, VS Code) would run as Node and exit.
   delete baseEnvironment.ELECTRON_RUN_AS_NODE;
   const environment = yield* mergeProviderInstanceEnvironment(instanceEnvironment, baseEnvironment);
   const settingsEntrypoint = (yield* readClaudeSettingsEnv(config, undefined, environment))

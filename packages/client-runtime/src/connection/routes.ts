@@ -3,8 +3,8 @@ import {
   isPrivateNetworkHost,
   isSharedAddressSpaceHost,
   isTailnetHost,
-} from "@cobyte/shared/hostClassification";
-import type { DesktopSshEnvironmentTarget } from "@cobyte/contracts";
+} from "@raylane/shared/hostClassification";
+import type { DesktopSshEnvironmentTarget } from "@raylane/contracts";
 import * as Option from "effect/Option";
 
 import {
@@ -196,17 +196,17 @@ function routeAddressKey(route: ConnectionRoute): string | null {
   }
 }
 
-const COBYTE_CONNECT_NAME = "CoByte Connect";
+const RAYLANE_CONNECT_NAME = "Raylane Connect";
 
 /** The route's label in English. Display sites use `connectionRouteLabelText`. */
 export function connectionRouteLabel(route: ConnectionRoute): string {
   switch (connectionRouteKind(route)) {
     case "relay":
-      return COBYTE_CONNECT_NAME;
+      return RAYLANE_CONNECT_NAME;
     case "loopback":
       return msg("This device");
     case "p2p":
-      return "CoByte P2P";
+      return "Raylane P2P";
     case "lan":
       return "LAN";
     case "tailnet":
@@ -249,7 +249,7 @@ export function connectionRouteAddress(route: ConnectionRoute): string | null {
     return profile?._tag === "SshConnectionProfile" ? profile.target.alias : null;
   }
   if (route.target._tag === "P2pRelayConnectionTarget") {
-    return "CoByte P2P";
+    return "Raylane P2P";
   }
   return routeHttpBaseUrl(route);
 }
@@ -469,7 +469,7 @@ export function isLearned(route: ConnectionRoute): boolean {
 
 /**
  * A learned route borrows the credential of the route it was learned over, so
- * it cannot outlive that route: removing CoByte Connect also removes routes learned
+ * it cannot outlive that route: removing Raylane Connect also removes routes learned
  * through it, and removing a paired address removes routes that borrow its
  * token.
  */

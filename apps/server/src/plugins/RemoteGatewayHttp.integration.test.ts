@@ -6,15 +6,15 @@ import * as NodePlatformCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import { AuthAccessWriteScope, CommandId, MessageId } from "@cobyte/contracts";
-import { makePluginKernel } from "@cobyte/plugin-kernel";
+import { AuthAccessWriteScope, CommandId, MessageId } from "@raylane/contracts";
+import { makePluginKernel } from "@raylane/plugin-kernel";
 import {
   beginPair,
   sealRequest,
   openReply,
   type RemoteInvite,
-} from "@cobyte/surface-bridge/remote";
-import { decodeRemoteReply, encodeRemoteRequest } from "@cobyte/surface-bridge/transport";
+} from "@raylane/surface-bridge/remote";
+import { decodeRemoteReply, encodeRemoteRequest } from "@raylane/surface-bridge/transport";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -50,7 +50,7 @@ const config = Layer.effect(
     yield* fs.makeDirectory(remote, { recursive: true });
     yield* fs.writeFileString(
       path.join(remote, "index.html"),
-      "<title>CoByte remote HTTP integration</title>",
+      "<title>Raylane remote HTTP integration</title>",
     );
     yield* fs.writeFileString(
       path.join(remote, "module.html"),
@@ -258,7 +258,7 @@ it.effect(
         });
         const page = await fetch(origin + "/remote/");
         expect(page.status).toBe(200);
-        expect(await page.text()).toContain("CoByte remote HTTP integration");
+        expect(await page.text()).toContain("Raylane remote HTTP integration");
         const csp = page.headers.get("content-security-policy");
         for (const directive of [
           "default-src 'self'",
@@ -638,7 +638,7 @@ it.effect(
             enabled: true,
             teamId: "TEAM123456",
             keyId: "KEY1234567",
-            bundleId: "dev.cobyte.ios",
+            bundleId: "dev.raylane.ios",
             environment: "sandbox",
             privateKeyPem,
           },
@@ -655,7 +655,7 @@ it.effect(
             environment: "sandbox",
             teamId: "TEAM123456",
             keyId: "KEY1234567",
-            bundleId: "dev.cobyte.ios",
+            bundleId: "dev.raylane.ios",
             registeredDeviceCount: 0,
           },
         });
@@ -677,7 +677,7 @@ it.effect(
           await pair.send("push.register", {
             apnsToken: deviceToken,
             apnsEnv: "sandbox",
-            bundleId: "dev.cobyte.ios",
+            bundleId: "dev.raylane.ios",
           }),
         ).toEqual({ ok: true, status: "registered", apnsEnv: "sandbox" });
 
@@ -768,7 +768,7 @@ it.effect(
                 enabled: true,
                 teamId: "TEAM123456",
                 keyId: "KEY1234567",
-                bundleId: "eat.didyou.cobyte",
+                bundleId: "eat.didyou.raylane",
                 environment: "production",
                 privateKeyPem,
               },
@@ -781,7 +781,7 @@ it.effect(
           await paired.send("push.register", {
             apnsToken: deviceToken,
             apnsEnv: "production",
-            bundleId: "eat.didyou.cobyte",
+            bundleId: "eat.didyou.raylane",
           }),
         ).toEqual({ ok: true, status: "registered", apnsEnv: "production" });
         const status1 = (await (
@@ -871,13 +871,13 @@ it.effect(
 );
 
 function withSimulatedKeyringFailure(): () => void {
-  const previous = process.env.COBYTE_TEST_FAIL_KEYRING;
-  process.env.COBYTE_TEST_FAIL_KEYRING = "1";
+  const previous = process.env.RAYLANE_TEST_FAIL_KEYRING;
+  process.env.RAYLANE_TEST_FAIL_KEYRING = "1";
   return () => {
     if (previous === undefined) {
-      delete process.env.COBYTE_TEST_FAIL_KEYRING;
+      delete process.env.RAYLANE_TEST_FAIL_KEYRING;
     } else {
-      process.env.COBYTE_TEST_FAIL_KEYRING = previous;
+      process.env.RAYLANE_TEST_FAIL_KEYRING = previous;
     }
   };
 }
@@ -953,7 +953,7 @@ it.effect(
                 enabled: true,
                 teamId: "TEAM999999",
                 keyId: "KEY9999999",
-                bundleId: "eat.didyou.cobyte",
+                bundleId: "eat.didyou.raylane",
                 environment: "production",
                 privateKeyPem,
               },
@@ -975,7 +975,7 @@ it.effect(
           await paired.send("push.register", {
             apnsToken: deviceToken,
             apnsEnv: "production",
-            bundleId: "eat.didyou.cobyte",
+            bundleId: "eat.didyou.raylane",
           }),
         ).toEqual({ ok: true, status: "registered", apnsEnv: "production" });
         const status1 = (await (

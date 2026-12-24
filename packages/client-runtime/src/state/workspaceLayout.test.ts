@@ -150,8 +150,8 @@ describe("workspaceLayout persistence decoding", () => {
   });
 
   it("migrates legacy V1 persisted payloads into V2 state with default floats and directoryMode", () => {
-    expect(LEGACY_WORKSPACE_DOCK_LAYOUT_STORAGE_KEY).toBe("cobyte:workspace-dock-layout:v1");
-    expect(WORKSPACE_DOCK_LAYOUT_STORAGE_KEY).toBe("cobyte:workspace-dock-layout:v2");
+    expect(LEGACY_WORKSPACE_DOCK_LAYOUT_STORAGE_KEY).toBe("raylane:workspace-dock-layout:v1");
+    expect(WORKSPACE_DOCK_LAYOUT_STORAGE_KEY).toBe("raylane:workspace-dock-layout:v2");
     expect(WORKSPACE_DOCK_LAYOUT_VERSION).toBe(2);
 
     const legacyV1 = {

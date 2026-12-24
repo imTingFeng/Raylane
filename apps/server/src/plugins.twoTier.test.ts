@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-import * as PluginKernel from "@cobyte/plugin-kernel";
+import * as PluginKernel from "@raylane/plugin-kernel";
 import {
   makePluginControlPlane,
   resolveDefaultBundledPluginsDir,
@@ -18,7 +18,7 @@ const tempDirs: Array<string> = [];
 const encodeJsonValue = Schema.encodeUnknownSync(Schema.Json);
 
 function makeTempEnv() {
-  const rootDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-twotier-test-"));
+  const rootDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-twotier-test-"));
   tempDirs.push(rootDir);
   const stateDir = NodePath.join(rootDir, "userdata");
   const logsDir = NodePath.join(stateDir, "logs");
@@ -112,7 +112,7 @@ describe("Two-Tier Bundled & User Plugin Discovery (Wave 2b)", () => {
         NodeFS.mkdirSync(NodePath.join(overrideDir, "dist"), { recursive: true });
         NodeFS.mkdirSync(NodePath.join(overrideDir, "client"), { recursive: true });
         NodeFS.writeFileSync(
-          NodePath.join(overrideDir, "cobyte-plugin.json"),
+          NodePath.join(overrideDir, "raylane-plugin.json"),
           JSON.stringify(
             {
               id: "official.scm-github",
@@ -173,7 +173,7 @@ describe("Two-Tier Bundled & User Plugin Discovery (Wave 2b)", () => {
         const assetTraversal = yield* cp.resolveClientAssetFile({
           pluginId: "official.scm-github",
           version: "1.1.0",
-          relativeAssetPath: "../cobyte-plugin.json",
+          relativeAssetPath: "../raylane-plugin.json",
         });
         expect(assetTraversal.ok).toBe(false);
         if (!assetTraversal.ok) {
@@ -205,7 +205,7 @@ describe("Two-Tier Bundled & User Plugin Discovery (Wave 2b)", () => {
         const pluginDir = NodePath.join(customBundledDir, "official.desktop-probe");
         NodeFS.mkdirSync(NodePath.join(pluginDir, "dist"), { recursive: true });
         NodeFS.writeFileSync(
-          NodePath.join(pluginDir, "cobyte-plugin.json"),
+          NodePath.join(pluginDir, "raylane-plugin.json"),
           JSON.stringify(
             {
               id: "official.desktop-probe",
@@ -237,8 +237,8 @@ describe("Two-Tier Bundled & User Plugin Discovery (Wave 2b)", () => {
         });
         const treeSha256 = PluginKernel.archiveTreeDigest([
           {
-            path: "cobyte-plugin.json",
-            bytes: NodeFS.readFileSync(NodePath.join(pluginDir, "cobyte-plugin.json")),
+            path: "raylane-plugin.json",
+            bytes: NodeFS.readFileSync(NodePath.join(pluginDir, "raylane-plugin.json")),
           },
           {
             path: "dist/server.cjs",
@@ -263,7 +263,7 @@ describe("Two-Tier Bundled & User Plugin Discovery (Wave 2b)", () => {
               assets: [
                 {
                   platform: "noarch",
-                  url: "https://github.com/kaku1210/CoByte/releases/download/test/official.desktop-probe-1.0.0-noarch.tgz",
+                  url: "https://github.com/imTingFeng/Raylane/releases/download/test/official.desktop-probe-1.0.0-noarch.tgz",
                   sha256: "0".repeat(64),
                   treeSha256,
                   sizeBytes: 128,
@@ -317,7 +317,7 @@ describe("Two-Tier Bundled & User Plugin Discovery (Wave 2b)", () => {
         const userUpdateDir = NodePath.join(env.pluginsDir, "official.desktop-probe", "1.0.1");
         NodeFS.mkdirSync(NodePath.join(userUpdateDir, "dist"), { recursive: true });
         NodeFS.writeFileSync(
-          NodePath.join(userUpdateDir, "cobyte-plugin.json"),
+          NodePath.join(userUpdateDir, "raylane-plugin.json"),
           JSON.stringify(
             {
               id: "official.desktop-probe",

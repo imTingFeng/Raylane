@@ -1,7 +1,7 @@
 import * as WorktreeSetupTracker from "../project/WorktreeSetupTracker.ts";
 import * as ProjectCloneTracker from "../project/ProjectCloneTracker.ts";
 import * as TerminalManager from "../terminal/Manager.ts";
-import { resolveProjectSettings } from "@cobyte/shared/projectSettings";
+import { resolveProjectSettings } from "@raylane/shared/projectSettings";
 import {
   CommandId,
   type ChatAttachment,
@@ -29,7 +29,7 @@ import {
   ThreadId,
   type WorktreeApprovalRequest,
   WorktreeApprovalRequestId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -50,7 +50,7 @@ import {
   flattenTemporaryWorktreeBranchName,
   formatGeneratedBranchName,
   isTemporaryWorktreeBranch,
-} from "@cobyte/shared/git";
+} from "@raylane/shared/git";
 
 import * as CheckpointStore from "../checkpointing/CheckpointStore.ts";
 import * as GitWorkflow from "../git/GitWorkflowService.ts";
@@ -64,10 +64,10 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import * as CommandReceiptStore from "./CommandReceiptStore.ts";
 import * as EventSink from "./EventSink.ts";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
 import type * as Orchestrator from "./Orchestrator.ts";
-import { makeProviderFailure } from "@cobyte/provider-core/server/failure";
-import { randomUuidV4 } from "@cobyte/provider-core/server/randomUuid";
+import { makeProviderFailure } from "@raylane/provider-core/server/failure";
+import { randomUuidV4 } from "@raylane/provider-core/server/randomUuid";
 import { DispatchModeLimit } from "./DispatchModeLimit.ts";
 import * as ThreadManagement from "./ThreadManagementService.ts";
 import * as WorktreeApproval from "./WorktreeApprovalService.ts";
@@ -97,7 +97,7 @@ export interface ThreadLaunchInitialMessage {
   readonly senderThreadId?: ThreadId;
   readonly text: string;
   readonly attachments: ReadonlyArray<ChatAttachment>;
-  readonly context?: import("@cobyte/contracts").OrchestrationMessageContext | undefined;
+  readonly context?: import("@raylane/contracts").OrchestrationMessageContext | undefined;
   /** Ask the first run for a result as data matching this JSON Schema. */
   readonly outputSchema?: Readonly<Record<string, Schema.Json>> | undefined;
 }
@@ -283,7 +283,7 @@ export class ThreadLaunchService extends Context.Service<
     >;
     readonly prepareRun: (input: ThreadLaunchPreparationInput) => Effect.Effect<void>;
   }
->()("cobyte/orchestration-v2/ThreadLaunchService") {}
+>()("raylane/orchestration-v2/ThreadLaunchService") {}
 
 const isThreadLaunchError = Schema.is(ThreadLaunchError);
 

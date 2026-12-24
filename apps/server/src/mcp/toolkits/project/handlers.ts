@@ -9,8 +9,8 @@ import {
   type TaskFolderError,
   type Project as ProjectRecord,
   type ServerProvider,
-  COBYTE_PROJECT_FILE_NAME,
-} from "@cobyte/contracts";
+  RAYLANE_PROJECT_FILE_NAME,
+} from "@raylane/contracts";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";
@@ -30,17 +30,17 @@ import * as GitVcsDriver from "../../../vcs/GitVcsDriver.ts";
 import * as ServerSettings from "../../../serverSettings.ts";
 import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
 import * as DateTime from "effect/DateTime";
-import { resolveNewThreadModelSelection } from "@cobyte/shared/usageLimits";
+import { resolveNewThreadModelSelection } from "@raylane/shared/usageLimits";
 import {
   buildThreadCoordinatorModeFromConfig,
   resolveHostDefaultLocale,
-} from "@cobyte/shared/coordinator";
+} from "@raylane/shared/coordinator";
 import {
   resolveProjectFileBackedSetting,
   resolveProjectSettings,
-} from "@cobyte/shared/projectSettings";
-import { resolveProjectScripts } from "@cobyte/shared/projectScripts";
-import { parseCoByteProjectFile } from "@cobyte/shared/cobyteProjectFile";
+} from "@raylane/shared/projectSettings";
+import { resolveProjectScripts } from "@raylane/shared/projectScripts";
+import { parseRaylaneProjectFile } from "@raylane/shared/raylaneProjectFile";
 import { resolveRuntimeMode } from "../../delegatedTaskModes.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
@@ -110,22 +110,22 @@ const projectWorktreePath = Effect.fn("mcp.assertProjectWorktree")(function* (
   return yield* new OrchestratorMcpFailure({
     code: "invalid_request",
     message:
-      "worktreePath must be one of the project's git worktrees. cobyte_worktree_list shows them.",
+      "worktreePath must be one of the project's git worktrees. raylane_worktree_list shows them.",
   });
 });
 
-/** The composer falls back to the project's cobyte.json when no setting picks the mode. */
+/** The composer falls back to the project's raylane.json when no setting picks the mode. */
 const projectFileThreadEnvMode = Effect.fn("mcp.projectFileThreadEnvMode")(function* (
   workspaceRoot: string,
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
   const contents = yield* fileSystem
-    .readFileString(`${workspaceRoot}/${COBYTE_PROJECT_FILE_NAME}`)
+    .readFileString(`${workspaceRoot}/${RAYLANE_PROJECT_FILE_NAME}`)
     .pipe(Effect.orElseSucceed(() => null));
   return resolveProjectFileBackedSetting(
     "defaultThreadEnvMode",
     null,
-    contents === null ? null : parseCoByteProjectFile(contents),
+    contents === null ? null : parseRaylaneProjectFile(contents),
   ).value;
 });
 
@@ -219,7 +219,7 @@ const withSavedProjectSettingsAfterCreate = withSavedProjectSettings.pipe(
 );
 
 export const layer = McpToolAccess.toLayer(ProjectToolkit, {
-  cobyte_thread_move_to_no_project: McpToolAccess.writesThreads(
+  raylane_thread_move_to_no_project: McpToolAccess.writesThreads(
     (input) => [input.threadId],
     (input) =>
       Effect.gen(function* () {
@@ -236,7 +236,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
         return { ...result, link: McpInvocationContext.threadLinkFor(scope, result.threadId) };
       }),
   ),
-  cobyte_thread_move_to_project: McpToolAccess.writesThreads(
+  raylane_thread_move_to_project: McpToolAccess.writesThreads(
     (input) => [input.threadId],
     (input) =>
       Effect.gen(function* () {
@@ -253,7 +253,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
         return { ...result, link: McpInvocationContext.threadLinkFor(scope, result.threadId) };
       }),
   ),
-  cobyte_thread_launch: McpToolAccess.startsThreads(
+  raylane_thread_launch: McpToolAccess.startsThreads(
     (input) => input,
     (input, { runtimeMode, interactionMode, linkOrigin }) =>
       Effect.gen(function* () {
@@ -424,7 +424,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
             ? yield* defaultWorktreeStrategy(project.workspaceRoot)
             : workspaceStrategy;
         // An omitted startFromOrigin follows the new-worktree setting, as the composer and
-        // cobyte_worktree_handoff do. Otherwise a stale local branch silently becomes the base.
+        // raylane_worktree_handoff do. Otherwise a stale local branch silently becomes the base.
         const strategy =
           projectSettings !== undefined &&
           requestedStrategy?.type === "worktree" &&
@@ -567,7 +567,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
     // The launched thread carries the caller's link, if it has one.
     "stamped",
   ),
-  cobyte_project_list: McpToolAccess.reads((input) =>
+  raylane_project_list: McpToolAccess.reads((input) =>
     Effect.gen(function* () {
       const projects = yield* access;
       // Identities are resolved: linked environments find this side's project by repository.
@@ -577,7 +577,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
       return { ...page, projects: page.projects.map(yield* withSavedProjectSettings) };
     }),
   ),
-  cobyte_project_read: McpToolAccess.reads((input) =>
+  raylane_project_read: McpToolAccess.reads((input) =>
     Effect.gen(function* () {
       const projects = yield* access;
       const result = yield* projects.getById(input.projectId).pipe(Effect.mapError(unavailable));
@@ -589,7 +589,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
       return (yield* withSavedProjectSettings)(result.value);
     }),
   ),
-  cobyte_project_create: McpToolAccess.writesEnvironment(
+  raylane_project_create: McpToolAccess.writesEnvironment(
     ({ workspaceRoot, ...input }) =>
       Effect.gen(function* () {
         const projects = yield* Project.ProjectService;
@@ -604,7 +604,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
             return yield* new OrchestratorMcpFailure({
               code: "invalid_request",
               message:
-                "A project started from its title takes only a title; set scripts or defaultModelSelection afterwards with cobyte_project_update.",
+                "A project started from its title takes only a title; set scripts or defaultModelSelection afterwards with raylane_project_update.",
             });
           const folders = yield* ManagedProjectFolders.ManagedProjectFolders;
           const created = yield* folders.createNamedProject({ name: input.title }).pipe(
@@ -633,7 +633,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
           return yield* new OrchestratorMcpFailure({
             code: "invalid_request",
             message:
-              "Creating a project does not set its default model; set defaultModelSelection afterwards with cobyte_project_update.",
+              "Creating a project does not set its default model; set defaultModelSelection afterwards with raylane_project_update.",
           });
         const commandId = yield* newCommandId();
         const created = yield* projects
@@ -645,7 +645,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
     // registered workspace is still refused.
     { linkedCallers: "allowed" },
   ),
-  cobyte_project_update: McpToolAccess.writesEnvironment((input) =>
+  raylane_project_update: McpToolAccess.writesEnvironment((input) =>
     Effect.gen(function* () {
       const projects = yield* Project.ProjectService;
       const updated = yield* projects
@@ -654,7 +654,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
       return (yield* withSavedProjectSettings)(updated);
     }),
   ),
-  cobyte_project_delete: McpToolAccess.writesEnvironment((input) =>
+  raylane_project_delete: McpToolAccess.writesEnvironment((input) =>
     Effect.gen(function* () {
       const folders = yield* ManagedProjectFolders.ManagedProjectFolders;
       if (yield* folders.isScratchProject(input.projectId))
@@ -672,7 +672,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
       }).pipe(Effect.mapError(projectFailure));
     }),
   ),
-  cobyte_project_clone: McpToolAccess.writesEnvironment(
+  raylane_project_clone: McpToolAccess.writesEnvironment(
     (input) =>
       Effect.gen(function* () {
         const repositories = yield* Repositories.SourceControlRepositoryService;

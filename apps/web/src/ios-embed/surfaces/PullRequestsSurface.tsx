@@ -1,6 +1,6 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { AlertTriangle, Check, ChevronLeft, MessageSquare, RefreshCw, Send, X } from "lucide-react";
-import type { CobyteIosBridge } from "../bridge";
+import type { RaylaneIosBridge } from "../bridge";
 import type { WorkbenchPeekSummary } from "../components/PeekStrip";
 import {
   l10nError,
@@ -119,7 +119,7 @@ export function PullRequestsSurface({
   context,
   onUpdatePeek,
 }: {
-  readonly bridge: CobyteIosBridge;
+  readonly bridge: RaylaneIosBridge;
   readonly context: WorkbenchContextState;
   readonly onUpdatePeek: Dispatch<SetStateAction<WorkbenchPeekSummary>>;
 }) {
@@ -190,7 +190,7 @@ export function PullRequestsSurface({
     }
   };
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Loads pull requests or issues from host gateway when active section or filter changes.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Loads pull requests or issues from host gateway when active section or filter changes.
   useEffect(() => {
     if (!projectId || !context.isOnline) return;
     let cancelled = false;

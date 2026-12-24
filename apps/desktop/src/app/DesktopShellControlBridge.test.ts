@@ -14,7 +14,7 @@ import {
   DESKTOP_SHELL_BRIDGE_REQUEST_FILE,
   DESKTOP_SHELL_BRIDGE_STATUS_FILE,
   type DesktopShellBridgeStatus,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import * as DesktopServerExposure from "../backend/DesktopServerExposure.ts";
 import * as ElectronApp from "../electron/ElectronApp.ts";
@@ -35,7 +35,7 @@ it.live(
   () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-shell-bridge-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-shell-bridge-" });
       const stateDir = NodePath.join(root, "state");
       const statusPath = NodePath.join(stateDir, DESKTOP_SHELL_BRIDGE_STATUS_FILE);
       const requestPath = NodePath.join(stateDir, DESKTOP_SHELL_BRIDGE_REQUEST_FILE);

@@ -1,4 +1,4 @@
-import { CommandId, type ModelSelection, type ThreadId } from "@cobyte/contracts";
+import { CommandId, type ModelSelection, type ThreadId } from "@raylane/contracts";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -8,7 +8,7 @@ import {
   type EnvironmentId,
   type OrchestrationV2ShellSnapshot,
   type OrchestrationV2ThreadShell,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import { createOptimisticThreadLifecycle } from "./threadLifecycle.ts";
 import type { EnvironmentShellStatus } from "./shell.ts";

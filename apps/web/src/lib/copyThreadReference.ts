@@ -1,9 +1,9 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
-import type { ThreadReferenceCopyTarget } from "@cobyte/client-runtime/thread-reference";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
+import type { ThreadReferenceCopyTarget } from "@raylane/client-runtime/thread-reference";
 import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
   encodeComposerContextFragment,
-} from "@cobyte/shared/composerContextClipboard";
+} from "@raylane/shared/composerContextClipboard";
 import { msg } from "gt-react";
 
 import { stackedThreadToast, toastManager } from "../components/ui/toast";

@@ -1,15 +1,15 @@
 import * as NodeOS from "node:os";
 import type { BackgroundSession } from "./DesktopBackgroundServer.ts";
 
-import { parsePersistedServerObservabilitySettings } from "@cobyte/shared/serverSettings";
-import { CLI_NODE_ENGINE_RANGE } from "@cobyte/shared/cliRelease";
-import { currentDesktopBootstrapToken } from "@cobyte/shared/desktopBootstrapToken";
+import { parsePersistedServerObservabilitySettings } from "@raylane/shared/serverSettings";
+import { CLI_NODE_ENGINE_RANGE } from "@raylane/shared/cliRelease";
+import { currentDesktopBootstrapToken } from "@raylane/shared/desktopBootstrapToken";
 import {
   DESKTOP_READINESS_CHALLENGE_PARAM,
   DESKTOP_READINESS_PROOF_PATH,
   isValidDesktopReadinessProof,
-} from "@cobyte/shared/desktopReadinessProof";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/shared/desktopReadinessProof";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -64,7 +64,7 @@ export class DesktopBackendConfiguration extends Context.Service<
     readonly currentBootstrapToken: (secret: string) => Effect.Effect<string>;
     readonly configureBackground: (session: BackgroundSession) => Effect.Effect<void>;
   }
->()("@cobyte/desktop/backend/DesktopBackendConfiguration") {}
+>()("@raylane/desktop/backend/DesktopBackendConfiguration") {}
 
 interface BackendObservabilitySettings {
   readonly otlpTracesUrl: Option.Option<string>;
@@ -79,33 +79,33 @@ const emptyBackendObservabilitySettings: BackendObservabilitySettings = {
 };
 
 const DESKTOP_BACKEND_ENV_NAMES = [
-  "COBYTE_PORT",
-  "COBYTE_MODE",
-  "COBYTE_NO_BROWSER",
-  "COBYTE_HOST",
-  "COBYTE_DESKTOP_WS_URL",
-  "COBYTE_DESKTOP_LAN_HOST",
-  "COBYTE_DESKTOP_HTTPS_ENDPOINTS",
-  "COBYTE_TAILSCALE_SERVE",
-  "COBYTE_TAILSCALE_SERVE_PORT",
+  "RAYLANE_PORT",
+  "RAYLANE_MODE",
+  "RAYLANE_NO_BROWSER",
+  "RAYLANE_HOST",
+  "RAYLANE_DESKTOP_WS_URL",
+  "RAYLANE_DESKTOP_LAN_HOST",
+  "RAYLANE_DESKTOP_HTTPS_ENDPOINTS",
+  "RAYLANE_TAILSCALE_SERVE",
+  "RAYLANE_TAILSCALE_SERVE_PORT",
 ] as const;
 
 // Windows forwards these variables into WSL only through WSLENV.
 const WSL_FORWARDED_ENV_NAMES = [
   "OPENAI_API_KEY",
   "ANTHROPIC_API_KEY",
-  "COBYTE_TELEMETRY_ENABLED",
+  "RAYLANE_TELEMETRY_ENABLED",
   "DO_NOT_TRACK",
-  "COBYTE_FEATURE_FLAGS",
+  "RAYLANE_FEATURE_FLAGS",
   // Otherwise the WSL server keeps exporting to endpoints from the bootstrap.
-  "COBYTE_OTEL_SDK_DISABLED",
+  "RAYLANE_OTEL_SDK_DISABLED",
   "OTEL_SDK_DISABLED",
-  "COBYTE_OTLP_HEADERS",
-  "COBYTE_OTLP_PROTOCOL",
+  "RAYLANE_OTLP_HEADERS",
+  "RAYLANE_OTLP_PROTOCOL",
   // Untranslated T3 URLs must override bootstrap endpoints inside WSL, as they do on Windows.
-  "COBYTE_OTLP_TRACES_URL",
-  "COBYTE_OTLP_METRICS_URL",
-  "COBYTE_OTLP_LOGS_URL",
+  "RAYLANE_OTLP_TRACES_URL",
+  "RAYLANE_OTLP_METRICS_URL",
+  "RAYLANE_OTLP_LOGS_URL",
   "OTEL_EXPORTER_OTLP_ENDPOINT",
   "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT",
   "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT",
@@ -173,7 +173,7 @@ const logBackendObservabilitySettingsReadFailure = (
 };
 
 function resourceMonitorBinaryName(platform: NodeJS.Platform): string {
-  return platform === "win32" ? "cobyte-resource-monitor.exe" : "cobyte-resource-monitor";
+  return platform === "win32" ? "raylane-resource-monitor.exe" : "raylane-resource-monitor";
 }
 
 const resolveResourceMonitorPath = Effect.fn(
@@ -274,7 +274,7 @@ interface SharedBootstrapInput {
 }
 
 // Matches the server's DESKTOP_HOST_SCOPE_ENV.
-const DESKTOP_HOST_SCOPE_ENV = "COBYTE_DESKTOP_HOST_SCOPE";
+const DESKTOP_HOST_SCOPE_ENV = "RAYLANE_DESKTOP_HOST_SCOPE";
 const HOST_SCOPE_FILE_NAME = "desktop-host-scope";
 const HOST_SCOPE_PATTERN = /^[0-9a-f]{32}$/;
 
@@ -320,7 +320,7 @@ interface WslPreflightSuccess {
   readonly windowsEntryPath: string;
   readonly runtime: WslPreflightRuntime;
   readonly resolvedPath: string;
-  readonly cobyteHome: string | null;
+  readonly raylaneHome: string | null;
   readonly runtimeId?: string;
 }
 
@@ -450,13 +450,13 @@ const runWslPreflight = Effect.fn("desktop.backendConfiguration.wslPreflight")(f
 
   if (input.runtimeArchive !== null) {
     // Staged runtimes bundle Node and node-pty; provider PATH discovery must not require them.
-    // Probe first: the runtime cache lives under the login shell's COBYTE_HOME.
+    // Probe first: the runtime cache lives under the login shell's RAYLANE_HOME.
     const stagedProbe = yield* wslEnv.probeRuntime(runningDistro);
     if (stagedProbe.ok) {
       const runtime = yield* wslEnv.prepareRuntime(
         runningDistro,
         input.runtimeArchive,
-        stagedProbe.cobyteHome,
+        stagedProbe.raylaneHome,
       );
       if (runtime.ok) {
         yield* wslServerTree.cleanupLegacy;
@@ -466,7 +466,7 @@ const runWslPreflight = Effect.fn("desktop.backendConfiguration.wslPreflight")(f
           windowsEntryPath: environment.backendEntryPath,
           runtime: { kind: "executable", entryPath: `${runtime.linuxAppRoot}/t3` },
           resolvedPath: stagedProbe.resolvedPath,
-          cobyteHome: stagedProbe.cobyteHome,
+          raylaneHome: stagedProbe.raylaneHome,
           runtimeId: input.runtimeArchive.runtimeId,
         } as const;
       }
@@ -513,7 +513,7 @@ const runWslPreflight = Effect.fn("desktop.backendConfiguration.wslPreflight")(f
       linuxEntryPath: `${mounted.linuxAppRoot}/apps/server/dist/bin.mjs`,
     },
     resolvedPath: nodePtyResult.resolvedPath,
-    cobyteHome: nodePtyResult.cobyteHome,
+    raylaneHome: nodePtyResult.raylaneHome,
   } as const;
 });
 
@@ -567,7 +567,7 @@ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolv
       mode: "desktop" as const,
       noBrowser: true,
       port: backendExposure.port,
-      cobyteHome: environment.baseDir,
+      raylaneHome: environment.baseDir,
       host: backendExposure.bindHost,
       desktopBootstrapToken: input.bootstrapToken,
       desktopBootstrapSecret: input.bootstrapSecret,
@@ -600,11 +600,11 @@ const resolvePrimaryStartConfig = Effect.fn("desktop.backendConfiguration.resolv
       env: {
         ...backendChildEnvPatch(),
         ELECTRON_RUN_AS_NODE: "1",
-        COBYTE_DESKTOP_SHELL_DISCOVERY_PENDING: "1",
-        COBYTE_CLI_PATH: Option.getOrUndefined(input.cliPath),
+        RAYLANE_DESKTOP_SHELL_DISCOVERY_PENDING: "1",
+        RAYLANE_CLI_PATH: Option.getOrUndefined(input.cliPath),
         ...Option.match(input.bundledPluginsDir, {
           onNone: () => ({}),
-          onSome: (bundledPluginsDir) => ({ COBYTE_BUNDLED_PLUGINS_DIR: bundledPluginsDir }),
+          onSome: (bundledPluginsDir) => ({ RAYLANE_BUNDLED_PLUGINS_DIR: bundledPluginsDir }),
         }),
         [DESKTOP_HOST_SCOPE_ENV]: input.hostScope,
       },
@@ -649,7 +649,7 @@ const resolveWslStartConfig = Effect.fn("desktop.backendConfiguration.resolveWsl
     mode: "desktop" as const,
     noBrowser: true,
     port: input.port,
-    // Omit cobyteHome to keep the Linux backend from sharing the primary's Windows SQLite file.
+    // Omit raylaneHome to keep the Linux backend from sharing the primary's Windows SQLite file.
     host: wslBindHost,
     desktopBootstrapToken: input.bootstrapToken,
     desktopBootstrapSecret: input.bootstrapSecret,
@@ -720,12 +720,12 @@ const resolveWslStartConfig = Effect.fn("desktop.backendConfiguration.resolveWsl
     }
   }
 
-  const parentEnvWithoutCoByteHome: Record<string, string | undefined> = {};
+  const parentEnvWithoutRaylaneHome: Record<string, string | undefined> = {};
   for (const [key, value] of Object.entries(env)) {
-    if (key === "COBYTE_HOME") continue;
-    parentEnvWithoutCoByteHome[key] = value;
+    if (key === "RAYLANE_HOME") continue;
+    parentEnvWithoutRaylaneHome[key] = value;
   }
-  const wslEnv = mergeWslEnv(parentEnvWithoutCoByteHome.WSLENV, forwardedEnvNames);
+  const wslEnv = mergeWslEnv(parentEnvWithoutRaylaneHome.WSLENV, forwardedEnvNames);
 
   const baseConfig = {
     executablePath: "wsl.exe",
@@ -733,12 +733,12 @@ const resolveWslStartConfig = Effect.fn("desktop.backendConfiguration.resolveWsl
       preflight._tag === "Ready" ? preflight.windowsEntryPath : environment.backendEntryPath,
     cwd: environment.backendCwd,
     env: {
-      ...parentEnvWithoutCoByteHome,
+      ...parentEnvWithoutRaylaneHome,
       ...backendChildEnvPatch(),
       ...forwardedEnv,
       ...(wslEnv !== undefined ? { WSLENV: wslEnv } : {}),
     },
-    // env already excludes COBYTE_HOME; merging the host env would restore it.
+    // env already excludes RAYLANE_HOME; merging the host env would restore it.
     extendEnv: false,
     bootstrap,
     bootstrapDelivery: "stdin" as const,
@@ -790,7 +790,7 @@ const resolveWslStartConfig = Effect.fn("desktop.backendConfiguration.resolveWsl
       "--exec",
       "env",
       `PATH=${launchPath}`,
-      ...(preflight.cobyteHome === null ? [] : [`COBYTE_HOME=${preflight.cobyteHome}`]),
+      ...(preflight.raylaneHome === null ? [] : [`RAYLANE_HOME=${preflight.raylaneHome}`]),
       ...command,
       "--bootstrap-fd",
       "0",
@@ -799,7 +799,7 @@ const resolveWslStartConfig = Effect.fn("desktop.backendConfiguration.resolveWsl
     preflightFailure: Option.none(),
     ...(preflight.runtimeId === undefined
       ? {}
-      : { wslRuntimeId: preflight.runtimeId, wslCoByteHome: preflight.cobyteHome }),
+      : { wslRuntimeId: preflight.runtimeId, wslRaylaneHome: preflight.raylaneHome }),
   } satisfies DesktopBackendManager.DesktopBackendStartConfig;
 });
 
@@ -939,7 +939,7 @@ export const make = Effect.gen(function* () {
       desktopAppUpdate: _update,
       ...bootstrap
     } = config.bootstrap;
-    const { COBYTE_DESKTOP_SHELL_DISCOVERY_PENDING: _pending, ...env } = config.env;
+    const { RAYLANE_DESKTOP_SHELL_DISCOVERY_PENDING: _pending, ...env } = config.env;
     return {
       ...config,
       env,

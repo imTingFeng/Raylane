@@ -146,7 +146,7 @@ describe("resolveActiveV2GlassTier T0/T1/T2 thresholds", () => {
 
 describe("V2 appearance storage helpers", () => {
   it("exposes stable V1-compatible client storage key and safe SSR/storage fallbacks", () => {
-    expect(V2_APPEARANCE_STORAGE_KEY).toBe("cobyte:v2-appearance:v1");
+    expect(V2_APPEARANCE_STORAGE_KEY).toBe("raylane:v2-appearance:v1");
     expect(readStoredV2AppearanceSettings()).toEqual(DEFAULT_V2_APPEARANCE_SETTINGS);
     const next = updateV2AppearanceSettings({ darkMaterial: "titanium-obsidian" });
     expect(next.darkMaterial).toBe(

@@ -1,4 +1,4 @@
-import type { ProviderDriverKind, ProviderInstanceId } from "@cobyte/contracts";
+import type { ProviderDriverKind, ProviderInstanceId } from "@raylane/contracts";
 
 import {
   resolveSelectableProviderInstanceEntry,

@@ -9,9 +9,9 @@ import {
   ThreadId,
   type DesktopAppActivationRequest,
   type DesktopAppActivationResponse,
-} from "@cobyte/contracts";
-import { resolveDesktopAppControlAddress } from "@cobyte/shared/desktopAppControl";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/contracts";
+import { resolveDesktopAppControlAddress } from "@raylane/shared/desktopAppControl";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import { it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import { afterEach, describe, expect } from "vite-plus/test";

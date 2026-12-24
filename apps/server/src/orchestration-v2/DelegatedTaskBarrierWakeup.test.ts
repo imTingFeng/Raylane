@@ -6,7 +6,7 @@ import {
   MessageId,
   ProviderDriverKind,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as SubscriptionRef from "effect/SubscriptionRef";

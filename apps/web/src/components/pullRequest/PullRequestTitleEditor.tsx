@@ -1,8 +1,8 @@
-import { squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
-import type { EnvironmentId, PullRequestDetail, PullRequestRef } from "@cobyte/contracts";
+import { squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
+import type { EnvironmentId, PullRequestDetail, PullRequestRef } from "@raylane/contracts";
 import { msg, T, useGT } from "gt-react";
 import { useState } from "react";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
 
 import { m } from "~/i18n/messages";
 import { pullRequestEnvironment } from "~/state/pullRequests";
@@ -14,7 +14,7 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { PullRequestDetailTitleRow } from "./PullRequestDetailLayout";
 import { PullRequestEditButton } from "./PullRequestEditButton";
 import { readableFailure } from "./pullRequestDetail.logic";
-import { canEditPullRequestChangeRequest } from "@cobyte/client-runtime/pull-request-editing";
+import { canEditPullRequestChangeRequest } from "@raylane/client-runtime/pull-request-editing";
 
 import { changeRequestTermKind } from "./changeRequestTerm";
 

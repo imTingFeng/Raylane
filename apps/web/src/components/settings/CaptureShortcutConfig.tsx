@@ -3,12 +3,12 @@ import {
   type DesktopCaptureConfigApplied,
   type DesktopCaptureConfigPreview,
   type DesktopSnapShotState,
-} from "@cobyte/contracts";
-import { parseKeybindingShortcut } from "@cobyte/shared/keybindings";
+} from "@raylane/contracts";
+import { parseKeybindingShortcut } from "@raylane/shared/keybindings";
 import { FileDiff } from "@pierre/diffs/react";
 import { T, useGT, Var } from "gt-react";
 import { parseDiffFromFile } from "@pierre/diffs";
-import { settlePromise } from "@cobyte/client-runtime/state/runtime";
+import { settlePromise } from "@raylane/client-runtime/state/runtime";
 import * as Cause from "effect/Cause";
 import { useState } from "react";
 import { getDesktopSnapShotBridge } from "../../lib/desktopSnapShot";
@@ -225,7 +225,7 @@ export function CaptureShortcutConfig({
         <>
           <p className="text-muted-foreground">
             <T>
-              Allow CoByte to read your desktop settings. You'll review any changes here before
+              Allow Raylane to read your desktop settings. You'll review any changes here before
               saving.
             </T>
           </p>
@@ -247,7 +247,7 @@ export function CaptureShortcutConfig({
         <p role="status" className="text-muted-foreground">
           {state.shortcutPending
             ? gt("Connecting to your desktop…")
-            : gt("Restart CoByte to finish connecting your shortcut.")}
+            : gt("Restart Raylane to finish connecting your shortcut.")}
         </p>
       ) : null}
       <details className="text-xs text-muted-foreground">
@@ -274,7 +274,7 @@ export function CaptureShortcutConfig({
             </p>
             {niri ? (
               <p>
-                <T>CoByte also reads any files included by this file.</T>
+                <T>Raylane also reads any files included by this file.</T>
               </p>
             ) : null}
             {preview && preview.resolvedPath !== preview.path ? (
@@ -353,7 +353,7 @@ export function CaptureShortcutConfig({
           </Button>
           <p>
             <T>
-              Turn capture off in CoByte to stop it. Remove the shortcut from <Var>{desktop}</Var>{" "}
+              Turn capture off in Raylane to stop it. Remove the shortcut from <Var>{desktop}</Var>{" "}
               to free up the keys.
             </T>
           </p>

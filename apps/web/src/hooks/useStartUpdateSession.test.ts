@@ -6,8 +6,8 @@ import {
   ProviderInstanceId,
   type DesktopUpdateCenterState,
   type ServerProvider,
-} from "@cobyte/contracts";
-import { createModelSelection } from "@cobyte/shared/model";
+} from "@raylane/contracts";
+import { createModelSelection } from "@raylane/shared/model";
 import { describe, expect, it } from "vite-plus/test";
 import {
   buildUpdateSessionPayload,
@@ -28,12 +28,12 @@ const sampleState: DesktopUpdateCenterState = {
     quickUpdateEnabled: true,
     autoInstallQuickUpdate: false,
     allowRemoteQuickUpdate: false,
-    sourcePath: "D:\\Project\\cobyteplus",
+    sourcePath: "D:\\Project\\raylaneplus",
   },
   build: {
     artifactVersion: "0.1.7-plus.20261110.1",
     upstreamVersion: "0.1.7",
-    repository: "kaku1210/CoByte",
+    repository: "imTingFeng/Raylane",
     sourceBranch: "develop",
     sourceRevision: "fb95f7db6eaf55ee1cfd7785d6779e632b536372",
     sourceDirty: false,
@@ -46,7 +46,7 @@ const sampleState: DesktopUpdateCenterState = {
     current: "0.1.7",
     latest: "0.1.8",
     message: null,
-    url: "https://github.com/kaku1210/CoByte/releases/tag/v0.1.8",
+    url: "https://github.com/imTingFeng/Raylane/releases/tag/v0.1.8",
     checkedAt: "2026-11-10T08:00:00Z",
     majorUpdate: false,
     releaseNotes: {
@@ -60,14 +60,14 @@ const sampleState: DesktopUpdateCenterState = {
     current: "a0ba2f4f00000000000000000000000000000000",
     latest: "fb95f7db6eaf55ee1cfd7785d6779e632b536372",
     message: null,
-    url: "https://github.com/kaku1210/CoByte/compare/a0ba2f4f...fb95f7db",
+    url: "https://github.com/imTingFeng/Raylane/compare/a0ba2f4f...fb95f7db",
     checkedAt: "2026-11-10T08:00:00Z",
     majorUpdate: false,
     commits: [
       {
         sha: "fb95f7db6eaf55ee1cfd7785d6779e632b536372",
         message: "feat(web): add mobile adaptation\n\nSupport mobile drawer and touch actions.",
-        url: "https://github.com/kaku1210/CoByte/commit/fb95f7db6eaf55ee1cfd7785d6779e632b536372",
+        url: "https://github.com/imTingFeng/Raylane/commit/fb95f7db6eaf55ee1cfd7785d6779e632b536372",
       },
     ],
     commitCount: 1,
@@ -98,66 +98,66 @@ describe("resolveCandidateUpdateWorkspaceRoots", () => {
       [
         {
           environmentId: LOCAL_ENV,
-          workspaceRoot: "C:\\Users\\gh\\.cobyte\\userdata\\attachments",
+          workspaceRoot: "C:\\Users\\gh\\.raylane\\userdata\\attachments",
           repositoryIdentity: null,
           isScratch: true,
         },
         {
           environmentId: REMOTE_ENV,
-          workspaceRoot: "/home/dev/cobyte",
+          workspaceRoot: "/home/dev/raylane",
           repositoryIdentity: {
-            canonicalKey: "github.com/kaku1210/CoByte",
+            canonicalKey: "github.com/imTingFeng/Raylane",
             locator: {
               source: "git-remote",
               remoteName: "origin",
-              remoteUrl: "https://github.com/kaku1210/CoByte.git",
+              remoteUrl: "https://github.com/imTingFeng/Raylane.git",
             },
-            owner: "kaku1210",
-            name: "cobyte",
-            displayName: "kaku1210/CoByte",
+            owner: "imTingFeng",
+            name: "raylane",
+            displayName: "imTingFeng/Raylane",
           },
         },
         {
           environmentId: LOCAL_ENV,
-          workspaceRoot: "D:\\Work\\other-cobyte-fork",
+          workspaceRoot: "D:\\Work\\other-raylane-fork",
           repositoryIdentity: {
-            canonicalKey: "github.com/someone/cobyte",
+            canonicalKey: "github.com/someone/raylane",
             locator: {
               source: "git-remote",
               remoteName: "origin",
-              remoteUrl: "https://github.com/someone/cobyte.git",
+              remoteUrl: "https://github.com/someone/raylane.git",
             },
             owner: "someone",
-            name: "cobyte",
-            displayName: "someone/cobyte",
+            name: "raylane",
+            displayName: "someone/raylane",
           },
         },
         {
           environmentId: LOCAL_ENV,
-          workspaceRoot: "D:\\Project\\AgentLearn\\cobyte",
+          workspaceRoot: "D:\\Project\\AgentLearn\\raylane",
           repositoryIdentity: {
-            canonicalKey: "github.com/kaku1210/CoByte",
+            canonicalKey: "github.com/imTingFeng/Raylane",
             locator: {
               source: "git-remote",
               remoteName: "origin",
-              remoteUrl: "https://github.com/kaku1210/CoByte.git",
+              remoteUrl: "https://github.com/imTingFeng/Raylane.git",
             },
-            owner: "kaku1210",
-            name: "cobyte",
-            displayName: "kaku1210/CoByte",
+            owner: "imTingFeng",
+            name: "raylane",
+            displayName: "imTingFeng/Raylane",
           },
         },
         {
           environmentId: LOCAL_ENV,
-          workspaceRoot: "d:/project/agentlearn/cobyte/",
+          workspaceRoot: "d:/project/agentlearn/raylane/",
           repositoryIdentity: null,
         },
       ],
-      "kaku1210/CoByte",
+      "imTingFeng/Raylane",
       LOCAL_ENV,
     );
 
-    expect(roots).toEqual(["D:\\Project\\AgentLearn\\cobyte", "D:\\Work\\other-cobyte-fork"]);
+    expect(roots).toEqual(["D:\\Project\\AgentLearn\\raylane", "D:\\Work\\other-raylane-fork"]);
   });
 
   it("does not match every workspace when buildRepository is empty", () => {
@@ -170,7 +170,7 @@ describe("resolveCandidateUpdateWorkspaceRoots", () => {
         },
         {
           environmentId: LOCAL_ENV,
-          workspaceRoot: "D:\\Project\\AgentLearn\\cobyte",
+          workspaceRoot: "D:\\Project\\AgentLearn\\raylane",
           repositoryIdentity: null,
         },
       ],
@@ -178,7 +178,7 @@ describe("resolveCandidateUpdateWorkspaceRoots", () => {
       LOCAL_ENV,
     );
 
-    expect(roots).toEqual(["D:\\Project\\AgentLearn\\cobyte"]);
+    expect(roots).toEqual(["D:\\Project\\AgentLearn\\raylane"]);
   });
 });
 
@@ -280,16 +280,16 @@ describe("buildUpdateSessionPayload", () => {
     const payload = buildUpdateSessionPayload({
       kind: "upstream",
       state: sampleState,
-      candidateWorkspaceRoots: ["D:\\Project\\AgentLearn\\cobyte"],
+      candidateWorkspaceRoots: ["D:\\Project\\AgentLearn\\raylane"],
       language: "zh-CN",
     });
 
-    expect(payload.titleSeed).toBe("上游 CoByte 更新 (0.1.7 → 0.1.8)");
-    expect(payload.prompt).toContain("kaku1210/CoByte");
+    expect(payload.titleSeed).toBe("上游 Raylane 更新 (0.1.7 → 0.1.8)");
+    expect(payload.prompt).toContain("imTingFeng/Raylane");
     expect(payload.prompt).toContain("0.1.7");
     expect(payload.prompt).toContain("0.1.8");
     expect(payload.prompt).toContain("Improved terminal throughput");
-    expect(payload.prompt).toContain("D:\\Project\\AgentLearn\\cobyte");
+    expect(payload.prompt).toContain("D:\\Project\\AgentLearn\\raylane");
     expect(payload.prompt).toContain(
       "第一阶段：只读巡检与变更确认（立即执行，完成后必须暂停并等待我确认）",
     );
@@ -309,11 +309,11 @@ describe("buildUpdateSessionPayload", () => {
     const payload = buildUpdateSessionPayload({
       kind: "repository",
       state: divergedState,
-      candidateWorkspaceRoots: ["D:\\Project\\AgentLearn\\cobyte"],
+      candidateWorkspaceRoots: ["D:\\Project\\AgentLearn\\raylane"],
       language: "en",
     });
 
-    expect(payload.titleSeed).toBe("CoByte repo sync (develop: a0ba2f4f0000 → fb95f7db6eaf)");
+    expect(payload.titleSeed).toBe("Raylane repo sync (develop: a0ba2f4f0000 → fb95f7db6eaf)");
     expect(payload.prompt).toContain("diverged");
     expect(payload.prompt).toContain(
       "Stage 1: Read-Only Inspection & Confirmation (Run immediately, then pause and wait for my confirmation)",

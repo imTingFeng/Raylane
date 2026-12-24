@@ -1,5 +1,5 @@
-import { type ServerLifecycleWelcomePayload } from "@cobyte/contracts";
-import { scopedProjectKey, scopeProjectRef } from "@cobyte/client-runtime/environment";
+import { type ServerLifecycleWelcomePayload } from "@raylane/contracts";
+import { scopedProjectKey, scopeProjectRef } from "@raylane/client-runtime/environment";
 import {
   Outlet,
   Link,
@@ -41,7 +41,7 @@ import {
   deriveLogicalProjectKeyFromSettings,
   derivePhysicalProjectKeyFromPath,
   selectProjectGroupingSettings,
-} from "@cobyte/client-runtime/state/project-grouping";
+} from "@raylane/client-runtime/state/project-grouping";
 import { useUiStateStore } from "../uiStateStore";
 import { configureClientTracing } from "../observability/clientTracing";
 import { resolveInitialServerAuthGateState } from "../environments/primary";
@@ -299,7 +299,7 @@ function errorDetails(error: unknown): string {
   try {
     return JSON.stringify(error, null, 2);
   } catch {
-    // oxlint-disable-next-line cobyte/no-untranslated-copy -- error report pasted into bug reports
+    // oxlint-disable-next-line raylane/no-untranslated-copy -- error report pasted into bug reports
     return "No additional error details are available.";
   }
 }
@@ -382,7 +382,7 @@ function EventRouter({
     })().catch(() => undefined);
   });
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- expands the bootstrap project in the UI store and navigates the router on a server welcome
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- expands the bootstrap project in the UI store and navigates the router on a server welcome
   useEffect(() => {
     handleWelcome(serverWelcome);
   }, [serverWelcome]);

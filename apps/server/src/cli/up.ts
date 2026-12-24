@@ -1,5 +1,5 @@
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { probeLocalServer } from "@cobyte/shared/localServerDiscovery";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { probeLocalServer } from "@raylane/shared/localServerDiscovery";
 import * as Config from "effect/Config";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Console from "effect/Console";
@@ -23,7 +23,7 @@ import * as CliService from "./service.ts";
 interface Setup {
   readonly service: BootService.BootServiceStatus;
   readonly lan: boolean;
-  /** An installed service with no COBYTE_LAN or COBYTE_HOST keeps the old default: on. */
+  /** An installed service with no RAYLANE_LAN or RAYLANE_HOST keeps the old default: on. */
   readonly lanFromOldDefault: boolean;
   readonly host: string | undefined;
 }
@@ -33,7 +33,7 @@ const readSetup = Effect.fn("cli.up.read_setup")(function* () {
   const service = yield* (yield* BootService.BootService).status;
   const { entries } = yield* CliService.readServiceEnv(baseDir);
   // Parsed as the server parses it.
-  const lan = yield* Config.Boolean("COBYTE_LAN")
+  const lan = yield* Config.Boolean("RAYLANE_LAN")
     .pipe(Config.option)
     .parse(ConfigProvider.fromEnv({ env: entries }));
   // Another home's service doesn't read this home's service.env.
@@ -41,8 +41,8 @@ const readSetup = Effect.fn("cli.up.read_setup")(function* () {
   return {
     service,
     lan: Option.getOrElse(lan, () => servesThisHome),
-    lanFromOldDefault: Option.isNone(lan) && servesThisHome && entries.COBYTE_HOST === undefined,
-    host: entries.COBYTE_HOST,
+    lanFromOldDefault: Option.isNone(lan) && servesThisHome && entries.RAYLANE_HOST === undefined,
+    host: entries.RAYLANE_HOST,
   } satisfies Setup;
 });
 
@@ -68,7 +68,7 @@ const formatSetup = (setup: Setup, hints: Hints) => {
   // This home's access settings reach no service, so only the service is shown.
   if (service.otherBaseDir !== undefined) {
     return [
-      `  ${"Service".padEnd(15)}installed for another T3 home · ${service.otherBaseDir}`,
+      `  ${"Service".padEnd(15)}installed for another Raylane home · ${service.otherBaseDir}`,
       "",
       `Pass \`${BootService.formatBootServiceBaseDirOption(service.otherBaseDir)}\` to manage it.`,
     ].join("\n");
@@ -79,13 +79,13 @@ const formatSetup = (setup: Setup, hints: Hints) => {
       !service.supported
         ? "unavailable"
         : service.installed
-          ? `installed · t3@${service.installedVersion ?? packageJson.version}`
+          ? `installed · raylane@${service.installedVersion ?? packageJson.version}`
           : "not installed",
     ],
     [
       "Local network",
       setup.host !== undefined
-        ? `overridden · COBYTE_HOST=${setup.host}`
+        ? `overridden · RAYLANE_HOST=${setup.host}`
         : setup.lanFromOldDefault
           ? "on · kept from an older install"
           : setup.lan
@@ -111,8 +111,8 @@ const formatNextSteps = (lan: boolean, serviceInstalled: boolean, hints: Hints) 
   lan
     ? `Run \`${hints.pair}\`. Use the code on your other device.`
     : serviceInstalled
-      ? "Remote access is off. CoByte still runs here in the background."
-      : `Remote access is off. Run \`${hints.run}\` to use CoByte here.`;
+      ? "Remote access is off. Raylane still runs here in the background."
+      : `Remote access is off. Run \`${hints.run}\` to use Raylane here.`;
 
 const interactiveTerminal = () => Boolean(process.stdin.isTTY && process.stdout.isTTY);
 
@@ -156,7 +156,7 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
   }
   // Nothing to run in the background, but a route left on still gets turned off.
   if (!before.service.installed && !lan) {
-    if (before.lan) yield* CliService.writeServiceEnv(baseDir, { COBYTE_LAN: "false" });
+    if (before.lan) yield* CliService.writeServiceEnv(baseDir, { RAYLANE_LAN: "false" });
     return yield* Console.log(formatNextSteps(lan, false, hints));
   }
   const { installedVersion } = before.service;
@@ -178,7 +178,7 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
     const confirmed = yield* Prompt.run(
       Prompt.Confirm({
         message: update
-          ? "Update and restart CoByte? Running agent turns will stop."
+          ? "Update and restart Raylane? Running agent turns will stop."
           : "Apply changes and restart? Running agent turns will stop.",
         initial: true,
       }),
@@ -186,13 +186,13 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
     if (!confirmed) return yield* Console.log("Nothing changed.");
   }
 
-  const previousLan = (yield* CliService.readServiceEnv(baseDir)).entries.COBYTE_LAN;
-  // Also with no service manager: the file records the choice that `t3 status` shows.
-  yield* CliService.writeServiceEnv(baseDir, { COBYTE_LAN: String(lan) });
+  const previousLan = (yield* CliService.readServiceEnv(baseDir)).entries.RAYLANE_LAN;
+  // Also with no service manager: the file records the choice that `raylane status` shows.
+  yield* CliService.writeServiceEnv(baseDir, { RAYLANE_LAN: String(lan) });
   // When the service step fails, an installed service still runs with the old
   // value, so the file goes back to match it.
   const restoreServiceEnv = before.service.installed
-    ? CliService.writeServiceEnv(baseDir, { COBYTE_LAN: previousLan })
+    ? CliService.writeServiceEnv(baseDir, { RAYLANE_LAN: previousLan })
     : Effect.void;
   // A failed update or restart may still have started the service with the new
   // settings, so restart it once more on the old ones.
@@ -201,22 +201,22 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
     : Effect.void;
   if (before.host !== undefined) {
     yield* Console.warn(
-      `COBYTE_HOST=${before.host} in service.env overrides the network choice. Remove it to apply it.`,
+      `RAYLANE_HOST=${before.host} in service.env overrides the network choice. Remove it to apply it.`,
     );
   }
 
   const printServeCommand = Effect.fn(function* (reason: string) {
     const { command } = yield* resolveHostCliCommand("serve", [
       ...baseDirArgs,
-      // Explicit either way, so a COBYTE_LAN in the shell cannot override the choice.
+      // Explicit either way, so a RAYLANE_LAN in the shell cannot override the choice.
       lan ? "--lan" : "--no-lan",
     ]);
     yield* Console.log(`${reason} Keep this command running:\n  ${command}`);
     // A host wins over --lan and --no-lan, as it does in service.env.
-    const shellHost = (yield* HostProcess.Environment).COBYTE_HOST;
+    const shellHost = (yield* HostProcess.Environment).RAYLANE_HOST;
     if (shellHost !== undefined) {
       yield* Console.warn(
-        `COBYTE_HOST=${shellHost} in this shell overrides that choice. Unset it before you run the command.`,
+        `RAYLANE_HOST=${shellHost} in this shell overrides that choice. Unset it before you run the command.`,
       );
     }
   });
@@ -224,10 +224,10 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
     yield* printServeCommand("Background service unavailable.");
   } else {
     if (newer) {
-      yield* Console.log(`Keeping installed service version t3@${installedVersion}.`);
+      yield* Console.log(`Keeping installed service version raylane@${installedVersion}.`);
     }
     if (update && !interactive) {
-      yield* Console.log("Updating CoByte. Running agent turns will stop.");
+      yield* Console.log("Updating Raylane. Running agent turns will stop.");
     }
     const result = newer
       ? ({ changed: false } as const)
@@ -250,7 +250,7 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
       yield* Console.log(CliService.formatServiceChange(result));
     } else if (restart) {
       if (!interactive && !stopped) {
-        yield* Console.log("Restarting CoByte. Running agent turns will stop.");
+        yield* Console.log("Restarting Raylane. Running agent turns will stop.");
       }
       const outcome = yield* service.restart.pipe(Effect.tapError(() => rollBack));
       if (outcome === "queued") {
@@ -258,7 +258,7 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
       }
       if (outcome === "skipped") {
         yield* Console.log(
-          "The installed service was not restarted. Run `cobyte service status` to see why.",
+          "The installed service was not restarted. Run `raylane service status` to see why.",
         );
       }
     }
@@ -290,16 +290,16 @@ export const upCommand = Command.make("up", {
     Flag.withDefault(false),
   ),
 }).pipe(
-  Command.withShortDescription("Set up remote access and the CoByte background service."),
+  Command.withShortDescription("Set up remote access and the Raylane background service."),
   Command.withDescription(
-    "Set up remote access and the CoByte background service. Access flags skip the question, and routes not named keep their settings. Without a terminal, a needed restart runs without asking and stops running agent turns.",
+    "Set up remote access and the Raylane background service. Access flags skip the question, and routes not named keep their settings. Without a terminal, a needed restart runs without asking and stops running agent turns.",
   ),
   Command.withExamples([
-    { command: "t3 up", description: "Choose remote access." },
-    { command: "t3 up --lan", description: "Allow LAN access with pairing codes." },
-    { command: "t3 up --no-lan", description: "Stop LAN access." },
-    { command: "t3 up --yes", description: "Take the defaults with no questions." },
-    { command: "t3 status --json", description: "Read the settings from a script." },
+    { command: "raylane up", description: "Choose remote access." },
+    { command: "raylane up --lan", description: "Allow LAN access with pairing codes." },
+    { command: "raylane up --no-lan", description: "Stop LAN access." },
+    { command: "raylane up --yes", description: "Take the defaults with no questions." },
+    { command: "raylane status --json", description: "Read the settings from a script." },
   ]),
   Command.withHandler(
     Effect.fn("cli.up.run")(function* (flags) {
@@ -370,9 +370,9 @@ export const statusCommand = Command.make("status", {
 }).pipe(
   Command.withDescription("Show service setup and remote access settings."),
   Command.withExamples([
-    { command: "cobyte status", description: "Show the settings." },
+    { command: "raylane status", description: "Show the settings." },
     {
-      command: "cobyte status --json --live",
+      command: "raylane status --json --live",
       description: "Verify the local runtime for scripts and agents.",
     },
   ]),

@@ -1,6 +1,6 @@
-import { ProviderDriverKind, ProviderInstanceId, type ServerProvider } from "@cobyte/contracts";
-import { DEFAULT_UNIFIED_SETTINGS, type UnifiedSettings } from "@cobyte/contracts/settings";
-import { createModelSelection } from "@cobyte/shared/model";
+import { ProviderDriverKind, ProviderInstanceId, type ServerProvider } from "@raylane/contracts";
+import { DEFAULT_UNIFIED_SETTINGS, type UnifiedSettings } from "@raylane/contracts/settings";
+import { createModelSelection } from "@raylane/shared/model";
 import { describe, expect, it } from "vite-plus/test";
 
 import { providerInstanceEntriesFor } from "../../providerInstances";

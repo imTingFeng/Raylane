@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 
-namespace CoByte.Components
+namespace Raylane.Components
 {
     internal static class ComponentTests
     {
@@ -37,7 +37,7 @@ namespace CoByte.Components
             foreach (var key in new[] { "Client", "Server" })
             {
                 bool enabled = key == "Client" ? app.signInClient : app.signInServer;
-                string actual = Registration.Read(Registration.RunKey, "Raylane Preview " + key);
+                string actual = Registration.Read(Registration.RunKey, "Raylane " + key);
                 string expected = enabled ? Files.Quote(app.Start) + " --" + key.ToLowerInvariant() : null;
                 Check(actual == expected, "Sign-in entry does not match " + key);
             }
@@ -47,7 +47,7 @@ namespace CoByte.Components
             {
                 var selected = Launcher.Choose(app, args, () => throw new Exception("Unexpected prompt."));
                 Launcher.Start(app, selected, args.Length != 0, info => roles.Add(new {
-                    file = info.FileName, args = info.Arguments, session = info.EnvironmentVariables["COBYTE_CLIENT_SESSION"]
+                    file = info.FileName, args = info.Arguments, session = info.EnvironmentVariables["RAYLANE_CLIENT_SESSION"]
                 }));
             }
             catch (InvalidOperationException error) when (error.Message.StartsWith("Run setup and select "))
@@ -63,7 +63,7 @@ namespace CoByte.Components
             {
                 Check(TestShell.Registry.OpenSubKey(Registration.ProductKey) == null, "Registration was not removed.");
                 foreach (var role in new[] { "Client", "Server" })
-                    Check(Registration.Read(Registration.RunKey, "Raylane Preview " + role) == null,
+                    Check(Registration.Read(Registration.RunKey, "Raylane " + role) == null,
                         "Sign-in registration survived removal.");
                 Console.WriteLine("Private Windows hive has no remaining product or sign-in registration.");
                 return 0;
@@ -98,8 +98,8 @@ namespace CoByte.Components
                         }
                         if (selected.HasFlag(Selection.Client)) Check(launched.Last().FileName == app.ClientPath, "Wrong Client.");
                         if (selected == Selection.Both)
-                            Check(launched.First().EnvironmentVariables["COBYTE_CLIENT_SESSION"] ==
-                                launched.Last().EnvironmentVariables["COBYTE_CLIENT_SESSION"], "Session must match.");
+                            Check(launched.First().EnvironmentVariables["RAYLANE_CLIENT_SESSION"] ==
+                                launched.Last().EnvironmentVariables["RAYLANE_CLIENT_SESSION"], "Session must match.");
                     }
                     cases++;
                 }

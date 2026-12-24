@@ -22,7 +22,7 @@ export function resolveDesktopAppControlAddress(input: {
   const stateHash = shortHash(input.stateDir);
   if (input.platform === "win32") {
     return {
-      address: `\\\\.\\pipe\\cobyte-app-${stateHash}`,
+      address: `\\\\.\\pipe\\raylane-app-${stateHash}`,
       directory: null,
     };
   }
@@ -31,9 +31,9 @@ export function resolveDesktopAppControlAddress(input: {
     input.userId === undefined ? shortHash(input.stateDir).slice(0, 12) : input.userId;
   const socketName = `${stateHash}.sock`;
   const maxPathBytes = input.platform === "linux" ? 107 : 103;
-  let directory = input.joinPath(input.tempDir, `cobyte-${userKey}`);
+  let directory = input.joinPath(input.tempDir, `raylane-${userKey}`);
   if (new TextEncoder().encode(input.joinPath(directory, socketName)).byteLength > maxPathBytes) {
-    directory = input.joinPath("/tmp", `cobyte-${userKey}`);
+    directory = input.joinPath("/tmp", `raylane-${userKey}`);
   }
   return {
     address: input.joinPath(directory, socketName),

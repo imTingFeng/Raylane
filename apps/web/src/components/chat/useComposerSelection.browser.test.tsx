@@ -1,6 +1,6 @@
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
-import type { AtomCommandResult } from "@cobyte/client-runtime/state/runtime";
-import type { EnvironmentThreadShell } from "@cobyte/client-runtime/state/shell";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import type { AtomCommandResult } from "@raylane/client-runtime/state/runtime";
+import type { EnvironmentThreadShell } from "@raylane/client-runtime/state/shell";
 import {
   EnvironmentId,
   ProviderDriverKind,
@@ -8,9 +8,9 @@ import {
   RunId,
   ThreadId,
   type ServerProvider,
-} from "@cobyte/contracts";
-import { DEFAULT_UNIFIED_SETTINGS } from "@cobyte/contracts/settings";
-import { createModelSelection } from "@cobyte/shared/model";
+} from "@raylane/contracts";
+import { DEFAULT_UNIFIED_SETTINGS } from "@raylane/contracts/settings";
+import { createModelSelection } from "@raylane/shared/model";
 import * as Cause from "effect/Cause";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";

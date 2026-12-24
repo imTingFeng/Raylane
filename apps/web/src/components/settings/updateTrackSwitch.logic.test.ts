@@ -1,4 +1,4 @@
-import type { DesktopUpdateChannel, DesktopUpdateState } from "@cobyte/contracts";
+import type { DesktopUpdateChannel, DesktopUpdateState } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

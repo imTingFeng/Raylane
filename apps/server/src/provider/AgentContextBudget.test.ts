@@ -1,9 +1,9 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import { ProviderInstanceId } from "@cobyte/contracts";
-import { McpProviderSessions } from "@cobyte/provider-core/server/McpProviderSessions";
-import * as NodeSqliteClient from "@cobyte/shared/nodeSqliteClient";
+import { ProviderInstanceId } from "@raylane/contracts";
+import { McpProviderSessions } from "@raylane/provider-core/server/McpProviderSessions";
+import * as NodeSqliteClient from "@raylane/shared/nodeSqliteClient";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { McpServer } from "effect/ai";
@@ -108,7 +108,7 @@ const claudeSystemAppend = () => {
     nativeThreadId: "context-budget",
     resume: false,
     cwd: null,
-    mcpServers: { cobyte: { type: "http", url: "http://127.0.0.1/mcp" } },
+    mcpServers: { raylane: { type: "http", url: "http://127.0.0.1/mcp" } },
   });
   return typeof systemPrompt === "object" && "append" in systemPrompt ? systemPrompt.append : "";
 };

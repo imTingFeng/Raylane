@@ -28,7 +28,7 @@ export function buildSandboxedHtml(rawHtml: string, nonce: string): string {
   // Omit `class` on the host `<html>` opening tag so HTML5 tree construction merges any author
   // `<html class="...">` attribute onto the root element intact, then append `dark` via classList.
   const hostPreamble =
-    `<!doctype html><html data-cobyte-theme="dark"><head><meta charset="utf-8" />` +
+    `<!doctype html><html data-raylane-theme="dark"><head><meta charset="utf-8" />` +
     `<meta http-equiv="Content-Security-Policy" content="${ARTIFACT_SANDBOX_CSP}" />` +
     `<meta name="viewport" content="width=device-width,initial-scale=1" />` +
     `<script>(function(){` +
@@ -41,7 +41,7 @@ export function buildSandboxedHtml(rawHtml: string, nonce: string): string {
     `syncRootTheme();` +
     `var root=document.documentElement;var body=document.body;` +
     `var h=Math.max(root?root.scrollHeight:0,body?body.scrollHeight:0);` +
-    `if(h>0&&window.parent){window.parent.postMessage({type:"cobyte-ios-artifact-height",nonce:nonce,height:h},"*");}` +
+    `if(h>0&&window.parent){window.parent.postMessage({type:"raylane-ios-artifact-height",nonce:nonce,height:h},"*");}` +
     `}` +
     `window.addEventListener("DOMContentLoaded",report);` +
     `window.addEventListener("load",report);` +
@@ -62,7 +62,7 @@ export function HtmlArtifactSurface({ context }: { readonly context: WorkbenchCo
   const [frameHeight, setFrameHeight] = useState(420);
   const [interactive, setInteractive] = useState(false);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Subscribes to window message events emitted by the sandboxed artifact iframe for auto-height sizing.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Subscribes to window message events emitted by the sandboxed artifact iframe for auto-height sizing.
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       const data = event.data as {
@@ -72,7 +72,7 @@ export function HtmlArtifactSurface({ context }: { readonly context: WorkbenchCo
       } | null;
       if (
         !data ||
-        data.type !== "cobyte-ios-artifact-height" ||
+        data.type !== "raylane-ios-artifact-height" ||
         data.nonce !== nonce ||
         typeof data.height !== "number" ||
         !Number.isFinite(data.height)

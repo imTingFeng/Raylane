@@ -1,6 +1,6 @@
-# CoByte for iOS
+# Raylane for iOS
 
-For desktop pairing, WebRTC and fallback behavior see the [remote transport guide](../docs/cobyte/remote-transports.md#pair-the-native-ios-app). Run `node scripts/build-ios-webcore.ts` from the repository root with workspace dependencies available before building the full app. Swift-only builds can still run core tests without regenerating the web resources.
+For desktop pairing, WebRTC and fallback behavior see the [remote transport guide](../docs/raylane/remote-transports.md#pair-the-native-ios-app). Run `node scripts/build-ios-webcore.ts` from the repository root with workspace dependencies available before building the full app. Swift-only builds can still run core tests without regenerating the web resources.
 
 The top-level `ios/` directory gives the native client its own Swift Package,
 toolchain, and build graph. SwiftPM resolves the package without pnpm, Node, or
@@ -21,11 +21,11 @@ in-memory fixtures and require no network, accounts, or signing credentials.
 
 ## Targets
 
-- `CoByteCore` defines the request envelope, CryptoKit primitives, and binary frame codec.
-- `CoByteUI` contains the SwiftUI root view.
-- `CoBytePluginUI` reserves a module for native plugin UI.
-- `CoByteApp` is the minimal SwiftUI executable entry point.
-- `CoByteCoreTests` checks the envelope, framing, signatures, and key derivation.
+- `RaylaneCore` defines the request envelope, CryptoKit primitives, and binary frame codec.
+- `RaylaneUI` contains the SwiftUI root view.
+- `RaylanePluginUI` reserves a module for native plugin UI.
+- `RaylaneApp` is the minimal SwiftUI executable entry point.
+- `RaylaneCoreTests` checks the envelope, framing, signatures, and key derivation.
 
 ## Historical Phase 0 boundary
 
@@ -35,7 +35,7 @@ test uses a sorted JSON envelope as its fixture payload. The deployed gateway
 assigns different layouts to these tags, so gateway interoperability requires
 a future wire adapter and integration tests.
 
-The request AAD includes the `cobyte-ios-phase0/request` domain followed by a
+The request AAD includes the `raylane-ios-phase0/request` domain followed by a
 zero byte, the UTF-8 device ID byte count, the device ID bytes, the 16 UUID bytes,
 and the timestamp as Float64 seconds since Foundation's reference date
 (2001-01-01 UTC). The byte count is UInt64, and both numeric fields are big-endian.

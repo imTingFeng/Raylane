@@ -1,4 +1,4 @@
-import type { PreviewViewportSetting } from "@cobyte/contracts";
+import type { PreviewViewportSetting } from "@raylane/contracts";
 import { useState } from "react";
 import { expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";

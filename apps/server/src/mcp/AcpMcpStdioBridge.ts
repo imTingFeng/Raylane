@@ -9,7 +9,7 @@ import * as Fiber from "effect/Fiber";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
-import { discardResponseBody, responsePayloads } from "@cobyte/shared/mcpResponsePayloads";
+import { discardResponseBody, responsePayloads } from "@raylane/shared/mcpResponsePayloads";
 
 /** ACP mandates stdio MCP support; HTTP/SSE support varies. */
 
@@ -109,7 +109,7 @@ export interface McpToolSession {
 }
 
 /**
- * One initialized MCP session over CoByte's HTTP endpoint, terminated when
+ * One initialized MCP session over Raylane's HTTP endpoint, terminated when
  * the scope closes. Used by the ACP terminal fallback and `t3 thread`.
  */
 export const mcpToolSession = (
@@ -144,7 +144,7 @@ export const mcpToolSession = (
     if (!response.ok) {
       yield* discardResponseBody(response);
       return yield* new AcpMcpBridgeError({
-        message: `CoByte MCP endpoint responded with HTTP ${response.status}.`,
+        message: `Raylane MCP endpoint responded with HTTP ${response.status}.`,
       });
     }
     const payloads: Array<unknown> = [];
@@ -170,7 +170,7 @@ export const mcpToolSession = (
     if (envelope === null || envelope.error !== undefined) {
       const rpcError = Option.getOrUndefined(decodeRpcError(envelope?.error));
       return yield* new AcpMcpBridgeError({
-        message: `CoByte MCP ${method} failed${envelope?.error === undefined ? "." : `: ${JSON.stringify(envelope.error)}`}`,
+        message: `Raylane MCP ${method} failed${envelope?.error === undefined ? "." : `: ${JSON.stringify(envelope.error)}`}`,
         ...(rpcError === undefined ? {} : { rpcError }),
       });
     }
@@ -217,7 +217,7 @@ function callAcpMcpTool(options: {
   readonly tool: string;
   readonly arguments: Readonly<Record<string, unknown>>;
 }): Effect.Effect<unknown, AcpMcpBridgeError> {
-  return mcpToolSession({ ...options, clientName: "cobyte-acp-cli" }).pipe(
+  return mcpToolSession({ ...options, clientName: "raylane-acp-cli" }).pipe(
     Effect.flatMap((session) => session.call(options.tool, options.arguments)),
     Effect.scoped,
   );
@@ -317,7 +317,7 @@ export function runAcpMcpStdioBridge(options: AcpMcpStdioBridgeOptions): Effect.
             if (envelope.id !== undefined) {
               yield* respondWithError(
                 envelope.id,
-                `CoByte MCP endpoint responded with HTTP ${response.status}.`,
+                `Raylane MCP endpoint responded with HTTP ${response.status}.`,
               );
             }
             return yield* discardResponseBody(response);
@@ -339,7 +339,7 @@ export function runAcpMcpStdioBridge(options: AcpMcpStdioBridgeOptions): Effect.
             const error = Cause.squash(cause);
             return respondWithError(
               envelope.id,
-              `CoByte MCP bridge request failed: ${error instanceof Error ? error.message : String(error)}`,
+              `Raylane MCP bridge request failed: ${error instanceof Error ? error.message : String(error)}`,
             );
           }),
         ),
@@ -503,8 +503,8 @@ async function readStdin(): Promise<string> {
 async function resolveAcpMcpCliTarget(): Promise<
   { readonly endpoint: string; readonly authorization: string } | undefined
 > {
-  const endpoint = process.env.COBYTE_ACP_MCP_ENDPOINT;
-  const authorization = process.env.COBYTE_ACP_MCP_AUTHORIZATION;
+  const endpoint = process.env.RAYLANE_ACP_MCP_ENDPOINT;
+  const authorization = process.env.RAYLANE_ACP_MCP_AUTHORIZATION;
   if (
     endpoint !== undefined &&
     endpoint.length > 0 &&
@@ -513,7 +513,7 @@ async function resolveAcpMcpCliTarget(): Promise<
   ) {
     return { endpoint, authorization };
   }
-  const configPath = process.env.COBYTE_ACP_MCP_CONFIG;
+  const configPath = process.env.RAYLANE_ACP_MCP_CONFIG;
   if (configPath === undefined || configPath.trim().length === 0) {
     return undefined;
   }
@@ -545,7 +545,7 @@ export async function runAcpMcpCliFastPath(
   const target = await resolveAcpMcpCliTarget();
   if (target === undefined) {
     process.stderr.write(
-      `${command} requires COBYTE_ACP_MCP_ENDPOINT and COBYTE_ACP_MCP_AUTHORIZATION (or a valid COBYTE_ACP_MCP_CONFIG file).\n`,
+      `${command} requires RAYLANE_ACP_MCP_ENDPOINT and RAYLANE_ACP_MCP_AUTHORIZATION (or a valid RAYLANE_ACP_MCP_CONFIG file).\n`,
     );
     process.exitCode = 2;
     return;

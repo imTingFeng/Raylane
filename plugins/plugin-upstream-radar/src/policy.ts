@@ -114,24 +114,24 @@ const HOSTED_CLOUD_PATH_PATTERNS: ReadonlyArray<{
 }> = [
   {
     pattern: /^apps\/server\/src\/telemetry\//,
-    reason: "Upstream telemetry pipeline path is prohibited in CoByte.",
+    reason: "Upstream telemetry pipeline path is prohibited in Raylane.",
   },
   {
     pattern: /^apps\/server\/src\/cloud\//,
-    reason: "Upstream hosted commercial cloud path is outside CoByte local-first scope.",
+    reason: "Upstream hosted commercial cloud path is outside Raylane local-first scope.",
   },
   {
     pattern: /^apps\/marketing\//,
-    reason: "Pruned upstream marketing site is excluded from CoByte.",
+    reason: "Pruned upstream marketing site is excluded from Raylane.",
   },
   {
     pattern: /^packages\/issue-tracker-linear\//,
-    reason: "Pruned Linear issue-tracker workspace is excluded from CoByte core.",
+    reason: "Pruned Linear issue-tracker workspace is excluded from Raylane core.",
   },
   {
     pattern:
       /^packages\/source-control-(?:azure-devops|bitbucket|forgejo|gitcafe|tanstack-source|cursor-origin)\//,
-    reason: "Pruned retired source-control workspace is excluded from CoByte core.",
+    reason: "Pruned retired source-control workspace is excluded from Raylane core.",
   },
 ];
 
@@ -182,7 +182,7 @@ const PLAINTEXT_SECRET_VALUE_PATTERNS: ReadonlyArray<RegExp> = [
 ];
 
 const SAFE_SECRET_REF_VALUE_RE =
-  /^(?:cobyte\.[a-z0-9_]+\.[A-Za-z0-9_-]{1,128}|secret-ref:[A-Za-z0-9._:-]+|\$secret:[A-Za-z0-9._:-]+|\[REDACTED\])$/;
+  /^(?:raylane\.[a-z0-9_]+\.[A-Za-z0-9_-]{1,128}|secret-ref:[A-Za-z0-9._:-]+|\$secret:[A-Za-z0-9._:-]+|\[REDACTED\])$/;
 
 function dedupeNormalizedStrings(
   items: ReadonlyArray<string>,

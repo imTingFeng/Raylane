@@ -1,4 +1,4 @@
-import { isMacPlatform, US_SHIFTED_TO_UNSHIFTED_KEYS } from "@cobyte/shared/keybindings";
+import { isMacPlatform, US_SHIFTED_TO_UNSHIFTED_KEYS } from "@raylane/shared/keybindings";
 
 // This order mirrors GhosttyKey in ghostty/vt/key/event.h. The values are
 // intentionally derived from the official W3C-aligned enum instead of

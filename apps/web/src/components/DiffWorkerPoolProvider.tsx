@@ -108,7 +108,7 @@ export function useDiffWorkerPoolReady(workerPool: WorkerPoolManager | undefined
     ? readyPool === workerPool || workerPool.isInitialized() || !workerPool.isWorkingPool()
     : typeof window === "undefined";
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- initializes the diff worker pool and marks it ready when its async startup settles
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- initializes the diff worker pool and marks it ready when its async startup settles
   useEffect(() => {
     if (ready || !workerPool) return;
 

@@ -1,7 +1,7 @@
 import { matchers, routes, type Transform, type VercelConfig } from "@vercel/config/v1";
 
 const ROUTER_HOST = "app.cobyte.didyou.eat";
-const HOSTED_WEB_CHANNEL_COOKIE = "cobyte_web_channel";
+const HOSTED_WEB_CHANNEL_COOKIE = "raylane_web_channel";
 const LATEST_ORIGIN = "https://latest.app.cobyte.didyou.eat";
 const NIGHTLY_ORIGIN = "https://nightly.app.cobyte.didyou.eat";
 const CLEAN_CHANNEL_QUERY_TRANSFORMS = [
@@ -25,15 +25,15 @@ function channelCookie(channel: "latest" | "nightly"): string {
 
 export const config: VercelConfig = {
   buildCommand:
-    'vp run --filter @cobyte/web build && node ../../scripts/apply-web-brand-assets.ts --channel "${VITE_HOSTED_APP_CHANNEL:-latest}"',
+    'vp run --filter @raylane/web build && node ../../scripts/apply-web-brand-assets.ts --channel "${VITE_HOSTED_APP_CHANNEL:-latest}"',
   git: {
     deploymentEnabled: false,
   },
   installCommand:
-    "npm install -g vite-plus && vp install --ignore-scripts --filter '@cobyte/scripts...' --filter '@cobyte/web...'",
+    "npm install -g vite-plus && vp install --ignore-scripts --filter '@raylane/scripts...' --filter '@raylane/web...'",
   routes: [
     {
-      src: "/__cobyte/channel",
+      src: "/__raylane/channel",
       has: [matchers.query("channel", "nightly")],
       transforms: CLEAN_CHANNEL_QUERY_TRANSFORMS,
       headers: {
@@ -43,7 +43,7 @@ export const config: VercelConfig = {
       status: 302,
     },
     {
-      src: "/__cobyte/channel",
+      src: "/__raylane/channel",
       transforms: CLEAN_CHANNEL_QUERY_TRANSFORMS,
       headers: {
         Location: "/",

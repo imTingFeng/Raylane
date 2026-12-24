@@ -2,10 +2,10 @@ import {
   backgroundWorkHoldsCompletion,
   isPullRequestWatchTask,
   turnItemUpdateCanEndBackgroundWork,
-} from "@cobyte/shared/orchestrationV2PendingBackgroundWork";
-import { resolveProjectScripts, settleProjectScript } from "@cobyte/shared/projectScripts";
-import { resolveProjectSettings } from "@cobyte/shared/projectSettings";
-import { visibleThreadPullRequests } from "@cobyte/shared/threadPullRequests";
+} from "@raylane/shared/orchestrationV2PendingBackgroundWork";
+import { resolveProjectScripts, settleProjectScript } from "@raylane/shared/projectScripts";
+import { resolveProjectSettings } from "@raylane/shared/projectSettings";
+import { visibleThreadPullRequests } from "@raylane/shared/threadPullRequests";
 import {
   CommandId,
   isDelegatedAppThread,
@@ -13,8 +13,8 @@ import {
   type ThreadId,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2ThreadShell,
-} from "@cobyte/contracts";
-import { makeDrainableWorker } from "@cobyte/shared/DrainableWorker";
+} from "@raylane/contracts";
+import { makeDrainableWorker } from "@raylane/shared/DrainableWorker";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -279,9 +279,9 @@ export class ThreadSettlementServiceV2 extends Context.Service<
     readonly start: () => Effect.Effect<void, never, Scope.Scope>;
     readonly drain: Effect.Effect<void>;
   }
->()("cobyte/orchestration-v2/ThreadSettlementService/ThreadSettlementServiceV2") {}
+>()("raylane/orchestration-v2/ThreadSettlementService/ThreadSettlementServiceV2") {}
 
-function autoSettlementConfigured(settings: import("@cobyte/contracts").ServerSettings): boolean {
+function autoSettlementConfigured(settings: import("@raylane/contracts").ServerSettings): boolean {
   if (settings.sidebarAutoSettleOnMerge || settings.sidebarAutoSettleAfterDays !== null) {
     return true;
   }
@@ -294,7 +294,7 @@ function autoSettlementConfigured(settings: import("@cobyte/contracts").ServerSe
 
 /** @internal Exported for tests. */
 export function autoSettlementSettingsKey(
-  settings: import("@cobyte/contracts").ServerSettings,
+  settings: import("@raylane/contracts").ServerSettings,
 ): string {
   return JSON.stringify([
     settings.sidebarAutoSettleOnMerge,

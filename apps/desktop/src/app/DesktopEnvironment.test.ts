@@ -13,9 +13,9 @@ const defaultInput = {
   platform: "darwin",
   processArch: "arm64",
   appVersion: "0.0.22",
-  appPath: "/Applications/CoByte.app/Contents/Resources/app.asar",
+  appPath: "/Applications/Raylane.app/Contents/Resources/app.asar",
   isPackaged: false,
-  resourcesPath: "/Applications/CoByte.app/Contents/Resources",
+  resourcesPath: "/Applications/Raylane.app/Contents/Resources",
   runningUnderArm64Translation: false,
 } satisfies DesktopEnvironment.MakeDesktopEnvironmentInput;
 
@@ -43,14 +43,14 @@ describe("DesktopEnvironment", () => {
       const environment = yield* makeEnvironment(
         { platform: "win32", dirname: "/repo/apps/desktop/dist-electron-client" },
         {
-          COBYTE_DESKTOP_CLIENT_ONLY: "true",
+          RAYLANE_DESKTOP_CLIENT_ONLY: "true",
           VITE_DEV_SERVER_URL: "http://localhost:5173",
-          COBYTE_PORT: "not-a-server-port",
+          RAYLANE_PORT: "not-a-server-port",
         },
       );
       assert.isTrue(environment.clientOnly);
       assert.isFalse(environment.isDevelopment);
-      assert.equal(environment.stateDir, "/Users/alice/.cobyte/client");
+      assert.equal(environment.stateDir, "/Users/alice/.raylane/client");
       assert.equal(environment.clientAssetsDir, "/repo/apps/web/dist-client");
     }),
   );
@@ -64,12 +64,12 @@ describe("DesktopEnvironment", () => {
           appPath: "/client/resources/app.asar",
           resourcesPath: "/client/resources",
         },
-        { COBYTE_DESKTOP_CLIENT_ONLY: "true" },
+        { RAYLANE_DESKTOP_CLIENT_ONLY: "true" },
       );
       assert.equal(environment.displayName, "Raylane Client");
-      assert.equal(environment.appUserModelId, "dev.cobyte.client");
+      assert.equal(environment.appUserModelId, "dev.raylane.client");
       assert.equal(environment.clientAssetsDir, "/client/resources/app.asar/apps/web/dist-client");
-      assert.equal(environment.stateDir, "/Users/alice/.cobyte/client");
+      assert.equal(environment.stateDir, "/Users/alice/.raylane/client");
     }),
   );
 
@@ -83,7 +83,7 @@ describe("DesktopEnvironment", () => {
       });
 
       assert.equal(environment.appRoot, "/install/resources/app.asar");
-      assert.equal(environment.appUserModelId, "dev.cobyte.desktop");
+      assert.equal(environment.appUserModelId, "dev.raylane.desktop");
       assert.equal(environment.serverRoot, "/install/resources/server.asar");
       assert.equal(
         environment.backendEntryPath,
@@ -104,8 +104,8 @@ describe("DesktopEnvironment", () => {
       );
       const production = yield* makeEnvironment();
 
-      assert.equal(development.stateDir, "/Users/alice/.cobyte/dev");
-      assert.equal(production.stateDir, "/Users/alice/.cobyte/userdata");
+      assert.equal(development.stateDir, "/Users/alice/.raylane/dev");
+      assert.equal(production.stateDir, "/Users/alice/.raylane/userdata");
     }),
   );
 });

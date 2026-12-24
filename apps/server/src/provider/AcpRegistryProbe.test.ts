@@ -5,15 +5,15 @@ import * as NodeURL from "node:url";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Layer from "effect/Layer";
-import { ProviderInstanceId } from "@cobyte/contracts";
-import { AcpRegistrySettings } from "@cobyte/provider-acp-registry/settings";
+import { ProviderInstanceId } from "@raylane/contracts";
+import { AcpRegistrySettings } from "@raylane/provider-acp-registry/settings";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Schema from "effect/Schema";
 import * as EffectAcpErrors from "effect-acp/errors";
 
-import type * as AcpSessionRuntime from "@cobyte/provider-acp/server/AcpSessionRuntime";
+import type * as AcpSessionRuntime from "@raylane/provider-acp/server/AcpSessionRuntime";
 import {
   acpRegistryProbeFailure,
   acpRegistryProbeResult,
@@ -23,8 +23,8 @@ import {
   normalizeAcpRegistryAuthMethods,
   normalizeAcpRegistryCommands,
   probeAcpRegistryConfiguration,
-} from "@cobyte/provider-acp-registry/testing";
-import * as AcpRegistrySupport from "@cobyte/provider-acp-registry/server/AcpRegistrySupport";
+} from "@raylane/provider-acp-registry/testing";
+import * as AcpRegistrySupport from "@raylane/provider-acp-registry/server/AcpRegistrySupport";
 
 const instanceId = ProviderInstanceId.make("acpRegistry_codex");
 const __dirname = NodePath.dirname(NodeURL.fileURLToPath(import.meta.url));
@@ -382,8 +382,8 @@ describe("ACP Registry probe", () => {
             args: [mockAgentPath],
             env: {
               ...process.env,
-              COBYTE_ACP_SESSION_LIFECYCLE: "1",
-              COBYTE_ACP_AUTH_METHOD_ID: "mock-login",
+              RAYLANE_ACP_SESSION_LIFECYCLE: "1",
+              RAYLANE_ACP_AUTH_METHOD_ID: "mock-login",
             },
           },
         }),
@@ -445,9 +445,9 @@ describe("ACP Registry probe", () => {
                 args: [mockAgentPath],
                 env: {
                   ...process.env,
-                  COBYTE_ACP_V2_MANAGEMENT: "1",
-                  COBYTE_ACP_REQUEST_LOG_PATH: requestLogPath,
-                  ...(deleteOutcome === "fails" ? { COBYTE_ACP_FAIL_DELETE_SESSION: "1" } : {}),
+                  RAYLANE_ACP_V2_MANAGEMENT: "1",
+                  RAYLANE_ACP_REQUEST_LOG_PATH: requestLogPath,
+                  ...(deleteOutcome === "fails" ? { RAYLANE_ACP_FAIL_DELETE_SESSION: "1" } : {}),
                 },
               },
             }),
@@ -572,11 +572,11 @@ await import(pathToFileURL(agentPath).href);
                     args: [mockAgentPath],
                     env: {
                       ...process.env,
-                      COBYTE_ACP_SESSION_LIFECYCLE: "1",
-                      COBYTE_ACP_V2_MANAGEMENT: "1",
-                      COBYTE_ACP_REQUEST_LOG_PATH: requestLogPath,
-                      COBYTE_ACP_PROMPT_RESPONSE_TEXT: '{"title":"Migrate Sessions to Postgres"}',
-                      COBYTE_ACP_OMIT_MODEL_OPTIONS: omitModelOptions ? "1" : "0",
+                      RAYLANE_ACP_SESSION_LIFECYCLE: "1",
+                      RAYLANE_ACP_V2_MANAGEMENT: "1",
+                      RAYLANE_ACP_REQUEST_LOG_PATH: requestLogPath,
+                      RAYLANE_ACP_PROMPT_RESPONSE_TEXT: '{"title":"Migrate Sessions to Postgres"}',
+                      RAYLANE_ACP_OMIT_MODEL_OPTIONS: omitModelOptions ? "1" : "0",
                     },
                   },
                 }),

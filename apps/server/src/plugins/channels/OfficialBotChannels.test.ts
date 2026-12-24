@@ -14,7 +14,7 @@ import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
 import * as HttpRouter from "effect/http/HttpRouter";
 
-import * as PluginKernel from "@cobyte/plugin-kernel";
+import * as PluginKernel from "@raylane/plugin-kernel";
 import type { ServerSecretStore } from "../../auth/ServerSecretStore.ts";
 import type { BotChannelWebSocketLike } from "../BotChannelRouter.ts";
 import * as BuiltinPluginRuntime from "../BuiltinPluginRuntime.ts";
@@ -43,7 +43,7 @@ const NON_MAIN_ACTOR = {
 };
 
 function makeTempEnv() {
-  const rootDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-official-ch-"));
+  const rootDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-official-ch-"));
   tempDirs.push(rootDir);
   const stateDir = NodePath.join(rootDir, "userdata");
   const logsDir = NodePath.join(stateDir, "logs");
@@ -286,7 +286,7 @@ afterEach(() => {
   }
 });
 
-describe("CoByte Official Zero-Ban Bot Channels", () => {
+describe("Raylane Official Zero-Ban Bot Channels", () => {
   it.live(
     "defaults all 6 bot channels to disabled, allows offline host-client setup while disabled, and blocks MCP escalation",
     () =>
@@ -816,7 +816,7 @@ describe("CoByte Official Zero-Ban Bot Channels", () => {
           if (req.url.includes(`/bot${tgToken}/getMe`)) {
             return jsonHttpResponse({
               ok: true,
-              result: { id: 123456789, username: "cobyte_bot" },
+              result: { id: 123456789, username: "raylane_bot" },
             });
           }
           if (req.url.includes(`/bot${tgToken}/getUpdates`)) {
@@ -1170,7 +1170,7 @@ describe("CoByte Official Zero-Ban Bot Channels", () => {
           });
           const tgTest = yield* cp.officialChannels.telegram.testConnection();
           expect(tgTest.ok).toBe(true);
-          expect(tgTest.botUsername).toBe("cobyte_bot");
+          expect(tgTest.botUsername).toBe("raylane_bot");
 
           const tgSendPromise = waitForCall((c) => c.url.includes("/sendMessage"));
           const tgCbNoChatPromise = waitForCall(
@@ -1406,7 +1406,7 @@ describe("CoByte Official Zero-Ban Bot Channels", () => {
         expect(Exit.isFailure(unrelatedExit)).toBe(true);
 
         // 6. workspaceRoots auto-detection locates <wsRoot>/../DeskCourier/.local when customDir is omitted.
-        vi.stubEnv("COBYTE_QQ_LOCAL_CONFIG_DIR", "");
+        vi.stubEnv("RAYLANE_QQ_LOCAL_CONFIG_DIR", "");
         vi.stubEnv("BYTEDOCK_QQ_LOCAL_CONFIG_DIR", "");
         const cwdSpy = vi.spyOn(process, "cwd").mockReturnValue(emptyDir);
         try {

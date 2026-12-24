@@ -5,7 +5,7 @@ import * as NodeSqlite from "node:sqlite";
 import { assert, describe, it } from "@effect/vitest";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -38,9 +38,9 @@ const startBesideBootService = Effect.fn("test.startBesideBootService")(function
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-owner-boot-service-" });
-  const cobyteHome = path.join(root, ".cobyte");
-  const serviceHome = input.unitServesOtherHome ? path.join(root, "other") : cobyteHome;
-  for (const home of [cobyteHome, serviceHome]) {
+  const raylaneHome = path.join(root, ".raylane");
+  const serviceHome = input.unitServesOtherHome ? path.join(root, "other") : raylaneHome;
+  for (const home of [raylaneHome, serviceHome]) {
     yield* fs.makeDirectory(path.join(home, "userdata"), { recursive: true });
   }
   yield* fs.makeDirectory(path.join(serviceHome, "runtime"));
@@ -75,11 +75,11 @@ const startBesideBootService = Effect.fn("test.startBesideBootService")(function
   const [unitPath, unit] =
     input.platform === "darwin"
       ? [
-          path.join(root, "Library", "LaunchAgents", "dev.cobyte.desktop.service.plist"),
+          path.join(root, "Library", "LaunchAgents", "dev.raylane.desktop.service.plist"),
           renderBootServicePlist(plan, { homeDir: root, environmentPath: "" }),
         ]
       : [
-          path.join(root, ".config", "systemd", "user", "cobyte.service"),
+          path.join(root, ".config", "systemd", "user", "raylane.service"),
           renderBootServiceUnit(plan),
         ];
   yield* fs.makeDirectory(path.dirname(unitPath), { recursive: true });
@@ -114,7 +114,7 @@ const startBesideBootService = Effect.fn("test.startBesideBootService")(function
   });
   const result = yield* Effect.scoped(
     ServerOwnership.acquireServerOwnership(
-      path.join(cobyteHome, "userdata", "server-runtime.json"),
+      path.join(raylaneHome, "userdata", "server-runtime.json"),
     ),
   ).pipe(
     Effect.provideService(ProcessRunner.ProcessRunner, runner),
@@ -134,7 +134,7 @@ const startBesideBootService = Effect.fn("test.startBesideBootService")(function
     ["launchctl print", "launchctl print-disabled", "systemctl is-active", "systemctl is-enabled"],
     probes,
   );
-  return { result, cobyteHome };
+  return { result, raylaneHome };
 });
 
 describe("server ownership", () => {
@@ -341,7 +341,7 @@ describe("server ownership", () => {
               "launchctl print": { code: 113 },
               "launchctl print-disabled": {
                 code: 0,
-                stdout: '"dev.cobyte.desktop.service" => false',
+                stdout: '"dev.raylane.desktop.service" => false',
               },
             },
           },
@@ -366,12 +366,12 @@ describe("server ownership", () => {
             environment: { [SERVICE_LAUNCHER_CONTEXT_ENV]: "{}" },
           },
         ] as const) {
-          const { result, cobyteHome } = yield* startBesideBootService(fixture);
+          const { result, raylaneHome } = yield* startBesideBootService(fixture);
           assert.equal(result._tag, "Failure");
           if (result._tag !== "Failure") return;
           assert.equal(result.failure._tag, "OlderBootServiceError");
           assert.equal(Runtime.getErrorExitCode(result.failure), 78);
-          assert.include(result.failure.message, cobyteHome);
+          assert.include(result.failure.message, raylaneHome);
           assert.include(result.failure.message, "t3 update");
           assert.include(result.failure.message, "t3 service restart");
           assert.include(result.failure.message, "No server was stopped");
@@ -454,7 +454,7 @@ describe("server ownership", () => {
               "launchctl print": { code: 113 },
               "launchctl print-disabled": {
                 code: 0,
-                stdout: '"dev.cobyte.desktop.service" => disabled',
+                stdout: '"dev.raylane.desktop.service" => disabled',
               },
             },
           },

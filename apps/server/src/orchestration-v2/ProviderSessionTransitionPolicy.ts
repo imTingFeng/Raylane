@@ -3,11 +3,11 @@ import type {
   ProviderDriverKind,
   ProviderInteractionMode,
   RuntimeMode,
-} from "@cobyte/contracts";
-import { modelSelectionsEqual } from "@cobyte/shared/model";
+} from "@raylane/contracts";
+import { modelSelectionsEqual } from "@raylane/shared/model";
 
-import type { ProviderContinuationIdentity } from "@cobyte/provider-core/server/driver";
-import type { ProviderSelectionTransitionPlan } from "@cobyte/provider-core/server/selectionTransition";
+import type { ProviderContinuationIdentity } from "@raylane/provider-core/server/driver";
+import type { ProviderSelectionTransitionPlan } from "@raylane/provider-core/server/selectionTransition";
 
 export type ProviderSessionTransition =
   | { readonly type: "reuse" }

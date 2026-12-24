@@ -39,11 +39,11 @@ const KNOWN_ERROR_TRANSLATIONS: ReadonlyArray<{
   readonly translate: (match: RegExpMatchArray) => LocalizedEmbedText;
 }> = [
   {
-    match: /^iOS native cobyteBridge is not connected in this webview\.$/u,
+    match: /^iOS native raylaneBridge is not connected in this webview\.$/u,
     translate: () =>
       l10nText(
-        "iOS native cobyteBridge is not connected in this webview.",
-        "当前 WebView 未连接 iOS 原生 cobyteBridge。",
+        "iOS native raylaneBridge is not connected in this webview.",
+        "当前 WebView 未连接 iOS 原生 raylaneBridge。",
       ),
   },
   {

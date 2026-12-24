@@ -2,8 +2,8 @@ import type {
   OrchestrationV2ProjectedTurnItem,
   OrchestrationV2Subagent,
   OrchestrationV2ThreadProjection,
-} from "@cobyte/contracts";
-import { isOrchestrationV2TurnItemVisible } from "@cobyte/shared/orchestrationV2Timeline";
+} from "@raylane/contracts";
+import { isOrchestrationV2TurnItemVisible } from "@raylane/shared/orchestrationV2Timeline";
 
 export type ThreadHistoryMeta = {
   readonly historyCursor: string | null;

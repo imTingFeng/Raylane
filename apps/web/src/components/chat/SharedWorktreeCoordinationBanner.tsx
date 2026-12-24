@@ -1,12 +1,12 @@
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
 import {
   threadRuntimeIsActive,
   type EnvironmentThreadShell,
-} from "@cobyte/client-runtime/state/models";
+} from "@raylane/client-runtime/state/models";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import {
   type ScopedThreadRef,
   type SharedWorktreeCoordinationSnapshot,
@@ -14,7 +14,7 @@ import {
   type SharedWorktreeSerializationMode,
   type SharedWorktreeThreadAttribution,
   type ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   AlertTriangleIcon,
   ChevronDownIcon,
@@ -712,7 +712,7 @@ export function SharedWorktreeCoordinationBanner({
     active: localThreadActive,
   });
   const refreshSnapshot = query.refresh;
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- triggers an imperative AtomRegistry refresh on idle-to-active transition so adaptive polling switches promptly from 30s to 10s
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- triggers an imperative AtomRegistry refresh on idle-to-active transition so adaptive polling switches promptly from 30s to 10s
   useEffect(() => {
     const previous = previousActivityRef.current;
     previousActivityRef.current = { key: queryThreadKey, active: localThreadActive };

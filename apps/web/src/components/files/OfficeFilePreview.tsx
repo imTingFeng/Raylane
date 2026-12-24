@@ -1,4 +1,4 @@
-import type { OfficePreviewKind } from "@cobyte/shared/filePreview";
+import type { OfficePreviewKind } from "@raylane/shared/filePreview";
 import { lazy, Suspense } from "react";
 
 import { FileSurfaceLoading } from "./fileSurfaceChrome";

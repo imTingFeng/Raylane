@@ -1,4 +1,4 @@
-import type { DesktopDiscoveredSshHost } from "@cobyte/contracts";
+import type { DesktopDiscoveredSshHost } from "@raylane/contracts";
 
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";

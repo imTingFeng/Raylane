@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, ServerProvider } from "@cobyte/contracts";
-import { providersWithLimits } from "@cobyte/shared/usageLimits";
+import type { EnvironmentId, ServerProvider } from "@raylane/contracts";
+import { providersWithLimits } from "@raylane/shared/usageLimits";
 import { useEffect } from "react";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { serverEnvironment } from "../../state/server";
@@ -41,7 +41,7 @@ export function useQuotaRefresh(
   const refresh = useStableCallback(
     useAtomCommand(serverEnvironment.refreshProviders, { reportFailure: false }),
   );
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- synchronize provider probes with browser visibility, connectivity and time
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- synchronize provider probes with browser visibility, connectivity and time
   useEffect(() => {
     if (!enabled || !permitted || !providers) return;
     const check = () => {

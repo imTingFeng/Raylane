@@ -22,8 +22,8 @@ import {
   type DesktopRelayTransportInput,
   type DesktopRelayTunnelBootstrap,
   type RemoteControlAction,
-} from "@cobyte/contracts";
-import { RelayClientConnector, type RelayClientEvent } from "@cobyte/surface-bridge/client";
+} from "@raylane/contracts";
+import { RelayClientConnector, type RelayClientEvent } from "@raylane/surface-bridge/client";
 import {
   exportRemoteSession,
   importRemoteSession,
@@ -31,9 +31,9 @@ import {
   type RelayShellSnapshot,
   type RelayThreadSnapshot,
   type SerializedRemoteSession,
-} from "@cobyte/surface-bridge/remote";
-import { createNodeRtcPeer } from "@cobyte/surface-bridge/rtc-node";
-import { fromLenientJson } from "@cobyte/shared/schemaJson";
+} from "@raylane/surface-bridge/remote";
+import { createNodeRtcPeer } from "@raylane/surface-bridge/rtc-node";
+import { fromLenientJson } from "@raylane/shared/schemaJson";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
@@ -228,7 +228,7 @@ export class DesktopRelayConnector extends Context.Service<
       input: DesktopRelayRespondHostApprovalInput,
     ) => Effect.Effect<DesktopRelayCommandResult, DesktopRelayConnectorError>;
   }
->()("@cobyte/desktop/relay/DesktopRelayConnector") {}
+>()("@raylane/desktop/relay/DesktopRelayConnector") {}
 
 function toErrorDetail(error: unknown, fallback: string): string {
   return error instanceof Error && error.message.trim().length > 0 ? error.message : fallback;
@@ -1040,7 +1040,7 @@ export const make = Effect.gen(function* () {
       const wrapErr = (cause: unknown) =>
         new DesktopRelayConnectorError({
           operation: "ensure-tunnel",
-          detail: toErrorDetail(cause, "Could not start the local CoByte P2P tunnel."),
+          detail: toErrorDetail(cause, "Could not start the local Raylane P2P tunnel."),
           cause,
         });
       let snap = entry.connector.getSnapshot();
@@ -1074,7 +1074,7 @@ export const make = Effect.gen(function* () {
       if (snap.phase !== "connected") {
         return yield* new DesktopRelayConnectorError({
           operation: "ensure-tunnel",
-          detail: snap.lastError || "CoByte Relay connection is not connected yet.",
+          detail: snap.lastError || "Raylane Relay connection is not connected yet.",
         });
       }
       if (snap.access !== "full" || !snap.tunnelEnabled || !snap.environmentId) {
@@ -1093,7 +1093,7 @@ export const make = Effect.gen(function* () {
       if (!snap.tunnelEnabled) {
         return yield* new DesktopRelayConnectorError({
           operation: "ensure-tunnel",
-          detail: "Remote host does not support full P2P tunneling. Update the host CoByte app.",
+          detail: "Remote host does not support full P2P tunneling. Update the host Raylane app.",
         });
       }
       if (snap.access !== "full") {

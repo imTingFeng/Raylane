@@ -6,8 +6,8 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeProcess from "node:process";
 import * as Asar from "@electron/asar";
-import { previewBrowserRelease } from "@cobyte/shared/previewBrowserRelease";
-import { ORCHESTRATION_PROTOCOL_VERSION } from "@cobyte/contracts";
+import { previewBrowserRelease } from "@raylane/shared/previewBrowserRelease";
+import { ORCHESTRATION_PROTOCOL_VERSION } from "@raylane/contracts";
 import { verifyStandaloneFiles } from "./standalone-payload.ts";
 import { BRAND_ASSET_PATHS } from "./brand-assets.ts";
 
@@ -43,7 +43,7 @@ function files(dir: string) {
 }
 
 const compiler = () => {
-  if (NodeProcess.env.COBYTE_CSC) return NodeProcess.env.COBYTE_CSC;
+  if (NodeProcess.env.RAYLANE_CSC) return NodeProcess.env.RAYLANE_CSC;
   for (const edition of ["Professional", "Enterprise", "Community", "BuildTools"]) {
     const path = NodePath.join(
       NodeProcess.env.ProgramFiles ?? "C:\\Program Files",
@@ -59,7 +59,7 @@ const compiler = () => {
     "Microsoft Visual Studio/2022/BuildTools/MSBuild/Current/Bin/Roslyn/csc.exe",
   );
   if (NodeFS.existsSync(tools)) return tools;
-  throw new Error("Set COBYTE_CSC to Visual Studio's Roslyn csc.exe for .NET Framework.");
+  throw new Error("Set RAYLANE_CSC to Visual Studio's Roslyn csc.exe for .NET Framework.");
 };
 
 export function compileComponent(
@@ -187,7 +187,7 @@ export function indexComponent(path: string, role: "Client" | "Server", lab: boo
     metadata.component ??
     (lab ? { protocol: ORCHESTRATION_PROTOCOL_VERSION, control: 1 } : undefined);
   if (
-    metadata.name !== (client ? "cobyte-client" : "cobyte-server") ||
+    metadata.name !== (client ? "raylane-client" : "raylane-server") ||
     !component ||
     component.protocol !== ORCHESTRATION_PROTOCOL_VERSION ||
     component.control !== 1 ||
@@ -195,9 +195,7 @@ export function indexComponent(path: string, role: "Client" | "Server", lab: boo
   )
     throw new Error("Incompatible " + role + " build. Use the current standalone build scripts.");
   if (client) {
-    const [entry, duplicate] = names.filter(
-      (name) => name === "Raylane Client.exe" || name === "CoByte Client.exe",
-    );
+    const [entry, duplicate] = names.filter((name) => name === "Raylane Client.exe");
     if (!entry || duplicate) throw new Error("Expected one desktop client executable.");
     checkArchitecture(NodePath.join(path, entry));
     verifyStandaloneFiles("desktop", Asar.listPackage(archive, { isPack: false }));
@@ -256,7 +254,7 @@ export function stageComponents(
     throw new Error("Invalid package version.");
   const clientPath = NodePath.join(stage, "Client");
   const serverPath = NodePath.join(stage, "Server");
-  const launcher = NodePath.join(stage, "CoByte.exe");
+  const launcher = NodePath.join(stage, "Raylane.exe");
   const helper = NodePath.join(stage, "Maintenance/ComponentSetup.exe");
   NodeFS.mkdirSync(NodePath.dirname(helper), { recursive: true });
   for (const [from, to] of [
@@ -268,7 +266,7 @@ export function stageComponents(
   }
   const launcherWorker = NodePath.join(stage, "Raylane.Launcher.exe");
   compileStartup(launcher);
-  NodeFS.copyFileSync(launcher, NodePath.join(serverPath, "CoByteServer.exe"));
+  NodeFS.copyFileSync(launcher, NodePath.join(serverPath, "RaylaneServer.exe"));
   compileComponent(launcherWorker, ["Launcher"], lab);
   compileComponent(helper, setupSources, lab);
   compileComponent(NodePath.join(serverPath, "Raylane.Server.exe"), managerSources, lab);

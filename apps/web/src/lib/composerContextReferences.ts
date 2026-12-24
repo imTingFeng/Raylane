@@ -1,9 +1,9 @@
-import type { ComposerContextId, ComposerContextKind } from "@cobyte/contracts";
+import type { ComposerContextId, ComposerContextKind } from "@raylane/contracts";
 import {
   collectComposerContextReferences,
   formatComposerContextReference,
   replaceComposerContextReferences,
-} from "@cobyte/shared/composerContextReferences";
+} from "@raylane/shared/composerContextReferences";
 
 export interface ComposerContextReference {
   kind: ComposerContextKind;

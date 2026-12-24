@@ -1,7 +1,7 @@
 import { useAtomMount } from "@effect/atom-react";
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
-import { createThreadVisitTracker } from "@cobyte/client-runtime/state/thread-visits";
-import { type ScopedThreadRef } from "@cobyte/contracts";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
+import { createThreadVisitTracker } from "@raylane/client-runtime/state/thread-visits";
+import { type ScopedThreadRef } from "@raylane/contracts";
 import { Atom } from "effect/reactivity";
 
 import { environmentCatalog } from "../../connection/catalog";

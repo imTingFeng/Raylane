@@ -1,5 +1,5 @@
-import { EnvironmentId } from "@cobyte/contracts";
-import { isPrivateNetworkHost, isPublicFaviconHost } from "@cobyte/shared/hostClassification";
+import { EnvironmentId } from "@raylane/contracts";
+import { isPrivateNetworkHost, isPublicFaviconHost } from "@raylane/shared/hostClassification";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const readPreparedConnection = vi.fn();

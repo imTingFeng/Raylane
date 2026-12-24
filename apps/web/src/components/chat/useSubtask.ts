@@ -10,13 +10,13 @@ import {
   type RuntimeMode,
   type ScopedThreadRef,
   type ThreadId,
-} from "@cobyte/contracts";
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
+} from "@raylane/contracts";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
 import {
   type AtomCommandResult,
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import { useRouter } from "@tanstack/react-router";
 import { msg } from "gt-react";
 import { useRef } from "react";

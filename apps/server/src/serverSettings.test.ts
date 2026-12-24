@@ -16,8 +16,8 @@ import {
   UsageLimitSourceConfig,
   UsageLimitSourceId,
   type SimlockDeviceHostConfig,
-} from "@cobyte/contracts";
-import { createModelSelection } from "@cobyte/shared/model";
+} from "@raylane/contracts";
+import { createModelSelection } from "@raylane/shared/model";
 import { assert, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -36,7 +36,7 @@ import * as ServerSecretStore from "./auth/ServerSecretStore.ts";
 import { sourceControlHostSecretName } from "./sourceControl/sourceControlHostSecrets.ts";
 import * as ServerConfig from "./config.ts";
 import * as SqlitePersistence from "./persistence/Sqlite.ts";
-import { writeFileStringAtomically } from "@cobyte/shared/atomicWrite";
+import { writeFileStringAtomically } from "@raylane/shared/atomicWrite";
 import * as ServerSettingsModule from "./serverSettings.ts";
 import { SECRET_REDACTED } from "./settingsSecrets.ts";
 import { resolveProviderInstanceTerminalEnvironment } from "./terminal/Manager.ts";
@@ -61,7 +61,7 @@ const layerServerSettings = () =>
     Layer.provideMerge(
       Layer.fresh(
         ServerConfig.layerTest(process.cwd(), {
-          prefix: "cobyte-server-settings-test-",
+          prefix: "raylane-server-settings-test-",
         }),
       ),
     ),
@@ -74,7 +74,7 @@ const layerServerSettingsWithSecrets = () =>
     Layer.provideMerge(
       Layer.fresh(
         ServerConfig.layerTest(process.cwd(), {
-          prefix: "cobyte-server-settings-test-",
+          prefix: "raylane-server-settings-test-",
         }),
       ),
     ),
@@ -1162,7 +1162,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
       Layer.provideMerge(Layer.fresh(SqlitePersistence.layerMemory)),
       Layer.provideMerge(
         Layer.fresh(
-          ServerConfig.layerTest(process.cwd(), { prefix: "cobyte-settings-secret-cache-test-" }),
+          ServerConfig.layerTest(process.cwd(), { prefix: "raylane-settings-secret-cache-test-" }),
         ),
       ),
     );
@@ -1210,7 +1210,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
       Layer.provideMerge(
         Layer.fresh(
           ServerConfig.layerTest(process.cwd(), {
-            prefix: "cobyte-inline-secret-failure-test-",
+            prefix: "raylane-inline-secret-failure-test-",
           }),
         ),
       ),
@@ -1992,7 +1992,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
       Layer.provideMerge(
         Layer.fresh(
           ServerConfig.layerTest(process.cwd(), {
-            prefix: "cobyte-server-settings-legacy-failure-test-",
+            prefix: "raylane-server-settings-legacy-failure-test-",
           }),
         ),
       ),
@@ -2265,7 +2265,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
         Layer.provideMerge(
           Layer.fresh(
             ServerConfig.layerTest(process.cwd(), {
-              prefix: "cobyte-server-settings-materialization-failure-test-",
+              prefix: "raylane-server-settings-materialization-failure-test-",
             }),
           ),
         ),

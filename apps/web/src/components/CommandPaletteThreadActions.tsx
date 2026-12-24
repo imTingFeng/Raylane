@@ -1,4 +1,4 @@
-import type { ContextMenuItem, KeybindingCommand, ScopedThreadRef } from "@cobyte/contracts";
+import type { ContextMenuItem, KeybindingCommand, ScopedThreadRef } from "@raylane/contracts";
 import {
   ArchiveIcon,
   CircleCheckIcon,

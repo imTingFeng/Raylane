@@ -6,8 +6,8 @@ import * as PlatformError from "effect/PlatformError";
 import * as Schema from "effect/Schema";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { unsetInheritedGitRepositoryEnv } from "@cobyte/shared/testing/gitRepositoryEnv";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { unsetInheritedGitRepositoryEnv } from "@raylane/shared/testing/gitRepositoryEnv";
 
 class ReplayFixtureGitCommandError extends Schema.TaggedError<ReplayFixtureGitCommandError>()(
   "ReplayFixtureGitCommandError",
@@ -64,8 +64,8 @@ const makeCheckpointWorkspaceEffect = Effect.fn("makeCheckpointWorkspace")(funct
     prefix: `t3-orchestrator-v2-${fixtureName}-`,
   });
   yield* runGit(cwd, ["init"]);
-  yield* runGit(cwd, ["config", "user.name", "CoByte Test"]);
-  yield* runGit(cwd, ["config", "user.email", "cobyte-test@example.com"]);
+  yield* runGit(cwd, ["config", "user.name", "Raylane Test"]);
+  yield* runGit(cwd, ["config", "user.email", "raylane-test@example.com"]);
   yield* fs.writeFileString(path.join(cwd, "README.md"), `# ${fixtureName}\n`);
   for (const [relativePath, contents] of Object.entries(files)) {
     const filePath = path.join(cwd, relativePath);

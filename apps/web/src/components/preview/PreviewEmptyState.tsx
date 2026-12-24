@@ -1,6 +1,6 @@
 import { T } from "gt-react";
-import type { EnvironmentId, ScopedThreadRef } from "@cobyte/contracts";
-import { parseUrl } from "@cobyte/shared/url";
+import type { EnvironmentId, ScopedThreadRef } from "@raylane/contracts";
+import { parseUrl } from "@raylane/shared/url";
 import { Globe, History, RadioTower } from "lucide-react";
 
 import type { BrowserHistoryEntry } from "~/browserHistoryStore";

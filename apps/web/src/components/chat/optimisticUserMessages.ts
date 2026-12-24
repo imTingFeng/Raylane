@@ -1,5 +1,5 @@
-import type { MessageId, ThreadId } from "@cobyte/contracts";
-import { parseUrl } from "@cobyte/shared/url";
+import type { MessageId, ThreadId } from "@raylane/contracts";
+import { parseUrl } from "@raylane/shared/url";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { AsyncResult, Atom } from "effect/reactivity";

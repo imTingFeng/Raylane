@@ -1,5 +1,5 @@
 // Adapted from opencode (MIT). Copyright (c) 2025 opencode. See LICENSE.opencode.
-import { parseUrl } from "@cobyte/shared/url";
+import { parseUrl } from "@raylane/shared/url";
 
 import type { WordLink } from "./word-protocol";
 

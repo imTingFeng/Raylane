@@ -68,7 +68,7 @@ async function verifyHost(server, mode) {
   NodeAssert.equal(server.desktopBackground === true, mode === "background");
   NodeAssert.ok(server.ownerId && server.environmentId && isRunning(server.pid));
   const origin = "http://" + host + ":" + server.port;
-  const response = await fetch(origin + "/.well-known/cobyte/environment", {
+  const response = await fetch(origin + "/.well-known/raylane/environment", {
     redirect: "error",
     signal: AbortSignal.timeout(15_000),
   });
@@ -155,8 +155,8 @@ async function runClient(mode, exercise, restart) {
     relaunchMarker,
     env: {
       ...env,
-      COBYTE_DESKTOP_APP_USER_MODEL_ID: "CoByte.Integration." + process.pid,
-      COBYTE_PORT: String(await allocatePort()),
+      RAYLANE_DESKTOP_APP_USER_MODEL_ID: "Raylane.Integration." + process.pid,
+      RAYLANE_PORT: String(await allocatePort()),
     },
   });
   let requested = false;
@@ -168,7 +168,7 @@ async function runClient(mode, exercise, restart) {
     page = await app.firstWindow({ timeout: 150_000 });
     page.setDefaultTimeout(120_000);
     page.on("pageerror", (error) => errors.push(error.name));
-    await page.waitForURL((url) => url.protocol === "cobyte:" && url.host === "app");
+    await page.waitForURL((url) => url.protocol === "raylane:" && url.host === "app");
     const userPath = await app.evaluate(({ app }) => app.getPath("userData"));
     NodeAssert.ok(userPath.toLowerCase().startsWith(home.toLowerCase() + NodePath.sep));
     NodeAssert.equal(await page.evaluate(() => window.desktopBridge.getLocalServerMode()), mode);

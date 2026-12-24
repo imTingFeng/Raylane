@@ -85,7 +85,7 @@ export const PluginPanelContribution = Schema.Struct({
 });
 export type PluginPanelContribution = typeof PluginPanelContribution.Type;
 
-export const CoBytePluginManifest = Schema.Struct({
+export const RaylanePluginManifest = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
   description: Schema.optionalKey(Schema.String),
@@ -152,9 +152,9 @@ export const CoBytePluginManifest = Schema.Struct({
     }),
   ),
 });
-export type CoBytePluginManifest = typeof CoBytePluginManifest.Type;
+export type RaylanePluginManifest = typeof RaylanePluginManifest.Type;
 
-export const decodePluginManifest = Schema.decodeUnknownEffect(CoBytePluginManifest);
+export const decodePluginManifest = Schema.decodeUnknownEffect(RaylanePluginManifest);
 
 export const PluginRuntimeDescriptor = Schema.Struct({
   id: Schema.String,

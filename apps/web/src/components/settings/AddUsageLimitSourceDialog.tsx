@@ -1,4 +1,4 @@
-import type { EnvironmentId, SecretReference, UnifiedSettings } from "@cobyte/contracts";
+import type { EnvironmentId, SecretReference, UnifiedSettings } from "@raylane/contracts";
 import { T, useGT, Var } from "gt-react";
 import { useId, useState } from "react";
 

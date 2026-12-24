@@ -1,5 +1,5 @@
 import { createRef } from "react";
-import { EnvironmentId, ProjectId } from "@cobyte/contracts";
+import { EnvironmentId, ProjectId } from "@raylane/contracts";
 import { expect, it, vi } from "vite-plus/test";
 import { act, render } from "../../../test/render";
 import { PullRequestReviewForm } from "./PullRequestReviewForm";

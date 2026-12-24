@@ -1,4 +1,4 @@
-import * as ProviderEventLoggers from "@cobyte/provider-core/server/ProviderEventLoggers";
+import * as ProviderEventLoggers from "@raylane/provider-core/server/ProviderEventLoggers";
 import * as DatabaseMigrationProgress from "./persistence/DatabaseMigrationProgress.ts";
 import * as EnvironmentKeys from "./environment/environmentKeys.ts"; // cobyte-idea-sync:prune-t3-legacy
 import * as AssetSigner from "./assets/AssetSigner.ts";
@@ -18,9 +18,9 @@ import * as NodeHttp from "node:http";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { EnvironmentHttpApi, type RepositoryIdentity } from "@cobyte/contracts";
-import * as FeatureFlags from "@cobyte/shared/FeatureFlags";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import { EnvironmentHttpApi, type RepositoryIdentity } from "@raylane/contracts";
+import * as FeatureFlags from "@raylane/shared/FeatureFlags";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
@@ -65,12 +65,12 @@ import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
 import * as ModelManifest from "./provider/ModelManifest.ts";
 import * as ResetCreditCoordinator from "./provider/resetCreditCoordinator.ts";
 import * as EventNdjsonLogger from "./provider/EventNdjsonLogger.ts";
-import * as ProviderLatestVersions from "@cobyte/provider-core/server/ProviderLatestVersions";
-import * as McpProviderSessions from "@cobyte/provider-core/server/McpProviderSessions";
+import * as ProviderLatestVersions from "@raylane/provider-core/server/ProviderLatestVersions";
+import * as McpProviderSessions from "@raylane/provider-core/server/McpProviderSessions";
 import * as ProviderHostLive from "./provider/ProviderHostLive.ts";
 import * as ProviderMaintenanceRunner from "./provider/providerMaintenanceRunner.ts";
 import * as DocumentText from "./provider/DocumentText.ts";
-import * as AcpRegistrySupport from "@cobyte/provider-acp-registry/server/AcpRegistrySupport";
+import * as AcpRegistrySupport from "@raylane/provider-acp-registry/server/AcpRegistrySupport";
 import * as CheckpointDiffQuery from "./checkpointing/CheckpointDiffQuery.ts";
 import * as NativeChildWorkQuery from "./orchestration-v2/NativeChildWorkQuery.ts";
 import * as CheckpointStore from "./checkpointing/CheckpointStore.ts";
@@ -125,7 +125,7 @@ import * as ProviderRegistry from "./provider/ProviderRegistry.ts";
 import * as ProviderUsageLimitsIngestion from "./provider/ProviderUsageLimitsIngestion.ts";
 import * as UsageLimitSources from "./usage/UsageLimitSources.ts";
 import * as ProjectFaviconResolver from "./project/ProjectFaviconResolver.ts";
-import * as CoByteProjectFileLoader from "./project/CoByteProjectFileLoader.ts";
+import * as RaylaneProjectFileLoader from "./project/RaylaneProjectFileLoader.ts";
 import * as RepositoryIdentityResolver from "./project/RepositoryIdentityResolver.ts";
 import * as WorkspaceEntries from "./workspace/WorkspaceEntries.ts";
 import * as WorkspaceFolders from "./workspace/WorkspaceFolders.ts";
@@ -148,7 +148,7 @@ import * as GitWorkflowService from "./git/GitWorkflowService.ts";
 import * as ReviewService from "./review/ReviewService.ts";
 import * as SourceControlProviderRegistry from "./sourceControl/SourceControlProviderRegistry.ts";
 import * as PullRequestReadCache from "./pullRequest/PullRequestReadCache.ts";
-import * as SourceControlRateLimit from "@cobyte/source-control-core/server/SourceControlRateLimit";
+import * as SourceControlRateLimit from "@raylane/source-control-core/server/SourceControlRateLimit";
 import * as SourceControlRepositoryService from "./sourceControl/SourceControlRepositoryService.ts";
 import * as WorktreeSetupTracker from "./project/WorktreeSetupTracker.ts";
 import * as Observability from "./observability/Observability.ts";
@@ -203,17 +203,17 @@ import { watchServerLogic } from "./hot/serverHot.ts"; // cobyte-seam-import:ker
 import { closeNonPrivateNetworkConnections, loopbackUrlHostForAddress } from "./startupAccess.ts";
 import * as OrchestrationHttp from "./orchestration-v2/http.ts";
 import * as ProjectHttp from "./project/http.ts";
-import * as NetService from "@cobyte/shared/Net";
-import * as RelayClient from "@cobyte/shared/relayClient";
+import * as NetService from "@raylane/shared/Net";
+import * as RelayClient from "@raylane/shared/relayClient";
 import {
   disableTailscaleServe,
   ensureTailscaleServe,
   readTailscaleServeRootHolder,
   readTailscaleServeRoutesTo,
   readTailscaleStatus,
-} from "@cobyte/tailscale";
+} from "@raylane/tailscale";
 import * as ServerActivation from "./serverActivation.ts";
-import * as PluginKernel from "@cobyte/plugin-kernel"; // cobyte-seam-import:kernel-mount
+import * as PluginKernel from "@raylane/plugin-kernel"; // cobyte-seam-import:kernel-mount
 import * as PluginControlPlane from "./plugins/PluginControlPlane.ts"; // cobyte-seam-import:kernel-mount
 import * as RemoteGatewayHttp from "./plugins/RemoteGatewayHttp.ts"; // cobyte-seam-import:kernel-mount
 import * as PluginClientAssetsHttp from "./plugins/PluginClientAssetsHttp.ts"; // cobyte-seam-import:kernel-mount
@@ -512,7 +512,7 @@ const layerWorkspace = Layer.mergeAll(
 
 const layerProjectFaviconResolver = ProjectFaviconResolver.layer.pipe(
   Layer.provide(WorkspacePaths.layer),
-  Layer.provide(CoByteProjectFileLoader.layer),
+  Layer.provide(RaylaneProjectFileLoader.layer),
 );
 
 const layerServerEnvironment = ServerEnvironment.layer.pipe(Layer.provide(ServerSecretStore.layer));

@@ -2,18 +2,18 @@ import {
   scopedProjectKey,
   scopeProjectRef,
   scopeThreadRef,
-} from "@cobyte/client-runtime/environment";
+} from "@raylane/client-runtime/environment";
 import {
   createSessionDockPanel,
   type DockPanelDescriptor,
-} from "@cobyte/client-runtime/state/workspace-layout";
+} from "@raylane/client-runtime/state/workspace-layout";
 import {
   AuthOrchestrationOperateScope,
   EnvironmentId,
   PRIMARY_LOCAL_ENVIRONMENT_ID,
   ProjectId,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useRouter } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 

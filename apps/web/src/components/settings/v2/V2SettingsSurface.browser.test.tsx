@@ -1,12 +1,12 @@
 import "~/index.css";
 
-import { EnvironmentId } from "@cobyte/contracts";
+import { EnvironmentId } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import {
   applyUiControlCommand,
-  openCoByteModal,
+  openRaylaneModal,
   registerUiCloseControlCenterHandler,
   registerUiNavigateHandler,
   resetPluginSlotStoreForTest,
@@ -39,7 +39,7 @@ describe("Block 7 V2SettingsSurface", () => {
     await expect.element(screen.getByText("Privacy & Firewall")).toBeVisible();
     await expect.element(screen.getByText("Storage, Diagnostics & Updates")).toBeVisible();
 
-    const seamSlot = screen.container.querySelector('[data-cobyte-slot="settingsSection"]');
+    const seamSlot = screen.container.querySelector('[data-raylane-slot="settingsSection"]');
     expect(seamSlot).not.toBeNull();
   });
 
@@ -89,7 +89,7 @@ describe("Block 7 V2SettingsSurface", () => {
     expect(screen.container.textContent?.toLowerCase()).not.toContain("always allow");
   });
 
-  it("routes openCoByteModal and MCP open_control_center / close_control_center commands deterministically into Categories 4–7", async () => {
+  it("routes openRaylaneModal and MCP open_control_center / close_control_center commands deterministically into Categories 4–7", async () => {
     using _store = pluginSlotStoreScope();
     const visited: Array<string> = [];
     let closedCount = 0;
@@ -101,7 +101,7 @@ describe("Block 7 V2SettingsSurface", () => {
     try {
       const envId = EnvironmentId.make("env-local");
       await act(() => {
-        openCoByteModal("plugins", "chat", null, envId);
+        openRaylaneModal("plugins", "chat", null, envId);
         applyUiControlCommand(
           { commandId: "v2-open-xray", action: "open_control_center", tab: "xray" },
           undefined,

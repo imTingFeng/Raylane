@@ -1,4 +1,4 @@
-import { resolveLocale } from "@cobyte/client-runtime/locales";
+import { resolveLocale } from "@raylane/client-runtime/locales";
 import * as Effect from "effect/Effect";
 import { decodeOptions, gtFallback } from "gt-i18n";
 import { hashMessage } from "gt-i18n/internal";

@@ -259,7 +259,7 @@ const settingCopy: Readonly<Partial<Record<string, SettingCopy>>> = {
     ],
   },
   "pull-request-links-open-in-app": {
-    title: ["Open pull requests in CoByte", "在 CoByte 内打开拉取请求"],
+    title: ["Open pull requests in Raylane", "在 Raylane 内打开拉取请求"],
   },
   "project-overview": {
     title: ["Project overview", "项目概览"],
@@ -399,8 +399,8 @@ const settingCopy: Readonly<Partial<Record<string, SettingCopy>>> = {
   "open-source-licenses": {
     title: ["Open source licenses", "开源许可证"],
     description: [
-      "Notices for dependencies, assets, and optional tools used by CoByte.",
-      "CoByte 使用的依赖项、资源和可选工具的许可声明。",
+      "Notices for dependencies, assets, and optional tools used by Raylane.",
+      "Raylane 使用的依赖项、资源和可选工具的许可声明。",
     ],
   },
   "local-environment": {

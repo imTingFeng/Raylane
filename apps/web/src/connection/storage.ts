@@ -18,8 +18,8 @@ import {
   makeStoredShellSnapshotEncoder,
   makeStoredThreadSnapshotEncoder,
   makeThreadCacheWriteOrder,
-} from "@cobyte/client-runtime/platform";
-import { TokenStore } from "@cobyte/client-runtime/authorization";
+} from "@raylane/client-runtime/platform";
+import { TokenStore } from "@raylane/client-runtime/authorization";
 import { msg } from "gt-react";
 import {
   ConnectionTransientError,
@@ -30,9 +30,9 @@ import {
   StoredPullRequestRoutingPermission,
   pullRequestRoutingConnectionKey,
   pullRequestRoutingPermissionFor,
-} from "@cobyte/client-runtime/connection";
-import { EnvironmentQueryStore } from "@cobyte/client-runtime/state/query-persistence";
-import { EnvironmentId, ServerConfig, ThreadId, VcsListRefsResult } from "@cobyte/contracts";
+} from "@raylane/client-runtime/connection";
+import { EnvironmentQueryStore } from "@raylane/client-runtime/state/query-persistence";
+import { EnvironmentId, ServerConfig, ThreadId, VcsListRefsResult } from "@raylane/contracts";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -47,7 +47,7 @@ import { m } from "../i18n/messages";
 import { projectFaviconCache } from "../assets/projectFaviconCache";
 import { browserThreadTriageOutboxStore } from "./threadTriageOutboxStore";
 
-const DATABASE_NAME = "cobyte:connection-runtime";
+const DATABASE_NAME = "raylane:connection-runtime";
 const DATABASE_VERSION = 5;
 const CATALOG_STORE_NAME = "catalog";
 const SHELL_STORE_NAME = "shell";
@@ -624,8 +624,8 @@ export const makeCatalogStore = Effect.fn("web.connectionStorage.makeCatalogStor
 
 // The stored names predate the rename and stay, so a tab still on an older version and an
 // updated one read and revoke the same grants.
-const PULL_REQUEST_ROUTING_KEY_PREFIX = "cobyte:github-routing:";
-const PULL_REQUEST_ROUTING_CHANGED = "cobyte:github-routing-changed";
+const PULL_REQUEST_ROUTING_KEY_PREFIX = "raylane:github-routing:";
+const PULL_REQUEST_ROUTING_CHANGED = "raylane:github-routing-changed";
 const isStoredPullRequestRoutingPermission = Schema.is(StoredPullRequestRoutingPermission);
 const encodeStoredPullRequestRoutingPermission = Schema.encodeSync(
   Schema.fromJsonString(StoredPullRequestRoutingPermission),

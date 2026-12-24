@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { OrchestrationV2ThreadProjection, ScopedThreadRef } from "@cobyte/contracts";
-import { isRepositoryCheckpointScope } from "@cobyte/client-runtime/state/thread-repositories";
-import { resolveWorkspaceFilePath } from "@cobyte/shared/path";
+import type { OrchestrationV2ThreadProjection, ScopedThreadRef } from "@raylane/contracts";
+import { isRepositoryCheckpointScope } from "@raylane/client-runtime/state/thread-repositories";
+import { resolveWorkspaceFilePath } from "@raylane/shared/path";
 import { Atom } from "effect/reactivity";
 import { createContext, useEffect, useRef, type ReactNode } from "react";
 
@@ -31,7 +31,7 @@ export function FileMetadataThreadProvider(props: {
     checkpoints: OrchestrationV2ThreadProjection["checkpoints"];
   } | null>(null);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- invalidates the server file metadata cache for files whose checkpoints changed
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- invalidates the server file metadata cache for files whose checkpoints changed
   useEffect(() => {
     if (!threadRef || !cwd || !checkpoints) {
       previous.current = null;

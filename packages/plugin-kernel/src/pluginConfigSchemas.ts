@@ -3,7 +3,7 @@ import * as NodeCrypto from "node:crypto";
 
 import * as Schema from "effect/Schema";
 
-import type { CoBytePluginManifest } from "@cobyte/plugin-sdk/manifest";
+import type { RaylanePluginManifest } from "@raylane/plugin-sdk/manifest";
 import { DEFAULT_DENIED_DOMAINS, type EgressPolicy } from "./egressGuard.ts";
 
 export const BOT_CHANNEL_PLUGIN_IDS = [
@@ -169,7 +169,7 @@ export const DEFAULT_BUILTIN_PLUGIN_CONFIGS: Readonly<
     rateLimitPerMin: 50,
     webhookRoute: "/api/plugins/community.napcat-qq/onebot/event",
     webhookAuthMode: "onebot-hmac",
-    tokenSecretRef: "cobyte.napcat.webhook_token",
+    tokenSecretRef: "raylane.napcat.webhook_token",
     allowedUserIds: [],
     allowedGroupIds: [],
     requireAtInGroup: true,
@@ -181,7 +181,7 @@ export const DEFAULT_BUILTIN_PLUGIN_CONFIGS: Readonly<
     autoConnect: true,
     webhookRoute: "/api/plugins/builtin.channel-qq-official/webhook",
     rateLimitPerMin: 60,
-    clientSecretRef: "cobyte.qq_official.client_secret",
+    clientSecretRef: "raylane.qq_official.client_secret",
     allowedUserIds: [],
     allowedGroupIds: [],
     requireAtInGroup: true,
@@ -193,9 +193,9 @@ export const DEFAULT_BUILTIN_PLUGIN_CONFIGS: Readonly<
     autoConnect: true,
     webhookRoute: "/api/plugins/builtin.channel-feishu/webhook",
     rateLimitPerMin: 60,
-    appSecretRef: "cobyte.feishu.app_secret",
-    verificationTokenRef: "cobyte.feishu.verification_token",
-    encryptKeyRef: "cobyte.feishu.encrypt_key",
+    appSecretRef: "raylane.feishu.app_secret",
+    verificationTokenRef: "raylane.feishu.verification_token",
+    encryptKeyRef: "raylane.feishu.encrypt_key",
     allowedUserIds: [],
     allowedGroupIds: [],
     requireAtInGroup: true,
@@ -204,7 +204,7 @@ export const DEFAULT_BUILTIN_PLUGIN_CONFIGS: Readonly<
     clientId: "",
     robotCode: "",
     autoConnect: true,
-    clientSecretRef: "cobyte.dingtalk.client_secret",
+    clientSecretRef: "raylane.dingtalk.client_secret",
     allowedUserIds: [],
     allowedGroupIds: [],
     requireAtInGroup: true,
@@ -213,7 +213,7 @@ export const DEFAULT_BUILTIN_PLUGIN_CONFIGS: Readonly<
     apiBaseUrl: "https://api.telegram.org",
     pollingIntervalSec: 2,
     autoConnect: true,
-    botTokenRef: "cobyte.telegram.bot_token",
+    botTokenRef: "raylane.telegram.bot_token",
     allowedUserIds: [],
     allowedGroupIds: [],
     requireAtInGroup: true,
@@ -224,9 +224,9 @@ export const DEFAULT_BUILTIN_PLUGIN_CONFIGS: Readonly<
     apiBaseUrl: "https://qyapi.weixin.qq.com",
     webhookRoute: "/api/plugins/builtin.channel-wecom/webhook",
     rateLimitPerMin: 60,
-    corpSecretRef: "cobyte.wecom.corp_secret",
-    callbackTokenRef: "cobyte.wecom.callback_token",
-    encodingAesKeyRef: "cobyte.wecom.encoding_aes_key",
+    corpSecretRef: "raylane.wecom.corp_secret",
+    callbackTokenRef: "raylane.wecom.callback_token",
+    encodingAesKeyRef: "raylane.wecom.encoding_aes_key",
     allowedUserIds: [],
   } satisfies WeComConfig,
   "builtin.legacy-importer": {
@@ -257,7 +257,7 @@ const PLAINTEXT_SECRET_VALUE_PATTERNS: ReadonlyArray<RegExp> = [
 ];
 
 const SAFE_SECRET_REF_VALUE_RE =
-  /^(?:cobyte\.[a-z0-9_]+\.[A-Za-z0-9_-]{1,128}|secret-ref:[A-Za-z0-9._:-]+|\$secret:[A-Za-z0-9._:-]+|\[REDACTED\])$/;
+  /^(?:raylane\.[a-z0-9_]+\.[A-Za-z0-9_-]{1,128}|secret-ref:[A-Za-z0-9._:-]+|\$secret:[A-Za-z0-9._:-]+|\[REDACTED\])$/;
 
 function isSafeSecretReferenceString(value: string): boolean {
   const trimmed = value.trim();
@@ -497,7 +497,7 @@ function validateNapcatQqSemantics(cfg: NapcatQqConfig): string | undefined {
     validateNamespacedSecretRef(
       "community.napcat-qq",
       "tokenSecretRef",
-      "cobyte.napcat",
+      "raylane.napcat",
       cfg.tokenSecretRef,
     ) ??
     validateIdsWithRegex(
@@ -527,7 +527,7 @@ function validateQqOfficialSemantics(cfg: QqOfficialConfig): string | undefined 
     validateNamespacedSecretRef(
       "builtin.channel-qq-official",
       "clientSecretRef",
-      "cobyte.qq_official",
+      "raylane.qq_official",
       cfg.clientSecretRef,
     ) ??
     validateIdsWithRegex(
@@ -557,19 +557,19 @@ function validateFeishuSemantics(cfg: FeishuConfig): string | undefined {
     validateNamespacedSecretRef(
       "builtin.channel-feishu",
       "appSecretRef",
-      "cobyte.feishu",
+      "raylane.feishu",
       cfg.appSecretRef,
     ) ??
     validateNamespacedSecretRef(
       "builtin.channel-feishu",
       "verificationTokenRef",
-      "cobyte.feishu",
+      "raylane.feishu",
       cfg.verificationTokenRef,
     ) ??
     validateNamespacedSecretRef(
       "builtin.channel-feishu",
       "encryptKeyRef",
-      "cobyte.feishu",
+      "raylane.feishu",
       cfg.encryptKeyRef,
     ) ??
     validateIdsWithRegex(
@@ -602,7 +602,7 @@ function validateDingTalkSemantics(cfg: DingTalkConfig): string | undefined {
     validateNamespacedSecretRef(
       "builtin.channel-dingtalk",
       "clientSecretRef",
-      "cobyte.dingtalk",
+      "raylane.dingtalk",
       cfg.clientSecretRef,
     ) ??
     validateIdsWithRegex(
@@ -627,7 +627,7 @@ function validateTelegramSemantics(cfg: TelegramConfig): string | undefined {
     validateNamespacedSecretRef(
       "builtin.channel-telegram",
       "botTokenRef",
-      "cobyte.telegram",
+      "raylane.telegram",
       cfg.botTokenRef,
     ) ??
     validateIdsWithRegex(
@@ -661,19 +661,19 @@ function validateWeComSemantics(cfg: WeComConfig): string | undefined {
     validateNamespacedSecretRef(
       "builtin.channel-wecom",
       "corpSecretRef",
-      "cobyte.wecom",
+      "raylane.wecom",
       cfg.corpSecretRef,
     ) ??
     validateNamespacedSecretRef(
       "builtin.channel-wecom",
       "callbackTokenRef",
-      "cobyte.wecom",
+      "raylane.wecom",
       cfg.callbackTokenRef,
     ) ??
     validateNamespacedSecretRef(
       "builtin.channel-wecom",
       "encodingAesKeyRef",
-      "cobyte.wecom",
+      "raylane.wecom",
       cfg.encodingAesKeyRef,
     ) ??
     validateIdsWithRegex(
@@ -857,7 +857,7 @@ export function validatePluginConfig(
 }
 
 /** Computes a deterministic SHA-256 fingerprint over a plugin manifest's declared security permissions. */
-export function computePluginPermissionsFingerprint(manifest: CoBytePluginManifest): string {
+export function computePluginPermissionsFingerprint(manifest: RaylanePluginManifest): string {
   const canonical = {
     execution: manifest.execution,
     trust: manifest.trust,

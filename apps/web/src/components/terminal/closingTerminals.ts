@@ -1,5 +1,5 @@
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
-import type { ScopedThreadRef } from "@cobyte/contracts";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
+import type { ScopedThreadRef } from "@raylane/contracts";
 
 // Lifecycle commands run in order, so a queued close ends whichever shell holds its ID by then.
 const closingIdsByThread = new Map<string, Map<string, number>>();

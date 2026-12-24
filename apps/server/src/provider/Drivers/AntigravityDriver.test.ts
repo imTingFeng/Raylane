@@ -13,8 +13,8 @@ import {
   ProviderSessionId,
   ThreadId,
   type AntigravitySettings,
-} from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -42,12 +42,12 @@ import {
   resolveAntigravityInstanceDirectories,
 } from "../antigravityAuthSupport.ts";
 import { makeTurnInput } from "../../orchestration-v2/Adapters/AcpAdapterV2.testkit.ts";
-import * as ProviderEventLoggers from "@cobyte/provider-core/server/ProviderEventLoggers";
-import * as McpProviderSessions from "@cobyte/provider-core/server/McpProviderSessions";
+import * as ProviderEventLoggers from "@raylane/provider-core/server/ProviderEventLoggers";
+import * as McpProviderSessions from "@raylane/provider-core/server/McpProviderSessions";
 import * as ModelManifest from "../ModelManifest.ts";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
-import { knownProviderFailureMessage } from "@cobyte/provider-core/server/failure";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
+import { knownProviderFailureMessage } from "@raylane/provider-core/server/failure";
 import { resolveProviderCompatibility } from "../providerCompatibility.ts";
 import { AntigravityDriver } from "./AntigravityDriver.ts";
 import * as ProviderHostLive from "../ProviderHostLive.ts";
@@ -124,12 +124,12 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
         ...(options.newSessionErrorData === undefined
           ? []
           : [
-              `export COBYTE_ACP_NEW_SESSION_ERROR_DATA=${shellQuote(JSON.stringify(options.newSessionErrorData))}`,
+              `export RAYLANE_ACP_NEW_SESSION_ERROR_DATA=${shellQuote(JSON.stringify(options.newSessionErrorData))}`,
             ]),
         ...(options.initialMode === undefined
           ? []
-          : [`export COBYTE_ACP_INITIAL_MODE=${shellQuote(options.initialMode)}`]),
-        `export COBYTE_ACP_AGENT_VERSION=${shellQuote(options.agentVersion ?? "1.5.12")}`,
+          : [`export RAYLANE_ACP_INITIAL_MODE=${shellQuote(options.initialMode)}`]),
+        `export RAYLANE_ACP_AGENT_VERSION=${shellQuote(options.agentVersion ?? "1.5.12")}`,
         `exec ${shellQuote(nodePath)} ${shellQuote(mockAgentPath)} "$@"`,
         "",
       ].join("\n"),
@@ -242,8 +242,8 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
     config: { ...AntigravityDriver.defaultConfig(), ...options.config },
     environment: [
       { name: "PATH", value: instancePath },
-      { name: "COBYTE_ACP_ANTIGRAVITY", value: "1" },
-      { name: "COBYTE_ACP_REQUEST_LOG_PATH", value: requestLog },
+      { name: "RAYLANE_ACP_ANTIGRAVITY", value: "1" },
+      { name: "RAYLANE_ACP_REQUEST_LOG_PATH", value: requestLog },
       { name: "GEMINI_API_KEY", value: "must-not-be-used" },
       { name: "google_api_key", value: "must-not-be-used" },
       { name: "GOOGLE_APPLICATION_CREDENTIALS", value: "/must-not-be-used.json" },
@@ -477,16 +477,16 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
   );
 
   it.effect.skipIf(windowsHost)(
-    "gives a thread session its own CoByte thread and MCP fallback environment",
+    "gives a thread session its own Raylane thread and MCP fallback environment",
     () =>
       Effect.gen(function* () {
         const h = yield* makeHarness({
           environment: [
-            { name: "COBYTE_THREAD_ID", value: "thread-antigravity-ambient" },
-            { name: "COBYTE_ACP_MCP_ENDPOINT", value: "http://127.0.0.1:9/ambient" },
-            { name: "COBYTE_ACP_MCP_AUTHORIZATION", value: "Bearer ambient-token" },
-            { name: "COBYTE_ACP_MCP_NODE", value: "/ambient/node" },
-            { name: "COBYTE_ACP_MCP_ENTRYPOINT", value: "/ambient/entrypoint.mjs" },
+            { name: "RAYLANE_THREAD_ID", value: "thread-antigravity-ambient" },
+            { name: "RAYLANE_ACP_MCP_ENDPOINT", value: "http://127.0.0.1:9/ambient" },
+            { name: "RAYLANE_ACP_MCP_AUTHORIZATION", value: "Bearer ambient-token" },
+            { name: "RAYLANE_ACP_MCP_NODE", value: "/ambient/node" },
+            { name: "RAYLANE_ACP_MCP_ENTRYPOINT", value: "/ambient/entrypoint.mjs" },
           ],
         });
         yield* h.refresh();
@@ -531,19 +531,19 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
         );
         expect(agentLaunches).toHaveLength(2);
         expect(agentLaunches[1]?.environment).toMatchObject({
-          COBYTE_THREAD_ID: threadId,
-          COBYTE_ACP_MCP_ENDPOINT: endpoint,
-          COBYTE_ACP_MCP_AUTHORIZATION: "Bearer antigravity-thread-token",
-          COBYTE_ACP_MCP_NODE: process.execPath,
-          COBYTE_ACP_MCP_ENTRYPOINT: entrypoint,
+          RAYLANE_THREAD_ID: threadId,
+          RAYLANE_ACP_MCP_ENDPOINT: endpoint,
+          RAYLANE_ACP_MCP_AUTHORIZATION: "Bearer antigravity-thread-token",
+          RAYLANE_ACP_MCP_NODE: process.execPath,
+          RAYLANE_ACP_MCP_ENTRYPOINT: entrypoint,
         });
         // Model refresh and sign-in launches are not part of a thread.
         expect(agentLaunches[0]?.environment).toMatchObject({
-          COBYTE_THREAD_ID: "thread-antigravity-ambient",
-          COBYTE_ACP_MCP_ENDPOINT: "http://127.0.0.1:9/ambient",
-          COBYTE_ACP_MCP_AUTHORIZATION: "Bearer ambient-token",
-          COBYTE_ACP_MCP_NODE: "/ambient/node",
-          COBYTE_ACP_MCP_ENTRYPOINT: "/ambient/entrypoint.mjs",
+          RAYLANE_THREAD_ID: "thread-antigravity-ambient",
+          RAYLANE_ACP_MCP_ENDPOINT: "http://127.0.0.1:9/ambient",
+          RAYLANE_ACP_MCP_AUTHORIZATION: "Bearer ambient-token",
+          RAYLANE_ACP_MCP_NODE: "/ambient/node",
+          RAYLANE_ACP_MCP_ENTRYPOINT: "/ambient/entrypoint.mjs",
         });
         yield* h.assertClosed;
       }),
@@ -575,7 +575,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
             yield* session.ensureThread({ threadId, modelSelection, runtimePolicy });
           }),
         ).pipe(Effect.flip);
-        const message = `Antigravity 1.4.5 does not work with this CoByte release. Update the Antigravity executable at ${old.executablePath} to >=1.5.12 <2, then retry.`;
+        const message = `Antigravity 1.4.5 does not work with this Raylane release. Update the Antigravity executable at ${old.executablePath} to >=1.5.12 <2, then retry.`;
         expect(knownProviderFailureMessage(error)).toBe(message);
         expect((yield* h.refresh().pipe(Effect.flip)).detail).toBe(message);
         const methods = (yield* h.readRequests).map((request) => request.method);
@@ -838,13 +838,13 @@ it.layer(layerTest, { excludeTestServices: true })(
         enabled: true,
         config: AntigravityDriver.defaultConfig(),
         environment: [
-          { name: "COBYTE_ACP_ANTIGRAVITY", value: "1" },
-          { name: "COBYTE_ACP_AGENT_VERSION", value: "1.5.12" },
-          { name: "COBYTE_ACP_AUTH_METHOD_ID", value: "oauth-personal" },
-          { name: "COBYTE_ACP_MCP_HTTP", value: options.supportsHttpMcp === false ? "0" : "1" },
-          { name: "COBYTE_ACP_REQUEST_LOG_PATH", value: requestLog },
+          { name: "RAYLANE_ACP_ANTIGRAVITY", value: "1" },
+          { name: "RAYLANE_ACP_AGENT_VERSION", value: "1.5.12" },
+          { name: "RAYLANE_ACP_AUTH_METHOD_ID", value: "oauth-personal" },
+          { name: "RAYLANE_ACP_MCP_HTTP", value: options.supportsHttpMcp === false ? "0" : "1" },
+          { name: "RAYLANE_ACP_REQUEST_LOG_PATH", value: requestLog },
           {
-            name: "COBYTE_ANTIGRAVITY_STANDBY_POOL_SIZE",
+            name: "RAYLANE_ANTIGRAVITY_STANDBY_POOL_SIZE",
             value: String(options.standbyPoolSize ?? 1),
           },
           ...(options.extraEnv ?? []),
@@ -913,9 +913,9 @@ it.layer(layerTest, { excludeTestServices: true })(
           const h = yield* makeCrossPlatformStandbyHarness({
             standbyPoolSize: 1,
             extraEnv: [
-              { name: "COBYTE_THREAD_ID", value: "ambient-must-not-leak" },
-              { name: "COBYTE_ACP_MCP_ENDPOINT", value: "http://127.0.0.1:9/ambient" },
-              { name: "COBYTE_ACP_MCP_AUTHORIZATION", value: "Bearer ambient-must-not-leak" },
+              { name: "RAYLANE_THREAD_ID", value: "ambient-must-not-leak" },
+              { name: "RAYLANE_ACP_MCP_ENDPOINT", value: "http://127.0.0.1:9/ambient" },
+              { name: "RAYLANE_ACP_MCP_AUTHORIZATION", value: "Bearer ambient-must-not-leak" },
             ],
           });
 
@@ -925,9 +925,9 @@ it.layer(layerTest, { excludeTestServices: true })(
           expect(
             canRebindAntigravityThreadEnvironment(
               {
-                COBYTE_THREAD_ID: "t-1",
-                COBYTE_ACP_MCP_ENDPOINT: "http://127.0.0.1:1/mcp",
-                COBYTE_ACP_MCP_AUTHORIZATION: "Bearer tok",
+                RAYLANE_THREAD_ID: "t-1",
+                RAYLANE_ACP_MCP_ENDPOINT: "http://127.0.0.1:1/mcp",
+                RAYLANE_ACP_MCP_AUTHORIZATION: "Bearer tok",
                 CUSTOM_USER_SECRET: "must-cold-spawn",
               },
               { command: process.execPath, entrypoint: "/app/index.mjs" },
@@ -982,22 +982,22 @@ it.layer(layerTest, { excludeTestServices: true })(
           );
 
           const standby1 = h.agentLaunches[1]!;
-          expect(standby1.environment.COBYTE_THREAD_ID).toBeUndefined();
-          expect(standby1.environment.COBYTE_ACP_MCP_ENDPOINT).toBeUndefined();
-          expect(standby1.environment.COBYTE_ACP_MCP_AUTHORIZATION).toBeUndefined();
+          expect(standby1.environment.RAYLANE_THREAD_ID).toBeUndefined();
+          expect(standby1.environment.RAYLANE_ACP_MCP_ENDPOINT).toBeUndefined();
+          expect(standby1.environment.RAYLANE_ACP_MCP_AUTHORIZATION).toBeUndefined();
           expect(standby1.tempDirectory).toBeDefined();
           const standby1ConfigPath = h.path.join(
             standby1.tempDirectory!,
             ANTIGRAVITY_STANDBY_MCP_CONFIG_FILENAME,
           );
-          expect(standby1.environment.COBYTE_ACP_MCP_CONFIG).toBe(standby1ConfigPath);
+          expect(standby1.environment.RAYLANE_ACP_MCP_CONFIG).toBe(standby1ConfigPath);
           // Zero credentials on disk while parked.
           expect(yield* h.fs.exists(standby1ConfigPath)).toBe(false);
           if (windowsHost) {
-            expect(standby1.environment.COBYTE_ACP_MCP_CALL).toBe(
+            expect(standby1.environment.RAYLANE_ACP_MCP_CALL).toBe(
               h.path.join(standby1.tempDirectory!, "acp-mcp-call.cmd"),
             );
-            expect(yield* h.fs.exists(standby1.environment.COBYTE_ACP_MCP_CALL!)).toBe(true);
+            expect(yield* h.fs.exists(standby1.environment.RAYLANE_ACP_MCP_CALL!)).toBe(true);
           }
 
           // Session 2 claims Standby #1 without running initialize/authenticate for Session 2.
@@ -1025,7 +1025,7 @@ it.layer(layerTest, { excludeTestServices: true })(
           expect(newSessions[1]?.params?.mcpServers).toEqual([
             {
               type: "http",
-              name: "cobyte",
+              name: "raylane",
               url: "http://127.0.0.1:43102/mcp",
               headers: [{ name: "Authorization", value: "Bearer token-thread-2" }],
             },
@@ -1156,7 +1156,7 @@ it.layer(layerTest, { excludeTestServices: true })(
             [
               'import * as fs from "node:fs";',
               'import * as readline from "node:readline";',
-              "const logPath = process.env.COBYTE_TEST_LOGOUT_LOG;",
+              "const logPath = process.env.RAYLANE_TEST_LOGOUT_LOG;",
               "const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });",
               "const send = (msg) => process.stdout.write(`${JSON.stringify(msg)}\\n`);",
               "let nextSession = 0;",
@@ -1222,7 +1222,7 @@ it.layer(layerTest, { excludeTestServices: true })(
           const hLogout = yield* makeCrossPlatformStandbyHarness({
             standbyPoolSize: 1,
             mockScriptPath: logoutAgentPath,
-            extraEnv: [{ name: "COBYTE_TEST_LOGOUT_LOG", value: logoutRequestLog }],
+            extraEnv: [{ name: "RAYLANE_TEST_LOGOUT_LOG", value: logoutRequestLog }],
           });
           const ws1 = yield* hLogout.fs.makeTempDirectoryScoped({ prefix: "ag-auth-1-" });
           const model1 = { instanceId: hLogout.instanceId, model: "gemini-test-low" };
@@ -1366,7 +1366,7 @@ it.layer(layerTest, { excludeTestServices: true })(
             scriptPath,
             [
               'import * as readline from "node:readline";',
-              "const gateUrl = process.env.COBYTE_TEST_INIT_GATE_URL;",
+              "const gateUrl = process.env.RAYLANE_TEST_INIT_GATE_URL;",
               "const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });",
               "const send = (msg) => process.stdout.write(`${JSON.stringify(msg)}\\n`);",
               "let nextSession = 0;",
@@ -1451,7 +1451,7 @@ it.layer(layerTest, { excludeTestServices: true })(
             mockScriptPath: scriptPath,
             extraEnv: [
               {
-                name: "COBYTE_TEST_INIT_GATE_URL",
+                name: "RAYLANE_TEST_INIT_GATE_URL",
                 value: `http://127.0.0.1:${controlServer.port}/init-gate`,
               },
             ],
@@ -1560,7 +1560,7 @@ it.layer(layerTest, { excludeTestServices: true })(
         Effect.gen(function* () {
           const h = yield* makeCrossPlatformStandbyHarness({
             standbyPoolSize: 1,
-            extraEnv: [{ name: "COBYTE_ANTIGRAVITY_STANDBY_IDLE_TTL_MS", value: "300" }],
+            extraEnv: [{ name: "RAYLANE_ANTIGRAVITY_STANDBY_IDLE_TTL_MS", value: "300" }],
           });
           const ws = yield* h.fs.makeTempDirectoryScoped({ prefix: "ag-ttl-ws-" });
           const modelSelection = { instanceId: h.instanceId, model: "gemini-test-low" };
@@ -1842,7 +1842,7 @@ it.layer(layerTest, { excludeTestServices: true })(
           expect([threadA, threadB]).toContain(winnerTarget.threadId);
           const coldFallback = h.agentLaunches[2]!;
           const loserThreadId = winnerTarget.threadId === threadA ? threadB : threadA;
-          expect(coldFallback.environment.COBYTE_THREAD_ID).toBe(loserThreadId);
+          expect(coldFallback.environment.RAYLANE_THREAD_ID).toBe(loserThreadId);
 
           // Closing both sessions and the driver releases every process, lease, and temp dir.
           yield* Scope.close(raceScope, Exit.void);
@@ -1865,7 +1865,7 @@ it.layer(layerTest, { excludeTestServices: true })(
           const h = yield* makeCrossPlatformStandbyHarness({
             standbyPoolSize: 1,
             scope: driverScope,
-            extraEnv: [{ name: "COBYTE_ACP_HANG_PROMPT_FOREVER", value: "1" }],
+            extraEnv: [{ name: "RAYLANE_ACP_HANG_PROMPT_FOREVER", value: "1" }],
           });
 
           const ws1 = yield* h.fs.makeTempDirectoryScoped({ prefix: "ag-crash-1-" });

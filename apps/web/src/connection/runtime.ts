@@ -1,10 +1,10 @@
-import { Connection } from "@cobyte/client-runtime/connection";
-import { ShellSnapshotLoader } from "@cobyte/client-runtime/state/shell";
+import { Connection } from "@raylane/client-runtime/connection";
+import { ShellSnapshotLoader } from "@raylane/client-runtime/state/shell";
 import {
   BoundedThreadSnapshotLoader,
   ThreadHistoryController,
-} from "@cobyte/client-runtime/state/threads";
-import { PullRequestDiffLoader } from "@cobyte/client-runtime/state/pull-requests";
+} from "@raylane/client-runtime/state/threads";
+import { PullRequestDiffLoader } from "@raylane/client-runtime/state/pull-requests";
 import * as Layer from "effect/Layer";
 import { Atom } from "effect/reactivity";
 

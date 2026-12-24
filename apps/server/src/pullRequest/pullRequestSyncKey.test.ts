@@ -1,4 +1,4 @@
-import { ProjectId, SourceControlProviderKind } from "@cobyte/contracts";
+import { ProjectId, SourceControlProviderKind } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { pullRequestSyncKey } from "./pullRequestSyncKey.ts";

@@ -68,7 +68,7 @@ export function stageWindowsDependencies(
       if (optional) return;
       throw new Error(`Unsupported Windows x64 dependency: ${name}`);
     }
-    if (name.startsWith("@cobyte/") || pkg.name !== name || !pkg.version) {
+    if (name.startsWith("@raylane/") || pkg.name !== name || !pkg.version) {
       throw new Error(`Unresolved standalone dependency ${name} at ${source}`);
     }
     const existing = versions.get(name);
@@ -96,7 +96,7 @@ export type Distribution = "server" | "desktop" | "web";
 const required: Record<Distribution, readonly string[]> = {
   server: [
     "serve.cmd",
-    "cobyte.cmd",
+    "raylane.cmd",
     "runtime/node.exe",
     "runtime/LICENSE",
     "server/bin.mjs",
@@ -113,10 +113,10 @@ const required: Record<Distribution, readonly string[]> = {
     "apps/desktop/dist-electron-client/main.cjs",
     "apps/desktop/dist-electron-client/preload.cjs",
     "apps/web/dist-client/index.html",
-    "apps/web/dist-client/cobyte-client.json",
+    "apps/web/dist-client/raylane-client.json",
     "node_modules/@napi-rs/keyring-win32-x64-msvc/keyring.win32-x64-msvc.node",
   ],
-  web: ["index.html", "cobyte-client.json", "third-party-licenses.json"],
+  web: ["index.html", "raylane-client.json", "third-party-licenses.json"],
 };
 
 export function verifyStandaloneFiles(
@@ -127,7 +127,7 @@ export function verifyStandaloneFiles(
   const entries = new Set(paths.map((path) => normalized(path).replace(/^\/+/, "")));
   for (const name of entries) {
     if (
-      /(^|\/)(?:\.\.|\.git|\.pnpm|userdata|server\.asar|@cobyte|@clerk|@statsig)(?:\/|$)|\.(pdb|glb|map|patch)$/i.test(
+      /(^|\/)(?:\.\.|\.git|\.pnpm|userdata|server\.asar|@raylane|@clerk|@statsig)(?:\/|$)|\.(pdb|glb|map|patch)$/i.test(
         name,
       ) ||
       (kind !== "server" &&

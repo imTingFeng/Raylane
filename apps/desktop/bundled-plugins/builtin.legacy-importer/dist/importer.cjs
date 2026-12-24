@@ -44,7 +44,7 @@ var NodePath2 = __toESM(require("node:path"), 1);
 var NodeSqlite = __toESM(require("node:sqlite"), 1);
 var NodeWorkerThreads = __toESM(require("node:worker_threads"), 1);
 
-// packages/shared/src/cobytePaths.ts
+// packages/shared/src/raylanePaths.ts
 function resolveLegacyReadOnlyImportCandidates(homeDirectory, joinPath) {
   const bytedockBase = joinPath(homeDirectory, ".bytedock");
   const plusBase = joinPath(homeDirectory, ".t3-plus");
@@ -134,7 +134,7 @@ function generateWindowsLauncherScript(options) {
   const psRootDir = encodePowerShellSingleQuotedLiteral(options.installDir);
   const psMode = encodePowerShellSingleQuotedLiteral(options.mode);
   const psSshTarget = encodePowerShellSingleQuotedLiteral(options.sshTarget.trim());
-  return `# CoByte External Tunnel Launcher (Hardened Job-Object Supervisor)
+  return `# Raylane External Tunnel Launcher (Hardened Job-Object Supervisor)
 $ErrorActionPreference = 'Continue'
 $DefaultMode = ${psMode}
 $DefaultRemotePort = ${options.remotePort}
@@ -144,7 +144,7 @@ $RootDir = ${psRootDir}
 $BinDir = Join-Path $RootDir 'bin'
 $ConfigDir = Join-Path $RootDir 'config'
 $LogDir = Join-Path $RootDir 'logs'
-$LogFile = Join-Path $LogDir 'cobyte-tunnel.log'
+$LogFile = Join-Path $LogDir 'raylane-tunnel.log'
 $ControlLockPath = Join-Path $RootDir '.control.lock'
 $AliveLockPath = Join-Path $RootDir '.supervisor.alive.lock'
 $SupervisorStatePath = Join-Path $RootDir '.supervisor.json'
@@ -152,13 +152,13 @@ $LegacySupervisorStatePath = Join-Path $RootDir '.supervisor-state.json'
 $SupervisorInitPath = Join-Path $RootDir '.supervisor.initialized'
 $RuntimeChildrenPath = Join-Path $RootDir '.runtime-children.json'
 $TunnelMetaPath = Join-Path $RootDir 'tunnel-meta.json'
-$Hy2Bin = if ($env:COBYTE_TUNNEL_HY2_BIN) { $env:COBYTE_TUNNEL_HY2_BIN } else { Join-Path $BinDir 'hysteria.exe' }
+$Hy2Bin = if ($env:RAYLANE_TUNNEL_HY2_BIN) { $env:RAYLANE_TUNNEL_HY2_BIN } else { Join-Path $BinDir 'hysteria.exe' }
 $Hy2Config = Join-Path $ConfigDir 'hysteria.yaml'
-$FrpcBin = if ($env:COBYTE_TUNNEL_FRPC_BIN) { $env:COBYTE_TUNNEL_FRPC_BIN } else { Join-Path $BinDir 'frpc.exe' }
+$FrpcBin = if ($env:RAYLANE_TUNNEL_FRPC_BIN) { $env:RAYLANE_TUNNEL_FRPC_BIN } else { Join-Path $BinDir 'frpc.exe' }
 $FrpcConfig = Join-Path $ConfigDir 'frpc.toml'
-$SshBin = if ($env:COBYTE_TUNNEL_SSH_BIN) { $env:COBYTE_TUNNEL_SSH_BIN } else { 'ssh.exe' }
+$SshBin = if ($env:RAYLANE_TUNNEL_SSH_BIN) { $env:RAYLANE_TUNNEL_SSH_BIN } else { 'ssh.exe' }
 
-if (-not ('CoByteTunnelNative' -as [type])) {
+if (-not ('RaylaneTunnelNative' -as [type])) {
   Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
@@ -323,7 +323,7 @@ public static class StrictCli {
   }
 }
 
-public static class CoByteTunnelNative {
+public static class RaylaneTunnelNative {
   private const uint JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000;
   private const int JobObjectExtendedLimitInformation = 9;
   private const uint EXTENDED_STARTUPINFO_PRESENT = 0x00080000;
@@ -491,7 +491,7 @@ public static class CoByteTunnelNative {
     }
 
     public bool IsExited(out int exitCode) {
-      return CoByteTunnelNative.IsProcessHandleExited(Volatile.Read(ref _processHandle), out exitCode);
+      return RaylaneTunnelNative.IsProcessHandleExited(Volatile.Read(ref _processHandle), out exitCode);
     }
 
     public string[] InheritedHandleRoles = new string[0];
@@ -502,7 +502,7 @@ public static class CoByteTunnelNative {
       IntPtr hp = Interlocked.Exchange(ref _processHandle, IntPtr.Zero);
       if (hp != IntPtr.Zero && hp != INVALID_HANDLE_VALUE) {
         try {
-          CoByteTunnelNative.TerminateHandle(hp, waitMs);
+          RaylaneTunnelNative.TerminateHandle(hp, waitMs);
         } finally {
           Interlocked.Increment(ref _processCloseCount);
           CloseHandle(hp);
@@ -649,7 +649,7 @@ public static class CoByteTunnelNative {
   private static string[] GetCandidateHomeDirs() {
     var set = new HashSet<string>(StringComparer.Ordinal);
     string[] raw = new string[] {
-      Environment.GetEnvironmentVariable("COBYTE_TUNNEL_HOME_DIR"),
+      Environment.GetEnvironmentVariable("RAYLANE_TUNNEL_HOME_DIR"),
       Environment.GetEnvironmentVariable("USERPROFILE"),
       Environment.GetEnvironmentVariable("HOME"),
       Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
@@ -789,10 +789,10 @@ public static class CoByteTunnelNative {
       Path.Combine(rootDir, ".runtime-children.json.tmp"),
       Path.Combine(rootDir, ".supervisor.initialized"),
       Path.Combine(rootDir, ".supervisor.initialized.tmp"),
-      Path.Combine(rootDir, "cobyte-tunnel.ps1"),
-      Path.Combine(rootDir, "cobyte-tunnel.cmd"),
-      Path.Combine(rootDir, "cobyte-tunnel.sh"),
-      Path.Combine(rootDir, "logs", "cobyte-tunnel.log"),
+      Path.Combine(rootDir, "raylane-tunnel.ps1"),
+      Path.Combine(rootDir, "raylane-tunnel.cmd"),
+      Path.Combine(rootDir, "raylane-tunnel.sh"),
+      Path.Combine(rootDir, "logs", "raylane-tunnel.log"),
       Path.Combine(rootDir, "logs", "t3-tunnel.log"),
       Path.Combine(rootDir, "logs", "hysteria.log"),
       Path.Combine(rootDir, "logs", "hysteria.err.log"),
@@ -1712,7 +1712,7 @@ try {
 
 # Full root-to-leaf reparse-point & legacy-realpath workspace guard BEFORE creating logs/ or opening any file.
 try {
-  [CoByteTunnelNative]::AssertSafeWorkspace($RootDir)
+  [RaylaneTunnelNative]::AssertSafeWorkspace($RootDir)
 } catch {
   [Console]::Error.WriteLine("[error] Unsafe tunnel workspace rejected: $($_.Exception.Message)")
   exit 1
@@ -1721,7 +1721,7 @@ try {
 function Write-Log([string]$Message) {
   $line = "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $Message"
   try {
-    [CoByteTunnelNative]::AssertSafeWorkspaceSubpath($RootDir, $LogFile, "logFile")
+    [RaylaneTunnelNative]::AssertSafeWorkspaceSubpath($RootDir, $LogFile, "logFile")
     Add-Content -Path $LogFile -Value $line -Encoding UTF8
   } catch {}
   Write-Output $line
@@ -1732,7 +1732,7 @@ function Get-NowMs() {
 }
 
 function Get-DirHash([string]$Dir) {
-  $norm = [CoByteTunnelNative]::NormalizePath($Dir)
+  $norm = [RaylaneTunnelNative]::NormalizePath($Dir)
   $sha = [System.Security.Cryptography.SHA256]::Create()
   try {
     $bytes = [System.Text.Encoding]::UTF8.GetBytes($norm)
@@ -1766,7 +1766,7 @@ function Resolve-EffectiveConfig() {
 
   if (Test-Path -LiteralPath $TunnelMetaPath -PathType Leaf) {
     try {
-      [CoByteTunnelNative]::AssertSafeWorkspaceSubpath($RootDir, $TunnelMetaPath, "tunnelMeta")
+      [RaylaneTunnelNative]::AssertSafeWorkspaceSubpath($RootDir, $TunnelMetaPath, "tunnelMeta")
       $metaRaw = [System.IO.File]::ReadAllText($TunnelMetaPath, [System.Text.Encoding]::UTF8)
       $meta = [StrictJson]::ParseTunnelMeta($metaRaw)
       if ($meta.HasMode) { $effMode = $meta.Mode }
@@ -1806,7 +1806,7 @@ function Compute-ConfigFingerprint() {
   return (Resolve-EffectiveConfig).ConfigFingerprint
 }
 
-if ($env:COBYTE_TUNNEL_PRINT_EFFECTIVE -eq "1") {
+if ($env:RAYLANE_TUNNEL_PRINT_EFFECTIVE -eq "1") {
   $effOut = Resolve-EffectiveConfig
   $payload = [ordered]@{
     rootDir = $RootDir
@@ -1821,16 +1821,16 @@ if ($env:COBYTE_TUNNEL_PRINT_EFFECTIVE -eq "1") {
   exit 0
 }
 
-[CoByteTunnelNative]::AssertSafeWorkspaceSubpath($RootDir, $LogDir, "logDir")
+[RaylaneTunnelNative]::AssertSafeWorkspaceSubpath($RootDir, $LogDir, "logDir")
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 
 $DirHash = Get-DirHash $RootDir
-$SupervisorMutexName = "Local\\CoByteExternalTunnelSupervisor_$DirHash"
+$SupervisorMutexName = "Local\\RaylaneExternalTunnelSupervisor_$DirHash"
 $InitEffective = Resolve-EffectiveConfig
 $LegacyMutexName = "Local\\T3CodeHy2Tunnel_$($InitEffective.RemotePort)"
 
 function Acquire-ControlLock([int]$TimeoutMs = 15000) {
-  [CoByteTunnelNative]::AssertSafeWorkspaceSubpath($RootDir, $ControlLockPath, "controlLock")
+  [RaylaneTunnelNative]::AssertSafeWorkspaceSubpath($RootDir, $ControlLockPath, "controlLock")
   $deadline = (Get-NowMs) + $TimeoutMs
   while ($true) {
     try {
@@ -1858,8 +1858,8 @@ function Release-ControlLock($LockStream) {
 
 function Read-SupervisorStateLocked([bool]$AllowMigrate = $false) {
   try {
-    [CoByteTunnelNative]::AssertSafeWorkspaceSubpath($RootDir, $SupervisorStatePath, "supervisorState")
-    [CoByteTunnelNative]::AssertSafeWorkspaceSubpath($RootDir, $LegacySupervisorStatePath, "legacySupervisorState")
+    [RaylaneTunnelNative]::AssertSafeWorkspaceSubpath($RootDir, $SupervisorStatePath, "supervisorState")
+    [RaylaneTunnelNative]::AssertSafeWorkspaceSubpath($RootDir, $LegacySupervisorStatePath, "legacySupervisorState")
   } catch {
     return [pscustomobject]@{
       Corrupted = $true
@@ -1943,7 +1943,7 @@ function Read-SupervisorStateLocked([bool]$AllowMigrate = $false) {
 
 function Write-SupervisorStateLocked($StateObj) {
   if (-not (Test-Path -LiteralPath $SupervisorInitPath)) {
-    [CoByteTunnelNative]::AtomicWriteAllText($RootDir, $SupervisorInitPath, "1")
+    [RaylaneTunnelNative]::AtomicWriteAllText($RootDir, $SupervisorInitPath, "1")
   }
   $stopReq = if ($null -eq $StateObj.stopRequestedInstance) { $null } else { [string]$StateObj.stopRequestedInstance }
   $json = [StrictJson]::SerializeSupervisorState(
@@ -1955,10 +1955,10 @@ function Write-SupervisorStateLocked($StateObj) {
     $(if ($null -eq $StateObj.circuitOpenReason) { $null } else { [string]$StateObj.circuitOpenReason }),
     $stopReq
   )
-  [CoByteTunnelNative]::AtomicWriteAllText($RootDir, $SupervisorStatePath, $json)
+  [RaylaneTunnelNative]::AtomicWriteAllText($RootDir, $SupervisorStatePath, $json)
   if (Test-Path -LiteralPath $LegacySupervisorStatePath) {
     try {
-      [CoByteTunnelNative]::AssertSafeWorkspaceSubpath($RootDir, $LegacySupervisorStatePath, "legacySupervisorState")
+      [RaylaneTunnelNative]::AssertSafeWorkspaceSubpath($RootDir, $LegacySupervisorStatePath, "legacySupervisorState")
       [System.IO.File]::Delete($LegacySupervisorStatePath)
     } catch {}
   }
@@ -1969,7 +1969,7 @@ function Read-RuntimeChildrenLocked() {
     return [pscustomobject]@{ Exists = $false; Corrupted = $false; Record = $null }
   }
   try {
-    [CoByteTunnelNative]::AssertSafeWorkspaceSubpath($RootDir, $RuntimeChildrenPath, "runtimeChildren")
+    [RaylaneTunnelNative]::AssertSafeWorkspaceSubpath($RootDir, $RuntimeChildrenPath, "runtimeChildren")
     $raw = [System.IO.File]::ReadAllText($RuntimeChildrenPath, [System.Text.Encoding]::UTF8)
     $parsed = [StrictJson]::ValidateRuntimeChildren($raw)
     $validatedChildren = New-Object System.Collections.Generic.List[object]
@@ -2012,13 +2012,13 @@ function Write-RuntimeChildrenLocked($SupervisorPid, $SupervisorFt, $SupervisorI
     children = @($ChildrenList)
   }
   $json = ConvertTo-Json -InputObject $payload -Depth 5
-  [CoByteTunnelNative]::AtomicWriteAllText($RootDir, $RuntimeChildrenPath, $json)
+  [RaylaneTunnelNative]::AtomicWriteAllText($RootDir, $RuntimeChildrenPath, $json)
 }
 
 function Test-HealthEndpoint([string]$Url, [bool]$AllowLegacyFallback = $false, [string]$ExpectedEnvironmentId = "") {
   if ([string]::IsNullOrWhiteSpace($Url)) { return $false }
-  $effectiveExpectedEnvId = if (-not [string]::IsNullOrWhiteSpace($env:COBYTE_EXPECTED_ENVIRONMENT_ID)) {
-    $env:COBYTE_EXPECTED_ENVIRONMENT_ID.Trim()
+  $effectiveExpectedEnvId = if (-not [string]::IsNullOrWhiteSpace($env:RAYLANE_EXPECTED_ENVIRONMENT_ID)) {
+    $env:RAYLANE_EXPECTED_ENVIRONMENT_ID.Trim()
   } elseif (-not [string]::IsNullOrWhiteSpace($ExpectedEnvironmentId)) {
     $ExpectedEnvironmentId.Trim()
   } else {
@@ -2030,14 +2030,14 @@ function Test-HealthEndpoint([string]$Url, [bool]$AllowLegacyFallback = $false, 
     return $false
   }
   $normPath = $parsedUri.AbsolutePath.TrimEnd('/')
-  $isEnvEndpoint = $normPath -match '(?i)/\\.well-known/(cobyte|t3)/environment$'
+  $isEnvEndpoint = $normPath -match '(?i)/\\.well-known/(raylane|t3)/environment$'
   $candidates = @($trimmed)
   if ($normPath -match '(?i)/\\.well-known/t3/environment$') {
-    $upgradedPath = $normPath -replace '(?i)/\\.well-known/t3/environment$', '/.well-known/cobyte/environment'
+    $upgradedPath = $normPath -replace '(?i)/\\.well-known/t3/environment$', '/.well-known/raylane/environment'
     $upgraded = $parsedUri.GetLeftPart([System.UriPartial]::Authority) + $upgradedPath + $parsedUri.Query
     $candidates = @($upgraded, $trimmed)
-  } elseif ($AllowLegacyFallback -and ($normPath -match '(?i)/\\.well-known/cobyte/environment$')) {
-    $legacyPath = $normPath -replace '(?i)/\\.well-known/cobyte/environment$', '/.well-known/t3/environment'
+  } elseif ($AllowLegacyFallback -and ($normPath -match '(?i)/\\.well-known/raylane/environment$')) {
+    $legacyPath = $normPath -replace '(?i)/\\.well-known/raylane/environment$', '/.well-known/t3/environment'
     $legacyUrl = $parsedUri.GetLeftPart([System.UriPartial]::Authority) + $legacyPath + $parsedUri.Query
     $candidates = @($trimmed, $legacyUrl)
   }
@@ -2094,9 +2094,9 @@ function Test-HealthEndpoint([string]$Url, [bool]$AllowLegacyFallback = $false, 
 }
 
 function Get-Hy2LocalPorts() {
-  if ($env:COBYTE_TUNNEL_HY2_PORTS) {
+  if ($env:RAYLANE_TUNNEL_HY2_PORTS) {
     $parsed = @()
-    foreach ($part in ($env:COBYTE_TUNNEL_HY2_PORTS -split ',')) {
+    foreach ($part in ($env:RAYLANE_TUNNEL_HY2_PORTS -split ',')) {
       $p = 0
       if ([int]::TryParse($part.Trim(), [ref]$p) -and $p -gt 0) { $parsed += $p }
     }
@@ -2285,8 +2285,8 @@ function Reset-FailureCounters() {
 
 # --- Step 1: Acquire .control.lock FIRST before claiming ownership or spawning any child ---
 $SupervisorPid = $PID
-$SupervisorFt = [CoByteTunnelNative]::GetCurrentCreationFileTime()
-$SupervisorImg = [CoByteTunnelNative]::GetCurrentImagePath()
+$SupervisorFt = [RaylaneTunnelNative]::GetCurrentCreationFileTime()
+$SupervisorImg = [RaylaneTunnelNative]::GetCurrentImagePath()
 $SupervisorInstanceKey = "$($SupervisorPid):$($SupervisorFt)"
 $script:CooperativeStopRequested = $false
 $SupervisorMutex = $null
@@ -2300,8 +2300,8 @@ $script:LastAttemptMode = $InitEffective.Mode
 
 $initLock = Acquire-ControlLock
 try {
-  if ([CoByteTunnelNative]::IsAliveLockHeld($RootDir, $AliveLockPath) -or [CoByteTunnelNative]::IsNamedMutexHeld($SupervisorMutexName)) {
-    Write-Log "[info] Another CoByte tunnel supervisor holds lifetime lock ($AliveLockPath / $SupervisorMutexName); exiting."
+  if ([RaylaneTunnelNative]::IsAliveLockHeld($RootDir, $AliveLockPath) -or [RaylaneTunnelNative]::IsNamedMutexHeld($SupervisorMutexName)) {
+    Write-Log "[info] Another Raylane tunnel supervisor holds lifetime lock ($AliveLockPath / $SupervisorMutexName); exiting."
     exit 0
   }
 
@@ -2347,7 +2347,7 @@ try {
   if ($childrenRead.Exists -and $null -ne $childrenRead.Record) {
     $rec = $childrenRead.Record
     if ($null -ne $rec.supervisorPid -and -not [string]::IsNullOrEmpty([string]$rec.supervisorCreationFileTime)) {
-      $supState = [CoByteTunnelNative]::CheckProcessAliveIdentity([int]$rec.supervisorPid, [string]$rec.supervisorCreationFileTime, [string]$rec.supervisorImagePath)
+      $supState = [RaylaneTunnelNative]::CheckProcessAliveIdentity([int]$rec.supervisorPid, [string]$rec.supervisorCreationFileTime, [string]$rec.supervisorImagePath)
       if ($supState -eq "alive_match") {
         Write-Log "[info] Existing verified supervisor PID=$($rec.supervisorPid) is still alive; exiting."
         exit 0
@@ -2366,7 +2366,7 @@ try {
   # Standby check: if tunnel-meta.json healthUrl is already healthy, or legacy mutex is held, exit cleanly.
   if (Test-Path -LiteralPath $TunnelMetaPath) {
     try {
-      [CoByteTunnelNative]::AssertSafeWorkspaceSubpath($RootDir, $TunnelMetaPath, "tunnelMeta")
+      [RaylaneTunnelNative]::AssertSafeWorkspaceSubpath($RootDir, $TunnelMetaPath, "tunnelMeta")
       $metaRaw = [System.IO.File]::ReadAllText($TunnelMetaPath, [System.Text.Encoding]::UTF8)
       $meta = [StrictJson]::ParseTunnelMeta($metaRaw)
       if ($meta -and (-not [string]::IsNullOrWhiteSpace($meta.HealthUrl)) -and (Test-HealthEndpoint $meta.HealthUrl $meta.AllowLegacyEnvironmentFallback $meta.ExpectedEnvironmentId)) {
@@ -2375,7 +2375,7 @@ try {
       }
     } catch {}
   }
-  if ([CoByteTunnelNative]::IsNamedMutexHeld($LegacyMutexName)) {
+  if ([RaylaneTunnelNative]::IsNamedMutexHeld($LegacyMutexName)) {
     Write-Log "[info] Standby: legacy tunnel mutex ($LegacyMutexName) is held; exiting without touching processes."
     exit 0
   }
@@ -2396,14 +2396,14 @@ try {
     }
   }
   foreach ($port in $hy2Ports) {
-    $pids = [CoByteTunnelNative]::GetListeningPidsForPort($port)
+    $pids = [RaylaneTunnelNative]::GetListeningPidsForPort($port)
     foreach ($lpid in $pids) {
       if ($lpid -eq $SupervisorPid) { continue }
       if (-not $CanReclaimOrphans -or $orphanPids.Count -eq 0) {
         Write-Log "[warn] port_conflict: unverified listener PID=$lpid occupies 127.0.0.1:$port; entering standby."
         exit 0
       }
-      $reclaimRes = [CoByteTunnelNative]::ReclaimVerifiedListener($lpid, $orphanPids.ToArray(), $orphanFts.ToArray(), $orphanImgs.ToArray(), 3000)
+      $reclaimRes = [RaylaneTunnelNative]::ReclaimVerifiedListener($lpid, $orphanPids.ToArray(), $orphanFts.ToArray(), $orphanImgs.ToArray(), 3000)
       if ($reclaimRes -eq 1) {
         Write-Log "[info] Reclaimed verified orphan listener PID=$lpid on 127.0.0.1:$port."
       } elseif ($reclaimRes -eq 0) {
@@ -2415,12 +2415,12 @@ try {
     }
   }
 
-  $SupervisorMutex = [CoByteTunnelNative]::TryAcquireLifetimeMutex($SupervisorMutexName)
+  $SupervisorMutex = [RaylaneTunnelNative]::TryAcquireLifetimeMutex($SupervisorMutexName)
   if ($null -eq $SupervisorMutex) {
     Write-Log "[info] Lost lifetime mutex race ($SupervisorMutexName); exiting."
     exit 0
   }
-  $AliveLockStream = [CoByteTunnelNative]::TryAcquireAliveLock($RootDir, $AliveLockPath)
+  $AliveLockStream = [RaylaneTunnelNative]::TryAcquireAliveLock($RootDir, $AliveLockPath)
   if ($null -eq $AliveLockStream) {
     try { $SupervisorMutex.ReleaseMutex() } catch {}
     try { $SupervisorMutex.Dispose() } catch {}
@@ -2428,7 +2428,7 @@ try {
     Write-Log "[info] Lost lifetime file lock race ($AliveLockPath); exiting."
     exit 0
   }
-  $JobHandle = [CoByteTunnelNative]::CreateKillOnCloseJob()
+  $JobHandle = [RaylaneTunnelNative]::CreateKillOnCloseJob()
   if (-not [string]::IsNullOrEmpty($state.stopRequestedInstance) -and (-not (Test-IsStopRequestedForSelf $state))) {
     $state.stopRequestedInstance = $null
     Write-SupervisorStateLocked $state
@@ -2469,9 +2469,9 @@ function Test-IsAvOrAccessException($Exception) {
 }
 
 function Spawn-ChildInCurrentLock([string]$Role, [string]$ExePath, [string]$ArgsString, [string]$OutLog, [string]$ErrLog, $EffectiveCfg) {
-  [CoByteTunnelNative]::AssertSafeWorkspaceSubpath($RootDir, $OutLog, "stdoutLog")
-  [CoByteTunnelNative]::AssertSafeWorkspaceSubpath($RootDir, $ErrLog, "stderrLog")
-  $spawned = [CoByteTunnelNative]::SpawnInJobSuspended($JobHandle, $ExePath, $ArgsString, $RootDir, $OutLog, $ErrLog)
+  [RaylaneTunnelNative]::AssertSafeWorkspaceSubpath($RootDir, $OutLog, "stdoutLog")
+  [RaylaneTunnelNative]::AssertSafeWorkspaceSubpath($RootDir, $ErrLog, "stderrLog")
+  $spawned = [RaylaneTunnelNative]::SpawnInJobSuspended($JobHandle, $ExePath, $ArgsString, $RootDir, $OutLog, $ErrLog)
   try {
     $ActiveChildren[$Role] = [pscustomobject]@{
       role = $Role
@@ -2561,7 +2561,7 @@ function Spawn-SupervisedForwarder([bool]$FrpcBlockedFlag, [int[]]$Hy2PortsList)
     $tryFrp = $false
     if ($eff.Mode -eq "frp") {
       $tryFrp = $true
-    } elseif ($eff.Mode -eq "auto" -and (-not $FrpcBlockedFlag) -and (Test-Path -LiteralPath $FrpcBin) -and (($env:COBYTE_TUNNEL_FRPC_ARGS) -or (Test-Path -LiteralPath $FrpcConfig))) {
+    } elseif ($eff.Mode -eq "auto" -and (-not $FrpcBlockedFlag) -and (Test-Path -LiteralPath $FrpcBin) -and (($env:RAYLANE_TUNNEL_FRPC_ARGS) -or (Test-Path -LiteralPath $FrpcConfig))) {
       $tryFrp = $true
     }
 
@@ -2572,7 +2572,7 @@ function Spawn-SupervisedForwarder([bool]$FrpcBlockedFlag, [int[]]$Hy2PortsList)
       $resolvedFrpc = Resolve-ExecutablePath $FrpcBin
       $frpOut = Join-Path $LogDir 'frpc.log'
       $frpErr = Join-Path $LogDir 'frpc.err.log'
-      $frpArgsStr = if ($env:COBYTE_TUNNEL_FRPC_ARGS) { $env:COBYTE_TUNNEL_FRPC_ARGS } else { Join-Win32Args @('-c', $FrpcConfig) }
+      $frpArgsStr = if ($env:RAYLANE_TUNNEL_FRPC_ARGS) { $env:RAYLANE_TUNNEL_FRPC_ARGS } else { Join-Win32Args @('-c', $FrpcConfig) }
       Write-Log "[info] Starting frpc ($resolvedFrpc)"
       try {
         $child = Spawn-ChildInCurrentLock "frpc" $resolvedFrpc $frpArgsStr $frpOut $frpErr $eff
@@ -2615,7 +2615,7 @@ function Spawn-SupervisedForwarder([bool]$FrpcBlockedFlag, [int[]]$Hy2PortsList)
         '--',
         $safeSshTarget
       )
-      $sshArgsStr = if ($env:COBYTE_TUNNEL_SSH_ARGS) { $env:COBYTE_TUNNEL_SSH_ARGS } else { Join-Win32Args $sshArgsArr }
+      $sshArgsStr = if ($env:RAYLANE_TUNNEL_SSH_ARGS) { $env:RAYLANE_TUNNEL_SSH_ARGS } else { Join-Win32Args $sshArgsArr }
       Write-Log "[info] Starting ssh reverse tunnel ($resolvedSsh)"
       $child = Spawn-ChildInCurrentLock "ssh" $resolvedSsh $sshArgsStr $sshOut $sshErr $eff
       return [pscustomobject]@{ Status = "spawned"; Role = "ssh"; Child = $child; WaitMs = [int64]0; Effective = $eff; FrpcBlocked = $nextFrpcBlocked }
@@ -2652,7 +2652,7 @@ function Cleanup-AllChildren() {
     }
   }
   if ($JobHandle -ne [IntPtr]::Zero) {
-    [CoByteTunnelNative]::CloseHandleSafe($JobHandle)
+    [RaylaneTunnelNative]::CloseHandleSafe($JobHandle)
     $JobHandle = [IntPtr]::Zero
   }
   if ($null -ne $AliveLockStream) {
@@ -2675,9 +2675,9 @@ function Resolve-ExecutablePath([string]$Exe) {
 
 try {
   $startEff = Resolve-EffectiveConfig
-  Write-Log "[info] CoByte external tunnel starting (mode=$($startEff.Mode), remotePort=$($startEff.RemotePort), localPort=$($startEff.LocalPort), pid=$SupervisorPid)"
+  Write-Log "[info] Raylane external tunnel starting (mode=$($startEff.Mode), remotePort=$($startEff.RemotePort), localPort=$($startEff.LocalPort), pid=$SupervisorPid)"
   $hy2Ports = Get-Hy2LocalPorts
-  $skipFwd = ($env:COBYTE_TUNNEL_SKIP_FWD -eq "1")
+  $skipFwd = ($env:RAYLANE_TUNNEL_SKIP_FWD -eq "1")
   $frpcBlocked = $false
 
   while ($true) {
@@ -2731,14 +2731,14 @@ try {
 
     if ($hy2Exited) {
       $resolvedHy2 = Resolve-ExecutablePath $Hy2Bin
-      if (-not (Test-Path $resolvedHy2) -or ((-not $env:COBYTE_TUNNEL_HY2_ARGS) -and (-not (Test-Path $Hy2Config)))) {
+      if (-not (Test-Path $resolvedHy2) -or ((-not $env:RAYLANE_TUNNEL_HY2_ARGS) -and (-not (Test-Path $Hy2Config)))) {
         Write-Log "[error] Missing hysteria binary or config/hysteria.yaml in $RootDir"
         if (Sleep-CheckingPause 10000) { break }
         continue
       }
       $hy2Out = Join-Path $LogDir 'hysteria.log'
       $hy2Err = Join-Path $LogDir 'hysteria.err.log'
-      $hy2ArgsStr = if ($env:COBYTE_TUNNEL_HY2_ARGS) { $env:COBYTE_TUNNEL_HY2_ARGS } else { Join-Win32Args @('-c', $Hy2Config) }
+      $hy2ArgsStr = if ($env:RAYLANE_TUNNEL_HY2_ARGS) { $env:RAYLANE_TUNNEL_HY2_ARGS } else { Join-Win32Args @('-c', $Hy2Config) }
       Write-Log "[info] Starting hysteria ($resolvedHy2)"
       try {
         $spawnRes = Spawn-SupervisedChild "hysteria" $resolvedHy2 $hy2ArgsStr $hy2Out $hy2Err
@@ -2878,7 +2878,7 @@ ROOT_DIR=${shRootDir}
 BIN_DIR="$ROOT_DIR/bin"
 CONFIG_DIR="$ROOT_DIR/config"
 LOG_DIR="$ROOT_DIR/logs"
-LOG_FILE="$LOG_DIR/cobyte-tunnel.log"
+LOG_FILE="$LOG_DIR/raylane-tunnel.log"
 CONTROL_LOCK="$ROOT_DIR/.control.lock"
 ALIVE_LOCK="$ROOT_DIR/.supervisor.alive.lock"
 STATE_FILE="$ROOT_DIR/.supervisor.json"
@@ -2886,13 +2886,13 @@ LEGACY_STATE_FILE="$ROOT_DIR/.supervisor-state.json"
 INIT_MARKER="$ROOT_DIR/.supervisor.initialized"
 CHILDREN_FILE="$ROOT_DIR/.runtime-children.json"
 META_FILE="$ROOT_DIR/tunnel-meta.json"
-HY2_BIN="\${COBYTE_TUNNEL_HY2_BIN:-$BIN_DIR/hysteria}"
+HY2_BIN="\${RAYLANE_TUNNEL_HY2_BIN:-$BIN_DIR/hysteria}"
 HY2_CONFIG="$CONFIG_DIR/hysteria.yaml"
-FRPC_BIN="\${COBYTE_TUNNEL_FRPC_BIN:-$BIN_DIR/frpc}"
+FRPC_BIN="\${RAYLANE_TUNNEL_FRPC_BIN:-$BIN_DIR/frpc}"
 FRPC_CONFIG="$CONFIG_DIR/frpc.toml"
-SSH_BIN="\${COBYTE_TUNNEL_SSH_BIN:-ssh}"
+SSH_BIN="\${RAYLANE_TUNNEL_SSH_BIN:-ssh}"
 DEFAULT_NODE_BIN=${shDefaultNodeBin}
-NODE_BIN="\${COBYTE_NODE_BIN:-$DEFAULT_NODE_BIN}"
+NODE_BIN="\${RAYLANE_NODE_BIN:-$DEFAULT_NODE_BIN}"
 DEFAULT_MODE=${shMode}
 DEFAULT_REMOTE_PORT=${shRemotePort}
 DEFAULT_LOCAL_PORT=${shLocalPort}
@@ -2915,20 +2915,20 @@ fi
 
 run_state_helper() {
   # Close lock FDs 8 and 9 so helper subprocess never inherits kernel lock handles.
-  COBYTE_ROOT_DIR="$ROOT_DIR" \\
-  COBYTE_DEFAULT_MODE="$DEFAULT_MODE" \\
-  COBYTE_DEFAULT_REMOTE_PORT="$DEFAULT_REMOTE_PORT" \\
-  COBYTE_DEFAULT_LOCAL_PORT="$DEFAULT_LOCAL_PORT" \\
-  COBYTE_DEFAULT_SSH_TARGET="$DEFAULT_SSH_TARGET" \\
-  COBYTE_MODE="$MODE" \\
-  COBYTE_MODE_BOUND="\${MODE_BOUND:-}" \\
-  COBYTE_REMOTE_PORT="$REMOTE_PORT" \\
-  COBYTE_REMOTE_PORT_BOUND="\${REMOTE_PORT_BOUND:-}" \\
-  COBYTE_LOCAL_PORT="$LOCAL_PORT" \\
-  COBYTE_LOCAL_PORT_BOUND="\${LOCAL_PORT_BOUND:-}" \\
-  COBYTE_SSH_TARGET="$SSH_TARGET" \\
-  COBYTE_SSH_TARGET_BOUND="\${SSH_TARGET_BOUND:-}" \\
-  "$NODE_BIN" -- - \${1+"$@"} 8>&- 9>&- <<'__COBYTE_NODE_HELPER__'
+  RAYLANE_ROOT_DIR="$ROOT_DIR" \\
+  RAYLANE_DEFAULT_MODE="$DEFAULT_MODE" \\
+  RAYLANE_DEFAULT_REMOTE_PORT="$DEFAULT_REMOTE_PORT" \\
+  RAYLANE_DEFAULT_LOCAL_PORT="$DEFAULT_LOCAL_PORT" \\
+  RAYLANE_DEFAULT_SSH_TARGET="$DEFAULT_SSH_TARGET" \\
+  RAYLANE_MODE="$MODE" \\
+  RAYLANE_MODE_BOUND="\${MODE_BOUND:-}" \\
+  RAYLANE_REMOTE_PORT="$REMOTE_PORT" \\
+  RAYLANE_REMOTE_PORT_BOUND="\${REMOTE_PORT_BOUND:-}" \\
+  RAYLANE_LOCAL_PORT="$LOCAL_PORT" \\
+  RAYLANE_LOCAL_PORT_BOUND="\${LOCAL_PORT_BOUND:-}" \\
+  RAYLANE_SSH_TARGET="$SSH_TARGET" \\
+  RAYLANE_SSH_TARGET_BOUND="\${SSH_TARGET_BOUND:-}" \\
+  "$NODE_BIN" -- - \${1+"$@"} 8>&- 9>&- <<'__RAYLANE_NODE_HELPER__'
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -2938,7 +2938,7 @@ const cp = require("node:child_process");
 const _argOffset = process.argv[1] === "-" ? 2 : 1;
 const cmd = process.argv[_argOffset];
 const cmdArgs = process.argv.slice(_argOffset + 1);
-const root = process.env.COBYTE_ROOT_DIR;
+const root = process.env.RAYLANE_ROOT_DIR;
 const statePath = path.join(root, ".supervisor.json");
 const legacyStatePath = path.join(root, ".supervisor-state.json");
 const initPath = path.join(root, ".supervisor.initialized");
@@ -2989,7 +2989,7 @@ function isWithinRoot(childNorm, rootNorm) {
 
 function getCandidateHomeDirs() {
   const out = new Set();
-  for (const cand of [process.env.COBYTE_TUNNEL_HOME_DIR, process.env.HOME, process.env.USERPROFILE, os.homedir()]) {
+  for (const cand of [process.env.RAYLANE_TUNNEL_HOME_DIR, process.env.HOME, process.env.USERPROFILE, os.homedir()]) {
     if (typeof cand === "string" && cand.trim()) {
       out.add(normPath(cand.trim()));
     }
@@ -3094,10 +3094,10 @@ function assertSafeWorkspace(rootDir) {
     path.join(rootDir, ".runtime-children.json.tmp"),
     path.join(rootDir, ".supervisor.initialized"),
     path.join(rootDir, ".supervisor.initialized.tmp"),
-    path.join(rootDir, "cobyte-tunnel.ps1"),
-    path.join(rootDir, "cobyte-tunnel.cmd"),
-    path.join(rootDir, "cobyte-tunnel.sh"),
-    path.join(rootDir, "logs", "cobyte-tunnel.log"),
+    path.join(rootDir, "raylane-tunnel.ps1"),
+    path.join(rootDir, "raylane-tunnel.cmd"),
+    path.join(rootDir, "raylane-tunnel.sh"),
+    path.join(rootDir, "logs", "raylane-tunnel.log"),
     path.join(rootDir, "logs", "t3-tunnel.log"),
     path.join(rootDir, "logs", "hysteria.log"),
     path.join(rootDir, "logs", "hysteria.err.log"),
@@ -3216,14 +3216,14 @@ function shaOrMissing(p) {
 }
 
 function resolveEffectiveConfig() {
-  let mode = process.env.COBYTE_DEFAULT_MODE || "auto";
-  let remotePort = parseInt(process.env.COBYTE_DEFAULT_REMOTE_PORT || "3773", 10) || 3773;
-  let localPort = parseInt(process.env.COBYTE_DEFAULT_LOCAL_PORT || "3773", 10) || 3773;
-  let sshTarget = (process.env.COBYTE_DEFAULT_SSH_TARGET || "my-vps").trim();
-  const modeBound = process.env.COBYTE_MODE_BOUND === "1";
-  const remoteBound = process.env.COBYTE_REMOTE_PORT_BOUND === "1";
-  const localBound = process.env.COBYTE_LOCAL_PORT_BOUND === "1";
-  const sshBound = process.env.COBYTE_SSH_TARGET_BOUND === "1";
+  let mode = process.env.RAYLANE_DEFAULT_MODE || "auto";
+  let remotePort = parseInt(process.env.RAYLANE_DEFAULT_REMOTE_PORT || "3773", 10) || 3773;
+  let localPort = parseInt(process.env.RAYLANE_DEFAULT_LOCAL_PORT || "3773", 10) || 3773;
+  let sshTarget = (process.env.RAYLANE_DEFAULT_SSH_TARGET || "my-vps").trim();
+  const modeBound = process.env.RAYLANE_MODE_BOUND === "1";
+  const remoteBound = process.env.RAYLANE_REMOTE_PORT_BOUND === "1";
+  const localBound = process.env.RAYLANE_LOCAL_PORT_BOUND === "1";
+  const sshBound = process.env.RAYLANE_SSH_TARGET_BOUND === "1";
   try {
     if (fs.existsSync(metaPath)) {
       assertSafeSubpath(root, metaPath, "tunnelMeta");
@@ -3238,10 +3238,10 @@ function resolveEffectiveConfig() {
       }
     }
   } catch {}
-  if (modeBound) mode = process.env.COBYTE_MODE || mode;
-  if (remoteBound) remotePort = parseInt(process.env.COBYTE_REMOTE_PORT || String(remotePort), 10) || remotePort;
-  if (localBound) localPort = parseInt(process.env.COBYTE_LOCAL_PORT || String(localPort), 10) || localPort;
-  if (sshBound) sshTarget = process.env.COBYTE_SSH_TARGET || sshTarget;
+  if (modeBound) mode = process.env.RAYLANE_MODE || mode;
+  if (remoteBound) remotePort = parseInt(process.env.RAYLANE_REMOTE_PORT || String(remotePort), 10) || remotePort;
+  if (localBound) localPort = parseInt(process.env.RAYLANE_LOCAL_PORT || String(localPort), 10) || localPort;
+  if (sshBound) sshTarget = process.env.RAYLANE_SSH_TARGET || sshTarget;
 
   const hy2 = shaOrMissing(path.join(root, "config", "hysteria.yaml"));
   const frp = shaOrMissing(path.join(root, "config", "frpc.toml"));
@@ -3516,7 +3516,7 @@ function terminateWin32OpenProcessSync(winPid, waitMs) {
     "Add-Type -TypeDefinition @\\x27",
     "using System;",
     "using System.Runtime.InteropServices;",
-    "public static class CoByteMsysTerm {",
+    "public static class RaylaneMsysTerm {",
     "  [DllImport(\\"kernel32.dll\\", SetLastError = true)] static extern IntPtr OpenProcess(uint a, bool i, int p);",
     "  [DllImport(\\"kernel32.dll\\", SetLastError = true)] static extern bool TerminateProcess(IntPtr h, uint c);",
     "  [DllImport(\\"kernel32.dll\\", SetLastError = true)] static extern uint WaitForSingleObject(IntPtr h, uint ms);",
@@ -3532,13 +3532,13 @@ function terminateWin32OpenProcessSync(winPid, waitMs) {
     "  }",
     "}",
     "\\x27@",
-    "Write-Output ([CoByteMsysTerm]::Kill([int]$env:COBYTE_WIN_PID, [int]$env:COBYTE_WAIT_MS))",
+    "Write-Output ([RaylaneMsysTerm]::Kill([int]$env:RAYLANE_WIN_PID, [int]$env:RAYLANE_WAIT_MS))",
   ].join("\\n");
   const encoded = Buffer.from(ps, "utf16le").toString("base64");
   const res = cp.spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", encoded], {
     encoding: "utf8",
     windowsHide: true,
-    env: { ...process.env, COBYTE_WIN_PID: String(winPid), COBYTE_WAIT_MS: String(waitMs) },
+    env: { ...process.env, RAYLANE_WIN_PID: String(winPid), RAYLANE_WAIT_MS: String(waitMs) },
   });
   const out = (res.stdout || "").trim().split(/\\r?\\n/).pop();
   if (out === "TERMINATED" || out === "EXITED" || out === "TIMEOUT" || out === "UNVERIFIED") return out;
@@ -3687,19 +3687,19 @@ async function probeHealth() {
     }
   } catch { return false; }
   if (!url) return false;
-  const expectedEnvId = (process.env.COBYTE_EXPECTED_ENVIRONMENT_ID || "").trim() || metaExpectedEnvId;
+  const expectedEnvId = (process.env.RAYLANE_EXPECTED_ENVIRONMENT_ID || "").trim() || metaExpectedEnvId;
   let parsed;
   try { parsed = new URL(url); } catch { return false; }
   const normPath = parsed.pathname.replace(/\\/+$/, "");
-  const isEnv = /\\/\\.well-known\\/(?:cobyte|t3)\\/environment$/i.test(normPath);
+  const isEnv = /\\/\\.well-known\\/(?:raylane|t3)\\/environment$/i.test(normPath);
   const candidates = [url];
   if (/\\/\\.well-known\\/t3\\/environment$/i.test(normPath)) {
     const u2 = new URL(parsed.toString());
-    u2.pathname = normPath.replace(/\\/\\.well-known\\/t3\\/environment$/i, "/.well-known/cobyte/environment");
+    u2.pathname = normPath.replace(/\\/\\.well-known\\/t3\\/environment$/i, "/.well-known/raylane/environment");
     candidates.unshift(u2.toString());
-  } else if (allowLegacyFallback && /\\/\\.well-known\\/cobyte\\/environment$/i.test(normPath)) {
+  } else if (allowLegacyFallback && /\\/\\.well-known\\/raylane\\/environment$/i.test(normPath)) {
     const u2 = new URL(parsed.toString());
-    u2.pathname = normPath.replace(/\\/\\.well-known\\/cobyte\\/environment$/i, "/.well-known/t3/environment");
+    u2.pathname = normPath.replace(/\\/\\.well-known\\/raylane\\/environment$/i, "/.well-known/t3/environment");
     candidates.push(u2.toString());
   }
   for (let idx = 0; idx < candidates.length; idx++) {
@@ -3741,10 +3741,10 @@ async function probeHealth() {
     try {
       const p = parseStrictCliArgs(cmdArgs);
       const boundMask = (p.mode !== null ? "1" : "0") + (p.remotePort !== null ? "1" : "0") + (p.localPort !== null ? "1" : "0") + (p.sshTarget !== null ? "1" : "0");
-      console.log("M:" + (p.mode !== null ? p.mode : process.env.COBYTE_DEFAULT_MODE));
-      console.log("RP:" + (p.remotePort !== null ? String(p.remotePort) : process.env.COBYTE_DEFAULT_REMOTE_PORT));
-      console.log("LP:" + (p.localPort !== null ? String(p.localPort) : process.env.COBYTE_DEFAULT_LOCAL_PORT));
-      console.log("ST:" + (p.sshTarget !== null ? p.sshTarget : process.env.COBYTE_DEFAULT_SSH_TARGET));
+      console.log("M:" + (p.mode !== null ? p.mode : process.env.RAYLANE_DEFAULT_MODE));
+      console.log("RP:" + (p.remotePort !== null ? String(p.remotePort) : process.env.RAYLANE_DEFAULT_REMOTE_PORT));
+      console.log("LP:" + (p.localPort !== null ? String(p.localPort) : process.env.RAYLANE_DEFAULT_LOCAL_PORT));
+      console.log("ST:" + (p.sshTarget !== null ? p.sshTarget : process.env.RAYLANE_DEFAULT_SSH_TARGET));
       console.log("B:" + boundMask);
       console.log("F:" + (p.force ? "1" : "0"));
     } catch (err) {
@@ -4153,7 +4153,7 @@ async function probeHealth() {
     }));
   }
 })();
-__COBYTE_NODE_HELPER__
+__RAYLANE_NODE_HELPER__
 }
 
 # Strict CLI parsing BEFORE creating any directory, log, or lock file.
@@ -4189,7 +4189,7 @@ esac
 # Full root-to-leaf symlink/reparse-point & legacy-realpath workspace guard BEFORE mkdir/log/lock!
 run_state_helper check_safe_workspace >/dev/null || exit 1
 
-if [ "\${COBYTE_TUNNEL_PRINT_EFFECTIVE:-0}" = "1" ]; then
+if [ "\${RAYLANE_TUNNEL_PRINT_EFFECTIVE:-0}" = "1" ]; then
   run_state_helper effective_fp
   exit 0
 fi
@@ -4204,11 +4204,11 @@ log() {
 
 # Detect kernel flock(2) provider; fail closed with 0 spawns if none exists.
 FLOCK_PROVIDER=""
-if [ -n "\${COBYTE_TUNNEL_FLOCK_PROVIDER:-}" ]; then
-  case "$COBYTE_TUNNEL_FLOCK_PROVIDER" in
+if [ -n "\${RAYLANE_TUNNEL_FLOCK_PROVIDER:-}" ]; then
+  case "$RAYLANE_TUNNEL_FLOCK_PROVIDER" in
     flock|python3|perl)
-      if command -v "$COBYTE_TUNNEL_FLOCK_PROVIDER" >/dev/null 2>&1; then
-        FLOCK_PROVIDER="$COBYTE_TUNNEL_FLOCK_PROVIDER"
+      if command -v "$RAYLANE_TUNNEL_FLOCK_PROVIDER" >/dev/null 2>&1; then
+        FLOCK_PROVIDER="$RAYLANE_TUNNEL_FLOCK_PROVIDER"
       fi
       ;;
   esac
@@ -4231,7 +4231,7 @@ ALIVE_LOCK_PID=""
 FLOCK_HOLDER_PID=""
 FLOCK_HOLDER_RESULT=""
 _READY_SEQ=0
-CTRL_LOCK_TIMEOUT_MS="\${COBYTE_TUNNEL_CONTROL_LOCK_TIMEOUT_MS:-15000}"
+CTRL_LOCK_TIMEOUT_MS="\${RAYLANE_TUNNEL_CONTROL_LOCK_TIMEOUT_MS:-15000}"
 
 # Starts a non-blocking, bounded kernel flock(2) holder without mkfifo.
 # Sets FLOCK_HOLDER_PID and FLOCK_HOLDER_RESULT in the current shell.
@@ -4810,8 +4810,8 @@ write_children_locked
 load_effective_config
 release_control_lock
 
-log "[info] CoByte external tunnel starting (mode=$EFF_MODE, remotePort=$EFF_REMOTE_PORT, localPort=$EFF_LOCAL_PORT, pid=$$)"
-SKIP_FWD="\${COBYTE_TUNNEL_SKIP_FWD:-0}"
+log "[info] Raylane external tunnel starting (mode=$EFF_MODE, remotePort=$EFF_REMOTE_PORT, localPort=$EFF_LOCAL_PORT, pid=$$)"
+SKIP_FWD="\${RAYLANE_TUNNEL_SKIP_FWD:-0}"
 HY2_OUT="$LOG_DIR/hysteria.log"
 HY2_ERR="$LOG_DIR/hysteria.err.log"
 FRPC_OUT="$LOG_DIR/frpc.log"
@@ -4871,7 +4871,7 @@ while [ "$STOPPING" -eq 0 ]; do
     esac
     load_effective_config
     HY2_ATTEMPT_FP="$EFF_FP"
-    if [ ! -e "$HY2_BIN" ] || { [ -z "\${COBYTE_TUNNEL_HY2_ARGS:-}" ] && [ ! -f "$HY2_CONFIG" ]; }; then
+    if [ ! -e "$HY2_BIN" ] || { [ -z "\${RAYLANE_TUNNEL_HY2_ARGS:-}" ] && [ ! -f "$HY2_CONFIG" ]; }; then
       release_control_lock
       log "[error] Missing hysteria binary or config/hysteria.yaml in $ROOT_DIR"
       if sleep_checking_pause 10000; then break; fi
@@ -4885,9 +4885,9 @@ while [ "$STOPPING" -eq 0 ]; do
     HY2_OUT_OFF="$(run_state_helper file_size "$HY2_OUT")"
     HY2_ERR_OFF="$(run_state_helper file_size "$HY2_ERR")"
     _hy2_spawn_ok=0
-    if [ -n "\${COBYTE_TUNNEL_HY2_ARGS:-}" ]; then
+    if [ -n "\${RAYLANE_TUNNEL_HY2_ARGS:-}" ]; then
       # shellcheck disable=SC2086
-      spawn_gated_child "hysteria" "$HY2_BIN" "$HY2_OUT" "$HY2_ERR" $COBYTE_TUNNEL_HY2_ARGS && _hy2_spawn_ok=1
+      spawn_gated_child "hysteria" "$HY2_BIN" "$HY2_OUT" "$HY2_ERR" $RAYLANE_TUNNEL_HY2_ARGS && _hy2_spawn_ok=1
     else
       spawn_gated_child "hysteria" "$HY2_BIN" "$HY2_OUT" "$HY2_ERR" -c "$HY2_CONFIG" && _hy2_spawn_ok=1
     fi
@@ -4981,7 +4981,7 @@ while [ "$STOPPING" -eq 0 ]; do
       TRY_FRP=0
       if [ "$EFF_MODE" = "frp" ]; then
         TRY_FRP=1
-      elif [ "$EFF_MODE" = "auto" ] && [ "$FRPC_BLOCKED" -eq 0 ] && [ -e "$FRPC_BIN" ] && { [ -n "\${COBYTE_TUNNEL_FRPC_ARGS:-}" ] || [ -f "$FRPC_CONFIG" ]; }; then
+      elif [ "$EFF_MODE" = "auto" ] && [ "$FRPC_BLOCKED" -eq 0 ] && [ -e "$FRPC_BIN" ] && { [ -n "\${RAYLANE_TUNNEL_FRPC_ARGS:-}" ] || [ -f "$FRPC_CONFIG" ]; }; then
         if [ ! -x "$FRPC_BIN" ]; then
           FRPC_BLOCKED=1
           log "[warn] frpc binary is not executable (EACCES); falling back to SSH-over-Hysteria2"
@@ -5001,9 +5001,9 @@ while [ "$STOPPING" -eq 0 ]; do
         FWD_BIN="$FRPC_BIN"
         FWD_OUT_OFF="$(run_state_helper file_size "$FRPC_OUT")"
         FWD_ERR_OFF="$(run_state_helper file_size "$FRPC_ERR")"
-        if [ -n "\${COBYTE_TUNNEL_FRPC_ARGS:-}" ]; then
+        if [ -n "\${RAYLANE_TUNNEL_FRPC_ARGS:-}" ]; then
           # shellcheck disable=SC2086
-          spawn_gated_child "frpc" "$FRPC_BIN" "$FRPC_OUT" "$FRPC_ERR" $COBYTE_TUNNEL_FRPC_ARGS && _fwd_spawn_ok=1
+          spawn_gated_child "frpc" "$FRPC_BIN" "$FRPC_OUT" "$FRPC_ERR" $RAYLANE_TUNNEL_FRPC_ARGS && _fwd_spawn_ok=1
         else
           spawn_gated_child "frpc" "$FRPC_BIN" "$FRPC_OUT" "$FRPC_ERR" -c "$FRPC_CONFIG" && _fwd_spawn_ok=1
         fi
@@ -5024,9 +5024,9 @@ while [ "$STOPPING" -eq 0 ]; do
         FWD_BIN="$SSH_BIN"
         FWD_OUT_OFF="$(run_state_helper file_size "$SSH_OUT")"
         FWD_ERR_OFF="$(run_state_helper file_size "$SSH_ERR")"
-        if [ -n "\${COBYTE_TUNNEL_SSH_ARGS:-}" ]; then
+        if [ -n "\${RAYLANE_TUNNEL_SSH_ARGS:-}" ]; then
           # shellcheck disable=SC2086
-          spawn_gated_child "ssh" "$SSH_BIN" "$SSH_OUT" "$SSH_ERR" $COBYTE_TUNNEL_SSH_ARGS && _fwd_spawn_ok=1
+          spawn_gated_child "ssh" "$SSH_BIN" "$SSH_OUT" "$SSH_ERR" $RAYLANE_TUNNEL_SSH_ARGS && _fwd_spawn_ok=1
         else
           spawn_gated_child "ssh" "$SSH_BIN" "$SSH_OUT" "$SSH_ERR" \\
             -N -o HostName=127.0.0.1 -o Port=10222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \\
@@ -5100,7 +5100,7 @@ function upgradeLegacyTunnelHealthUrl(url) {
     if (/\/\.well-known\/t3\/environment$/i.test(normPath)) {
       parsed.pathname = normPath.replace(
         /\/\.well-known\/t3\/environment$/i,
-        "/.well-known/cobyte/environment"
+        "/.well-known/raylane/environment"
       );
       return parsed.toString();
     }
@@ -5108,7 +5108,7 @@ function upgradeLegacyTunnelHealthUrl(url) {
   } catch {
     return trimmed.replace(
       /\/\.well-known\/t3\/environment\/?(?=[?#]|$)/i,
-      "/.well-known/cobyte/environment"
+      "/.well-known/raylane/environment"
     );
   }
 }
@@ -6348,7 +6348,7 @@ async function copyFileSafe(src, dest, overwrite, guard) {
   if (NodeFS2.existsSync(dest) && !overwrite) {
     return { copied: false, bytes: 0 };
   }
-  const tmpDest = `${dest}.cobyte-import-tmp`;
+  const tmpDest = `${dest}.raylane-import-tmp`;
   const bakDest = `${dest}.pre-import.bak`;
   if (guard) {
     assertSafeTargetWritePath(tmpDest, guard);
@@ -6482,7 +6482,7 @@ async function snapshotSqliteReadOnly(sourceDbPath, destinationPath) {
 }
 var activeImportTargets = /* @__PURE__ */ new Set();
 var DERIVED_TUNNEL_LOG_FILENAMES = [
-  "cobyte-tunnel.log",
+  "raylane-tunnel.log",
   "t3-tunnel.log",
   "hysteria.log",
   "hysteria.err.log",
@@ -6496,7 +6496,7 @@ var TUNNEL_IMPORT_PENDING_JOURNAL_FILENAME = ".tunnel-import-pending.json";
 async function runLegacyReadOnlyImport(options) {
   const target = NodePath2.resolve(options.targetStateDir);
   if (activeImportTargets.has(target))
-    throw new Error("A legacy import is already running for this CoByte profile.");
+    throw new Error("A legacy import is already running for this Raylane profile.");
   activeImportTargets.add(target);
   try {
     return await copyLegacyCategories(options);
@@ -6586,7 +6586,7 @@ function preflightValidateSettingsAndTunnelTargets(input) {
   for (const filename of SETTINGS_FILES) {
     const dest = NodePath2.join(input.targetStateDir, filename);
     assertSafeTargetWritePath(dest, settingsGuard);
-    assertSafeTargetWritePath(`${dest}.cobyte-import-tmp`, settingsGuard);
+    assertSafeTargetWritePath(`${dest}.raylane-import-tmp`, settingsGuard);
   }
   assertSafeTargetWritePath(
     NodePath2.join(input.targetStateDir, "settings.json.pre-import.bak"),
@@ -6611,12 +6611,12 @@ function preflightValidateSettingsAndTunnelTargets(input) {
   for (const logFile of DERIVED_TUNNEL_LOG_FILENAMES) {
     assertSafeTargetWritePath(NodePath2.join(targetTunnelDir, "logs", logFile), tunnelGuard);
   }
-  assertSafeTargetWritePath(NodePath2.join(targetTunnelDir, "cobyte-tunnel.ps1"), tunnelGuard);
-  assertSafeTargetWritePath(NodePath2.join(targetTunnelDir, "cobyte-tunnel.cmd"), tunnelGuard);
-  assertSafeTargetWritePath(NodePath2.join(targetTunnelDir, "cobyte-tunnel.sh"), tunnelGuard);
+  assertSafeTargetWritePath(NodePath2.join(targetTunnelDir, "raylane-tunnel.ps1"), tunnelGuard);
+  assertSafeTargetWritePath(NodePath2.join(targetTunnelDir, "raylane-tunnel.cmd"), tunnelGuard);
+  assertSafeTargetWritePath(NodePath2.join(targetTunnelDir, "raylane-tunnel.sh"), tunnelGuard);
   assertSafeTargetWritePath(NodePath2.join(targetTunnelDir, TUNNEL_META_FILENAME), tunnelGuard);
   assertSafeTargetWritePath(
-    NodePath2.join(targetTunnelDir, `${TUNNEL_META_FILENAME}.cobyte-import-tmp`),
+    NodePath2.join(targetTunnelDir, `${TUNNEL_META_FILENAME}.raylane-import-tmp`),
     tunnelGuard
   );
   const sourceTunnelDir = NodePath2.join(input.sourceRootDir, "tunnel");
@@ -6923,9 +6923,9 @@ async function importSettingsAndTunnelAtomically(input) {
     const isWin = NodeOS2.platform() === "win32";
     const targetEntryPath = NodePath2.join(
       targetTunnelDir,
-      isWin ? "cobyte-tunnel.ps1" : "cobyte-tunnel.sh"
+      isWin ? "raylane-tunnel.ps1" : "raylane-tunnel.sh"
     );
-    const targetLogPath = NodePath2.join(targetTunnelDir, "logs", "cobyte-tunnel.log");
+    const targetLogPath = NodePath2.join(targetTunnelDir, "logs", "raylane-tunnel.log");
     const shouldCommitTunnelAssets = needTunnelAssetMigration && (input.overwrite || isRetryRecovery || !settingsPreExisted && !tunnelPreExisted);
     let finalSettingsContent = rawSourceSettings;
     if (rawSourceSettings !== null) {
@@ -6990,8 +6990,8 @@ async function importSettingsAndTunnelAtomically(input) {
       for (const candidateName of [
         "t3-tunnel.ps1",
         "t3-tunnel.sh",
-        "cobyte-tunnel.ps1",
-        "cobyte-tunnel.sh"
+        "raylane-tunnel.ps1",
+        "raylane-tunnel.sh"
       ]) {
         const candidatePath = NodePath2.join(sourceTunnelDir, candidateName);
         if (readSafeFileStat(candidatePath) !== null) {
@@ -7012,22 +7012,22 @@ async function importSettingsAndTunnelAtomically(input) {
           remotePort: defaults.remotePort,
           localPort: defaults.localPort
         });
-        const stagedPs = NodePath2.join(stagingTunnelDir, "cobyte-tunnel.ps1");
+        const stagedPs = NodePath2.join(stagingTunnelDir, "raylane-tunnel.ps1");
         stagedTunnelAssets.push({
-          relPath: "cobyte-tunnel.ps1",
+          relPath: "raylane-tunnel.ps1",
           stagedPath: stagedPs,
           destPath: targetEntryPath,
           bytes: writeExclusiveFileFsync(stagedPs, psScript),
           sha256: sha256Bytes(psScript)
         });
         const cmdContent = `@echo off\r
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0cobyte-tunnel.ps1" %*\r
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0raylane-tunnel.ps1" %*\r
 `;
-        const stagedCmd = NodePath2.join(stagingTunnelDir, "cobyte-tunnel.cmd");
+        const stagedCmd = NodePath2.join(stagingTunnelDir, "raylane-tunnel.cmd");
         stagedTunnelAssets.push({
-          relPath: "cobyte-tunnel.cmd",
+          relPath: "raylane-tunnel.cmd",
           stagedPath: stagedCmd,
-          destPath: NodePath2.join(targetTunnelDir, "cobyte-tunnel.cmd"),
+          destPath: NodePath2.join(targetTunnelDir, "raylane-tunnel.cmd"),
           bytes: writeExclusiveFileFsync(stagedCmd, cmdContent),
           sha256: sha256Bytes(cmdContent)
         });
@@ -7039,9 +7039,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0cobyte-tunnel.ps1"
           remotePort: defaults.remotePort,
           localPort: defaults.localPort
         });
-        const stagedSh = NodePath2.join(stagingTunnelDir, "cobyte-tunnel.sh");
+        const stagedSh = NodePath2.join(stagingTunnelDir, "raylane-tunnel.sh");
         stagedTunnelAssets.push({
-          relPath: "cobyte-tunnel.sh",
+          relPath: "raylane-tunnel.sh",
           stagedPath: stagedSh,
           destPath: targetEntryPath,
           bytes: writeExclusiveFileFsync(stagedSh, shScript, 493),
@@ -7196,7 +7196,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0cobyte-tunnel.ps1"
             `Tunnel import recovery conflict: target file "${entry.relPath}" was modified or unrelated.`
           );
         }
-        const tmpDest = `${entry.destPath}.cobyte-import-tmp.${process.pid}.${NodeCrypto.randomBytes(4).toString("hex")}`;
+        const tmpDest = `${entry.destPath}.raylane-import-tmp.${process.pid}.${NodeCrypto.randomBytes(4).toString("hex")}`;
         assertSafeTargetWritePath(tmpDest, input.tunnelGuard);
         const bytes = NodeFS2.readFileSync(entry.stagedPath);
         writeExclusiveFileFsync(tmpDest, bytes, entry.mode);
@@ -7315,7 +7315,7 @@ async function copyLegacyCategories(options) {
   const sourceUserdataDir = resolveUserdataDir(options.sourceBaseDir);
   const sourceBrand = options.sourceBrand ?? inferLegacySourceBrand(options.sourceBaseDir);
   if (NodePath2.resolve(sourceUserdataDir) === NodePath2.resolve(options.targetStateDir)) {
-    throw new Error("Source and target CoByte userdata directories must be distinct.");
+    throw new Error("Source and target Raylane userdata directories must be distinct.");
   }
   const sourceRootDirEarly = resolveLegacyRootDir(options.sourceBaseDir);
   const targetBaseDirEarly = resolveTargetBaseDir(options.targetStateDir, options.targetBaseDir);

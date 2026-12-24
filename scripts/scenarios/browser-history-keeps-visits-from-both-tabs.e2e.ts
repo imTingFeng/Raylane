@@ -4,7 +4,7 @@ import * as NodeHttp from "node:http";
 
 import { expect } from "e2e";
 
-import { test, WEB } from "./cobyte.ts";
+import { test, WEB } from "./raylane.ts";
 
 test(
   "Browser history keeps visits from both open tabs after a reload",

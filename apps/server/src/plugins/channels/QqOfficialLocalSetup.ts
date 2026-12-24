@@ -17,7 +17,7 @@ export const QQ_OPEN_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 const QQ_APP_ID_RE = /^[1-9]\d{4,20}$/;
 const MAX_LOCAL_FILE_BYTES = 64 * 1024;
 const FORBIDDEN_SCAN_SEGMENTS = new Set([
-  ".cobyte",
+  ".raylane",
   ".bytedock",
   ".t3",
   ".t3-plus",
@@ -286,7 +286,7 @@ function scanLocalQqOfficialDirectory(
       };
     }
   } else {
-    const envDir = normalizeLocalConfigInput(process.env.COBYTE_QQ_LOCAL_CONFIG_DIR);
+    const envDir = normalizeLocalConfigInput(process.env.RAYLANE_QQ_LOCAL_CONFIG_DIR);
     if (envDir) {
       candidates.push(NodePath.resolve(envDir));
     }
@@ -356,7 +356,7 @@ function scanLocalQqOfficialDirectory(
 }
 
 const CONFLICT_ADVICE =
-  "Do not run DeskCourier --qq-official and CoByte QQ Official simultaneously on the same AppID (Tencent single-shard Gateway disconnects duplicate sessions).";
+  "Do not run DeskCourier --qq-official and Raylane QQ Official simultaneously on the same AppID (Tencent single-shard Gateway disconnects duplicate sessions).";
 
 /** Reads the same local setup bundle with or without the optional QQ network transport. */
 export function makeQqLocalSetup(

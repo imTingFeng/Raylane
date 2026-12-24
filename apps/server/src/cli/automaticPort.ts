@@ -1,5 +1,5 @@
-import { listensOnLoopback } from "@cobyte/shared/hostClassification";
-import * as NetService from "@cobyte/shared/Net";
+import { listensOnLoopback } from "@raylane/shared/hostClassification";
+import * as NetService from "@raylane/shared/Net";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -67,7 +67,7 @@ export const make = Effect.gen(function* () {
     }
     return yield* new CliError.UserError({
       cause:
-        "Windows is already using every port CoByte tried. Pass --port or set COBYTE_PORT to a port Windows is not using.",
+        "Windows is already using every port Raylane tried. Pass --port or set RAYLANE_PORT to a port Windows is not using.",
     });
   });
 });

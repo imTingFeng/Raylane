@@ -2,8 +2,8 @@ import {
   type ModelCapabilities,
   ProviderDriverKind,
   type ProviderOptionDescriptor,
-} from "@cobyte/contracts";
-import { type CustomModelDefinition, createModelCapabilities } from "@cobyte/shared/model";
+} from "@raylane/contracts";
+import { type CustomModelDefinition, createModelCapabilities } from "@raylane/shared/model";
 import { msg } from "gt-react";
 
 import { m, type MessageResolver } from "../../i18n/messages";

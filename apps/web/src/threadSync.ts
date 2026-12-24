@@ -1,4 +1,4 @@
-import type { EnvironmentThreadStatus } from "@cobyte/client-runtime/state/threads";
+import type { EnvironmentThreadStatus } from "@raylane/client-runtime/state/threads";
 import { msg } from "gt-react";
 
 import { m, type MessageResolver } from "./i18n/messages";

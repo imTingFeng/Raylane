@@ -2,7 +2,7 @@ import type {
   DesktopWindowsDefenderExclusionsState,
   EnvironmentId,
   ServerProvider,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { Settings2Icon, ShieldAlertIcon, ShieldCheckIcon, XIcon } from "lucide-react";

@@ -1,4 +1,4 @@
-import type { VcsRef } from "@cobyte/contracts";
+import type { VcsRef } from "@raylane/contracts";
 
 /** An empty base is automatic: the project's default branch, else `main` or `master`. */
 export function scheduledTaskWorktreeBaseRef(

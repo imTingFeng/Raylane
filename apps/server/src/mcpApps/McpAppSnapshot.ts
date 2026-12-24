@@ -1,4 +1,4 @@
-import type { ThreadId } from "@cobyte/contracts";
+import type { ThreadId } from "@raylane/contracts";
 import {
   injectMcpAppCsp,
   MCP_APP_MAX_HTML_BYTES,
@@ -7,7 +7,7 @@ import {
   readMcpAppCsp,
   readMcpAppPermissions,
   type McpAppReference,
-} from "@cobyte/shared/mcpApp";
+} from "@raylane/shared/mcpApp";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Predicate from "effect/Predicate";

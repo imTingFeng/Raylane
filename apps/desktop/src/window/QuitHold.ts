@@ -1,6 +1,6 @@
 // @effect-diagnostics globalDate:off globalTimers:off -- Synchronous before-input-event handler; key events must be timed and the watchdog scheduled outside any Effect runtime.
 
-import type { QuitConfirmationMode, QuitShortcutHintEvent } from "@cobyte/contracts";
+import type { QuitConfirmationMode, QuitShortcutHintEvent } from "@raylane/contracts";
 
 export const QUIT_HOLD_HINT_MS = 1000;
 export const QUIT_HOLD_DURATION_MS = 5000;

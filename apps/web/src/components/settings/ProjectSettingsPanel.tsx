@@ -1,13 +1,13 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { useComposerMenuState } from "../chat/useComposerMenuState";
 import { m as resolveMessage } from "../../i18n/messages";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
-import { AuthOrchestrationOperateScope } from "@cobyte/contracts";
+import { AuthOrchestrationOperateScope } from "@raylane/contracts";
 import { useEnvironmentsWithScope } from "../../state/session";
-import { mapAtomCommandResult, settlePromise } from "@cobyte/client-runtime/state/runtime";
-import { scopeProjectRef, scopeThreadRef } from "@cobyte/client-runtime/environment";
-import { planProjectRemoval } from "@cobyte/client-runtime/state/projects";
-import { type EnvironmentId, type SidebarProjectGroupingMode } from "@cobyte/contracts";
+import { mapAtomCommandResult, settlePromise } from "@raylane/client-runtime/state/runtime";
+import { scopeProjectRef, scopeThreadRef } from "@raylane/client-runtime/environment";
+import { planProjectRemoval } from "@raylane/client-runtime/state/projects";
+import { type EnvironmentId, type SidebarProjectGroupingMode } from "@raylane/contracts";
 import {
   checkProjectAccess,
   reportProjectFailure,
@@ -23,7 +23,7 @@ import { useComposerDraftStore } from "../../composerDraftStore";
 import { releaseProjectDraftUploads } from "../../lib/composerDraftUploads";
 import { persistClientSettingsUpdate, useClientSettings } from "../../hooks/useSettings";
 import { readLocalApi } from "../../localApi";
-import { derivePhysicalProjectKey } from "@cobyte/client-runtime/state/project-grouping";
+import { derivePhysicalProjectKey } from "@raylane/client-runtime/state/project-grouping";
 import {
   PROJECT_GROUPING_MODE_LABELS,
   withProjectGroupingOverride,

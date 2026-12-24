@@ -2,11 +2,11 @@ import {
   AuthTerminalOperateScope,
   AuthTerminalReadScope,
   type ScopedThreadRef,
-} from "@cobyte/contracts";
-import { scopeProjectRef } from "@cobyte/client-runtime/environment";
-import { isAtomCommandInterrupted } from "@cobyte/client-runtime/state/runtime";
-import { projectScriptCwd, projectScriptRuntimeEnv } from "@cobyte/shared/projectScripts";
-import { nextTerminalId } from "@cobyte/shared/terminalLabels";
+} from "@raylane/contracts";
+import { scopeProjectRef } from "@raylane/client-runtime/environment";
+import { isAtomCommandInterrupted } from "@raylane/client-runtime/state/runtime";
+import { projectScriptCwd, projectScriptRuntimeEnv } from "@raylane/shared/projectScripts";
+import { nextTerminalId } from "@raylane/shared/terminalLabels";
 import { useComposerDraftStore } from "../../composerDraftStore";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { randomUUID } from "~/lib/utils";

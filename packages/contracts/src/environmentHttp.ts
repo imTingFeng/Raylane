@@ -184,7 +184,7 @@ export class EnvironmentScopeRequiredError extends Schema.TaggedError<Environmen
   }
 }
 
-/** The host requires approval for this CoByte Connect device and nobody has given it yet. */
+/** The host requires approval for this Raylane Connect device and nobody has given it yet. */
 export class EnvironmentConnectApprovalPendingError extends Schema.TaggedError<EnvironmentConnectApprovalPendingError>()(
   "EnvironmentConnectApprovalPendingError",
   {
@@ -395,7 +395,7 @@ export interface EnvironmentSessionPrincipalShape {
 export class EnvironmentAuthenticatedPrincipal extends Context.Service<
   EnvironmentAuthenticatedPrincipal,
   EnvironmentSessionPrincipalShape
->()("@cobyte/contracts/environmentHttp/EnvironmentAuthenticatedPrincipal") {}
+>()("@raylane/contracts/environmentHttp/EnvironmentAuthenticatedPrincipal") {}
 
 export class EnvironmentAuthenticatedAuth extends HttpApiMiddleware.Service<
   EnvironmentAuthenticatedAuth,
@@ -405,28 +405,28 @@ export class EnvironmentAuthenticatedAuth extends HttpApiMiddleware.Service<
 }) {}
 
 /**
- * Sections of docs/user/cobyte-connect-troubleshooting.md. Each is the GitHub anchor of a
+ * Sections of docs/user/raylane-connect-troubleshooting.md. Each is the GitHub anchor of a
  * heading there; the test fails when a heading is renamed without updating this list.
  */
-const COBYTE_CONNECT_TROUBLESHOOTING_SECTIONS = [
+const RAYLANE_CONNECT_TROUBLESHOOTING_SECTIONS = [
   "the-hosts-tunnel-is-offline",
   "port-7844-is-blocked-on-the-host",
-  "the-tunnel-works-but-cobyte-does-not-answer",
+  "the-tunnel-works-but-raylane-does-not-answer",
   "the-t3-connect-address-does-not-resolve-or-answer",
   "this-device-cant-reach-t3-connect",
   "sign-in-account-or-link-problems",
   "the-clock-is-off",
-  "the-host-runs-an-older-cobyte",
+  "the-host-runs-an-older-raylane",
   "t3-connect-returned-an-error",
 ] as const;
-export type CoByteConnectTroubleshootingSection =
-  (typeof COBYTE_CONNECT_TROUBLESHOOTING_SECTIONS)[number];
+export type RaylaneConnectTroubleshootingSection =
+  (typeof RAYLANE_CONNECT_TROUBLESHOOTING_SECTIONS)[number];
 
 /** Clients, the CLI, and server logs link here as "More info". */
-export function cobyteConnectTroubleshootingUrl(
-  section: CoByteConnectTroubleshootingSection,
+export function raylaneConnectTroubleshootingUrl(
+  section: RaylaneConnectTroubleshootingSection,
 ): string {
-  return `https://github.com/kaku1210/CoByte/blob/main/docs/user/cobyte-connect-troubleshooting.md#${section}`;
+  return `https://github.com/imTingFeng/Raylane/blob/main/docs/user/raylane-connect-troubleshooting.md#${section}`;
 }
 
 export const AuthPairingLinkRevokeResult = Schema.Struct({
@@ -445,7 +445,7 @@ export const AuthOtherClientSessionsRevokeResult = Schema.Struct({
 export type AuthOtherClientSessionsRevokeResult = typeof AuthOtherClientSessionsRevokeResult.Type;
 
 class EnvironmentMetadataHttpApi extends HttpApiGroup.make("metadata").add(
-  HttpApiEndpoint.get("descriptor", "/.well-known/cobyte/environment", {
+  HttpApiEndpoint.get("descriptor", "/.well-known/raylane/environment", {
     success: ExecutionEnvironmentDescriptor,
   }),
 ) {}
@@ -562,7 +562,7 @@ class EnvironmentMcpOAuthHttpApi extends HttpApiGroup.make("mcpOAuth")
   .add(HttpApiEndpoint.get("authorize", "/oauth/mcp/authorize"))
   .add(
     HttpApiEndpoint.post("approval", "/oauth/mcp/approval", {
-      // The hosted app sends the owner's CoByte Connect credential; the environment's own page uses its cookie.
+      // The hosted app sends the owner's Raylane Connect credential; the environment's own page uses its cookie.
       headers: OptionalBearerHeaders,
       payload: AuthMcpAuthorizationRequest,
       success: [AuthMcpApprovalDetails, AuthMcpApprovalRedirect],
@@ -571,7 +571,7 @@ class EnvironmentMcpOAuthHttpApi extends HttpApiGroup.make("mcpOAuth")
   )
   .add(
     HttpApiEndpoint.post("decision", "/oauth/mcp/decision", {
-      // The hosted app sends the owner's CoByte Connect credential; the environment's own page uses its cookie.
+      // The hosted app sends the owner's Raylane Connect credential; the environment's own page uses its cookie.
       headers: OptionalBearerHeaders,
       payload: AuthMcpApprovalDecisionRequest,
       success: AuthMcpApprovalRedirect,

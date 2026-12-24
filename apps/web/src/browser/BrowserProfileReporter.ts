@@ -1,7 +1,7 @@
-import type { EnvironmentServerConfig } from "@cobyte/client-runtime/connection";
-import { runAtomCommand } from "@cobyte/client-runtime/state/runtime";
-import { AuthPreviewOperateScope, type EnvironmentId } from "@cobyte/contracts";
-import type { ClientSettings } from "@cobyte/contracts/settings";
+import type { EnvironmentServerConfig } from "@raylane/client-runtime/connection";
+import { runAtomCommand } from "@raylane/client-runtime/state/runtime";
+import { AuthPreviewOperateScope, type EnvironmentId } from "@raylane/contracts";
+import type { ClientSettings } from "@raylane/contracts/settings";
 import { Atom } from "effect/reactivity";
 
 import {

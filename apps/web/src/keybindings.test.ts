@@ -3,14 +3,14 @@ import {
   compileResolvedKeybindingsConfig,
   DEFAULT_RESOLVED_KEYBINDINGS,
   mergeWithDefaultKeybindings,
-} from "@cobyte/shared/keybindings";
+} from "@raylane/shared/keybindings";
 
 import {
   type KeybindingCommand,
   type KeybindingShortcut,
   type KeybindingWhenNode,
   type ResolvedKeybindingsConfig,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   effectiveShortcutsForCommand,
   formatShortcutLabel,

@@ -3,8 +3,8 @@ import type { MarkdownExtensions } from "~/markdown/wordsHast";
 import {
   resolveWorkEntryToolPresentation,
   toolGroupAction,
-} from "@cobyte/client-runtime/work-log/presentation";
-import { isJavaScriptReplTool } from "@cobyte/shared/toolActivity";
+} from "@raylane/client-runtime/work-log/presentation";
+import { isJavaScriptReplTool } from "@raylane/shared/toolActivity";
 import { formatWorkspaceRelativePath } from "../../filePathDisplay";
 import { m, type MessageResolver } from "../../i18n/messages";
 import { type TimelineWorkEntry, type TimelineRow } from "./timelineRowContext";
@@ -28,7 +28,7 @@ export function toolGroupSummaryIconName(
     case "command":
       return "terminal";
     case "thread-create":
-      return "cobyte";
+      return "raylane";
     case "browser":
       return "browser";
     case "device":
@@ -165,7 +165,7 @@ export function workEntryIconName(workEntry: TimelineWorkEntry): WorkEntryIconNa
       case "background_task":
         return "zap";
       case "system":
-        return "cobyte";
+        return "raylane";
       default:
         source satisfies never;
         return "zap";

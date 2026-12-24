@@ -41,7 +41,7 @@ export interface SqliteClientConfig {
 
 // SqlClient masks transaction acquisition, so readOnly carries the caller's interruption policy.
 const ReadOnly = Context.Reference<typeof Effect.interruptible | undefined>(
-  "@cobyte/shared/nodeSqliteClient/ReadOnly",
+  "@raylane/shared/nodeSqliteClient/ReadOnly",
   { defaultValue: () => undefined },
 );
 
@@ -103,7 +103,7 @@ const TransactionAcquire = Context.Reference<
       restore: typeof Effect.interruptible | undefined;
     }
   | undefined
->("@cobyte/shared/nodeSqliteClient/TransactionAcquire", { defaultValue: () => undefined });
+>("@raylane/shared/nodeSqliteClient/TransactionAcquire", { defaultValue: () => undefined });
 
 export class UnsupportedNodeSqliteVersionError extends Schema.TaggedError<UnsupportedNodeSqliteVersionError>()(
   "UnsupportedNodeSqliteVersionError",

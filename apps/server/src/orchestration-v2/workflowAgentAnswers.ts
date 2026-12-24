@@ -1,4 +1,4 @@
-import type { OrchestrationV2WorkflowAgent } from "@cobyte/contracts";
+import type { OrchestrationV2WorkflowAgent } from "@raylane/contracts";
 
 import { field, text } from "./unknownField.ts";
 

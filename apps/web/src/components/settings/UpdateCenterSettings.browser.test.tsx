@@ -1,6 +1,6 @@
 import "~/index.css";
 
-import { EnvironmentId, type DesktopUpdateCenterState } from "@cobyte/contracts";
+import { EnvironmentId, type DesktopUpdateCenterState } from "@raylane/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -21,12 +21,12 @@ const mockDesktopState: DesktopUpdateCenterState = {
     quickUpdateEnabled: true,
     autoInstallQuickUpdate: false,
     allowRemoteQuickUpdate: false,
-    sourcePath: "E:\\CoByte",
+    sourcePath: "E:\\Raylane",
   },
   build: {
     artifactVersion: "0.1.0-plus.20261203.3",
     upstreamVersion: "0.1.0",
-    repository: "kaku1210/CoByte",
+    repository: "imTingFeng/Raylane",
     sourceBranch: "develop",
     sourceRevision: "a".repeat(40),
     sourceDirty: false,
@@ -137,7 +137,7 @@ describe("UpdateCenterSettings", () => {
             auditId: "a-1",
             result: {
               desktopRunning: true,
-              statusPath: "C:\\Users\\home\\.cobyte\\userdata\\quick-local-update-status.json",
+              statusPath: "C:\\Users\\home\\.raylane\\userdata\\quick-local-update-status.json",
               bridge: {
                 schemaVersion: 1,
                 pid: 4242,
@@ -147,7 +147,7 @@ describe("UpdateCenterSettings", () => {
                 quickUpdateEnabled: true,
                 autoInstallQuickUpdate: true,
                 allowRemoteQuickUpdate: true,
-                sourcePath: "D:\\CoByte",
+                sourcePath: "D:\\Raylane",
                 installedVersion: "0.1.0-plus.20261203.3",
                 installing: false,
                 local: {

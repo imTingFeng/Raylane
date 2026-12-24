@@ -1,4 +1,4 @@
-import { PreviewAutomationControlReason } from "@cobyte/contracts";
+import { PreviewAutomationControlReason } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 

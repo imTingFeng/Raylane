@@ -1,12 +1,12 @@
-import type { AgentFeedbackMode } from "@cobyte/contracts";
+import type { AgentFeedbackMode } from "@raylane/contracts";
 
 import type { ProviderAdapterV2RuntimePolicy } from "./ProviderAdapter.ts";
 
 /** None while agent feedback is off, so users who never opt in pay no context for it. */
 export const AGENT_FEEDBACK_INSTRUCTIONS = {
   off: "",
-  "on-request": "Use `cobyte_feedback` only when the user asks you to send T3 feedback.",
-  auto: "`cobyte_feedback` reports are wanted and cheap. Send one, then continue, when a CoByte tool or `cobyte` command fails or gives a wrong result, the user corrects how you use CoByte, or a T3 capability you looked for is missing. Once per problem; also when the user asks. Only about CoByte, never the user's code or other tools.",
+  "on-request": "Use `raylane_feedback` only when the user asks you to send T3 feedback.",
+  auto: "`raylane_feedback` reports are wanted and cheap. Send one, then continue, when a Raylane tool or `raylane` command fails or gives a wrong result, the user corrects how you use Raylane, or a T3 capability you looked for is missing. Once per problem; also when the user asks. Only about Raylane, never the user's code or other tools.",
 } satisfies Record<AgentFeedbackMode, string>;
 
 /** Session-invariant; harnesses with a native system-prompt append can carry it once per session. */
@@ -35,7 +35,7 @@ export function buildRuntimeInstructions(runtime: {
     modelName && modelName !== model ? `${modelName} (model slug: ${model})` : model;
   const modelInfo = model && model !== "auto" && model !== "default" ? `, as ${modelLabel}` : "";
   const effortInfo = effort ? ` with ${effort} reasoning effort` : "";
-  const runtimeInfo = `<runtime_info>In case you're asked: you are running in CoByte through the ${harness} harness${modelInfo}${effortInfo}. No need to mention this otherwise. You can embed images, video, and audio using Markdown image syntax with absolute file paths. Link every other file you cite or produce by its absolute path, as in [http.ts:42](/abs/path/http.ts:42), so the user can open it in CoByte's files viewer.</runtime_info>`;
+  const runtimeInfo = `<runtime_info>In case you're asked: you are running in Raylane through the ${harness} harness${modelInfo}${effortInfo}. No need to mention this otherwise. You can embed images, video, and audio using Markdown image syntax with absolute file paths. Link every other file you cite or produce by its absolute path, as in [http.ts:42](/abs/path/http.ts:42), so the user can open it in Raylane's files viewer.</runtime_info>`;
   const feedbackLine = AGENT_FEEDBACK_INSTRUCTIONS[runtime.agentFeedback ?? "off"];
   const feedback = feedbackLine ? `\n${feedbackLine}` : "";
   const workspace =

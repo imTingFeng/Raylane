@@ -1,4 +1,4 @@
-import { hostFreezeNotice } from "@cobyte/client-runtime/connection";
+import { hostFreezeNotice } from "@raylane/client-runtime/connection";
 import { m } from "../i18n/messages";
 
 import { appAtomRegistry } from "../rpc/atomRegistry";

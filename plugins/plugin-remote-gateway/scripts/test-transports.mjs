@@ -7,10 +7,10 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeTimersPromises from "node:timers/promises";
 import * as NodeURL from "node:url";
-import { RelayClientConnector } from "@cobyte/surface-bridge/client";
-import { base64url, sealRequest } from "@cobyte/surface-bridge/remote";
-import { createNodeRtcPeer } from "@cobyte/surface-bridge/rtc-node";
-import { decodeRemoteBody, encodeRemoteReply } from "@cobyte/surface-bridge/transport";
+import { RelayClientConnector } from "@raylane/surface-bridge/client";
+import { base64url, sealRequest } from "@raylane/surface-bridge/remote";
+import { createNodeRtcPeer } from "@raylane/surface-bridge/rtc-node";
+import { decodeRemoteBody, encodeRemoteReply } from "@raylane/surface-bridge/transport";
 import { RemoteGateway } from "../src/index.ts";
 
 const key = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
@@ -20,10 +20,10 @@ const listen = async (server) => {
   await NodeEvents.once(server, "listening");
   return server.address().port;
 };
-const directory = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-transports-"));
+const directory = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-transports-"));
 const online = process.argv.includes("--configured-relay");
 const iceOptions = process.argv.includes("--network-ice") ? {} : { loopbackOnly: true };
-const hostToken = online ? process.env.COBYTE_RELAY_HOST_TOKEN : key();
+const hostToken = online ? process.env.RAYLANE_RELAY_HOST_TOKEN : key();
 const routeToken = key();
 let relay;
 let exited;
@@ -148,7 +148,7 @@ const startTunnel = () =>
   });
 try {
   if (online) {
-    const remote = new URL(process.env.COBYTE_REMOTE_RELAY_URL);
+    const remote = new URL(process.env.RAYLANE_REMOTE_RELAY_URL);
     NodeAssert.equal(remote.protocol, "wss:");
     NodeAssert.ok(
       hostToken && !remote.username && !remote.password && !remote.hash && !remote.search,
@@ -157,7 +157,7 @@ try {
   } else {
     const binary = NodePath.join(directory, "relay.exe");
     NodeChildProcess.execFileSync("go", ["build", "-o", binary, "."], {
-      cwd: NodeURL.fileURLToPath(new URL("../../../infra/cobyte-relay/", import.meta.url)),
+      cwd: NodeURL.fileURLToPath(new URL("../../../infra/raylane-relay/", import.meta.url)),
       windowsHide: true,
     });
     const temp = NodeHttp.createServer();
@@ -167,7 +167,7 @@ try {
     endpointOrigin = "http://" + loopback + ":" + relayPort;
     relay = NodeChildProcess.spawn(binary, ["--listen", loopback + ":" + relayPort], {
       windowsHide: true,
-      env: { ...process.env, COBYTE_RELAY_HOST_TOKEN: hostToken },
+      env: { ...process.env, RAYLANE_RELAY_HOST_TOKEN: hostToken },
       stdio: "inherit",
     });
     exited = NodeEvents.once(relay, "exit");

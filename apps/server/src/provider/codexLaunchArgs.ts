@@ -1,13 +1,13 @@
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { tokenizeCliArgs } from "@cobyte/shared/cliArgs";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { tokenizeCliArgs } from "@raylane/shared/cliArgs";
 
-const COBYTE_CODEX_LAUNCH_ARGS_ENV = "COBYTE_CODEX_LAUNCH_ARGS";
+const RAYLANE_CODEX_LAUNCH_ARGS_ENV = "RAYLANE_CODEX_LAUNCH_ARGS";
 
 export const resolveCodexLaunchArgs = (
   launchArgs?: string,
   environment: NodeJS.ProcessEnv = process.env,
 ) => {
-  const override = environment[COBYTE_CODEX_LAUNCH_ARGS_ENV];
+  const override = environment[RAYLANE_CODEX_LAUNCH_ARGS_ENV];
   return override?.trim() ? override : launchArgs?.trim() || "";
 };
 

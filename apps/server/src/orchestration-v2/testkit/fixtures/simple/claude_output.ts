@@ -1,4 +1,4 @@
-import type { ProviderReplayTranscript } from "@cobyte/contracts";
+import type { ProviderReplayTranscript } from "@raylane/contracts";
 
 import type { OrchestratorV2ScenarioResult } from "../../OrchestratorScenario.ts";
 import {

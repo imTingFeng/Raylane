@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@cobyte/contracts";
+import type { EnvironmentId } from "@raylane/contracts";
 
 import { createAtomCommandScheduler, type AtomCommandConcurrency } from "./runtime.ts";
 

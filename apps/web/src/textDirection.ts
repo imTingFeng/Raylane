@@ -1,1 +1,1 @@
-export * from "@cobyte/shared/textDirection";
+export * from "@raylane/shared/textDirection";

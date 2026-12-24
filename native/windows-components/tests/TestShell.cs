@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 
-namespace CoByte.Components
+namespace Raylane.Components
 {
     // Compiled exclusively into the lab binaries. Exercise real .lnk creation in
     // an empty fixture while keeping HKCU and the user's shell folders untouched.
@@ -15,13 +15,13 @@ namespace CoByte.Components
         {
             get
             {
-                var value = Environment.GetEnvironmentVariable("COBYTE_COMPONENT_LAB");
+                var value = Environment.GetEnvironmentVariable("RAYLANE_COMPONENT_LAB");
                 if (string.IsNullOrEmpty(value) || !File.Exists(Path.Combine(value, ".component-lab")) ||
                     !Files.Contains(value, Installation.Home)) throw new InvalidOperationException("Missing isolated test profile.");
                 return value;
             }
         }
-        internal static string SetupLock => "CoByte.Components.Preview.Lab|" + Lab;
+        internal static string SetupLock => "Raylane.Components.Lab|" + Lab;
         internal static void StartupFault(string phase)
         {
             var marker = Path.Combine(Lab, "fail-" + phase + "-startup");

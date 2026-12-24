@@ -15,10 +15,10 @@ import {
   SystemSettingsPaneSchema,
   type DesktopEnvironmentBootstrap,
   type PickedThemeFile,
-} from "@cobyte/contracts";
-import { PROJECT_FAVICON_EXTENSIONS } from "@cobyte/shared/projectFavicon";
-import { resolveEditorCommand } from "@cobyte/shared/editor";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/contracts";
+import { PROJECT_FAVICON_EXTENSIONS } from "@raylane/shared/projectFavicon";
+import { resolveEditorCommand } from "@raylane/shared/editor";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Effect from "effect/Effect";
@@ -93,7 +93,7 @@ export const getAppBranding = DesktopIpc.makeSyncIpcMethod({
 });
 
 /**
- * Outbound relay tracing export is removed in CoByte; always answers false.
+ * Outbound relay tracing export is removed in Raylane; always answers false.
  */
 export const installRelayTelemetryEnabled = Effect.fn("desktop.ipc.window.installRelayTelemetry")(
   function* () {

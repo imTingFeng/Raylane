@@ -1,9 +1,9 @@
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
-import { type ToolActivityIcon } from "@cobyte/contracts";
-import { toolActivityFaviconUrl } from "@cobyte/shared/favicon";
-import { getProjectFaviconCacheKey } from "@cobyte/shared/projectFavicon";
+import { type ToolActivityIcon } from "@raylane/contracts";
+import { toolActivityFaviconUrl } from "@raylane/shared/favicon";
+import { getProjectFaviconCacheKey } from "@raylane/shared/projectFavicon";
 import { use, useState } from "react";
-import { CoByteWordmark } from "../CoByteWordmark";
+import { RaylaneWordmark } from "../RaylaneWordmark";
 import {
   BotIcon,
   BrainIcon,
@@ -51,7 +51,7 @@ export type WorkEntryIconName =
   | "square-pen"
   | "terminal"
   | "pull-request"
-  | "cobyte"
+  | "raylane"
   | "wrench"
   | "x"
   | "zap";
@@ -244,8 +244,8 @@ function WorkEntryIcon({ name, className }: { name: WorkEntryIconName; className
       return <Code2Icon className={className} aria-hidden />;
     case "device":
       return <SmartphoneIcon className={className} aria-hidden />;
-    case "cobyte":
-      return <CoByteWordmark className={className} aria-hidden />;
+    case "raylane":
+      return <RaylaneWordmark className={className} aria-hidden />;
     case "check":
       return <CheckIcon className={className} aria-hidden />;
     case "list-todo":

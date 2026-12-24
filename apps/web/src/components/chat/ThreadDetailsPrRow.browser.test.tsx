@@ -1,5 +1,5 @@
 import { ThreadDetailsIssueRows } from "./ThreadDetailsIssueRows";
-import type { EnvironmentProject } from "@cobyte/client-runtime/state/shell";
+import type { EnvironmentProject } from "@raylane/client-runtime/state/shell";
 import {
   EnvironmentId,
   IssueTrackerKind,
@@ -9,7 +9,7 @@ import {
   type PullRequestCheck,
   type ScopedThreadRef,
   type ThreadIssueLink,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { DraftId } from "~/composerDraftStore";
 import { AsyncResult } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
@@ -142,7 +142,7 @@ const scratchProject = {
   id: ProjectId.make("scratch"),
   environmentId: EnvironmentId.make("environment"),
   title: "No project",
-  workspaceRoot: "/home/user/.cobyte/scratch",
+  workspaceRoot: "/home/user/.raylane/scratch",
   scripts: [],
 };
 const repositoryProject = {

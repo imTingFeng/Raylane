@@ -1,4 +1,4 @@
-import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "@cobyte/contracts";
+import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "@raylane/contracts";
 
 export function remainingComposerAttachmentSlots(
   attachmentCount: number,

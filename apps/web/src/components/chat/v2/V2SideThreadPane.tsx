@@ -1,17 +1,17 @@
-import { scopedThreadKey, scopeThreadRef } from "@cobyte/client-runtime/environment";
-import { sideThreadKindOf } from "@cobyte/client-runtime/side-thread";
-import { formatSubagentDisplayTitle } from "@cobyte/client-runtime/state/subagent-display";
+import { scopedThreadKey, scopeThreadRef } from "@raylane/client-runtime/environment";
+import { sideThreadKindOf } from "@raylane/client-runtime/side-thread";
+import { formatSubagentDisplayTitle } from "@raylane/client-runtime/state/subagent-display";
 import {
   isAtomCommandInterrupted,
   settlePromise,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import {
   AuthOrchestrationOperateScope,
   type ScopedThreadRef,
   type ThreadId,
-} from "@cobyte/contracts";
-import { threadContextRecord } from "@cobyte/shared/composerContextReferences";
+} from "@raylane/contracts";
+import { threadContextRecord } from "@raylane/shared/composerContextReferences";
 import { T, useGT } from "gt-react";
 import { Trash2Icon, XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -56,7 +56,7 @@ export default function V2SideThreadPane(props: {
   const parentRef = scopeThreadRef(environmentId, hostThreadId);
   const gt = useGT();
   const threadRef = scopeThreadRef(parentRef.environmentId, threadId);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- registers the parent panel as host in the panel store, and closes this side chat's find with its pane
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- registers the parent panel as host in the panel store, and closes this side chat's find with its pane
   useEffect(() => {
     const ref = scopeThreadRef(environmentId, threadId);
     const unhost = hostRightPanel(ref, scopeThreadRef(environmentId, hostThreadId));
@@ -161,7 +161,7 @@ export default function V2SideThreadPane(props: {
         : formatSubagentDisplayTitle(thread.title);
 
   const loaded = thread !== null;
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- replayed and off-shell children acquire their label after their family arrives
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- replayed and off-shell children acquire their label after their family arrives
   useEffect(() => {
     if (!loaded) return;
     useWorkspaceLayoutStore.setState((state) => {
@@ -177,7 +177,7 @@ export default function V2SideThreadPane(props: {
     });
   }, [panelId, title, isSideChat, loaded]);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- selecting a dock tab transfers focus to its own composer
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- selecting a dock tab transfers focus to its own composer
   useEffect(() => {
     if (!isActive || !isSideChat) return;
     useRightPanelStore

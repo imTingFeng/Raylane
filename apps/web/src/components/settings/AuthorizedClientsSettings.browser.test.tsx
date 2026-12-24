@@ -59,7 +59,7 @@ describe("PairingClientsList", () => {
       value: { writeText },
     });
     const externalTunnelEndpoint = resolveExternalTunnelAdvertisedEndpoint({
-      healthUrl: "https://t3.didyou.eat/.well-known/cobyte/environment",
+      healthUrl: "https://t3.didyou.eat/.well-known/raylane/environment",
     });
     expect(externalTunnelEndpoint).not.toBeNull();
 

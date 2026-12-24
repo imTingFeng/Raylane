@@ -1,5 +1,5 @@
-import { SourceControlProviderKind } from "@cobyte/contracts";
-import { ProjectId, type PullRequestSummary, type VcsStatusResult } from "@cobyte/contracts";
+import { SourceControlProviderKind } from "@raylane/contracts";
+import { ProjectId, type PullRequestSummary, type VcsStatusResult } from "@raylane/contracts";
 import { describe, expect, it } from "@effect/vitest";
 
 import {
@@ -22,7 +22,7 @@ function status(overrides: Partial<VcsStatusResult> = {}): VcsStatusResult {
     pr: {
       number: 42,
       title: "PR branch",
-      url: "https://github.com/kaku1210/CoByte/pull/42",
+      url: "https://github.com/imTingFeng/Raylane/pull/42",
       baseRef: "main",
       headRef: "feature/current",
       state: "open",
@@ -35,7 +35,7 @@ function mergedFeaturePr(): NonNullable<VcsStatusResult["pr"]> {
   return {
     number: 42,
     title: "Feature PR",
-    url: "https://github.com/kaku1210/CoByte/pull/42",
+    url: "https://github.com/imTingFeng/Raylane/pull/42",
     baseRef: "main",
     headRef: "feature/current",
     state: "merged",
@@ -49,10 +49,10 @@ function pullRequestSummary(
   return {
     provider: SourceControlProviderKind.make("github"),
     projectId: ProjectId.make("project-1"),
-    repository: "kaku1210/CoByte",
+    repository: "imTingFeng/Raylane",
     number: 42,
     title: "Feature PR",
-    url: "https://github.com/kaku1210/CoByte/pull/42",
+    url: "https://github.com/imTingFeng/Raylane/pull/42",
     state,
     headBranch: "feature/current",
     baseBranch: "main",
@@ -81,9 +81,9 @@ describe("resolveDisplayedThreadPr", () => {
   const mergedPr = mergedFeaturePr();
   const linkedPullRequest = {
     projectId: ProjectId.make("project-1"),
-    repository: "kaku1210/CoByte",
+    repository: "imTingFeng/Raylane",
     number: 42,
-    url: "https://github.com/kaku1210/CoByte/pull/42",
+    url: "https://github.com/imTingFeng/Raylane/pull/42",
   };
   const provider = {
     kind: SourceControlProviderKind.make("github"),
@@ -123,7 +123,7 @@ describe("resolveDisplayedThreadPr", () => {
     const mainPr = {
       number: 99,
       title: "Unrelated main PR",
-      url: "https://github.com/kaku1210/CoByte/pull/99",
+      url: "https://github.com/imTingFeng/Raylane/pull/99",
       baseRef: "develop",
       headRef: "main",
       state: "merged" as const,

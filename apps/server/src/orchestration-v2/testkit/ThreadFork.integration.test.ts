@@ -8,7 +8,7 @@ import {
   ProviderInstanceId,
   type ProviderReplayTranscript,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -18,7 +18,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { ClaudeOrchestratorReplayHarness } from "../Adapters/ClaudeAdapterV2.testkit.ts";
 import { CodexOrchestratorReplayHarness } from "../Adapters/CodexAdapterV2.testkit.ts";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
 import { provideDeterministicTestRuntime } from "./DeterministicRuntime.ts";
 import {
   THREAD_FORK_NATIVE_PRIOR_TURN_ALPHA_PROMPT,
@@ -31,7 +31,7 @@ import { runOrchestratorV2ProviderReplayScenario } from "./ProviderReplayHarness
 import {
   decodeProviderReplayNdjson,
   materializeReplayTranscriptWorkspace,
-} from "@cobyte/provider-testing/replayTranscript";
+} from "@raylane/provider-testing/replayTranscript";
 
 const CODEX_MODEL_SELECTION = {
   instanceId: ProviderInstanceId.make("codex"),
@@ -91,8 +91,8 @@ const makeCheckpointWorkspace = Effect.gen(function* () {
   const path = yield* Path.Path;
   const cwd = yield* fs.makeTempDirectory({ prefix: "t3-orchestrator-v2-thread-fork-" });
   yield* runGit(cwd, ["init"]);
-  yield* runGit(cwd, ["config", "user.name", "CoByte Test"]);
-  yield* runGit(cwd, ["config", "user.email", "cobyte-test@example.com"]);
+  yield* runGit(cwd, ["config", "user.name", "Raylane Test"]);
+  yield* runGit(cwd, ["config", "user.email", "raylane-test@example.com"]);
   yield* fs.writeFileString(path.join(cwd, "README.md"), "# thread fork\n");
   yield* runGit(cwd, ["add", "README.md"]);
   yield* runGit(cwd, ["commit", "-m", "initial"]);

@@ -1,10 +1,10 @@
-import { EnvironmentId } from "@cobyte/contracts";
+import { EnvironmentId } from "@raylane/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
 import { render } from "../../../test/render";
 import { DocumentPluginPreview } from "./DocumentPluginPreview";
 import { AppAtomRegistryProvider } from "~/rpc/atomRegistry";
-import { computeSha256HexWeb } from "@cobyte/plugin-ui-renderer/moduleProtocol";
+import { computeSha256HexWeb } from "@raylane/plugin-ui-renderer/moduleProtocol";
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("~/state/use-atom-command", () => ({ useAtomCommand: () => invoke }));

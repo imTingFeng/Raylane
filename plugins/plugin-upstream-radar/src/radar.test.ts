@@ -5,7 +5,7 @@ import * as NodePath from "node:path";
 
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import { decodePluginManifest } from "@cobyte/plugin-sdk/manifest";
+import { decodePluginManifest } from "@raylane/plugin-sdk/manifest";
 
 import {
   classifyUpstreamChange,
@@ -25,11 +25,11 @@ import {
 const REPO_ROOT = NodePath.resolve(import.meta.dirname, "../../..");
 const SHARED_POLICY_PATH = NodePath.join(REPO_ROOT, "scripts/egress-denied-domains.json");
 const SEAM_LEDGER_PATH = NodePath.join(REPO_ROOT, "seam-ledger.json");
-const REPO_UPSTREAM_LEDGER_PATH = NodePath.join(REPO_ROOT, "docs/cobyte/upstream-ledger.jsonl");
-const MANIFEST_PATH = NodePath.resolve(import.meta.dirname, "../cobyte-plugin.json");
+const REPO_UPSTREAM_LEDGER_PATH = NodePath.join(REPO_ROOT, "docs/raylane/upstream-ledger.jsonl");
+const MANIFEST_PATH = NodePath.resolve(import.meta.dirname, "../raylane-plugin.json");
 
 describe("Plugin #0: plugin-upstream-radar Stage 1 D-class gate, A/B/C/D triage & idempotent ledger", () => {
-  it.effect("validates cobyte-plugin.json against @cobyte/plugin-sdk manifest schema", () =>
+  it.effect("validates raylane-plugin.json against @raylane/plugin-sdk manifest schema", () =>
     Effect.gen(function* () {
       const raw = JSON.parse(NodeFS.readFileSync(MANIFEST_PATH, "utf8")) as unknown;
       const manifest = yield* decodePluginManifest(raw);
@@ -255,7 +255,7 @@ describe("Plugin #0: plugin-upstream-radar Stage 1 D-class gate, A/B/C/D triage 
     assert.equal(result.recommendedStrategy, "idea-sync");
     assert.isTrue(result.requiresManualReview);
 
-    const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-radar-"));
+    const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-radar-"));
     try {
       const ledgerPath = NodePath.join(tmp, "upstream-ledger.jsonl");
       const entry = {
@@ -267,7 +267,7 @@ describe("Plugin #0: plugin-upstream-radar Stage 1 D-class gate, A/B/C/D triage 
         dClassHits: result.dClassHits,
         touchedSeams: result.touchedSeams,
         recordedAt: "2026-11-27T00:00:00.000Z",
-        notes: "Adopted keepalive idea natively inside CoByte egress guard.",
+        notes: "Adopted keepalive idea natively inside Raylane egress guard.",
       };
 
       const first = recordUpstreamLedgerEntry(ledgerPath, entry);
@@ -290,7 +290,7 @@ describe("Plugin #0: plugin-upstream-radar Stage 1 D-class gate, A/B/C/D triage 
     }
   });
 
-  it("reads real docs/cobyte/upstream-ledger.jsonl baseline & local-divergence metadata cleanly", () => {
+  it("reads real docs/raylane/upstream-ledger.jsonl baseline & local-divergence metadata cleanly", () => {
     const doc = readUpstreamLedgerDocument(REPO_UPSTREAM_LEDGER_PATH);
     assert.equal(doc.malformedLines.length, 0);
     assert.equal(doc.baseline?.upstreamRepo, "pingdotgg/t3code");

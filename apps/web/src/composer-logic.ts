@@ -1,19 +1,19 @@
-import type { ClientSettings } from "@cobyte/contracts/settings";
+import type { ClientSettings } from "@raylane/contracts/settings";
 import type {
   AssistantCitation,
   EnvironmentId,
   ResolvedKeybindingsConfig,
-} from "@cobyte/contracts";
-import type { ComposerPathSearchTarget } from "@cobyte/client-runtime/state/threads";
+} from "@raylane/contracts";
+import type { ComposerPathSearchTarget } from "@raylane/client-runtime/state/threads";
 import {
   serializeAssistantCitation,
   withAssistantCitationComment,
-} from "@cobyte/shared/assistantCitations";
+} from "@raylane/shared/assistantCitations";
 import {
   detectComposerPullRequestTrigger,
   isCurrencyAmountQuery,
   isPathWord,
-} from "@cobyte/shared/composerTrigger";
+} from "@raylane/shared/composerTrigger";
 import {
   splitPromptIntoComposerSegments,
   type ComposerPromptSegment,
@@ -337,4 +337,4 @@ export function extendReplacementRangeForTrailingSpace(
   return text[rangeEnd] === " " ? rangeEnd + 1 : rangeEnd;
 }
 
-export { replaceTextRange } from "@cobyte/shared/composerTrigger";
+export { replaceTextRange } from "@raylane/shared/composerTrigger";

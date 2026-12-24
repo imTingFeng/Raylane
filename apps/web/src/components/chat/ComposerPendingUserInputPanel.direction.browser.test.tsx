@@ -1,4 +1,4 @@
-import { EnvironmentId, RuntimeRequestId, ThreadId } from "@cobyte/contracts";
+import { EnvironmentId, RuntimeRequestId, ThreadId } from "@raylane/contracts";
 import { expect, it, vi } from "vite-plus/test";
 
 vi.mock(import("../ChatMarkdown"), () => ({

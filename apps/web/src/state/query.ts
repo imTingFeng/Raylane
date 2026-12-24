@@ -1,4 +1,4 @@
-import { errorDisplayMessage } from "@cobyte/client-runtime/errors";
+import { errorDisplayMessage } from "@raylane/client-runtime/errors";
 import { RegistryContext, useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import * as Cause from "effect/Cause";
 import * as Option from "effect/Option";

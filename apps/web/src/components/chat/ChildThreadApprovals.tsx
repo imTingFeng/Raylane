@@ -3,13 +3,13 @@ import {
   AuthOrchestrationOperateScope,
   type ThreadId,
   type ScopedThreadRef,
-} from "@cobyte/contracts";
-import type { ChildThreadApproval } from "@cobyte/client-runtime/state/thread-requests";
-import { fullAccessOverrideExplanation } from "@cobyte/client-runtime/state/thread-requests";
+} from "@raylane/contracts";
+import type { ChildThreadApproval } from "@raylane/client-runtime/state/thread-requests";
+import { fullAccessOverrideExplanation } from "@raylane/client-runtime/state/thread-requests";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { useState } from "react";
 import { useEnvironmentScope } from "../../state/session";

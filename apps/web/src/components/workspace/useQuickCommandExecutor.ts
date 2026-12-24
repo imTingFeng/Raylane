@@ -1,11 +1,11 @@
 import { readSidebarProjectSelection } from "~/hooks/useSidebarProjectGroups";
 import { resolveScopedThreadProject } from "~/lib/chatThreadActions";
-import { scopeProjectRef } from "@cobyte/client-runtime/environment";
+import { scopeProjectRef } from "@raylane/client-runtime/environment";
 import {
   resolveQuickCommandLabel,
   type PinnedQuickCommand,
-} from "@cobyte/client-runtime/state/pinned-quick-commands";
-import type { ScopedThreadRef } from "@cobyte/contracts";
+} from "@raylane/client-runtime/state/pinned-quick-commands";
+import type { ScopedThreadRef } from "@raylane/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT, useMessages } from "gt-react";
 
@@ -16,7 +16,7 @@ import { requestWorkspaceFocus } from "~/lib/workspaceFocus";
 import { readThreadShell } from "~/state/entities";
 import type { ThreadRouteTarget } from "~/threadRoutes";
 import { readActiveQueuedRunEditDraftId } from "../chat/useQueuedRunEdit";
-import { openCoByteModal } from "../plugin/PluginSlotStore";
+import { openRaylaneModal } from "../plugin/PluginSlotStore";
 import { toastManager } from "../ui/toast";
 import {
   invokeActiveChatPanelAction,
@@ -171,13 +171,13 @@ export function useQuickCommandExecutor(target: ThreadRouteTarget | null) {
         layoutStore.openPanel({ kind: "quick-commands" }, { position: "bottom" });
         return;
       case "open-control-center-plugins":
-        openCoByteModal("plugins", "chat", threadRef ?? null);
+        openRaylaneModal("plugins", "chat", threadRef ?? null);
         return;
       case "open-control-center-xray":
-        openCoByteModal("xray", "chat", threadRef ?? null);
+        openRaylaneModal("xray", "chat", threadRef ?? null);
         return;
       case "open-control-center-bots":
-        openCoByteModal("bots", "chat", threadRef ?? null);
+        openRaylaneModal("bots", "chat", threadRef ?? null);
         return;
       case "split-dock-horizontal":
         layoutStore.splitGroup(activeGroupId, "horizontal", {

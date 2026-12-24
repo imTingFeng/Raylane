@@ -1,11 +1,11 @@
-import { SourceControlProviderKind } from "@cobyte/contracts";
+import { SourceControlProviderKind } from "@raylane/contracts";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
 
-import * as SourceControlRateLimit from "@cobyte/source-control-core/server/SourceControlRateLimit";
+import * as SourceControlRateLimit from "@raylane/source-control-core/server/SourceControlRateLimit";
 
 const RESERVE_RATIO = 0.1;
 
@@ -51,7 +51,7 @@ export class GitHubQuota extends Context.Service<
       headers: Readonly<Record<string, string | undefined>>,
     ) => Effect.Effect<void>;
   }
->()("@cobyte/source-control-github/server/GitHubQuota") {}
+>()("@raylane/source-control-github/server/GitHubQuota") {}
 
 const make = Effect.gen(function* () {
   const snapshots = yield* Ref.make<ReadonlyMap<string, QuotaSnapshot>>(new Map());

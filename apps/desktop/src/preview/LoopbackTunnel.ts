@@ -9,9 +9,9 @@ import type {
   DesktopPortForward,
   DesktopPreviewTunnelAccessRequest,
   EnvironmentId,
-} from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import * as NetService from "@cobyte/shared/Net";
+} from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import * as NetService from "@raylane/shared/Net";
 import type { NonEmptyReadonlyArray } from "effect/Array";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
@@ -140,7 +140,7 @@ const isTunnelEndpoint = (tunnelUrl: string, port: number) => {
 
 /** Opens a connection to the destination; `ws` pauses its socket, so a slow page slows the tunnel. */
 /** Set by the environment's /api/preview/tunnel when it reached the port and nothing listens. */
-const PORT_REFUSED_HEADER = "x-cobyte-tunnel-port-refused";
+const PORT_REFUSED_HEADER = "x-raylane-tunnel-port-refused";
 
 const dialDestination = Effect.fn("LoopbackTunnel.dialDestination")(function* (
   tunnelUrl: string,
@@ -330,7 +330,7 @@ export class LoopbackTunnel extends Context.Service<
       listener: (forwards: ReadonlyArray<DesktopPortForward>) => Effect.Effect<void>,
     ) => Effect.Effect<void, never, Scope.Scope>;
   }
->()("@cobyte/desktop/preview/LoopbackTunnel") {}
+>()("@raylane/desktop/preview/LoopbackTunnel") {}
 
 const make = Effect.gen(function* () {
   const electronWindow = yield* ElectronWindow.ElectronWindow;

@@ -33,15 +33,15 @@ import * as EffectSemaphore from "effect/Semaphore";
 import * as EffectStream from "effect/Stream";
 import * as EffectTracer from "effect/Tracer";
 
-import * as PluginSdk from "@cobyte/plugin-sdk";
-import * as PluginSdkBridge from "@cobyte/plugin-sdk/bridge";
-import * as PluginSdkCacheGuard from "@cobyte/plugin-sdk/cacheGuard";
-import * as PluginSdkManifest from "@cobyte/plugin-sdk/manifest";
-import * as PluginSdkRegistry from "@cobyte/plugin-sdk/registry";
-import * as PluginSdkServer from "@cobyte/plugin-sdk/server";
-import * as PluginUiModuleProtocol from "@cobyte/plugin-ui-renderer/moduleProtocol";
-import * as PluginUiProtocol from "@cobyte/plugin-ui-renderer/protocol";
-import * as PluginUiSandboxBridge from "@cobyte/plugin-ui-renderer/sandboxBridge";
+import * as PluginSdk from "@raylane/plugin-sdk";
+import * as PluginSdkBridge from "@raylane/plugin-sdk/bridge";
+import * as PluginSdkCacheGuard from "@raylane/plugin-sdk/cacheGuard";
+import * as PluginSdkManifest from "@raylane/plugin-sdk/manifest";
+import * as PluginSdkRegistry from "@raylane/plugin-sdk/registry";
+import * as PluginSdkServer from "@raylane/plugin-sdk/server";
+import * as PluginUiModuleProtocol from "@raylane/plugin-ui-renderer/moduleProtocol";
+import * as PluginUiProtocol from "@raylane/plugin-ui-renderer/protocol";
+import * as PluginUiSandboxBridge from "@raylane/plugin-ui-renderer/sandboxBridge";
 
 /**
  * Scheme alpha (ADR-04): injects host in-memory Effect singletons into vm.compileFunction
@@ -70,7 +70,7 @@ export interface HostModuleRegistryService {
 export class HostModuleRegistry extends EffectContext.Service<
   HostModuleRegistry,
   HostModuleRegistryService
->()("@cobyte/plugin-kernel/hostModules/HostModuleRegistry") {}
+>()("@raylane/plugin-kernel/hostModules/HostModuleRegistry") {}
 
 export class SingletonSplitError extends EffectSchema.TaggedError<SingletonSplitError>()(
   "SingletonSplitError",
@@ -148,15 +148,15 @@ export function createDefaultHostModuleMap(): ReadonlyMap<string, unknown> {
     ["effect/Semaphore", EffectSemaphore],
     ["effect/Stream", EffectStream],
     ["effect/Tracer", EffectTracer],
-    ["@cobyte/plugin-sdk", PluginSdk],
-    ["@cobyte/plugin-sdk/bridge", PluginSdkBridge],
-    ["@cobyte/plugin-sdk/cacheGuard", PluginSdkCacheGuard],
-    ["@cobyte/plugin-sdk/manifest", PluginSdkManifest],
-    ["@cobyte/plugin-sdk/registry", PluginSdkRegistry],
-    ["@cobyte/plugin-sdk/server", PluginSdkServer],
-    ["@cobyte/plugin-ui-renderer/moduleProtocol", PluginUiModuleProtocol],
-    ["@cobyte/plugin-ui-renderer/protocol", PluginUiProtocol],
-    ["@cobyte/plugin-ui-renderer/sandboxBridge", PluginUiSandboxBridge],
+    ["@raylane/plugin-sdk", PluginSdk],
+    ["@raylane/plugin-sdk/bridge", PluginSdkBridge],
+    ["@raylane/plugin-sdk/cacheGuard", PluginSdkCacheGuard],
+    ["@raylane/plugin-sdk/manifest", PluginSdkManifest],
+    ["@raylane/plugin-sdk/registry", PluginSdkRegistry],
+    ["@raylane/plugin-sdk/server", PluginSdkServer],
+    ["@raylane/plugin-ui-renderer/moduleProtocol", PluginUiModuleProtocol],
+    ["@raylane/plugin-ui-renderer/protocol", PluginUiProtocol],
+    ["@raylane/plugin-ui-renderer/sandboxBridge", PluginUiSandboxBridge],
     ["node:path", NodePath],
     ["node:url", NodeURL],
     ["node:events", NodeEvents],
@@ -195,7 +195,7 @@ export function makeHostModuleRegistry(
       }
       if (!modules.has(id)) {
         throw new Error(
-          `Module "${id}" is not in CoByte HostModuleRegistry whitelist (Scheme alpha).`,
+          `Module "${id}" is not in Raylane HostModuleRegistry whitelist (Scheme alpha).`,
         );
       }
       return modules.get(id);

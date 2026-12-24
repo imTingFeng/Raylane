@@ -1,4 +1,4 @@
-import type { DesktopUpdateRemoteOutcome, DesktopUpdateState } from "@cobyte/contracts";
+import type { DesktopUpdateRemoteOutcome, DesktopUpdateState } from "@raylane/contracts";
 
 export type RemoteDesktopUpdateStep =
   | { readonly action: "check" }

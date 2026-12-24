@@ -4,13 +4,13 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
-import { UsageReadError } from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import { UsageReadError } from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import {
   totalTokens,
   type ProviderUsageReader,
   type UsageRecord,
-} from "@cobyte/provider-core/server/usage";
+} from "@raylane/provider-core/server/usage";
 import type { AcpRegistrySettings } from "../settings.ts";
 
 const encodeIdentity = Schema.encodeSync(Schema.fromJsonString(Schema.Array(Schema.String)));

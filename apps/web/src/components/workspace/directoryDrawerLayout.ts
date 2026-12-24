@@ -5,7 +5,7 @@ import {
   setDirectoryMode,
   type DockLayoutNode,
   type WorkspaceDockLayoutState,
-} from "@cobyte/client-runtime/state/workspace-layout";
+} from "@raylane/client-runtime/state/workspace-layout";
 import type { DockviewAdapterApi } from "./DockviewAdapter";
 
 type ResizeSplit = DockviewAdapterApi["resizeSplit"];

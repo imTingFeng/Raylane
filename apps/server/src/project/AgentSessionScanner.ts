@@ -14,7 +14,7 @@ import {
   type AgentSessionProjectGit,
   type AgentSessionScanResult,
   type ProviderInstanceConfig,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -29,19 +29,19 @@ import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
-import { splitsSurrogatePair } from "@cobyte/shared/assistantCitations";
-import { isBareGitConfig, parseOriginUrlFromGitConfig } from "@cobyte/shared/git";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { normalizeProjectPathForComparison } from "@cobyte/shared/path";
-import { repositoryPathFromRemoteUrl } from "@cobyte/source-control-core/server/SourceControlProvider";
+import { splitsSurrogatePair } from "@raylane/shared/assistantCitations";
+import { isBareGitConfig, parseOriginUrlFromGitConfig } from "@raylane/shared/git";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { normalizeProjectPathForComparison } from "@raylane/shared/path";
+import { repositoryPathFromRemoteUrl } from "@raylane/source-control-core/server/SourceControlProvider";
 
 import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as ProviderSessionRuntime from "../persistence/ProviderSessionRuntime.ts";
 import { resolveCodexHomeLayout } from "../provider/Drivers/CodexHomeLayout.ts";
-import { mergeProviderInstanceEnvironment } from "@cobyte/provider-core/server/instanceEnvironment";
-import { expandHomePath } from "@cobyte/provider-core/server/pathExpansion";
+import { mergeProviderInstanceEnvironment } from "@raylane/provider-core/server/instanceEnvironment";
+import { expandHomePath } from "@raylane/provider-core/server/pathExpansion";
 function piHome(
   environment: NodeJS.ProcessEnv,
   hostHome: string,
@@ -248,7 +248,7 @@ export interface AgentSessionThread {
   readonly updatedAt: string;
   readonly messages: ReadonlyArray<AgentSessionThreadMessage>;
   readonly omittedMessageCount: number;
-  /** Original archive state applies only when creating a snapshot, never to existing CoByte threads. */
+  /** Original archive state applies only when creating a snapshot, never to existing Raylane threads. */
   readonly archived?: boolean;
 }
 
@@ -273,7 +273,7 @@ export class AgentSessionScanner extends Context.Service<
       completedSources?: ReadonlyArray<AgentSessionImportSource>,
     ) => Stream.Stream<AgentSessionRecentThread, AgentSessionScanError>;
   }
->()("cobyte/project/AgentSessionScanner") {}
+>()("raylane/project/AgentSessionScanner") {}
 
 type AgentSessionSource = AgentSessionProjectCandidate["sources"][number];
 
@@ -853,7 +853,7 @@ function normalizeForWorktreeMatch(value: string, caseFold: boolean): string {
   return caseFold ? normalized.toLowerCase() : normalized;
 }
 
-function isCoByteManagedWorktree(
+function isRaylaneManagedWorktree(
   candidatePath: string,
   worktreesDir: string,
   caseFold: boolean,
@@ -861,7 +861,7 @@ function isCoByteManagedWorktree(
   const normalized = normalizeForWorktreeMatch(candidatePath, caseFold);
   return (
     normalized.startsWith(normalizeForWorktreeMatch(worktreesDir, caseFold)) ||
-    normalized.includes("/.cobyte/worktrees/")
+    normalized.includes("/.raylane/worktrees/")
   );
 }
 
@@ -949,16 +949,16 @@ export const make = Effect.gen(function* () {
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const projectStore = yield* ProjectStore.ProjectStoreV2;
   const runtimes = yield* ProviderSessionRuntime.ProviderSessionRuntimeRepository;
-  const configuredCoByteDirs = {
+  const configuredRaylaneDirs = {
     baseDir: path.resolve(serverConfig.baseDir),
     worktreesDir: path.resolve(serverConfig.worktreesDir),
   };
   // Resolved candidates are compared with T3's folders as resolved too, so a symlinked base still matches.
   const realPathOf = (directory: string) =>
     fileSystem.realPath(directory).pipe(Effect.orElseSucceed(() => directory));
-  const realCoByteDirs = {
-    baseDir: yield* realPathOf(configuredCoByteDirs.baseDir),
-    worktreesDir: yield* realPathOf(configuredCoByteDirs.worktreesDir),
+  const realRaylaneDirs = {
+    baseDir: yield* realPathOf(configuredRaylaneDirs.baseDir),
+    worktreesDir: yield* realPathOf(configuredRaylaneDirs.worktreesDir),
   };
   const platform = yield* HostProcess.Platform;
   const isWindows = platform === "win32";
@@ -975,14 +975,14 @@ export const make = Effect.gen(function* () {
     path.join(homeDir, "Downloads"),
     path.join(homeDir, "Documents", "Codex"),
   ];
-  // The portable history workspace remains a project when an old ~/.cobyte alias resolves into this home.
+  // The portable history workspace remains a project when an old ~/.raylane alias resolves into this home.
   const isPortableHistoryWorkspace = (
     candidatePath: string,
-    cobyteDirs: { readonly baseDir: string },
+    raylaneDirs: { readonly baseDir: string },
   ) =>
     normalizeProjectPathForComparison(candidatePath) ===
     normalizeProjectPathForComparison(
-      path.join(cobyteDirs.baseDir, "imported-history", "workspaces", "antigravity-no-project"),
+      path.join(raylaneDirs.baseDir, "imported-history", "workspaces", "antigravity-no-project"),
     );
 
   const isScratchPath = (candidatePath: string) =>
@@ -992,14 +992,14 @@ export const make = Effect.gen(function* () {
         normalizeForWorktreeMatch(ancestor, foldWorktreeCase),
       ),
     );
-  const isCoByteOwnedPath = (candidatePath: string, cobyteDirs = configuredCoByteDirs) =>
-    (!isPortableHistoryWorkspace(candidatePath, cobyteDirs) &&
+  const isRaylaneOwnedPath = (candidatePath: string, raylaneDirs = configuredRaylaneDirs) =>
+    (!isPortableHistoryWorkspace(candidatePath, raylaneDirs) &&
       normalizeForWorktreeMatch(candidatePath, foldWorktreeCase).startsWith(
-        normalizeForWorktreeMatch(cobyteDirs.baseDir, foldWorktreeCase),
+        normalizeForWorktreeMatch(raylaneDirs.baseDir, foldWorktreeCase),
       )) ||
-    isCoByteManagedWorktree(candidatePath, cobyteDirs.worktreesDir, foldWorktreeCase);
-  const isExcludedProjectPath = (candidatePath: string, cobyteDirs = configuredCoByteDirs) =>
-    isScratchPath(candidatePath) || isCoByteOwnedPath(candidatePath, cobyteDirs);
+    isRaylaneManagedWorktree(candidatePath, raylaneDirs.worktreesDir, foldWorktreeCase);
+  const isExcludedProjectPath = (candidatePath: string, raylaneDirs = configuredRaylaneDirs) =>
+    isScratchPath(candidatePath) || isRaylaneOwnedPath(candidatePath, raylaneDirs);
 
   const listDirectory = (directory: string) =>
     fileSystem.readDirectory(directory).pipe(Effect.orElseSucceed((): ReadonlyArray<string> => []));
@@ -1060,7 +1060,7 @@ export const make = Effect.gen(function* () {
       .realPath(directory)
       .pipe(Effect.orElseSucceed(() => directory));
     // Symlinks can disguise excluded worktree paths; re-check their targets.
-    return isExcludedProjectPath(realPath, realCoByteDirs) ? Option.none() : stats;
+    return isExcludedProjectPath(realPath, realRaylaneDirs) ? Option.none() : stats;
   });
 
   // Paths whose own read outlived the deadline, mapped to when they may be read
@@ -1690,9 +1690,9 @@ export const make = Effect.gen(function* () {
   ) {
     if (projectRoots === undefined) return cwd;
     const resolved = path.resolve(expandHomePath(cwd.trim(), homeDir));
-    if (!isScratchPath(resolved) || isCoByteOwnedPath(resolved)) return cwd;
+    if (!isScratchPath(resolved) || isRaylaneOwnedPath(resolved)) return cwd;
     const realCwd = yield* realPathOf(resolved);
-    return isCoByteOwnedPath(realCwd, realCoByteDirs) ? cwd : projectRoots[0]!;
+    return isRaylaneOwnedPath(realCwd, realRaylaneDirs) ? cwd : projectRoots[0]!;
   });
 
   const discoverCodexTranscripts = Effect.fn("AgentSessionScanner.discoverCodexTranscripts")(
@@ -2220,7 +2220,7 @@ export const make = Effect.gen(function* () {
   ) {
     const root = path.resolve(expandHomePath(workspaceRoot, homeDir));
     const realRoot = yield* fileSystem.realPath(root).pipe(Effect.orElseSucceed(() => root));
-    if (isExcludedProjectPath(root) || isExcludedProjectPath(realRoot, realCoByteDirs)) {
+    if (isExcludedProjectPath(root) || isExcludedProjectPath(realRoot, realRaylaneDirs)) {
       return Stream.empty;
     }
     const rootIdentity = yield* directoryIdentity(root);

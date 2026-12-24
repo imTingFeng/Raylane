@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { ProviderDriverKind, ProviderInstanceId } from "@cobyte/contracts";
+import { ProviderDriverKind, ProviderInstanceId } from "@raylane/contracts";
 
 import { decideProviderSessionTransition } from "./ProviderSessionTransitionPolicy.ts";
 

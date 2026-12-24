@@ -20,10 +20,10 @@ import {
   type ServerProvider,
   SettingsSecretValue,
   type SecretReference,
-} from "@cobyte/contracts";
-import * as ProviderLatestVersions from "@cobyte/provider-core/server/ProviderLatestVersions";
-import * as McpProviderSessions from "@cobyte/provider-core/server/McpProviderSessions";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/contracts";
+import * as ProviderLatestVersions from "@raylane/provider-core/server/ProviderLatestVersions";
+import * as McpProviderSessions from "@raylane/provider-core/server/McpProviderSessions";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -46,7 +46,7 @@ import { ClaudeDriver, type ClaudeDriverEnv } from "./Drivers/ClaudeDriver.ts";
 import { CodexDriver, type CodexDriverEnv } from "./Drivers/CodexDriver.ts";
 import * as ModelManifest from "./ModelManifest.ts";
 import * as ResetCreditCoordinator from "./resetCreditCoordinator.ts";
-import * as ProviderEventLoggers from "@cobyte/provider-core/server/ProviderEventLoggers";
+import * as ProviderEventLoggers from "@raylane/provider-core/server/ProviderEventLoggers";
 import { makeProviderInstanceRegistry } from "./ProviderInstanceRegistry.ts";
 import { ProviderDriverError } from "./Errors.ts";
 import * as ProviderInstallationGate from "./ProviderInstallationGate.ts";
@@ -54,8 +54,8 @@ import * as ProviderOrchestrationAdapterInfrastructure from "./ProviderOrchestra
 import * as PortScanner from "../preview/PortScanner.ts";
 import * as ProviderHostLive from "./ProviderHostLive.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
-import * as SecretResolver from "@cobyte/secret-provider-core/server/SecretResolver";
-import type { AnyProviderDriver, ProviderInstance } from "@cobyte/provider-core/server/driver";
+import * as SecretResolver from "@raylane/secret-provider-core/server/SecretResolver";
+import type { AnyProviderDriver, ProviderInstance } from "@raylane/provider-core/server/driver";
 
 vi.mock("@anthropic-ai/claude-agent-sdk", { spy: true });
 
@@ -463,7 +463,7 @@ describe("ProviderInstanceRegistry — multi-instance codex slice", () => {
           enabled: true,
           environment: [
             {
-              name: "COBYTE_CODEX_COLLAB_SCRIPT",
+              name: "RAYLANE_CODEX_COLLAB_SCRIPT",
               value: fixtures.codexScriptPath,
               sensitive: false,
             },
@@ -518,7 +518,7 @@ describe("ProviderInstanceRegistry — multi-instance codex slice", () => {
             enabled: true,
             // Packaged desktop starts in $HOME, where some claude wrappers refuse to run.
             environment: [
-              { name: "COBYTE_CLAUDE_REQUIRED_CWD", value: stateDir, sensitive: false },
+              { name: "RAYLANE_CLAUDE_REQUIRED_CWD", value: stateDir, sensitive: false },
             ],
             config: makeClaudeConfig({
               enabled: true,
@@ -552,7 +552,7 @@ describe("ProviderInstanceRegistry — multi-instance codex slice", () => {
             enabled: true,
             environment: [
               {
-                name: "COBYTE_CLAUDE_SETTINGS_SOURCES",
+                name: "RAYLANE_CLAUDE_SETTINGS_SOURCES",
                 // The merged `effective` settings read as exempting Opus 5; the flag tier's
                 // top-level cap still applies to it.
                 value: JSON.stringify([
@@ -600,7 +600,7 @@ describe("ProviderInstanceRegistry — multi-instance codex slice", () => {
             driver: ProviderDriverKind.make("claudeAgent"),
             enabled: true,
             environment: [
-              { name: "COBYTE_CLAUDE_SETTINGS_UNSUPPORTED", value: "1", sensitive: false },
+              { name: "RAYLANE_CLAUDE_SETTINGS_UNSUPPORTED", value: "1", sensitive: false },
             ],
             config: makeClaudeConfig({
               enabled: true,
@@ -805,9 +805,9 @@ describe("ProviderInstanceRegistry — multi-instance codex slice", () => {
             driver: ProviderDriverKind.make("claudeAgent"),
             enabled: true,
             environment: [
-              { name: "COBYTE_CLAUDE_RESET_MARKER", value: marker, sensitive: false },
+              { name: "RAYLANE_CLAUDE_RESET_MARKER", value: marker, sensitive: false },
               ...(claim.usageFailsAfterClaim
-                ? [{ name: "COBYTE_CLAUDE_USAGE_FAILS_AFTER_CLAIM", value: "1", sensitive: false }]
+                ? [{ name: "RAYLANE_CLAUDE_USAGE_FAILS_AFTER_CLAIM", value: "1", sensitive: false }]
                 : []),
             ],
             config: makeClaudeConfig({
@@ -870,15 +870,15 @@ describe("ProviderInstanceRegistry — multi-instance codex slice", () => {
           driver: ProviderDriverKind.make("claudeAgent"),
           enabled: true,
           environment: [
-            { name: "COBYTE_CLAUDE_PROBE_LOG", value: probeLog, sensitive: false },
+            { name: "RAYLANE_CLAUDE_PROBE_LOG", value: probeLog, sensitive: false },
             ...(state === "ready"
               ? []
               : [
                   {
                     name:
                       state === "signed-out"
-                        ? "COBYTE_CLAUDE_LOGIN_MARKER"
-                        : "COBYTE_CLAUDE_USAGE_FAILS_UNTIL",
+                        ? "RAYLANE_CLAUDE_LOGIN_MARKER"
+                        : "RAYLANE_CLAUDE_USAGE_FAILS_UNTIL",
                     value: recovered,
                     sensitive: false,
                   },

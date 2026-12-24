@@ -1,11 +1,14 @@
 import { msg } from "gt-react";
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
-import { makeQueuedRunEditStore, makeQueuedRunsAtom } from "@cobyte/client-runtime/queued-run-edit";
-import type { ComposerDispatchMode } from "@cobyte/client-runtime/state/composer-dispatch";
-import type { ThreadStructure } from "@cobyte/client-runtime/state/shell";
-import { deriveThreadQueueWorkflowState } from "@cobyte/client-runtime/state/thread-workflows";
+import {
+  makeQueuedRunEditStore,
+  makeQueuedRunsAtom,
+} from "@raylane/client-runtime/queued-run-edit";
+import type { ComposerDispatchMode } from "@raylane/client-runtime/state/composer-dispatch";
+import type { ThreadStructure } from "@raylane/client-runtime/state/shell";
+import { deriveThreadQueueWorkflowState } from "@raylane/client-runtime/state/thread-workflows";
 import {
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
   type ChatAttachment,
@@ -21,12 +24,12 @@ import {
   type ScopedThreadRef,
   type ThreadContextRecord,
   type ThreadId,
-} from "@cobyte/contracts";
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
+} from "@raylane/contracts";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
 import {
   restoreAttachmentOnlyBootstrapPrompt,
   stripAttachmentOnlyBootstrapPrompt,
-} from "@cobyte/shared/composerContextReferences";
+} from "@raylane/shared/composerContextReferences";
 import { Atom } from "effect/reactivity";
 import type { RefObject } from "react";
 import { useAssetUrls } from "../../assets/assetUrls";

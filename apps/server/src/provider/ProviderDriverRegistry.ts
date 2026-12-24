@@ -1,5 +1,5 @@
-import type { ProviderDriverKind } from "@cobyte/contracts";
-import type { AnyProviderDriver } from "@cobyte/provider-core/server/driver";
+import type { ProviderDriverKind } from "@raylane/contracts";
+import type { AnyProviderDriver } from "@raylane/provider-core/server/driver";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -15,7 +15,7 @@ import {
 } from "./builtInDrivers.ts";
 
 /**
- * The 4 core built-in provider drivers retained in CoByte Core.
+ * The 4 core built-in provider drivers retained in Raylane Core.
  * Exact driver IDs match `ProviderDriverKind` (`claudeAgent` and `acpRegistry`).
  */
 export const CORE_BUILT_IN_PROVIDER_DRIVER_IDS = [
@@ -98,7 +98,7 @@ export interface ProviderDriverRegistryService {
 export class ProviderDriverRegistry extends Context.Service<
   ProviderDriverRegistry,
   ProviderDriverRegistryService
->()("cobyte/provider/ProviderDriverRegistry") {}
+>()("raylane/provider/ProviderDriverRegistry") {}
 
 export const makeProviderDriverRegistry = Effect.fn("ProviderDriverRegistry.make")(
   function* (options?: {

@@ -577,7 +577,7 @@ export interface V2ControlCenterTabTargetOptions {
 }
 
 /**
- * Deterministically maps legacy `CoByteControlCenterModal` / `cobyte_ui_control(open_control_center)`
+ * Deterministically maps legacy `RaylaneControlCenterModal` / `raylane_ui_control(open_control_center)`
  * tabs into Block 7's 7-category Settings surface.
  */
 export function resolveV2ControlCenterTabTarget(

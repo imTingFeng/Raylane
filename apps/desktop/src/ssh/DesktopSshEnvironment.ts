@@ -2,12 +2,12 @@ import type {
   DesktopDiscoveredSshHost,
   DesktopSshEnvironmentBootstrap,
   DesktopSshEnvironmentTarget,
-} from "@cobyte/contracts";
-import { CLI_NODE_ENGINE_RANGE, CLI_RELEASE_BASE_URL_ENV } from "@cobyte/shared/cliRelease";
-import * as NetService from "@cobyte/shared/Net";
-import * as SshAuth from "@cobyte/ssh/auth";
-import { resolveSshTarget } from "@cobyte/ssh/command";
-import { discoverSshHosts } from "@cobyte/ssh/config";
+} from "@raylane/contracts";
+import { CLI_NODE_ENGINE_RANGE, CLI_RELEASE_BASE_URL_ENV } from "@raylane/shared/cliRelease";
+import * as NetService from "@raylane/shared/Net";
+import * as SshAuth from "@raylane/ssh/auth";
+import { resolveSshTarget } from "@raylane/ssh/command";
+import { discoverSshHosts } from "@raylane/ssh/config";
 import {
   SshCommandError,
   SshHostDiscoveryError,
@@ -16,8 +16,8 @@ import {
   SshPairingError,
   SshPasswordPromptError,
   SshReadinessError,
-} from "@cobyte/ssh/errors";
-import * as SshTunnel from "@cobyte/ssh/tunnel";
+} from "@raylane/ssh/errors";
+import * as SshTunnel from "@raylane/ssh/tunnel";
 import * as Context from "effect/Context";
 import type * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -71,18 +71,18 @@ export class DesktopSshEnvironment extends Context.Service<
     ) => Effect.Effect<void, DesktopSshEnvironmentOperationError>;
     readonly closeAllTunnels: Effect.Effect<void>;
   }
->()("@cobyte/desktop/ssh/DesktopSshEnvironment") {}
+>()("@raylane/desktop/ssh/DesktopSshEnvironment") {}
 
 export interface DesktopSshEnvironmentLayerOptions {
-  readonly resolveCliRunner?: Effect.Effect<SshTunnel.RemoteCoByteRunnerOptions>;
+  readonly resolveCliRunner?: Effect.Effect<SshTunnel.RemoteRaylaneRunnerOptions>;
   readonly resolveLauncherId?: Effect.Effect<string | null>;
 }
 
 export const resolveDesktopSshCliRunner = (
   environment: DesktopEnvironment.DesktopEnvironment["Service"],
   env: NodeJS.ProcessEnv,
-): SshTunnel.RemoteCoByteRunnerOptions => {
-  const devRemoteEntryPath = Option.getOrUndefined(environment.devRemoteCoByteServerEntryPath);
+): SshTunnel.RemoteRaylaneRunnerOptions => {
+  const devRemoteEntryPath = Option.getOrUndefined(environment.devRemoteRaylaneServerEntryPath);
   if (environment.isDevelopment && devRemoteEntryPath !== undefined) {
     return {
       nodeScriptPath: devRemoteEntryPath,
@@ -146,7 +146,7 @@ function toSshPasswordPromptError(
       break;
     case "DesktopSshPromptWindowUnavailableError":
     case "DesktopSshPromptPresentationError":
-      message = "CoByte window is not available for SSH authentication.";
+      message = "Raylane window is not available for SSH authentication.";
       break;
     case "DesktopSshPromptTimedOutError":
       message = `SSH authentication timed out for ${cause.destination}.`;

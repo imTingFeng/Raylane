@@ -1,4 +1,4 @@
-import { EnvironmentId, type VcsRef } from "@cobyte/contracts";
+import { EnvironmentId, type VcsRef } from "@raylane/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 

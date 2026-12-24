@@ -150,7 +150,7 @@ describe("Upstream Radar structured daily reports & Class C pluginization evalua
     assert.equal(report.summary.classCCardCount, 1);
 
     const markdown = renderDailyReportMarkdown(report);
-    assert.isTrue(markdown.includes("CoByte Upstream Radar Daily Patrol (2026-12-01)"));
+    assert.isTrue(markdown.includes("Raylane Upstream Radar Daily Patrol (2026-12-01)"));
     assert.isTrue(markdown.includes("LOCKED (Stage 1 read-only)"));
     assert.isTrue(markdown.includes("Class D - Zero-Telemetry & Credential Redlines"));
     assert.isTrue(markdown.includes("Class C Pluginization Evaluation Cards"));
@@ -158,7 +158,7 @@ describe("Upstream Radar structured daily reports & Class C pluginization evalua
     const panelTree = buildRadarPanelTree(report);
     assertOnlyFrozenPrimitives(panelTree);
 
-    const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-radar-report-"));
+    const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-radar-report-"));
     try {
       const written = writePatrolReportArtifacts(tmp, report);
       assert.isTrue(NodeFS.existsSync(written.reportJsonPath));

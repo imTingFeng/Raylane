@@ -1,4 +1,4 @@
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Schema from "effect/Schema";
@@ -12,14 +12,14 @@ export const NO_SANDBOX_SIGNATURE = "No usable sandbox";
 const ROOT_SANDBOX_SIGNATURE = "Running as root without --no-sandbox";
 
 export const sandboxDisabled = (env: Readonly<Record<string, string | undefined>>) =>
-  env.COBYTE_SERVER_BROWSER_SANDBOX === "0";
+  env.RAYLANE_SERVER_BROWSER_SANDBOX === "0";
 
 /** Set on Ubuntu 23.10+: unprivileged user namespaces need an AppArmor profile. */
 const USERNS_RESTRICTION = "/proc/sys/kernel/apparmor_restrict_unprivileged_userns";
 export const APPARMOR_PROFILE_PATH = "/etc/apparmor.d/t3-chrome-headless-shell";
 
 /** Match Ubuntu's Chrome profile; unconfined adds nothing beyond userns. */
-export const APPARMOR_PROFILE = `# Written by \`t3 browser setup\`: lets CoByte's headless browser use Chrome's sandbox.
+export const APPARMOR_PROFILE = `# Written by \`t3 browser setup\`: lets Raylane's headless browser use Chrome's sandbox.
 abi <abi/4.0>,
 include <tunables/global>
 
@@ -75,7 +75,7 @@ export class PreviewBrowserRootError extends Schema.TaggedError<PreviewBrowserRo
   {},
 ) {
   override get message(): string {
-    return "CoByte server is running as root; Chrome's sandbox cannot start. Run CoByte as a nonroot user. Otherwise set `COBYTE_SERVER_BROWSER_SANDBOX=0` in the CoByte server's environment and restart the server; this disables Chrome's sandbox. Manual: `COBYTE_SERVER_BROWSER_SANDBOX=0 t3 serve`. Systemd: add `Environment=COBYTE_SERVER_BROWSER_SANDBOX=0` under `[Service]`, reload systemd, then restart the service. `t3 browser setup` cannot fix root sandboxing.";
+    return "Raylane server is running as root; Chrome's sandbox cannot start. Run Raylane as a nonroot user. Otherwise set `RAYLANE_SERVER_BROWSER_SANDBOX=0` in the Raylane server's environment and restart the server; this disables Chrome's sandbox. Manual: `RAYLANE_SERVER_BROWSER_SANDBOX=0 t3 serve`. Systemd: add `Environment=RAYLANE_SERVER_BROWSER_SANDBOX=0` under `[Service]`, reload systemd, then restart the service. `t3 browser setup` cannot fix root sandboxing.";
   }
 }
 

@@ -1,13 +1,13 @@
 /**
- * CoByte V2 appearance runtime ("Still as Paper, Fluid as Glass" material
- * engine). Writes `cobyte:v2-appearance:v1` and keeps the root data
+ * Raylane V2 appearance runtime ("Still as Paper, Fluid as Glass" material
+ * engine). Writes `raylane:v2-appearance:v1` and keeps the root data
  * attributes in sync with the V1 theme system, which stays authoritative
  * for `.dark`, `data-theme-id`, and the server wire (100% V1 compatible).
  */
 import { useSyncExternalStore } from "react";
 import { THEME_APPEARANCE_MODE_STORAGE_KEY } from "./themePalette";
 
-export const V2_APPEARANCE_STORAGE_KEY = "cobyte:v2-appearance:v1";
+export const V2_APPEARANCE_STORAGE_KEY = "raylane:v2-appearance:v1";
 
 export type V2AppearanceMode = "system" | "light" | "dark";
 export type V2LightMaterialId = "daylight-ice";
@@ -44,7 +44,7 @@ export const DEFAULT_V2_APPEARANCE_SETTINGS: V2AppearanceSettings = {
   glassTierPreference: "auto",
 };
 
-const V2_APPEARANCE_CHANGE_EVENT = "cobyte:v2-appearance-change";
+const V2_APPEARANCE_CHANGE_EVENT = "raylane:v2-appearance-change";
 
 const V2_APPEARANCE_MODES: readonly V2AppearanceMode[] = ["system", "light", "dark"];
 const V2_LIGHT_MATERIALS: readonly V2LightMaterialId[] = ["daylight-ice"];

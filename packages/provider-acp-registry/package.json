@@ -1,5 +1,5 @@
 {
-  "name": "@cobyte/provider-acp-registry",
+  "name": "@raylane/provider-acp-registry",
   "private": true,
   "type": "module",
   "exports": {
@@ -33,17 +33,17 @@
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
-    "@cobyte/contracts": "workspace:*",
-    "@cobyte/provider-acp": "workspace:*",
-    "@cobyte/provider-core": "workspace:*",
-    "@cobyte/shared": "workspace:*",
     "@effect/platform-node": "catalog:",
     "@noble/hashes": "catalog:",
+    "@raylane/contracts": "workspace:*",
+    "@raylane/provider-acp": "workspace:*",
+    "@raylane/provider-core": "workspace:*",
+    "@raylane/shared": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@cobyte/provider-testing": "workspace:*",
     "@effect/vitest": "catalog:",
+    "@raylane/provider-testing": "workspace:*",
     "@types/node": "catalog:",
     "effect-acp": "workspace:*",
     "vite-plus": "catalog:"

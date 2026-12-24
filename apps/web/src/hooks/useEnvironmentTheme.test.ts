@@ -1,4 +1,4 @@
-import type { EnvironmentTheme } from "@cobyte/contracts";
+import type { EnvironmentTheme } from "@raylane/contracts";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const publishedThemes = vi.hoisted(() => ({

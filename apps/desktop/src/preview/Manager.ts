@@ -4,7 +4,7 @@ import * as NodeZlib from "node:zlib";
 import {
   DesktopPreviewRecordingInputSchema,
   DESKTOP_PREVIEW_RECORDING_CAPTURE_TRIGGER,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import type {
   DesktopPreviewAnnotationTheme,
   DesktopPreviewColorScheme,
@@ -22,10 +22,10 @@ import type {
   DesktopPreviewTabDefaults,
   PreviewForwardedShortcut,
   PreviewAutomationLoadError,
-} from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { matchesKeybindingShortcut } from "@cobyte/shared/keybindings";
-import { normalizePreviewUrl } from "@cobyte/shared/preview";
+} from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { matchesKeybindingShortcut } from "@raylane/shared/keybindings";
+import { normalizePreviewUrl } from "@raylane/shared/preview";
 import {
   BrowserWindow,
   ClipboardItem,
@@ -3992,7 +3992,7 @@ export class PreviewManager extends Context.Service<
       listener: RecordingInputListener,
     ) => Effect.Effect<void, never, Scope.Scope>;
   }
->()("@cobyte/desktop/preview/Manager/PreviewManager") {}
+>()("@raylane/desktop/preview/Manager/PreviewManager") {}
 
 /** @public */
 export const make = Effect.gen(function* PreviewManagerMake() {

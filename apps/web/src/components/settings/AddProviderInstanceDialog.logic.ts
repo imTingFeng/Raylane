@@ -1,5 +1,5 @@
 import { msg } from "gt-react";
-import { isAbsolutePath } from "@cobyte/shared/path";
+import { isAbsolutePath } from "@raylane/shared/path";
 
 export function deepSeekHarnessConfig(executable: string) {
   const commandArgs = ["--profile", "acp"];

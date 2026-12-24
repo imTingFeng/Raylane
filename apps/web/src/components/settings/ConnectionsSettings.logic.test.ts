@@ -1,4 +1,4 @@
-import { type DesktopWslState, EnvironmentId } from "@cobyte/contracts";
+import { type DesktopWslState, EnvironmentId } from "@raylane/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
   applyWslEnableSelection,
@@ -60,7 +60,7 @@ describe("parseManualDesktopSshTarget", () => {
 
 describe("resolveCurrentOriginPairingUrl", () => {
   it.each([
-    ["cobyte://app/settings/connections", null],
+    ["raylane://app/settings/connections", null],
     ["http://127.0.0.1:3774/settings", null],
     ["http://localhost:5173/", null],
     ["https://host.example.ts.net/settings", "https://host.example.ts.net/pair#token=abc"],
@@ -292,7 +292,7 @@ describe("resolvePairingHostUrl", () => {
 describe("resolveExternalTunnelAdvertisedEndpoint", () => {
   it("extracts a direct self-hosted HTTPS pairing endpoint from healthUrl", () => {
     const endpoint = resolveExternalTunnelAdvertisedEndpoint({
-      healthUrl: "https://t3.didyou.eat/.well-known/cobyte/environment",
+      healthUrl: "https://t3.didyou.eat/.well-known/raylane/environment",
     });
 
     expect(endpoint).not.toBeNull();
@@ -319,9 +319,9 @@ describe("resolveExternalTunnelAdvertisedEndpoint", () => {
     undefined,
     { healthUrl: "" },
     { healthUrl: "not-a-url" },
-    { healthUrl: "http://127.0.0.1:3773/.well-known/cobyte/environment" },
-    { healthUrl: "https://user:pass@t3.didyou.eat/.well-known/cobyte/environment" },
-    { healthUrl: "ftp://t3.didyou.eat/.well-known/cobyte/environment" },
+    { healthUrl: "http://127.0.0.1:3773/.well-known/raylane/environment" },
+    { healthUrl: "https://user:pass@t3.didyou.eat/.well-known/raylane/environment" },
+    { healthUrl: "ftp://t3.didyou.eat/.well-known/raylane/environment" },
   ])("returns null for non-shareable or invalid tunnel config %j", (input) => {
     expect(resolveExternalTunnelAdvertisedEndpoint(input)).toBeNull();
   });

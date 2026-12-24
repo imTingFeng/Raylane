@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { EnvironmentId, type AuthSessionState } from "@cobyte/contracts";
+import { EnvironmentId, type AuthSessionState } from "@raylane/contracts";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -41,7 +41,7 @@ const SESSION = {
     policy: "remote-reachable",
     bootstrapMethods: [],
     sessionMethods: [],
-    sessionCookieName: "cobyte_session",
+    sessionCookieName: "raylane_session",
   },
   scopes: ["orchestration:read"],
 } satisfies AuthSessionState;

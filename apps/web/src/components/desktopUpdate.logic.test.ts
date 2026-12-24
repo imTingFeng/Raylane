@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { DesktopUpdateState } from "@cobyte/contracts";
+import type { DesktopUpdateState } from "@raylane/contracts";
 
 import {
   canCheckForUpdate,
@@ -156,10 +156,10 @@ describe("desktop update UI helpers", () => {
     "falls back to upstream for an invalid configured repository: %s",
     (repository) => {
       expect(getDesktopUpdateReleaseHistoryUrl(repository)).toBe(
-        "https://github.com/kaku1210/CoByte/releases",
+        "https://github.com/imTingFeng/Raylane/releases",
       );
       expect(getDesktopUpdateReleaseUrl("1.2.3", repository)).toBe(
-        "https://github.com/kaku1210/CoByte/releases/tag/v1.2.3",
+        "https://github.com/imTingFeng/Raylane/releases/tag/v1.2.3",
       );
     },
   );

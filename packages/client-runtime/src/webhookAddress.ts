@@ -1,5 +1,5 @@
-import type { ScheduledTaskWebhookEndpoint } from "@cobyte/contracts";
-import { isLocalLoopbackHost } from "@cobyte/shared/hostClassification";
+import type { ScheduledTaskWebhookEndpoint } from "@raylane/contracts";
+import { isLocalLoopbackHost } from "@raylane/shared/hostClassification";
 import { mFallback, msg } from "gt-i18n";
 import type { MFunctionType } from "gt-i18n/types";
 
@@ -21,7 +21,7 @@ export function webhookAddress(
     return {
       address: endpoint.path,
       copyable: false,
-      note: resolve(msg("Link this environment to CoByte Connect for a public URL.")),
+      note: resolve(msg("Link this environment to Raylane Connect for a public URL.")),
     };
   }
   const url = new URL(endpoint.path, httpBaseUrl);
@@ -30,11 +30,11 @@ export function webhookAddress(
     copyable: true,
     note: isLocalLoopbackHost(url.hostname)
       ? resolve(
-          msg("Only this computer can call this address. Link CoByte Connect for a public URL."),
+          msg("Only this computer can call this address. Link Raylane Connect for a public URL."),
         )
       : resolve(
           msg(
-            "Works wherever this environment's address is reachable, for example over Tailscale or your own proxy. Link CoByte Connect for a public URL.",
+            "Works wherever this environment's address is reachable, for example over Tailscale or your own proxy. Link Raylane Connect for a public URL.",
           ),
         ),
   };

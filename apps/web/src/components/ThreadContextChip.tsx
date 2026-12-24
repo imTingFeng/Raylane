@@ -1,5 +1,5 @@
-import { scopeProjectRef } from "@cobyte/client-runtime/environment";
-import type { ThreadContextRecord, ProjectId } from "@cobyte/contracts";
+import { scopeProjectRef } from "@raylane/client-runtime/environment";
+import type { ThreadContextRecord, ProjectId } from "@raylane/contracts";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { MessagesSquareIcon } from "lucide-react";
 import { useGT } from "gt-react";

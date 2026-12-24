@@ -1,4 +1,4 @@
-import type { BrowserLinkTarget } from "@cobyte/contracts";
+import type { BrowserLinkTarget } from "@raylane/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { resolveLinkTarget } from "./browserLinkTarget";

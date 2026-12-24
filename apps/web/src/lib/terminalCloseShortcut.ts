@@ -1,4 +1,4 @@
-import type { ResolvedKeybindingsConfig } from "@cobyte/contracts";
+import type { ResolvedKeybindingsConfig } from "@raylane/contracts";
 
 import { isTerminalCloseShortcut, type ShortcutEventLike } from "../keybindings";
 

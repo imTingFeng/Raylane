@@ -63,7 +63,7 @@ const layerEnvironmentFor = (
       Layer.mergeAll(
         NodeServices.layer,
         DesktopConfig.layerTest({
-          COBYTE_HOME: baseDir,
+          RAYLANE_HOME: baseDir,
           VITE_DEV_SERVER_URL: isDevelopment ? "http://127.0.0.1:5733" : undefined,
           ...env,
         }),
@@ -364,35 +364,38 @@ describe("DesktopObservability", () => {
     );
   });
 
-  it.effect("describes the Node runtime and the desktop mode under semantic or cobyte keys", () => {
-    const requests: Array<ExportedRequest> = [];
-    return Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem;
-      const baseDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-desktop-observability-test-",
-      });
-      const layerEnvironment = layerEnvironmentFor(baseDir);
-      yield* writeObservabilitySettings(layerEnvironment, {
-        otlpLogsUrl: "https://settings.example.com/v1/logs",
-      });
+  it.effect(
+    "describes the Node runtime and the desktop mode under semantic or raylane keys",
+    () => {
+      const requests: Array<ExportedRequest> = [];
+      return Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const baseDir = yield* fileSystem.makeTempDirectoryScoped({
+          prefix: "t3-desktop-observability-test-",
+        });
+        const layerEnvironment = layerEnvironmentFor(baseDir);
+        yield* writeObservabilitySettings(layerEnvironment, {
+          otlpLogsUrl: "https://settings.example.com/v1/logs",
+        });
 
-      yield* Effect.scoped(
-        Effect.logInfo("desktop resource under test").pipe(
-          Effect.provide(DesktopObservability.layer.pipe(Layer.provideMerge(layerEnvironment))),
-        ),
-      );
+        yield* Effect.scoped(
+          Effect.logInfo("desktop resource under test").pipe(
+            Effect.provide(DesktopObservability.layer.pipe(Layer.provideMerge(layerEnvironment))),
+          ),
+        );
 
-      const body = requests.map((request) => request.body).join("\n");
-      assert.include(body, '"key":"process.runtime.name","value":{"stringValue":"nodejs"}');
-      assert.include(
-        body,
-        `"key":"process.runtime.version","value":{"stringValue":"${process.versions.node}"}`,
+        const body = requests.map((request) => request.body).join("\n");
+        assert.include(body, '"key":"process.runtime.name","value":{"stringValue":"nodejs"}');
+        assert.include(
+          body,
+          `"key":"process.runtime.version","value":{"stringValue":"${process.versions.node}"}`,
+        );
+        assert.include(body, '"key":"raylane.desktop.mode","value":{"stringValue":"development"}');
+        assert.notInclude(body, "service.mode");
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(Layer.mergeAll(NodeServices.layer, layerCollector(requests), layerEmptyEnv)),
       );
-      assert.include(body, '"key":"cobyte.desktop.mode","value":{"stringValue":"development"}');
-      assert.notInclude(body, "service.mode");
-    }).pipe(
-      Effect.scoped,
-      Effect.provide(Layer.mergeAll(NodeServices.layer, layerCollector(requests), layerEmptyEnv)),
-    );
-  });
+    },
+  );
 });

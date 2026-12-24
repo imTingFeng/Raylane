@@ -1,6 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off -- A single-executable server resolves sharp via createRequire.
 import * as NodeModule from "node:module";
-import { base64url } from "@cobyte/surface-bridge/remote";
+import { base64url } from "@raylane/surface-bridge/remote";
 
 const requireExternal = NodeModule.createRequire(import.meta.url);
 export interface ThumbnailCache {

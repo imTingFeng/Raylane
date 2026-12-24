@@ -70,17 +70,17 @@ const origin = "http://127.0.0.1:" + server.address().port;
 
 async function installClsObserver(page) {
   await page.addInitScript(() => {
-    window.__cobyteCls = 0;
-    window.__cobyteClsSources = [];
+    window.__raylaneCls = 0;
+    window.__raylaneClsSources = [];
     try {
       const observer = new PerformanceObserver((list) => {
         for (const entry of list.getEntries()) {
           if (!entry.hadRecentInput) {
-            window.__cobyteCls += entry.value;
+            window.__raylaneCls += entry.value;
             const tags = (entry.sources ?? []).map(
               (s) => `${s.node?.tagName ?? "?"}.${s.node?.className ?? ""}`,
             );
-            window.__cobyteClsSources.push({ value: entry.value, tags });
+            window.__raylaneClsSources.push({ value: entry.value, tags });
           }
         }
       });
@@ -101,8 +101,8 @@ async function auditRenderGuards(page) {
     return {
       backdropCount,
       animationCount,
-      cls: Number(window.__cobyteCls ?? 0),
-      clsSources: window.__cobyteClsSources ?? [],
+      cls: Number(window.__raylaneCls ?? 0),
+      clsSources: window.__raylaneClsSources ?? [],
     };
   });
   NodeAssert.equal(result.backdropCount, 0, "Expected zero backdrop-filter usage");
@@ -119,7 +119,7 @@ async function moduleCacheEntryCount(page) {
   return page.evaluate(async () => {
     let count = 0;
     for (const name of await caches.keys()) {
-      if (!name.startsWith("cobyte-remote-modules-")) continue;
+      if (!name.startsWith("raylane-remote-modules-")) continue;
       const cache = await caches.open(name);
       count += (await cache.keys()).length;
     }
@@ -405,14 +405,14 @@ async function verifyWorkspace({
   // 4e. PDF Document Viewer (ui.doc-pdf) - encrypted FlateDecode PDF chunks + Cache Storage tamper guard
   const pdfRow = phone.locator(".module-row", { hasText: "ui.doc-pdf" });
   await pdfRow.getByRole("button", { name: "Enable" }).click();
-  await frame.getByText("CoByte Remote PDF", { exact: true }).waitFor();
+  await frame.getByText("Raylane Remote PDF", { exact: true }).waitFor();
   await frame.getByText("FlateDecode verified inside sandbox", { exact: true }).waitFor();
   // Close modal without purging so ui.doc-pdf stays cached, then tamper cached bytes & verify rejection offline.
   await phone.getByRole("button", { name: "Close", exact: true }).click();
   NodeAssert.ok((await moduleCacheEntryCount(phone)) >= 1);
   await phone.evaluate(async () => {
     for (const name of await caches.keys()) {
-      if (!name.startsWith("cobyte-remote-modules-")) continue;
+      if (!name.startsWith("raylane-remote-modules-")) continue;
       const cache = await caches.open(name);
       for (const req of await cache.keys()) {
         if (!req.url.includes("ui.doc-pdf")) continue;
@@ -436,7 +436,7 @@ async function verifyWorkspace({
   const remainingDocPdfCache = await phone.evaluate(async () => {
     let found = 0;
     for (const name of await caches.keys()) {
-      if (!name.startsWith("cobyte-remote-modules-")) continue;
+      if (!name.startsWith("raylane-remote-modules-")) continue;
       const cache = await caches.open(name);
       for (const req of await cache.keys()) {
         if (req.url.includes("ui.doc-pdf")) found++;

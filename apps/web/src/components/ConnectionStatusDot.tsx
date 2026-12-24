@@ -1,4 +1,4 @@
-import type { EnvironmentConnectionPhase } from "@cobyte/client-runtime/connection";
+import type { EnvironmentConnectionPhase } from "@raylane/client-runtime/connection";
 
 import { cn } from "~/lib/utils";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";

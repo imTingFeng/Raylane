@@ -6,7 +6,7 @@ import {
   type EditorId,
   type EnvironmentId,
   type ContextMenuSource,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import { contextMenuSourceOf } from "./contextMenuSource";
 import { resolveDiffPathForWorkspace } from "./diffFileActions";
@@ -25,7 +25,7 @@ import { serverEnvironment } from "./state/server";
 import { useEnvironmentScope } from "./state/session";
 import { shellEnvironment } from "./state/shell";
 import { useAtomCommand } from "./state/use-atom-command";
-import { resolvePathLinkTarget } from "@cobyte/shared/fileLinks";
+import { resolvePathLinkTarget } from "@raylane/shared/fileLinks";
 import { toastManager } from "./components/ui/toast";
 import { useAtomValue } from "@effect/atom-react";
 import { msg, useMessages } from "gt-react";

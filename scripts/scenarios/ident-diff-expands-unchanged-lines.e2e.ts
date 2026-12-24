@@ -5,7 +5,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
 import { run } from "./shell.ts";
-import { runPromise, test, WEB } from "./cobyte.ts";
+import { runPromise, test, WEB } from "./raylane.ts";
 
 const LINES = Array.from({ length: 40 }, (_, index) => `line ${index + 1}`);
 

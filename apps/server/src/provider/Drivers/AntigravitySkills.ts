@@ -1,4 +1,4 @@
-import type { ServerProviderSkill } from "@cobyte/contracts";
+import type { ServerProviderSkill } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";

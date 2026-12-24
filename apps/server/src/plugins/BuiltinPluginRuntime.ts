@@ -3,8 +3,8 @@ import {
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
   PluginRpcError,
-} from "@cobyte/contracts";
-import * as PluginKernel from "@cobyte/plugin-kernel";
+} from "@raylane/contracts";
+import * as PluginKernel from "@raylane/plugin-kernel";
 
 import { BUILTIN_METHODS, BUILTIN_PLUGIN_MANIFESTS } from "./BuiltinPluginManifests.ts";
 import {
@@ -14,8 +14,8 @@ import {
   TELEGRAM_PLUGIN_ID,
   WECOM_PLUGIN_ID,
 } from "./channels/BotTransportPlugins.ts";
-import type { LegacyImportCategory, LegacySourceBrand } from "@cobyte/plugin-sdk/legacyImporter";
-import type { ProviderMappingDecision } from "@cobyte/shared/portableConfigSync";
+import type { LegacyImportCategory, LegacySourceBrand } from "@raylane/plugin-sdk/legacyImporter";
+import type { ProviderMappingDecision } from "@raylane/shared/portableConfigSync";
 import type * as Keybindings from "../keybindings.ts";
 import type * as ServerSettingsModule from "../serverSettings.ts";
 import { loadLegacyImporter } from "./LegacyWorkspaceImporter.ts";
@@ -50,7 +50,7 @@ function mapChannelErr(pluginId: string) {
   );
 }
 
-/** Registers built-in first-party CoByte plugins and RPC methods into PluginKernel once. */
+/** Registers built-in first-party Raylane plugins and RPC methods into PluginKernel once. */
 export const ensureBuiltinPluginsRegistered = Effect.fn(
   "BuiltinPluginRuntime.ensureBuiltinPluginsRegistered",
 )(function* (kernel: PluginKernel.PluginKernelService) {
@@ -101,7 +101,7 @@ export const invokeBuiltinPluginMethod = Effect.fn(
       return yield* new PluginRpcError({
         code: "invoke_failed",
         pluginId: input.pluginId,
-        message: "CoByte PluginControlPlane is unavailable.",
+        message: "Raylane PluginControlPlane is unavailable.",
       });
     }
     const actor: ControlPlaneActor = {
@@ -437,7 +437,7 @@ export const invokeBuiltinPluginMethod = Effect.fn(
     return yield* new PluginRpcError({
       code: "unauthorized",
       pluginId: input.pluginId,
-      message: `Method "${input.pluginId}.${input.method}" requires a local CoByte host UI client.`,
+      message: `Method "${input.pluginId}.${input.method}" requires a local Raylane host UI client.`,
     });
   }
 
@@ -549,7 +549,7 @@ export const invokeBuiltinPluginMethod = Effect.fn(
       return yield* new PluginRpcError({
         code: "invoke_failed",
         pluginId: input.pluginId,
-        message: "CoByte BotsCoreService is unavailable.",
+        message: "Raylane BotsCoreService is unavailable.",
       });
     }
 
@@ -615,7 +615,7 @@ export const invokeBuiltinPluginMethod = Effect.fn(
       return yield* new PluginRpcError({
         code: "unauthorized",
         pluginId: input.pluginId,
-        message: `Method "${input.pluginId}.${input.method}" requires a local CoByte host UI client.`,
+        message: `Method "${input.pluginId}.${input.method}" requires a local Raylane host UI client.`,
       });
     }
 
@@ -1095,7 +1095,7 @@ export const invokeBuiltinPluginMethod = Effect.fn(
         ),
         webhookAuthMode: String(pluginConfig.webhookAuthMode ?? "onebot-hmac"),
         rateLimitPerMin: Number(pluginConfig.rateLimitPerMin ?? 50),
-        tokenSecretRef: String(pluginConfig.tokenSecretRef ?? "cobyte.napcat.webhook_token"),
+        tokenSecretRef: String(pluginConfig.tokenSecretRef ?? "raylane.napcat.webhook_token"),
         secretConfigured: false,
         secretStoreAvailable: false,
         allowedUserIds: Array.isArray(pluginConfig.allowedUserIds)
@@ -1115,7 +1115,7 @@ export const invokeBuiltinPluginMethod = Effect.fn(
       return yield* new PluginRpcError({
         code: "invoke_failed",
         pluginId: input.pluginId,
-        message: "CoByte NapCatChannelService is unavailable.",
+        message: "Raylane NapCatChannelService is unavailable.",
       });
     }
 

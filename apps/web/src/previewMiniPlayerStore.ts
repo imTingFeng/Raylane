@@ -1,5 +1,5 @@
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
-import type { DevicePlatform, ScopedThreadRef } from "@cobyte/contracts";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
+import type { DevicePlatform, ScopedThreadRef } from "@raylane/contracts";
 import { create } from "zustand";
 
 export interface PreviewMiniPlayerPosition {

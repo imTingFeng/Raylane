@@ -1,18 +1,18 @@
-import * as McpProviderSessions from "@cobyte/provider-core/server/McpProviderSessions";
+import * as McpProviderSessions from "@raylane/provider-core/server/McpProviderSessions";
 import {
   AntigravitySettings,
   ProviderDriverKind,
   ProviderSetupError,
   RuntimeMode,
   settingsSecretLiteral,
-} from "@cobyte/contracts";
-import { writeFileStringAtomically } from "@cobyte/shared/atomicWrite";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { resolveSelfInvocation } from "@cobyte/shared/nodeRuntime";
+} from "@raylane/contracts";
+import { writeFileStringAtomically } from "@raylane/shared/atomicWrite";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { resolveSelfInvocation } from "@raylane/shared/nodeRuntime";
 import {
   NodeRuntimeUnavailableError,
   nodeRuntimeUnavailableMessage,
-} from "@cobyte/shared/nodeRuntime";
+} from "@raylane/shared/nodeRuntime";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Deferred from "effect/Deferred";
@@ -33,7 +33,7 @@ import { HttpClient } from "effect/http";
 import type * as EffectAcpSchema from "effect-acp/compat";
 import * as AcpErrors from "effect-acp/errors";
 
-import * as ProviderHost from "@cobyte/provider-core/server/ProviderHost";
+import * as ProviderHost from "@raylane/provider-core/server/ProviderHost";
 import {
   isAntigravityTextGenerationAvailable,
   makeAntigravityTextGeneration,
@@ -64,32 +64,32 @@ import {
   makeAntigravityAcpRuntime,
   type AntigravityAcpRuntimeInput,
 } from "../acp/AntigravityAcpSupport.ts";
-import type * as AcpSessionRuntime from "@cobyte/provider-acp/server/AcpSessionRuntime";
-import type { ServerProviderDraft } from "@cobyte/provider-core/server/snapshotProbe";
+import type * as AcpSessionRuntime from "@raylane/provider-acp/server/AcpSessionRuntime";
+import type { ServerProviderDraft } from "@raylane/provider-core/server/snapshotProbe";
 import {
   removeAntigravitySessionFiles,
   retireAntigravityRuntimeTempDirs,
 } from "../acp/AntigravitySessionFiles.ts";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
-import * as ProviderContinuationRequests from "@cobyte/provider-core/server/ProviderContinuationRequests";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
+import * as ProviderContinuationRequests from "@raylane/provider-core/server/ProviderContinuationRequests";
 import {
   makeAntigravityAdapterV2,
   type AntigravityAdapterV2RuntimeInput,
 } from "../../orchestration-v2/Adapters/AntigravityAdapterV2.ts";
-import { makeAcpNativeLoggerFactory } from "@cobyte/provider-acp/server/nativeLogging";
+import { makeAcpNativeLoggerFactory } from "@raylane/provider-acp/server/nativeLogging";
 import { ProviderDriverError } from "../Errors.ts";
 import { makeAntigravityProvider } from "../AntigravityProvider.ts";
 import { readAntigravityKeyringToken } from "../antigravityKeyring.ts";
 import { makeAntigravityUsageProbe } from "../antigravityUsageLimits.ts";
-import * as ProviderEventLoggers from "@cobyte/provider-core/server/ProviderEventLoggers";
-import * as ModelCatalog from "@cobyte/provider-core/server/ModelCatalog";
+import * as ProviderEventLoggers from "@raylane/provider-core/server/ProviderEventLoggers";
+import * as ModelCatalog from "@raylane/provider-core/server/ModelCatalog";
 import {
   defaultProviderContinuationIdentity,
   type ProviderDriver,
   type ProviderInstance,
-} from "@cobyte/provider-core/server/driver";
-import { mergeProviderInstanceEnvironment } from "@cobyte/provider-core/server/instanceEnvironment";
-import { withInstanceIdentity } from "@cobyte/provider-core/server/instanceIdentity";
+} from "@raylane/provider-core/server/driver";
+import { mergeProviderInstanceEnvironment } from "@raylane/provider-core/server/instanceEnvironment";
+import { withInstanceIdentity } from "@raylane/provider-core/server/instanceIdentity";
 import { discoverAntigravitySkills, resolveAntigravityUserHome } from "./AntigravitySkills.ts";
 
 const DRIVER = ProviderDriverKind.make("antigravity");
@@ -130,8 +130,8 @@ function resolveAntigravityStandbyPoolSize(
   platform: NodeJS.Platform,
 ): number {
   const raw =
-    readEnvCaseInsensitive(env, "COBYTE_ANTIGRAVITY_STANDBY_POOL_SIZE") ??
-    process.env.COBYTE_ANTIGRAVITY_STANDBY_POOL_SIZE;
+    readEnvCaseInsensitive(env, "RAYLANE_ANTIGRAVITY_STANDBY_POOL_SIZE") ??
+    process.env.RAYLANE_ANTIGRAVITY_STANDBY_POOL_SIZE;
   if (raw !== undefined && raw.trim().length > 0) {
     const parsed = Number.parseInt(raw.trim(), 10);
     if (Number.isFinite(parsed) && parsed >= 0) {
@@ -146,8 +146,8 @@ function resolveAntigravityStandbyPoolSize(
 
 function resolveAntigravityStandbyIdleTtl(env: NodeJS.ProcessEnv): Duration.Duration {
   const raw =
-    readEnvCaseInsensitive(env, "COBYTE_ANTIGRAVITY_STANDBY_IDLE_TTL_MS") ??
-    process.env.COBYTE_ANTIGRAVITY_STANDBY_IDLE_TTL_MS;
+    readEnvCaseInsensitive(env, "RAYLANE_ANTIGRAVITY_STANDBY_IDLE_TTL_MS") ??
+    process.env.RAYLANE_ANTIGRAVITY_STANDBY_IDLE_TTL_MS;
   if (raw !== undefined && raw.trim().length > 0) {
     const parsed = Number.parseInt(raw.trim(), 10);
     if (Number.isFinite(parsed) && parsed > 0) {

@@ -1,6 +1,6 @@
 import * as NodeZlib from "node:zlib";
 import { describe, expect, it } from "vite-plus/test";
-import { moduleSigningKeys, publicKey, verifySignedModule } from "@cobyte/surface-bridge/remote";
+import { moduleSigningKeys, publicKey, verifySignedModule } from "@raylane/surface-bridge/remote";
 import { parseUnifiedDiff } from "../../../packages/ui-modules/diff-viewer/index.mjs";
 import {
   DEFAULT_COMMANDS,
@@ -96,7 +96,7 @@ function makeSamplePdf(lines: string[], compressed = true): Uint8Array {
       "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
       "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
       "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >> endobj",
-      "5 0 obj << /Title (Architecture Spec) /Author (CoByte) >> endobj",
+      "5 0 obj << /Title (Architecture Spec) /Author (Raylane) >> endobj",
       `4 0 obj << ${filterPart}/Length ${payload.length} >>\nstream\n`,
     ].join("\n"),
     "latin1",
@@ -130,12 +130,12 @@ describe("shared on-demand UI modules", () => {
     expect(resolveRemoteModuleId("ui.unknown")).toBeNull();
   });
 
-  it("loads modules from an explicit packaged COBYTE_UI_MODULES_DIR root", async () => {
-    const prev = process.env.COBYTE_UI_MODULES_DIR;
+  it("loads modules from an explicit packaged RAYLANE_UI_MODULES_DIR root", async () => {
+    const prev = process.env.RAYLANE_UI_MODULES_DIR;
     const NodeFS = await import("node:fs");
     const NodeOS = await import("node:os");
     const NodePath = await import("node:path");
-    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-ui-mod-pkg-"));
+    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-ui-mod-pkg-"));
     try {
       for (const dir of [
         "diff-viewer",
@@ -153,12 +153,12 @@ describe("shared on-demand UI modules", () => {
           NodePath.join(tmpRoot, dir, "index.mjs"),
         );
       }
-      process.env.COBYTE_UI_MODULES_DIR = tmpRoot;
+      process.env.RAYLANE_UI_MODULES_DIR = tmpRoot;
       const modules = await listRemoteUiModules();
       expect(modules).toHaveLength(8);
     } finally {
-      if (prev === undefined) delete process.env.COBYTE_UI_MODULES_DIR;
-      else process.env.COBYTE_UI_MODULES_DIR = prev;
+      if (prev === undefined) delete process.env.RAYLANE_UI_MODULES_DIR;
+      else process.env.RAYLANE_UI_MODULES_DIR = prev;
       NodeFS.rmSync(tmpRoot, { recursive: true, force: true });
     }
   });
@@ -267,13 +267,13 @@ describe("shared on-demand UI modules", () => {
     ]);
 
     const pdf = await parsePdfBytes(
-      makeSamplePdf(["CoByte Remote PDF", "Zero telemetry verified"], true),
+      makeSamplePdf(["Raylane Remote PDF", "Zero telemetry verified"], true),
       "spec.pdf",
     );
     expect(pdf.version).toBe("1.7");
-    expect(pdf.metadata).toMatchObject({ title: "Architecture Spec", author: "CoByte" });
+    expect(pdf.metadata).toMatchObject({ title: "Architecture Spec", author: "Raylane" });
     expect(pdf.pages).toHaveLength(1);
-    expect(pdf.pages[0]?.lines).toEqual(["CoByte Remote PDF", "Zero telemetry verified"]);
+    expect(pdf.pages[0]?.lines).toEqual(["Raylane Remote PDF", "Zero telemetry verified"]);
   });
 
   it("parses DOCX, XLSX, PPTX ZIP archives and CSV offline", async () => {

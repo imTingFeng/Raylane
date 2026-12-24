@@ -1,6 +1,6 @@
-import type { ThreadStructureRuntime } from "@cobyte/client-runtime/state/shell";
+import type { ThreadStructureRuntime } from "@raylane/client-runtime/state/shell";
 import { msg } from "gt-react";
-import { resolveThreadWorkingStartedAt } from "@cobyte/client-runtime/state/models";
+import { resolveThreadWorkingStartedAt } from "@raylane/client-runtime/state/models";
 import {
   type AssetResource,
   type OrchestrationV2Checkpoint,
@@ -17,32 +17,32 @@ import {
   type ThreadId,
   TrimmedNonEmptyString,
   type TurnItemId,
-} from "@cobyte/contracts";
-import { extractAnsweredPendingQuestion } from "@cobyte/client-runtime/cobyteToolSummary";
-import { extractToolActivityPresentation } from "@cobyte/client-runtime/work-log/tool-presentation";
-import { classifyToolActivity, collectToolFilePaths } from "@cobyte/shared/toolActivity";
-import { formatReadToolLabel, formatSearchToolLabel } from "@cobyte/shared/toolActivityCopy";
-import type { HtmlRenderReference } from "@cobyte/shared/htmlRender";
-import { turnItemDetailRevision } from "@cobyte/client-runtime/work-log/item-detail";
-import type { McpAppReference } from "@cobyte/shared/mcpApp";
+} from "@raylane/contracts";
+import { extractAnsweredPendingQuestion } from "@raylane/client-runtime/raylaneToolSummary";
+import { extractToolActivityPresentation } from "@raylane/client-runtime/work-log/tool-presentation";
+import { classifyToolActivity, collectToolFilePaths } from "@raylane/shared/toolActivity";
+import { formatReadToolLabel, formatSearchToolLabel } from "@raylane/shared/toolActivityCopy";
+import type { HtmlRenderReference } from "@raylane/shared/htmlRender";
+import { turnItemDetailRevision } from "@raylane/client-runtime/work-log/item-detail";
+import type { McpAppReference } from "@raylane/shared/mcpApp";
 import {
   htmlRenderFromToolItem,
   mcpAppFromToolItem,
   sentMessageFromToolItem,
-} from "@cobyte/shared/toolOutput";
+} from "@raylane/shared/toolOutput";
 import {
   contextCompactionLabel,
   workEntryIndicatesToolFailure,
-} from "@cobyte/client-runtime/work-log/presentation";
-import type { ThreadCheckpointSummary } from "@cobyte/client-runtime/state/thread-checkpoints";
-import { repositoryCheckpointScopeIds } from "@cobyte/client-runtime/state/thread-repositories";
+} from "@raylane/client-runtime/work-log/presentation";
+import type { ThreadCheckpointSummary } from "@raylane/client-runtime/state/thread-checkpoints";
+import { repositoryCheckpointScopeIds } from "@raylane/client-runtime/state/thread-repositories";
 import type {
   ThreadPendingApproval,
   ThreadPendingUserInput,
-} from "@cobyte/client-runtime/state/thread-requests";
-import type { ThreadRunSummary, ThreadRuntimeSummary } from "@cobyte/client-runtime/state/shell";
-import { threadRuntimeHasInterruptibleRun } from "@cobyte/client-runtime/state/thread-execution";
-import { turnItemIsWorkspacePreparation } from "@cobyte/client-runtime/state/turn-item-presentation";
+} from "@raylane/client-runtime/state/thread-requests";
+import type { ThreadRunSummary, ThreadRuntimeSummary } from "@raylane/client-runtime/state/shell";
+import { threadRuntimeHasInterruptibleRun } from "@raylane/client-runtime/state/thread-execution";
+import { turnItemIsWorkspacePreparation } from "@raylane/client-runtime/state/turn-item-presentation";
 
 import {
   isImageAttachment,
@@ -60,7 +60,7 @@ import { shallow } from "zustand/vanilla/shallow";
 export {
   workEntryDisplayIndicatesToolFailure,
   workEntryIndicatesToolFailure,
-} from "@cobyte/client-runtime/work-log/presentation";
+} from "@raylane/client-runtime/work-log/presentation";
 
 export type WorkLogToolLifecycleStatus =
   | "idle"
@@ -71,7 +71,7 @@ export type WorkLogToolLifecycleStatus =
   | "stopped";
 
 export interface WorkLogEntry {
-  readonly questionAnswer?: import("@cobyte/contracts").UserInputAttachmentAnswerPayload;
+  readonly questionAnswer?: import("@raylane/contracts").UserInputAttachmentAnswerPayload;
   readonly id: string;
   readonly createdAt: string;
   readonly runId?: RunId | null;

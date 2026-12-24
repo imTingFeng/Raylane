@@ -1,7 +1,7 @@
 import * as Effect from "effect/Effect";
 import * as Scope from "effect/Scope";
-import type { CoBytePluginManifest } from "@cobyte/plugin-sdk/manifest";
-import { defineServerPlugin, type PluginServerContext } from "@cobyte/plugin-sdk/server";
+import type { RaylanePluginManifest } from "@raylane/plugin-sdk/manifest";
+import { defineServerPlugin, type PluginServerContext } from "@raylane/plugin-sdk/server";
 
 import { NIGHT_GUARD_PLUGIN_ID } from "./config.ts";
 import { createNightGuardRuntime, type NightGuardRuntime } from "./runtime.ts";
@@ -79,7 +79,7 @@ export {
   type QueuedNightGuardEvent,
 } from "./types.ts";
 
-export const NIGHT_GUARD_MANIFEST: CoBytePluginManifest = {
+export const NIGHT_GUARD_MANIFEST: RaylanePluginManifest = {
   id: NIGHT_GUARD_PLUGIN_ID,
   name: "Night Guard & Morning Digest",
   description:

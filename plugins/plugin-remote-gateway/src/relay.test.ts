@@ -6,7 +6,7 @@ import * as NodeHttps from "node:https";
 import * as NodeNet from "node:net";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { WebSocketServer, type WebSocket } from "ws";
-import { beginPair, sealRequest } from "@cobyte/surface-bridge/remote";
+import { beginPair, sealRequest } from "@raylane/surface-bridge/remote";
 import { createDefaultDiagnosticProbe } from "./diagnostics.ts";
 import { RemoteGateway } from "./index.ts";
 import { resolveHttpsProxyForTarget } from "./proxy.ts";
@@ -257,7 +257,7 @@ describe("relay transport", () => {
       if (req.url === "/healthz") {
         res.writeHead(200, {
           "Content-Type": "text/plain; charset=utf-8",
-          "X-CoByte-Relay-Impl": "go",
+          "X-Raylane-Relay-Impl": "go",
         });
         res.end("ok");
         return;

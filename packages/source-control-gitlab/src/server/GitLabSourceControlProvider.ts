@@ -1,17 +1,17 @@
-import { SourceControlProviderKind } from "@cobyte/contracts";
+import { SourceControlProviderKind } from "@raylane/contracts";
 import * as Schema from "effect/Schema";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import { SourceControlProviderError, type ChangeRequest } from "@cobyte/contracts";
+import { SourceControlProviderError, type ChangeRequest } from "@raylane/contracts";
 import {
   parseGitRemoteHost,
   unknownRemoteProvider as unknownHostProvider,
-} from "@cobyte/source-control-core/shared/definition";
+} from "@raylane/source-control-core/shared/definition";
 
 import * as GitLabCli from "./GitLabCli.ts";
 import * as GitLabChangeRequestTemplate from "./gitLabChangeRequestTemplate.ts";
-import * as SourceControlHost from "@cobyte/source-control-core/server/SourceControlHost";
-import * as SourceControlProvider from "@cobyte/source-control-core/server/SourceControlProvider";
+import * as SourceControlHost from "@raylane/source-control-core/server/SourceControlHost";
+import * as SourceControlProvider from "@raylane/source-control-core/server/SourceControlProvider";
 import {
   combinedAuthOutput,
   firstSafeAuthLine,
@@ -21,7 +21,7 @@ import {
   type SourceControlAuthProbeInput,
   type SourceControlCliDiscoverySpec,
   type SourceControlUnknownRemoteRefinementInput,
-} from "@cobyte/source-control-core/server/discovery";
+} from "@raylane/source-control-core/server/discovery";
 import { findAuthenticatedGitLabHost, parseGitLabAuthStatusHosts } from "./gitLabAuthStatus.ts";
 
 const decodeLinkSubject = Schema.decodeUnknownEffect(

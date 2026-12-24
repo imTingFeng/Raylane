@@ -8,20 +8,20 @@ import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import { type ClaudeSettings, TextGenerationError } from "@cobyte/contracts";
-import { resolveSpawnCommand } from "@cobyte/shared/shell";
-import { deepMerge } from "@cobyte/shared/Struct";
+import { type ClaudeSettings, TextGenerationError } from "@raylane/contracts";
+import { resolveSpawnCommand } from "@raylane/shared/shell";
+import { deepMerge } from "@raylane/shared/Struct";
 
-import * as TextGenerationOperations from "@cobyte/provider-core/server/textGenerationOperations";
+import * as TextGenerationOperations from "@raylane/provider-core/server/textGenerationOperations";
 import {
   normalizeCliError,
   toJsonSchemaObject,
-} from "@cobyte/provider-core/server/textGenerationUtils";
+} from "@raylane/provider-core/server/textGenerationUtils";
 import {
   getModelSelectionBooleanOptionValue,
   getModelSelectionStringOptionValue,
   getProviderOptionDescriptors,
-} from "@cobyte/shared/model";
+} from "@raylane/shared/model";
 import {
   BUNDLED_CLAUDE_MODEL_CATALOG,
   type ClaudeModelCatalog,
@@ -222,7 +222,7 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
     const workingDirectory =
       operation === "generateThreadTitle"
         ? yield* fileSystem
-            .makeTempDirectoryScoped({ prefix: "cobyte-claude-title-" })
+            .makeTempDirectoryScoped({ prefix: "raylane-claude-title-" })
             .pipe(
               Effect.mapError((cause) =>
                 normalizeCliError("claude", operation, cause, "Failed to create title directory"),
@@ -300,7 +300,7 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
     // The user's settings can hold credentials; a file keeps them out of the process list.
     const settingsArgument = investigate
       ? yield* fileSystem
-          .makeTempFileScoped({ prefix: "cobyte-claude-settings-", suffix: ".json" })
+          .makeTempFileScoped({ prefix: "raylane-claude-settings-", suffix: ".json" })
           .pipe(
             Effect.tap((filePath) => fileSystem.writeFileString(filePath, settingsJson)),
             Effect.mapError((cause) =>

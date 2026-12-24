@@ -4,8 +4,8 @@ import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
-import * as AcpSessionRuntime from "@cobyte/provider-acp/server/AcpSessionRuntime";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as AcpSessionRuntime from "@raylane/provider-acp/server/AcpSessionRuntime";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -39,7 +39,7 @@ const readRecord = (recordPath: string) => {
 export const ProviderProcesses = Context.Reference<{
   readonly register?: (pid: number) => () => void;
   readonly hasOtherLiveOwner: boolean;
-}>("cobyte/process/ProviderProcesses", { defaultValue: () => ({ hasOtherLiveOwner: false }) });
+}>("raylane/process/ProviderProcesses", { defaultValue: () => ({ hasOtherLiveOwner: false }) });
 
 const make = Effect.gen(function* () {
   const platform = yield* HostProcess.Platform;

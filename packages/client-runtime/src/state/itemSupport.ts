@@ -1,4 +1,4 @@
-import type { OrchestrationV2ThreadProjection, TurnItemId } from "@cobyte/contracts";
+import type { OrchestrationV2ThreadProjection, TurnItemId } from "@raylane/contracts";
 
 type Projection = OrchestrationV2ThreadProjection;
 

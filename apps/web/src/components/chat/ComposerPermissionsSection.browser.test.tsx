@@ -1,4 +1,4 @@
-import type { RuntimeMode } from "@cobyte/contracts";
+import type { RuntimeMode } from "@raylane/contracts";
 import { type ReactNode, useRef, useState } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";

@@ -1,4 +1,4 @@
-import { commandDisplayText } from "@cobyte/client-runtime/work-log/command-label";
+import { commandDisplayText } from "@raylane/client-runtime/work-log/command-label";
 import { msg } from "gt-react";
 
 const INTENT_MESSAGES: Record<CommandIntentKind, string> = {
@@ -22,7 +22,7 @@ export function formatCommandIntentName(
   const label = resolve(INTENT_MESSAGES[presentation.intentKind]);
   if (presentation.intentKind === "typecheck") return `TS ${label}`;
   if (presentation.intentKind === "git_commit" || presentation.intentKind === "git_check") {
-    // oxlint-disable-next-line cobyte/no-untranslated-copy -- Git proper noun prefix before localized label
+    // oxlint-disable-next-line raylane/no-untranslated-copy -- Git proper noun prefix before localized label
     return `Git ${label}`;
   }
   return label;

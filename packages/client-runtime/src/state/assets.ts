@@ -6,13 +6,13 @@ import {
   EnvironmentId,
   type ProjectCloneSnapshot,
   WS_METHODS,
-} from "@cobyte/contracts";
-import { mediaMimeTypeFromExtension } from "@cobyte/shared/mediaPreview";
-import { isWindowsAbsolutePath } from "@cobyte/shared/path";
+} from "@raylane/contracts";
+import { mediaMimeTypeFromExtension } from "@raylane/shared/mediaPreview";
+import { isWindowsAbsolutePath } from "@raylane/shared/path";
 import {
   getProjectFaviconResourceKey,
   isProjectFaviconFallbackUrl,
-} from "@cobyte/shared/projectFavicon";
+} from "@raylane/shared/projectFavicon";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";

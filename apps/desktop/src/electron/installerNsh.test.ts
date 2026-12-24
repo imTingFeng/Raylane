@@ -1,5 +1,5 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -30,20 +30,20 @@ describe("installer.nsh", () => {
         const content = yield* fs.readFileString(installerNshPath);
         const script = yield* fs.readFileString(closeScriptPath);
 
-        assert.include(content, '!define COBYTE_INSTALLER_RESOURCES_DIR "${__FILEDIR__}"');
+        assert.include(content, '!define RAYLANE_INSTALLER_RESOURCES_DIR "${__FILEDIR__}"');
         assert.include(content, "!macro customHeader");
         assert.include(content, "!ifndef BUILD_UNINSTALLER");
         assert.include(content, "!macro customCheckAppRunning");
         assert.include(content, "!macro customInstall");
-        assert.include(content, "!define _COBYTE_CHK_ID ${__LINE__}");
-        assert.include(content, "!undef _COBYTE_CHK_ID");
+        assert.include(content, "!define _RAYLANE_CHK_ID ${__LINE__}");
+        assert.include(content, "!undef _RAYLANE_CHK_ID");
         assert.include(content, "InitPluginsDir");
         assert.include(
           content,
-          'File "/oname=$PLUGINSDIR\\close-running-app.ps1" "${COBYTE_INSTALLER_RESOURCES_DIR}\\close-running-app.ps1"',
+          'File "/oname=$PLUGINSDIR\\close-running-app.ps1" "${RAYLANE_INSTALLER_RESOURCES_DIR}\\close-running-app.ps1"',
         );
-        assert.include(content, 'SetEnvironmentVariable(t "COBYTE_NSIS_INSTDIR", t "$INSTDIR")');
-        assert.include(content, 'SetEnvironmentVariable(t "COBYTE_NSIS_INSTDIR", p 0)');
+        assert.include(content, 'SetEnvironmentVariable(t "RAYLANE_NSIS_INSTDIR", t "$INSTDIR")');
+        assert.include(content, 'SetEnvironmentVariable(t "RAYLANE_NSIS_INSTDIR", p 0)');
         assert.include(
           content,
           'MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(appCannotBeClosed)"',
@@ -104,14 +104,14 @@ describe("installer.nsh", () => {
       }).pipe(Effect.provide(NodeServices.layer)),
   );
 
-  // oxlint-disable-next-line cobyte/no-global-process-runtime -- Selects the Windows-only PowerShell validation suite.
+  // oxlint-disable-next-line raylane/no-global-process-runtime -- Selects the Windows-only PowerShell validation suite.
   describe.runIf(process.platform === "win32")("Windows PowerShell validation", () => {
     it.live("refuses a component folder before doing any process cleanup", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-        const root = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-legacy-guard-" });
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-legacy-guard-" });
         const script = yield* path.fromFileUrl(closeRunningAppScriptUrl);
         const nested = path.join(root, "Client", "1.0.0");
         yield* fs.makeDirectory(nested, { recursive: true });
@@ -136,7 +136,7 @@ describe("installer.nsh", () => {
               {
                 stdin: "ignore",
                 extendEnv: true,
-                env: { COBYTE_NSIS_INSTDIR: target, COBYTE_NSIS_SKIP_REGISTRY: "1" },
+                env: { RAYLANE_NSIS_INSTDIR: target, RAYLANE_NSIS_SKIP_REGISTRY: "1" },
               },
             ),
           );
@@ -185,19 +185,19 @@ describe("installer.nsh", () => {
           const cmdExe = path.join(systemRoot, "System32", "cmd.exe");
           const scriptFile = yield* path.fromFileUrl(closeRunningAppScriptUrl);
 
-          const rootDir = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-nsh-reap-" });
-          const installDir = path.join(rootDir, "AI Program Files", "CoByte");
+          const rootDir = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-nsh-reap-" });
+          const installDir = path.join(rootDir, "AI Program Files", "Raylane");
           const daemonDir = path.join(rootDir, "External Provider");
           yield* fs.makeDirectory(installDir, { recursive: true });
           yield* fs.makeDirectory(daemonDir, { recursive: true });
 
           // Use small copies of cmd.exe (~340 KB) so Windows starts and scans them quickly.
-          const fakeAppExe = path.join(installDir, "CoByte.exe");
+          const fakeAppExe = path.join(installDir, "Raylane.exe");
           const fakeDaemonExe = path.join(daemonDir, "fake-provider-daemon.exe");
           yield* fs.copyFile(cmdExe, fakeAppExe);
           yield* fs.copyFile(cmdExe, fakeDaemonExe);
 
-          // Spawn a standalone headless CoByte.exe inside the target install dir.
+          // Spawn a standalone headless Raylane.exe inside the target install dir.
           const standaloneApp = yield* spawner.spawn(
             ChildProcess.make(
               fakeAppExe,
@@ -216,7 +216,7 @@ describe("installer.nsh", () => {
           );
           assert.isTrue(Option.isSome(standaloneReady));
 
-          // Spawn an external parent daemon that starts a child target-dir CoByte.exe with acp-mcp-bridge in its CommandLine.
+          // Spawn an external parent daemon that starts a child target-dir Raylane.exe with acp-mcp-bridge in its CommandLine.
           const daemonScript = path.join(daemonDir, "spawn-bridge.cmd");
           yield* fs.writeFileString(
             daemonScript,
@@ -256,9 +256,9 @@ describe("installer.nsh", () => {
                 stdin: "ignore",
                 extendEnv: true,
                 env: {
-                  COBYTE_NSIS_INSTDIR: installDir,
-                  COBYTE_NSIS_APP_EXE: "CoByte.exe",
-                  COBYTE_NSIS_SKIP_REGISTRY: "1",
+                  RAYLANE_NSIS_INSTDIR: installDir,
+                  RAYLANE_NSIS_APP_EXE: "Raylane.exe",
+                  RAYLANE_NSIS_SKIP_REGISTRY: "1",
                 },
               },
             ),

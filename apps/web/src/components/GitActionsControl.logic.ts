@@ -4,13 +4,13 @@ import type {
   PullRequestChangeBreakdown,
   ReviewDiffPreviewSource,
   VcsStatusResult,
-} from "@cobyte/contracts";
-import { summarizeChangedFiles } from "@cobyte/shared/changedFileKind";
-import { isTemporaryWorktreeBranch } from "@cobyte/shared/git";
+} from "@raylane/contracts";
+import { summarizeChangedFiles } from "@raylane/shared/changedFileKind";
+import { isTemporaryWorktreeBranch } from "@raylane/shared/git";
 import { msg } from "gt-react";
 import { m, type MessageResolver } from "../i18n/messages";
 import { changeRequestTermKind } from "./pullRequest/changeRequestTerm";
-import type { ChangeRequestTerminology } from "@cobyte/client-runtime/source-control-clients";
+import type { ChangeRequestTerminology } from "@raylane/client-runtime/source-control-clients";
 import {
   changeRequestTerminologyFor,
   type DefaultBranchActionDialogCopy,
@@ -18,13 +18,13 @@ import {
   type GitActionIconName,
   type GitDialogAction,
   vcsActionLabelText,
-} from "@cobyte/client-runtime/state/vcs";
+} from "@raylane/client-runtime/state/vcs";
 
 export {
   requiresDefaultBranchConfirmation,
   type DefaultBranchConfirmableAction,
   type GitActionIconName,
-} from "@cobyte/client-runtime/state/vcs";
+} from "@raylane/client-runtime/state/vcs";
 
 export interface GitActionMenuItem {
   id: "commit" | "push" | "pr";

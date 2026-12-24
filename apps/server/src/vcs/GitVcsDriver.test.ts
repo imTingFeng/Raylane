@@ -19,9 +19,9 @@ import { ChildProcessSpawner } from "effect/process";
 import * as Metric from "effect/Metric";
 import { assert, it } from "@effect/vitest";
 
-import { CheckpointRef, GitCommandError, VcsProcessExitError } from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { symlinksSupported } from "@cobyte/shared/testing/symlinks";
+import { CheckpointRef, GitCommandError, VcsProcessExitError } from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { symlinksSupported } from "@raylane/shared/testing/symlinks";
 import * as ServerConfig from "../config.ts";
 import { gitCommandDuration, gitCommandsTotal } from "../observability/Metrics.ts";
 import * as CheckpointStore from "../checkpointing/CheckpointStore.ts";
@@ -107,8 +107,8 @@ runVcsDriverContractSuite<GitVcsDriver.GitVcsDriver, GitContractError>({
 
 it.effect.each([
   {
-    fetchUrl: "https://github.com/kaku1210/CoByte.git",
-    pushUrl: "git@github.com:octocat/cobyte.git",
+    fetchUrl: "https://github.com/imTingFeng/Raylane.git",
+    pushUrl: "git@github.com:octocat/raylane.git",
     lineEnding: "\n",
   },
   { fetchUrl: "../team repos/shared.git", pushUrl: "../team repos/push.git", lineEnding: "\n" },
@@ -238,7 +238,7 @@ const makeCheckpointFixture = Effect.fn("makeCheckpointFixture")(function* (
   yield* fileSystem.writeFileString(path.join(cwd, "file.txt"), "initial\n");
   yield* git(["add", "."]);
   yield* git(["commit", "-m", "initial"]);
-  const checkpointRef = CheckpointRef.make("refs/cobyte/checkpoints/test");
+  const checkpointRef = CheckpointRef.make("refs/raylane/checkpoints/test");
   yield* fileSystem.writeFileString(path.join(cwd, "file.txt"), "staged\n");
   yield* git(["add", "."]);
   yield* fileSystem.writeFileString(path.join(cwd, "file.txt"), "unstaged\n");
@@ -341,7 +341,7 @@ it.effect.each(["interrupt", "timeout", "success"] as const)(
       );
       // An overlapping capture publishes the same large blob while the first
       // still owns an unfinished pack. Its objects/ref must survive either exit.
-      const concurrentRef = CheckpointRef.make("refs/cobyte/checkpoints/concurrent");
+      const concurrentRef = CheckpointRef.make("refs/raylane/checkpoints/concurrent");
       const concurrentDriver = yield* GitVcsDriver.makeVcsDriverShape().pipe(
         Effect.provideService(VcsProcess.VcsProcess, {
           run: (input) =>
@@ -789,7 +789,7 @@ it.effect.skipIf(HostProcess.Platform.defaultValue() === "win32")(
       const git = (args: ReadonlyArray<string>) =>
         driver.execute({ operation: "test.shared", cwd, args });
       yield* git(["init", "--shared=0660"]);
-      const checkpointRef = CheckpointRef.make("refs/cobyte/checkpoints/shared");
+      const checkpointRef = CheckpointRef.make("refs/raylane/checkpoints/shared");
       yield* fs.writeFileString(path.join(cwd, "shared.txt"), "new shared object\n");
       const blob = (yield* git(["hash-object", "-w", "shared.txt"])).stdout.trim();
       const directory = path.join(cwd, ".git/objects", blob.slice(0, 2));
@@ -1188,7 +1188,7 @@ it.effect.each([
       yield* change(context);
       yield* driver.checkpoints.captureCheckpoint({ cwd: captureCwd, checkpointRef });
       // Another scope has no kept index, so it captures the way every capture used to.
-      const freshRef = CheckpointRef.make("refs/cobyte/fresh/0");
+      const freshRef = CheckpointRef.make("refs/raylane/fresh/0");
       yield* (yield* GitVcsDriver.makeVcsDriverShape()).checkpoints.captureCheckpoint({
         cwd: captureCwd,
         checkpointRef: freshRef,
@@ -1604,8 +1604,8 @@ it.effect("checkpoint capture skips an ignored project while keeping its allowed
     yield* fs.writeFileString(path.join(ignoredCwd, "secret.txt"), "private\n");
     yield* fs.writeFileString(path.join(keepCwd, "new.txt"), "new\n");
     const originalIndex = yield* fs.readFile(path.join(parent, ".git", "index"));
-    const ignoredRef = CheckpointRef.make("refs/cobyte/checkpoints/ignored");
-    const keepRef = CheckpointRef.make("refs/cobyte/checkpoints/keep");
+    const ignoredRef = CheckpointRef.make("refs/raylane/checkpoints/ignored");
+    const keepRef = CheckpointRef.make("refs/raylane/checkpoints/keep");
 
     const ignored = yield* Effect.result(
       driver.checkpoints.captureCheckpoint({ cwd: ignoredCwd, checkpointRef: ignoredRef }),
@@ -1906,7 +1906,7 @@ it.effect.each(
       const originalIndex = yield* fs.readFile(indexPath).pipe(Effect.orElseSucceed(() => null));
       const captureCwd = nested ? path.join(cwd, "scope") : cwd;
       for (const turn of [1, 2]) {
-        const ref = CheckpointRef.make(`refs/cobyte/checkpoints/sparse/${turn}`);
+        const ref = CheckpointRef.make(`refs/raylane/checkpoints/sparse/${turn}`);
         if (turn === 2) {
           yield* write("scope/in/edit", "second\n");
           yield* fs.remove(path.join(cwd, "scope/out/new file"));
@@ -2072,8 +2072,8 @@ it.effect.each(["local", "mixed", "exit", "non-UTF-8 refs", "pruned ref"] as con
       const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "t3-checkpoint-authorship-" });
       const { git } = yield* makeCheckpointFixture(driver, cwd);
       yield* git(["commit", "-am", "baseline"]);
-      const fromCheckpointRef = CheckpointRef.make("refs/cobyte/checkpoints/authorship/from");
-      const toCheckpointRef = CheckpointRef.make("refs/cobyte/checkpoints/authorship/to");
+      const fromCheckpointRef = CheckpointRef.make("refs/raylane/checkpoints/authorship/from");
+      const toCheckpointRef = CheckpointRef.make("refs/raylane/checkpoints/authorship/to");
       yield* driver.checkpoints.captureCheckpoint({ cwd, checkpointRef: fromCheckpointRef });
       if (mode !== "local" && mode !== "exit") {
         yield* fs.writeFileString(path.join(cwd, "imported.txt"), "upstream\n");
@@ -2196,8 +2196,8 @@ it.effect("checkpoint authorship reads only reflogs of refs holding the turn's c
     yield* commitFile(upstream, "base.txt");
     yield* git(root, ["clone", upstream, primary]);
     yield* git(primary, ["worktree", "add", cwd, "-b", "turn"]);
-    const fromCheckpointRef = CheckpointRef.make("refs/cobyte/checkpoints/imports/from");
-    const toCheckpointRef = CheckpointRef.make("refs/cobyte/checkpoints/imports/to");
+    const fromCheckpointRef = CheckpointRef.make("refs/raylane/checkpoints/imports/from");
+    const toCheckpointRef = CheckpointRef.make("refs/raylane/checkpoints/imports/to");
     yield* driver.checkpoints.captureCheckpoint({ cwd, checkpointRef: fromCheckpointRef });
 
     // Refs updated during the turn that hold none of its commits.
@@ -2205,7 +2205,7 @@ it.effect("checkpoint authorship reads only reflogs of refs holding the turn's c
     const unrelated = Array.from({ length: 200 }, (_, index) => [
       `create refs/remotes/origin/unrelated-${index} ${base}`,
       `create refs/heads/unrelated-${index} ${base}`,
-      `create refs/cobyte/checkpoints/unrelated-${index} ${base}`,
+      `create refs/raylane/checkpoints/unrelated-${index} ${base}`,
     ]).flat();
     yield* git(
       cwd,
@@ -2272,8 +2272,8 @@ it.effect("checkpoint authorship works with git that rejects --diff-merges=remer
     const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "t3-checkpoint-old-git-" });
     const { git } = yield* makeCheckpointFixture(driver, cwd);
     yield* git(["commit", "-am", "baseline"]);
-    const fromCheckpointRef = CheckpointRef.make("refs/cobyte/checkpoints/old-git/from");
-    const toCheckpointRef = CheckpointRef.make("refs/cobyte/checkpoints/old-git/to");
+    const fromCheckpointRef = CheckpointRef.make("refs/raylane/checkpoints/old-git/from");
+    const toCheckpointRef = CheckpointRef.make("refs/raylane/checkpoints/old-git/to");
     yield* driver.checkpoints.captureCheckpoint({ cwd, checkpointRef: fromCheckpointRef });
     yield* fs.writeFileString(path.join(cwd, "local.txt"), "local\n");
     yield* git(["add", "."]);
@@ -2337,7 +2337,7 @@ it.effect("a branch switch landing after the snapshot belongs to the next checkp
     yield* git(["commit", "-am", "b"]);
     yield* git(["checkout", "-"]);
     const [first, second, third] = ["1", "2", "3"].map((turn) =>
-      CheckpointRef.make(`refs/cobyte/checkpoints/switch-race/${turn}`),
+      CheckpointRef.make(`refs/raylane/checkpoints/switch-race/${turn}`),
     ) as [CheckpointRef, CheckpointRef, CheckpointRef];
     const racedDriver = yield* GitVcsDriver.makeVcsDriverShape().pipe(
       Effect.provideService(VcsProcess.VcsProcess, {
@@ -2404,7 +2404,7 @@ it.effect.each([{ snapshot: "before the switch" }, { snapshot: "after the switch
       yield* git(["commit", "-m", "a"]);
       const head = (yield* git(["rev-parse", "HEAD"])).stdout.trim();
       const [first, second] = ["1", "2"].map((turn) =>
-        CheckpointRef.make(`refs/cobyte/checkpoints/clean-switch/${turn}`),
+        CheckpointRef.make(`refs/raylane/checkpoints/clean-switch/${turn}`),
       ) as [CheckpointRef, CheckpointRef];
       const refs = { cwd, fromCheckpointRef: first, toCheckpointRef: second };
 
@@ -2523,8 +2523,8 @@ it.effect.each(
       yield* fileSystem.remove(path.join(cwd, "scope/deleted"));
       yield* fileSystem.remove(path.join(cwd, "scope/new-deleted"));
       const captureCwd = nested ? path.join(cwd, "scope") : cwd;
-      const first = CheckpointRef.make("refs/cobyte/checkpoints/turns/1");
-      const second = CheckpointRef.make("refs/cobyte/checkpoints/turns/2");
+      const first = CheckpointRef.make("refs/raylane/checkpoints/turns/1");
+      const second = CheckpointRef.make("refs/raylane/checkpoints/turns/2");
       yield* driver.checkpoints.captureCheckpoint({ cwd: captureCwd, checkpointRef: first });
       for (const name of ["scope/staged", "scope/assumed", "scope/skipped"]) {
         assert.strictEqual((yield* git(["show", `${first}:${name}`])).stdout, "working\n");
@@ -2612,7 +2612,7 @@ it.effect.each(["committed", "unborn"] as const)(
       const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-checkpoint-processes-" });
       const git = (args: ReadonlyArray<string>) =>
         driver.execute({ operation: "checkpoint-test", cwd, args });
-      const checkpointRef = CheckpointRef.make("refs/cobyte/checkpoints/test");
+      const checkpointRef = CheckpointRef.make("refs/raylane/checkpoints/test");
       if (head === "committed") {
         yield* makeCheckpointFixture(driver, cwd);
       } else {
@@ -2656,7 +2656,7 @@ it.effect("checkpoint capture outside a repository fails with the common dir loo
 
     const error = yield* captureRecordingGitCommands(
       cwd,
-      CheckpointRef.make("refs/cobyte/checkpoints/test"),
+      CheckpointRef.make("refs/raylane/checkpoints/test"),
     ).pipe(Effect.flip);
 
     assert.instanceOf(error, VcsProcessExitError);
@@ -2724,7 +2724,7 @@ it.effect.skipIf(HostProcess.Platform.defaultValue() === "win32")(
       yield* fileSystem.makeDirectory(library);
       yield* git(library, ["init"]);
       yield* git(library, ["commit", "--allow-empty", "-m", "initial"]);
-      const checkpointRef = CheckpointRef.make("refs/cobyte/checkpoints/edge-space");
+      const checkpointRef = CheckpointRef.make("refs/raylane/checkpoints/edge-space");
       // The newline name takes the per-path fallback; the other takes the one-spawn answer.
       for (const name of ["repo ", "multi\nline "]) {
         const cwd = path.join(parent, name);
@@ -2766,7 +2766,7 @@ it.effect("restores empty checkpoints without changing paths outside the workspa
       yield* runGit(root, ["commit", "--allow-empty", "-m", "initial"]);
       const cwd = nested ? path.join(root, "nested") : root;
       yield* fileSystem.makeDirectory(cwd, { recursive: true });
-      const checkpointRef = CheckpointRef.make("refs/cobyte/checkpoints/empty");
+      const checkpointRef = CheckpointRef.make("refs/raylane/checkpoints/empty");
       yield* driver.checkpoints.captureCheckpoint({ cwd, checkpointRef });
       if (nested) {
         yield* fileSystem.writeFileString(path.join(root, "outside.txt"), "changed\n");
@@ -2870,7 +2870,7 @@ it.effect("restores a checkpoint before the first commit without staging its fil
       const cwd = nested ? path.join(root, "nested") : root;
       yield* fileSystem.makeDirectory(cwd, { recursive: true });
       yield* fileSystem.writeFileString(path.join(cwd, "file.txt"), "original\n");
-      const checkpointRef = CheckpointRef.make("refs/cobyte/checkpoints/unborn");
+      const checkpointRef = CheckpointRef.make("refs/raylane/checkpoints/unborn");
       yield* driver.checkpoints.captureCheckpoint({ cwd, checkpointRef });
       yield* fileSystem.writeFileString(path.join(cwd, "file.txt"), "changed\n");
       yield* fileSystem.writeFileString(path.join(cwd, "added.txt"), "new\n");
@@ -3012,7 +3012,7 @@ it.effect("restores and deletes checkpoints inside populated submodules", () =>
     const files = ["file.txt", "library/file.txt", "library/nested/file.txt"].map((file) =>
       path.join(root, file),
     );
-    const checkpointRef = CheckpointRef.make("refs/cobyte/checkpoints/submodules");
+    const checkpointRef = CheckpointRef.make("refs/raylane/checkpoints/submodules");
     yield* fileSystem.writeFileString(files[1]!, "captured\n");
     yield* driver.checkpoints.captureCheckpoint({ cwd: root, checkpointRef });
 
@@ -3140,7 +3140,7 @@ it.effect("GitVcsDriver fails repository probes when git cannot read the reposit
       included: `[include]\n\tpath = ${path.join(includeDir, "included")}\n`,
     };
     const driver = yield* GitVcsDriver.makeVcsDriverShape();
-    const checkpointRef = CheckpointRef.make("refs/cobyte/checkpoints/bad-config/0");
+    const checkpointRef = CheckpointRef.make("refs/raylane/checkpoints/bad-config/0");
 
     for (const [name, config] of Object.entries(configs)) {
       const cwd = path.join(root, name);
@@ -3258,7 +3258,7 @@ it.effect("GitVcsDriver fails a checkpoint ref lookup when git cannot read its o
       stdout: "",
       stderr: "error: unable to open loose object 0733271782d6: Permission denied\n",
     });
-    const checkpointRef = CheckpointRef.make("refs/cobyte/checkpoints/unreadable/0");
+    const checkpointRef = CheckpointRef.make("refs/raylane/checkpoints/unreadable/0");
 
     const exit = yield* Effect.exit(
       driver.checkpoints.hasCheckpointRef({ cwd: globalThis.process.cwd(), checkpointRef }),
@@ -3275,7 +3275,7 @@ it.effect("GitVcsDriver reads an absent checkpoint ref as absent despite a Git w
     // Valid legacy config that makes every Git command print a deprecation warning.
     yield* runGit(cwd, ["config", "core.fsyncObjectFiles", "true"]);
     const driver = yield* GitVcsDriver.makeVcsDriverShape();
-    const checkpointRef = CheckpointRef.make("refs/cobyte/checkpoints/absent/0");
+    const checkpointRef = CheckpointRef.make("refs/raylane/checkpoints/absent/0");
 
     assert.isFalse(yield* driver.checkpoints.hasCheckpointRef({ cwd, checkpointRef }));
   }).pipe(Effect.scoped, Effect.provide(layerGitContract)),

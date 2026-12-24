@@ -1,6 +1,6 @@
-# CoByte Upstream Radar (`builtin.upstream-radar`)
+# Raylane Upstream Radar (`builtin.upstream-radar`)
 
-Plugin #0 for CoByte's content-based upstream tracking (`idea-sync`) against `pingdotgg/t3code`. CoByte never performs mechanical `git merge upstream`; instead, Upstream Radar operates in **Stage 1 read-only patrol** by default, pre-filtering telemetry and credential redlines, triaging changes into `A / B / C / D`, persisting idempotent records to `docs/cobyte/upstream-ledger.jsonl`, and emitting structured daily reports plus one-page Class C pluginization evaluation cards.
+Plugin #0 for Raylane's content-based upstream tracking (`idea-sync`) against `pingdotgg/t3code`. Raylane never performs mechanical `git merge upstream`; instead, Upstream Radar operates in **Stage 1 read-only patrol** by default, pre-filtering telemetry and credential redlines, triaging changes into `A / B / C / D`, persisting idempotent records to `docs/raylane/upstream-ledger.jsonl`, and emitting structured daily reports plus one-page Class C pluginization evaluation cards.
 
 ## Architecture
 
@@ -58,15 +58,15 @@ Optional GitHub API authentication is read transiently from `GITHUB_TOKEN` or `G
 
 ### Scope & Conflict Isolation
 
-- All branch changes are strictly confined to `plugins/plugin-upstream-radar/` (no modifications to root `package.json`, `pnpm-lock.yaml`, `knip.jsonc`, `seam-ledger.json`, `docs/cobyte/DEVELOPMENT_STATUS.md`, `docs/cobyte/upstream-ledger.jsonl`, `apps/`, `packages/`, or `infra/`).
-- Workspace dependencies in `plugins/plugin-upstream-radar/package.json` are unchanged (`@cobyte/plugin-sdk`, `effect`), so `pnpm install --frozen-lockfile` and parallel branch merges remain conflict-free.
+- All branch changes are strictly confined to `plugins/plugin-upstream-radar/` (no modifications to root `package.json`, `pnpm-lock.yaml`, `knip.jsonc`, `seam-ledger.json`, `docs/raylane/DEVELOPMENT_STATUS.md`, `docs/raylane/upstream-ledger.jsonl`, `apps/`, `packages/`, or `infra/`).
+- Workspace dependencies in `plugins/plugin-upstream-radar/package.json` are unchanged (`@raylane/plugin-sdk`, `effect`), so `pnpm install --frozen-lockfile` and parallel branch merges remain conflict-free.
 - All original exports in `src/radar.ts` (`loadDeniedTelemetryPolicy`, `detectClassDHits`, `classifyUpstreamChange`, `recordUpstreamLedgerEntry`, `readUpstreamLedger`) remain backward-compatible.
 
 ### Verification Checklist for Merge Review
 
 ```bash
-vp run --filter @cobyte/plugin-upstream-radar test
-vp run --filter @cobyte/plugin-upstream-radar typecheck
+vp run --filter @raylane/plugin-upstream-radar test
+vp run --filter @raylane/plugin-upstream-radar typecheck
 vp lint plugins/plugin-upstream-radar
 vp fmt --check plugins/plugin-upstream-radar
 node scripts/check-zero-telemetry.ts
@@ -79,13 +79,13 @@ vp run knip:check
 1. **Stage 1 Read-Only Default**: `createDefaultStageGateState` always initializes `activeStage: "stage-1-readonly"` with `unlocked: false`; neither `runUpstreamPatrol` nor `evaluateStage2Eligibility` mutates main-repo source files.
 2. **D-Class Pre-Filter Priority**: `detectClassDViolations` executes before A/B/C rules, stays aligned with `scripts/egress-denied-domains.json` + `EgressGuard` host matching + external CLI credential reads, and permanently bars Class D from Stage 2.
 3. **Network & Secret Hygiene**: `createGitHubUpstreamSource` only issues HTTP `GET` requests after `validateRadarNetworkUrl` confirms the host matches `allowedNetworkHosts` (`api.github.com`) and is not in `deniedDomains`; `validateUpstreamRadarConfig` rejects inline plaintext credentials.
-4. **Heterogeneous Ledger Safety**: `readUpstreamLedgerDocument` preserves `baseline` and `local-divergence` records in `docs/cobyte/upstream-ledger.jsonl`, deduplicates by normalized `prSha` and baseline commit prefix, and uses `local-divergence` files to force `idea-sync` + manual review.
+4. **Heterogeneous Ledger Safety**: `readUpstreamLedgerDocument` preserves `baseline` and `local-divergence` records in `docs/raylane/upstream-ledger.jsonl`, deduplicates by normalized `prSha` and baseline commit prefix, and uses `local-divergence` files to force `idea-sync` + manual review.
 
 ### Post-Merge Follow-Up (Outside Track 7 Write Boundary)
 
 Once `feat/upstream-radar-automation` merges into `develop`, integrators wiring this plugin into the live host runtime and UI should complete these isolated follow-ups in a separate integration commit:
 
-1. **Status Ledger**: Check off the `plugin-upstream-radar` automation item in `docs/cobyte/DEVELOPMENT_STATUS.md`.
+1. **Status Ledger**: Check off the `plugin-upstream-radar` automation item in `docs/raylane/DEVELOPMENT_STATUS.md`.
 2. **Host Plugin Registration**: Register `UPSTREAM_RADAR_MANIFEST` and RPC methods (`status`, `runPatrol`, `recordCalibrationRound`, `unlockStage2`, `lockStage2`, `listClassCCards`, `resolveClassCCard`) in `apps/server/src/plugins/BuiltinPluginManifests.ts` and `BuiltinPluginRuntime.ts`, and mount `upstreamRadarServerPlugin` via the existing `schedule-bridge` seam.
 3. **Config Schema & UI Copy**: Add `UpstreamRadarConfigSchema` to `packages/plugin-kernel/src/pluginConfigSchemas.ts` (reusing `validateUpstreamRadarConfig`) and add i18n keys (`radar.panel.*`, `radar.kpi.*`, `radar.card.*`, `radar.stage.*`, `radar.action.*`, `radar.command.*`, `radar.gate.*`) across `apps/web/src/i18n/translations` verified with `node scripts/i18n-check.ts`.
-4. **Live Rollout**: Start with `--dry-run` against `pingdotgg/t3code`, store runtime gate state outside git under `~/.cobyte/userdata/upstream-radar/stage-gate.json`, and complete 3 consecutive 100% human-verified calibration rounds before explicitly calling `unlockStage2`.
+4. **Live Rollout**: Start with `--dry-run` against `pingdotgg/t3code`, store runtime gate state outside git under `~/.raylane/userdata/upstream-radar/stage-gate.json`, and complete 3 consecutive 100% human-verified calibration rounds before explicitly calling `unlockStage2`.

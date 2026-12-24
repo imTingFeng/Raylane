@@ -6,31 +6,31 @@ import {
   getQuestionAnswerText,
   getQuestionTextPreview,
   hasQuestionAnswer,
-} from "@cobyte/client-runtime/work-log/user-input";
+} from "@raylane/client-runtime/work-log/user-input";
 import {
   ORCHESTRATION_V2_WORKSPACE_PREPARATION_FAILURE_CODE,
   type EnvironmentId,
   ThreadId,
-} from "@cobyte/contracts";
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
+} from "@raylane/contracts";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
 import { Link } from "@tanstack/react-router";
-import { notificationChildThreadId } from "@cobyte/client-runtime/state/thread-execution";
+import { notificationChildThreadId } from "@raylane/client-runtime/state/thread-execution";
 import { formatCommandIntentName, resolveCommandPresentation } from "../../raylane/commandIntent";
 import {
   resolveViewedImageAsset,
   resolveWorkEntryToolPresentation,
   toolGroupAction,
   workEntryViewedImagePath,
-} from "@cobyte/client-runtime/work-log/presentation";
+} from "@raylane/client-runtime/work-log/presentation";
 import {
-  cobyteToolResultIndicatesFailure,
+  raylaneToolResultIndicatesFailure,
   extractAnsweredPendingQuestion,
-} from "@cobyte/client-runtime/cobyteToolSummary";
+} from "@raylane/client-runtime/raylaneToolSummary";
 import {
   turnItemDetailRevision,
   turnItemHasDetail,
   turnItemNeedsDetailFetch,
-} from "@cobyte/client-runtime/work-log/item-detail";
+} from "@raylane/client-runtime/work-log/item-detail";
 import {
   clearActiveV2ObjectDragPayload,
   encodeV2ObjectDragPayload,
@@ -39,7 +39,7 @@ import {
   type V2ObjectDragPayload,
 } from "~/lib/v2ComposerTwoLayerRefs";
 import { formatWorkspaceRelativePath } from "../../filePathDisplay";
-import { claudeSkillInvocation } from "@cobyte/shared/toolActivity";
+import { claudeSkillInvocation } from "@raylane/shared/toolActivity";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { memo, use, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
@@ -140,7 +140,7 @@ function threadReadStatus(
 ): ThreadReadStatus | null {
   const payload = entry.structuredPayload;
   if (payload?.type !== "dynamic_tool") return null;
-  if (cobyteToolResultIndicatesFailure(payload.output)) return "failed";
+  if (raylaneToolResultIndicatesFailure(payload.output)) return "failed";
   for (const resolver of [resolve, undefined]) {
     for (const status of THREAD_READ_STATUSES) {
       const presentation = resolveWorkEntryToolPresentation(
@@ -384,7 +384,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       : null;
   const labelRef = useRef<HTMLSpanElement>(null);
   const [noticeCutOff, setNoticeCutOff] = useState(false);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- only layout knows whether a notice fits its row
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- only layout knows whether a notice fits its row
   useLayoutEffect(() => {
     const label = labelRef.current;
     if (!label || noticeMessage === null) return;
@@ -955,7 +955,7 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
 function QuestionAnswerHistory({
   answer,
 }: {
-  answer: import("@cobyte/contracts").UserInputAttachmentAnswerPayload;
+  answer: import("@raylane/contracts").UserInputAttachmentAnswerPayload;
 }) {
   const { activeThreadEnvironmentId } = use(TimelineRowCtx);
   const attachments = Object.values(answer.attachmentsByQuestionId).flat();

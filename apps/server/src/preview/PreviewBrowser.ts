@@ -1,11 +1,11 @@
 // @effect-diagnostics nodeBuiltinImport:off - Effect has no incremental digest.
 import * as EffectNodeStream from "@effect/platform-node/NodeStream";
-import { isWindowsRenameLock } from "@cobyte/shared/atomicWrite";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import { isWindowsRenameLock } from "@raylane/shared/atomicWrite";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import {
   previewBrowserRelease,
   type PreviewBrowserRelease,
-} from "@cobyte/shared/previewBrowserRelease";
+} from "@raylane/shared/previewBrowserRelease";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -27,7 +27,7 @@ import * as NodeCrypto from "node:crypto";
 import * as ServerConfig from "../config.ts";
 import { openZipArchive } from "../zipArchive.ts";
 
-export { VERSION } from "@cobyte/shared/previewBrowserRelease";
+export { VERSION } from "@raylane/shared/previewBrowserRelease";
 
 const megabytes = (bytes: number) => Math.round(bytes / 1_000_000);
 
@@ -36,7 +36,7 @@ export class PreviewBrowserInstallError extends Schema.TaggedError<PreviewBrowse
   { detail: Schema.String, cause: Schema.optional(Schema.Defect()) },
 ) {
   override get message(): string {
-    return `CoByte could not install its headless browser: ${this.detail} Try again.`;
+    return `Raylane could not install its headless browser: ${this.detail} Try again.`;
   }
 }
 const isInstallError = Schema.is(PreviewBrowserInstallError);
@@ -49,7 +49,7 @@ export class PreviewBrowserInstallingError extends Schema.TaggedError<PreviewBro
     const progress = this.unpacking
       ? "unpacking"
       : `${megabytes(this.downloadedBytes)} of ${megabytes(this.totalBytes)} MB downloaded`;
-    return `CoByte is installing its headless browser (${progress}). Try again in a minute.`;
+    return `Raylane is installing its headless browser (${progress}). Try again in a minute.`;
   }
 }
 
@@ -58,7 +58,7 @@ export class PreviewBrowserUnsupportedError extends Schema.TaggedError<PreviewBr
   { platform: Schema.String, arch: Schema.String },
 ) {
   override get message(): string {
-    return `CoByte's headless browser is not available on ${this.platform}-${this.arch}: Chrome for Testing has no headless shell for it.`;
+    return `Raylane's headless browser is not available on ${this.platform}-${this.arch}: Chrome for Testing has no headless shell for it.`;
   }
 }
 
@@ -72,7 +72,7 @@ export class PreviewBrowser extends Context.Service<
     >;
     readonly installed: Effect.Effect<Option.Option<string>>;
   }
->()("cobyte/preview/PreviewBrowser") {}
+>()("raylane/preview/PreviewBrowser") {}
 
 export interface PreviewBrowserOptions {
   readonly baseDir: string;
@@ -262,7 +262,7 @@ export const makePreviewBrowser = Effect.fn("PreviewBrowser.make")(function* (
     Effect.scoped,
     Effect.mapError(
       wrapFailure(
-        "Could not unpack the browser. Check free disk space in CoByte's home directory.",
+        "Could not unpack the browser. Check free disk space in Raylane's home directory.",
       ),
     ),
   );
@@ -325,7 +325,7 @@ export const makePreviewBrowser = Effect.fn("PreviewBrowser.make")(function* (
       );
       return path.join(installRoot, release.version, executableName);
     },
-    Effect.mapError(wrapFailure("Could not save the browser in CoByte's home directory.")),
+    Effect.mapError(wrapFailure("Could not save the browser in Raylane's home directory.")),
   );
 
   const join = (release: PreviewBrowserRelease) =>

@@ -9,7 +9,7 @@ import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
 
-import * as PluginKernel from "@cobyte/plugin-kernel";
+import * as PluginKernel from "@raylane/plugin-kernel";
 import type { BotsCoreService } from "./BotsCoreService.ts";
 
 export class BotChannelError extends Schema.TaggedError<BotChannelError>()("BotChannelError", {
@@ -723,8 +723,8 @@ export const makeBotChannelRouter = Effect.fn("BotChannelRouter.make")(function*
         });
         const confirmReply =
           current.scope === "group"
-            ? `CoByte (${options.channelLabel}) group & admin bound. Mention the bot with /status or your task to begin.`
-            : `CoByte (${options.channelLabel}) private admin bound. Send /status or your task to begin.`;
+            ? `Raylane (${options.channelLabel}) group & admin bound. Mention the bot with /status or your task to begin.`
+            : `Raylane (${options.channelLabel}) private admin bound. Send /status or your task to begin.`;
         return {
           intercepted: true as const,
           paired: true as const,
@@ -764,12 +764,12 @@ export const makeBotChannelRouter = Effect.fn("BotChannelRouter.make")(function*
 
     if (/^\/?(?:help|menu|菜单)$/i.test(compact)) {
       const lines = [
-        `CoByte (${options.channelLabel}) Commands:`,
+        `Raylane (${options.channelLabel}) Commands:`,
         "- /status (状态): show active bot, bound thread, and pending Decision Gates",
         "- /gates: list pending Bot Decision Gates",
         "- /approve <gateId> [note] | /reject <gateId> [note]: resolve a Bot Decision Gate",
         "- /memory <note>: append a durable entry to MEMORY.md",
-        "- Any other text: dispatch to the bound CoByte thread",
+        "- Any other text: dispatch to the bound Raylane thread",
       ];
       return { handled: true as const, replyText: lines.join("\n"), botId: bot?.id };
     }
@@ -777,7 +777,7 @@ export const makeBotChannelRouter = Effect.fn("BotChannelRouter.make")(function*
     if (/^\/status(?:\s|$)/i.test(trimmed) || /^\/?状态$/i.test(compact)) {
       const summary = options.botsCore.getSummary();
       const lines = [
-        `CoByte Bots: ${summary.activeBotCount}/${summary.botCount} active`,
+        `Raylane Bots: ${summary.activeBotCount}/${summary.botCount} active`,
         `Channel: ${options.channelLabel} (${options.pluginId})`,
         `Active bot: ${bot ? `${bot.name} (${bot.id})` : "none"}`,
         `Bound thread: ${bot?.boundThreadId ?? "unbound"}`,
@@ -816,7 +816,7 @@ export const makeBotChannelRouter = Effect.fn("BotChannelRouter.make")(function*
           return {
             handled: true as const,
             replyText:
-              "Privileged host Control Plane approvals cannot be resolved via IM channels. Please review and approve directly in CoByte Control Center.",
+              "Privileged host Control Plane approvals cannot be resolved via IM channels. Please review and approve directly in Raylane Control Center.",
             botId: bot?.id,
           };
         }
@@ -907,7 +907,7 @@ export const makeBotChannelRouter = Effect.fn("BotChannelRouter.make")(function*
             .pipe(Effect.result);
 
           if (result._tag === "Failure") {
-            const errReply = `CoByte thread dispatch failed: ${result.failure.message}`;
+            const errReply = `Raylane thread dispatch failed: ${result.failure.message}`;
             yield* recordActivity({
               direction: "inbound",
               kind: "thread-dispatch-error",
@@ -929,8 +929,8 @@ export const makeBotChannelRouter = Effect.fn("BotChannelRouter.make")(function*
           const replyText = outcome.replyText?.trim()
             ? outcome.replyText.trim()
             : outcome.timedOut
-              ? `Task is still running on CoByte thread ${input.threadId} (run ${outcome.runId}).`
-              : `CoByte thread ${input.threadId} finished with status "${outcome.status}".`;
+              ? `Task is still running on Raylane thread ${input.threadId} (run ${outcome.runId}).`
+              : `Raylane thread ${input.threadId} finished with status "${outcome.status}".`;
 
           const memoryNote = `${options.channelLabel} ${input.msg.chatType} (${input.msg.senderId}): "${input.msg.text.slice(0, 120)}" -> ${replyText.slice(0, 180)}`;
           yield* options.botsCore
@@ -1041,10 +1041,10 @@ export const makeBotChannelRouter = Effect.fn("BotChannelRouter.make")(function*
       };
     }
 
-    // 4. Regular prompt -> bound CoByte thread.
+    // 4. Regular prompt -> bound Raylane thread.
     const activeBot = options.botsCore.getDefaultOrActiveBot(normalizedMsg.botId);
     if (!activeBot || !activeBot.enabled) {
-      const reply = "No enabled CoByte bot is available.";
+      const reply = "No enabled Raylane bot is available.";
       if (input.enforceAllowlist && input.botsConfig.autoReplyEnabled) {
         yield* Effect.forkIn(input.deliverReply(reply).pipe(Effect.ignore), serviceScope);
       }
@@ -1052,7 +1052,7 @@ export const makeBotChannelRouter = Effect.fn("BotChannelRouter.make")(function*
     }
 
     if (!activeBot.boundThreadId || !activeBot.boundProjectId) {
-      const reply = `Bot "${activeBot.name}" is not bound to a CoByte thread yet. Open CoByte Control Center -> Bots & Channels to bind a thread.`;
+      const reply = `Bot "${activeBot.name}" is not bound to a Raylane thread yet. Open Raylane Control Center -> Bots & Channels to bind a thread.`;
       yield* recordActivity({
         direction: input.enforceAllowlist ? "inbound" : "diagnostic",
         kind: "bot-unbound",
@@ -1078,7 +1078,7 @@ export const makeBotChannelRouter = Effect.fn("BotChannelRouter.make")(function*
       return {
         accepted: false,
         reason: "thread-bridge-unavailable",
-        replyText: "CoByte thread orchestration bridge is currently unavailable.",
+        replyText: "Raylane thread orchestration bridge is currently unavailable.",
         botId: activeBot.id,
         threadId: activeBot.boundThreadId,
       };
@@ -1166,7 +1166,7 @@ export const makeBotChannelRouter = Effect.fn("BotChannelRouter.make")(function*
         if (isPriv || /^apr[-_]/i.test(input.gateId) || /^req[-_]/i.test(input.gateId)) {
           return {
             ok: false,
-            message: "Privileged host approvals must be resolved in CoByte Control Center.",
+            message: "Privileged host approvals must be resolved in Raylane Control Center.",
           };
         }
         return { ok: false, message: `Decision Gate "${input.gateId}" not found.` };

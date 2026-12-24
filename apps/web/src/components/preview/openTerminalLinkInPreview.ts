@@ -1,5 +1,5 @@
-import type { ScopedThreadRef } from "@cobyte/contracts";
-import { isAtomCommandInterrupted } from "@cobyte/client-runtime/state/runtime";
+import type { ScopedThreadRef } from "@raylane/contracts";
+import { isAtomCommandInterrupted } from "@raylane/client-runtime/state/runtime";
 import * as Schema from "effect/Schema";
 
 import { resolveBrowserDefaults } from "~/browser/browserDefaults";

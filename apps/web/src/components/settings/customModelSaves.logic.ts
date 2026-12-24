@@ -2,7 +2,7 @@ import {
   type CustomModelDefinition,
   readCustomModelEntries,
   toCustomModelSetting,
-} from "@cobyte/shared/model";
+} from "@raylane/shared/model";
 
 export interface CustomModelSave {
   readonly models: ReadonlyArray<CustomModelDefinition>;

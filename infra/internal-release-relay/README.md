@@ -1,6 +1,6 @@
-# CoByte Internal Release Relay
+# Raylane Internal Release Relay
 
-Self-hosted, zero-dependency Node.js 22+ relay service for CoByte's protected **Internal** desktop update channel.
+Self-hosted, zero-dependency Node.js 22+ relay service for Raylane's protected **Internal** desktop update channel.
 
 - **Zero external npm dependencies**: runs directly on `node:22+` built-in modules.
 - **GitHub Actions OIDC-only CI authentication**: production CI routes (`PUT /staging/*`, `PUT /promote/*`) strictly require GitHub Actions RS256 OIDC tokens verified against GitHub's JWKS endpoint with `iss`, `aud`, `repository`, exact full `job_workflow_ref`/`workflow_ref` (pinned to `@refs/heads/<default-branch>`), `run_id`, required 40-char `sha` (`workflowSha`), and optional `environment` claim checks, plus required `.provenance.json` (`authMode` + workflow tuple) continuity and per-target `desktop-build-info.json` cross-checks (`platform`, `arch`, `sourceBranch`, `sourceRevision`, `databaseMigration`). Mixed or static CI token configs are rejected at startup unless isolated local-test mode (`INTERNAL_RELAY_LOCAL_TEST_STATIC_CI_ONLY=true`) is explicitly enabled with zero OIDC configuration.
@@ -27,8 +27,8 @@ Run the command once for an enrollment token (`INTERNAL_RELAY_ENROLLMENT_TOKEN_S
 
    ```dotenv
    INTERNAL_RELAY_PUBLIC_BASE_URL=https://updates-internal.example.com
-   INTERNAL_RELAY_GITHUB_REPOSITORY=imTingFeng/CoByte
-   INTERNAL_RELAY_OIDC_AUDIENCE=cobyte-internal-release
+   INTERNAL_RELAY_GITHUB_REPOSITORY=imTingFeng/Raylane
+   INTERNAL_RELAY_OIDC_AUDIENCE=raylane-internal-release
    INTERNAL_RELAY_BUILD_ENVIRONMENT=desktop-internal-build
    INTERNAL_RELAY_PUBLISH_ENVIRONMENT=desktop-internal-publish
    INTERNAL_RELAY_ENROLLMENT_TOKEN_SHA256S=<sha256-hex-of-enrollment-token>
@@ -48,21 +48,21 @@ Run the command once for an enrollment token (`INTERNAL_RELAY_ENROLLMENT_TOKEN_S
 
 ### Option B: systemd + Caddy TLS
 
-1. Copy `server.mjs` to `/opt/cobyte-internal-release-relay/server.mjs` and create a dedicated service user (`cobyte-relay`) with data directory `/var/lib/cobyte-internal-release-relay`.
-2. Write `/etc/cobyte-internal-release-relay.env` (`chmod 600`) with the environment variables above plus:
+1. Copy `server.mjs` to `/opt/raylane-internal-release-relay/server.mjs` and create a dedicated service user (`raylane-relay`) with data directory `/var/lib/raylane-internal-release-relay`.
+2. Write `/etc/raylane-internal-release-relay.env` (`chmod 600`) with the environment variables above plus:
 
    ```dotenv
    INTERNAL_RELAY_HOST=127.0.0.1
    INTERNAL_RELAY_PORT=8788
-   INTERNAL_RELAY_DATA_DIR=/var/lib/cobyte-internal-release-relay
+   INTERNAL_RELAY_DATA_DIR=/var/lib/raylane-internal-release-relay
    ```
 
-3. Install and enable [`systemd/cobyte-internal-relay.service`](./systemd/cobyte-internal-relay.service):
+3. Install and enable [`systemd/raylane-internal-relay.service`](./systemd/raylane-internal-relay.service):
 
    ```bash
-   sudo cp systemd/cobyte-internal-relay.service /etc/systemd/system/
+   sudo cp systemd/raylane-internal-relay.service /etc/systemd/system/
    sudo systemctl daemon-reload
-   sudo systemctl enable --now cobyte-internal-relay
+   sudo systemctl enable --now raylane-internal-relay
    ```
 
 ---
@@ -77,8 +77,8 @@ In GitHub (**Settings → Environments** and **Settings → Secrets and variable
    - `desktop-internal-publish`
    - **Recommended protection rules**: configure **Required Reviewers** on **both** `desktop-internal-build` (when signing secrets are stored there) and `desktop-internal-publish`, and restrict `desktop-beta-build` / `desktop-internal-build` deployment branches to protected branches (`main`, `develop`, `release/*`). `release.yml` also enforces in `resolve_branch_build` that untrusted branches never enter signing environments and instead run an isolated unsigned build with `publish_feed=false`.
 2. Set the unified repository (or environment) **Variable**:
-   - `COBYTE_INTERNAL_RELEASE_URL` = `https://updates-internal.example.com`
-   - The workflows automatically derive `COBYTE_DESKTOP_INTERNAL_UPDATE_URL` and `COBYTE_DESKTOP_INTERNAL_UPDATE_FEED_URL` (`https://updates-internal.example.com/internal.json`) unless explicit overrides are set.
+   - `RAYLANE_INTERNAL_RELEASE_URL` = `https://updates-internal.example.com`
+   - The workflows automatically derive `RAYLANE_DESKTOP_INTERNAL_UPDATE_URL` and `RAYLANE_DESKTOP_INTERNAL_UPDATE_FEED_URL` (`https://updates-internal.example.com/internal.json`) unless explicit overrides are set.
 3. Code-signing **Secrets** (required whenever `publish_feed=true` publishes to online Beta or Internal feeds so signed Stable clients do not reject unsigned Windows/macOS installers; omit or set `publish_feed=false` for isolated unsigned workflow-artifact smoke builds):
    - macOS: `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`, plus optional `APPLE_TEAM_ID` (var) and `MACOS_PROVISIONING_PROFILE` (secret).
    - Windows: `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TRUSTED_SIGNING_ENDPOINT`, `AZURE_TRUSTED_SIGNING_ACCOUNT_NAME`, `AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE_NAME`, `AZURE_TRUSTED_SIGNING_PUBLISHER_NAME`.
@@ -87,10 +87,10 @@ In GitHub (**Settings → Environments** and **Settings → Secrets and variable
 
 ## 3. Enroll a Desktop Client
 
-1. Open CoByte Desktop → **Settings → About → Update Channel → Internal**.
+1. Open Raylane Desktop → **Settings → About → Update Channel → Internal**.
 2. Enter the relay URL (`https://updates-internal.example.com`) if not already embedded in `app-update.yml`, and paste the one-time enrollment token whose SHA-256 digest is configured in `INTERNAL_RELAY_ENROLLMENT_TOKEN_SHA256S`.
-3. CoByte calls `POST /v1/devices/register`, encrypts the returned `deviceToken` with Electron `safeStorage`, and immediately checks `GET /internal.json`.
-4. To revoke a device later, remove registration inside CoByte (calls `POST /v1/devices/revoke` with the device's own token) or revoke remotely using the admin token whose SHA-256 digest is configured in `INTERNAL_RELAY_ADMIN_TOKEN_SHA256`:
+3. Raylane calls `POST /v1/devices/register`, encrypts the returned `deviceToken` with Electron `safeStorage`, and immediately checks `GET /internal.json`.
+4. To revoke a device later, remove registration inside Raylane (calls `POST /v1/devices/revoke` with the device's own token) or revoke remotely using the admin token whose SHA-256 digest is configured in `INTERNAL_RELAY_ADMIN_TOKEN_SHA256`:
 
    ```bash
    curl -fsS -X POST https://updates-internal.example.com/v1/devices/revoke \
@@ -123,7 +123,7 @@ In GitHub (**Settings → Environments** and **Settings → Secrets and variable
 | `INTERNAL_RELAY_GITHUB_WORKFLOW`          | `""`                                                     | Legacy workflow path override (normalized to exact `@refs/heads/<default-branch>` when `@` is omitted)           |
 | `INTERNAL_RELAY_OIDC_JWKS_URL`            | GitHub JWKS URL                                          | OIDC JWKS endpoint URL                                                                                           |
 | `INTERNAL_RELAY_OIDC_ISSUER`              | GitHub OIDC issuer                                       | Expected JWT `iss` claim                                                                                         |
-| `INTERNAL_RELAY_OIDC_AUDIENCE`            | `cobyte-internal-release`                                | Expected JWT `aud` claim                                                                                         |
+| `INTERNAL_RELAY_OIDC_AUDIENCE`            | `raylane-internal-release`                               | Expected JWT `aud` claim                                                                                         |
 | `INTERNAL_RELAY_BUILD_ENVIRONMENT`        | `""`                                                     | Optional required `environment` claim for `PUT /staging/*`                                                       |
 | `INTERNAL_RELAY_PUBLISH_ENVIRONMENT`      | `""`                                                     | Optional required `environment` claim for `PUT /promote/*`                                                       |
 | `INTERNAL_RELAY_ENROLLMENT_TOKEN_SHA256S` | `""`                                                     | Comma-separated 64-char hex SHA-256 digests (`sha256:` prefix optional) of enrollment tokens for device register |

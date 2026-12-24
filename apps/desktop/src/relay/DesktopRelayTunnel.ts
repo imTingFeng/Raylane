@@ -1,8 +1,8 @@
 // @effect-diagnostics nodeBuiltinImport:off globalDate:off globalTimers:off -- Local loopback TCP server multiplexing HTTP/WS streams over an E2EE WebRTC/Relay tunnel.
 import * as NodeCrypto from "node:crypto";
 import * as NodeNet from "node:net";
-import type { RelayClientConnector } from "@cobyte/surface-bridge/client";
-import { RelayHttpError } from "@cobyte/surface-bridge/client";
+import type { RelayClientConnector } from "@raylane/surface-bridge/client";
+import { RelayHttpError } from "@raylane/surface-bridge/client";
 import {
   TUNNEL_MAX_BATCH_BYTES,
   TUNNEL_MAX_BATCH_FRAMES,
@@ -10,7 +10,7 @@ import {
   base64ToBytes,
   bytesToBase64,
   type TunnelUpFrame,
-} from "@cobyte/surface-bridge/tunnel";
+} from "@raylane/surface-bridge/tunnel";
 
 export interface DesktopRelayTunnelEndpoint {
   readonly httpBaseUrl: string;

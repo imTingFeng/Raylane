@@ -33,8 +33,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Ask without interrupting. Deleted when closed.": "随时提问，不打断主任务；关闭即删除。",
   "Temporary side chats cannot be brought back to the main thread.": "临时旁聊不会带回主会话。",
   "This connection cannot delete temporary side chats.": "当前连接没有删除临时旁聊的权限。",
-  "Update this environment's CoByte server to use temporary side chats.":
-    "更新此环境的 CoByte 服务端后即可使用临时旁聊。",
+  "Update this environment's Raylane server to use temporary side chats.":
+    "更新此环境的 Raylane 服务端后即可使用临时旁聊。",
   "Task list": "任务列表",
   "Latest plan": "最近的计划",
   "Earlier plan": "更早的计划",
@@ -205,10 +205,10 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
     "生成完整名称，不额外添加前缀或后缀。",
   "Let the model choose feat/, fix/, refactor/, or another prefix.":
     "由模型选择 feat/、fix/、refactor/ 等前缀。",
-  "Use the repository's cobyte.json, or initialize recursively.":
-    "遵循仓库的 cobyte.json；未设置时递归初始化。",
-  "Use the repository's cobyte.json, or the current checkout.":
-    "遵循仓库的 cobyte.json；未设置时使用当前工作副本。",
+  "Use the repository's raylane.json, or initialize recursively.":
+    "遵循仓库的 raylane.json；未设置时递归初始化。",
+  "Use the repository's raylane.json, or the current checkout.":
+    "遵循仓库的 raylane.json；未设置时使用当前工作副本。",
   Inherit: "继承",
   Recursive: "递归",
   "Initialize nested submodules too.": "同时初始化嵌套子模块。",
@@ -459,7 +459,7 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Copy trace ID": "复制追踪 ID",
   "Copying context…": "正在复制上下文…",
   "Could not load PDF": "无法加载 PDF",
-  "Could not load CoByte Connect environments": "无法加载 CoByte Connect 环境",
+  "Could not load Raylane Connect environments": "无法加载 Raylane Connect 环境",
   "Could not load every archive": "部分归档无法加载",
   "Could not load terminals": "无法加载终端",
   "Could not start task": "无法启动任务",
@@ -569,8 +569,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Manage hidden models": "管理隐藏的模型",
   "Manage usage": "管理用量",
   "Managed by": "管理方",
-  "Managed by CoByte Connect. Tunnel details update automatically.":
-    "由 CoByte Connect 管理，隧道信息会自动更新。",
+  "Managed by Raylane Connect. Tunnel details update automatically.":
+    "由 Raylane Connect 管理，隧道信息会自动更新。",
   "Media actions": "媒体操作",
   Menu: "菜单",
   "Messages, labels, and headings scale with this size.": "消息、标签和标题随此字号缩放。",
@@ -622,8 +622,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Notes on this stop": "本次停止的备注",
   "Nothing running in the background.": "没有正在运行的后台任务。",
   Notifications: "通知",
-  "Notifications require CoByte Connect in this app build.":
-    "此构建的通知功能需要 CoByte Connect。",
+  "Notifications require Raylane Connect in this app build.":
+    "此构建的通知功能需要 Raylane Connect。",
   Open: "打开",
   "Open a folder or clone a repository": "打开文件夹或克隆仓库",
   "Open attachment": "打开附件",
@@ -737,7 +737,7 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Send crash reports": "发送崩溃报告",
   "Send now": "立即发送",
   "Sends on reconnect": "重连后发送",
-  "Set up CoByte Connect": "设置 CoByte Connect",
+  "Set up Raylane Connect": "设置 Raylane Connect",
   "Sets both light and dark appearances": "同时设置浅色与深色外观",
   "Setup script output": "初始化脚本输出",
   Sheet: "面板",
@@ -753,8 +753,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Shows the full Pi status": "显示完整 Pi 状态",
   "Side chats": "分支会话",
   Sidebar: "侧栏",
-  "Sign in to CoByte Connect": "登录 CoByte Connect",
-  "Sign in to your T3 account to set up CoByte Connect.": "登录 T3 账号以设置 CoByte Connect。",
+  "Sign in to Raylane Connect": "登录 Raylane Connect",
+  "Sign in to your T3 account to set up Raylane Connect.": "登录 T3 账号以设置 Raylane Connect。",
   "Signature check configured on desktop/web.": "签名检查需在桌面端或网页端配置。",
   Skill: "技能",
   "Snooze mode": "稍后提醒模式",
@@ -778,8 +778,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Subagent work": "子代理任务",
   "Submit answers": "提交回答",
   "Switching branch...": "正在切换分支…",
-  "CoByte, Pull requests": "CoByte，拉取请求",
-  "CoByte, Threads": "CoByte，会话",
+  "Raylane, Pull requests": "Raylane，拉取请求",
+  "Raylane, Threads": "Raylane，会话",
   "Take control to respond.": "接管后即可回答。",
   Tap: "点击",
   "Tap someone to request a review. Tap a requested reviewer to remove the request.":
@@ -930,8 +930,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
     "允许各机器上的代理互相协作，需要在各机器分别启用。关闭后不再通过关联启动新任务，已运行的任务仍会完成。",
   "Link a machine this app does not know, by its https or Tailscale address.":
     "使用 HTTPS 或 Tailscale 地址关联尚未添加到此应用的机器。",
-  "Link a server from its local Settings to reach it through CoByte Connect.":
-    "在服务器所在机器的设置中关联 CoByte Connect，即可远程连接。",
+  "Link a server from its local Settings to reach it through Raylane Connect.":
+    "在服务器所在机器的设置中关联 Raylane Connect，即可远程连接。",
   "Offline cache records will appear here after environments are used.":
     "使用环境后，离线缓存记录将显示在此处。",
   "Only a session that manages access here can answer this.":
@@ -948,8 +948,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
     "仅当所有筛选条件匹配时运行，其他请求记录为已筛除。“属于以下任一值”中的各值用逗号分隔，值本身不能包含逗号。",
   "Voice input uses the first connected microphone in this list. A wired or Bluetooth microphone is added by name the first time you dictate with it connected; until then it falls under Other. Swipe left on a named microphone to forget it.":
     "语音输入优先使用列表中首个已连接的麦克风。有线或蓝牙麦克风首次用于听写后会按名称加入列表，此前归入“其他”。向左滑动已命名麦克风可移除记录。",
-  "When the app crashes or hits an error, it sends the error message, the stack trace, the app version, and the device model and OS version to the CoByte team. Each launch also sends startup timings. Reports carry a random ID for this install.":
-    "应用崩溃或发生错误时，会向 CoByte 团队发送错误信息、调用栈、应用版本、设备型号及系统版本。每次启动还会发送启动耗时，报告使用此安装的随机标识。",
+  "When the app crashes or hits an error, it sends the error message, the stack trace, the app version, and the device model and OS version to the Raylane team. Each launch also sends startup timings. Reports carry a random ID for this install.":
+    "应用崩溃或发生错误时，会向 Raylane 团队发送错误信息、调用栈、应用版本、设备型号及系统版本。每次启动还会发送启动耗时，报告使用此安装的随机标识。",
   Work: "工作",
   "Work locally": "在本地工作",
   "Workflow started": "工作流已启动",
@@ -1233,8 +1233,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "The prompt can use {{body.a.b}}, {{headers.name}}, {{query.name}}, {{body}} and {{request}}. The filled-in prompt is all the agent sees.":
     "指令中可使用 {{body.a.b}}、{{headers.name}}、{{query.name}}、{{body}} 和 {{request}}。代理仅会看到替换变量后的指令。",
   "The workspace is empty.": "工作区为空。",
-  "This app needs a newer version of CoByte on this machine.":
-    "此应用需要该机器上的 CoByte 更新到较新版本。",
+  "This app needs a newer version of Raylane on this machine.":
+    "此应用需要该机器上的 Raylane 更新到较新版本。",
   "This connection cannot add projects.": "此连接没有添加项目的权限。",
   "This connection cannot change source control.": "此连接没有更改源代码管理的权限。",
   "This connection does not have permission to manage the environment.":
@@ -1246,14 +1246,14 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Touch and hold for media actions": "长按显示媒体操作",
   "Transcription unavailable": "转录不可用",
   "Try a different search.": "请尝试其他搜索条件。",
-  "Turn on microphone access for CoByte in Settings to use voice input.":
-    "请在系统设置中允许 CoByte 访问麦克风，以使用语音输入。",
+  "Turn on microphone access for Raylane in Settings to use voice input.":
+    "请在系统设置中允许 Raylane 访问麦克风，以使用语音输入。",
   "Unarchive project": "取消归档项目",
   "Unavailable · tap play to retry": "不可用，点击播放以重试",
   "Unknown author": "未知作者",
   "Unknown reviewer": "未知审查者",
   Unresolved: "未解决",
-  "Update and restart CoByte on this machine.": "请更新并重启此机器上的 CoByte。",
+  "Update and restart Raylane on this machine.": "请更新并重启此机器上的 Raylane。",
   "Update required": "需要更新",
   "Update the desktop app on this machine.": "请更新此机器上的桌面应用。",
   "Update the environment to use this provider": "更新环境后才能使用此服务商",
@@ -1374,7 +1374,7 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "No compatible agents found": "未找到兼容的代理",
   "Try a broader search.": "请尝试扩大搜索范围。",
   "Native sessions": "原生会话",
-  "Resume agent-owned conversations as CoByte threads.": "将代理自己的对话作为 CoByte 会话继续。",
+  "Resume agent-owned conversations as Raylane threads.": "将代理自己的对话作为 Raylane 会话继续。",
   "Project for ACP sessions": "ACP 会话所属项目",
   "Agent providers": "代理服务商",
   "Configure non-secret routing. Headers are write-only.": "配置不含密钥的路由。请求头仅可写入。",
@@ -1393,9 +1393,9 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   Host: "主机",
   "Paste a full pairing URL here to fill both fields automatically.":
     "在此粘贴完整配对链接，自动填写两个字段。",
-  "This machine is on your CoByte Connect account. Use it as a fallback route.":
-    "此机器已关联你的 CoByte Connect 账号，可作为备用连接路径。",
-  "Add CoByte Connect": "添加 CoByte Connect",
+  "This machine is on your Raylane Connect account. Use it as a fallback route.":
+    "此机器已关联你的 Raylane Connect 账号，可作为备用连接路径。",
+  "Add Raylane Connect": "添加 Raylane Connect",
   "SSH host or alias": "SSH 主机或别名",
   "Search hosts or type devbox": "搜索主机或输入 devbox",
   "Loading hosts…": "正在加载主机…",
@@ -1467,11 +1467,11 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "is open, so its cookies can’t be read yet. Quit it, then continue.":
     "仍在运行，暂时无法读取其 Cookie。请退出后继续。",
   "I’ve quit it": "我已退出",
-  "Let CoByte read": "允许 CoByte 读取",
+  "Let Raylane read": "允许 Raylane 读取",
   "’s cookies": "的 Cookie",
   "To import cookies from": "要从以下浏览器导入 Cookie：",
-  ", CoByte needs Full Disk Access. Turn it on in System Settings, then come back to finish the import. You can revoke it again once the import is done.":
-    "，CoByte 需要完全磁盘访问权限。请在系统设置中启用，然后返回完成导入。导入后可以撤销权限。",
+  ", Raylane needs Full Disk Access. Turn it on in System Settings, then come back to finish the import. You can revoke it again once the import is done.":
+    "，Raylane 需要完全磁盘访问权限。请在系统设置中启用，然后返回完成导入。导入后可以撤销权限。",
   "Choose which cookies to import for": "选择要导入 Cookie 的目标：",
   From: "来源",
   Into: "目标",
@@ -1486,11 +1486,11 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   Shortcut: "快捷键",
   "Shortcut changes": "快捷键更改",
   "Only these changes will be saved. We'll keep a backup.": "仅保存这些更改，并保留备份。",
-  "Allow CoByte to read your desktop settings. You'll review any changes here before saving.":
-    "允许 CoByte 读取桌面设置。保存前可在此检查所有更改。",
+  "Allow Raylane to read your desktop settings. You'll review any changes here before saving.":
+    "允许 Raylane 读取桌面设置。保存前可在此检查所有更改。",
   Troubleshooting: "故障排查",
   "Settings file": "设置文件",
-  "CoByte also reads any files included by this file.": "CoByte 也会读取此文件引用的其他文件。",
+  "Raylane also reads any files included by this file.": "Raylane 也会读取此文件引用的其他文件。",
   "Linked to": "链接到",
   ". The link will be kept.": "。将保留此链接。",
   "Choose a different file…": "选择其他文件…",
@@ -1499,8 +1499,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Backup:": "备份：",
   "Manual setup": "手动设置",
   "Change the keys if needed.": "可根据需要更改按键。",
-  "Turn capture off in CoByte to stop it. Remove the shortcut from":
-    "在 CoByte 中关闭捕获即可停用。要释放按键，请从此处移除快捷键：",
+  "Turn capture off in Raylane to stop it. Remove the shortcut from":
+    "在 Raylane 中关闭捕获即可停用。要释放按键，请从此处移除快捷键：",
   "to free up the keys.": "。",
   "I've added the shortcut": "我已添加快捷键",
   "Reconnect ChatGPT": "重新连接 ChatGPT",
@@ -1510,8 +1510,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Use a different account": "使用其他账号",
   "Remove connection": "移除连接",
   "Your ChatGPT plan is connected": "已连接你的 ChatGPT 套餐",
-  "Eligible usage in CoByte uses your ChatGPT plan. Manage your shared usage and any credit settings in ChatGPT.":
-    "CoByte 中符合条件的用量将计入你的 ChatGPT 套餐。请在 ChatGPT 中管理共享用量和额度设置。",
+  "Eligible usage in Raylane uses your ChatGPT plan. Manage your shared usage and any credit settings in ChatGPT.":
+    "Raylane 中符合条件的用量将计入你的 ChatGPT 套餐。请在 ChatGPT 中管理共享用量和额度设置。",
   "Add to PATH": "添加到 PATH",
   "OpenRouter model": "OpenRouter 模型",
   "Enter API key": "输入 API 密钥",
@@ -1538,8 +1538,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Use existing CLI": "使用现有命令行工具",
   "ChatGPT account": "ChatGPT 账号",
   "Preparing sign-in.": "正在准备登录。",
-  "If sign-in doesn't return to CoByte, paste the URL from the final localhost page.":
-    "如果登录后没有返回 CoByte，请粘贴最终本地页面的链接。",
+  "If sign-in doesn't return to Raylane, paste the URL from the final localhost page.":
+    "如果登录后没有返回 Raylane，请粘贴最终本地页面的链接。",
   "ChatGPT sign-in redirect URL": "ChatGPT 登录重定向链接",
   "Paste the URL from the sign-in tab": "粘贴登录标签页中的链接",
   "Try sign-in in your browser": "尝试在浏览器中登录",
@@ -1550,20 +1550,20 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Update Codex": "更新 Codex",
   Disconnect: "断开连接",
   "Binary path": "可执行文件路径",
-  "Selected by CoByte.": "由 CoByte 选择。",
+  "Selected by Raylane.": "由 Raylane 选择。",
   "Codex binary path": "Codex 可执行文件路径",
   "CODEX_HOME path": "CODEX_HOME 路径",
   "Shared Codex config, sessions, and state.": "共享的 Codex 配置、会话和状态。",
   "Codex home path": "Codex 主目录路径",
   "Shadow home path": "影子主目录路径",
   "Codex shadow home path": "Codex 影子主目录路径",
-  "CoByte Connect devices": "CoByte Connect 设备",
+  "Raylane Connect devices": "Raylane Connect 设备",
   "Waiting for approval ·": "等待批准 ·",
   ". Approve only if the device in front of you shows this code.":
     "。仅当面前的设备显示此验证码时才批准。",
   Deny: "拒绝",
   "Trusted since": "信任起始时间",
-  "No device has connected through CoByte Connect yet.": "尚无设备通过 CoByte Connect 连接。",
+  "No device has connected through Raylane Connect yet.": "尚无设备通过 Raylane Connect 连接。",
   attempt: "次尝试",
 
   "Add direct route": "添加直连路径",
@@ -1578,8 +1578,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "WSL backend couldn't start:": "WSL 后端无法启动：",
   "Default distro": "默认发行版",
   "WSL only": "仅 WSL",
-  "Run only the WSL backend. CoByte restarts when this changes.":
-    "仅运行 WSL 后端。更改后 CoByte 将重新启动。",
+  "Run only the WSL backend. Raylane restarts when this changes.":
+    "仅运行 WSL 后端。更改后 Raylane 将重新启动。",
   "Run WSL only": "仅运行 WSL",
   "Enable Tailscale HTTPS": "启用 Tailscale HTTPS",
   "Network exposure changes restart the backend and must be controlled where the server process is launched.":
@@ -1590,12 +1590,12 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
     "此连接可创建访问链接，但无权查看已授权客户端。",
   "Applying…": "正在应用…",
   "Disable Tailscale HTTPS?": "禁用 Tailscale HTTPS？",
-  "CoByte will restart the local backend without Tailscale Serve.":
-    "CoByte 将重启本地后端，并停用 Tailscale Serve。",
+  "Raylane will restart the local backend without Tailscale Serve.":
+    "Raylane 将重启本地后端，并停用 Tailscale Serve。",
   "Restarting…": "正在重启…",
   "Set up Tailscale HTTPS?": "设置 Tailscale HTTPS？",
-  "CoByte will restart the local backend with Tailscale Serve enabled and ask Tailscale to proxy HTTPS traffic to this backend.":
-    "CoByte 将重启本地后端并启用 Tailscale Serve，请求 Tailscale 将 HTTPS 流量代理到此后端。",
+  "Raylane will restart the local backend with Tailscale Serve enabled and ask Tailscale to proxy HTTPS traffic to this backend.":
+    "Raylane 将重启本地后端并启用 Tailscale Serve，请求 Tailscale 将 HTTPS 流量代理到此后端。",
   "HTTPS port": "HTTPS 端口",
   "Enter a port from 1 to 65535.": "请输入 1 到 65535 之间的端口。",
   "HTTPS endpoint": "HTTPS 地址",
@@ -1622,7 +1622,7 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   Database: "数据库",
   "Reclaim freed database space": "回收已释放的数据库空间",
   Reclaim: "回收",
-  "CoByte on": "运行于此环境的 CoByte：",
+  "Raylane on": "运行于此环境的 Raylane：",
   "stops, rebuilds its database, and starts again. It will be offline for about":
     "将停止、重建数据库并重新启动。预计离线时间约为",
   "min. Running agents stop when it restarts.": "分钟。重启会停止正在运行的代理。",
@@ -1668,7 +1668,7 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Server PID": "服务器进程标识",
   "Resource History": "资源历史",
   "Refresh resource history": "刷新资源历史",
-  "Approximate active CPU time for the CoByte server root process and its descendants during the selected window. It grows only while sampled processes use CPU and older samples leave as the window moves.":
+  "Approximate active CPU time for the Raylane server root process and its descendants during the selected window. It grows only while sampled processes use CPU and older samples leave as the window moves.":
     "所选时段内 T3 服务器主进程及其子进程使用的近似 CPU 时间。仅在采样进程使用 CPU 时增加；时间窗口移动时，旧样本会被移除。",
   Samples: "样本",
   "In-memory process samples retained by the server. The server samples only while diagnostics is open, and this resets when the server restarts.":
@@ -1706,17 +1706,17 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Remove route": "移除路径",
   "Search fonts…": "搜索字体…",
   "No fonts found.": "未找到字体。",
-  "Clicking a pull request link opens it in CoByte. Turn off to open pull request links like any other link, on your git host.":
-    "点击拉取请求链接时在 CoByte 中打开。关闭后将像其他链接一样在代码托管网站打开。",
-  "open pull requests in CoByte": "在 CoByte 中打开拉取请求",
+  "Clicking a pull request link opens it in Raylane. Turn off to open pull request links like any other link, on your git host.":
+    "点击拉取请求链接时在 Raylane 中打开。关闭后将像其他链接一样在代码托管网站打开。",
+  "open pull requests in Raylane": "在 Raylane 中打开拉取请求",
   "Open simulators and emulators in the Device panel. Hub:": "在设备面板中打开模拟器。设备中心：",
   "Device hub": "设备中心",
   "New agent sessions can open and drive these devices. agent-device:":
     "新代理会话可打开并控制这些设备。agent-device：",
   "Agent device access": "代理设备访问权限",
   "Search keybindings": "搜索快捷键",
-  "CoByte does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it.":
-    "CoByte 尚不识别此条件。仍可保存，但只有运行时提供此条件时才可能匹配。",
+  "Raylane does not recognize this condition yet. It can still be saved, but it may not match unless the runtime provides it.":
+    "Raylane 尚不识别此条件。仍可保存，但只有运行时提供此条件时才可能匹配。",
   "The most recent matching binding wins when both conditions can apply.":
     "两个条件均满足时，最近添加的匹配绑定优先。",
   Condition: "条件",
@@ -1742,10 +1742,10 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Show folder threads on two lines: the title, then the branch, pull request, and agent.":
     "文件夹中的会话分两行显示：第一行为标题，第二行为分支、拉取请求和代理。",
   "Two-line folder rows": "文件夹内双行显示",
-  "Share a thread with a guest who watches it live in a browser and sends messages you approve. Sign in to CoByte Connect to use guest links.":
-    "与访客共享会话，允许其在浏览器中实时观看并发送需你批准的消息。登录 CoByte Connect 后可使用访客链接。",
-  "Share a thread with a guest who watches it live in a browser and sends messages you approve. Needs CoByte Connect: sign in and link this machine in":
-    "与访客共享会话，允许其在浏览器中实时观看并发送需你批准的消息。需要先登录 CoByte Connect 并关联此机器，设置入口：",
+  "Share a thread with a guest who watches it live in a browser and sends messages you approve. Sign in to Raylane Connect to use guest links.":
+    "与访客共享会话，允许其在浏览器中实时观看并发送需你批准的消息。登录 Raylane Connect 后可使用访客链接。",
+  "Share a thread with a guest who watches it live in a browser and sends messages you approve. Needs Raylane Connect: sign in and link this machine in":
+    "与访客共享会话，允许其在浏览器中实时观看并发送需你批准的消息。需要先登录 Raylane Connect 并关联此机器，设置入口：",
   ". Turning it off stops every guest link.": "。关闭后将停用所有访客链接。",
   "Guest links": "访客链接",
   "Let agents here work on your other machines, and theirs here. Turn it on for each machine, then link them in":
@@ -1759,8 +1759,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Let the Device panel lease simulators and emulators from your own":
     "允许设备面板从你的设备池租用模拟器：",
   "pool, added in": "，添加位置：",
-  ". An alpha that may change or break. CoByte never installs Simlock.":
-    "。这是可能变更或失效的早期测试功能。CoByte 不会安装 Simlock。",
+  ". An alpha that may change or break. Raylane never installs Simlock.":
+    "。这是可能变更或失效的早期测试功能。Raylane 不会安装 Simlock。",
   "Simlock device hosts": "Simlock 设备主机",
   "On a Mac, clone new worktrees from a checkout cached in the T3 home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.":
     "在 Mac 上，从 T3 主目录中的缓存检出复制新工作树，避免逐个写入文件。不可用时使用常规 Git 检出。关闭后会删除缓存。",
@@ -1770,8 +1770,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Could not load linked environments": "无法加载关联环境",
   "Loading linked environments…": "正在加载关联环境…",
   "No linked environments": "没有关联环境",
-  "Link another machine running CoByte, such as a VPS, so agents here can launch and drive threads there.":
-    "关联另一台运行 CoByte 的机器（例如 VPS），让这里的代理在远端启动并控制会话。",
+  "Link another machine running Raylane, such as a VPS, so agents here can launch and drive threads there.":
+    "关联另一台运行 Raylane 的机器（例如 VPS），让这里的代理在远端启动并控制会话。",
 
   "Link an environment": "关联环境",
   "Agents here can then launch, message and wait on threads there. It appears under Authorized clients in that environment's Sharing & access, where it can be revoked.":
@@ -1794,8 +1794,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Connect to your server from your phone or tablet.": "从手机或平板连接你的服务器。",
   "Scan with your phone camera.": "使用手机相机扫描。",
 
-  "We do not recommend managing multiple": "不建议在 CoByte 中管理多个",
-  "accounts in CoByte.": "账号。",
+  "We do not recommend managing multiple": "不建议在 Raylane 中管理多个",
+  "accounts in Raylane.": "账号。",
   "Search open-source licenses": "搜索开源许可证",
   "Search licenses": "搜索许可证",
   "Open-source notices are unavailable": "开源声明不可用",
@@ -1811,16 +1811,16 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Commands that run in this project's checkout or its worktree, with optional shortcuts.":
     "在项目检出目录或工作树中运行的命令，可配置快捷键。",
   "Import scripts": "导入脚本",
-  "Import from cobyte.json": "从 cobyte.json 导入",
+  "Import from raylane.json": "从 raylane.json 导入",
   "Add actions declared by this checkout without editing them first.":
     "直接添加此检出目录声明的操作，无需先编辑。",
   "Add action": "添加操作",
   "Different actions across checkouts": "各检出目录的操作不同",
   "Narrow the selection above to one checkout to edit its list. Adding an action here adds it to every selected checkout.":
     "请在上方仅选择一个检出目录来编辑其列表。在此添加操作会将其加入所有选定的检出目录。",
-  "cobyte.json is invalid": "cobyte.json 无效",
-  "A cobyte.json exists in this checkout but fails to parse, so every action and icon it declares is ignored. Check the JSON syntax and icon values.":
-    "此检出目录中的 cobyte.json 无法解析，因此其中声明的操作和图标均被忽略。请检查 JSON 语法和图标值。",
+  "raylane.json is invalid": "raylane.json 无效",
+  "A raylane.json exists in this checkout but fails to parse, so every action and icon it declares is ignored. Check the JSON syntax and icon values.":
+    "此检出目录中的 raylane.json 无法解析，因此其中声明的操作和图标均被忽略。请检查 JSON 语法和图标值。",
   "default model": "默认模型",
 
   "default workspace": "默认工作区",
@@ -1981,8 +1981,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Logical bytes by operation": "按操作统计逻辑字节数",
   "Native counters identify which process is reading or writing. These application-level counters identify known T3 operations so process spikes can be correlated with specific persistence and logging paths.":
     "原生指标用于识别正在读写的进程。应用级指标用于识别具体 T3 操作，便于将进程占用峰值与数据持久化、日志操作关联。",
-  "Approval for new devices is off, so a revoked device signed in to your CoByte Connect account can connect again on its own.":
-    "新设备审批已关闭，因此被撤销授权的设备只要登录你的 CoByte Connect 账号，就能自行重新连接。",
+  "Approval for new devices is off, so a revoked device signed in to your Raylane Connect account can connect again on its own.":
+    "新设备审批已关闭，因此被撤销授权的设备只要登录你的 Raylane Connect 账号，就能自行重新连接。",
   "Require approval for new devices": "新设备需要批准",
   "The device has to be approved here before it can connect again.":
     "设备必须先在此获得批准才能再次连接。",
@@ -1990,14 +1990,14 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Copy MCP URL": "复制 MCP 地址",
   "Get more tunnels": "获取更多隧道",
   "Manage tunnels": "管理隧道",
-  "This environment was removed from CoByte Connect. Run `t3 connect link` on the host to link it again.":
-    "此环境已从 CoByte Connect 移除。请在主机上运行 `t3 connect link` 重新关联。",
-  "Run `t3 connect link` on the host, then restart CoByte there.":
-    "请在主机上运行 `t3 connect link`，然后重启该机器上的 CoByte。",
-  "Keep webhook requests for up to 24 hours while this environment is offline, then deliver them. Off: CoByte Connect only forwards requests and stores nothing.":
-    "环境离线时将网络钩子请求保留最多 24 小时，待上线后投递。关闭时 CoByte Connect 仅转发请求，不保存内容。",
-  "Devices that sign in to your CoByte Connect account wait until someone already connected here approves them.":
-    "登录你的 CoByte Connect 账号的新设备，需要等待已连接到此处的用户批准。",
+  "This environment was removed from Raylane Connect. Run `t3 connect link` on the host to link it again.":
+    "此环境已从 Raylane Connect 移除。请在主机上运行 `t3 connect link` 重新关联。",
+  "Run `t3 connect link` on the host, then restart Raylane there.":
+    "请在主机上运行 `t3 connect link`，然后重启该机器上的 Raylane。",
+  "Keep webhook requests for up to 24 hours while this environment is offline, then deliver them. Off: Raylane Connect only forwards requests and stores nothing.":
+    "环境离线时将网络钩子请求保留最多 24 小时，待上线后投递。关闭时 Raylane Connect 仅转发请求，不保存内容。",
+  "Devices that sign in to your Raylane Connect account wait until someone already connected here approves them.":
+    "登录你的 Raylane Connect 账号的新设备，需要等待已连接到此处的用户批准。",
   "To edit these settings, pair this connection with both View relay and Manage relay permissions.":
     "要编辑这些设置，请为此连接同时授予查看中继和管理中继权限。",
   "No saved remote environments": "没有已保存的远程环境",
@@ -2075,7 +2075,7 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "The account shorthand, sign-in address without https://, or ID that op account list shows.":
     "账号简称、不含 https:// 的登录地址，或 op account list 显示的标识。",
 
-  "Update CoByte on": "请更新此环境的 CoByte：",
+  "Update Raylane on": "请更新此环境的 Raylane：",
   "to manage its secret providers.": "，以管理密钥服务商。",
   "Connect an environment to manage the secret providers its provider variables read from.":
     "连接环境后可管理其服务商变量使用的密钥来源。",
@@ -2183,7 +2183,7 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Capture needs attention. Go back to check access.": "捕获功能需要处理，请返回检查权限。",
   "Couldn't finish this step. Try again or check Advanced for help.":
     "无法完成此步骤。请重试或查看高级选项中的帮助。",
-  "Included with CoByte. No download needed.": "CoByte 已包含此组件，无需下载。",
+  "Included with Raylane. No download needed.": "Raylane 已包含此组件，无需下载。",
   "Disable extension": "禁用扩展",
   "Remove capture helper": "移除捕获辅助程序",
   "Choices in every snooze menu, listed soonest first. Weekdays mean the next one after today.":
@@ -2474,10 +2474,10 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
     "模型会选择描述工作内容的前缀，例如 feat/add-search、fix/login-timeout 或 refactor/auth。",
   "Mixed. Enter instructions to apply to all selected targets.":
     "选定目标的设置不同。输入指令可应用到所有选定目标。",
-  "Access is still required. Quit and reopen CoByte if you just allowed it, then retry the import.":
-    "仍需访问权限。若刚刚授权，请退出并重新打开 CoByte，再重试导入。",
-  "If access doesn't update after you allow it, quit and reopen CoByte, then retry the import.":
-    "授权后权限状态未更新时，请退出并重新打开 CoByte，再重试导入。",
+  "Access is still required. Quit and reopen Raylane if you just allowed it, then retry the import.":
+    "仍需访问权限。若刚刚授权，请退出并重新打开 Raylane，再重试导入。",
+  "If access doesn't update after you allow it, quit and reopen Raylane, then retry the import.":
+    "授权后权限状态未更新时，请退出并重新打开 Raylane，再重试导入。",
   "Checking Full Disk Access.": "正在检查完全磁盘访问权限。",
   "Checking whether the browser has closed.": "正在检查浏览器是否已关闭。",
   "Checking access…": "正在检查权限…",
@@ -2499,7 +2499,7 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Remove shortcut": "移除快捷键",
   "Preparing changes…": "正在准备更改…",
   "Connecting to your desktop…": "正在连接桌面…",
-  "Restart CoByte to finish connecting your shortcut.": "重启 CoByte 以完成快捷键连接。",
+  "Restart Raylane to finish connecting your shortcut.": "重启 Raylane 以完成快捷键连接。",
   "A custom --config or NIRI_CONFIG can change its location.":
     "自定义 --config 或 NIRI_CONFIG 可更改其位置。",
   "On Omarchy, use your own bindings file, not its defaults.":
@@ -2559,10 +2559,10 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Update to {value0}": "更新至 {value0}",
   "Enable network access?": "启用网络访问？",
   "Disable network access?": "禁用网络访问？",
-  "Let your other devices connect to CoByte over the network. Pair devices to give them access. CoByte will restart.":
-    "允许其他设备通过网络连接 CoByte，配对后授予访问权限。CoByte 将重启。",
-  "Devices connected over your local network will disconnect. Existing tunnels, such as CoByte Connect or Tailscale HTTPS, keep working. CoByte will restart.":
-    "通过局域网连接的设备将断开。CoByte Connect、Tailscale HTTPS 等现有隧道继续可用。CoByte 将重启。",
+  "Let your other devices connect to Raylane over the network. Pair devices to give them access. Raylane will restart.":
+    "允许其他设备通过网络连接 Raylane，配对后授予访问权限。Raylane 将重启。",
+  "Devices connected over your local network will disconnect. Existing tunnels, such as Raylane Connect or Tailscale HTTPS, keep working. Raylane will restart.":
+    "通过局域网连接的设备将断开。Raylane Connect、Tailscale HTTPS 等现有隧道继续可用。Raylane 将重启。",
   "Restart and enable": "重启并启用",
   "Restart and disable": "重启并禁用",
   "Turn off WSL and switch back to Windows?": "关闭 WSL 并切回 Windows？",
@@ -2571,18 +2571,18 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Start the WSL backend": "启动 WSL 后端",
   "Run only the WSL backend?": "仅运行 WSL 后端？",
   "Re-enable the Windows backend?": "重新启用 Windows 后端？",
-  "CoByte will restart on the Windows backend. Threads and projects opened against WSL stay safe inside the distro and become available again when you re-enable WSL.":
-    "CoByte 将使用 Windows 后端重启。WSL 中的会话和项目会安全保留在发行版内，重新启用 WSL 后即可访问。",
-  "The WSL backend will stop. Threads and projects opened against WSL stay safe inside the distro, but they'll be unavailable in CoByte until you re-enable WSL.":
-    "WSL 后端将停止。其中的会话和项目会安全保留在发行版内，但在重新启用 WSL 前无法从 CoByte 访问。",
-  "CoByte will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted.":
-    "CoByte 将在新发行版中重启 WSL 后端。当前发行版中仍在运行的会话会被中断。",
+  "Raylane will restart on the Windows backend. Threads and projects opened against WSL stay safe inside the distro and become available again when you re-enable WSL.":
+    "Raylane 将使用 Windows 后端重启。WSL 中的会话和项目会安全保留在发行版内，重新启用 WSL 后即可访问。",
+  "The WSL backend will stop. Threads and projects opened against WSL stay safe inside the distro, but they'll be unavailable in Raylane until you re-enable WSL.":
+    "WSL 后端将停止。其中的会话和项目会安全保留在发行版内，但在重新启用 WSL 前无法从 Raylane 访问。",
+  "Raylane will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted.":
+    "Raylane 将在新发行版中重启 WSL 后端。当前发行版中仍在运行的会话会被中断。",
   "Run the WSL backend alongside the Windows one, or stop the Windows backend and use only WSL? You can change this later from Settings.":
     "同时运行 WSL 与 Windows 后端，还是停止 Windows 后端并仅使用 WSL？稍后可在设置中更改。",
-  "CoByte will restart and start only the WSL backend. Your Windows-side projects won't be accessible until you turn this off again.":
-    "CoByte 将重启并仅运行 WSL 后端。关闭此选项前无法访问 Windows 侧项目。",
-  "CoByte will restart and bring the Windows backend back up alongside WSL.":
-    "CoByte 将重启，并恢复同时运行 Windows 和 WSL 后端。",
+  "Raylane will restart and start only the WSL backend. Your Windows-side projects won't be accessible until you turn this off again.":
+    "Raylane 将重启并仅运行 WSL 后端。关闭此选项前无法访问 Windows 侧项目。",
+  "Raylane will restart and bring the Windows backend back up alongside WSL.":
+    "Raylane 将重启，并恢复同时运行 Windows 和 WSL 后端。",
   "Use only WSL": "仅使用 WSL",
   "Run both backends": "运行两个后端",
   "Disable WSL": "禁用 WSL",
@@ -2593,8 +2593,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "These databases still hold space freed by history cleanup.{value0}":
     "这些数据库仍占用历史清理已释放的空间。{value0}",
   "{value0} on {value1}": "{value1} 上的 {value0}",
-  "Restarts CoByte there. It will be offline for about {value0} min.":
-    "将重启该环境的 CoByte，预计离线约 {value0} 分钟。",
+  "Restarts Raylane there. It will be offline for about {value0} min.":
+    "将重启该环境的 Raylane，预计离线约 {value0} 分钟。",
   "The last attempt failed: {value0}": "上次尝试失败：{value0}",
   "Add device host": "添加设备主机",
   "Edit device host": "编辑设备主机",
@@ -2662,15 +2662,15 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Forgetting…": "正在移除记录…",
   "From Sharing & access there, or t3 pair": "从目标环境的“共享与访问”或 t3 pair 获取",
   "{value0} load preference": "{value0} 负载偏好",
-  "Run agents on this computer. Turn off to use CoByte only with remote environments.":
-    "在此电脑上运行代理。关闭后 CoByte 仅使用远程环境。",
+  "Run agents on this computer. Turn off to use Raylane only with remote environments.":
+    "在此电脑上运行代理。关闭后 Raylane 仅使用远程环境。",
   "Turned off. Agents only run in remote environments.": "已关闭。代理仅在远程环境中运行。",
   "Turn off local environment?": "关闭本地环境？",
   "Turn on local environment?": "开启本地环境？",
-  "CoByte will restart without running a server on this computer. Any agents and terminals running here will stop, and other devices will no longer be able to connect to this computer. Your projects, history, and remote environments are unaffected.":
-    "CoByte 将重启且不在此电脑运行服务器。此处运行的代理和终端会停止，其他设备也将无法连接此电脑。项目、历史和远程环境不受影响。",
-  "CoByte will restart and start running a server on this computer again.":
-    "CoByte 将重启，并重新在此电脑上运行服务器。",
+  "Raylane will restart without running a server on this computer. Any agents and terminals running here will stop, and other devices will no longer be able to connect to this computer. Your projects, history, and remote environments are unaffected.":
+    "Raylane 将重启且不在此电脑运行服务器。此处运行的代理和终端会停止，其他设备也将无法连接此电脑。项目、历史和远程环境不受影响。",
+  "Raylane will restart and start running a server on this computer again.":
+    "Raylane 将重启，并重新在此电脑上运行服务器。",
   "Restart and turn off": "重启并关闭",
   "Restart and turn on": "重启并开启",
   "Move {value0} up": "上移 {value0}",
@@ -2691,8 +2691,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "{value0} Select one environment or choose a shared model to edit effort.":
     "{value0} 请选择一个环境或共享模型以编辑推理强度。",
   "Where new threads in this project start.": "此项目中新会话的起始位置。",
-  "Where new threads start. Projects and their cobyte.json can override it.":
-    "新会话的起始位置。项目及其 cobyte.json 可覆盖此设置。",
+  "Where new threads start. Projects and their raylane.json can override it.":
+    "新会话的起始位置。项目及其 raylane.json 可覆盖此设置。",
   Repositories: "仓库",
   "Permissions for new threads in this project.": "此项目中新会话的权限。",
   "Default permissions for new threads. Projects can override them.":
@@ -2706,8 +2706,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
     "拉取请求默认使用此合并方式。“上次选择”使用此设备最近选择的方式。",
   "How new worktrees in this project populate git submodules.":
     "此项目的新工作树如何初始化 Git 子模块。",
-  "How new worktrees populate git submodules. Projects and their cobyte.json can override it.":
-    "新工作树如何初始化 Git 子模块。项目及其 cobyte.json 可覆盖此设置。",
+  "How new worktrees populate git submodules. Projects and their raylane.json can override it.":
+    "新工作树如何初始化 Git 子模块。项目及其 raylane.json 可覆盖此设置。",
   "Open in {value0}": "在 {value0} 中打开",
   "Grouping rule for {value0} on {value1}": "{value1} 上 {value0} 的分组规则",
   "Default ({value0})": "默认（{value0}）",
@@ -2768,26 +2768,26 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "More actions for {value0}": "{value0} 的更多操作",
   "Hide routes": "隐藏连接路径",
   "Remove from this device…": "从此设备移除…",
-  "Sign in to make this environment available to your other devices through CoByte Connect.":
-    "登录后可通过 CoByte Connect 让其他设备访问此环境。",
-  "This environment was removed from CoByte Connect. Turn it on to link it again.":
-    "此环境已从 CoByte Connect 移除。开启后可重新关联。",
-  "CoByte Connect is on, but other devices cannot reach this environment.":
-    "CoByte Connect 已开启，但其他设备无法访问此环境。",
-  "This environment is available to your other devices through CoByte Connect.":
-    "其他设备可通过 CoByte Connect 访问此环境。",
-  "CoByte Connect is on. Reachability has not been checked yet.":
-    "CoByte Connect 已开启，尚未检查可达性。",
-  "CoByte Connect is out of sync. This environment is linked only to publish agent activity, so other devices cannot connect. Turn CoByte Connect on to repair it.":
-    "CoByte Connect 状态不同步。此环境仅关联用于发布代理活动，其他设备无法连接。开启 CoByte Connect 可修复。",
-  "Make this environment available to your other devices through CoByte Connect.":
-    "通过 CoByte Connect 让其他设备访问此环境。",
+  "Sign in to make this environment available to your other devices through Raylane Connect.":
+    "登录后可通过 Raylane Connect 让其他设备访问此环境。",
+  "This environment was removed from Raylane Connect. Turn it on to link it again.":
+    "此环境已从 Raylane Connect 移除。开启后可重新关联。",
+  "Raylane Connect is on, but other devices cannot reach this environment.":
+    "Raylane Connect 已开启，但其他设备无法访问此环境。",
+  "This environment is available to your other devices through Raylane Connect.":
+    "其他设备可通过 Raylane Connect 访问此环境。",
+  "Raylane Connect is on. Reachability has not been checked yet.":
+    "Raylane Connect 已开启，尚未检查可达性。",
+  "Raylane Connect is out of sync. This environment is linked only to publish agent activity, so other devices cannot connect. Turn Raylane Connect on to repair it.":
+    "Raylane Connect 状态不同步。此环境仅关联用于发布代理活动，其他设备无法连接。开启 Raylane Connect 可修复。",
+  "Make this environment available to your other devices through Raylane Connect.":
+    "通过 Raylane Connect 让其他设备访问此环境。",
   "Sign in to send activity to mobile notifications and Live Activities.":
     "登录后可向手机通知和实时活动发送状态。",
-  "Send activity to mobile notifications and Live Activities without CoByte Connect.":
-    "无需 CoByte Connect，向手机通知和实时活动发送状态。",
-  "Click “Add environment” to pair another environment, or connect one from CoByte Connect.":
-    "点击“添加环境”配对其他环境，或从 CoByte Connect 连接。",
+  "Send activity to mobile notifications and Live Activities without Raylane Connect.":
+    "无需 Raylane Connect，向手机通知和实时活动发送状态。",
+  "Click “Add environment” to pair another environment, or connect one from Raylane Connect.":
+    "点击“添加环境”配对其他环境，或从 Raylane Connect 连接。",
   "Click “Add environment” to pair another environment.": "点击“添加环境”配对其他环境。",
   "Filter {value0} path": "筛选条件 {value0} 的路径",
   "Remove filter {value0}": "移除筛选条件 {value0}",
@@ -2848,8 +2848,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
     "一次查看一个环境的进程、资源用量和日志。",
   "This environment is managed by {value0}. Some settings and features follow its policy.":
     "此环境由 {value0} 管理，部分设置和功能遵循其策略。",
-  "How we handle your data, including the anonymous usage data CoByte collects.":
-    "我们如何处理你的数据，包括 CoByte 收集的匿名使用数据。",
+  "How we handle your data, including the anonymous usage data Raylane collects.":
+    "我们如何处理你的数据，包括 Raylane 收集的匿名使用数据。",
   "How we handle your data. {value0}": "我们如何处理你的数据。{value0}",
   "Unavailable checkout": "不可用的检出目录",
   "All checkouts": "所有检出目录",
@@ -2953,7 +2953,7 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Merge into “{value0}”": "合并到“{value0}”",
   "Add {value0} palette": "添加 {value0} 调色板",
   "Reading…": "正在读取…",
-  "Drop CoByte or VS Code .json files": "拖入 CoByte 或 VS Code 的 .json 文件",
+  "Drop Raylane or VS Code .json files": "拖入 Raylane 或 VS Code 的 .json 文件",
   "Use {value0} {value1} mode": "使用 {value0} {value1}模式",
   "Use for light mode only": "仅用于浅色模式",
   "Use for dark mode only": "仅用于深色模式",
@@ -3111,7 +3111,7 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Edit queued message": "编辑排队消息",
   "Remove queued message": "移除排队消息",
   "Remove from queue": "从队列移除",
-  "Sent by CoByte": "由 CoByte 发送",
+  "Sent by Raylane": "由 Raylane 发送",
   "Pull requests unavailable": "拉取请求不可用",
   "Bring back": "恢复",
   "Delete side chat": "删除旁聊",
@@ -3171,8 +3171,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Working for": "已工作",
   "Compacting for": "已压缩",
   "What went wrong?": "出了什么问题？",
-  "The agent reads CoByte's logs and source here, and asks before it applies a fix or posts anything.":
-    "代理会读取此处 CoByte 的日志和源代码，并在应用修复或发布内容前询问你。",
+  "The agent reads Raylane's logs and source here, and asks before it applies a fix or posts anything.":
+    "代理会读取此处 Raylane 的日志和源代码，并在应用修复或发布内容前询问你。",
   "Copy command, for a terminal": "复制命令，供终端使用",
   "Manual update required": "需要手动更新",
   "Screenshot unavailable": "截图不可用",
@@ -3369,6 +3369,6 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   Dismiss: "关闭",
   "Previous approval request": "上一个审批请求",
   "Next approval request": "下一个审批请求",
-  "Covers CoByte-managed worktree creation (delegate_task, thread launch, retries). Direct shell git worktree add relies on provider runtime tool approval.":
-    "适用于 CoByte 托管的工作树创建（delegate_task、会话启动与重试）。直接通过 shell 执行 git worktree add 仍遵循模型运行时工具审批。",
+  "Covers Raylane-managed worktree creation (delegate_task, thread launch, retries). Direct shell git worktree add relies on provider runtime tool approval.":
+    "适用于 Raylane 托管的工作树创建（delegate_task、会话启动与重试）。直接通过 shell 执行 git worktree add 仍遵循模型运行时工具审批。",
 };

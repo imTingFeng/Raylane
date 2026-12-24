@@ -1,17 +1,22 @@
 import { msg } from "gt-react";
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m } from "~/i18n/messages";
-import type { KeybindingCommand, ProjectId, ProjectScript, EnvironmentId } from "@cobyte/contracts";
-import { AuthSettingsWriteScope, EnvironmentAuthorizationError } from "@cobyte/contracts";
-import type { UnifiedSettings } from "@cobyte/contracts/settings";
+import type {
+  KeybindingCommand,
+  ProjectId,
+  ProjectScript,
+  EnvironmentId,
+} from "@raylane/contracts";
+import { AuthSettingsWriteScope, EnvironmentAuthorizationError } from "@raylane/contracts";
+import type { UnifiedSettings } from "@raylane/contracts/settings";
 import {
   isAtomCommandInterrupted,
   mapAtomCommandResult,
   squashAtomCommandFailure,
   type AtomCommandResult,
-} from "@cobyte/client-runtime/state/runtime";
-import type { EnvironmentProject } from "@cobyte/client-runtime/state/shell";
-import { resolveProjectScripts } from "@cobyte/shared/projectScripts";
+} from "@raylane/client-runtime/state/runtime";
+import type { EnvironmentProject } from "@raylane/client-runtime/state/shell";
+import { resolveProjectScripts } from "@raylane/shared/projectScripts";
 import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
 import { useStableCallback } from "../../hooks/useStableCallback";

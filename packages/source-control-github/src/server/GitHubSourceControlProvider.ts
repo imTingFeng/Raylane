@@ -1,4 +1,4 @@
-import { requireSettingsSecretLiteral, SourceControlProviderKind } from "@cobyte/contracts";
+import { requireSettingsSecretLiteral, SourceControlProviderKind } from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -19,11 +19,11 @@ import {
   type ChangeRequest,
   type SourceControlProviderDiscoveryItem,
   type SourceControlRepositoryCloneUrls,
-} from "@cobyte/contracts";
-import { normalizeGitRemoteUrl } from "@cobyte/shared/git";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { decodeJsonResult } from "@cobyte/shared/schemaJson";
-import { isSshRemoteUrl } from "@cobyte/shared/sourceControl";
+} from "@raylane/contracts";
+import { normalizeGitRemoteUrl } from "@raylane/shared/git";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { decodeJsonResult } from "@raylane/shared/schemaJson";
+import { isSshRemoteUrl } from "@raylane/shared/sourceControl";
 
 import { GH_PROCESS_CONCURRENCY } from "./GitHubCredentials.ts";
 import * as GitHubAppSignIn from "./GitHubAppSignIn.ts";
@@ -43,14 +43,14 @@ import {
   resolveGitHubRepository,
   type GitHubRepositoryLocator,
 } from "./gitHubRepositoryResolution.ts";
-import * as SourceControlRateLimit from "@cobyte/source-control-core/server/SourceControlRateLimit";
+import * as SourceControlRateLimit from "@raylane/source-control-core/server/SourceControlRateLimit";
 import {
   effectiveGitHubAccount,
   findAuthenticatedGitHubAccount,
   parseGitHubAuthStatus,
   type GitHubAuthStatusAccount,
 } from "./gitHubAuthStatus.ts";
-import * as SourceControlProvider from "@cobyte/source-control-core/server/SourceControlProvider";
+import * as SourceControlProvider from "@raylane/source-control-core/server/SourceControlProvider";
 import {
   combinedAuthOutput,
   firstSafeAuthLine,
@@ -59,13 +59,13 @@ import {
   type SourceControlAuthProbeInput,
   type SourceControlCliDiscoverySpec,
   type SourceControlManagedCliDiscoverySpec,
-} from "@cobyte/source-control-core/server/discovery";
-import * as SourceControlHost from "@cobyte/source-control-core/server/SourceControlHost";
+} from "@raylane/source-control-core/server/discovery";
+import * as SourceControlHost from "@raylane/source-control-core/server/SourceControlHost";
 import {
   parseGitRemoteHost,
   readSourceControlHostSettings,
   unknownRemoteProvider,
-} from "@cobyte/source-control-core/shared/definition";
+} from "@raylane/source-control-core/shared/definition";
 
 import * as GitHubClient from "../shared/definition.ts";
 import { makeGhProcess } from "./gitHubCliProcess.ts";

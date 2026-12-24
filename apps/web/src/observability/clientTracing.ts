@@ -5,10 +5,10 @@ import * as Scope from "effect/Scope";
 import { HttpClient } from "effect/http";
 import { OtlpExporter, OtlpSerialization, OtlpTracer } from "effect/observability";
 
-import { settleAsyncResult, squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
-import { safeErrorLogAttributes } from "@cobyte/client-runtime/errors";
+import { settleAsyncResult, squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
+import { safeErrorLogAttributes } from "@raylane/client-runtime/errors";
 import { resolvePrimaryEnvironmentHttpUrl } from "../environments/primary";
-import { releaseChannelOf, releaseResourceAttributes } from "@cobyte/shared/releaseResource";
+import { releaseChannelOf, releaseResourceAttributes } from "@raylane/shared/releaseResource";
 import * as ClientTracer from "./clientTracer";
 import * as PrimaryEnvironmentHttpLayer from "../environments/primary/httpLayer";
 import { isElectron } from "../env";
@@ -49,13 +49,13 @@ const RELEASE_CHANNEL =
       ? "preview"
       : releaseChannelOf(APP_VERSION);
 const CLIENT_TRACING_RESOURCE = {
-  serviceName: "cobyte-web",
+  serviceName: "raylane-web",
   attributes: {
-    "service.namespace": "cobyte",
+    "service.namespace": "raylane",
     "service.instance.id": ClientTracer.serviceInstanceId,
     ...releaseResourceAttributes(RELEASE_CHANNEL),
     "service.runtime": "t3-web",
-    "cobyte.client.surface": isElectron ? "desktop" : "web",
+    "raylane.client.surface": isElectron ? "desktop" : "web",
     "service.version": APP_VERSION,
     ...browserResourceAttributes(),
   },

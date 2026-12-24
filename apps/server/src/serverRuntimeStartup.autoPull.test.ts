@@ -1,8 +1,8 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { expect, it } from "@effect/vitest";
-import { DEFAULT_SERVER_SETTINGS, EnvironmentId, ProjectId } from "@cobyte/contracts";
-import { DEFAULT_SIGNAL_EXPORT } from "@cobyte/shared/observability";
-import * as OtelEnvironment from "@cobyte/shared/otelEnvironment";
+import { DEFAULT_SERVER_SETTINGS, EnvironmentId, ProjectId } from "@raylane/contracts";
+import { DEFAULT_SIGNAL_EXPORT } from "@raylane/shared/observability";
+import * as OtelEnvironment from "@raylane/shared/otelEnvironment";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";

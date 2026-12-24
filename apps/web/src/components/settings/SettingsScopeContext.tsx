@@ -1,9 +1,9 @@
 import {
   type EnvironmentId,
-  COBYTE_PROJECT_FILE_NAME,
-  type CoByteProjectFile,
-} from "@cobyte/contracts";
-import { parseCoByteProjectFile } from "@cobyte/shared/cobyteProjectFile";
+  RAYLANE_PROJECT_FILE_NAME,
+  type RaylaneProjectFile,
+} from "@raylane/contracts";
+import { parseRaylaneProjectFile } from "@raylane/shared/raylaneProjectFile";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useMessages } from "gt-react";
@@ -30,20 +30,20 @@ type ProjectFileMember = readonly [
 const memberProjectFilesAtom = Atom.family((membersKey: string) => {
   const members = JSON.parse(membersKey) as ReadonlyArray<ProjectFileMember>;
   return Atom.make((get) => {
-    const files = new Map<string, CoByteProjectFile | null>();
+    const files = new Map<string, RaylaneProjectFile | null>();
     for (const [environmentId, workspaceRoot, physicalProjectKey] of members) {
       const result = get(
-        getProjectFileQueryAtom(environmentId, workspaceRoot, COBYTE_PROJECT_FILE_NAME),
+        getProjectFileQueryAtom(environmentId, workspaceRoot, RAYLANE_PROJECT_FILE_NAME),
       );
       if (result.waiting) continue;
       const data =
-        get(optimisticFileAtom(environmentId, workspaceRoot, COBYTE_PROJECT_FILE_NAME))?.data ??
+        get(optimisticFileAtom(environmentId, workspaceRoot, RAYLANE_PROJECT_FILE_NAME))?.data ??
         AsyncResult.getOrElse(result, () => null);
       files.set(
         physicalProjectKey,
         data === null || data.exists === false || data.truncated
           ? null
-          : parseCoByteProjectFile(data.contents),
+          : parseRaylaneProjectFile(data.contents),
       );
     }
     return files;

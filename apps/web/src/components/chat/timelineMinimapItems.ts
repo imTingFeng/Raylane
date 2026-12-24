@@ -1,12 +1,12 @@
 import {
   assistantCitationsToPlainText,
   splitsSurrogatePair,
-} from "@cobyte/shared/assistantCitations";
-import { parseThreadLinkHref } from "@cobyte/shared/threadLinks";
+} from "@raylane/shared/assistantCitations";
+import { parseThreadLinkHref } from "@raylane/shared/threadLinks";
 import {
   isAttachmentOnlyBootstrapPrompt,
   replaceComposerContextReferences,
-} from "@cobyte/shared/composerContextReferences";
+} from "@raylane/shared/composerContextReferences";
 import type { Nodes } from "hast";
 
 import { markdownTree } from "~/markdown/wordsHast";

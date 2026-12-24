@@ -23,7 +23,7 @@ import {
   ThreadId,
   WsRpcGroup,
   type OrchestrationV2ThreadProjection,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 const { values } = NodeUtil.parseArgs({
   options: {
@@ -215,7 +215,7 @@ function startServer() {
       mode: "desktop",
       noBrowser: true,
       port,
-      cobyteHome: home,
+      raylaneHome: home,
       host: "127.0.0.1",
       desktopBootstrapToken: bootstrap,
       tailscaleServeEnabled: false,

@@ -8,8 +8,8 @@ import {
   ServerProvider,
   WS_METHODS,
   UsageLimitSourceId,
-} from "@cobyte/contracts";
-import { splitSocketFrame } from "@cobyte/shared/socketFrameParts";
+} from "@raylane/contracts";
+import { splitSocketFrame } from "@raylane/shared/socketFrameParts";
 import { describe, expect, it } from "@effect/vitest";
 import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
@@ -138,7 +138,7 @@ const SERVER_CONFIG: ServerConfigType = {
     policy: "loopback-browser",
     bootstrapMethods: ["one-time-token"],
     sessionMethods: ["browser-session-cookie", "bearer-access-token"],
-    sessionCookieName: "cobyte_session",
+    sessionCookieName: "raylane_session",
   },
   cwd: "/tmp/workspace",
   keybindingsConfigPath: "/tmp/workspace/keybindings.json",
@@ -1080,7 +1080,7 @@ describe("RpcSessionFactory", () => {
       expect(error).toMatchObject({
         reason: "configuration",
         message:
-          "This address now runs a different CoByte install (environment-2, not environment-1). Remove this connection and add it again.",
+          "This address now runs a different Raylane install (environment-2, not environment-1). Remove this connection and add it again.",
       });
       expect((yield* Fiber.join(configFiber))._tag).toBe("RpcClientError");
       expect((yield* Fiber.join(customConfigFiber))._tag).toBe("RpcClientError");

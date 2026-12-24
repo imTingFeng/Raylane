@@ -1,15 +1,15 @@
-import type { ComposerContextId, ComposerContextKind } from "@cobyte/contracts";
+import type { ComposerContextId, ComposerContextKind } from "@raylane/contracts";
 import {
   createDockPanelDescriptor,
   createSessionDockPanel,
   V2_OBJECT_DRAG_MIME,
   type DockPanelDescriptor,
-} from "@cobyte/client-runtime/state/workspace-layout";
+} from "@raylane/client-runtime/state/workspace-layout";
 import {
   collectComposerContextReferences,
   toComposerContextId,
   toKindScopedComposerContextId,
-} from "@cobyte/shared/composerContextReferences";
+} from "@raylane/shared/composerContextReferences";
 
 import {
   formatInlineContextReference,
@@ -114,7 +114,7 @@ export interface V2StripInlineRefsResult {
 }
 
 /**
- * Counts every inline `cobyte-context://` occurrence per `contextId` without deduplication so
+ * Counts every inline `raylane-context://` occurrence per `contextId` without deduplication so
  * Layer-1 `↳` indicators remain lit until the final inline reference is deleted.
  */
 export function countInlineRefsByContextId(prompt: string): Readonly<Record<string, number>> {
@@ -167,7 +167,7 @@ export function deriveLayer1SourceRefStates(
 }
 
 /**
- * Atomically strips every `cobyte-context://` link referencing `contextId` when a Layer-1 source
+ * Atomically strips every `raylane-context://` link referencing `contextId` when a Layer-1 source
  * chip is dismissed via `×`, leaving zero dangling wire links.
  */
 export function removeSourceAndStripAllInlineRefs(prompt: string, contextId: string): string {

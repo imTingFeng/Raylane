@@ -3,7 +3,7 @@ import {
   ProviderDriverKind,
   ProviderInstanceId,
   type ServerSettings,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -176,7 +176,7 @@ describe("portableConfigSync", () => {
           conditionalRoutes: [
             {
               id: "critic",
-              condition: "[cobyte:visual] Inspect a render",
+              condition: "[raylane:visual] Inspect a render",
               enabled: true,
               target: {
                 instanceId: "gemini_src",
@@ -329,7 +329,7 @@ describe("portableConfigSync", () => {
     expect(tpl.conditionalRoutes).toEqual([
       {
         id: "critic",
-        condition: "[cobyte:visual] Inspect a render",
+        condition: "[raylane:visual] Inspect a render",
         enabled: true,
         target: {
           instanceId: "gemini_local",

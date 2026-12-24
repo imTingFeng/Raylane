@@ -3,8 +3,8 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeHttp from "node:http";
 import * as NodeNet from "node:net";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import type { RelayClientConnector, RelayClientSnapshot } from "@cobyte/surface-bridge/client";
-import { RelayHttpError } from "@cobyte/surface-bridge/client";
+import type { RelayClientConnector, RelayClientSnapshot } from "@raylane/surface-bridge/client";
+import { RelayHttpError } from "@raylane/surface-bridge/client";
 import {
   base64ToBytes,
   bytesToBase64,
@@ -12,7 +12,7 @@ import {
   type TunnelPushParams,
   type TunnelPushReply,
   type TunnelStreamParams,
-} from "@cobyte/surface-bridge/tunnel";
+} from "@raylane/surface-bridge/tunnel";
 import { DesktopRelayTunnel } from "./DesktopRelayTunnel.ts";
 
 /** Minimal RFC 6455 text echo handler over Node's raw HTTP upgrade socket (zero external deps). */
@@ -199,7 +199,7 @@ describe("DesktopRelayTunnel", () => {
 
   it("multiplexes HTTP + 192 KiB blob + WebSocket and survives live transport handover without dropping the WebSocket", async () => {
     const httpServer = NodeHttp.createServer((req, res) => {
-      if (req.url === "/.well-known/cobyte/environment") {
+      if (req.url === "/.well-known/raylane/environment") {
         const body = JSON.stringify({ environmentId: "env-7000k", label: "Home 7000K" });
         res.writeHead(200, {
           "Content-Type": "application/json",
@@ -243,7 +243,7 @@ describe("DesktopRelayTunnel", () => {
     const endpoint = await tunnel.start();
 
     // 1. Standard HTTP fetch + 192 KiB blob
-    const descRes = await fetch(`${endpoint.httpBaseUrl}/.well-known/cobyte/environment`);
+    const descRes = await fetch(`${endpoint.httpBaseUrl}/.well-known/raylane/environment`);
     expect(descRes.status).toBe(200);
     expect(await descRes.json()).toEqual({ environmentId: "env-7000k", label: "Home 7000K" });
 

@@ -59,7 +59,7 @@ export interface ClassCEvaluationCard {
   readonly proposedPluginDir: string;
   readonly valueAssessment: {
     readonly userValue: "high" | "medium" | "low";
-    readonly coByteFit: "high" | "medium" | "low";
+    readonly raylaneFit: "high" | "medium" | "low";
     readonly kernelPollutionRisk: "low" | "medium" | "high";
     readonly rationale: string;
   };
@@ -223,7 +223,7 @@ export function classifyUpstreamChange(
         hitKey: `denied-path:${file}`,
         match: file,
         source: "hosted-boundary" as const,
-        detail: "Pruned legacy apps/mobile workspace is excluded from CoByte core.",
+        detail: "Pruned legacy apps/mobile workspace is excluded from Raylane core.",
       })),
       touchedSeams: [],
       divergedFiles: [],
@@ -232,7 +232,7 @@ export function classifyUpstreamChange(
       diffLineCount,
       driftRisk: "low",
       signals: ["pruned-mobile-only"],
-      reason: "Stage 1 gate skipped apps/mobile-only change (pruned in CoByte Wave 1).",
+      reason: "Stage 1 gate skipped apps/mobile-only change (pruned in Raylane Wave 1).",
     };
   }
 
@@ -346,7 +346,7 @@ export function classifyUpstreamChange(
       driftRisk: touchedSeams.length > 0 ? "medium" : "low",
       signals,
       reason:
-        "Upstream vertical feature candidate. Produce a Class C pluginization evaluation card before porting as a CoByte plugin.",
+        "Upstream vertical feature candidate. Produce a Class C pluginization evaluation card before porting as a Raylane plugin.",
     });
   }
 
@@ -518,7 +518,7 @@ export function buildClassCEvaluationCard(
     extensionPoints.has("scheduler") ||
     extensionPoints.has("timelineRenderers");
   const userValue: "high" | "medium" | "low" = hasConcreteSurface ? "high" : "medium";
-  const coByteFit: "high" | "medium" | "low" = touchesCoreOutsideSeams ? "medium" : "high";
+  const raylaneFit: "high" | "medium" | "low" = touchesCoreOutsideSeams ? "medium" : "high";
 
   const recommendedDecision: ClassCEvaluationCard["recommendedDecision"] = touchesCoreOutsideSeams
     ? "idea_sync_plugin"
@@ -544,11 +544,11 @@ export function buildClassCEvaluationCard(
     proposedPluginDir: `plugins/plugin-${slug}`,
     valueAssessment: {
       userValue,
-      coByteFit,
+      raylaneFit,
       kernelPollutionRisk,
       rationale: touchesCoreOutsideSeams
         ? "Feature provides value but touches core paths outside the 14 registered seams; extract the core idea cleanly as an isolated plugin."
-        : "Feature fits CoByte's microkernel extension points cleanly without adding core monolith debt.",
+        : "Feature fits Raylane's microkernel extension points cleanly without adding core monolith debt.",
     },
     pluginArchitecture: {
       recommendedExecutionTier: executionTier,
@@ -567,7 +567,7 @@ export function buildClassCEvaluationCard(
         "Mount any MCP tools exclusively through the mcp-dynamic-bridge seam (never McpHttpServer.layerTools).",
       ],
       verificationPlan: [
-        "Validate cobyte-plugin.json against @cobyte/plugin-sdk manifest schema.",
+        "Validate raylane-plugin.json against @raylane/plugin-sdk manifest schema.",
         "Add unit tests covering core feature semantics and reverse-dependency boundaries.",
         "Run node scripts/check-zero-telemetry.ts and node scripts/check-seams.ts --base develop.",
       ],

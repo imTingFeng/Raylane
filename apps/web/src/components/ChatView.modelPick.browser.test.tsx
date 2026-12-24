@@ -4,8 +4,8 @@ import {
   scopeProjectRef,
   scopeThreadRef,
   scopedThreadKey,
-} from "@cobyte/client-runtime/environment";
-import type { EnvironmentConnectionLease } from "@cobyte/client-runtime/connection";
+} from "@raylane/client-runtime/environment";
+import type { EnvironmentConnectionLease } from "@raylane/client-runtime/connection";
 import {
   DEFAULT_COORDINATOR_ROLE_TEMPLATE_ID,
   EventId,
@@ -20,9 +20,9 @@ import {
   type OrchestrationV2ThreadStreamItem,
   type ServerConfig,
   type ThreadCoordinatorMode,
-} from "@cobyte/contracts";
-import { DEFAULT_CLIENT_SETTINGS } from "@cobyte/contracts/settings";
-import { createModelSelection } from "@cobyte/shared/model";
+} from "@raylane/contracts";
+import { DEFAULT_CLIENT_SETTINGS } from "@raylane/contracts/settings";
+import { createModelSelection } from "@raylane/shared/model";
 import type * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

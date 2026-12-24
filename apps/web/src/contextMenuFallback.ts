@@ -1,4 +1,4 @@
-import type { ContextMenuItem, ContextMenuSource } from "@cobyte/contracts";
+import type { ContextMenuItem, ContextMenuSource } from "@raylane/contracts";
 import { msg } from "gt-react";
 
 import { m } from "./i18n/messages";

@@ -1,6 +1,6 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./cobyte.ts";
+import { test, WEB } from "./raylane.ts";
 
 test("Find in thread matches İstanbul with istanbul", WEB, async ({ t3, app, screen, browser }) => {
   const project = await t3.project("demo");

@@ -7,7 +7,7 @@ import {
   ProviderThreadId,
   ProviderDriverKind,
   NodeId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { intervalDuration, threadUsageScope } from "./threadUsage.ts";
 
 describe("thread usage", () => {

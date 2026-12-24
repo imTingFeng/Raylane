@@ -1,4 +1,4 @@
-import type { ModelCapabilities, ServerProviderModel } from "@cobyte/contracts";
+import type { ModelCapabilities, ServerProviderModel } from "@raylane/contracts";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";

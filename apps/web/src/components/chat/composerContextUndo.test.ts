@@ -2,7 +2,7 @@ import {
   ChatAttachmentId,
   ComposerContextId,
   type PreviewAnnotationPayload,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { ComposerImageAttachment } from "../../composerDraftStore";

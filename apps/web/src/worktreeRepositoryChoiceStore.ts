@@ -1,4 +1,4 @@
-import type { EnvironmentId, ProjectId } from "@cobyte/contracts";
+import type { EnvironmentId, ProjectId } from "@raylane/contracts";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
@@ -37,7 +37,7 @@ const useWorktreeRepositoryChoiceStore = create<WorktreeRepositoryChoiceStore>()
         })),
     }),
     {
-      name: "cobyte:worktree-repository-choices:v1",
+      name: "raylane:worktree-repository-choices:v1",
       storage: createJSONStorage(() =>
         resolveStorage(typeof window !== "undefined" ? window.localStorage : undefined),
       ),

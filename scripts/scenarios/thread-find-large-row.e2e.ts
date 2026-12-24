@@ -1,6 +1,6 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./cobyte.ts";
+import { test, WEB } from "./raylane.ts";
 
 test("Find highlights a row with 200,000 matches", WEB, async ({ t3, app, screen, browser }) => {
   const project = await t3.project("find-proof");

@@ -1,16 +1,16 @@
 import { useWorkspaceLayoutStore, visibleThreadPanel } from "./workspace/workspaceLayoutStore";
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { decodeMsg, msg, T, useGT, useMessages, Var } from "gt-react";
 import { m, type MessageResolver } from "../i18n/messages";
 import { ThreadContextDragGhost } from "./chat/ThreadContextDragGhost";
-import { threadPullRequestLinkMode } from "@cobyte/client-runtime/thread-pull-request-compatibility";
-import { visibleThreadPullRequests } from "@cobyte/shared/threadPullRequests";
+import { threadPullRequestLinkMode } from "@raylane/client-runtime/thread-pull-request-compatibility";
+import { visibleThreadPullRequests } from "@raylane/shared/threadPullRequests";
 
 import {
   scopedThreadKey,
   scopeProjectRef,
   scopeThreadRef,
-} from "@cobyte/client-runtime/environment";
+} from "@raylane/client-runtime/environment";
 import {
   canCreateProjectInEnvironment,
   getCloneDestinationBrowsePath,
@@ -32,22 +32,22 @@ import {
   sortAddProjectProviderSources,
   type AddProjectRemoteSource,
   type AddProjectRemoteSourceReadiness,
-} from "@cobyte/client-runtime/operations/projects";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
-import { connectionStatusText } from "@cobyte/client-runtime/connection";
-import { resolveThreadReferenceCopyTarget } from "@cobyte/client-runtime/thread-reference";
+} from "@raylane/client-runtime/operations/projects";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
+import { connectionStatusText } from "@raylane/client-runtime/connection";
+import { resolveThreadReferenceCopyTarget } from "@raylane/client-runtime/thread-reference";
 import {
   canPreloadBrowsePath,
   createBrowseNavigationCoordinator,
   filterFilesystemBrowseEntries,
   getFilesystemBrowsePath,
   getFilesystemBrowseTabCompletion,
-} from "@cobyte/client-runtime/state/filesystem";
+} from "@raylane/client-runtime/state/filesystem";
 import {
   isAtomCommandInterrupted,
   settlePromise,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import {
   AuthOrchestrationOperateScope,
   AuthSourceControlWriteScope,
@@ -58,7 +58,7 @@ import {
   SourceControlProviderKind,
   PRIMARY_LOCAL_ENVIRONMENT_ID,
   resolveEnvironmentMachineKind,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeftIcon,
@@ -145,7 +145,7 @@ import {
   useVisibleThreadShells,
   waitForProject,
 } from "../state/entities";
-import { isShownUnderParent, visibleLinkedThreads } from "@cobyte/client-runtime/state/threads";
+import { isShownUnderParent, visibleLinkedThreads } from "@raylane/client-runtime/state/threads";
 import {
   resolveThreadActionProjectRef,
   startNewThreadFromContext,
@@ -162,8 +162,8 @@ import {
   isScratchProject,
   isUnsupportedWindowsProjectPath,
   resolveProjectPathForDispatch,
-} from "@cobyte/client-runtime/state/projects";
-import { resolvePastedPath } from "@cobyte/shared/path";
+} from "@raylane/client-runtime/state/projects";
+import { resolvePastedPath } from "@raylane/shared/path";
 import {
   dispatchCommandPalette,
   getCommandPaletteReturnFocus,
@@ -171,8 +171,8 @@ import {
   useCommandPaletteStore,
 } from "../commandPaletteStore";
 import { PULL_REQUESTS_PANEL_REF, useRightPanelStore } from "../rightPanelStore";
-import { getLatestThreadForProject, sortThreads } from "@cobyte/client-runtime/state/thread-sort";
-import { effectiveSnoozed } from "@cobyte/client-runtime/state/thread-settled";
+import { getLatestThreadForProject, sortThreads } from "@raylane/client-runtime/state/thread-sort";
+import { effectiveSnoozed } from "@raylane/client-runtime/state/thread-settled";
 import {
   cn,
   getLocalFileManagerName,
@@ -270,14 +270,14 @@ import { suggestAppAccessForRemote } from "./sourceControlAppAccessToast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "./ui/tooltip";
 import { ComposerHandleContext, useComposerHandleContext } from "../composerHandleContext";
 import type { ChatComposerHandle } from "./chat/ChatComposer";
-import { isPickableProjectMember } from "@cobyte/client-runtime/state/project-grouping";
+import { isPickableProjectMember } from "@raylane/client-runtime/state/project-grouping";
 import { buildSidebarProjectPickerEntries } from "../sidebarProjectGrouping";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { readPullRequestListPreferences } from "~/components/pullRequest/pullRequestListPreferences";
 import { readIssueListPreferences } from "~/components/issue/issueListPreferences";
 import { IssueGlyph } from "~/components/issue/issuePresentation";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
-import { threadRecentUse } from "@cobyte/shared/paletteSearch";
+import { threadRecentUse } from "@raylane/shared/paletteSearch";
 
 const EMPTY_BROWSE_ENTRIES: FilesystemBrowseResult["entries"] = [];
 const ADD_PROJECT_ENTRY_GROUP = "add-project";
@@ -817,7 +817,7 @@ function OpenCommandPaletteDialog(props: {
     });
   };
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- invalidates the browse navigation coordinator and in-flight clone lookups when the palette session unmounts
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- invalidates the browse navigation coordinator and in-flight clone lookups when the palette session unmounts
   useEffect(
     () => () => {
       browseNavigation.invalidate();
@@ -1765,7 +1765,7 @@ function OpenCommandPaletteDialog(props: {
         "grouping",
         "checkout",
         "remove",
-        "cobyte.json",
+        "raylane.json",
       ],
       title: gt("Project settings"),
       description: contextualProjectGroup.displayName,

@@ -1,4 +1,7 @@
-import type { OrchestrationV2UserInputQuestion, ProviderUserInputAnswers } from "@cobyte/contracts";
+import type {
+  OrchestrationV2UserInputQuestion,
+  ProviderUserInputAnswers,
+} from "@raylane/contracts";
 import type * as EffectAcpSchema from "effect-acp/compat";
 
 import { unknownRecord } from "./clientPolicy.ts";

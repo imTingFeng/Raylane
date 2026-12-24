@@ -1,4 +1,4 @@
-import type { AssetResource, EnvironmentId } from "@cobyte/contracts";
+import type { AssetResource, EnvironmentId } from "@raylane/contracts";
 
 const ASSET_PATH_PREFIX = "/api/assets/";
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
@@ -15,7 +15,7 @@ export function isLoopbackOriginUrl(url: string | null | undefined): boolean {
   }
 }
 
-export function isCoByteAssetUrl(url: string | null | undefined): boolean {
+export function isRaylaneAssetUrl(url: string | null | undefined): boolean {
   if (!url) return false;
   if (url.startsWith("blob:") || url.startsWith("data:")) return false;
   try {
@@ -27,7 +27,7 @@ export function isCoByteAssetUrl(url: string | null | undefined): boolean {
 }
 
 export function buildAssetThumbnailUrl(url: string, width: 480 | 960 = 960): string {
-  if (!isCoByteAssetUrl(url)) return url;
+  if (!isRaylaneAssetUrl(url)) return url;
   try {
     const isAbsolute = /^https?:\/\//i.test(url);
     const parsed = new URL(url, "http://127.0.0.1");
@@ -41,7 +41,7 @@ export function buildAssetThumbnailUrl(url: string, width: 480 | 960 = 960): str
 }
 
 export function buildAssetPosterUrl(url: string | null | undefined): string | null {
-  if (!url || !isCoByteAssetUrl(url)) return null;
+  if (!url || !isRaylaneAssetUrl(url)) return null;
   try {
     const isAbsolute = /^https?:\/\//i.test(url);
     const parsed = new URL(url, "http://127.0.0.1");

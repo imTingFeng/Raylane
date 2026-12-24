@@ -1,5 +1,5 @@
 import { expect, it } from "vite-plus/test";
-import { RunId } from "@cobyte/contracts";
+import { RunId } from "@raylane/contracts";
 import { deriveThreadTasks, type TaskTimelineItem } from "./threadTasks";
 
 function item(id: string, at: number, steps?: TaskTimelineItem["steps"]): TaskTimelineItem {

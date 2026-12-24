@@ -1,5 +1,5 @@
-import { scopedThreadKey, scopeProjectRef } from "@cobyte/client-runtime/environment";
-import { EnvironmentId, ProjectId, ThreadId } from "@cobyte/contracts";
+import { scopedThreadKey, scopeProjectRef } from "@raylane/client-runtime/environment";
+import { EnvironmentId, ProjectId, ThreadId } from "@raylane/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const metadata = vi.hoisted(() => ({

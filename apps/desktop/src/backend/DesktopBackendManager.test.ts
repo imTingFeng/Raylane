@@ -3,15 +3,15 @@ import {
   DesktopBackendBootstrap,
   type DesktopBackendBootstrap as DesktopBackendBootstrapValue,
   DesktopTelemetryControlMessage,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   DATABASE_MIGRATION_PROGRESS_MESSAGE,
   DATABASE_MIGRATIONS_FINISHED_MESSAGE,
   DATABASE_MIGRATIONS_STARTED_MESSAGE,
-} from "@cobyte/shared/databaseMigrationLog";
+} from "@raylane/shared/databaseMigrationLog";
 import { assert, describe, it } from "@effect/vitest";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { desktopShutdownMarkerPath } from "@cobyte/shared/desktopShutdown";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { desktopShutdownMarkerPath } from "@raylane/shared/desktopShutdown";
 import * as Clock from "effect/Clock";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
@@ -54,7 +54,7 @@ const baseConfig: DesktopBackendManager.DesktopBackendStartConfig = {
     mode: "desktop",
     noBrowser: true,
     port: 3773,
-    cobyteHome: "/tmp/t3",
+    raylaneHome: "/tmp/t3",
     host: "127.0.0.1",
     desktopBootstrapToken: "token",
     tailscaleServeEnabled: false,
@@ -688,7 +688,7 @@ describe("DesktopBackendManager", () => {
         fileSystem: {
           writeFileString: (path) =>
             Effect.gen(function* () {
-              assert.equal(path, desktopShutdownMarkerPath(baseConfig.bootstrap.cobyteHome!, 123));
+              assert.equal(path, desktopShutdownMarkerPath(baseConfig.bootstrap.raylaneHome!, 123));
               events.push("marker");
               yield* Deferred.succeed(marked, undefined);
             }),
@@ -841,7 +841,7 @@ describe("DesktopBackendManager", () => {
       yield* TestClock.adjust("5 seconds");
       yield* Deferred.await(teardownStarted).pipe(Effect.timeout("1 second"));
       const markerAtTeardown = shutdownMarkers.get(
-        desktopShutdownMarkerPath(baseConfig.bootstrap.cobyteHome!, 123),
+        desktopShutdownMarkerPath(baseConfig.bootstrap.raylaneHome!, 123),
       );
       assert.isFalse(yield* Ref.get(backendReadyFlag));
       assert.equal(shutdownCount, 1);

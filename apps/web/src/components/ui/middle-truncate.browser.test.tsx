@@ -13,7 +13,7 @@ const narrow = (value: string) => (
 
 describe("MiddleTruncate", () => {
   it("does not clip a short value that replaces a truncated one", async () => {
-    await using screen = await render(narrow("cobyte/investigate-release-build-times"));
+    await using screen = await render(narrow("raylane/investigate-release-build-times"));
     const label = () => screen.container.querySelector("[title] > span");
     await expect.poll(() => label()?.hasAttribute("data-overflow")).toBe(true);
 
@@ -26,8 +26,8 @@ describe("MiddleTruncate", () => {
 
   it("fits every head mounted in the same commit", async () => {
     const values = [
-      "cobyte/investigate-release-build-times",
-      "cobyte/remove-stale-worktree-branches",
+      "raylane/investigate-release-build-times",
+      "raylane/remove-stale-worktree-branches",
     ];
     await using screen = await render(
       <>

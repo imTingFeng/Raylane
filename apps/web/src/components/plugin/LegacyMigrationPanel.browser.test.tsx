@@ -1,6 +1,6 @@
 import "~/index.css";
 
-import { EnvironmentId } from "@cobyte/contracts";
+import { EnvironmentId } from "@raylane/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -20,7 +20,7 @@ vi.mock("../../state/use-atom-command", () => ({
 }));
 
 const SAMPLE_SCAN: LegacyScanPayload = {
-  targetStateDir: "C:\\Users\\test\\.cobyte\\userdata",
+  targetStateDir: "C:\\Users\\test\\.raylane\\userdata",
   hasImportReceipt: false,
   sources: [
     {
@@ -260,7 +260,7 @@ describe("LegacyMigrationPanel one-click flow", () => {
       mockRunInvoke.mockResolvedValue(
         AsyncResult.success({
           result: {
-            targetStateDir: "C:\\Users\\test\\.cobyte\\userdata",
+            targetStateDir: "C:\\Users\\test\\.raylane\\userdata",
             hasImportReceipt: false,
             sources: [byteDockSource, t3PlusSource, t3Source],
           } satisfies LegacyScanPayload,

@@ -8,7 +8,7 @@ import * as Path from "effect/Path";
 import type * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
-import type { OtlpEndpointSource } from "@cobyte/contracts";
+import type { OtlpEndpointSource } from "@raylane/contracts";
 import { sweepStalePendingAttachments } from "./attachmentStore.ts";
 import { markNoCopyOnWrite } from "./noCopyOnWrite.ts";
 import { applyPendingStateDbImportIfPresent } from "./plugins/PendingLegacyImport.ts";
@@ -17,16 +17,16 @@ import {
   nodeProcessRuntimeAttributes,
   processServiceInstanceId,
   type SignalExport,
-} from "@cobyte/shared/observability";
-import * as OtelEnvironment from "@cobyte/shared/otelEnvironment";
-import { type ReleaseChannel, releaseResourceAttributes } from "@cobyte/shared/releaseResource";
+} from "@raylane/shared/observability";
+import * as OtelEnvironment from "@raylane/shared/otelEnvironment";
+import { type ReleaseChannel, releaseResourceAttributes } from "@raylane/shared/releaseResource";
 import packageJson from "../package.json" with { type: "json" };
 
 // Official release workflows set this telemetry channel; other builds report dev.
-// Unlike __COBYTE_BUILD_CHANNEL__, this is not the sign-in page's latest/nightly channel.
-declare const __COBYTE_TELEMETRY_CHANNEL__: ReleaseChannel | undefined;
+// Unlike __RAYLANE_BUILD_CHANNEL__, this is not the sign-in page's latest/nightly channel.
+declare const __RAYLANE_TELEMETRY_CHANNEL__: ReleaseChannel | undefined;
 const telemetryChannel: ReleaseChannel =
-  typeof __COBYTE_TELEMETRY_CHANNEL__ === "undefined" ? "dev" : __COBYTE_TELEMETRY_CHANNEL__;
+  typeof __RAYLANE_TELEMETRY_CHANNEL__ === "undefined" ? "dev" : __RAYLANE_TELEMETRY_CHANNEL__;
 
 export const DEFAULT_PORT = 3773;
 
@@ -118,7 +118,7 @@ export class ServerConfig extends Context.Service<
     readonly tailscaleServeEnabled: boolean;
     readonly tailscaleServePort: number;
   }
->()("cobyte/config/ServerConfig") {
+>()("raylane/config/ServerConfig") {
   static readonly layerTest = (
     cwd: string,
     baseDirOrPrefix: string | { readonly prefix: string },
@@ -131,12 +131,12 @@ export const otlpResource = (
   config: Pick<ServerConfig["Service"], "mode" | "otelEnvironment">,
   hostName: string,
 ) => ({
-  serviceName: "cobyte-server",
+  serviceName: "raylane-server",
   serviceVersion: packageJson.version,
   attributes: {
-    "service.namespace": "cobyte",
-    "service.runtime": "cobyte-server",
-    "cobyte.server.managed_by": config.mode === "desktop" ? "desktop" : "standalone",
+    "service.namespace": "raylane",
+    "service.runtime": "raylane-server",
+    "raylane.server.managed_by": config.mode === "desktop" ? "desktop" : "standalone",
     "service.instance.id": processServiceInstanceId(config.otelEnvironment.resourceAttributes),
     ...releaseResourceAttributes(telemetryChannel, config.otelEnvironment.resourceAttributes),
     "host.name": config.otelEnvironment.resourceAttributes["host.name"] || hostName,
@@ -194,7 +194,7 @@ export const ensureServerDirectories = Effect.fn(function* (derivedPaths: Server
   yield* fs.makeDirectory(derivedPaths.stateDir, { recursive: true });
   const promotedPendingImport = applyPendingStateDbImportIfPresent(derivedPaths.stateDir);
   if (promotedPendingImport) {
-    yield* Effect.logInfo("Promoted staged legacy statev2.sqlite import into CoByte stateDir.");
+    yield* Effect.logInfo("Promoted staged legacy statev2.sqlite import into Raylane stateDir.");
   }
   // Only before the database exists: a No_COW WAL beside an existing copy-on-write database
   // could not be reflinked into one backup folder with it. When unsure, leave the folder as is.
@@ -293,9 +293,9 @@ const makeTest = Effect.fn("ServerConfig.makeTest")(function* (
 export const layerTest = (cwd: string, baseDirOrPrefix: string | { readonly prefix: string }) =>
   Layer.effect(ServerConfig, makeTest(cwd, baseDirOrPrefix));
 
-declare const __COBYTE_SERVER_ONLY__: boolean;
+declare const __RAYLANE_SERVER_ONLY__: boolean;
 export const serverOnlyBuild =
-  typeof __COBYTE_SERVER_ONLY__ !== "undefined" && __COBYTE_SERVER_ONLY__;
+  typeof __RAYLANE_SERVER_ONLY__ !== "undefined" && __RAYLANE_SERVER_ONLY__;
 
 export const resolveStaticDir = Effect.fn(function* () {
   // A sibling Web build must never silently expose a UI on a standalone API host.

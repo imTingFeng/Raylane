@@ -1,4 +1,4 @@
-import { DEFAULT_UNIFIED_SETTINGS } from "@cobyte/contracts";
+import { DEFAULT_UNIFIED_SETTINGS } from "@raylane/contracts";
 import * as Duration from "effect/Duration";
 import { describe, expect, it } from "vite-plus/test";
 import {

@@ -1,5 +1,5 @@
-import { resolveProjectSettings } from "@cobyte/shared/projectSettings";
-import { isAttachmentOnlyBootstrapPrompt } from "@cobyte/shared/composerContextReferences";
+import { resolveProjectSettings } from "@raylane/shared/projectSettings";
+import { isAttachmentOnlyBootstrapPrompt } from "@raylane/shared/composerContextReferences";
 import {
   CommandId,
   type ChatAttachment,
@@ -10,7 +10,7 @@ import {
   type ServerSettingsError,
   TextGenerationError,
   type ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -28,8 +28,8 @@ import * as ProjectStore from "./ProjectStore.ts";
 import { forkInheritedRunOrdinals, ProjectionStoreThreadNotFoundError } from "./ProjectionStore.ts";
 import * as ThreadManagementService from "./ThreadManagementService.ts";
 
-import { formatThreadTitleContext } from "@cobyte/provider-core/server/threadTitleContext";
-export { formatThreadTitleContext } from "@cobyte/provider-core/server/threadTitleContext";
+import { formatThreadTitleContext } from "@raylane/provider-core/server/threadTitleContext";
+export { formatThreadTitleContext } from "@raylane/provider-core/server/threadTitleContext";
 
 export class ThreadTitleRegenerationService extends Context.Service<
   ThreadTitleRegenerationService,
@@ -48,7 +48,7 @@ export class ThreadTitleRegenerationService extends Context.Service<
       | ThreadManagementService.ThreadManagementProviderInstanceDisabledError
     >;
   }
->()("cobyte/orchestration-v2/ThreadTitleRegenerationService") {}
+>()("raylane/orchestration-v2/ThreadTitleRegenerationService") {}
 
 type Outcome =
   | { readonly status: "renamed"; readonly title: string }

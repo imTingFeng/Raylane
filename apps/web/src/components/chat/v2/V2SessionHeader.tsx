@@ -1,5 +1,5 @@
 /**
- * CoByte V2 Block 2 — 36px trough-free session header and pruned micro-menus.
+ * Raylane V2 Block 2 — 36px trough-free session header and pruned micro-menus.
  * Right hover cluster stays blank at rest and fades in on hover/focus.
  */
 import {
@@ -147,7 +147,7 @@ export const V2SessionHeader = memo(function V2SessionHeader({
   const headerRef = useRef<HTMLDivElement>(null);
   const checkoutPath = branchMenu?.path;
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- attaches outside-click and Escape listeners while a header micro-menu is open
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- attaches outside-click and Escape listeners while a header micro-menu is open
   useEffect(() => {
     if (!menu) return;
     const onPointerDown = (event: PointerEvent) => {

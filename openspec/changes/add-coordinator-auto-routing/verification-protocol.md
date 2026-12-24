@@ -1,6 +1,6 @@
 # 总控自动路由实测配对协议与 Fable 5.2 常驻总控评估方案
 
-> **当前真实实测状态**：`NOT_RUN`（按协作边界，未在未经授权的情况下调用付费/真实外部模型或启动桌面端 `CoByte.exe`；待 Track 3b 与 Task 4 合并且落实渠道、预算与实测授权后按本协议执行。）
+> **当前真实实测状态**：`NOT_RUN`（按协作边界，未在未经授权的情况下调用付费/真实外部模型或启动桌面端 `Raylane.exe`；待 Track 3b 与 Task 4 合并且落实渠道、预算与实测授权后按本协议执行。）
 
 ---
 
@@ -40,7 +40,7 @@
    - 实际选路与理由（`thread.coordinatorMode.routeHistory`，即使实测偏离预期也原样保留）
    - `UsageSummary.taskAccounting.tasks[0]`（完整 `TaskAccountingLedger`，含 `attempts`、`premiumTokens`、`cost`、`duration`）
    - 实际运行的验收命令输出、产物路径、质量结果（`passedChecks` / `failedChecks` / `missedChecks`）及失败原因
-4. 使用 `@cobyte/shared/coordinatorComparison` 的 `evaluateTaskComparisonPair`（`evidenceKind: "live_paired"`）逐对判定，再用 `aggregateTaskComparisonReports` 汇总：
+4. 使用 `@raylane/shared/coordinatorComparison` 的 `evaluateTaskComparisonPair`（`evidenceKind: "live_paired"`）逐对判定，再用 `aggregateTaskComparisonReports` 汇总：
    - **独立输出四项结论**：高级额度（`weightedPremiumTokensDelta`）、任务资源成本（`weightedTaskResourceCostDelta`）、新增现金（`weightedIncrementalCashDelta`）、端到端速度（`weightedEndToEndDurationDelta`）。
    - **严禁混算**：若存在任一 `controlled_replay` 样本，聚合器会自动降级为 `liveEvidenceStatus: "NOT_RUN"`；若存在质量回归或越过硬上限，则 `liveEvidenceStatus: "FAIL"` 且该样本不计入同质量收益。
 

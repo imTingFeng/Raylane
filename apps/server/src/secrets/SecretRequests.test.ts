@@ -1,7 +1,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import {
   OrchestratorMcpRequestSecretInput,
   ProjectId,
@@ -11,10 +11,10 @@ import {
   SecretRef,
   ThreadId,
   TurnItemId,
-} from "@cobyte/contracts";
-import { defineSecretProviderDriver } from "@cobyte/secret-provider-core/server/driver";
-import * as SecretResolver from "@cobyte/secret-provider-core/server/SecretResolver";
-import { defineSecretProvider } from "@cobyte/secret-provider-core/shared/definition";
+} from "@raylane/contracts";
+import { defineSecretProviderDriver } from "@raylane/secret-provider-core/server/driver";
+import * as SecretResolver from "@raylane/secret-provider-core/server/SecretResolver";
+import { defineSecretProvider } from "@raylane/secret-provider-core/shared/definition";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -390,7 +390,7 @@ it.effect("traces and counts a saved answer without ever recording the value", (
       Effect.map((snapshots) => {
         const found = snapshots.find(
           (snapshot) =>
-            snapshot.id === "cobyte_secret_refs_consumed_total" &&
+            snapshot.id === "raylane_secret_refs_consumed_total" &&
             snapshot.attributes?.result === "used",
         );
         return found?.type === "Counter" ? Number(found.state.count) : 0;

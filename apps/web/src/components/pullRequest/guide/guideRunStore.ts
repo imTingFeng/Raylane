@@ -1,4 +1,4 @@
-import type { EnvironmentId, PullRequestRef } from "@cobyte/contracts";
+import type { EnvironmentId, PullRequestRef } from "@raylane/contracts";
 import { create } from "zustand";
 
 import type { PullRequestDetailTab } from "~/rightPanelStore";

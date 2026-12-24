@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
-import { parseThreadKey, threadKey } from "@cobyte/client-runtime/state/entities";
-import { visibilityParentKey } from "@cobyte/client-runtime/state/threads";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
+import { parseThreadKey, threadKey } from "@raylane/client-runtime/state/entities";
+import { visibilityParentKey } from "@raylane/client-runtime/state/threads";
 import * as Option from "effect/Option";
 import { Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { T } from "gt-react";
@@ -130,7 +130,7 @@ export function ThreadRouteView({
   });
   const environmentHasAnyThreads = environmentThreadRefs.length > 0 || environmentHasDraftThreads;
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- clears pending file drops and navigates the router home once a server thread is confirmed missing
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- clears pending file drops and navigates the router home once a server thread is confirmed missing
   useEffect(() => {
     if (target.kind !== "server" || !bootstrapComplete) {
       return;

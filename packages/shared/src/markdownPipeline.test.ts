@@ -415,7 +415,7 @@ it("preserves in-app thread links through the shared Markdown sanitizer", () => 
     .use(CHAT_MARKDOWN_REHYPE_PLUGINS);
   const tree = processor.runSync(
     processor.parse(
-      '[Open thread](cobyte-thread://v1/thread)\n\n<cobyte-thread://v2/environment/thread:a%3A1>\n\n<a href="javascript:alert(1)">Unsafe</a>',
+      '[Open thread](raylane-thread://v1/thread)\n\n<raylane-thread://v2/environment/thread:a%3A1>\n\n<a href="javascript:alert(1)">Unsafe</a>',
     ),
   );
   expect(tree.children[0]).toMatchObject({
@@ -423,7 +423,7 @@ it("preserves in-app thread links through the shared Markdown sanitizer", () => 
     children: [
       {
         tagName: "a",
-        properties: { href: "cobyte-thread://v1/thread" },
+        properties: { href: "raylane-thread://v1/thread" },
         children: [{ type: "text", value: "Open thread" }],
       },
     ],
@@ -433,8 +433,8 @@ it("preserves in-app thread links through the shared Markdown sanitizer", () => 
     children: [
       {
         tagName: "a",
-        properties: { href: "cobyte-thread://v2/environment/thread:a%3A1" },
-        children: [{ type: "text", value: "cobyte-thread://v2/environment/thread:a%3A1" }],
+        properties: { href: "raylane-thread://v2/environment/thread:a%3A1" },
+        children: [{ type: "text", value: "raylane-thread://v2/environment/thread:a%3A1" }],
       },
     ],
   });
@@ -565,8 +565,8 @@ it("keeps backslashes that CommonMark would read as escapes in prose Windows pat
   const render = (markdown: string) => text(processor.runSync(processor.parse(markdown)) as Node);
 
   expect(
-    render(String.raw`Saved to C:\Users\me\.cobyte\_build and (C:\.scratch) and C:/work\.config.`),
-  ).toBe(String.raw`Saved to C:\Users\me\.cobyte\_build and (C:\.scratch) and C:/work\.config.`);
+    render(String.raw`Saved to C:\Users\me\.raylane\_build and (C:\.scratch) and C:/work\.config.`),
+  ).toBe(String.raw`Saved to C:\Users\me\.raylane\_build and (C:\.scratch) and C:/work\.config.`);
   expect(render(String.raw`Escaped C:\\Users\\me`)).toBe(String.raw`Escaped C:\\Users\\me`);
   expect(render(String.raw`See C:\x and \*this\* and Note:\*that\*.`)).toBe(
     String.raw`See C:\x and *this* and Note:*that*.`,
@@ -947,7 +947,7 @@ it("links complete absolute paths in prose and skips shortened ones", () => {
     ),
   ).toEqual([]);
   expect(
-    links("Config lives in /Users/me/Library/Application Support/CoByte/settings.json now."),
+    links("Config lives in /Users/me/Library/Application Support/Raylane/settings.json now."),
   ).toEqual([]);
   expect(links(`/chat/settings and https://example.com${path}`)).toEqual([
     `https://example.com${path}`,
@@ -956,7 +956,7 @@ it("links complete absolute paths in prose and skips shortened ones", () => {
   expect(links(`\`\`\`\n${path}\n\`\`\``)).toEqual([]);
 });
 
-it("preserves current and legacy CoByte citation, context, and thread protocols through sanitization", () => {
+it("preserves current and legacy Raylane citation, context, and thread protocols through sanitization", () => {
   const processor = unified()
     .use(remarkParse)
     .use(CHAT_MARKDOWN_REMARK_PLUGINS)
@@ -975,14 +975,14 @@ it("preserves current and legacy CoByte citation, context, and thread protocols 
     ...(node.children ?? []).flatMap((child) => collect(child, tagName)),
   ];
   const citationHref =
-    "cobyte-citation://v1/env/thread/msg?text=hello&start=0&end=5&prefix=&suffix=";
+    "raylane-citation://v1/env/thread/msg?text=hello&start=0&end=5&prefix=&suffix=";
   const legacyCitationHref =
     "t3-citation://v1/env/thread/msg?text=hello&start=0&end=5&prefix=&suffix=";
-  const contextHref = "cobyte-context://v1/preview-annotation/ann_1";
+  const contextHref = "raylane-context://v1/preview-annotation/ann_1";
   const legacyContextHref = "t3-context://v1/terminal/term_1";
-  const threadHref = "cobyte-thread://v2/env/thread";
+  const threadHref = "raylane-thread://v2/env/thread";
   const legacyThreadHref = "t3-thread://v2/env/thread";
-  const imageContextSrc = "cobyte-context://v1/image/img_1";
+  const imageContextSrc = "raylane-context://v1/image/img_1";
   const legacyImageContextSrc = "t3-context://v1/image/img_2";
   const tree = processor.runSync(
     processor.parse(

@@ -54,7 +54,7 @@ function serveWeb(directory, port) {
 }
 
 async function webVersion(origin) {
-  const response = await fetch(new URL("/cobyte-client.json", origin));
+  const response = await fetch(new URL("/raylane-client.json", origin));
   NodeAssert.ok(response.ok);
   const { version } = await response.json();
   NodeAssert.ok(version);
@@ -93,7 +93,7 @@ async function pair(page, issued, { interruptDiscoveryAt } = {}) {
   const submitPairing = button(dialog, "Add environment");
   const failure = dialog.locator("p.text-destructive").first();
   if (interruptDiscoveryAt) {
-    const descriptor = new URL("/.well-known/cobyte/environment", interruptDiscoveryAt);
+    const descriptor = new URL("/.well-known/raylane/environment", interruptDiscoveryAt);
     // Only the first metadata request fails. The normal retry must redeem the original code.
     await page.route(descriptor.href, (route) => route.abort("connectionfailed"), { times: 1 });
     await submitPairing.click();
@@ -118,7 +118,7 @@ async function pair(page, issued, { interruptDiscoveryAt } = {}) {
 }
 async function checkDevelopmentTools(page) {
   const terminal = page.locator('[data-v2-panel-kind="terminal"]');
-  const shortcuts = page.locator('[data-cobyte-quick-commands-bar="expanded"]');
+  const shortcuts = page.locator('[data-raylane-quick-commands-bar="expanded"]');
   const toggle = button(shortcuts, "Terminal");
   await toggle.click();
   await terminal.waitFor({ state: "visible" });
@@ -131,7 +131,7 @@ async function checkDevelopmentTools(page) {
   await input.focus();
   const outputFile = NodePath.join(project, "terminal-check.txt");
   const line =
-    "node -e \"const fs=require('node:fs');if(fs.existsSync('cobyte-replay-fixture'))fs.writeFileSync('terminal-check.txt','verified')\"";
+    "node -e \"const fs=require('node:fs');if(fs.existsSync('raylane-replay-fixture'))fs.writeFileSync('terminal-check.txt','verified')\"";
   await page.keyboard.type(line);
   await page.keyboard.press("Enter");
   const deadline = Date.now() + 60_000;
@@ -453,10 +453,10 @@ async function checkDesktop(backend, webPage) {
       env: {
         ...env,
         APPDATA: appData,
-        COBYTE_HOME: clientHome,
-        COBYTE_DESKTOP_CLIENT_ONLY: "false",
+        RAYLANE_HOME: clientHome,
+        RAYLANE_DESKTOP_CLIENT_ONLY: "false",
         VITE_DEV_SERVER_URL: "http://127.0.0.1:1",
-        COBYTE_PORT: "not-a-port",
+        RAYLANE_PORT: "not-a-port",
       },
     });
   const handoff = "Review this once after restarting the desktop client.";
@@ -522,7 +522,7 @@ async function checkLocalDiscovery({ backend, route, handoff }) {
   );
   const app = await launchWorkspaceDesktop({
     home,
-    env: { ...env, COBYTE_PORT: String(await allocatePort()) },
+    env: { ...env, RAYLANE_PORT: String(await allocatePort()) },
     entry: NodePath.join(repo, "apps/desktop/dist-electron/main.cjs"),
   });
   const errors = [];
@@ -530,7 +530,7 @@ async function checkLocalDiscovery({ backend, route, handoff }) {
     const page = await app.firstWindow({ timeout: 150_000 });
     page.setDefaultTimeout(120_000);
     page.on("pageerror", (error) => errors.push(error.name));
-    await page.waitForURL((url) => url.protocol === "cobyte:" && url.host === "app");
+    await page.waitForURL((url) => url.protocol === "raylane:" && url.host === "app");
     const local = await page.evaluate(() => ({
       mode: window.desktopBridge.getLocalServerMode(),
       enabled: window.desktopBridge.getLocalEnvironmentEnabled(),
@@ -580,7 +580,7 @@ async function exerciseDesktopSession(
     page = await app.firstWindow({ timeout: 120_000 });
     page.setDefaultTimeout(60_000);
     page.on("pageerror", (error) => errors.push(error.name));
-    await page.waitForURL((url) => url.protocol === "cobyte:" && url.host === "app");
+    await page.waitForURL((url) => url.protocol === "raylane:" && url.host === "app");
     if (!relaunch) await button(page, "Add pairing link").waitFor();
     NodeAssert.equal(
       await page.evaluate(() => window.desktopBridge?.getLocalServerMode()),
@@ -671,7 +671,7 @@ async function exerciseDesktopSession(
     await finishWorkspaceDesktop(app);
   }
   NodeAssert.equal(backend.service.exitCode, null);
-  const response = await fetch(backend.origin + "/.well-known/cobyte/environment");
+  const response = await fetch(backend.origin + "/.well-known/raylane/environment");
   NodeAssert.equal((await response.json()).environmentId, backend.descriptor.environmentId);
   console.log("The same standalone server stayed available after desktop exit.");
   return appVersion;
@@ -691,7 +691,7 @@ async function run() {
     const url = ui.resolvedUrls.local[0];
     browser = await chromium.launch({
       headless: true,
-      channel: process.env.COBYTE_TEST_BROWSER_CHANNEL || undefined,
+      channel: process.env.RAYLANE_TEST_BROWSER_CHANNEL || undefined,
       args: ["--disable-gpu", "--no-proxy-server"],
       timeout: 60_000,
     });

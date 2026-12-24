@@ -3,8 +3,8 @@ import {
   type AuthMcpApprovalDetails,
   type AuthMcpClientAccess,
   parseMcpApprovalCode,
-} from "@cobyte/contracts";
-import { isLoopbackHost } from "@cobyte/shared/preview";
+} from "@raylane/contracts";
+import { isLoopbackHost } from "@raylane/shared/preview";
 
 /**
  * The picker's access: the user's choice, else Auto for a typed code, else Read only, since

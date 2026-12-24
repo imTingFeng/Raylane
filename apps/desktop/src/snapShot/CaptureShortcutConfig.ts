@@ -10,7 +10,7 @@ import type {
   DesktopCaptureConfigApplied,
   DesktopCaptureConfigPreview,
   DesktopCaptureConfigRequest,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   captureConfigKeys,
   editCaptureConfig,

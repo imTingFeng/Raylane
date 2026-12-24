@@ -19,8 +19,8 @@ import {
   type IssueTrackerConnectInput,
   type IssueTrackerConnection,
   type IssueTrackerConnectionList,
-} from "@cobyte/contracts";
-import type { StandaloneIssueTrackerApi } from "@cobyte/source-control-core/server/IssueTracker";
+} from "@raylane/contracts";
+import type { StandaloneIssueTrackerApi } from "@raylane/source-control-core/server/IssueTracker";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as IssueTrackerBindings from "../persistence/IssueTrackerBindings.ts";
@@ -47,7 +47,7 @@ export class IssueTrackerConnections extends Context.Service<
       input: IssueTrackerBindProjectInput,
     ) => Effect.Effect<void, IssueTrackerConnectionError>;
   }
->()("cobyte/issue/IssueTrackerConnections") {}
+>()("raylane/issue/IssueTrackerConnections") {}
 
 const make = Effect.gen(function* () {
   const registry = yield* IssueTrackerRegistry.IssueTrackerRegistry;

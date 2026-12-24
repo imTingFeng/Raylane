@@ -602,7 +602,7 @@ export class DeviceOperationError extends Schema.TaggedError<DeviceOperationErro
       settings_failed: "Could not read or save device settings.",
       hub_rejected: "The device hub could not complete the request.",
       package_manager_missing:
-        "Device support needs npm, which is not on the CoByte server's PATH. Install npm (it comes with Node.js from nodejs.org), restart CoByte, then retry.",
+        "Device support needs npm, which is not on the Raylane server's PATH. Install npm (it comes with Node.js from nodejs.org), restart Raylane, then retry.",
     }[this.reason];
     return `Device ${this.operation} failed: ${explanation}`;
   }

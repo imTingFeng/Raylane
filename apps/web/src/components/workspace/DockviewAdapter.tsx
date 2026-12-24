@@ -27,7 +27,7 @@ import {
   type V2DragDisposition,
   type WorkspaceDockLayoutState,
   type WorkspaceLayoutPresetId,
-} from "@cobyte/client-runtime/state/workspace-layout";
+} from "@raylane/client-runtime/state/workspace-layout";
 import { T, useGT, useMessages } from "gt-react";
 import {
   Columns2Icon,
@@ -482,7 +482,7 @@ function DockGroupView({
 
   // Bind group focus and Alt-body quick-drag capture to the physical <section> node so events
   // originating inside portaled pane bodies still reach this group cleanly.
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- subscribes native capture listener on physical group element for portaled pane focus & Alt quick-drag
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- subscribes native capture listener on physical group element for portaled pane focus & Alt quick-drag
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
@@ -1126,7 +1126,7 @@ function isSelfSingleTabDrop(
 }
 
 /**
- * CoByte V2 optical equal-citizen portal dock engine.
+ * Raylane V2 optical equal-citizen portal dock engine.
  * Portals every docked and floating panel into stable per-panel DOM containers so splits,
  * tear-off floats, re-docks, presets, and resets keep active streams and drafts mounted intact.
  */
@@ -1509,7 +1509,7 @@ export function DockviewAdapter({
 
   // Bind arena-level dragover/dragleave/drop on the physical DOM container so events from
   // portaled pane bodies honor 4-gesture priority (plain-text & composer drops pass through untouched).
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- subscribes native drag listeners on the arena container for portaled pane drag-and-drop
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- subscribes native drag listeners on the arena container for portaled pane drag-and-drop
   useEffect(() => {
     const arena = arenaRef.current;
     if (!arena) return;
@@ -1593,7 +1593,7 @@ export function DockviewAdapter({
   return (
     <div
       ref={arenaRef}
-      data-cobyte-dockview="true"
+      data-raylane-dockview="true"
       data-dock-group-count={groupCount}
       data-directory-mode={layout.directoryMode}
       data-glass-tier={resolvedGlassTier}

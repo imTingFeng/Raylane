@@ -1,13 +1,13 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import { assert, describe, it } from "@effect/vitest";
-import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@cobyte/contracts/settings";
+import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@raylane/contracts/settings";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 
-import type { DesktopUpdateCheckResult, DesktopUpdateState } from "@cobyte/contracts";
+import type { DesktopUpdateCheckResult, DesktopUpdateState } from "@raylane/contracts";
 import * as Electron from "electron";
 import { vi } from "vite-plus/test";
 
@@ -42,7 +42,7 @@ const environmentInput = {
 const layerElectronApp = (languages: readonly string[] = ["en-US"]) =>
   Layer.succeed(ElectronApp.ElectronApp, {
     metadata: Effect.die("unexpected metadata read"),
-    name: Effect.succeed("CoByte"),
+    name: Effect.succeed("Raylane"),
     systemLocale: Effect.succeed("en-US"),
     preferredSystemLanguages: Effect.succeed(languages),
     whenReady: Effect.void,

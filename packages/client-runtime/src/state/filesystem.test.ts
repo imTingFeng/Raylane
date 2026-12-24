@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { AuthFilesystemReadScope, AuthOrchestrationReadScope } from "@cobyte/contracts";
+import { AuthFilesystemReadScope, AuthOrchestrationReadScope } from "@raylane/contracts";
 
 import {
   createBrowseNavigationCoordinator,
@@ -115,17 +115,19 @@ describe("filesystem browse model", () => {
     });
     expect(getFilesystemBrowseTabCompletion([], "x")).toBeNull();
     // The list also shows substring and fuzzy matches; Tab completes only the typed name.
-    expect(getFilesystemBrowseTabCompletion([entry("cobyte"), entry("my-cobyte")], "co")).toEqual({
-      name: "cobyte",
-      isComplete: true,
-    });
+    expect(getFilesystemBrowseTabCompletion([entry("raylane"), entry("my-raylane")], "co")).toEqual(
+      {
+        name: "raylane",
+        isComplete: true,
+      },
+    );
     expect(
       getFilesystemBrowseTabCompletion(
         [entry("OpenSourced"), entry("OpenAI"), entry("reopen"), entry("photos")],
         "op",
       ),
     ).toEqual({ name: "Open", isComplete: false });
-    expect(getFilesystemBrowseTabCompletion([entry("cobyte")], "cbt")).toBeNull();
+    expect(getFilesystemBrowseTabCompletion([entry("raylane")], "cbt")).toBeNull();
   });
 
   it("matches folder names stored decomposed, as macOS Finder names them", () => {
@@ -177,7 +179,7 @@ describe("browse navigation", () => {
 });
 
 describe("browse entry filtering", () => {
-  const entries = ["my-cobyte", "cobyte", "cotton", "CoByte-old", ".cobyte", "docs"].map(
+  const entries = ["my-raylane", "raylane", "cotton", "Raylane-old", ".raylane", "docs"].map(
     (name) => ({
       name,
       fullPath: `~/code/${name}`,
@@ -187,13 +189,13 @@ describe("browse entry filtering", () => {
     filterFilesystemBrowseEntries(entries, query).visibleEntries.map((entry) => entry.name);
 
   it("keeps every visible entry in order for an empty query", () => {
-    expect(names("")).toEqual(["my-cobyte", "cobyte", "cotton", "CoByte-old", "docs"]);
+    expect(names("")).toEqual(["my-raylane", "raylane", "cotton", "Raylane-old", "docs"]);
   });
 
   it("matches substrings and subsequences, best match first", () => {
-    expect(names("byte")).toEqual(["cobyte", "CoByte-old", "my-cobyte"]);
-    expect(names("cob")).toEqual(["cobyte", "CoByte-old", "my-cobyte"]);
-    expect(names("cbt")).toEqual(["cobyte", "CoByte-old", "my-cobyte"]);
+    expect(names("byte")).toEqual(["raylane", "Raylane-old", "my-raylane"]);
+    expect(names("cob")).toEqual(["raylane", "Raylane-old", "my-raylane"]);
+    expect(names("cbt")).toEqual(["raylane", "Raylane-old", "my-raylane"]);
     expect(names("xyz")).toEqual([]);
   });
 
@@ -209,8 +211,8 @@ describe("browse entry filtering", () => {
   });
 
   it("shows dot folders only when the query starts with a dot", () => {
-    expect(names("co")).not.toContain(".cobyte");
-    expect(filterFilesystemBrowseEntries(entries, ".cobyte")).toEqual({
+    expect(names("co")).not.toContain(".raylane");
+    expect(filterFilesystemBrowseEntries(entries, ".raylane")).toEqual({
       visibleEntries: [entries[4]],
       exactEntry: entries[4],
     });

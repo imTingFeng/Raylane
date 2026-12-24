@@ -4,8 +4,8 @@ import {
   ThreadId,
   type EditorId,
   type ProjectReadFileResult,
-} from "@cobyte/contracts";
-import { computeSha256HexWeb } from "@cobyte/plugin-ui-renderer/moduleProtocol";
+} from "@raylane/contracts";
+import { computeSha256HexWeb } from "@raylane/plugin-ui-renderer/moduleProtocol";
 import { AppAtomRegistryProvider, appAtomRegistry } from "~/rpc/atomRegistry";
 import { AsyncResult, type Atom } from "effect/reactivity";
 import { StrictMode, type ReactNode } from "react";
@@ -26,13 +26,13 @@ const state = vi.hoisted(() => ({
   optimistic: null as ProjectReadFileResult | null,
   writeFile: vi.fn(),
   assetUrl: { _tag: "Loading" } as import("~/assets/assetUrls").AssetUrlState,
-  assetResources: [] as Array<import("@cobyte/contracts").AssetResource>,
+  assetResources: [] as Array<import("@raylane/contracts").AssetResource>,
   mintUrl: vi.fn<() => Promise<string | null>>(),
   browserAssetMints: 0,
   openedBrowserUrls: [] as string[],
 }));
 
-vi.mock(import("@cobyte/client-runtime/state/runtime"), async (original) => ({
+vi.mock(import("@raylane/client-runtime/state/runtime"), async (original) => ({
   ...(await original()),
   runAtomCommand: ((_registry: unknown, _command: unknown, request: unknown) =>
     state.writeFile(request)) as never,
@@ -76,7 +76,7 @@ vi.mock(import("~/assets/assetUrls"), async (original) => ({
   useAssetUrlRefresh: () => state.mintUrl,
   useAssetUrlState: (
     _environmentId: unknown,
-    resource: import("@cobyte/contracts").AssetResource | null,
+    resource: import("@raylane/contracts").AssetResource | null,
   ) => {
     if (resource) state.assetResources.push(resource);
     return state.assetUrl;
@@ -197,7 +197,7 @@ import FilePreviewPanel from "./FilePreviewPanel";
 const environmentId = EnvironmentId.make("markdown-preview-test");
 const threadRef = { environmentId, threadId: ThreadId.make("thread") };
 function setup() {
-  const keys = ["cobyte.fileExplorerOpen", "cobyte.renderMarkdown"];
+  const keys = ["raylane.fileExplorerOpen", "raylane.renderMarkdown"];
   const previous = keys.map((key) => localStorage.getItem(key));
   localStorage.setItem(keys[0]!, "false");
   localStorage.setItem(keys[1]!, "true");
@@ -392,7 +392,7 @@ describe("source file focus", () => {
 
   it("focuses the editor when a file row is clicked or activated with Enter", async () => {
     using _settings = setup();
-    localStorage.setItem("cobyte.fileExplorerOpen", "true");
+    localStorage.setItem("raylane.fileExplorerOpen", "true");
     const style = document.createElement("style");
     style.textContent = appCss;
     document.head.append(style);
@@ -510,7 +510,7 @@ describe("source file scroll", () => {
       expectedIncludedLine,
     }) => {
       using _settings = setup();
-      localStorage.setItem("cobyte.renderMarkdown", "false");
+      localStorage.setItem("raylane.renderMarkdown", "false");
       const style = document.createElement("style");
       style.textContent = appCss;
       document.head.append(style);

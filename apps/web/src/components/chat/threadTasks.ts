@@ -1,4 +1,4 @@
-import type { OrchestrationV2PlanStep, OrchestrationV2TurnItem, RunId } from "@cobyte/contracts";
+import type { OrchestrationV2PlanStep, OrchestrationV2TurnItem, RunId } from "@raylane/contracts";
 
 export interface TaskTimelineItem {
   readonly id: string;

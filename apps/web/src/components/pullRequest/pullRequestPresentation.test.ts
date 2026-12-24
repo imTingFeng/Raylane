@@ -1,4 +1,4 @@
-import type { PullRequestCheck } from "@cobyte/contracts";
+import type { PullRequestCheck } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { pullRequestChecksCountLabel } from "./pullRequestPresentation";

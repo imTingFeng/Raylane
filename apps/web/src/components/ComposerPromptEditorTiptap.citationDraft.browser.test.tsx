@@ -1,8 +1,8 @@
-import { EnvironmentId, MessageId, ThreadId } from "@cobyte/contracts";
+import { EnvironmentId, MessageId, ThreadId } from "@raylane/contracts";
 import {
   serializeAssistantCitation,
   withAssistantCitationComment,
-} from "@cobyte/shared/assistantCitations";
+} from "@raylane/shared/assistantCitations";
 import { createRef, useState } from "react";
 import { expect, it } from "vite-plus/test";
 

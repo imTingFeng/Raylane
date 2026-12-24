@@ -1,6 +1,6 @@
-import type { OrchestrationV2ProviderFailure } from "@cobyte/contracts";
-import { makeProviderFailure } from "@cobyte/provider-core/server/failure";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import type { OrchestrationV2ProviderFailure } from "@raylane/contracts";
+import { makeProviderFailure } from "@raylane/provider-core/server/failure";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";

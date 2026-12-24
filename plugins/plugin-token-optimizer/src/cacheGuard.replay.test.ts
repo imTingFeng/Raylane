@@ -6,8 +6,8 @@ import * as NodePath from "node:path";
 
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import type { AdapterCacheProfile } from "@cobyte/plugin-sdk/cacheGuard";
-import { decodePluginManifest } from "@cobyte/plugin-sdk/manifest";
+import type { AdapterCacheProfile } from "@raylane/plugin-sdk/cacheGuard";
+import { decodePluginManifest } from "@raylane/plugin-sdk/manifest";
 
 import {
   buildTokenOptimizerXRayCard,
@@ -16,7 +16,7 @@ import {
   spillOversizedToolOutput,
 } from "./index.ts";
 
-const MANIFEST_PATH = NodePath.resolve(import.meta.dirname, "../cobyte-plugin.json");
+const MANIFEST_PATH = NodePath.resolve(import.meta.dirname, "../raylane-plugin.json");
 
 const STATELESS_API_PROFILE: AdapterCacheProfile = {
   track: "stateless-api",
@@ -40,7 +40,7 @@ const STATEFUL_CLI_PROFILE: AdapterCacheProfile = {
  * pollution & /compact immunity, mid-thread ProfileShiftEvent, and isolated-sqlite X-Ray bills.
  */
 describe("W5-2 Matrix 2: Dual-track CacheGuard & Context X-Ray replay suite", () => {
-  it.effect("validates cobyte-plugin.json against @cobyte/plugin-sdk manifest schema", () =>
+  it.effect("validates raylane-plugin.json against @raylane/plugin-sdk manifest schema", () =>
     Effect.gen(function* () {
       const raw = JSON.parse(NodeFS.readFileSync(MANIFEST_PATH, "utf8")) as unknown;
       const manifest = yield* decodePluginManifest(raw);
@@ -52,7 +52,7 @@ describe("W5-2 Matrix 2: Dual-track CacheGuard & Context X-Ray replay suite", ()
   it("maintains >=90% steady-state cache hit on stateless-api 20-turn replay and catches prefix mutation", () => {
     const engine = new CacheGuardEngine();
     const stableBlocks = [
-      { id: "soul", body: "You are a CoByte coding agent." },
+      { id: "soul", body: "You are a Raylane coding agent." },
       { id: "repo-rules", body: "Follow Effect 4 idioms." },
     ];
 
@@ -160,7 +160,7 @@ describe("W5-2 Matrix 2: Dual-track CacheGuard & Context X-Ray replay suite", ()
   });
 
   it("spills oversized tool output to artifacts dir and persists X-Ray bills in isolated-sqlite", () => {
-    const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-token-opt-"));
+    const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-token-opt-"));
     try {
       const spill = spillOversizedToolOutput({
         strategy: {

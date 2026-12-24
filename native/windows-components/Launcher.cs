@@ -2,11 +2,11 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Windows.Forms;
-using static CoByte.Components.UI;
+using static Raylane.Components.UI;
 
 [assembly: System.Reflection.AssemblyTitle("Raylane")]
 
-namespace CoByte.Components
+namespace Raylane.Components
 {
     [Flags]
     internal enum Selection { None = 0, Client = 1, Server = 2, Both = 3 }
@@ -72,8 +72,8 @@ namespace CoByte.Components
                 try
                 {
                     var start = Files.StartInfo(app.Manager, explicitServer ? "--open" : "--background");
-                    if (session != null) start.EnvironmentVariables["COBYTE_CLIENT_SESSION"] = session;
-                    else start.EnvironmentVariables.Remove("COBYTE_CLIENT_SESSION");
+                    if (session != null) start.EnvironmentVariables["RAYLANE_CLIENT_SESSION"] = session;
+                    else start.EnvironmentVariables.Remove("RAYLANE_CLIENT_SESSION");
                     spawn(start);
                 }
                 catch (Exception error) when (openClient)
@@ -90,7 +90,7 @@ namespace CoByte.Components
         private static void OpenClient(string file, string session, Action<ProcessStartInfo> spawn)
         {
             var start = Files.StartInfo(file, "");
-            start.EnvironmentVariables["COBYTE_CLIENT_SESSION"] = session;
+            start.EnvironmentVariables["RAYLANE_CLIENT_SESSION"] = session;
             spawn(start);
         }
 

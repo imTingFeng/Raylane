@@ -1,4 +1,4 @@
-import { injectHtmlRenderBootstrap } from "@cobyte/shared/htmlRender";
+import { injectHtmlRenderBootstrap } from "@raylane/shared/htmlRender";
 import { HtmlRenderDocument } from "../files/BrowserDocumentFrame";
 import { AudioPreview } from "../files/AudioPreview";
 import { cdp, page, userEvent } from "vite-plus/test/browser";
@@ -16,7 +16,7 @@ import {
   ScheduledTaskId,
   ThreadId,
   type OrchestrationV2Subagent,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { type LegendListRef } from "@legendapp/list/react";
 import {
   createRef,
@@ -46,8 +46,8 @@ import { ViewedImagesTimelineRow } from "./TimelineWorkEntryRow";
 import { THOUGHT_PREVIEW_MAX_LENGTH, thoughtPreviewMarkdown } from "./TimelineWorkEntryRow.logic";
 import { wordsHast } from "~/markdown/wordsHast";
 import { TimelineRowCtx } from "./timelineRowContext";
-import { searchableMessageSegments } from "@cobyte/shared/threadFindText";
-import { countThreadSearchOccurrences } from "@cobyte/shared/threadSearch";
+import { searchableMessageSegments } from "@raylane/shared/threadFindText";
+import { countThreadSearchOccurrences } from "@raylane/shared/threadSearch";
 import { collectThreadFindRanges } from "./threadFindHighlights";
 import { toastManager } from "../ui/toast";
 import type { CitedHistory } from "./citationProcedure";
@@ -56,8 +56,8 @@ import { rememberTimelinePosition } from "./timelineScrollAnchoring";
 import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
   decodeComposerContextFragment,
-} from "@cobyte/shared/composerContextClipboard";
-import { collectComposerContextReferences } from "@cobyte/shared/composerContextReferences";
+} from "@raylane/shared/composerContextClipboard";
+import { collectComposerContextReferences } from "@raylane/shared/composerContextReferences";
 import { useThreadTaskNavigation } from "./threadTaskNavigation";
 
 const environmentQuery = vi.hoisted(() => ({
@@ -1838,7 +1838,7 @@ describe("MessagesTimeline agent messages", () => {
     expect(screen.buttons("Open thread")).toHaveLength(0);
   });
 
-  it("leaves messages sent by CoByte as full bubbles", async () => {
+  it("leaves messages sent by Raylane as full bubbles", async () => {
     setup();
     await using screen = await renderTimeline([
       message(AGENT_MESSAGE, { createdBy: "agent", creationSource: "server" }),

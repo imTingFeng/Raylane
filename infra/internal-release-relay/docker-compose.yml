@@ -3,8 +3,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: cobyte-internal-release-relay:latest
-    container_name: cobyte-internal-release-relay
+    image: raylane-internal-release-relay:latest
+    container_name: raylane-internal-release-relay
     restart: unless-stopped
     # Bind only to loopback so all external traffic terminates TLS through Caddy or another reverse proxy.
     ports:
@@ -14,11 +14,11 @@ services:
       INTERNAL_RELAY_PORT: "8788"
       INTERNAL_RELAY_DATA_DIR: "/data"
       INTERNAL_RELAY_PUBLIC_BASE_URL: "${INTERNAL_RELAY_PUBLIC_BASE_URL:?Set INTERNAL_RELAY_PUBLIC_BASE_URL (for example https://updates-internal.example.com)}"
-      INTERNAL_RELAY_GITHUB_REPOSITORY: "${INTERNAL_RELAY_GITHUB_REPOSITORY:-imTingFeng/CoByte}"
+      INTERNAL_RELAY_GITHUB_REPOSITORY: "${INTERNAL_RELAY_GITHUB_REPOSITORY:-imTingFeng/Raylane}"
       INTERNAL_RELAY_GITHUB_WORKFLOW: "${INTERNAL_RELAY_GITHUB_WORKFLOW:-}"
       INTERNAL_RELAY_GITHUB_WORKFLOW_REF: "${INTERNAL_RELAY_GITHUB_WORKFLOW_REF:-}"
       INTERNAL_RELAY_GITHUB_DEFAULT_BRANCH: "${INTERNAL_RELAY_GITHUB_DEFAULT_BRANCH:-main}"
-      INTERNAL_RELAY_OIDC_AUDIENCE: "${INTERNAL_RELAY_OIDC_AUDIENCE:-cobyte-internal-release}"
+      INTERNAL_RELAY_OIDC_AUDIENCE: "${INTERNAL_RELAY_OIDC_AUDIENCE:-raylane-internal-release}"
       INTERNAL_RELAY_BUILD_ENVIRONMENT: "${INTERNAL_RELAY_BUILD_ENVIRONMENT:-desktop-internal-build}"
       INTERNAL_RELAY_PUBLISH_ENVIRONMENT: "${INTERNAL_RELAY_PUBLISH_ENVIRONMENT:-desktop-internal-publish}"
       INTERNAL_RELAY_ENROLLMENT_TOKEN_SHA256S: "${INTERNAL_RELAY_ENROLLMENT_TOKEN_SHA256S:?Set INTERNAL_RELAY_ENROLLMENT_TOKEN_SHA256S}"
@@ -26,7 +26,7 @@ services:
       INTERNAL_RELAY_DEVICE_TTL_DAYS: "${INTERNAL_RELAY_DEVICE_TTL_DAYS:-90}"
       INTERNAL_RELAY_MAX_UPLOAD_BYTES: "${INTERNAL_RELAY_MAX_UPLOAD_BYTES:-1073741824}"
     volumes:
-      - cobyte-internal-relay-data:/data
+      - raylane-internal-relay-data:/data
     read_only: true
     tmpfs:
       - /tmp
@@ -34,4 +34,4 @@ services:
       - no-new-privileges:true
 
 volumes:
-  cobyte-internal-relay-data:
+  raylane-internal-relay-data:

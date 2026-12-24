@@ -12,7 +12,7 @@ import {
   Search,
   X,
 } from "lucide-react";
-import type { CobyteIosBridge } from "../bridge";
+import type { RaylaneIosBridge } from "../bridge";
 import type { WorkbenchPeekSummary } from "../components/PeekStrip";
 import {
   extractSnippetFromLines,
@@ -97,7 +97,7 @@ export function FilesSurface({
   context,
   onUpdatePeek,
 }: {
-  readonly bridge: CobyteIosBridge;
+  readonly bridge: RaylaneIosBridge;
   readonly context: WorkbenchContextState;
   readonly onUpdatePeek: Dispatch<SetStateAction<WorkbenchPeekSummary>>;
 }) {
@@ -187,7 +187,7 @@ export function FilesSurface({
     }
   };
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Loads initial directory listing and optional initialFilePath from host gateway over the iOS bridge.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Loads initial directory listing and optional initialFilePath from host gateway over the iOS bridge.
   useEffect(() => {
     if (!projectId || !context.isOnline) return;
     let cancelled = false;

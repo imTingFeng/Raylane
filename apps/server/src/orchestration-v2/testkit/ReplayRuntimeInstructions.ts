@@ -1,6 +1,6 @@
-import type { ProviderDriverKind, ProviderReplayTranscript } from "@cobyte/contracts";
+import type { ProviderDriverKind, ProviderReplayTranscript } from "@raylane/contracts";
 
-import { buildRuntimeInstructions } from "@cobyte/provider-core/server/runtimeInstructions";
+import { buildRuntimeInstructions } from "@raylane/provider-core/server/runtimeInstructions";
 
 export function materializeReplayTranscriptRuntimeInstructions(
   transcript: ProviderReplayTranscript,

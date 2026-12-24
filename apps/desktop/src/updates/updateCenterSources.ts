@@ -4,8 +4,8 @@ import {
   type DesktopLocalPackageInfo,
   type DesktopUpdateCommit,
   type DesktopUpdateSource,
-} from "@cobyte/contracts";
-import { compareSemverVersions, parseSemver } from "@cobyte/shared/semver";
+} from "@raylane/contracts";
+import { compareSemverVersions, parseSemver } from "@raylane/shared/semver";
 
 export function updateSource(current: string | null): DesktopUpdateSource {
   return {

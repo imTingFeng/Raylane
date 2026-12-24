@@ -1,4 +1,4 @@
-name: CoByte
+name: Raylane
 options:
   bundleIdPrefix: eat.didyou
   developmentLanguage: en
@@ -10,7 +10,7 @@ options:
   createIntermediateGroups: true
 
 packages:
-  CoByte:
+  Raylane:
     path: ..
 
 settings:
@@ -26,102 +26,102 @@ settings:
     ENABLE_USER_SCRIPT_SANDBOXING: NO
 
 targets:
-  CoByte:
+  Raylane:
     type: application
     platform: iOS
     deploymentTarget: "17.0"
     sources:
       - path: App
     dependencies:
-      - package: CoByte
-        product: CoByteCore
-      - package: CoByte
-        product: CoByteUI
-      - package: CoByte
-        product: CoBytePluginUI
-      - target: CoByteNotificationService
+      - package: Raylane
+        product: RaylaneCore
+      - package: Raylane
+        product: RaylaneUI
+      - package: Raylane
+        product: RaylanePluginUI
+      - target: RaylaneNotificationService
         embed: true
         codeSign: true
-      - target: CoByteWidgetExtension
+      - target: RaylaneWidgetExtension
         embed: true
         codeSign: true
-      - target: CoByteShareExtension
+      - target: RaylaneShareExtension
         embed: true
         codeSign: true
     settings:
       base:
-        PRODUCT_NAME: CoByte
-        PRODUCT_BUNDLE_IDENTIFIER: eat.didyou.cobyte
+        PRODUCT_NAME: Raylane
+        PRODUCT_BUNDLE_IDENTIFIER: eat.didyou.raylane
         INFOPLIST_FILE: App/Info.plist
         GENERATE_INFOPLIST_FILE: NO
-        CODE_SIGN_ENTITLEMENTS: App/CoByte.entitlements
+        CODE_SIGN_ENTITLEMENTS: App/Raylane.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         APPLICATION_EXTENSION_API_ONLY: NO
 
-  CoByteNotificationService:
+  RaylaneNotificationService:
     type: app-extension
     platform: iOS
     deploymentTarget: "17.0"
     sources:
       - path: NotificationServiceExtension
     dependencies:
-      - package: CoByte
-        product: CoByteCore
+      - package: Raylane
+        product: RaylaneCore
     settings:
       base:
-        PRODUCT_NAME: CoByteNotificationService
-        PRODUCT_BUNDLE_IDENTIFIER: eat.didyou.cobyte.NotificationService
+        PRODUCT_NAME: RaylaneNotificationService
+        PRODUCT_BUNDLE_IDENTIFIER: eat.didyou.raylane.NotificationService
         INFOPLIST_FILE: NotificationServiceExtension/Info.plist
         GENERATE_INFOPLIST_FILE: NO
-        CODE_SIGN_ENTITLEMENTS: NotificationServiceExtension/CoByteNotificationService.entitlements
+        CODE_SIGN_ENTITLEMENTS: NotificationServiceExtension/RaylaneNotificationService.entitlements
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
 
-  CoByteWidgetExtension:
+  RaylaneWidgetExtension:
     type: app-extension
     platform: iOS
     deploymentTarget: "17.0"
     sources:
       - path: WidgetExtension
     dependencies:
-      - package: CoByte
-        product: CoByteCore
+      - package: Raylane
+        product: RaylaneCore
     settings:
       base:
-        PRODUCT_NAME: CoByteWidgetExtension
-        PRODUCT_BUNDLE_IDENTIFIER: eat.didyou.cobyte.WidgetExtension
+        PRODUCT_NAME: RaylaneWidgetExtension
+        PRODUCT_BUNDLE_IDENTIFIER: eat.didyou.raylane.WidgetExtension
         INFOPLIST_FILE: WidgetExtension/Info.plist
         GENERATE_INFOPLIST_FILE: NO
-        CODE_SIGN_ENTITLEMENTS: WidgetExtension/CoByteWidgetExtension.entitlements
+        CODE_SIGN_ENTITLEMENTS: WidgetExtension/RaylaneWidgetExtension.entitlements
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
 
-  CoByteShareExtension:
+  RaylaneShareExtension:
     type: app-extension
     platform: iOS
     deploymentTarget: "17.0"
     sources:
       - path: ShareExtension
     dependencies:
-      - package: CoByte
-        product: CoByteCore
+      - package: Raylane
+        product: RaylaneCore
     settings:
       base:
-        PRODUCT_NAME: CoByteShareExtension
-        PRODUCT_BUNDLE_IDENTIFIER: eat.didyou.cobyte.ShareExtension
+        PRODUCT_NAME: RaylaneShareExtension
+        PRODUCT_BUNDLE_IDENTIFIER: eat.didyou.raylane.ShareExtension
         INFOPLIST_FILE: ShareExtension/Info.plist
         GENERATE_INFOPLIST_FILE: NO
-        CODE_SIGN_ENTITLEMENTS: ShareExtension/CoByteShareExtension.entitlements
+        CODE_SIGN_ENTITLEMENTS: ShareExtension/RaylaneShareExtension.entitlements
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
 
 schemes:
-  CoByte:
+  Raylane:
     build:
       targets:
-        CoByte: all
-        CoByteNotificationService: all
-        CoByteWidgetExtension: all
-        CoByteShareExtension: all
+        Raylane: all
+        RaylaneNotificationService: all
+        RaylaneWidgetExtension: all
+        RaylaneShareExtension: all
     archive:
       config: Release

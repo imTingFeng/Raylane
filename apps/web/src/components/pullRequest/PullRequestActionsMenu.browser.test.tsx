@@ -1,6 +1,6 @@
 import "~/index.css";
-import { EnvironmentId, ProjectId } from "@cobyte/contracts";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
+import { EnvironmentId, ProjectId } from "@raylane/contracts";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
 import { Cause } from "effect";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";

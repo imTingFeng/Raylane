@@ -5,8 +5,8 @@ import {
   ProjectId,
   type ThreadId,
   VcsProcessSpawnError,
-} from "@cobyte/contracts";
-import { foldLatinDiacritics, newProjectFolderName } from "@cobyte/shared/path";
+} from "@raylane/contracts";
+import { foldLatinDiacritics, newProjectFolderName } from "@raylane/shared/path";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -38,7 +38,7 @@ export class ScratchUnavailableError extends Schema.TaggedError<ScratchUnavailab
     if (this.repositoryRoot === undefined) {
       return "Threads without a project are not available on this environment.";
     }
-    return `Threads without a project are off because the T3 home ${this.baseDir} is inside the Git repository ${this.repositoryRoot}. If that repository was created by mistake, move ${this.repositoryRoot}/.git out of the way; otherwise point COBYTE_HOME (or --base-dir) at a folder outside it. Then restart CoByte.`;
+    return `Threads without a project are off because the T3 home ${this.baseDir} is inside the Git repository ${this.repositoryRoot}. If that repository was created by mistake, move ${this.repositoryRoot}/.git out of the way; otherwise point RAYLANE_HOME (or --base-dir) at a folder outside it. Then restart Raylane.`;
   }
 }
 
@@ -130,7 +130,7 @@ export class ManagedProjectFolders extends Context.Service<
       NamedProjectError
     >;
   }
->()("cobyte/project/ManagedProjectFolders") {}
+>()("raylane/project/ManagedProjectFolders") {}
 
 const folderWords = (text: string) =>
   foldLatinDiacritics(text)
@@ -199,7 +199,7 @@ function namedProjectReadme(name: string): string {
     "",
     `# ${name}`,
     "",
-    "Created in [CoByte](https://cobyte.didyou.eat).",
+    "Created in [Raylane](https://cobyte.didyou.eat).",
     "",
   ].join("\n");
 }

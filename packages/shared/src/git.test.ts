@@ -1,5 +1,5 @@
-import { SourceControlProviderKind } from "@cobyte/contracts";
-import type { VcsStatusRemoteResult, VcsStatusResult } from "@cobyte/contracts";
+import { SourceControlProviderKind } from "@raylane/contracts";
+import type { VcsStatusRemoteResult, VcsStatusResult } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -18,20 +18,20 @@ import {
 
 describe("normalizeGitRemoteUrl", () => {
   it("canonicalizes equivalent GitHub remotes across protocol variants", () => {
-    expect(normalizeGitRemoteUrl("git@github.com:CoByteTools/CoByte.git")).toBe(
-      "github.com/cobytetools/cobyte",
+    expect(normalizeGitRemoteUrl("git@github.com:RaylaneTools/Raylane.git")).toBe(
+      "github.com/raylanetools/raylane",
     );
-    expect(normalizeGitRemoteUrl("https://github.com/CoByteTools/CoByte.git")).toBe(
-      "github.com/cobytetools/cobyte",
+    expect(normalizeGitRemoteUrl("https://github.com/RaylaneTools/Raylane.git")).toBe(
+      "github.com/raylanetools/raylane",
     );
-    expect(normalizeGitRemoteUrl("ssh://git@github.com/CoByteTools/CoByte")).toBe(
-      "github.com/cobytetools/cobyte",
+    expect(normalizeGitRemoteUrl("ssh://git@github.com/RaylaneTools/Raylane")).toBe(
+      "github.com/raylanetools/raylane",
     );
-    expect(normalizeGitRemoteUrl("https://github.com/CoByteTools/CoByte.git?view=compact")).toBe(
-      "github.com/cobytetools/cobyte",
+    expect(normalizeGitRemoteUrl("https://github.com/RaylaneTools/Raylane.git?view=compact")).toBe(
+      "github.com/raylanetools/raylane",
     );
-    expect(normalizeGitRemoteUrl("https://github.com/CoByteTools/CoByte.git#section")).toBe(
-      "github.com/cobytetools/cobyte",
+    expect(normalizeGitRemoteUrl("https://github.com/RaylaneTools/Raylane.git#section")).toBe(
+      "github.com/raylanetools/raylane",
     );
     expect(normalizeGitRemoteUrl("https://code.example.test/team/%C3%84pp.git")).toBe(
       normalizeGitRemoteUrl("git@code.example.test:team/Äpp.git"),
@@ -52,11 +52,11 @@ describe("normalizeGitRemoteUrl", () => {
   });
 
   it("preserves nested group paths for providers like GitLab", () => {
-    expect(normalizeGitRemoteUrl("git@gitlab.com:CoByteTools/platform/CoByte.git")).toBe(
-      "gitlab.com/cobytetools/platform/cobyte",
+    expect(normalizeGitRemoteUrl("git@gitlab.com:RaylaneTools/platform/Raylane.git")).toBe(
+      "gitlab.com/raylanetools/platform/raylane",
     );
-    expect(normalizeGitRemoteUrl("https://gitlab.com/CoByteTools/platform/CoByte.git")).toBe(
-      "gitlab.com/cobytetools/platform/cobyte",
+    expect(normalizeGitRemoteUrl("https://gitlab.com/RaylaneTools/platform/Raylane.git")).toBe(
+      "gitlab.com/raylanetools/platform/raylane",
     );
   });
 
@@ -169,12 +169,12 @@ describe("parseOriginUrlFromGitConfig", () => {
       '[remote "upstream"]',
       "\turl = https://github.com/other/repo.git",
       '[remote "origin"]',
-      "\turl = git@github.com:kaku1210/CoByte.git",
+      "\turl = git@github.com:imTingFeng/Raylane.git",
       "\tfetch = +refs/heads/*:refs/remotes/origin/*",
       '[branch "main"]',
       "\tremote = origin",
     ].join("\n");
-    expect(parseOriginUrlFromGitConfig(config)).toBe("git@github.com:kaku1210/CoByte.git");
+    expect(parseOriginUrlFromGitConfig(config)).toBe("git@github.com:imTingFeng/Raylane.git");
   });
 
   it("strips inline comments and quotes from the url value", () => {
@@ -263,18 +263,18 @@ describe("isTemporaryWorktreeBranch", () => {
     );
   });
 
-  it("matches legacy cobyte temporary worktree refs", () => {
-    expect(isTemporaryWorktreeBranch("cobyte/deadbeef")).toBe(true);
-    expect(isTemporaryWorktreeBranch("cobyte-deadbeef")).toBe(true);
-    expect(isTemporaryWorktreeBranch("cobyte/f4ae4e0e-f971-4d48-b4f2-9cf0aa54ab12")).toBe(true);
+  it("matches legacy raylane temporary worktree refs", () => {
+    expect(isTemporaryWorktreeBranch("raylane/deadbeef")).toBe(true);
+    expect(isTemporaryWorktreeBranch("raylane-deadbeef")).toBe(true);
+    expect(isTemporaryWorktreeBranch("raylane/f4ae4e0e-f971-4d48-b4f2-9cf0aa54ab12")).toBe(true);
     expect(
       isTemporaryWorktreeBranch(`${WORKTREE_BRANCH_PREFIX}/f4ae4e0e-f971-4d48-b4f2-9cf0aa54ab12`),
     ).toBe(false);
   });
 
   it("rejects UUID-shaped refs that are not RFC 4122 v4", () => {
-    expect(isTemporaryWorktreeBranch("cobyte/f4ae4e0e-f971-1d48-b4f2-9cf0aa54ab12")).toBe(false);
-    expect(isTemporaryWorktreeBranch("cobyte/f4ae4e0e-f971-4d48-c4f2-9cf0aa54ab12")).toBe(false);
+    expect(isTemporaryWorktreeBranch("raylane/f4ae4e0e-f971-1d48-b4f2-9cf0aa54ab12")).toBe(false);
+    expect(isTemporaryWorktreeBranch("raylane/f4ae4e0e-f971-4d48-c4f2-9cf0aa54ab12")).toBe(false);
   });
 
   it("matches the flat fallback used when a plain t3 branch exists", () => {
@@ -283,13 +283,13 @@ describe("isTemporaryWorktreeBranch", () => {
     expect(isTemporaryWorktreeBranch(flat)).toBe(true);
     expect(isTemporaryWorktreeBranch(`${WORKTREE_BRANCH_PREFIX}-deadbeef-extra`)).toBe(false);
     expect(isTemporaryWorktreeBranch(`${WORKTREE_BRANCH_PREFIX}-feature`)).toBe(false);
-    expect(flattenTemporaryWorktreeBranchName("cobyte/f4ae4e0e-f971-4d48-b4f2-9cf0aa54ab12")).toBe(
+    expect(flattenTemporaryWorktreeBranchName("raylane/f4ae4e0e-f971-4d48-b4f2-9cf0aa54ab12")).toBe(
       `${WORKTREE_BRANCH_PREFIX}-f4ae4e0e`,
     );
-    expect(flattenTemporaryWorktreeBranchName("cobyte-deadbeef")).toBe(
+    expect(flattenTemporaryWorktreeBranchName("raylane-deadbeef")).toBe(
       `${WORKTREE_BRANCH_PREFIX}-deadbeef`,
     );
-    expect(flattenTemporaryWorktreeBranchName("cobyte/deadbeef")).toBe(
+    expect(flattenTemporaryWorktreeBranchName("raylane/deadbeef")).toBe(
       `${WORKTREE_BRANCH_PREFIX}-deadbeef`,
     );
   });
@@ -431,7 +431,7 @@ describe("formatGeneratedBranchName", () => {
     expect(
       formatGeneratedBranchName("feat/Add Search", {
         mode: "semantic",
-        prefix: "cobyte",
+        prefix: "raylane",
         instructions: "",
       }),
     ).toBe("feat/add-search");

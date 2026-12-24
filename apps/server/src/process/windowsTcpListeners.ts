@@ -1,4 +1,4 @@
-import { LSOF_LOCAL_HOST_TOKENS } from "@cobyte/shared/preview";
+import { LSOF_LOCAL_HOST_TOKENS } from "@raylane/shared/preview";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 

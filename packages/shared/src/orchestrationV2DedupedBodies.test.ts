@@ -8,7 +8,7 @@ import {
   TurnItemId,
   type OrchestrationV2Subagent,
   type OrchestrationV2TurnItem,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

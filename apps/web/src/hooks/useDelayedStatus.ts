@@ -2,7 +2,7 @@ import {
   delayedStatusDeadline,
   shownDelayedStatus,
   stepDelayedStatus,
-} from "@cobyte/client-runtime/delayed-status";
+} from "@raylane/client-runtime/delayed-status";
 import { useState } from "react";
 
 import { useDeadlinePassed } from "./useDeadline";

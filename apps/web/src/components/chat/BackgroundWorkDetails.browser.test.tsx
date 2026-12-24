@@ -1,5 +1,5 @@
 import "~/index.css";
-import { EnvironmentId, ProviderDriverKind, ThreadId, TurnItemId } from "@cobyte/contracts";
+import { EnvironmentId, ProviderDriverKind, ThreadId, TurnItemId } from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";

@@ -1,4 +1,4 @@
-import type { ProjectIconColor } from "@cobyte/contracts";
+import type { ProjectIconColor } from "@raylane/contracts";
 import { projectIconColorClassName } from "../projectIconColors";
 import { cn } from "~/lib/utils";
 

@@ -1,4 +1,4 @@
-import { EnvironmentId, type ServerSelfUpdateCapability } from "@cobyte/contracts";
+import { EnvironmentId, type ServerSelfUpdateCapability } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -99,13 +99,13 @@ describe("collectServerUpdateTargets", () => {
       ["no-scope", "no permission"],
       ["busy", "already updating"],
       ["manual", "needs a manual update"],
-      ["wsl-backend", "update CoByte on that machine"],
+      ["wsl-backend", "update Raylane on that machine"],
     ]);
   });
 
   it("says why a disconnected server was skipped when its connection says", () => {
     const replaced =
-      "This address now runs a different CoByte install (b7a4, not 0359). Remove this connection and add it again.";
+      "This address now runs a different Raylane install (b7a4, not 0359). Remove this connection and add it again.";
     const { skipped } = collectServerUpdateTargets(
       [
         machine("replaced", "0.0.40", "boot-service", {
@@ -369,7 +369,7 @@ describe("runUpdateEverything", () => {
 });
 
 describe("describeUpdateEverything", () => {
-  it("gives each machine one row with its CoByte and provider updates", () => {
+  it("gives each machine one row with its Raylane and provider updates", () => {
     const id = EnvironmentId.make;
     const { rows } = describeUpdateEverything({
       localVersion: "1.1.0",

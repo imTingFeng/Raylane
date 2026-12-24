@@ -1,9 +1,9 @@
-import type { ServerDirectEndpoint } from "@cobyte/contracts";
+import type { ServerDirectEndpoint } from "@raylane/contracts";
 import {
   buildTailscaleHttpsBaseUrl,
   probeTailscaleHttpsEndpoint,
   readTailscaleStatus,
-} from "@cobyte/tailscale";
+} from "@raylane/tailscale";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -16,8 +16,12 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as NodeNet from "node:net";
 import * as NodeOS from "node:os";
 
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { formatHostForUrl, isTailnetHost, isWildcardHost } from "@cobyte/shared/hostClassification";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import {
+  formatHostForUrl,
+  isTailnetHost,
+  isWildcardHost,
+} from "@raylane/shared/hostClassification";
 
 import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "./ServerEnvironment.ts";
@@ -39,7 +43,7 @@ export class DirectEndpoints extends Context.Service<
     readonly resolveAvailable: () => Effect.Effect<ReadonlyArray<ServerDirectEndpoint>>;
     readonly resolve: () => Effect.Effect<ReadonlyArray<ServerDirectEndpoint>>;
   }
->()("cobyte/environment/DirectEndpoints") {}
+>()("raylane/environment/DirectEndpoints") {}
 
 const isBenchmarkFakeIpIpv4 = (address: string): boolean => {
   const parts = address.split(".").map(Number);

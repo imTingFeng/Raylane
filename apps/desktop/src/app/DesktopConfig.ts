@@ -1,4 +1,4 @@
-import { OtlpHeadersFromString, OtlpProtocol } from "@cobyte/shared/observability";
+import { OtlpHeadersFromString, OtlpProtocol } from "@raylane/shared/observability";
 import * as Config from "effect/Config";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Option from "effect/Option";
@@ -37,7 +37,7 @@ const compactEnv = (env: Readonly<Record<string, string | undefined>>): Record<s
 
 const clientOnly = clientOnlyBuild
   ? Config.succeed(true)
-  : optionalBoolean("COBYTE_DESKTOP_CLIENT_ONLY");
+  : optionalBoolean("RAYLANE_DESKTOP_CLIENT_ONLY");
 
 // A standalone client can be launched from a checkout that also runs a combined dev stack.
 const localOption = <A>(setting: Config.Config<A>) =>
@@ -52,39 +52,39 @@ export const DesktopConfig = Config.all({
   appDataDirectory: trimmedString("APPDATA"),
   xdgConfigHome: trimmedString("XDG_CONFIG_HOME"),
   xdgDataHome: trimmedString("XDG_DATA_HOME"),
-  cobyteHome: trimmedString("COBYTE_HOME").pipe(
+  raylaneHome: trimmedString("RAYLANE_HOME").pipe(
     Config.flatMap((primary) =>
-      Option.isSome(primary) ? Config.succeed(primary) : trimmedString("COBYTE_HOME"),
+      Option.isSome(primary) ? Config.succeed(primary) : trimmedString("RAYLANE_HOME"),
     ),
   ),
   devServerUrl: localOption(Config.URL("VITE_DEV_SERVER_URL")),
-  appUserModelIdOverride: trimmedString("COBYTE_DESKTOP_APP_USER_MODEL_ID").pipe(
+  appUserModelIdOverride: trimmedString("RAYLANE_DESKTOP_APP_USER_MODEL_ID").pipe(
     Config.flatMap((primary) =>
       Option.isSome(primary)
         ? Config.succeed(primary)
-        : trimmedString("COBYTE_DESKTOP_APP_USER_MODEL_ID"),
+        : trimmedString("RAYLANE_DESKTOP_APP_USER_MODEL_ID"),
     ),
   ),
-  devRemoteCoByteServerEntryPath: trimmedString("COBYTE_DEV_REMOTE_T3_SERVER_ENTRY_PATH"),
-  configuredBackendPort: localOption(Config.Port("COBYTE_PORT")),
-  commitHashOverride: trimmedString("COBYTE_COMMIT_HASH"),
-  desktopLanHostOverride: trimmedString("COBYTE_DESKTOP_LAN_HOST"),
-  desktopHttpsEndpointUrls: commaSeparatedStrings("COBYTE_DESKTOP_HTTPS_ENDPOINTS"),
-  otlpTracesUrl: trimmedString("COBYTE_OTLP_TRACES_URL"),
-  otlpMetricsUrl: trimmedString("COBYTE_OTLP_METRICS_URL"),
-  otlpLogsUrl: trimmedString("COBYTE_OTLP_LOGS_URL"),
-  otlpExportIntervalMs: Config.Int("COBYTE_OTLP_EXPORT_INTERVAL_MS").pipe(
+  devRemoteRaylaneServerEntryPath: trimmedString("RAYLANE_DEV_REMOTE_T3_SERVER_ENTRY_PATH"),
+  configuredBackendPort: localOption(Config.Port("RAYLANE_PORT")),
+  commitHashOverride: trimmedString("RAYLANE_COMMIT_HASH"),
+  desktopLanHostOverride: trimmedString("RAYLANE_DESKTOP_LAN_HOST"),
+  desktopHttpsEndpointUrls: commaSeparatedStrings("RAYLANE_DESKTOP_HTTPS_ENDPOINTS"),
+  otlpTracesUrl: trimmedString("RAYLANE_OTLP_TRACES_URL"),
+  otlpMetricsUrl: trimmedString("RAYLANE_OTLP_METRICS_URL"),
+  otlpLogsUrl: trimmedString("RAYLANE_OTLP_LOGS_URL"),
+  otlpExportIntervalMs: Config.Int("RAYLANE_OTLP_EXPORT_INTERVAL_MS").pipe(
     Config.withDefault(10_000),
   ),
-  otlpHeaders: Config.schema(OtlpHeadersFromString, "COBYTE_OTLP_HEADERS").pipe(Config.option),
-  otlpProtocol: Config.schema(OtlpProtocol, "COBYTE_OTLP_PROTOCOL").pipe(
+  otlpHeaders: Config.schema(OtlpHeadersFromString, "RAYLANE_OTLP_HEADERS").pipe(Config.option),
+  otlpProtocol: Config.schema(OtlpProtocol, "RAYLANE_OTLP_PROTOCOL").pipe(
     Config.withDefault("http/json"),
   ),
-  desktopLauncherPath: trimmedString("COBYTE_DESKTOP_LAUNCHER_PATH"),
+  desktopLauncherPath: trimmedString("RAYLANE_DESKTOP_LAUNCHER_PATH"),
   appImagePath: trimmedString("APPIMAGE"),
-  disableAutoUpdate: optionalBoolean("COBYTE_DISABLE_AUTO_UPDATE"),
-  mockUpdates: optionalBoolean("COBYTE_DESKTOP_MOCK_UPDATES"),
-  mockUpdateServerPort: Config.Port("COBYTE_DESKTOP_MOCK_UPDATE_SERVER_PORT").pipe(
+  disableAutoUpdate: optionalBoolean("RAYLANE_DISABLE_AUTO_UPDATE"),
+  mockUpdates: optionalBoolean("RAYLANE_DESKTOP_MOCK_UPDATES"),
+  mockUpdateServerPort: Config.Port("RAYLANE_DESKTOP_MOCK_UPDATE_SERVER_PORT").pipe(
     Config.withDefault(3000),
   ),
 });

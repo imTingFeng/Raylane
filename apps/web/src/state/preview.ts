@@ -1,4 +1,4 @@
-import { createPreviewEnvironmentAtoms } from "@cobyte/client-runtime/state/preview";
+import { createPreviewEnvironmentAtoms } from "@raylane/client-runtime/state/preview";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 

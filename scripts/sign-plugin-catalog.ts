@@ -3,13 +3,13 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as Effect from "effect/Effect";
-import { decodePluginManifest } from "@cobyte/plugin-sdk/manifest";
+import { decodePluginManifest } from "@raylane/plugin-sdk/manifest";
 import {
   decodePluginRegistryDocument,
   type PluginRegistryEntry,
   type PluginHostPlatform,
-} from "@cobyte/plugin-sdk/registry";
-import { readSafeTarGzEntries, archiveTreeDigest } from "@cobyte/plugin-kernel";
+} from "@raylane/plugin-sdk/registry";
+import { readSafeTarGzEntries, archiveTreeDigest } from "@raylane/plugin-kernel";
 import * as DateTime from "effect/DateTime";
 
 const [directory, downloadBase, keyFile] = process.argv.slice(2);
@@ -33,7 +33,7 @@ for (const file of NodeFS.readdirSync(directory)
     maxFileBytes: 96 * 1024 * 1024,
     maxTotalBytes: 256 * 1024 * 1024,
   });
-  const raw = files.find((f) => f.path === "cobyte-plugin.json");
+  const raw = files.find((f) => f.path === "raylane-plugin.json");
   if (!raw) throw new Error("No manifest in " + file);
   const m = await Effect.runPromise(
     decodePluginManifest(JSON.parse(Buffer.from(raw.bytes).toString())),

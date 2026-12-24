@@ -1,4 +1,4 @@
-import type { AtomCommandResult } from "@cobyte/client-runtime/state/runtime";
+import type { AtomCommandResult } from "@raylane/client-runtime/state/runtime";
 
 export interface FileSaveCoordinatorOptions<A, E> {
   readonly debounceMs: number;

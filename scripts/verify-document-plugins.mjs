@@ -14,7 +14,7 @@ const webRequire = NodeModule.createRequire(new URL("../apps/web/package.json", 
 const { chromium } = webRequire("playwright");
 const JSZip = webRequire("jszip");
 const archives = NodePath.resolve(process.argv[2] ?? NodePath.join(repo, "release/plugins"));
-const temp = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-docs-"));
+const temp = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-docs-"));
 const files = new Map();
 const mime = {
   ".mjs": "text/javascript",
@@ -96,7 +96,7 @@ try {
       stage,
     ]);
     const manifest = JSON.parse(
-      await NodeFSP.readFile(NodePath.join(stage, "cobyte-plugin.json"), "utf8"),
+      await NodeFSP.readFile(NodePath.join(stage, "raylane-plugin.json"), "utf8"),
     );
     NodeAssert.equal(manifest.id, id);
     const base = "/api/plugins/" + id + "/" + manifest.version + "/client/";

@@ -1,6 +1,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -32,8 +32,8 @@ describe("Windows component controls", () => {
       const path = yield* Path.Path;
       const root = yield* files.realPath(yield* files.makeTempDirectoryScoped());
       const client = path.join(root, "Client", current.directory, "Raylane Client.exe");
-      const server = path.join(root, "Server", current.directory, "CoByteServer.exe");
-      for (const file of [client, server, path.join(root, "CoByte.exe")]) {
+      const server = path.join(root, "Server", current.directory, "RaylaneServer.exe");
+      for (const file of [client, server, path.join(root, "Raylane.exe")]) {
         yield* files.makeDirectory(path.dirname(file), { recursive: true });
         yield* files.writeFileString(file, "");
       }
@@ -41,7 +41,7 @@ describe("Windows component controls", () => {
         path.join(root, "components.json"),
         JSON.stringify({
           schema: 1,
-          product: "CoByte Components Preview",
+          product: "Raylane Components",
           client: current,
           server: current,
         }),
@@ -50,7 +50,7 @@ describe("Windows component controls", () => {
         manageLocalComponent
           .handler(action, {
             sender: { id: 1 },
-            senderFrame: { url: "cobyte://app/" },
+            senderFrame: { url: "raylane://app/" },
           })
           .pipe(
             Effect.provideService(HostProcess.ExecutablePath, client),
@@ -112,17 +112,17 @@ describe("Windows component controls", () => {
     }).pipe(Effect.provide(NodeServices.layer)),
   );
   it("only accepts the packaged app origin", () => {
-    assert.isTrue(isComponentPage({ url: "cobyte://app/settings/connections" }));
+    assert.isTrue(isComponentPage({ url: "raylane://app/settings/connections" }));
     for (const url of [
-      "cobyte://app.invalid/",
-      "cobyte://user@app/",
-      "cobyte://app:7000/",
+      "raylane://app.invalid/",
+      "raylane://user@app/",
+      "raylane://app:7000/",
       "https://app/",
       "http://127.0.0.1:3000/",
       "file:///test.html",
       "data:text/html,",
       "about:srcdoc",
-      "cobyte://preview/asset",
+      "raylane://preview/asset",
       "invalid",
       null,
     ])
@@ -140,14 +140,14 @@ describe("Windows component controls", () => {
         );
         const directory = path.join(root, "Client", current.directory);
         const executable = path.join(directory, "Raylane Client.exe");
-        const launcher = path.join(root, "CoByte.exe");
+        const launcher = path.join(root, "Raylane.exe");
         const record = path.join(root, "components.json");
         const store = (clientRole: unknown, serverRole: unknown) =>
           files.writeFileString(
             record,
             JSON.stringify({
               schema: 1,
-              product: "CoByte Components Preview",
+              product: "Raylane Components",
               client: clientRole,
               server: serverRole,
             }),
@@ -161,7 +161,7 @@ describe("Windows component controls", () => {
         yield* store(current, current);
         assert.deepEqual(findInstallation(executable), {
           launcher,
-          server: path.join(root, "Server", current.directory, "CoByteServer.exe"),
+          server: path.join(root, "Server", current.directory, "RaylaneServer.exe"),
         });
 
         const provide = (platform: string, clientOnly: boolean, isPackaged: boolean) =>
@@ -180,10 +180,10 @@ describe("Windows component controls", () => {
         for (const [action, url] of [
           ["start", "https://example.com/"],
           ["pair", "about:srcdoc"],
-          ["maintain", "cobyte://app/"],
-          ["on-quit", "cobyte://app/"],
-          ["--control exit", "cobyte://app/"],
-          [{ action: "start", path: launcher }, "cobyte://app/"],
+          ["maintain", "raylane://app/"],
+          ["on-quit", "raylane://app/"],
+          ["--control exit", "raylane://app/"],
+          [{ action: "start", path: launcher }, "raylane://app/"],
         ]) {
           const outcome = yield* manageLocalComponent
             .handler(action, { sender: { id: 1 }, senderFrame: { url } })

@@ -28,17 +28,17 @@ describe("W1-2 Probe #1: Scheme alpha HostModuleRegistry + vm.compileFunction", 
     () =>
       Effect.gen(function* () {
         const registry = yield* HostModuleRegistry;
-        const entryPath = NodePath.join(NodeOS.tmpdir(), "cobyte-probe-plugin", "server.ts");
+        const entryPath = NodePath.join(NodeOS.tmpdir(), "raylane-probe-plugin", "server.ts");
 
         // Sentinel host service created in the host realm.
         class HostSentinel extends Context.Service<HostSentinel, { readonly token: string }>()(
-          "@cobyte/plugin-kernel/hostModules.probe.test/HostSentinel",
+          "@raylane/plugin-kernel/hostModules.probe.test/HostSentinel",
         ) {}
 
         const source = `
           import * as Effect from "effect/Effect";
           import * as Context from "effect/Context";
-          import { isValidRpcNamespace } from "@cobyte/plugin-sdk/bridge";
+          import { isValidRpcNamespace } from "@raylane/plugin-sdk/bridge";
 
           export const effectContextServiceRef = Context.Service;
           export function runWithHostService(sentinelTag: unknown) {
@@ -92,7 +92,7 @@ describe("W1-2 Probe #1: Scheme alpha HostModuleRegistry + vm.compileFunction", 
     () =>
       Effect.gen(function* () {
         const registry = makeHostModuleRegistry();
-        const tmpDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-sea-probe-"));
+        const tmpDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-sea-probe-"));
         try {
           const pluginArtifact = yield* compilePluginServer({
             pluginId: "probe.sea",
@@ -118,14 +118,14 @@ describe("W1-2 Probe #1: Scheme alpha HostModuleRegistry + vm.compileFunction", 
               platform: "node",
               target: "node22",
               outfile: hostHarnessOut,
-              // Inline `effect` and `@cobyte/*` completely (identical to `vp pack` / Node SEA).
+              // Inline `effect` and `@raylane/*` completely (identical to `vp pack` / Node SEA).
               stdin: {
                 contents: `
                   import * as Context from "effect/Context";
                   import * as Effect from "effect/Effect";
                   import { HostModuleRegistryLive, loadCompiledPlugin } from ${JSON.stringify(hostModuleSrc)};
 
-                  class SeaHostService extends Context.Service()("@cobyte/sea-probe/SeaHostService") {}
+                  class SeaHostService extends Context.Service()("@raylane/sea-probe/SeaHostService") {}
 
                   const artifact = {
                     pluginId: "probe.sea",
@@ -178,7 +178,7 @@ describe("W1-2 Probe #1: Scheme alpha HostModuleRegistry + vm.compileFunction", 
     () =>
       Effect.gen(function* () {
         const registry = makeHostModuleRegistry();
-        const entryPath = NodePath.join(NodeOS.tmpdir(), "cobyte-probe-deny", "server.ts");
+        const entryPath = NodePath.join(NodeOS.tmpdir(), "raylane-probe-deny", "server.ts");
 
         const childProcExit = yield* Effect.exit(
           compilePluginServer({
@@ -207,7 +207,7 @@ describe("W1-2 Probe #1: Scheme alpha HostModuleRegistry + vm.compileFunction", 
   it.effect("rejects top-level await in CJS plugin bundles with EsmTlaRejectedError", () =>
     Effect.gen(function* () {
       const registry = makeHostModuleRegistry();
-      const entryPath = NodePath.join(NodeOS.tmpdir(), "cobyte-probe-tla", "server.ts");
+      const entryPath = NodePath.join(NodeOS.tmpdir(), "raylane-probe-tla", "server.ts");
 
       const tlaExit = yield* Effect.exit(
         compilePluginServer({

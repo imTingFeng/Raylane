@@ -1,4 +1,4 @@
-import { NodeId, ThreadId } from "@cobyte/contracts";
+import { NodeId, ThreadId } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";

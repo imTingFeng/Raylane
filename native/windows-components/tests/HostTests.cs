@@ -1,7 +1,7 @@
 #if COMPONENT_TEST
 using System;
 
-namespace CoByte.Components
+namespace Raylane.Components
 {
     internal static class HostTests
     {

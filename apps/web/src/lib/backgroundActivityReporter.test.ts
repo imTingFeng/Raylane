@@ -1,5 +1,5 @@
-import { EnvironmentRegistry } from "@cobyte/client-runtime/connection";
-import { EnvironmentId, WS_METHODS } from "@cobyte/contracts";
+import { EnvironmentRegistry } from "@raylane/client-runtime/connection";
+import { EnvironmentId, WS_METHODS } from "@raylane/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "@effect/vitest";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";

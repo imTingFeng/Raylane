@@ -1,11 +1,11 @@
-import type { EnvironmentShellState } from "@cobyte/client-runtime/state/shell";
-import { threadFamilyRead } from "@cobyte/client-runtime/state/threads";
+import type { EnvironmentShellState } from "@raylane/client-runtime/state/shell";
+import { threadFamilyRead } from "@raylane/client-runtime/state/threads";
 import type {
   EnvironmentId,
   OrchestrationV2ThreadFamily,
   ScopedThreadRef,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Option from "effect/Option";
 import { AsyncResult, type Atom, type AtomRegistry } from "effect/reactivity";
 

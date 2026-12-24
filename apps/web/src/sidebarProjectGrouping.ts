@@ -1,10 +1,10 @@
-import { scopedProjectKey } from "@cobyte/client-runtime/environment";
+import { scopedProjectKey } from "@raylane/client-runtime/environment";
 import type {
   EnvironmentId,
   ProjectId,
   ScopedProjectRef,
   SidebarProjectGroupingMode,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   buildProjectGroups,
   derivePhysicalProjectKey,
@@ -13,7 +13,7 @@ import {
   resolveScratchProjectScopeKey,
   selectGroupDefaultProject,
   type ProjectGroupingSettings,
-} from "@cobyte/client-runtime/state/project-grouping";
+} from "@raylane/client-runtime/state/project-grouping";
 import { msg } from "gt-react";
 
 import { m, type MessageResolver } from "./i18n/messages";

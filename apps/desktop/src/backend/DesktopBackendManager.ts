@@ -29,14 +29,14 @@ import {
   DesktopTelemetryControlMessage,
   type DesktopTelemetryControlMessage as DesktopTelemetryControlMessageValue,
   type DatabaseMigrationProgress,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   databaseMigrationProgress,
   isRunningDatabaseMigrations,
-} from "@cobyte/shared/databaseMigrationLog";
-import { waitForHttpReady as waitForHttpReadyShared } from "@cobyte/shared/httpReadiness";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { markDesktopBackendShutdown } from "@cobyte/shared/desktopShutdown";
+} from "@raylane/shared/databaseMigrationLog";
+import { waitForHttpReady as waitForHttpReadyShared } from "@raylane/shared/httpReadiness";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { markDesktopBackendShutdown } from "@raylane/shared/desktopShutdown";
 import { awaitBackgroundExit, startBackgroundProcess } from "./DesktopBackgroundProcess.ts";
 
 import * as DesktopObservability from "../app/DesktopObservability.ts";
@@ -61,7 +61,7 @@ export const BACKEND_QUIT_STOP_TIMEOUT = Duration.sum(
 );
 const DEFAULT_BACKEND_OUTPUT_DRAIN_TIMEOUT = Duration.seconds(5);
 const WINDOWS_TASKKILL_TIMEOUT_MS = 5_000;
-const BACKEND_READINESS_PATH = "/.well-known/cobyte/environment";
+const BACKEND_READINESS_PATH = "/.well-known/raylane/environment";
 
 const defaultKillWindowsProcessTree = (pid: number): Effect.Effect<void> => {
   if (!Number.isInteger(pid) || pid <= 0) {
@@ -89,7 +89,7 @@ const defaultKillWindowsProcessTree = (pid: number): Effect.Effect<void> => {
 
 export class WindowsProcessTreeKiller extends Context.Reference<
   (pid: number) => Effect.Effect<void>
->("@cobyte/desktop/backend/DesktopBackendManager/WindowsProcessTreeKiller", {
+>("@raylane/desktop/backend/DesktopBackendManager/WindowsProcessTreeKiller", {
   defaultValue: () => defaultKillWindowsProcessTree,
 }) {}
 // Three restarts without readiness is about 2 s of backoff: past a blip, early enough to help.
@@ -124,7 +124,7 @@ export interface DesktopBackendStartConfig extends BackendProcessContext {
   readonly attachPid?: number;
   readonly args: ReadonlyArray<string>;
   readonly env: Record<string, string | undefined>;
-  /** False passes env verbatim, preventing the Windows COBYTE_HOME from leaking into WSL. */
+  /** False passes env verbatim, preventing the Windows RAYLANE_HOME from leaking into WSL. */
   readonly extendEnv: boolean;
   readonly bootstrap: DesktopBackendBootstrapValue;
   readonly bootstrapDelivery: DesktopBackendBootstrapDelivery;
@@ -135,7 +135,7 @@ export interface DesktopBackendStartConfig extends BackendProcessContext {
   readonly readinessProbe?: Effect.Effect<BackendReadinessProbe>;
   readonly runningDistro?: string;
   readonly wslRuntimeId?: string;
-  readonly wslCoByteHome?: string | null;
+  readonly wslRaylaneHome?: string | null;
 }
 
 export interface PreflightFailure {
@@ -1186,7 +1186,7 @@ export const makeBackendInstance = Effect.fn("makeBackendInstance")(function* (
               yield* wslEnvironment.pruneRuntimes(
                 config.value.runningDistro,
                 config.value.wslRuntimeId,
-                config.value.wslCoByteHome ?? null,
+                config.value.wslRaylaneHome ?? null,
               );
             }
           }),
@@ -1362,10 +1362,10 @@ export const makeBackendInstance = Effect.fn("makeBackendInstance")(function* (
       !detach &&
       platform === "win32" &&
       stoppingConfig?.bootstrapDelivery === "fd3" &&
-      stoppingConfig.bootstrap.cobyteHome !== undefined &&
+      stoppingConfig.bootstrap.raylaneHome !== undefined &&
       stoppingRun?.exitObserved === false &&
       pid !== undefined
-        ? yield* markDesktopBackendShutdown(stoppingConfig.bootstrap.cobyteHome, pid).pipe(
+        ? yield* markDesktopBackendShutdown(stoppingConfig.bootstrap.raylaneHome, pid).pipe(
             Effect.provideService(FileSystem.FileSystem, fileSystem),
             Effect.catch((cause) =>
               logInstanceError("could not mark backend shutdown", { cause }).pipe(

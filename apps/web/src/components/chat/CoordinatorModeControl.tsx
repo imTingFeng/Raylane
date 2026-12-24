@@ -22,12 +22,12 @@ import {
   type ServerProvider,
   type ServerSettingsPatch,
   type ThreadCoordinatorMode,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   extractCoordinatorTemplateConfigFromSession,
   type CoordinatorResolutionSettingsSlice,
   type CoordinatorSelectableProviderGroup,
-} from "@cobyte/shared/coordinator";
+} from "@raylane/shared/coordinator";
 import {
   COORDINATOR_SCENE_MODE_LABELS,
   COORDINATOR_STRATEGY_DESCRIPTIONS,
@@ -41,8 +41,8 @@ import {
   coordinatorStrategyLabel,
   coordinatorSwitchDeliveryDescription,
   coordinatorSwitchReceiptLabel,
-} from "@cobyte/shared/coordinatorCopy";
-import { createModelSelection } from "@cobyte/shared/model";
+} from "@raylane/shared/coordinatorCopy";
+import { createModelSelection } from "@raylane/shared/model";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT, useLocale, useMessages } from "gt-react";
 import {

@@ -12,30 +12,30 @@ import {
   DEFAULT_TEXT_GENERATION_REASONING_EFFORT,
   type ServerProviderModel,
   TextGenerationError,
-} from "@cobyte/contracts";
-import { resolveSpawnCommand } from "@cobyte/shared/shell";
+} from "@raylane/contracts";
+import { resolveSpawnCommand } from "@raylane/shared/shell";
 
 import { resolveAttachmentPath } from "../attachmentStore.ts";
 import * as ServerConfig from "../config.ts";
-import { expandHomePath } from "@cobyte/provider-core/server/pathExpansion";
+import { expandHomePath } from "@raylane/provider-core/server/pathExpansion";
 import {
   codexExecLaunchArgs,
   codexMcpListLaunchArgs,
   resolveCodexLaunchArgs,
 } from "../provider/codexLaunchArgs.ts";
 import { codexAppServerEnvironment } from "../provider/CodexProvider.ts";
-import * as TextGenerationOperations from "@cobyte/provider-core/server/textGenerationOperations";
+import * as TextGenerationOperations from "@raylane/provider-core/server/textGenerationOperations";
 import {
   normalizeCliError,
   toJsonSchemaObject,
-} from "@cobyte/provider-core/server/textGenerationUtils";
+} from "@raylane/provider-core/server/textGenerationUtils";
 import {
   codexModelFamily,
   getModelSelectionStringOptionValue,
   readCustomModelEntries,
-} from "@cobyte/shared/model";
+} from "@raylane/shared/model";
 import { getCodexServiceTierOptionValue } from "../codexModelOptions.ts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 
 const CODEX_TIMEOUT_MS = 180_000;
 const CODEX_MCP_LIST_TIMEOUT_MS = 10_000;
@@ -71,7 +71,7 @@ export const makeCodexTextGeneration = Effect.fn("makeCodexTextGeneration")(func
   getModels: Effect.Effect<ReadonlyArray<ServerProviderModel>> = Effect.succeed([]),
   resolveRuntime?: Effect.Effect<
     import("../provider/CodexManagedRuntime.ts").CodexEffectiveRuntime,
-    import("@cobyte/contracts").ProviderSetupError,
+    import("@raylane/contracts").ProviderSetupError,
     Scope.Scope
   >,
 ) {
@@ -107,7 +107,7 @@ export const makeCodexTextGeneration = Effect.fn("makeCodexTextGeneration")(func
   ): Effect.Effect<string, TextGenerationError> =>
     fileSystem
       .makeTempFile({
-        prefix: `cobyte-${prefix}-${process.pid}-`,
+        prefix: `raylane-${prefix}-${process.pid}-`,
       })
       .pipe(
         Effect.tap((filePath) =>

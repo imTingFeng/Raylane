@@ -1,4 +1,4 @@
-import { AuthMcpClientAccess } from "@cobyte/contracts";
+import { AuthMcpClientAccess } from "@raylane/contracts";
 import { T, useMessages } from "gt-react";
 import { useId } from "react";
 

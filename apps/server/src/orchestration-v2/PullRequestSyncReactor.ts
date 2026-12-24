@@ -8,9 +8,9 @@ import {
   type ThreadPullRequestLink,
   type ThreadPullRequestSnapshot,
   type ThreadPullRequestStack,
-} from "@cobyte/contracts";
-import { makeDrainableWorker } from "@cobyte/shared/DrainableWorker";
-import * as KeyedLock from "@cobyte/shared/KeyedLock";
+} from "@raylane/contracts";
+import { makeDrainableWorker } from "@raylane/shared/DrainableWorker";
+import * as KeyedLock from "@raylane/shared/KeyedLock";
 import {
   threadPullRequestKeyOf,
   normalizeThreadPullRequestKey,
@@ -35,7 +35,7 @@ import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
 import * as GitManager from "../git/GitManager.ts";
-import { PullRequestProviderError } from "@cobyte/source-control-core/server/PullRequestProvider";
+import { PullRequestProviderError } from "@raylane/source-control-core/server/PullRequestProvider";
 import * as PullRequestService from "../pullRequest/PullRequestService.ts";
 import { forkParked } from "../serverActivation.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
@@ -352,7 +352,7 @@ export class PullRequestSyncReactor extends Context.Service<
     /** Forces reread on the next sweep, including terminal snapshots; rate-limited hosts wait until the pause ends. */
     readonly requestSync: (key: ThreadPullRequestKey) => Effect.Effect<void>;
   }
->()("cobyte/orchestration-v2/PullRequestSyncReactor") {}
+>()("raylane/orchestration-v2/PullRequestSyncReactor") {}
 
 /** @public */
 export const make = Effect.gen(function* () {

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off globalDateInEffect:off globalJsonInEffect:off globalTimers:off globalTimersInEffect:off -- Quick local update bridge reads/writes atomic desktop status/request files inside ~/.cobyte/userdata and polls wall-clock filesystem acks.
+// @effect-diagnostics nodeBuiltinImport:off globalDate:off globalDateInEffect:off globalJsonInEffect:off globalTimers:off globalTimersInEffect:off -- Quick local update bridge reads/writes atomic desktop status/request files inside ~/.raylane/userdata and polls wall-clock filesystem acks.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
@@ -9,7 +9,7 @@ import {
   QuickLocalUpdateBridgeRequest,
   QuickLocalUpdateBridgeStatus,
   type QuickLocalUpdateBridgePreferencesPatch,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
@@ -106,7 +106,7 @@ export const triggerQuickLocalUpdate = Effect.fn("QuickLocalUpdateBridge.trigger
     return yield* new ControlPlaneError({
       code: "service_unavailable",
       message:
-        "The CoByte desktop client is not running with Quick Local Update bridge support on this host. Start or update the packaged Windows desktop app once first.",
+        "The Raylane desktop client is not running with Quick Local Update bridge support on this host. Start or update the packaged Windows desktop app once first.",
     });
   }
 

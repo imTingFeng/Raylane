@@ -1,5 +1,5 @@
-import { squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
-import type { EnvironmentId, IssueRef } from "@cobyte/contracts";
+import { squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
+import type { EnvironmentId, IssueRef } from "@raylane/contracts";
 import { msg, useGT } from "gt-react";
 import { ArrowUpIcon } from "lucide-react";
 import { useRef, useState } from "react";

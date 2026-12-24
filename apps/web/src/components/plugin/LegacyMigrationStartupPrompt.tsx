@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
-import { isScratchProject } from "@cobyte/client-runtime/state/projects";
-import { createEnvironmentRpcCommand } from "@cobyte/client-runtime/state/runtime";
-import { WS_METHODS } from "@cobyte/contracts";
+import { isScratchProject } from "@raylane/client-runtime/state/projects";
+import { createEnvironmentRpcCommand } from "@raylane/client-runtime/state/runtime";
+import { WS_METHODS } from "@raylane/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { T } from "gt-react";
 import { ShieldCheckIcon } from "lucide-react";
@@ -19,10 +19,10 @@ import {
   type LegacyScanPayload,
 } from "./LegacyMigrationPanel";
 
-const LEGACY_MIGRATION_PROMPT_DISMISSED_KEY = "cobyte:legacy-migration-startup-dismissed:v1";
+const LEGACY_MIGRATION_PROMPT_DISMISSED_KEY = "raylane:legacy-migration-startup-dismissed:v1";
 
 const startupLegacyScanCommand = createEnvironmentRpcCommand(connectionAtomRuntime, {
-  label: "cobyte:legacy-importer:startup-scan",
+  label: "raylane:legacy-importer:startup-scan",
   tag: WS_METHODS.pluginsInvoke,
 });
 
@@ -44,8 +44,8 @@ function writeDismissedFlag(): void {
 
 /**
  * Automatically checks for local ByteDock (`~/.bytedock`), T3 Code Plus (`~/.t3-plus`), or
- * T3 Code (`~/.t3`) installations when CoByte opens with an empty workspace, offering one-click
- * migration into CoByte before the default project onboarding flow.
+ * T3 Code (`~/.t3`) installations when Raylane opens with an empty workspace, offering one-click
+ * migration into Raylane before the default project onboarding flow.
  */
 export function LegacyMigrationStartupPrompt() {
   const environmentId = useAtomValue(primaryEnvironmentIdAtom);
@@ -65,7 +65,7 @@ export function LegacyMigrationStartupPrompt() {
       !isScratchProject(project, scratchWorkspaceRootFor(project.environmentId)),
   ).length;
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- probes local ByteDock / T3 Code Plus / T3 Code sources once on fresh startup so users can migrate with one click instead of the default project import flow
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- probes local ByteDock / T3 Code Plus / T3 Code sources once on fresh startup so users can migrate with one click instead of the default project import flow
   useEffect(() => {
     if (dismissed || !environmentId || !bootstrapped) return;
     if (nonScratchProjectCount > 0) return;
@@ -126,7 +126,7 @@ export function LegacyMigrationStartupPrompt() {
       }}
     >
       <DialogPopup
-        data-cobyte-startup-migration="true"
+        data-raylane-startup-migration="true"
         className="max-h-[85dvh] overflow-hidden sm:max-w-2xl"
       >
         <DialogHeader>
@@ -141,7 +141,7 @@ export function LegacyMigrationStartupPrompt() {
           <p className="text-xs text-foreground">
             <T>
               Migrate your projects, threads, settings, usage history, and Antigravity ACP runtime
-              into CoByte with one click, skipping the default project import setup.
+              into Raylane with one click, skipping the default project import setup.
             </T>
           </p>
           <LegacyMigrationPanel

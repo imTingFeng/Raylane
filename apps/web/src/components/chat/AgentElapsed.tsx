@@ -1,6 +1,6 @@
-import type { RuntimeSubagent } from "@cobyte/client-runtime/state/subagentRuntime";
-import { isOrchestrationV2WorkActive } from "@cobyte/contracts";
-import { deriveSubagentElapsedMs } from "@cobyte/shared/orchestrationTiming";
+import type { RuntimeSubagent } from "@raylane/client-runtime/state/subagentRuntime";
+import { isOrchestrationV2WorkActive } from "@raylane/contracts";
+import { deriveSubagentElapsedMs } from "@raylane/shared/orchestrationTiming";
 import { msg, useMessages } from "gt-react";
 import type { MessageResolver } from "~/i18n/messages";
 import { tickTextContent } from "~/lib/tickTextContent";

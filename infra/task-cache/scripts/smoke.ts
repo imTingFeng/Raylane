@@ -10,7 +10,7 @@ import * as NodePath from "node:path";
 const project = NodePath.join(import.meta.dirname, "../../..");
 const env = {
   ...process.env,
-  COBYTE_TASK_CACHE_TELEMETRY: "off",
+  RAYLANE_TASK_CACHE_TELEMETRY: "off",
   VP_REMOTE_CACHE: "read-write",
   VP_REMOTE_CACHE_URL: undefined,
 };
@@ -84,7 +84,7 @@ try {
     await NodeFSP.writeFile(NodePath.join(cwd, "input.txt"), "version-a");
   }
   console.log("First checkout:\n" + (await run("a")));
-  const readerFile = NodePath.join(NodeOS.homedir(), ".config/cobyte-task-cache/ci-reader.json");
+  const readerFile = NodePath.join(NodeOS.homedir(), ".config/raylane-task-cache/ci-reader.json");
   let reader;
   try {
     reader = JSON.parse(await NodeFSP.readFile(readerFile, "utf8"));
@@ -92,16 +92,16 @@ try {
     if (!(error instanceof Error) || !("code" in error) || error.code !== "ENOENT") throw error;
     const credentials = JSON.parse(
       await NodeFSP.readFile(
-        NodePath.join(NodeOS.homedir(), ".config/cobyte-task-cache/credentials.json"),
+        NodePath.join(NodeOS.homedir(), ".config/raylane-task-cache/credentials.json"),
         "utf8",
       ),
     );
     reader = credentials[endpoint];
   }
   const otherHome = NodePath.join(root, "other-developer");
-  await NodeFSP.mkdir(NodePath.join(otherHome, ".config/cobyte-task-cache"), { recursive: true });
+  await NodeFSP.mkdir(NodePath.join(otherHome, ".config/raylane-task-cache"), { recursive: true });
   await NodeFSP.writeFile(
-    NodePath.join(otherHome, ".config/cobyte-task-cache/credentials.json"),
+    NodePath.join(otherHome, ".config/raylane-task-cache/credentials.json"),
     JSON.stringify({
       [endpoint]: reader,
     }),

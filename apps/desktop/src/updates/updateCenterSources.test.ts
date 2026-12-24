@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import type { DesktopBuildInfo } from "@cobyte/contracts";
+import type { DesktopBuildInfo } from "@raylane/contracts";
 import {
   branchFeedCommits,
   compareBranchCommits,
@@ -14,7 +14,7 @@ import {
 const build: DesktopBuildInfo = {
   artifactVersion: "0.1.7-plus.20261109.3",
   upstreamVersion: "0.1.7",
-  repository: "kaku1210/CoByte",
+  repository: "imTingFeng/Raylane",
   sourceBranch: "develop",
   sourceRevision: "a".repeat(40),
   sourceDirty: true,
@@ -26,7 +26,7 @@ const manifest = (changes: Partial<DesktopBuildInfo> = {}) => {
   const target = { ...build, artifactVersion: "0.1.7-plus.20261109.4", ...changes };
   return {
     version: target.artifactVersion,
-    installer: `CoByte-Plus-${target.artifactVersion}-x64.exe`,
+    installer: `Raylane-Plus-${target.artifactVersion}-x64.exe`,
     buildInfo: target,
   };
 };
@@ -333,10 +333,10 @@ describe("update source comparisons", () => {
     assert.equal(releaseManifestVersion(manifest), version),
   );
   it("decodes a commit feed entry's doubly escaped message", () => {
-    // Trimmed from https://github.com/kaku1210/CoByte/commits/develop.atom
+    // Trimmed from https://github.com/imTingFeng/Raylane/commits/develop.atom
     const feed = `<feed><entry>
     <id>tag:github.com,2008:Grit::Commit/${"b".repeat(40)}</id>
-    <link type="text/html" rel="alternate" href="https://github.com/kaku1210/CoByte/commit/${"b".repeat(40)}"/>
+    <link type="text/html" rel="alternate" href="https://github.com/imTingFeng/Raylane/commit/${"b".repeat(40)}"/>
     <title>
         docs(agents): never launch the installed app
     </title>
@@ -351,7 +351,7 @@ Co-Authored-By: Claude &amp;lt;noreply@anthropic.com&amp;gt;&lt;/pre&gt;
         sha: "b".repeat(40),
         message:
           "docs(agents): never launch the installed app\n\nCo-Authored-By: Claude <noreply@anthropic.com>",
-        url: `https://github.com/kaku1210/CoByte/commit/${"b".repeat(40)}`,
+        url: `https://github.com/imTingFeng/Raylane/commit/${"b".repeat(40)}`,
       },
     ]);
   });

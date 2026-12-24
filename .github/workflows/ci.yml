@@ -98,14 +98,14 @@ jobs:
           key: electron-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('node_modules/.pnpm/electron@*/node_modules/electron/package.json') }}
 
       - name: Ensure Electron runtime is installed
-        run: vp run --filter @cobyte/desktop ensure:electron
+        run: vp run --filter @raylane/desktop ensure:electron
 
       # Files/dependencies are repo-wide; export checks cover clean workspaces only.
       - name: Check unused code
         run: vp run knip:check
 
       - name: Check generated GitHub GraphQL operations
-        run: vp run --filter @cobyte/source-control-github generate --check
+        run: vp run --filter @raylane/source-control-github generate --check
 
       - name: Check i18n catalogs
         run: vp run i18n:check
@@ -160,7 +160,7 @@ jobs:
 
       - name: Ensure Electron runtime is installed
         id: electron
-        run: vp run --filter @cobyte/desktop ensure:electron
+        run: vp run --filter @raylane/desktop ensure:electron
 
       # Runs in the background while the build runs, and reports in the last
       # step: neither result hides the other.
@@ -197,7 +197,7 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           node apps/server/scripts/cli.ts build-exe
-          apps/server/dist-exe/cobyte --version
+          apps/server/dist-exe/raylane --version
 
       # The release launch check, run unpackaged against the same old-state fixture, for
       # startup and sidebar changes. Packaging and signing stay release-only.
@@ -261,7 +261,7 @@ jobs:
           cat "$RUNNER_TEMP/typecheck.log"
           exit "$(cat "$RUNNER_TEMP/typecheck-status")"
 
-  # Everything except `cobyte` (apps/server) and the web app, which has its own job
+  # Everything except `raylane` (apps/server) and the web app, which has its own job
   # below. `--parallel` drops the package dependency ordering that `vp run`
   # applies by default: these `test` tasks declare no `dependsOn` and resolve
   # workspace deps from source, so ordering only bought us idle runners between
@@ -312,7 +312,7 @@ jobs:
           key: electron-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('node_modules/.pnpm/electron@*/node_modules/electron/package.json') }}
 
       - name: Ensure Electron runtime is installed
-        run: vp run --filter @cobyte/desktop ensure:electron
+        run: vp run --filter @raylane/desktop ensure:electron
 
       - name: Test preview artifact validation
         run: python3 -B .github/scripts/stage-preview-bundle.test.py
@@ -333,7 +333,7 @@ jobs:
           TEST_PACKAGES: ${{ needs.changes.outputs.test_packages }}
         run: |
           set -o pipefail
-          filters=(--filter '!cobyte' --filter '!@cobyte/monorepo' --filter '!@cobyte/web')
+          filters=(--filter '!raylane' --filter '!@raylane/monorepo' --filter '!@raylane/web')
           if [[ -n "$TEST_PACKAGES" ]]; then
             filters=()
             for package in $TEST_PACKAGES; do filters+=(--filter "$package"); done
@@ -403,7 +403,7 @@ jobs:
           fi
 
       - name: Test
-        run: vp run --filter @cobyte/web test --shard ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: vp run --filter @raylane/web test --shard ${{ matrix.shard }}/${{ strategy.job-total }}
 
   # apps/server sets `fileParallelism: false`, so its test files run strictly
   # one at a time. Sharding spreads them over separate runners instead of
@@ -447,9 +447,9 @@ jobs:
         with:
           task-cache-read-token: ${{ secrets.COBYTE_TASK_CACHE_READ_TOKEN }}
 
-      # No Electron setup here: `cobyte` (apps/server) has no Electron dependency
+      # No Electron setup here: `raylane` (apps/server) has no Electron dependency
       # and none of its tests touch the runtime. Only the non-server `test`
-      # job, which covers @cobyte/desktop, needs the download.
+      # job, which covers @raylane/desktop, needs the download.
       # Cache the pinned browser and skip apt unless shared libraries are missing.
       - name: Resolve Playwright version
         id: playwright_version
@@ -491,9 +491,9 @@ jobs:
       - name: Test
         if: steps.changes.outputs.test_server != 'false'
         env:
-          COBYTE_TRANSFER_BUDGET_REPORT_PATH: ${{ runner.temp }}/cobyte-transfer-budget.md
-          COBYTE_TRANSFER_BUDGET_RESULT_PATH: ${{ runner.temp }}/thread-transfer-result.json
-          COBYTE_TRANSFER_BUDGET_SCENARIOS_PATH: ${{ runner.temp }}/thread-transfer-scenarios.json
+          RAYLANE_TRANSFER_BUDGET_REPORT_PATH: ${{ runner.temp }}/raylane-transfer-budget.md
+          RAYLANE_TRANSFER_BUDGET_RESULT_PATH: ${{ runner.temp }}/thread-transfer-result.json
+          RAYLANE_TRANSFER_BUDGET_SCENARIOS_PATH: ${{ runner.temp }}/thread-transfer-scenarios.json
         # One process per file spends ~2s starting before its tests run; one file per vCPU overlaps that.
         run: >-
           vp run test:cached -- --shard ${{ matrix.shard }}/${{ strategy.job-total }} --concurrency 4
@@ -524,8 +524,8 @@ jobs:
       - name: Publish transfer budget report
         if: always() && steps.transfer_budget.outputs.present == 'true'
         run: |
-          if test -f "${{ runner.temp }}/cobyte-transfer-budget.md"; then
-            tee -a "$GITHUB_STEP_SUMMARY" < "${{ runner.temp }}/cobyte-transfer-budget.md"
+          if test -f "${{ runner.temp }}/raylane-transfer-budget.md"; then
+            tee -a "$GITHUB_STEP_SUMMARY" < "${{ runner.temp }}/raylane-transfer-budget.md"
           else
             echo "Transfer budget report was not produced." >> "$GITHUB_STEP_SUMMARY"
           fi

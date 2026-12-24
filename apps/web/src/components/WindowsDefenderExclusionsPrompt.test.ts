@@ -4,7 +4,7 @@ import {
   ProviderInstanceId,
   type DesktopWindowsDefenderExclusionsState,
   type ServerProvider,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -30,7 +30,7 @@ const BASE_STATE: DesktopWindowsDefenderExclusionsState = {
     },
     {
       kind: "app-install",
-      path: "D:\\AI Program Files\\CoByte",
+      path: "D:\\AI Program Files\\Raylane",
       excluded: false,
     },
   ],

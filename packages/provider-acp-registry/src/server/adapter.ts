@@ -21,11 +21,11 @@ import {
   makeCopilotSubagentRouting,
 } from "./copilotAcp.ts";
 import { prefersHttpMcpTransport } from "./mcpTransport.ts";
-import { defaultInstanceIdForDriver, ProviderDriverKind } from "@cobyte/contracts";
-import { readCustomModelEntries } from "@cobyte/shared/model";
+import { defaultInstanceIdForDriver, ProviderDriverKind } from "@raylane/contracts";
+import { readCustomModelEntries } from "@raylane/shared/model";
 import { AcpRegistrySettings } from "../settings.ts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { resolveSelfInvocation, type SelfInvocation } from "@cobyte/shared/nodeRuntime";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { resolveSelfInvocation, type SelfInvocation } from "@raylane/shared/nodeRuntime";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -38,9 +38,9 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import type * as EffectAcpSchema from "effect-acp/compat";
 import * as EffectAcpErrors from "effect-acp/errors";
 
-import * as McpProviderSessions from "@cobyte/provider-core/server/McpProviderSessions";
-import * as ProviderContinuationRequests from "@cobyte/provider-core/server/ProviderContinuationRequests";
-import * as ProviderHost from "@cobyte/provider-core/server/ProviderHost";
+import * as McpProviderSessions from "@raylane/provider-core/server/McpProviderSessions";
+import * as ProviderContinuationRequests from "@raylane/provider-core/server/ProviderContinuationRequests";
+import * as ProviderHost from "@raylane/provider-core/server/ProviderHost";
 import {
   acpRegistryLiveCatalogKey,
   normalizeAcpRegistryCommands,
@@ -49,24 +49,24 @@ import {
 } from "./probe.ts";
 import * as AcpRegistrySupport from "./AcpRegistrySupport.ts";
 import * as AcpRegistryRuntimeCoordinator from "./AcpRegistryRuntimeCoordinator.ts";
-import * as AcpSessionRuntime from "@cobyte/provider-acp/server/AcpSessionRuntime";
-import { makeAcpNativeLoggerFactory } from "@cobyte/provider-acp/server/nativeLogging";
-import * as ProviderEventLoggers from "@cobyte/provider-core/server/ProviderEventLoggers";
-import { mergeProviderInstanceEnvironment } from "@cobyte/provider-core/server/instanceEnvironment";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
-import { makeProviderFailure } from "@cobyte/provider-core/server/failure";
+import * as AcpSessionRuntime from "@raylane/provider-acp/server/AcpSessionRuntime";
+import { makeAcpNativeLoggerFactory } from "@raylane/provider-acp/server/nativeLogging";
+import * as ProviderEventLoggers from "@raylane/provider-core/server/ProviderEventLoggers";
+import { mergeProviderInstanceEnvironment } from "@raylane/provider-core/server/instanceEnvironment";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
+import { makeProviderFailure } from "@raylane/provider-core/server/failure";
 import {
   ProviderAdapterDriverCreateError,
   type ProviderAdapterDriver,
   type ProviderAdapterDriverCreateInput,
-} from "@cobyte/provider-core/server/adapterDriver";
+} from "@raylane/provider-core/server/adapterDriver";
 import {
   AcpProviderCapabilitiesV2,
   makeAcpAdapterV2,
   type AcpAdapterV2ExtensionContext,
   type AcpAdapterV2Flavor,
   type AcpAdapterV2RuntimeInput,
-} from "@cobyte/provider-acp/server/adapter";
+} from "@raylane/provider-acp/server/adapter";
 
 export const ACP_REGISTRY_PROVIDER = ProviderDriverKind.make("acpRegistry");
 export const ACP_REGISTRY_DEFAULT_INSTANCE_ID = defaultInstanceIdForDriver(ACP_REGISTRY_PROVIDER);
@@ -265,7 +265,7 @@ export const makeAcpRegistryAdapterV2 = Effect.fn("makeAcpRegistryAdapterV2")(fu
   const copilotRouting = isCopilot ? makeCopilotSubagentRouting() : undefined;
   // Copilot CLI 1.0.105 rejects stdio MCP servers from the client, and Command Code cannot
   // start the stdio bridge on Windows (it spawns MCP commands through cmd.exe, which splits
-  // the unquoted "CoByte.exe" path). Both take T3's MCP endpoint over ACP HTTP.
+  // the unquoted "Raylane.exe" path). Both take T3's MCP endpoint over ACP HTTP.
   const useHttpMcpServers =
     copilotRouting !== undefined || prefersHttpMcpTransport(options.settings);
   const flavor: AcpAdapterV2Flavor = {

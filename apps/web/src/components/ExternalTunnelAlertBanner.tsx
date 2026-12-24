@@ -1,4 +1,4 @@
-import { AuthAccessReadScope } from "@cobyte/contracts";
+import { AuthAccessReadScope } from "@raylane/contracts";
 import { AlertTriangleIcon, RefreshCwIcon, Settings2Icon, XIcon } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";

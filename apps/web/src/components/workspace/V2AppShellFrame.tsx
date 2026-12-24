@@ -239,7 +239,7 @@ function V2ShellCommandHost({ showSidebar }: { readonly showSidebar: boolean }) 
   const router = useRouter();
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- window keydown and desktop menu subscription for Cmd/Ctrl+B directory toggle
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- window keydown and desktop menu subscription for Cmd/Ctrl+B directory toggle
   useEffect(() => {
     if (!showSidebar) return;
     const toggleDirectory = () => {
@@ -302,7 +302,7 @@ export interface V2AppShellFrameProps {
 }
 
 /**
- * CoByte V2 global app shell frame replacing V1's AppSidebarLayout without
+ * Raylane V2 global app shell frame replacing V1's AppSidebarLayout without
  * mounting SidebarProvider or legacy Sidebar chrome.
  */
 export function V2AppShellFrame({ children, showSidebar = true }: V2AppShellFrameProps) {
@@ -319,7 +319,7 @@ export function V2AppShellFrame({ children, showSidebar = true }: V2AppShellFram
     readWindowFullscreen,
   );
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- syncs Electron platform and fullscreen classes on documentElement for V2 native titlebar safe zones
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- syncs Electron platform and fullscreen classes on documentElement for V2 native titlebar safe zones
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle("electron-macos", isMacosDesktop);

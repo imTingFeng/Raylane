@@ -3,7 +3,7 @@ import {
   isSafeUiModuleAssetPath,
   verifyUiModuleAssetSha256,
   type UiModuleManifest,
-} from "@cobyte/plugin-ui-renderer/moduleProtocol";
+} from "@raylane/plugin-ui-renderer/moduleProtocol";
 
 export type RemoteCryptoKey = Awaited<ReturnType<typeof crypto.subtle.importKey>>;
 export interface RemoteJsonWebKey {
@@ -389,7 +389,7 @@ async function derivePair(
   ]);
   new Uint8Array(secret).fill(0);
   const transcript = encode([
-    "cobyte.pair.v1",
+    "raylane.pair.v1",
     invite.hostKey,
     invite.signingKey,
     hello.clientKey,
@@ -555,7 +555,7 @@ export async function receivePair(
 
 /**
  * Derive an already-authenticated host-side remote session from a 1-step `/v1/remote/pair`
- * handshake using the exact same `cobyte.pair.v1` transcript & HKDF-SHA256 derivation as `receivePair`.
+ * handshake using the exact same `raylane.pair.v1` transcript & HKDF-SHA256 derivation as `receivePair`.
  */
 export async function receiveBootstrapPair(
   invite: RemoteInvite,
@@ -695,7 +695,7 @@ export async function importModuleSigningKeys(
   return { publicKey: importedPublicKey, privateKey };
 }
 const header = (wire: Pick<RemoteRequest, "deviceId" | "nonce" | "time">) => [
-  "cobyte.req.v1",
+  "raylane.req.v1",
   wire.deviceId,
   wire.nonce,
   wire.time,
@@ -759,7 +759,7 @@ export async function sealReply(
 ): Promise<RemoteReply> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const body = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv, additionalData: encode(["cobyte.reply.v1", ...header(wire)]) },
+    { name: "AES-GCM", iv, additionalData: encode(["raylane.reply.v1", ...header(wire)]) },
     session.writeKey,
     encode(value),
   );
@@ -785,7 +785,7 @@ export async function openReply(
         {
           name: "AES-GCM",
           iv: fromBase64url(reply.iv),
-          additionalData: encode(["cobyte.reply.v1", ...header(wire)]),
+          additionalData: encode(["raylane.reply.v1", ...header(wire)]),
         },
         session.readKey,
         fromBase64url(reply.body),
@@ -805,7 +805,7 @@ export async function signModule(
   const signature = await crypto.subtle.sign(
     moduleSignatureAlgorithm,
     identity,
-    encode(["cobyte.module.v1", manifest]),
+    encode(["raylane.module.v1", manifest]),
   );
   return {
     algorithm: "Ed25519",
@@ -848,7 +848,7 @@ export async function verifySignedModule(
       moduleSignatureAlgorithm,
       key,
       fromBase64url(signature),
-      encode(["cobyte.module.v1", manifest]),
+      encode(["raylane.module.v1", manifest]),
     );
   } catch {
     valid = false;

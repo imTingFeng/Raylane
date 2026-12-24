@@ -16,9 +16,9 @@ class LocalUpdateStagingError extends Schema.TaggedError<LocalUpdateStagingError
 ) {}
 
 const STALE_TEMP_DIR_AGE_MS = 10 * 60 * 1000;
-const STAGE_DIR_PREFIX = ".cobyte-update-stage-";
-const BACKUP_DIR_PREFIX = ".cobyte-update-backup-";
-const UNINSTALLER_BASENAME = "Uninstall CoByte.exe";
+const STAGE_DIR_PREFIX = ".raylane-update-stage-";
+const BACKUP_DIR_PREFIX = ".raylane-update-backup-";
+const UNINSTALLER_BASENAME = "Uninstall Raylane.exe";
 
 export interface PrepareStagedLocalUpdateInput {
   readonly unpackedSourceDir: string;
@@ -108,7 +108,7 @@ async function linkOrCopyFile(
 
 /**
  * Prepares a complete sibling copy of the unpacked build on the same volume as the running
- * installation while CoByte stays open, hardlinking unchanged files from the current install
+ * installation while Raylane stays open, hardlinking unchanged files from the current install
  * so only modified payloads are written and the post-quit switch is an instant directory rename.
  */
 export const prepareStagedLocalUpdate = Effect.fn("desktop.updateCenter.prepareStagedLocalUpdate")(

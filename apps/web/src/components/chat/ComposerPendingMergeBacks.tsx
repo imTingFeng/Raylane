@@ -1,6 +1,6 @@
-import type { ContextTransferId, EnvironmentId, ThreadId } from "@cobyte/contracts";
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
-import type { ThreadStructure } from "@cobyte/client-runtime/state/models";
+import type { ContextTransferId, EnvironmentId, ThreadId } from "@raylane/contracts";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import type { ThreadStructure } from "@raylane/client-runtime/state/models";
 import { msg, useGT } from "gt-react";
 import { CornerDownLeftIcon, XIcon } from "lucide-react";
 

@@ -1,5 +1,5 @@
 {
-  "name": "@cobyte/source-control-testing",
+  "name": "@raylane/source-control-testing",
   "private": true,
   "type": "module",
   "exports": {
@@ -16,10 +16,10 @@
     "typecheck": "effect-tsgo tsrs --noEmit"
   },
   "dependencies": {
-    "@cobyte/contracts": "workspace:*",
-    "@cobyte/shared": "workspace:*",
-    "@cobyte/source-control-core": "workspace:*",
     "@effect/platform-node": "catalog:",
+    "@raylane/contracts": "workspace:*",
+    "@raylane/shared": "workspace:*",
+    "@raylane/source-control-core": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

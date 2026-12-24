@@ -1,9 +1,9 @@
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodeWS from "@effect/platform-node/NodeWS";
-import { EnvironmentId } from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import * as NetService from "@cobyte/shared/Net";
+import { EnvironmentId } from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import * as NetService from "@raylane/shared/Net";
 import { expect, it } from "@effect/vitest";
 import * as NodeNet from "node:net";
 import * as Context from "effect/Context";
@@ -578,7 +578,7 @@ it.effect.each([
 ])("decides a forward's machine only on proof: $case", ({ refused }) =>
   Effect.gen(function* () {
     const endpoint = yield* listenRefusingEndpoint(
-      refused ? { "x-cobyte-tunnel-port-refused": "1" } : {},
+      refused ? { "x-raylane-tunnel-port-refused": "1" } : {},
     );
     const remotePort = yield* unusedPort;
     const tunnel = yield* makeTunnel(`ws://127.0.0.1:${addressPort(endpoint)}/api/preview/tunnel`);

@@ -1,4 +1,4 @@
-import { EnvironmentId, ProjectId } from "@cobyte/contracts";
+import { EnvironmentId, ProjectId } from "@raylane/contracts";
 import { expect, it, vi } from "vite-plus/test";
 
 const state = vi.hoisted(() => ({ reads: [] as Array<unknown> }));

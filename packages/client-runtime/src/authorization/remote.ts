@@ -7,9 +7,9 @@ import {
   type AuthEnvironmentScope,
   type AuthWebSocketTicketResult,
   type AuthWebSocketTicketUse,
-} from "@cobyte/contracts";
-import { encodeOAuthScope } from "@cobyte/shared/oauthScope";
-import { hashTelemetryId } from "@cobyte/shared/telemetryId";
+} from "@raylane/contracts";
+import { encodeOAuthScope } from "@raylane/shared/oauthScope";
+import { hashTelemetryId } from "@raylane/shared/telemetryId";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
@@ -49,7 +49,7 @@ export interface ClientOwnerParams {
 }
 
 /**
- * Tells the environment, for analytics, which CoByte Connect account and device
+ * Tells the environment, for analytics, which Raylane Connect account and device
  * are connecting, so it can count the environment as theirs.
  */
 export const readClientOwnerParams = Effect.gen(function* () {

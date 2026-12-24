@@ -1,8 +1,8 @@
-import { OrchestrationV2ThreadProjectionJson } from "@cobyte/contracts";
+import { OrchestrationV2ThreadProjectionJson } from "@raylane/contracts";
 import {
   omitLocalVisibleTurnItems,
   restoreLocalVisibleTurnItems,
-} from "@cobyte/shared/orchestrationV2BoundedSnapshot";
+} from "@raylane/shared/orchestrationV2BoundedSnapshot";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";

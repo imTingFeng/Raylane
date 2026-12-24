@@ -1,12 +1,12 @@
 import { useAtom, useAtomSet, useAtomValue } from "@effect/atom-react";
-import { scopedThreadKey, scopeThreadRef } from "@cobyte/client-runtime/environment";
-import type { SideThreadOpenIntent } from "@cobyte/client-runtime/side-thread";
+import { scopedThreadKey, scopeThreadRef } from "@raylane/client-runtime/environment";
+import type { SideThreadOpenIntent } from "@raylane/client-runtime/side-thread";
 import {
   connectLinkedEnvironment,
   type LinkedThreadOpen,
   resolveLinkedThreadOpen,
-} from "@cobyte/client-runtime/linked-thread";
-import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/linked-thread";
+import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@raylane/contracts";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { AsyncResult, Atom } from "effect/reactivity";
 

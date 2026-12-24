@@ -1,4 +1,4 @@
-import type { RtcPeer } from "@cobyte/surface-bridge/rtc";
+import type { RtcPeer } from "@raylane/surface-bridge/rtc";
 import { describe, expect, it } from "vite-plus/test";
 import type { Action } from "./model";
 import { MainThreadRtcBridge } from "./rtcBridge";

@@ -1,7 +1,7 @@
 // @effect-diagnostics nodeBuiltinImport:off - Probes the server's native SQLite ownership lock.
 import * as NodeSqlite from "node:sqlite";
-import { ServerRuntimeRecord } from "@cobyte/contracts";
-import { probeLocalServer } from "@cobyte/shared/localServerDiscovery";
+import { ServerRuntimeRecord } from "@raylane/contracts";
+import { probeLocalServer } from "@raylane/shared/localServerDiscovery";
 
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -109,7 +109,7 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>): string =>
     onNone: () =>
       m(
         msg(
-          "Another CoByte server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `t3 update`. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use `npx cobyte@latest` if `t3` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command. Then reopen CoByte. You can also set a separate COBYTE_HOME and pair with the running server.",
+          "Another Raylane server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `t3 update`. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use `npx raylane@latest` if `t3` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command. Then reopen Raylane. You can also set a separate RAYLANE_HOME and pair with the running server.",
         ),
       ),
     onSome: (owner) => {
@@ -122,13 +122,13 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>): string =>
         return owner.serverVersion
           ? m(
               msg(
-                "The CoByte background service is using this T3 home (PID {pid}, port {port}, version {version}). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen CoByte. You can also set a separate COBYTE_HOME and pair with the running server.",
+                "The Raylane background service is using this T3 home (PID {pid}, port {port}, version {version}). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen Raylane. You can also set a separate RAYLANE_HOME and pair with the running server.",
               ),
               variables,
             )
           : m(
               msg(
-                "The CoByte background service is using this T3 home (PID {pid}, port {port}). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen CoByte. You can also set a separate COBYTE_HOME and pair with the running server.",
+                "The Raylane background service is using this T3 home (PID {pid}, port {port}). Stop it with `t3 service uninstall`, passing `--base-dir` with this T3 home, and reopen Raylane. You can also set a separate RAYLANE_HOME and pair with the running server.",
               ),
               variables,
             );
@@ -136,13 +136,13 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>): string =>
       return owner.serverVersion
         ? m(
             msg(
-              "Another CoByte server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID {pid}, port {port}, version {version}). If a CoByte app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen CoByte. You can also set a separate COBYTE_HOME and pair with the running server.",
+              "Another Raylane server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID {pid}, port {port}, version {version}). If a Raylane app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Raylane. You can also set a separate RAYLANE_HOME and pair with the running server.",
             ),
             variables,
           )
         : m(
             msg(
-              "Another CoByte server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID {pid}, port {port}). If a CoByte app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen CoByte. You can also set a separate COBYTE_HOME and pair with the running server.",
+              "Another Raylane server (for example `t3 serve`, or one started over SSH) is using this T3 home (PID {pid}, port {port}). If a Raylane app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen Raylane. You can also set a separate RAYLANE_HOME and pair with the running server.",
             ),
             variables,
           );

@@ -1,5 +1,5 @@
-import { claimThreadOpen } from "@cobyte/client-runtime/state/thread-search";
-import { EnvironmentId, type ScopedThreadRef, ThreadId } from "@cobyte/contracts";
+import { claimThreadOpen } from "@raylane/client-runtime/state/thread-search";
+import { EnvironmentId, type ScopedThreadRef, ThreadId } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import { Atom } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";

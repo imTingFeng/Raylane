@@ -146,7 +146,7 @@ export function PluginManagementSections({
     return (
       <div
         key={plugin.id}
-        data-cobyte-plugin-card={plugin.id}
+        data-raylane-plugin-card={plugin.id}
         className="flex flex-col gap-2 rounded-md border border-border bg-background/60 p-2.5 text-xs"
       >
         <div className="flex items-start justify-between gap-2">
@@ -160,7 +160,7 @@ export function PluginManagementSections({
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
             {plugin.overridden ? (
               <span
-                data-cobyte-plugin-overridden={plugin.id}
+                data-raylane-plugin-overridden={plugin.id}
                 className="rounded bg-primary/15 px-1.5 py-0.5 font-mono text-3xs text-primary"
               >
                 <T>Overridden</T>
@@ -255,7 +255,7 @@ export function PluginManagementSections({
 
         {isConfirmingUninstall ? (
           <div
-            data-cobyte-uninstall-confirm={plugin.id}
+            data-raylane-uninstall-confirm={plugin.id}
             className="flex flex-col gap-2 rounded border border-error/30 bg-error-surface/30 p-2"
           >
             <label className="flex items-center gap-1.5 text-2xs text-foreground">
@@ -324,7 +324,7 @@ export function PluginManagementSections({
     <div className="flex flex-col gap-4">
       {needsRestart ? (
         <section
-          data-cobyte-restart-banner="true"
+          data-raylane-restart-banner="true"
           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs"
         >
           <div className="flex flex-col gap-0.5">
@@ -345,12 +345,12 @@ export function PluginManagementSections({
             </span>
           </div>
           <Button type="button" size="xs" variant="default" disabled={busy} onClick={onRestartApp}>
-            <T>Restart CoByte</T>
+            <T>Restart Raylane</T>
           </Button>
         </section>
       ) : null}
 
-      <section data-cobyte-plugins-section="bundled" className="flex flex-col gap-2">
+      <section data-raylane-plugins-section="bundled" className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-medium text-foreground">
             <T>Bundled · Default On</T>
@@ -361,7 +361,7 @@ export function PluginManagementSections({
         </div>
         {bundled.length === 0 && coreBuiltins.length === 0 ? (
           <p className="text-xs text-muted-foreground">
-            <T>Click Refresh Registry to inspect live plugins from the CoByte server.</T>
+            <T>Click Refresh Registry to inspect live plugins from the Raylane server.</T>
           </p>
         ) : (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -371,7 +371,7 @@ export function PluginManagementSections({
         )}
       </section>
 
-      <section data-cobyte-plugins-section="installed" className="flex flex-col gap-2">
+      <section data-raylane-plugins-section="installed" className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-medium text-foreground">
             <T>Installed On-Demand</T>
@@ -389,7 +389,7 @@ export function PluginManagementSections({
         )}
       </section>
 
-      <section data-cobyte-plugins-section="registry" className="flex flex-col gap-2">
+      <section data-raylane-plugins-section="registry" className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
             <PackageIcon className="size-3.5 text-muted-foreground" />
@@ -423,7 +423,7 @@ export function PluginManagementSections({
               return (
                 <div
                   key={entry.id}
-                  data-cobyte-catalog-item={entry.id}
+                  data-raylane-catalog-item={entry.id}
                   className="flex flex-col gap-1.5 rounded-md border border-border bg-background/50 p-2.5 text-xs"
                 >
                   <div className="flex items-start justify-between gap-2">

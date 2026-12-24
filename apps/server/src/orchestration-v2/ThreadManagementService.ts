@@ -1,7 +1,7 @@
 import type {
   OrchestrationV2SearchThreadInput,
   OrchestrationV2SearchThreadResult,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import type {
   ActiveThreadListEntry,
   ProjectionRecordField,
@@ -9,7 +9,7 @@ import type {
   ProjectionRecords,
   ShellSnapshotOptions,
 } from "./ProjectionStore.ts";
-import { latestUnheldRun } from "@cobyte/shared/orchestrationV2ThreadError";
+import { latestUnheldRun } from "@raylane/shared/orchestrationV2ThreadError";
 import {
   type ChatAttachment,
   CommandId,
@@ -48,11 +48,11 @@ import {
   type ScheduledTaskId,
   ThreadId,
   type TurnItemId,
-} from "@cobyte/contracts";
-import { delegatedTaskProgress } from "@cobyte/provider-core/server/subagentProjection";
-import { derivePendingBackgroundWork } from "@cobyte/shared/orchestrationV2PendingBackgroundWork";
-import { threadTranscriptHeader } from "@cobyte/shared/threadTranscript";
-import { AgentScope } from "@cobyte/shared/AgentScope";
+} from "@raylane/contracts";
+import { delegatedTaskProgress } from "@raylane/provider-core/server/subagentProjection";
+import { derivePendingBackgroundWork } from "@raylane/shared/orchestrationV2PendingBackgroundWork";
+import { threadTranscriptHeader } from "@raylane/shared/threadTranscript";
+import { AgentScope } from "@raylane/shared/AgentScope";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -602,7 +602,7 @@ export interface ThreadManagementServiceShape {
 export class ThreadManagementService extends Context.Service<
   ThreadManagementService,
   ThreadManagementServiceShape
->()("cobyte/orchestration-v2/ThreadManagementService") {}
+>()("raylane/orchestration-v2/ThreadManagementService") {}
 
 export const ACTIVE_RUN_STATUSES = [
   "preparing",

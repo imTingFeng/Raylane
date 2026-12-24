@@ -1,5 +1,5 @@
-import { EnvironmentId, type PersistedSavedEnvironmentRecord } from "@cobyte/contracts";
-import { fromLenientJson } from "@cobyte/shared/schemaJson";
+import { EnvironmentId, type PersistedSavedEnvironmentRecord } from "@raylane/contracts";
+import { fromLenientJson } from "@raylane/shared/schemaJson";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Base64 from "effect/encoding/Base64";
@@ -142,7 +142,7 @@ export class DesktopSavedEnvironments extends Context.Service<
       environmentId: string,
     ) => Effect.Effect<Option.Option<string>, DesktopSavedEnvironmentsGetSecretError>;
   }
->()("@cobyte/desktop/settings/DesktopSavedEnvironments") {}
+>()("@raylane/desktop/settings/DesktopSavedEnvironments") {}
 
 function toPersistedSavedEnvironmentRecord(
   record: PersistedSavedEnvironmentStorageRecord,

@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@cobyte/contracts";
+import type { EnvironmentId } from "@raylane/contracts";
 import { type RefObject, useEffect, useEffectEvent, useSyncExternalStore } from "react";
 
 import type { ThreadContextDropRef } from "./threadContextDrop.logic";
@@ -12,7 +12,7 @@ export function useThreadContextDrop(
   onDrop: (refs: ReadonlyArray<ThreadContextDropRef>, isActive: () => boolean) => void,
 ) {
   const handleDrop = useEffectEvent(onDrop);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- subscribes the target element to thread-context drop events and marks old drops inactive
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- subscribes the target element to thread-context drop events and marks old drops inactive
   useEffect(() => {
     const target = targetRef.current;
     if (!target) return;

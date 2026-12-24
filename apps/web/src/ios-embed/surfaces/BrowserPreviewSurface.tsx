@@ -1,6 +1,6 @@
 import { useState, type Dispatch, type MouseEvent, type SetStateAction } from "react";
 import { Globe, Monitor, RefreshCw, Send, Smartphone } from "lucide-react";
-import type { CobyteIosBridge } from "../bridge";
+import type { RaylaneIosBridge } from "../bridge";
 import type { WorkbenchPeekSummary } from "../components/PeekStrip";
 import {
   l10nError,
@@ -49,7 +49,7 @@ export function BrowserPreviewSurface({
   context,
   onUpdatePeek,
 }: {
-  readonly bridge: CobyteIosBridge;
+  readonly bridge: RaylaneIosBridge;
   readonly context: WorkbenchContextState;
   readonly onUpdatePeek: Dispatch<SetStateAction<WorkbenchPeekSummary>>;
 }) {

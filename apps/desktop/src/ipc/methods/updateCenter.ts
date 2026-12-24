@@ -1,4 +1,4 @@
-import { DesktopUpdateCenterChange, DesktopUpdateCenterState } from "@cobyte/contracts";
+import { DesktopUpdateCenterChange, DesktopUpdateCenterState } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { DesktopUpdateCenter } from "../../updates/DesktopUpdateCenter.ts";

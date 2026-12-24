@@ -11,8 +11,8 @@ import {
   type BillingCyclePlanRecord,
   type CurrencyCode,
   type ServerProvider,
-} from "@cobyte/contracts";
-import type { UsageRecord } from "@cobyte/provider-core/server/usage";
+} from "@raylane/contracts";
+import type { UsageRecord } from "@raylane/provider-core/server/usage";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 import {

@@ -1,8 +1,8 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import type {
   DesktopWindowsDefenderExclusionKind,
   DesktopWindowsDefenderExclusionsApplyOptions,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { msg, T, useGT, useMessages } from "gt-react";
 import {
   CheckCircle2Icon,
@@ -49,7 +49,7 @@ function exclusionKindLabel(
     case "antigravity-temp":
       return resolve(msg("Antigravity temp"));
     case "app-install":
-      return resolve(msg("CoByte install folder"));
+      return resolve(msg("Raylane install folder"));
   }
 }
 
@@ -61,7 +61,7 @@ export function useDesktopWindowsDefenderExclusions() {
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- clears the copy-feedback timer on unmount
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- clears the copy-feedback timer on unmount
   useEffect(() => {
     return () => {
       if (copyTimerRef.current !== null) {
@@ -177,7 +177,7 @@ export function WindowsDefenderExclusionsSettingsRow(props?: {
       ? gt("Windows Defender real-time protection is currently off; you can still add exclusions.")
       : state.verificationSource === "unverified"
         ? gt(
-            "Not yet added or verified by CoByte (Windows requires Administrator permission to read Defender exclusions).",
+            "Not yet added or verified by Raylane (Windows requires Administrator permission to read Defender exclusions).",
           )
         : gt(
             "{count, plural, one {{count} folder not yet excluded.} other {{count} folders not yet excluded.}}",
@@ -199,7 +199,7 @@ export function WindowsDefenderExclusionsSettingsRow(props?: {
     <SettingsRow
       {...rowIdentity}
       description={gt(
-        "Exclude Antigravity runtime, temp, and CoByte install folders from Windows Defender to speed up startup. Requests Administrator permission (UAC).",
+        "Exclude Antigravity runtime, temp, and Raylane install folders from Windows Defender to speed up startup. Requests Administrator permission (UAC).",
       )}
       status={
         <div className="space-y-2 pt-1">

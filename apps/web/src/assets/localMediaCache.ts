@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-const REMOTE_MEDIA_CACHE_NAME = "cobyte-remote-media-v1";
-const SYNTHETIC_CACHE_ORIGIN = "https://cobyte-local-cache.invalid/v1/";
+const REMOTE_MEDIA_CACHE_NAME = "raylane-remote-media-v1";
+const SYNTHETIC_CACHE_ORIGIN = "https://raylane-local-cache.invalid/v1/";
 const MAX_CACHEABLE_BYTES = 10 * 1024 * 1024;
 const MAX_STORED_ENTRIES = 300;
 const MAX_STORED_BYTES = 120 * 1024 * 1024;
@@ -54,8 +54,8 @@ async function pruneRemoteMediaCache(cache: Cache): Promise<void> {
     for (const req of requests) {
       const res = await cache.match(req);
       if (!res) continue;
-      const size = Number(res.headers.get("x-cobyte-size") ?? 0) || 0;
-      const cachedAt = Number(res.headers.get("x-cobyte-cached-at") ?? 0) || 0;
+      const size = Number(res.headers.get("x-raylane-size") ?? 0) || 0;
+      const cachedAt = Number(res.headers.get("x-raylane-cached-at") ?? 0) || 0;
       totalBytes += size;
       entries.push({ request: req, cachedAt, size });
     }
@@ -77,8 +77,8 @@ async function pruneRemoteMediaCache(cache: Cache): Promise<void> {
   let totalBytes = 0;
   for (const req of requests) {
     const res = await cache.match(req);
-    const size = Number(res?.headers.get("x-cobyte-size") ?? 0) || 0;
-    const cachedAt = Number(res?.headers.get("x-cobyte-cached-at") ?? 0) || 0;
+    const size = Number(res?.headers.get("x-raylane-size") ?? 0) || 0;
+    const cachedAt = Number(res?.headers.get("x-raylane-cached-at") ?? 0) || 0;
     totalBytes += size;
     entries.push({ request: req, cachedAt, size });
   }
@@ -146,8 +146,8 @@ export async function fetchAndCacheRemoteMedia(
           status: 200,
           headers: {
             "content-type": contentType,
-            "x-cobyte-cached-at": String(Date.now()),
-            "x-cobyte-size": String(blob.size),
+            "x-raylane-cached-at": String(Date.now()),
+            "x-raylane-size": String(blob.size),
           },
         });
         await cache.put(syntheticCacheUrl(cacheKey), storedResponse);
@@ -203,7 +203,7 @@ export function useCachedRemoteMediaUrl(input: {
     readonly failed: boolean;
   } | null>(null);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- syncs with async browser CacheStorage and network fetch for remote media previews
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- syncs with async browser CacheStorage and network fetch for remote media previews
   useEffect(() => {
     if (!active || memoryHit !== null) return;
     let cancelled = false;

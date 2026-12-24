@@ -1,10 +1,10 @@
-import { threadChipCopyTarget } from "@cobyte/client-runtime/thread-reference";
-import { type ComposerContextClipboardFragment, EnvironmentId, ThreadId } from "@cobyte/contracts";
+import { threadChipCopyTarget } from "@raylane/client-runtime/thread-reference";
+import { type ComposerContextClipboardFragment, EnvironmentId, ThreadId } from "@raylane/contracts";
 import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
   encodeComposerContextFragment,
-} from "@cobyte/shared/composerContextClipboard";
-import { threadContextRecord } from "@cobyte/shared/composerContextReferences";
+} from "@raylane/shared/composerContextClipboard";
+import { threadContextRecord } from "@raylane/shared/composerContextReferences";
 import { describe, expect, it } from "vite-plus/test";
 
 import { importPastedComposerText } from "./composerInlineTokenPaste";
@@ -17,7 +17,7 @@ const clipboard = (data: Record<string, string>) => ({
   getData: (type: string) => data[type] ?? "",
 });
 const chip = (title: string) =>
-  `[${title}](cobyte-context://v1/thread/${threadContextRecord(thread, title).contextId})`;
+  `[${title}](raylane-context://v1/thread/${threadContextRecord(thread, title).contextId})`;
 
 /** Imports every record it is offered, as the composer does for a thread its agent can read. */
 const importAll =
@@ -44,7 +44,7 @@ describe("importPastedComposerText", () => {
 
   it("makes a chip of a v2 link pasted without T3's clipboard format", () => {
     const text = importPastedComposerText(
-      clipboard({ "text/plain": "[Login](cobyte-thread://v2/env-1/thread-1)" }),
+      clipboard({ "text/plain": "[Login](raylane-thread://v2/env-1/thread-1)" }),
       importAll([]),
     );
     expect(text).toBe(chip("Login"));

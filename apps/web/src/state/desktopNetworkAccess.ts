@@ -2,7 +2,7 @@ import type {
   AdvertisedEndpoint,
   DesktopBridge,
   DesktopServerExposureState,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { Atom } from "effect/reactivity";

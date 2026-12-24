@@ -7,7 +7,7 @@ import { cachedTestTasks } from "./scripts/lib/cached-tests.ts";
 const TEST_EXCLUDE = [
   "archive/**",
   "**/.repos/**",
-  "**/.cobyte/**",
+  "**/.raylane/**",
   "**/node_modules/**",
   "**/dist/**",
   "**/dist-electron/**",
@@ -31,9 +31,9 @@ const RESTRICTED_IMPORT_PATHS = [
       "Use LegendList from @legendapp/list/react-native, with renderScrollComponent={NativeScrollView} in a screen. Pass whatever renderItem reads through extraData: rows only re-render when their item or extraData changes.",
   },
   {
-    name: "@cobyte/client-runtime",
+    name: "@raylane/client-runtime",
     message:
-      "Import from an explicit @cobyte/client-runtime/* subpath. The package has no root export.",
+      "Import from an explicit @raylane/client-runtime/* subpath. The package has no root export.",
   },
   {
     name: "@pierre/diffs/react",
@@ -96,7 +96,7 @@ export default defineConfig({
   run: {
     cache: taskCacheConfig,
     tasks: {
-      ...cachedTestTasks(process.env.COBYTE_CACHED_TESTS),
+      ...cachedTestTasks(process.env.RAYLANE_CACHED_TESTS),
       // The two knip passes read the same files and write nothing, so they run side by side.
       // The `knip:check` script runs this task, so `vp run knip:check` and `pnpm run knip:check` both use it.
       "knip:check:all": {
@@ -193,9 +193,9 @@ export default defineConfig({
       "apps/mobile/ios/**",
       "apps/mobile/uniwind-types.d.ts",
       // Vendored and generated C.
-      "apps/mobile/modules/cobyte-highlights/Vendor/**",
-      "apps/mobile/modules/cobyte-highlights/cpp/generated/**",
-      "apps/mobile/modules/cobyte-highlights/nitrogen/generated/**",
+      "apps/mobile/modules/raylane-highlights/Vendor/**",
+      "apps/mobile/modules/raylane-highlights/cpp/generated/**",
+      "apps/mobile/modules/raylane-highlights/nitrogen/generated/**",
       "*.icon/**",
     ],
     sortPackageJson: {},
@@ -229,7 +229,7 @@ export default defineConfig({
       "apps/mobile/uniwind-types.d.ts",
     ],
     plugins: ["eslint", "oxc", "react", "unicorn", "typescript"],
-    jsPlugins: ["./oxlint-plugin-cobyte/index.ts", "@shadcn/lint"],
+    jsPlugins: ["./oxlint-plugin-raylane/index.ts", "@shadcn/lint"],
     settings: {
       shadcn: { ui: "~/components/ui" },
     },
@@ -301,26 +301,26 @@ export default defineConfig({
         "error",
         { paths: [...RESTRICTED_IMPORT_PATHS, RESTRICTED_PULL_REQUEST_GLYPH_IMPORTS] },
       ],
-      "cobyte/no-global-process-runtime": "error",
-      "cobyte/no-inline-schema-compile": "error",
-      "cobyte/no-low-value-comments": "error",
-      "cobyte/no-manual-effect-runtime-in-tests": "error",
-      "cobyte/no-native-title-tooltip": "error",
+      "raylane/no-global-process-runtime": "error",
+      "raylane/no-inline-schema-compile": "error",
+      "raylane/no-low-value-comments": "error",
+      "raylane/no-manual-effect-runtime-in-tests": "error",
+      "raylane/no-native-title-tooltip": "error",
       // Test files only (the rule checks the filename).
-      "cobyte/no-polling-loop-in-tests": "error",
-      "cobyte/no-layout-command-approval-writes": "error",
-      "cobyte/no-raw-mcp-registration": "error",
-      "cobyte/no-real-time-wait-in-tests": "error",
-      "cobyte/no-test-in-loop": "error",
-      "cobyte/no-test-timeout-or-unreasoned-skip": "error",
-      "cobyte/no-rpc-permission-bypass": ["error", { allowRawClientAccess: true }],
-      "cobyte/no-unscoped-has": "error",
-      "cobyte/no-wall-clock-in-tests": "error",
-      "cobyte/namespace-node-imports": "error",
-      "cobyte/prefer-catch-tags": "error",
-      "cobyte/prefer-effect-fn": "error",
-      "cobyte/require-centered-scroll-gutter": "error",
-      "cobyte/require-suppression-reason": "error",
+      "raylane/no-polling-loop-in-tests": "error",
+      "raylane/no-layout-command-approval-writes": "error",
+      "raylane/no-raw-mcp-registration": "error",
+      "raylane/no-real-time-wait-in-tests": "error",
+      "raylane/no-test-in-loop": "error",
+      "raylane/no-test-timeout-or-unreasoned-skip": "error",
+      "raylane/no-rpc-permission-bypass": ["error", { allowRawClientAccess: true }],
+      "raylane/no-unscoped-has": "error",
+      "raylane/no-wall-clock-in-tests": "error",
+      "raylane/namespace-node-imports": "error",
+      "raylane/prefer-catch-tags": "error",
+      "raylane/prefer-effect-fn": "error",
+      "raylane/require-centered-scroll-gutter": "error",
+      "raylane/require-suppression-reason": "error",
     },
     overrides: [
       {
@@ -329,29 +329,29 @@ export default defineConfig({
           "**/{test,tests,testkit,testing,fixtures,integration}/**",
           "packages/provider-testing/**",
         ],
-        rules: { "cobyte/prefer-effect-fn": "off" },
+        rules: { "raylane/prefer-effect-fn": "off" },
       },
       {
         files: ["apps/web/src/**", "apps/mobile/src/**", "apps/desktop/src/**"],
         // Users still pick their own project icon from the full Lucide set.
         excludeFiles: ["apps/web/src/projectIconOptions.ts"],
-        rules: { "cobyte/no-sparkles-icon": "error" },
+        rules: { "raylane/no-sparkles-icon": "error" },
       },
       {
         files: ["apps/web/**/*.test.{ts,tsx}"],
-        rules: { "cobyte/require-disposable-render": "error" },
+        rules: { "raylane/require-disposable-render": "error" },
       },
       {
         files: ["apps/web/src/**/*.browser.test.{ts,tsx}"],
-        rules: { "cobyte/no-frame-waits-in-browser-tests": "error" },
+        rules: { "raylane/no-frame-waits-in-browser-tests": "error" },
       },
       {
         files: ["apps/**/src/**", "packages/**/src/**"],
-        rules: { "cobyte/no-dom-test-environment": "error" },
+        rules: { "raylane/no-dom-test-environment": "error" },
       },
       {
         files: ["packages/client-runtime/src/state/**", "apps/{web,mobile,desktop}/src/**"],
-        rules: { "cobyte/no-rpc-permission-bypass": ["error", { allowRawClientAccess: false }] },
+        rules: { "raylane/no-rpc-permission-bypass": ["error", { allowRawClientAccess: false }] },
       },
       {
         files: [
@@ -359,7 +359,7 @@ export default defineConfig({
           "packages/client-runtime/src/state/vcsAction.ts",
         ],
         rules: {
-          "cobyte/no-rpc-permission-bypass": [
+          "raylane/no-rpc-permission-bypass": [
             "error",
             { allowGuardInstallation: true, allowRawClientAccess: false },
           ],
@@ -372,34 +372,34 @@ export default defineConfig({
           "apps/web/src/components/device/DevicePhoneViewport.tsx",
           "apps/web/src/components/device/DeviceDuoViewport.tsx",
         ],
-        rules: { "cobyte/no-rpc-permission-bypass": ["error", { allowRawClientAccess: true }] },
+        rules: { "raylane/no-rpc-permission-bypass": ["error", { allowRawClientAccess: true }] },
       },
       {
         files: ["packages/client-runtime/src/connection/outdatedHostUpdate.ts"],
-        rules: { "cobyte/no-rpc-permission-bypass": "off" },
+        rules: { "raylane/no-rpc-permission-bypass": "off" },
       },
       {
         files: [
           "packages/client-runtime/src/rpc/**",
           "**/*.{test,spec}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
         ],
-        rules: { "cobyte/no-rpc-permission-bypass": "off" },
+        rules: { "raylane/no-rpc-permission-bypass": "off" },
       },
       {
         files: ["packages/shared/src/HostProcess.ts"],
-        rules: { "cobyte/no-global-process-runtime": "off" },
+        rules: { "raylane/no-global-process-runtime": "off" },
       },
       {
         // The `t3` npm launcher is published as plain, dependency-free Node.
         files: ["scripts/npm-launcher/**"],
         rules: {
-          "cobyte/no-global-process-runtime": "off",
-          "cobyte/namespace-node-imports": "off",
+          "raylane/no-global-process-runtime": "off",
+          "raylane/namespace-node-imports": "off",
         },
       },
       {
         files: ["apps/server/src/mcp/McpHttpServer.ts"],
-        rules: { "cobyte/no-raw-mcp-registration": "off" },
+        rules: { "raylane/no-raw-mcp-registration": "off" },
       },
       {
         // The client RPC, the layer that builds it, and the tests that stand in for a person.
@@ -409,7 +409,7 @@ export default defineConfig({
           "apps/server/src/ws.test.ts",
           "apps/server/src/workspace/TaskFolders.testkit.ts",
         ],
-        rules: { "cobyte/no-layout-command-approval-writes": "off" },
+        rules: { "raylane/no-layout-command-approval-writes": "off" },
       },
       {
         files: ["apps/web/src/**"],
@@ -446,16 +446,16 @@ export default defineConfig({
                     "expo",
                     "expo-*",
                     "lucide-react",
-                    "@cobyte/client-runtime",
-                    "@cobyte/client-runtime/*",
+                    "@raylane/client-runtime",
+                    "@raylane/client-runtime/*",
                     "../client/*",
                     "../server/*",
                     "../../client/*",
                     "../../server/*",
                     "../../../client/*",
                     "../../../server/*",
-                    "@cobyte/source-control-*/client/*",
-                    "@cobyte/source-control-*/server/*",
+                    "@raylane/source-control-*/client/*",
+                    "@raylane/source-control-*/server/*",
                   ],
                   message:
                     "Shared forge definitions load on the server and every client; keep UI and server code out.",
@@ -475,7 +475,7 @@ export default defineConfig({
               patterns: [
                 {
                   group: [
-                    "@cobyte/source-control-*/client/*",
+                    "@raylane/source-control-*/client/*",
                     "../client/*",
                     "../../client/*",
                     "../../../client/*",
@@ -491,8 +491,8 @@ export default defineConfig({
       {
         files: ["apps/mobile/src/**"],
         rules: {
-          "cobyte/no-mobile-uniwind-theme-escape-hatches": "error",
-          "cobyte/require-registered-list-scroll": "error",
+          "raylane/no-mobile-uniwind-theme-escape-hatches": "error",
+          "raylane/require-registered-list-scroll": "error",
         },
       },
       {
@@ -502,12 +502,12 @@ export default defineConfig({
           "apps/mobile/src/components/ui/AppSymbol.android.tsx",
           "apps/mobile/src/features/pull-requests/pullRequestGlyphs.ts",
         ],
-        rules: { "cobyte/no-mobile-pull-request-glyph-literals": "error" },
+        rules: { "raylane/no-mobile-pull-request-glyph-literals": "error" },
       },
       {
         files: ["apps/mobile/src/**"],
         excludeFiles: ["**/*.test.{ts,tsx}"],
-        rules: { "cobyte/no-ambiguous-detail-navigation": "error" },
+        rules: { "raylane/no-ambiguous-detail-navigation": "error" },
       },
       {
         // Raw ResizeObserver state commits miss the paint; observeResize flushes derived layout together.
@@ -516,7 +516,7 @@ export default defineConfig({
           "apps/web/src/lib/observeResize.ts",
           "**/*.{test,spec}.{ts,tsx,js,jsx,mts,cts,mjs,cjs}",
         ],
-        rules: { "cobyte/no-raw-resize-observer": "error" },
+        rules: { "raylane/no-raw-resize-observer": "error" },
       },
       {
         files: ["apps/web/src/**"],
@@ -524,11 +524,11 @@ export default defineConfig({
       },
       {
         files: ["apps/web/src/**"],
-        rules: { "cobyte/no-outset-state-indicators": "error" },
+        rules: { "raylane/no-outset-state-indicators": "error" },
       },
       {
         files: ["apps/web/src/**"],
-        rules: { "cobyte/max-settings-description-length": "error" },
+        rules: { "raylane/max-settings-description-length": "error" },
       },
       {
         files: ["apps/*/src/**", "packages/*/src/**"],
@@ -539,7 +539,7 @@ export default defineConfig({
           // Real user quotes stay verbatim.
           "apps/marketing/src/lib/tweets.ts",
         ],
-        rules: { "cobyte/no-em-dash-copy": "error" },
+        rules: { "raylane/no-em-dash-copy": "error" },
       },
       {
         files: ["apps/web/src/**"],
@@ -605,7 +605,7 @@ export default defineConfig({
           "apps/mobile/src/features/development/**",
           "packages/client-runtime/src/rpc/**",
         ],
-        rules: { "cobyte/no-untranslated-copy": "error" },
+        rules: { "raylane/no-untranslated-copy": "error" },
       },
       {
         // React Compiler owns memoization; upstream rules do not ban redundant useMemo/useCallback.
@@ -619,7 +619,7 @@ export default defineConfig({
           "react/jsx-no-constructed-context-values": "off",
           "react/memo-dependencies": "error",
           "react/preserve-manual-memoization": "error",
-          // Render-time clock reads use @cobyte/client-runtime/clock or state seeded with the
+          // Render-time clock reads use @raylane/client-runtime/clock or state seeded with the
           // time; any other read carries a suppression that says why. oxlint also flags time reads
           // inside event handlers (oxc#27309); those suppressions cite it.
           "react/purity": "error",
@@ -628,7 +628,7 @@ export default defineConfig({
           "react/set-state-in-render": "error",
           "react/static-components": "error",
           "react/unsupported-syntax": "error",
-          "cobyte/no-manual-memo": "error",
+          "raylane/no-manual-memo": "error",
         },
       },
       {
@@ -640,22 +640,22 @@ export default defineConfig({
           "packages/shared/src/**",
         ],
         excludeFiles: ["**/*.test.ts", "**/*.test.tsx"],
-        rules: { "cobyte/no-hermes-unsupported-apis": "error" },
+        rules: { "raylane/no-hermes-unsupported-apis": "error" },
       },
       {
         // Directives hide bailouts from mobile's compiler-coverage check; retain hooks until its allowlist is empty.
         files: ["apps/mobile/src/**/*.{ts,tsx}"],
-        rules: { "cobyte/no-manual-memo": ["error", { allowMemoHooks: true }] },
+        rules: { "raylane/no-manual-memo": ["error", { allowMemoHooks: true }] },
       },
       {
         files: ["apps/web/src/**", "apps/mobile/src/**", "packages/*/src/**"],
-        rules: { "cobyte/no-unreasoned-state-sync": "error" },
+        rules: { "raylane/no-unreasoned-state-sync": "error" },
       },
       {
         // React Compiler caches use* functions only if they call a hook.
         files: ["apps/web/src/**/*.{ts,tsx}", "apps/mobile/src/**/*.{ts,tsx}"],
         excludeFiles: ["**/*.test.ts", "**/*.test.tsx"],
-        rules: { "cobyte/no-hookless-use-function": "error" },
+        rules: { "raylane/no-hookless-use-function": "error" },
       },
       {
         files: [
@@ -678,13 +678,13 @@ export default defineConfig({
           "apps/mobile/src/features/threads/thread-list-v2-items.tsx",
           "apps/mobile/src/components/ui/SecretTextInput.android.tsx",
           "apps/mobile/src/lib/useMobileNavigationTheme.ts",
-          "apps/mobile/src/native/CoByteComposerEditor.ios.tsx",
-          "apps/mobile/src/native/CoByteComposerEditor.native.tsx",
+          "apps/mobile/src/native/RaylaneComposerEditor.ios.tsx",
+          "apps/mobile/src/native/RaylaneComposerEditor.native.tsx",
           "apps/mobile/src/native/SelectableMarkdownText.tsx",
           "apps/mobile/src/native/useEnrichedLinkVariants.ts",
         ],
         rules: {
-          "cobyte/no-mobile-uniwind-theme-escape-hatches": ["error", { allowUniwindTheme: true }],
+          "raylane/no-mobile-uniwind-theme-escape-hatches": ["error", { allowUniwindTheme: true }],
         },
       },
     ],

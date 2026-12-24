@@ -1,4 +1,4 @@
-import { AuthSessionId } from "@cobyte/contracts";
+import { AuthSessionId } from "@raylane/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 

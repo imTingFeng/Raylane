@@ -1,4 +1,4 @@
-import { EnvironmentId, ThreadId, type DiscoveredLocalServer } from "@cobyte/contracts";
+import { EnvironmentId, ThreadId, type DiscoveredLocalServer } from "@raylane/contracts";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 

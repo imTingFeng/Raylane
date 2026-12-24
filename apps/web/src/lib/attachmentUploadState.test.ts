@@ -1,4 +1,4 @@
-import { EnvironmentId } from "@cobyte/contracts";
+import { EnvironmentId } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { attachmentUploadBlockReason } from "./attachmentUploadState";

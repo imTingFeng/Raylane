@@ -1,4 +1,4 @@
-import { resolveQueuedEditExit } from "@cobyte/client-runtime/queued-run-edit";
+import { resolveQueuedEditExit } from "@raylane/client-runtime/queued-run-edit";
 import type {
   ChatAttachment,
   ChatFileAttachment,
@@ -9,7 +9,7 @@ import type {
   ModelSelection,
   OrchestrationMessageContext,
   ResponseContextRecord,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Equal from "effect/Equal";
 import {
   composerDraftHasUserContent,

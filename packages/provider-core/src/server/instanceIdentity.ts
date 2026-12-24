@@ -1,7 +1,7 @@
-import type { ProviderDriverKind, ServerProvider } from "@cobyte/contracts";
+import type { ProviderDriverKind, ServerProvider } from "@raylane/contracts";
 
-import type { ProviderInstance } from "@cobyte/provider-core/server/driver";
-import type { ServerProviderDraft } from "@cobyte/provider-core/server/snapshotProbe";
+import type { ProviderInstance } from "@raylane/provider-core/server/driver";
+import type { ServerProviderDraft } from "@raylane/provider-core/server/snapshotProbe";
 
 export const withInstanceIdentity =
   (input: {

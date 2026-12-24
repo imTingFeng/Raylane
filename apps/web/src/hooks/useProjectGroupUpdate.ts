@@ -1,11 +1,11 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
-import { AuthOrchestrationOperateScope, type ProjectIconOverride } from "@cobyte/contracts";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
+import { AuthOrchestrationOperateScope, type ProjectIconOverride } from "@raylane/contracts";
 import {
   isAtomCommandInterrupted,
   mapAtomCommandResult,
   squashAtomCommandFailure,
   type AtomCommandResult,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import { AsyncResult } from "effect/reactivity";
 import * as Cause from "effect/Cause";
 import { msg } from "gt-react";

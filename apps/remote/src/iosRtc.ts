@@ -1,4 +1,4 @@
-import { decodeRemoteReply } from "@cobyte/surface-bridge/transport";
+import { decodeRemoteReply } from "@raylane/surface-bridge/transport";
 import { MainThreadRtcBridge, type RtcWorkerNotice } from "./rtcBridge";
 
 /** WebKit messages support JSON values but cannot transfer the worker's ArrayBuffer. */

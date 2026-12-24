@@ -288,7 +288,7 @@ function errorMessage(error: unknown): string {
 }
 
 /**
- * Bidirectional E2EE + PoP client connector for a single CoByte host reachable via
+ * Bidirectional E2EE + PoP client connector for a single Raylane host reachable via
  * a Relay. Paired devices may switch to authenticated LAN or WebRTC paths.
  */
 export class RelayClientConnector {
@@ -346,7 +346,7 @@ export class RelayClientConnector {
 
   constructor(options: RelayClientConnectorOptions = {}) {
     this.connectionId = options.connectionId ?? crypto.randomUUID();
-    this.label = options.label?.trim() || "Remote CoByte Host";
+    this.label = options.label?.trim() || "Remote Raylane Host";
     this.heartbeatIntervalMs = Math.max(3_000, options.heartbeatIntervalMs ?? DEFAULT_HEARTBEAT_MS);
     this.requestTimeoutMs = Math.max(2_000, options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS);
     this.lanProbeTimeoutMs = Math.min(
@@ -455,7 +455,7 @@ export class RelayClientConnector {
       headers.Authorization = `Bearer ${this.routeToken}`;
     }
     if (this.session?.deviceId) {
-      headers["X-CoByte-Device"] = this.session.deviceId;
+      headers["X-Raylane-Device"] = this.session.deviceId;
     }
     return headers;
   }
@@ -1164,20 +1164,12 @@ export class RelayClientConnector {
 
   /** Push an ordered batch of encrypted multiplexed TCP tunnel frames to the host. */
   async pushTunnel(params: TunnelPushParams, signal?: AbortSignal): Promise<TunnelPushReply> {
-    return this.call<TunnelPushReply>(
-      "tunnel.push",
-      params,
-      signal ? { signal } : undefined,
-    );
+    return this.call<TunnelPushReply>("tunnel.push", params, signal ? { signal } : undefined);
   }
 
-  /** Request a single-use CoByte pairing credential over the E2EE channel for full-environment auth. */
+  /** Request a single-use Raylane pairing credential over the E2EE channel for full-environment auth. */
   async requestTunnelBootstrap(signal?: AbortSignal): Promise<TunnelBootstrapReply> {
-    return this.call<TunnelBootstrapReply>(
-      "tunnel.bootstrap",
-      {},
-      signal ? { signal } : undefined,
-    );
+    return this.call<TunnelBootstrapReply>("tunnel.bootstrap", {}, signal ? { signal } : undefined);
   }
 
   /** Open a resumable encrypted downstream byte-stream over active WebRTC (or Relay fallback). */

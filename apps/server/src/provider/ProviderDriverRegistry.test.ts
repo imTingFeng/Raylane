@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
-import { ProviderDriverKind } from "@cobyte/contracts";
-import type { AnyProviderDriver } from "@cobyte/provider-core/server/driver";
+import { ProviderDriverKind } from "@raylane/contracts";
+import type { AnyProviderDriver } from "@raylane/provider-core/server/driver";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Scope from "effect/Scope";

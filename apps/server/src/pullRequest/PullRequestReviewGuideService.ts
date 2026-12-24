@@ -20,10 +20,10 @@ import {
   type PullRequestStack,
   type RepositoryIdentity,
   type ThreadPullRequestKey,
-} from "@cobyte/contracts";
-import type { ReviewGuideStackLayer } from "@cobyte/provider-core/server/textGeneration";
-import { withoutRemoteUrlCredentials } from "@cobyte/shared/cloneUrl";
-import { resolveProjectSettings } from "@cobyte/shared/projectSettings";
+} from "@raylane/contracts";
+import type { ReviewGuideStackLayer } from "@raylane/provider-core/server/textGeneration";
+import { withoutRemoteUrlCredentials } from "@raylane/shared/cloneUrl";
+import { resolveProjectSettings } from "@raylane/shared/projectSettings";
 import { sourceControlDefinitions } from "../sourceControl/sourceControlDefinitions.ts";
 
 import * as ServerConfig from "../config.ts";
@@ -54,7 +54,7 @@ export class PullRequestReviewGuideService extends Context.Service<
       PullRequestService.PullRequestError
     >;
   }
->()("cobyte/pullRequest/PullRequestReviewGuideService") {}
+>()("raylane/pullRequest/PullRequestReviewGuideService") {}
 
 const keyString = (key: ThreadPullRequestKey) => `${key.host}/${key.repository}#${key.number}`;
 
@@ -212,7 +212,7 @@ const make = Effect.gen(function* () {
         ),
       );
     // FETCH_HEAD is workspace-global; isolate this run's base from concurrent fetches.
-    const baseRef = `refs/cobyte/review-guide/${runId}/base`;
+    const baseRef = `refs/raylane/review-guide/${runId}/base`;
     yield* fetch([`+refs/heads/${detail.baseBranch}:${baseRef}`]);
     yield* Effect.addFinalizer(() =>
       git

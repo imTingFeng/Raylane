@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
-import { FROZEN_PRIMITIVE_NAMES, type JsonNode } from "@cobyte/plugin-ui-renderer/protocol";
+import { FROZEN_PRIMITIVE_NAMES, type JsonNode } from "@raylane/plugin-ui-renderer/protocol";
 
 import { PluginNodeRenderer } from "./PluginNodeRenderer";
 import { StreamLogHost } from "./StreamLogHost";

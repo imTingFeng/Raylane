@@ -3,7 +3,7 @@ import {
   EnvironmentId,
   ThreadId,
   type ContextMenuItem,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -35,7 +35,7 @@ function recordEffect(action: string) {
 }
 
 vi.mock("../i18n/useUiLanguage", async () => {
-  const { translate } = await import("@cobyte/shared/i18n/messages");
+  const { translate } = await import("@raylane/shared/i18n/messages");
   return { useUiLanguage: () => ({ language: "en", t: translate.bind(null, "en") }) };
 });
 vi.mock("react", () => ({
@@ -84,7 +84,7 @@ vi.mock("../localApi", () => ({
     },
   }),
 }));
-vi.mock("@cobyte/client-runtime/state/project-grouping", () => ({
+vi.mock("@raylane/client-runtime/state/project-grouping", () => ({
   deriveLogicalProjectKeyFromSettings: () => "project",
   derivePhysicalProjectKey: () => "project",
   selectProjectGroupingSettings: () => ({}),

@@ -4,13 +4,13 @@ import {
   type EnvironmentThreadShell,
   type PendingSubagentRequest,
   presentThreadShell,
-} from "@cobyte/client-runtime/state/models";
-import { isShownUnderParent } from "@cobyte/client-runtime/state/threads";
+} from "@raylane/client-runtime/state/models";
+import { isShownUnderParent } from "@raylane/client-runtime/state/threads";
 import type { AnyRouter } from "@tanstack/react-router";
-import { parseThreadKey, threadKey } from "@cobyte/client-runtime/state/entities";
-import type { EnvironmentId, OrchestrationV2ThreadShell, ThreadId } from "@cobyte/contracts";
-import { monitorHoldsWakeCompletion } from "@cobyte/shared/orchestrationV2PendingBackgroundWork";
-import type { ClientSettings } from "@cobyte/contracts/settings";
+import { parseThreadKey, threadKey } from "@raylane/client-runtime/state/entities";
+import type { EnvironmentId, OrchestrationV2ThreadShell, ThreadId } from "@raylane/contracts";
+import { monitorHoldsWakeCompletion } from "@raylane/shared/orchestrationV2PendingBackgroundWork";
+import type { ClientSettings } from "@raylane/contracts/settings";
 import * as Option from "effect/Option";
 import type { AtomRegistry } from "effect/reactivity";
 import {

@@ -18,7 +18,7 @@ import {
   type TunnelPushReply,
   type TunnelStreamParams,
   type TunnelUpFrame,
-} from "@cobyte/surface-bridge/tunnel";
+} from "@raylane/surface-bridge/tunnel";
 
 export interface GatewayTunnelContext {
   readonly deviceId: string;
@@ -27,7 +27,7 @@ export interface GatewayTunnelContext {
 }
 
 export interface GatewayTunnelAdapter {
-  /** Dials the host's own local CoByte server loopback socket (never client-chosen targets). */
+  /** Dials the host's own local Raylane server loopback socket (never client-chosen targets). */
   readonly dial: (signal: AbortSignal) => Promise<NodeNet.Socket>;
   readonly issueBootstrap?: (context: GatewayTunnelContext) => Promise<TunnelBootstrapReply>;
   readonly maxStreams?: number;

@@ -7,8 +7,8 @@ import type {
   VcsListRemotesResult,
   VcsListWorkspaceFilesResult,
   VcsRepositoryIdentity,
-} from "@cobyte/contracts";
-import { CheckpointRef } from "@cobyte/contracts";
+} from "@raylane/contracts";
+import { CheckpointRef } from "@raylane/contracts";
 import * as VcsProcess from "./VcsProcess.ts";
 
 export interface VcsCaptureCheckpointInput {
@@ -140,4 +140,4 @@ export class VcsDriver extends Context.Service<
     ) => Effect.Effect<ReadonlyArray<string>, VcsError>;
     readonly initRepository: (input: VcsInitInput) => Effect.Effect<void, VcsError>;
   }
->()("cobyte/vcs/VcsDriver") {}
+>()("raylane/vcs/VcsDriver") {}

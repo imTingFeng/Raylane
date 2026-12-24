@@ -2,24 +2,24 @@ import {
   scopeProjectRef,
   scopeThreadRef,
   scopedThreadKey,
-} from "@cobyte/client-runtime/environment";
-import { threadRuntimeIsActive } from "@cobyte/client-runtime/state/shell";
+} from "@raylane/client-runtime/environment";
+import { threadRuntimeIsActive } from "@raylane/client-runtime/state/shell";
 import {
   dockPanelDefaultTitle,
   type DockDirectoryMode,
   type DockPanelDescriptor,
   type DockPanelKind,
   type WorkspaceLayoutPresetId,
-} from "@cobyte/client-runtime/state/workspace-layout";
+} from "@raylane/client-runtime/state/workspace-layout";
 import {
   AuthTerminalOperateScope,
   EnvironmentId,
   ThreadId,
   TurnItemId,
   type ScopedThreadRef,
-} from "@cobyte/contracts";
-import { projectScriptCwd, projectScriptRuntimeEnv } from "@cobyte/shared/projectScripts";
-import { resolveTerminalSessionLabel } from "@cobyte/shared/terminalLabelsCopy";
+} from "@raylane/contracts";
+import { projectScriptCwd, projectScriptRuntimeEnv } from "@raylane/shared/projectScripts";
+import { resolveTerminalSessionLabel } from "@raylane/shared/terminalLabelsCopy";
 import { useAtomValue } from "@effect/atom-react";
 import * as Schema from "effect/Schema";
 import { Atom } from "effect/reactivity";
@@ -175,7 +175,7 @@ function V2TerminalAuxPane({
   const environmentId = threadRef?.environmentId ?? null;
   const threadId = threadRef?.threadId ?? null;
   const feed = useTerminalDrawerSessions(environmentId, threadId);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- reconcile host PTY snapshots with pending local launches and closes
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- reconcile host PTY snapshots with pending local launches and closes
   useEffect(() => {
     if (!feed || !environmentId || !threadId) return;
     useTerminalUiStateStore.getState().reconcileTerminalIds(

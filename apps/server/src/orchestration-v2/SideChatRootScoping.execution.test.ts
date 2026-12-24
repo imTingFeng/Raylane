@@ -10,8 +10,8 @@ import {
   RunId,
   ThreadId,
   TurnItemId,
-} from "@cobyte/contracts";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+} from "@raylane/contracts";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Queue from "effect/Queue";

@@ -1,4 +1,4 @@
-import { hostPreviewMimeTypeFromExtension } from "@cobyte/shared/filePreview";
+import { hostPreviewMimeTypeFromExtension } from "@raylane/shared/filePreview";
 import * as Base64 from "effect/encoding/Base64";
 
 /**

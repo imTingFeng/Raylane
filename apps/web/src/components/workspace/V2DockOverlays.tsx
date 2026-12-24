@@ -9,7 +9,7 @@ import {
   type DockRect,
   type V2DragDisposition,
   type WorkspaceDockLayoutState,
-} from "@cobyte/client-runtime/state/workspace-layout";
+} from "@raylane/client-runtime/state/workspace-layout";
 import { T, useGT } from "gt-react";
 import { ArrowDownLeftIcon, GripVerticalIcon, PanelLeftIcon, PinIcon, XIcon } from "lucide-react";
 import {
@@ -88,7 +88,7 @@ export function DockPanelHostSlot({
 
   // Move the panel's persistent portal container into this group or float slot without recreating
   // the portal target, preserving DOM/scroll/editor state across splits, tear-offs, and re-docks.
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- attaches the panel's stable portal DOM container to its active host slot during commit
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- attaches the panel's stable portal DOM container to its active host slot during commit
   useLayoutEffect(() => {
     const slot = slotRef.current;
     if (!slot || !portalContainer) return;

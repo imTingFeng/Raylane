@@ -1,23 +1,23 @@
 # Outside agents
 
-Agents that CoByte did not start can work with an environment through its MCP
+Agents that Raylane did not start can work with an environment through its MCP
 server. They can read projects and threads, start and message threads, and
 check which providers and models are available. This covers Claude Code or
 Codex in your own terminal, ChatGPT, and bots that support MCP. Each agent signs
 in once, and you choose what it may do.
 
-## Add CoByte to an assistant app
+## Add Raylane to an assistant app
 
-Open the command palette (`Cmd/Ctrl+K`) and choose **Use CoByte in another
+Open the command palette (`Cmd/Ctrl+K`) and choose **Use Raylane in another
 app (MCP)**, or use the button in **Settings → Sharing & access**. Pick the
 app and follow the step for that app. Assistants like
-Poke and Claude run in the cloud, so the wizard first asks you to sign in to CoByte
+Poke and Claude run in the cloud, so the wizard first asks you to sign in to Raylane
 Connect and turn it on for the environment. To reach your other machines through
 the same connection, turn on **Linked environments** in Labs and
 [link them](./remote-access.md#link-another-environment).
 
 When the app opens the sign-in page, choose what it may do and approve with your
-CoByte Connect account. On an older environment, the wizard asks for the level and
+Raylane Connect account. On an older environment, the wizard asks for the level and
 gives you a code to paste instead. A code works once, for 5 minutes, and
 approves only that level.
 
@@ -35,11 +35,11 @@ example:
 https://<environment-address>/mcp
 ```
 
-When CoByte Connect serves the environment, the copied URL is its CoByte Connect
+When Raylane Connect serves the environment, the copied URL is its Raylane Connect
 address, which agents can reach from anywhere. Otherwise it uses the route this
 device is connected over, so an agent on the same device can reach it.
 
-- **An agent on your own computers** can use `localhost` on the host, CoByte
+- **An agent on your own computers** can use `localhost` on the host, Raylane
   Connect, or any `https` address, such as
   [Tailscale HTTPS](./remote-access.md#tailscale-https). Signing in sends the
   agent's credentials to the environment, and agents only do that over `https`
@@ -47,14 +47,14 @@ device is connected over, so an agent on the same device can reach it.
   `http://100.x.y.z:3773`, lets an agent find the environment but not finish
   signing in.
 - **A hosted agent**, such as ChatGPT or a bot running in the cloud, must reach
-  the environment from the internet. Use the CoByte Connect address. A Tailscale
+  the environment from the internet. Use the Raylane Connect address. A Tailscale
   address only works from your own tailnet.
 
 ## Approve a sign-in
 
 The first time an agent connects, it opens a sign-in page. When the agent
-reaches the environment through CoByte Connect, the page opens on the CoByte web
-app: sign in with the CoByte Connect account the environment is linked to and
+reaches the environment through Raylane Connect, the page opens on the Raylane web
+app: sign in with the Raylane Connect account the environment is linked to and
 approve there, without a code. Otherwise the page opens on the environment.
 Either page names the agent and where its access goes:
 
@@ -64,12 +64,12 @@ Either page names the agent and where its access goes:
   Anyone who runs that service gets the access.
 
 Only approve a sign-in you just started. On the environment's own page, enter a
-code from **Use CoByte in another app (MCP)**, **Settings → Sharing & access**,
+code from **Use Raylane in another app (MCP)**, **Settings → Sharing & access**,
 or `t3 auth pairing create` on the host. A browser already signed in to the
 environment with permission to manage access can approve without a code. On the
 web app, **Use a sign-in code instead** opens the environment's own page.
 
-A code from **Use CoByte in another app (MCP)** already carries the level you
+A code from **Use Raylane in another app (MCP)** already carries the level you
 picked there. With another code, choose what the agent may do here: **Auto** is
 selected by default, or the closest lower mode allowed by your organization’s
 policy. Approving without a code starts at **Read only**:
@@ -86,19 +86,19 @@ policy. Approving without a code starts at **Read only**:
 
 ## What outside agents can call
 
-Some tools only work for an agent running inside a CoByte thread, because they act
+Some tools only work for an agent running inside a Raylane thread, because they act
 as that thread: subagents, secret requests, rendered HTML, the browser preview,
 devices, and worktree handoff. They still appear in an outside agent's tool
 list, but calling one returns an error saying it needs an agent running inside
-CoByte.
+Raylane.
 
-- To hand off work, start a thread with `cobyte_thread_launch`, then follow it with
-  `cobyte_thread_wait` or `cobyte_thread_read`, instead of `create_threads` or
+- To hand off work, start a thread with `raylane_thread_launch`, then follow it with
+  `raylane_thread_wait` or `raylane_thread_read`, instead of `create_threads` or
   `delegate_task`.
 - Tools that default to the caller's own project or thread need an explicit
   `projectId` or `threadId`.
-- To list threads across projects, call `cobyte_thread_list` with
-  `allProjects: true`, or use `cobyte_thread_search`.
+- To list threads across projects, call `raylane_thread_list` with
+  `allProjects: true`, or use `raylane_thread_search`.
 
 ## Claude Code
 
@@ -127,7 +127,7 @@ codex mcp login t3
 Add the environment as a custom MCP app in ChatGPT's apps settings:
 
 1. Create a new app or plugin with a custom MCP server.
-2. Set the server URL to `https://<environment-address>/mcp`, using the CoByte
+2. Set the server URL to `https://<environment-address>/mcp`, using the Raylane
    Connect address.
 3. Choose **OAuth** for authentication. ChatGPT discovers the rest; you do not
    need a client ID or secret.
@@ -152,7 +152,7 @@ away longer, or reconnects after a restart, is told some may be missing and
 should reread what it cares about. Webhooks go only to public `https` addresses,
 a subscription lasts at most an hour before the bot must renew it, and signing
 the bot out ends its subscriptions. To test with a receiver on your own machine
-or network, start the environment with `COBYTE_MCP_WEBHOOK_ALLOWED_HOSTS` set to
+or network, start the environment with `RAYLANE_MCP_WEBHOOK_ALLOWED_HOSTS` set to
 its host names, for example `localhost,127.0.0.1`; those hosts may also use
 plain `http`.
 

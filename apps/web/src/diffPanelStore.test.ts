@@ -1,6 +1,6 @@
-import { EnvironmentId, RunId, ThreadId, TurnItemId } from "@cobyte/contracts";
+import { EnvironmentId, RunId, ThreadId, TurnItemId } from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import {

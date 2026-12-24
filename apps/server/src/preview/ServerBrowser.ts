@@ -47,13 +47,13 @@ import {
   ThreadId,
   SERVER_BROWSER_AUTOMATION_CLIENT_ID,
   type PreviewAppearancePreference,
-} from "@cobyte/contracts";
-import { AgentScope, agentScopeLauncherScript } from "@cobyte/shared/AgentScope";
-import { writeFileStringAtomically } from "@cobyte/shared/atomicWrite";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { appLinkUrl } from "@cobyte/shared/appLinks";
-import { normalizePreviewUrl } from "@cobyte/shared/preview";
-import { resolvePreviewViewport } from "@cobyte/shared/previewViewport";
+} from "@raylane/contracts";
+import { AgentScope, agentScopeLauncherScript } from "@raylane/shared/AgentScope";
+import { writeFileStringAtomically } from "@raylane/shared/atomicWrite";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { appLinkUrl } from "@raylane/shared/appLinks";
+import { normalizePreviewUrl } from "@raylane/shared/preview";
+import { resolvePreviewViewport } from "@raylane/shared/previewViewport";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
@@ -405,7 +405,7 @@ export class ServerBrowser extends Context.Service<
 
     readonly profileReporter: Effect.Effect<ProfileReporter, never, Scope.Scope>;
   }
->()("cobyte/preview/ServerBrowser") {}
+>()("raylane/preview/ServerBrowser") {}
 
 interface ViewerState {
   readonly id: string;
@@ -1921,7 +1921,7 @@ const make = Effect.gen(function* () {
   const assertTabCapacity = (agentSessionId: string) => {
     if (atTabLimit(agentSessionId))
       throw new BrowserControlInterrupted({
-        message: `Too many server browser tabs are open (${AGENT_TAB_LIMIT} per agent session, ${SERVER_TAB_LIMIT} per server). Close one with cobyte_preview_close or reuse one from preview_status tabs.`,
+        message: `Too many server browser tabs are open (${AGENT_TAB_LIMIT} per agent session, ${SERVER_TAB_LIMIT} per server). Close one with raylane_preview_close or reuse one from preview_status tabs.`,
         reason: "tabLimit",
       });
   };
@@ -2998,7 +2998,7 @@ const make = Effect.gen(function* () {
           throw new ServerBrowserPage.ServerBrowserOperationError({
             tag: "PreviewAutomationExecutionError",
             message:
-              "The desktop did not draw the page at the new size. Show or restore the CoByte window and try again.",
+              "The desktop did not draw the page at the new size. Show or restore the Raylane window and try again.",
           });
         }
         // Only a read after the draw, with no page resize or load during it, measures this resize.

@@ -9,7 +9,7 @@ const protocol = new URL("../vendor/vite-plus-remote-cache-cloudflare/", import.
 
 export const cacheName = Effect.gen(function* () {
   const { stage } = yield* Alchemy.Stack;
-  return stage === "prod" ? "cobyte-task-cache" : `cobyte-task-cache-${stage}`;
+  return stage === "prod" ? "raylane-task-cache" : `raylane-task-cache-${stage}`;
 });
 
 export const Index = cacheName.pipe(

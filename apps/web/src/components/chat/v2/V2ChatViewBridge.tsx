@@ -1,17 +1,17 @@
 /**
- * CoByte V2 Blocks 2/3/4 integration bridge for ChatView: wires V2SessionHeader,
+ * Raylane V2 Blocks 2/3/4 integration bridge for ChatView: wires V2SessionHeader,
  * V2DraftIsolationStrip, V2TaskProgressMicroBar, V2QuotaCooldownRibbon, and
  * V2SeparatedApprovalRibbons to live server/plugin/layout state.
  */
-import type { ContextWindowSnapshot } from "@cobyte/client-runtime/state/context-window";
+import type { ContextWindowSnapshot } from "@raylane/client-runtime/state/context-window";
 import {
   createEnvironmentRpcCommand,
   isAtomCommandInterrupted,
-} from "@cobyte/client-runtime/state/runtime";
-import type { ThreadStructure } from "@cobyte/client-runtime/state/shell";
-import { resolveMergeBackTargetThreadId } from "@cobyte/client-runtime/state/thread-relationships";
-import { resolveLatestMergeBackRun } from "@cobyte/client-runtime/state/thread-workflows";
-import type { ThreadPendingApproval } from "@cobyte/client-runtime/state/thread-requests";
+} from "@raylane/client-runtime/state/runtime";
+import type { ThreadStructure } from "@raylane/client-runtime/state/shell";
+import { resolveMergeBackTargetThreadId } from "@raylane/client-runtime/state/thread-relationships";
+import { resolveLatestMergeBackRun } from "@raylane/client-runtime/state/thread-workflows";
+import type { ThreadPendingApproval } from "@raylane/client-runtime/state/thread-requests";
 import {
   WS_METHODS,
   type EditorId,
@@ -22,7 +22,7 @@ import {
   type RuntimeRequestId,
   type ScopedThreadRef,
   type ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import { AsyncResult } from "effect/reactivity";
 import { useGT } from "gt-react";
@@ -79,7 +79,7 @@ import {
 } from "./V2SessionHeader";
 
 const controlPlaneInvokeCommand = createEnvironmentRpcCommand(connectionAtomRuntime, {
-  label: "cobyte:v2:control-plane-approvals",
+  label: "raylane:v2:control-plane-approvals",
   tag: WS_METHODS.pluginsInvoke,
 });
 
@@ -108,7 +108,7 @@ function parseControlPlaneApprovals(
     const summary =
       typeof record.summary === "string" && record.summary.trim().length > 0
         ? record.summary.trim()
-        : "High-risk CoByte change requires approval";
+        : "High-risk Raylane change requires approval";
     views.push(
       buildControlPlaneApprovalView(
         {
@@ -136,7 +136,7 @@ function useV2ControlPlaneApprovals(environmentId: EnvironmentId) {
   const [approvals, setApprovals] = useState<ReadonlyArray<V2ControlPlaneApprovalView>>([]);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- hydrates pending control-plane approvals from builtin.control-plane whenever the approval revision or environment changes
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- hydrates pending control-plane approvals from builtin.control-plane whenever the approval revision or environment changes
   useEffect(() => {
     if (approvalsRevision < 0) return;
     let cancelled = false;
@@ -159,7 +159,7 @@ function useV2ControlPlaneApprovals(environmentId: EnvironmentId) {
     };
   }, [approvalsRevision, environmentId, runInvoke]);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- ticks TTL countdown once per 15s while a control-plane approval is pending
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- ticks TTL countdown once per 15s while a control-plane approval is pending
   useEffect(() => {
     if (approvals.length === 0 && !latestPendingApproval) return;
     const timer = window.setInterval(() => setNowMs(Date.now()), 15_000);
@@ -178,9 +178,9 @@ function useV2ControlPlaneApprovals(environmentId: EnvironmentId) {
           requestId: latestPendingApproval.requestId,
           pluginId: latestPendingApproval.pluginId,
           actionLabel:
-            latestPendingApproval.summary || gt("High-risk CoByte change requires human approval"),
+            latestPendingApproval.summary || gt("High-risk Raylane change requires human approval"),
           summary:
-            latestPendingApproval.summary || gt("High-risk CoByte change requires human approval"),
+            latestPendingApproval.summary || gt("High-risk Raylane change requires human approval"),
           environmentId: latestPendingApproval.environmentId ?? environmentId,
           kind: latestPendingApproval.kind,
           ...(latestPendingApproval.expiresAt

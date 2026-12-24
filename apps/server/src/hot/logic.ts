@@ -1,4 +1,4 @@
-import type { CoordinatorExecutionRoute, CoordinatorStrategy } from "@cobyte/contracts";
+import type { CoordinatorExecutionRoute, CoordinatorStrategy } from "@raylane/contracts";
 
 // This module runs both in the host and as a signed, self-contained update.
 export function quotaFamily(bucketId: string, displayName?: string) {

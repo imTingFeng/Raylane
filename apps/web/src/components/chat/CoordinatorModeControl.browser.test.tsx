@@ -9,8 +9,8 @@ import {
   type ServerSettings,
   type ServerSettingsPatch,
   type ThreadCoordinatorMode,
-} from "@cobyte/contracts";
-import { createModelSelection } from "@cobyte/shared/model";
+} from "@raylane/contracts";
+import { createModelSelection } from "@raylane/shared/model";
 import { GTProvider } from "gt-react";
 import { StrictMode, type ComponentProps, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";

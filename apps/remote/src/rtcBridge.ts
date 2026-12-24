@@ -1,8 +1,8 @@
-import type { RtcPeer } from "@cobyte/surface-bridge/rtc";
+import type { RtcPeer } from "@raylane/surface-bridge/rtc";
 import {
   createBrowserRtcPeer,
   type BrowserRtcPeerOptions,
-} from "@cobyte/surface-bridge/rtc-browser";
+} from "@raylane/surface-bridge/rtc-browser";
 import type { Action, Notice } from "./model";
 
 export type RtcWorkerNotice = Extract<

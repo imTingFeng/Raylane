@@ -20,8 +20,8 @@ import {
   type OrchestrationV2DomainEvent,
   type OrchestrationV2ProviderThread,
   type OrchestrationV2TurnItem,
-} from "@cobyte/contracts";
-import { normalizeProjectPathForComparison } from "@cobyte/shared/path";
+} from "@raylane/contracts";
+import { normalizeProjectPathForComparison } from "@raylane/shared/path";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -31,7 +31,7 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
 import * as EventSink from "../orchestration-v2/EventSink.ts";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
@@ -307,7 +307,7 @@ const make = Effect.gen(function* () {
             orchestrator.getThreadRecords(threadId, ["messages"]),
           );
           if (Option.isSome(existing)) {
-            // Desktop snapshots keep their identity even after the CoByte thread is moved or continued.
+            // Desktop snapshots keep their identity even after the Raylane thread is moved or continued.
             if (snapshotOnly) return null;
             if (existing.value.thread.projectId !== input.projectId) {
               return yield* new AgentSessionThreadProjectConflictError({
@@ -440,7 +440,7 @@ const make = Effect.gen(function* () {
                         updatedAt: createdAt,
                         type: "system_notice" as const,
                         message:
-                          "Imported Antigravity desktop history. Continuing starts a new session with this visible history; it does not resume the original conversation. Rescanning adds new conversations and preserves existing CoByte threads.",
+                          "Imported Antigravity desktop history. Continuing starts a new session with this visible history; it does not resume the original conversation. Rescanning adds new conversations and preserves existing Raylane threads.",
                       },
                     },
                   ]
@@ -625,6 +625,6 @@ type AgentSessionImporterShape = Effect.Success<typeof make>;
 export class AgentSessionImporter extends Context.Service<
   AgentSessionImporter,
   AgentSessionImporterShape
->()("cobyte/project/AgentSessionImporter") {}
+>()("raylane/project/AgentSessionImporter") {}
 
 export const layer = Layer.effect(AgentSessionImporter, make);

@@ -88,7 +88,7 @@ function GuestLinksRow() {
       serverScoped
       {...searchableSetting("guest-links")}
       settingKeys={["guestSharingEnabled"]}
-      description={gt("CoByte Connect is not available in this build.")}
+      description={gt("Raylane Connect is not available in this build.")}
       control={
         <ScopedSwitch
           settingKeys={["guestSharingEnabled"]}

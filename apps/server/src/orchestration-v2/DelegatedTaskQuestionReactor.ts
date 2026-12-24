@@ -6,15 +6,15 @@ import {
   type RuntimeRequestId,
   type ThreadId,
   type UserInputQuestion,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 
-import { reportLabel } from "@cobyte/provider-core/server/notification";
-import * as KeyedLock from "@cobyte/shared/KeyedLock";
+import { reportLabel } from "@raylane/provider-core/server/notification";
+import * as KeyedLock from "@raylane/shared/KeyedLock";
 
 import { forkParked } from "../serverActivation.ts";
 import {
@@ -71,7 +71,7 @@ export class DelegatedTaskQuestionReactor extends Context.Service<
     readonly start: () => Effect.Effect<void, never, Scope.Scope>;
     readonly handle: (event: OrchestrationV2DomainEvent) => Effect.Effect<void>;
   }
->()("cobyte/orchestration-v2/DelegatedTaskQuestionReactor") {}
+>()("raylane/orchestration-v2/DelegatedTaskQuestionReactor") {}
 
 const make = Effect.gen(function* () {
   const engine = yield* Orchestrator.OrchestratorV2;
@@ -104,7 +104,7 @@ const make = Effect.gen(function* () {
       questionItem?.type === "user_input_request"
         ? formatInlineQuestionSummary(questionItem.questions)
         : undefined;
-    const actionGuidance = `Answer it directly with cobyte_pending_request (action: "respond", threadId: "${task.childThreadId}", requestId: "${request.id}", answers keyed by question id; load cobyte_pending_request via ToolSearch/tool_search if deferred) whenever the answer follows from the task, codebase, or user's instructions, and do not bounce routine child questions to the user. If you need full option details or previews first, read it with cobyte_pending_request action read, threadId ${task.childThreadId}, and requestId ${request.id}. Only ask the user if a genuine user decision is missing, then forward the user's answer to the child. If it is no longer pending, it was answered or dismissed.`;
+    const actionGuidance = `Answer it directly with raylane_pending_request (action: "respond", threadId: "${task.childThreadId}", requestId: "${request.id}", answers keyed by question id; load raylane_pending_request via ToolSearch/tool_search if deferred) whenever the answer follows from the task, codebase, or user's instructions, and do not bounce routine child questions to the user. If you need full option details or previews first, read it with raylane_pending_request action read, threadId ${task.childThreadId}, and requestId ${request.id}. Only ask the user if a genuine user decision is missing, then forward the user's answer to the child. If it is no longer pending, it was answered or dismissed.`;
     const text =
       inlineQuestions === undefined
         ? `${situation} ${actionGuidance}`

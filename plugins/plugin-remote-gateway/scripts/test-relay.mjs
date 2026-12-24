@@ -8,13 +8,13 @@ import * as NodeEvents from "node:events";
 import * as NodeNet from "node:net";
 import * as NodeTimersPromises from "node:timers/promises";
 import { RemoteGateway } from "../src/index.ts";
-import { base64url, beginPair, openReply, sealRequest } from "@cobyte/surface-bridge/remote";
-import { decodeRemoteReply, encodeRemoteRequest } from "@cobyte/surface-bridge/transport";
-const directory = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-relay-smoke-"));
-const binary = NodePath.join(directory, "cobyte-relay.exe");
+import { base64url, beginPair, openReply, sealRequest } from "@raylane/surface-bridge/remote";
+import { decodeRemoteReply, encodeRemoteRequest } from "@raylane/surface-bridge/transport";
+const directory = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-relay-smoke-"));
+const binary = NodePath.join(directory, "raylane-relay.exe");
 try {
   NodeChildProcess.execFileSync("go", ["build", "-o", binary, "."], {
-    cwd: NodeURL.fileURLToPath(new URL("../../../infra/cobyte-relay/", import.meta.url)),
+    cwd: NodeURL.fileURLToPath(new URL("../../../infra/raylane-relay/", import.meta.url)),
     stdio: "inherit",
     windowsHide: true,
   });
@@ -30,7 +30,7 @@ try {
     hostToken = key();
   const proc = NodeChildProcess.spawn(binary, ["--listen", "127.0.0.1:" + port], {
     windowsHide: true,
-    env: { ...process.env, COBYTE_RELAY_HOST_TOKEN: hostToken },
+    env: { ...process.env, RAYLANE_RELAY_HOST_TOKEN: hostToken },
     stdio: "inherit",
   });
   const closed = NodeEvents.once(proc, "exit");

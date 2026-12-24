@@ -3,20 +3,20 @@ import * as NodeCrypto from "node:crypto";
 export type {
   ProviderMaintenanceCapabilities,
   ProviderMaintenanceCommandAction,
-} from "@cobyte/provider-core/server/maintenance";
+} from "@raylane/provider-core/server/maintenance";
 import type {
   ProviderMaintenanceCapabilities,
   ProviderMaintenanceCommandAction,
-} from "@cobyte/provider-core/server/maintenance";
+} from "@raylane/provider-core/server/maintenance";
 import {
   ProviderDriverKind,
   type ServerProvider,
   type ServerProviderVersionAdvisory,
-} from "@cobyte/contracts";
-import { compareSemverVersions, satisfiesSemverRange } from "@cobyte/shared/semver";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { causeErrorTag } from "@cobyte/shared/observability";
-import { resolveCommandPath, resolveSpawnCommand } from "@cobyte/shared/shell";
+} from "@raylane/contracts";
+import { compareSemverVersions, satisfiesSemverRange } from "@raylane/shared/semver";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { causeErrorTag } from "@raylane/shared/observability";
+import { resolveCommandPath, resolveSpawnCommand } from "@raylane/shared/shell";
 import * as Cache from "effect/Cache";
 import * as Config from "effect/Config";
 import * as DateTime from "effect/DateTime";
@@ -743,7 +743,7 @@ const resolveMiseProviderMaintenance = Effect.fn("resolveMiseProviderMaintenance
   // Asked even off mise's usual paths, since `MISE_DATA_DIR` can put installs anywhere.
   const which = nonEmptyString(yield* runProbe(misePath, ["which", miseTool], context.env));
   const resolvedPath = which ? yield* realPath(which) : null;
-  // Through a shim CoByte runs whatever mise resolves; otherwise the configured binary.
+  // Through a shim Raylane runs whatever mise resolves; otherwise the configured binary.
   const binaryPath = isShim ? resolvedPath : context.realCommandPath;
   if (!binaryPath) return manual(context.realCommandPath);
   const binary = normalizeCommandPath(binaryPath);
@@ -1392,7 +1392,7 @@ export const makeCachedProviderMaintenanceResolution = Effect.fn(
 
 function manualUpdateMessage(latestVersion: string, installPath: string | undefined): string {
   return installPath
-    ? `Version ${latestVersion} is out. CoByte runs ${installPath}; update it with the app or tool that installed it.`
+    ? `Version ${latestVersion} is out. Raylane runs ${installPath}; update it with the app or tool that installed it.`
     : `Version ${latestVersion} is out. Update it with the app or tool that installed it.`;
 }
 

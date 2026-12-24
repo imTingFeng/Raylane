@@ -3,7 +3,7 @@ import * as NodeSqlite from "node:sqlite";
 import * as NodeURL from "node:url";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { symlinksSupported } from "@cobyte/shared/testing/symlinks";
+import { symlinksSupported } from "@raylane/shared/testing/symlinks";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";

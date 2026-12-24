@@ -10,7 +10,7 @@ const worktree = NodePath.dirname(import.meta.dirname);
 // T3 runs setup in the background, so agents can start before it ends.
 // `setup-running` holds this PID until setup ends with `setup-done` or
 // `setup-failed`, so agents wait instead of racing it with their own `vp i`.
-const markerDir = NodePath.join(worktree, ".cobyte");
+const markerDir = NodePath.join(worktree, ".raylane");
 const runningMarker = NodePath.join(markerDir, "setup-running");
 const doneMarker = NodePath.join(markerDir, "setup-done");
 const failedMarker = NodePath.join(markerDir, "setup-failed");
@@ -41,9 +41,11 @@ for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
   });
 }
 
-const projectRoot = process.env.COBYTE_PROJECT_ROOT;
+const projectRoot = process.env.RAYLANE_PROJECT_ROOT;
 if (!projectRoot) {
-  throw new Error("COBYTE_PROJECT_ROOT is not set. Run this through the cobyte.json setup action.");
+  throw new Error(
+    "RAYLANE_PROJECT_ROOT is not set. Run this through the raylane.json setup action.",
+  );
 }
 
 // Use the shell for Windows vp shims. Unattended installs need pnpm's confirmation

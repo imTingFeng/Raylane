@@ -5,8 +5,8 @@ import {
   RelayConnectionTarget,
   SshConnectionProfile,
   SshConnectionTarget,
-} from "@cobyte/client-runtime/connection";
-import { buildRemoteOpenUrl, EnvironmentId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/connection";
+import { buildRemoteOpenUrl, EnvironmentId } from "@raylane/contracts";
 import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -82,7 +82,7 @@ describe("resolveRemoteOpenState", () => {
 
   it("keeps exec behavior for the environment that owns the desktop's T3 home", () => {
     // With Local environment off, a background service on this machine can own the
-    // desktop's home and still be reached through CoByte Connect.
+    // desktop's home and still be reached through Raylane Connect.
     expect(
       resolveRemoteOpenState({
         target: new RelayConnectionTarget({ environmentId, label: "sol" }),

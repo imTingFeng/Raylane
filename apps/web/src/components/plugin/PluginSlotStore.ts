@@ -3,13 +3,13 @@ import type {
   DesktopRelayHostApproval,
   EnvironmentId,
   ScopedThreadRef,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useSyncExternalStore } from "react";
-import type { JsonNode } from "@cobyte/plugin-ui-renderer/protocol";
+import type { JsonNode } from "@raylane/plugin-ui-renderer/protocol";
 
 import { resolveV2ControlCenterTabTarget } from "../../lib/v2SettingsDeepLinkResolver";
 
-export type CoByteModalTab =
+export type RaylaneModalTab =
   | "plugins"
   | "xray"
   | "bots"
@@ -17,7 +17,7 @@ export type CoByteModalTab =
   | "import"
   | "security"
   | "approvals";
-export type CoByteModalHost = "settings" | "chat";
+export type RaylaneModalHost = "settings" | "chat";
 
 export interface TokenOptimizerRuntimeConfig {
   readonly enabled: boolean;
@@ -47,14 +47,14 @@ export interface PluginTimelineCardEntry {
   readonly node: JsonNode;
 }
 
-export interface CoByteUiNotification {
+export interface RaylaneUiNotification {
   readonly id: string;
   readonly message: string;
   readonly level: "info" | "success" | "warning" | "error";
   readonly issuedAt: string;
 }
 
-export interface CoByteUiControlCommand {
+export interface RaylaneUiControlCommand {
   readonly commandId?: string | undefined;
   readonly action:
     | "open_control_center"
@@ -63,7 +63,7 @@ export interface CoByteUiControlCommand {
     | "close_dock_panel"
     | "navigate"
     | "notify";
-  readonly tab?: CoByteModalTab | undefined;
+  readonly tab?: RaylaneModalTab | undefined;
   readonly pluginId?: string | undefined;
   readonly node?: unknown;
   readonly path?: string | undefined;
@@ -90,8 +90,8 @@ export interface RelayPendingApprovalEntry {
 
 export interface PluginSlotState {
   readonly modalOpen: boolean;
-  readonly modalTab: CoByteModalTab;
-  readonly modalHost: CoByteModalHost;
+  readonly modalTab: RaylaneModalTab;
+  readonly modalHost: RaylaneModalHost;
   readonly modalEnvironmentId: EnvironmentId | null;
   readonly activeThread: ScopedThreadRef | null;
   readonly activeDockPluginId: string | null;
@@ -102,7 +102,7 @@ export interface PluginSlotState {
   readonly latestPendingApproval: PendingApprovalAlert | null;
   readonly relayPendingApprovals: ReadonlyArray<RelayPendingApprovalEntry>;
   readonly pendingDecisionGateCount: number;
-  readonly activeNotification: CoByteUiNotification | null;
+  readonly activeNotification: RaylaneUiNotification | null;
   readonly tokenOptimizerConfig: TokenOptimizerRuntimeConfig;
   readonly configRevision: number;
   readonly botsRevision: number;
@@ -144,12 +144,12 @@ const listeners = new Set<() => void>();
 const processedCommandIds = new Set<string>();
 const navigateHandlers: Array<(safePath: string) => void> = [];
 const closeControlCenterHandlers: Array<() => void> = [];
-const mountedModalHosts: Record<CoByteModalHost, number> = {
+const mountedModalHosts: Record<RaylaneModalHost, number> = {
   settings: 0,
   chat: 0,
 };
 
-function resolvePreferredModalHost(): CoByteModalHost {
+function resolvePreferredModalHost(): RaylaneModalHost {
   if (mountedModalHosts.settings > 0) return "settings";
   if (mountedModalHosts.chat > 0) return "chat";
   return state.modalHost;
@@ -210,7 +210,7 @@ export function registerUiCloseControlCenterHandler(handler: () => void): () => 
 }
 
 function resolveControlCenterSettingsUrl(
-  tab: CoByteModalTab,
+  tab: RaylaneModalTab,
   environmentId: EnvironmentId | null | undefined,
 ): string {
   const target = resolveV2ControlCenterTabTarget(
@@ -221,7 +221,7 @@ function resolveControlCenterSettingsUrl(
 }
 
 function dispatchControlCenterNavigation(
-  tab: CoByteModalTab,
+  tab: RaylaneModalTab,
   environmentId: EnvironmentId | null | undefined,
   navigateFn?: (safePath: string) => void,
 ) {
@@ -232,7 +232,7 @@ function dispatchControlCenterNavigation(
   }
 }
 
-export function registerCoByteModalHost(host: CoByteModalHost): () => void {
+export function registerRaylaneModalHost(host: RaylaneModalHost): () => void {
   mountedModalHosts[host] += 1;
   let unregistered = false;
   return () => {
@@ -240,7 +240,7 @@ export function registerCoByteModalHost(host: CoByteModalHost): () => void {
     unregistered = true;
     mountedModalHosts[host] = Math.max(0, mountedModalHosts[host] - 1);
     if (mountedModalHosts[host] === 0 && state.modalHost === host) {
-      const fallbackHost: CoByteModalHost = mountedModalHosts.settings > 0 ? "settings" : "chat";
+      const fallbackHost: RaylaneModalHost = mountedModalHosts.settings > 0 ? "settings" : "chat";
       if (state.modalOpen || state.modalHost !== fallbackHost) {
         state = { ...state, modalOpen: false, modalHost: fallbackHost };
         emit();
@@ -249,9 +249,9 @@ export function registerCoByteModalHost(host: CoByteModalHost): () => void {
   };
 }
 
-export function openCoByteModal(
-  tab: CoByteModalTab = "plugins",
-  host?: CoByteModalHost,
+export function openRaylaneModal(
+  tab: RaylaneModalTab = "plugins",
+  host?: RaylaneModalHost,
   threadRef?: ScopedThreadRef | null,
   environmentId?: EnvironmentId | null,
 ) {
@@ -308,7 +308,7 @@ export function setTokenOptimizerRuntimeConfig(config: TokenOptimizerRuntimeConf
   emit();
 }
 
-function closeCoByteModal() {
+function closeRaylaneModal() {
   const changed = state.modalOpen || state.modalEnvironmentId !== null;
   if (changed) {
     state = { ...state, modalOpen: false, modalEnvironmentId: null };
@@ -406,7 +406,7 @@ export function setPendingDecisionGateCount(count: number) {
   emit();
 }
 
-function setUiNotification(notification: CoByteUiNotification) {
+function setUiNotification(notification: RaylaneUiNotification) {
   state = { ...state, activeNotification: notification };
   emit();
 }
@@ -417,9 +417,9 @@ export function clearUiNotification() {
   emit();
 }
 
-/** Applies a real-time CoByte UI control command from MCP/control-plane safely. */
+/** Applies a real-time Raylane UI control command from MCP/control-plane safely. */
 export function applyUiControlCommand(
-  command: CoByteUiControlCommand,
+  command: RaylaneUiControlCommand,
   navigateFn?: (safePath: string) => void,
   environmentId?: EnvironmentId | null,
 ): { readonly applied: boolean; readonly reason?: string | undefined } {
@@ -435,7 +435,7 @@ export function applyUiControlCommand(
   }
 
   if (command.action === "open_control_center") {
-    const tab: CoByteModalTab =
+    const tab: RaylaneModalTab =
       command.tab === "import"
         ? "import"
         : command.tab === "sync"
@@ -465,7 +465,7 @@ export function applyUiControlCommand(
   }
 
   if (command.action === "close_control_center") {
-    closeCoByteModal();
+    closeRaylaneModal();
     return { applied: true };
   }
 
@@ -519,7 +519,7 @@ export function handleControlPlaneStreamPayload(
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) return;
   const record = payload as Record<string, unknown>;
   if (record.kind === "ui-command" && record.command && typeof record.command === "object") {
-    applyUiControlCommand(record.command as CoByteUiControlCommand, undefined, environmentId);
+    applyUiControlCommand(record.command as RaylaneUiControlCommand, undefined, environmentId);
     return;
   }
   if (

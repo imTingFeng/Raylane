@@ -19,11 +19,11 @@ describe("webhookAddress", () => {
     expect(result.note).toBeNull();
   });
 
-  it("is not copyable and points at CoByte Connect when no base URL exists", () => {
+  it("is not copyable and points at Raylane Connect when no base URL exists", () => {
     const result = webhookAddress(endpoint, null);
     expect(result.address).toBe("/hooks/abc");
     expect(result.copyable).toBe(false);
-    expect(result.note).toContain("CoByte Connect");
+    expect(result.note).toContain("Raylane Connect");
   });
 
   it("warns that loopback addresses only work on this computer", () => {

@@ -1,4 +1,4 @@
-import { RunId } from "@cobyte/contracts";
+import { RunId } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import {
   deriveMessagesTimelineRows,

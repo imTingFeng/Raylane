@@ -1,5 +1,5 @@
-import type { ScopedProjectRef, ScopedThreadRef } from "@cobyte/contracts";
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
+import type { ScopedProjectRef, ScopedThreadRef } from "@raylane/contracts";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
 
 import { type DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { releaseDraftAttachments } from "./attachmentUploadQueue";

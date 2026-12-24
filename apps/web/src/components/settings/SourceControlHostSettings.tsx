@@ -1,5 +1,5 @@
-import type { EnvironmentId } from "@cobyte/contracts";
-import type { SourceControlDefinition } from "@cobyte/client-runtime/source-control-clients";
+import type { EnvironmentId } from "@raylane/contracts";
+import type { SourceControlDefinition } from "@raylane/client-runtime/source-control-clients";
 import * as Equal from "effect/Equal";
 import { T } from "gt-react";
 import { useState } from "react";

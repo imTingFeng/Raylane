@@ -26,7 +26,7 @@ import {
   OrchestratorMcpFailure,
   SourceControlCloneRepositoryInput,
   SourceControlCloneRepositoryResult,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as FileSystem from "effect/FileSystem";
 import * as DocumentText from "../../../provider/DocumentText.ts";
 import * as ServerConfig from "../../../config.ts";
@@ -58,7 +58,7 @@ const shared = {
     SecureRandom.SecureRandom,
   ],
 };
-const ProjectListTool = Tool.make("cobyte_project_list", {
+const ProjectListTool = Tool.make("raylane_project_list", {
   ...shared,
   description: "List projects. Pages can shift.",
   parameters: Schema.Struct({
@@ -73,7 +73,7 @@ const ProjectListTool = Tool.make("cobyte_project_list", {
 })
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false);
-const ProjectReadTool = Tool.make("cobyte_project_read", {
+const ProjectReadTool = Tool.make("raylane_project_read", {
   ...shared,
   description: "Read one project: workspace and saved scripts.",
   parameters: Schema.Struct({
@@ -83,10 +83,10 @@ const ProjectReadTool = Tool.make("cobyte_project_read", {
 })
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false);
-const ProjectCreateTool = Tool.make("cobyte_project_create", {
+const ProjectCreateTool = Tool.make("raylane_project_create", {
   ...shared,
   description:
-    "Register a project folder. `createWorkspaceRootIfMissing` creates it; a registered folder is rejected. No `workspaceRoot`: makes a git repo from `title` with README, icon, first commit (`commitError` on failure; project still exists). Clone first with `cobyte_project_clone` if needed.",
+    "Register a project folder. `createWorkspaceRootIfMissing` creates it; a registered folder is rejected. No `workspaceRoot`: makes a git repo from `title` with README, icon, first commit (`commitError` on failure; project still exists). Clone first with `raylane_project_clone` if needed.",
   parameters: Schema.Struct({
     environmentId: OrchestratorMcpEnvironmentTarget,
     ...ProjectCreatePayload.fields,
@@ -95,7 +95,7 @@ const ProjectCreateTool = Tool.make("cobyte_project_create", {
   success: Schema.Struct({ ...Project.fields, commitError: Schema.optional(Schema.String) }),
   dependencies: [...shared.dependencies, ManagedProjectFolders.ManagedProjectFolders],
 }).annotate(Tool.Destructive, true);
-const ThreadMoveToNoProjectTool = Tool.make("cobyte_thread_move_to_no_project", {
+const ThreadMoveToNoProjectTool = Tool.make("raylane_thread_move_to_no_project", {
   ...shared,
   description:
     "Move one stopped thread into No project, keeping its history, files, working directory and lifecycle state. Read it first and pass expectedProjectId. Active or queued work and open requests must finish first. Repeating a completed move does nothing.",
@@ -109,7 +109,7 @@ const ThreadMoveToNoProjectTool = Tool.make("cobyte_thread_move_to_no_project", 
   }),
   dependencies: [...shared.dependencies, ThreadProjectMove.ThreadProjectMove],
 }).annotate(Tool.Destructive, true);
-const ThreadMoveToProjectTool = Tool.make("cobyte_thread_move_to_project", {
+const ThreadMoveToProjectTool = Tool.make("raylane_thread_move_to_project", {
   ...shared,
   description:
     "Move one stopped No project thread and its dedicated scratch folder into an existing project. Read it first and pass expectedProjectId and targetProjectId. Active, queued, or background work must finish first.",
@@ -123,7 +123,7 @@ const ThreadMoveToProjectTool = Tool.make("cobyte_thread_move_to_project", {
   }),
   dependencies: [...shared.dependencies, ThreadProjectMove.ThreadProjectMove],
 }).annotate(Tool.Destructive, true);
-const ProjectUpdateTool = Tool.make("cobyte_project_update", {
+const ProjectUpdateTool = Tool.make("raylane_project_update", {
   ...shared,
   description: "Update one project's settings. Omitted fields are unchanged.",
   parameters: Schema.Struct({
@@ -132,7 +132,7 @@ const ProjectUpdateTool = Tool.make("cobyte_project_update", {
     ...ProjectUpdatePayload.fields,
   }),
 }).annotate(Tool.Destructive, true);
-const ProjectDeleteTool = Tool.make("cobyte_project_delete", {
+const ProjectDeleteTool = Tool.make("raylane_project_delete", {
   ...shared,
   description: "Delete one project. Nonempty needs `force: true`. Folder on disk stays.",
   parameters: Schema.Struct({
@@ -146,10 +146,10 @@ const ProjectDeleteTool = Tool.make("cobyte_project_delete", {
     ManagedProjectFolders.ManagedProjectFolders,
   ],
 }).annotate(Tool.Destructive, true);
-const ProjectCloneTool = Tool.make("cobyte_project_clone", {
+const ProjectCloneTool = Tool.make("raylane_project_clone", {
   ...shared,
   description:
-    "Clone a repository (`destinationPath` new or empty). Register after with `cobyte_project_create`, with the same `environmentId`.",
+    "Clone a repository (`destinationPath` new or empty). Register after with `raylane_project_create`, with the same `environmentId`.",
   parameters: Schema.Struct({
     environmentId: OrchestratorMcpEnvironmentTarget,
     ...SourceControlCloneRepositoryInput.fields,
@@ -162,7 +162,7 @@ const ProjectCloneTool = Tool.make("cobyte_project_clone", {
 })
   .annotate(Tool.Destructive, true)
   .annotate(Tool.OpenWorld, true);
-const ThreadLaunchTool = Tool.make("cobyte_thread_launch", {
+const ThreadLaunchTool = Tool.make("raylane_thread_launch", {
   ...shared,
   description:
     "Create a top-level thread. Pass `message` to start (omit for idle). Omit `projectId`/model/modes to inherit (pass `projectId` or `scratch` outside a thread). Mention `link`.",
@@ -194,7 +194,7 @@ const ThreadLaunchTool = Tool.make("cobyte_thread_launch", {
     attachments: Schema.optional(Schema.Array(McpAttachmentInput).check(Schema.isMaxLength(8))),
     outputSchema: Schema.optional(
       Schema.Record(Schema.String, Schema.Json).annotate({
-        description: "As in `cobyte_thread_send`. Needs `message`.",
+        description: "As in `raylane_thread_send`. Needs `message`.",
       }),
     ),
     clientRequestId: Schema.optional(OrchestratorMcpClientRequestId),

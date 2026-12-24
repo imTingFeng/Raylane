@@ -23,8 +23,8 @@ import {
   SubtaskEscalationRequestId,
   ThreadId,
   TurnItemId,
-} from "@cobyte/contracts";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+} from "@raylane/contracts";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -497,7 +497,7 @@ function deliverDelegatedCompletionWake(input: {
 
 describe("Subtask MCP guards, children scope, privilege-safe inbox, and causation loop protection", () => {
   it.effect(
-    "cobyte_thread_list(scope: 'children') returns only direct children with accurate pagination and awaitingInitialSend on draft subtasks",
+    "raylane_thread_list(scope: 'children') returns only direct children with accurate pagination and awaitingInitialSend on draft subtasks",
     () => {
       const projectId = ProjectId.make("project:mcp-children-scope");
       const capturedTurns: Array<CapturedTurn> = [];
@@ -607,14 +607,17 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         });
 
         // Page 1 of direct children of L0: total must be 2 (l1Active + l1Draft), excluding l2, sideChat, unrelated.
-        const page1Raw = yield* callTool(l0, "cobyte_thread_list", { scope: "children", limit: 1 });
+        const page1Raw = yield* callTool(l0, "raylane_thread_list", {
+          scope: "children",
+          limit: 1,
+        });
         assert.notEqual(page1Raw.isError, true);
         const page1 = yield* decodeThreadListResult(page1Raw.structuredContent);
         assert.equal(page1.total, 2);
         assert.equal(page1.threads.length, 1);
         assert.equal(page1.nextCursor, 1);
 
-        const page2Raw = yield* callTool(l0, "cobyte_thread_list", {
+        const page2Raw = yield* callTool(l0, "raylane_thread_list", {
           scope: "children",
           limit: 1,
           cursor: page1.nextCursor!,
@@ -636,7 +639,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         assert.isUndefined(activeListItem.awaitingInitialSend);
 
         // Explicit parentThreadId queries L1-active's direct children -> only L2.
-        const l1ChildrenRaw = yield* callTool(l0, "cobyte_thread_list", {
+        const l1ChildrenRaw = yield* callTool(l0, "raylane_thread_list", {
           scope: "children",
           parentThreadId: l1Active,
         });
@@ -648,8 +651,10 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         );
         assert.equal(l1Children.threads[0]?.awaitingInitialSend, true);
 
-        // cobyte_thread_read reflects awaitingInitialSend on the draft, then clears it after initial send.
-        const draftReadBeforeRaw = yield* callTool(l0, "cobyte_thread_read", { threadId: l1Draft });
+        // raylane_thread_read reflects awaitingInitialSend on the draft, then clears it after initial send.
+        const draftReadBeforeRaw = yield* callTool(l0, "raylane_thread_read", {
+          threadId: l1Draft,
+        });
         assert.notEqual(draftReadBeforeRaw.isError, true);
         const draftReadBefore = yield* decodeThreadReadResult(draftReadBeforeRaw.structuredContent);
         assert.equal(draftReadBefore.thread.awaitingInitialSend, true);
@@ -667,7 +672,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         });
         yield* worker.drain();
 
-        const draftReadAfterRaw = yield* callTool(l0, "cobyte_thread_read", { threadId: l1Draft });
+        const draftReadAfterRaw = yield* callTool(l0, "raylane_thread_read", { threadId: l1Draft });
         assert.notEqual(draftReadAfterRaw.isError, true);
         const draftReadAfter = yield* decodeThreadReadResult(draftReadAfterRaw.structuredContent);
         assert.isUndefined(draftReadAfter.thread.awaitingInitialSend);
@@ -777,7 +782,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         const parentTurnsBeforeReport = capturedTurns.filter((turn) => turn.threadId === l0).length;
 
         // 1. Direct task child reports to higher-privilege parent -> allowed ONLY into held inbox (no wake!).
-        const inboxRaw = yield* callTool(l1LowPriv, "cobyte_thread_send", {
+        const inboxRaw = yield* callTool(l1LowPriv, "raylane_thread_send", {
           threadId: l0,
           message: "Subtask summary awaiting parent review",
           mode: "queue",
@@ -799,7 +804,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         assert.equal(heldRun?.queueHeld, true);
 
         // 2. Direct task child attempting steer against higher-privilege parent -> strictly denied.
-        const steerDenied = yield* callTool(l1LowPriv, "cobyte_thread_send", {
+        const steerDenied = yield* callTool(l1LowPriv, "raylane_thread_send", {
           threadId: l0,
           message: "Trying to steer parent",
           mode: "steer",
@@ -808,7 +813,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         assert.equal(declaredFailure(steerDenied)?.code, "runtime_mode_escalation_denied");
 
         // 3. Unrelated low-privilege peer trying to queue into full-access thread -> strictly denied.
-        const peerDenied = yield* callTool(peerLowPriv, "cobyte_thread_send", {
+        const peerDenied = yield* callTool(peerLowPriv, "raylane_thread_send", {
           threadId: l0,
           message: "Unrelated peer trying to queue",
           mode: "queue",
@@ -820,7 +825,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
   );
 
   it.effect(
-    "cobyte_thread_send propagates causationChain to block peer ping-pong loops while allowing multi-round direct parent<->child exchanges",
+    "raylane_thread_send propagates causationChain to block peer ping-pong loops while allowing multi-round direct parent<->child exchanges",
     () => {
       const projectId = ProjectId.make("project:mcp-causation-chain");
       const capturedTurns: Array<CapturedTurn> = [];
@@ -867,7 +872,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
           creationSource: "web",
         });
         yield* worker.drain();
-        const aToBRaw = yield* callTool(peerA, "cobyte_thread_send", {
+        const aToBRaw = yield* callTool(peerA, "raylane_thread_send", {
           threadId: peerB,
           message: "Ping from A",
         });
@@ -875,7 +880,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         yield* worker.drain();
 
         // Now Peer B's latest run carries causationChain: [peerA]. Sending back to Peer A must be rejected!
-        const bToARaw = yield* callTool(peerB, "cobyte_thread_send", {
+        const bToARaw = yield* callTool(peerB, "raylane_thread_send", {
           threadId: peerA,
           message: "Pong back to A",
         });
@@ -926,7 +931,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         const l0Run2 = (yield* orchestrator.getThreadProjection(l0)).runs.at(-1)!;
 
         // L0 sends a task to L1 (causationChain: [l0]).
-        const l0ToL1Raw = yield* callTool(l0, "cobyte_thread_send", {
+        const l0ToL1Raw = yield* callTool(l0, "raylane_thread_send", {
           threadId: l1,
           message: "Investigate bug #42",
         });
@@ -935,7 +940,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         yield* completeRun({ threadId: l0, runId: l0Run2.id, replyText: "Waiting for L1." });
 
         // L1 reports its result back to L0 (single return hop -> causationChain: [l1]).
-        const l1ToL0Raw = yield* callTool(l1, "cobyte_thread_send", {
+        const l1ToL0Raw = yield* callTool(l1, "raylane_thread_send", {
           threadId: l0,
           message: "Bug #42 root cause found",
         });
@@ -944,21 +949,21 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
 
         // L0's newly woken run carries causationChain: [l1], yet direct parent->child reply must
         // succeed freely across multiple stages (without hitting a false causationChain loop).
-        const l0Reply1Raw = yield* callTool(l0, "cobyte_thread_send", {
+        const l0Reply1Raw = yield* callTool(l0, "raylane_thread_send", {
           threadId: l1,
           message: "Approved stage 1, continue to stage 2",
         });
         assert.notEqual(l0Reply1Raw.isError, true, JSON.stringify(l0Reply1Raw));
         yield* worker.drain();
 
-        const l1Stage2Raw = yield* callTool(l1, "cobyte_thread_send", {
+        const l1Stage2Raw = yield* callTool(l1, "raylane_thread_send", {
           threadId: l0,
           message: "Stage 2 progress update",
         });
         assert.notEqual(l1Stage2Raw.isError, true, JSON.stringify(l1Stage2Raw));
         yield* worker.drain();
 
-        const l0Reply2Raw = yield* callTool(l0, "cobyte_thread_send", {
+        const l0Reply2Raw = yield* callTool(l0, "raylane_thread_send", {
           threadId: l1,
           message: "Approved stage 2, wrap up",
         });
@@ -1035,7 +1040,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         });
         yield* worker.drain();
         const l0Run2 = (yield* orchestrator.getThreadProjection(l0)).runs.at(-1)!;
-        const sendTask = yield* callTool(l0, "cobyte_thread_send", {
+        const sendTask = yield* callTool(l0, "raylane_thread_send", {
           threadId: l1,
           message: "Investigate design tradeoff",
         });
@@ -1045,7 +1050,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
 
         // Up to 3 bounded interim clarification round-trips succeed without hitting causationChain.
         for (let round = 1; round <= 3; round += 1) {
-          const interimRaw = yield* callTool(l1, "cobyte_thread_send", {
+          const interimRaw = yield* callTool(l1, "raylane_thread_send", {
             threadId: l0,
             reportKind: "interim",
             message: `Clarification #${round}: should we pick option A?`,
@@ -1059,7 +1064,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
             replyText: `Waiting for parent ruling #${round}.`,
           });
 
-          const replyRaw = yield* callTool(l0, "cobyte_thread_send", {
+          const replyRaw = yield* callTool(l0, "raylane_thread_send", {
             threadId: l1,
             message: `Ruling #${round}: go with option A.`,
           });
@@ -1074,14 +1079,14 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         }
 
         // A 4th consecutive interim report without any user turn hits the loop safety cap.
-        const fourthInterimRaw = yield* callTool(l1, "cobyte_thread_send", {
+        const fourthInterimRaw = yield* callTool(l1, "raylane_thread_send", {
           threadId: l0,
           reportKind: "interim",
           message: "Clarification #4: another ping-pong?",
         });
         assert.notEqual(fourthInterimRaw.isError, true);
         yield* worker.drain();
-        const fourthReplyRaw = yield* callTool(l0, "cobyte_thread_send", {
+        const fourthReplyRaw = yield* callTool(l0, "raylane_thread_send", {
           threadId: l1,
           message: "Reply #4 should be capped",
         });
@@ -1092,7 +1097,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
   );
 
   it.effect(
-    "cobyte_subtask_escalate enforces L1-only guard, holds low-privilege escalations in L0 inbox without auto-wake, and L0 fulfills idempotently via delegate_task(escalationRequestId)",
+    "raylane_subtask_escalate enforces L1-only guard, holds low-privilege escalations in L0 inbox without auto-wake, and L0 fulfills idempotently via delegate_task(escalationRequestId)",
     () => {
       const capturedTurns: Array<CapturedTurn> = [];
       const projectId = ProjectId.make("project:mcp-escalate");
@@ -1188,7 +1193,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
           creationSource: "web",
         });
 
-        // 1. L0, L2, and Side Chat calling cobyte_subtask_escalate (with live active runs) must be rejected with invalid_request.
+        // 1. L0, L2, and Side Chat calling raylane_subtask_escalate (with live active runs) must be rejected with invalid_request.
         for (const forbidden of [l0, l2, sideChat]) {
           yield* orchestrator.dispatch({
             type: "message.dispatch",
@@ -1204,7 +1209,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         }
         yield* worker.drain();
         for (const forbidden of [l0, l2, sideChat]) {
-          const forbiddenRaw = yield* callTool(forbidden, "cobyte_subtask_escalate", {
+          const forbiddenRaw = yield* callTool(forbidden, "raylane_subtask_escalate", {
             task: "Try forbidden escalate",
           });
           assert.equal(forbiddenRaw.isError, true);
@@ -1234,7 +1239,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         // 2. Low-privilege L1 escalates to higher-privilege L0 -> held inbox (parentQueueHeld: true, zero auto-wake!).
         const turnsBeforeLowEscalate = capturedTurns.filter((turn) => turn.threadId === l0).length;
         const lowReqId = SubtaskEscalationRequestId.make("esc:mcp:low-priv-1");
-        const lowEscRaw = yield* callTool(l1Low, "cobyte_subtask_escalate", {
+        const lowEscRaw = yield* callTool(l1Low, "raylane_subtask_escalate", {
           requestId: lowReqId,
           title: "Auth sibling",
           task: "Spawn sibling L1 for auth service",
@@ -1263,8 +1268,8 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         assert.notInclude(heldMsg.text, "[阶段性进度]");
         assert.include(heldMsg.text, lowReqId);
 
-        // Retrying cobyte_subtask_escalate with the same requestId is strictly idempotent.
-        const lowEscReplayRaw = yield* callTool(l1Low, "cobyte_subtask_escalate", {
+        // Retrying raylane_subtask_escalate with the same requestId is strictly idempotent.
+        const lowEscReplayRaw = yield* callTool(l1Low, "raylane_subtask_escalate", {
           requestId: lowReqId,
           task: "Retry duplicate escalation",
         });
@@ -1351,7 +1356,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
 
         // Verify same-privilege L1 escalation submits with parentQueueHeld: false.
         const sameReqId = SubtaskEscalationRequestId.make("esc:mcp:same-priv-1");
-        const sameEscRaw = yield* callTool(l1Same, "cobyte_subtask_escalate", {
+        const sameEscRaw = yield* callTool(l1Same, "raylane_subtask_escalate", {
           requestId: sameReqId,
           task: "Same privilege sibling request",
         });
@@ -1414,7 +1419,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
           creationSource: "web",
         });
         yield* worker.drain();
-        const aToB = yield* callTool(peerA, "cobyte_thread_send", {
+        const aToB = yield* callTool(peerA, "raylane_thread_send", {
           threadId: peerB,
           message: "Ask B to do work",
         });
@@ -1422,7 +1427,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         yield* worker.drain();
 
         // Peer B tries spoofing causationChain: [] to send back to Peer A -> MUST be rejected!
-        const spoofRaw = yield* callTool(peerB, "cobyte_thread_send", {
+        const spoofRaw = yield* callTool(peerB, "raylane_thread_send", {
           threadId: peerA,
           message: "Spoofed empty chain bounce",
           causationChain: [],
@@ -1447,7 +1452,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         if (childC === null) {
           assert.fail("Expected bDelegatesC.childThreadId to be non-null");
         }
-        const cToARaw = yield* callTool(childC, "cobyte_thread_send", {
+        const cToARaw = yield* callTool(childC, "raylane_thread_send", {
           threadId: peerA,
           message: "Cycle back to A via delegation",
         });
@@ -1496,7 +1501,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
 
         // L1-A escalates to L0 (first hop allowed; L0's inbox run carries causationChain: [l1]).
         const loopReq1 = SubtaskEscalationRequestId.make("esc:ch:loop-1");
-        const esc1Raw = yield* callTool(l1, "cobyte_subtask_escalate", {
+        const esc1Raw = yield* callTool(l1, "raylane_subtask_escalate", {
           requestId: loopReq1,
           task: "Need sibling L1-B",
         });
@@ -1523,7 +1528,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
 
         // Sibling L1-B tries to escalate back to L0 again -> infinite escalation loop MUST be rejected!
         const loopReq2 = SubtaskEscalationRequestId.make("esc:ch:loop-2");
-        const esc2Raw = yield* callTool(delSibling.childThreadId, "cobyte_subtask_escalate", {
+        const esc2Raw = yield* callTool(delSibling.childThreadId, "raylane_subtask_escalate", {
           requestId: loopReq2,
           task: "Recursive escalation loop back to L0",
         });
@@ -1565,7 +1570,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
           creationSource: "web",
         });
         yield* worker.drain();
-        const l0DownToL1 = yield* callTool(l0, "cobyte_thread_send", {
+        const l0DownToL1 = yield* callTool(l0, "raylane_thread_send", {
           threadId: l1,
           message: "Go inspect L2",
         });
@@ -1574,7 +1579,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         const l0Run3 = (yield* orchestrator.getThreadProjection(l0)).runs.at(-1)!;
         yield* completeRun({ threadId: l0, runId: l0Run3.id, replyText: "Waiting for L1." });
 
-        const l1DownToL2 = yield* callTool(l1, "cobyte_thread_send", {
+        const l1DownToL2 = yield* callTool(l1, "raylane_thread_send", {
           threadId: l2,
           message: "Run leaf check",
         });
@@ -1584,7 +1589,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         yield* completeRun({ threadId: l1, runId: l1Run2.id, replyText: "Waiting for L2." });
 
         // L2 reports back to L1 -> MUST succeed!
-        const l2ReportL1 = yield* callTool(l2, "cobyte_thread_send", {
+        const l2ReportL1 = yield* callTool(l2, "raylane_thread_send", {
           threadId: l1,
           message: "L2 check passed",
         });
@@ -1592,7 +1597,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         yield* worker.drain();
 
         // L1 (woken by L2's report) reports up to L0 -> MUST succeed!
-        const l1ReportL0 = yield* callTool(l1, "cobyte_thread_send", {
+        const l1ReportL0 = yield* callTool(l1, "raylane_thread_send", {
           threadId: l0,
           message: "L1 aggregated L2 result",
         });
@@ -1602,7 +1607,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
   );
 
   it.effect(
-    "records delegate_task plannedPaths, coordinates shared worktree writes via cobyte_worktree_coordinate, and refuses write_file in plan mode",
+    "records delegate_task plannedPaths, coordinates shared worktree writes via raylane_worktree_coordinate, and refuses write_file in plan mode",
     () =>
       Effect.scoped(
         Effect.gen(function* () {
@@ -1683,7 +1688,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
             yield* worker.drain();
 
             // Inspect from L1-A detects planned overlap between L1-A and L1-B.
-            const inspectRaw = yield* callTool(delA.childThreadId, "cobyte_worktree_coordinate", {
+            const inspectRaw = yield* callTool(delA.childThreadId, "raylane_worktree_coordinate", {
               action: "inspect",
             });
             assert.notEqual(inspectRaw.isError, true);
@@ -1692,7 +1697,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
             assert.equal(inspected.snapshot?.overlaps[0]?.normalizedPath, "src/shared.ts");
 
             // L1-A reserves, reads latest revision, releases, and performs controlled write_file.
-            const reserveRaw = yield* callTool(delA.childThreadId, "cobyte_worktree_coordinate", {
+            const reserveRaw = yield* callTool(delA.childThreadId, "raylane_worktree_coordinate", {
               action: "reserve_paths",
               paths: ["src/shared.ts"],
             });
@@ -1702,7 +1707,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
             const baseSha = reserved.latestFiles?.[0]?.sha256;
             assert.isNotNull(baseSha);
 
-            const releaseRaw = yield* callTool(delA.childThreadId, "cobyte_worktree_coordinate", {
+            const releaseRaw = yield* callTool(delA.childThreadId, "raylane_worktree_coordinate", {
               action: "release_paths",
               reservationId: reserved.reservation?.reservationId,
             });
@@ -1710,7 +1715,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
             const released = yield* decodeWorktreeCoordinateResult(releaseRaw.structuredContent);
             assert.equal(released.releasedCount, 1);
 
-            const writeRaw = yield* callTool(delA.childThreadId, "cobyte_worktree_coordinate", {
+            const writeRaw = yield* callTool(delA.childThreadId, "raylane_worktree_coordinate", {
               action: "write_file",
               path: "src/shared.ts",
               contents: "base\nwritten-by-A\n",
@@ -1720,7 +1725,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
             const written = yield* decodeWorktreeCoordinateResult(writeRaw.structuredContent);
             assert.equal(written.writtenFile?.contents, "base\nwritten-by-A\n");
 
-            // A plan-mode thread MUST be refused write_file via cobyte_worktree_coordinate.
+            // A plan-mode thread MUST be refused write_file via raylane_worktree_coordinate.
             yield* orchestrator.dispatch({
               type: "thread.fork",
               commandId: CommandId.make("cmd:sw:plan-child"),
@@ -1756,7 +1761,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
               creationSource: "web",
             });
             yield* worker.drain();
-            const planWriteRaw = yield* callTool(planChildId, "cobyte_worktree_coordinate", {
+            const planWriteRaw = yield* callTool(planChildId, "raylane_worktree_coordinate", {
               action: "write_file",
               path: "src/shared.ts",
               contents: "illegal-plan-write\n",
@@ -1870,7 +1875,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
             );
 
             yield* worker.drain();
-            const childrenAfterInvalidRaw = yield* callTool(rootId, "cobyte_thread_list", {
+            const childrenAfterInvalidRaw = yield* callTool(rootId, "raylane_thread_list", {
               scope: "children",
             });
             assert.notEqual(childrenAfterInvalidRaw.isError, true);
@@ -1896,7 +1901,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
             });
             assert.notEqual(validRaw.isError, true);
             yield* worker.drain();
-            const childrenAfterValidRaw = yield* callTool(rootId, "cobyte_thread_list", {
+            const childrenAfterValidRaw = yield* callTool(rootId, "raylane_thread_list", {
               scope: "children",
             });
             assert.notEqual(childrenAfterValidRaw.isError, true);
@@ -2094,7 +2099,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         });
 
         const escReqId = SubtaskEscalationRequestId.make("esc:cancel:pending-1");
-        const escRaw = yield* callTool(childId, "cobyte_subtask_escalate", {
+        const escRaw = yield* callTool(childId, "raylane_subtask_escalate", {
           requestId: escReqId,
           task: "Pending sibling request before cancel",
         });
@@ -2154,7 +2159,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
   );
 
   it.effect(
-    "redundant wake cancellation keeps cobyte_thread_list and cobyte_thread_read status/latestRunId consistent and preserves active-run escalation with same-requestId replay",
+    "redundant wake cancellation keeps raylane_thread_list and raylane_thread_read status/latestRunId consistent and preserves active-run escalation with same-requestId replay",
     () => {
       const capturedTurns: Array<CapturedTurn> = [];
       const projectId = ProjectId.make("project:mcp-redundant-wake-consistency");
@@ -2245,8 +2250,8 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         assert.isDefined(wakeRun);
         assert.equal(wakeRun!.status, "queued");
 
-        // L1-A reads L2 via cobyte_thread_read -> acknowledges L2 and cancels the redundant unstarted wake run (ordinal 2).
-        const readL2Raw = yield* callTool(l1a, "cobyte_thread_read", { threadId: l2 });
+        // L1-A reads L2 via raylane_thread_read -> acknowledges L2 and cancels the redundant unstarted wake run (ordinal 2).
+        const readL2Raw = yield* callTool(l1a, "raylane_thread_read", { threadId: l2 });
         assert.notEqual(readL2Raw.isError, true);
         yield* worker.drain();
 
@@ -2256,9 +2261,9 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         assert.equal(cancelledWakeRun!.status, "cancelled");
         assert.isNull(cancelledWakeRun!.startedAt);
 
-        // L1-A (still in active ordinal 1) calls cobyte_subtask_escalate -> must use active run 1, NOT cancelled wake run 2!
+        // L1-A (still in active ordinal 1) calls raylane_subtask_escalate -> must use active run 1, NOT cancelled wake run 2!
         const reqId = SubtaskEscalationRequestId.make("esc:rw:l1a-replay-1");
-        const esc1Raw = yield* callTool(l1a, "cobyte_subtask_escalate", {
+        const esc1Raw = yield* callTool(l1a, "raylane_subtask_escalate", {
           requestId: reqId,
           task: "Create sibling L1 after L2 probe",
         });
@@ -2271,7 +2276,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
 
         // Replaying with the exact same requestId must be idempotent (replayed: true, same inbox message, no duplicate run).
         const l0RunCountAfterFirst = (yield* orchestrator.getThreadProjection(l0)).runs.length;
-        const esc2Raw = yield* callTool(l1a, "cobyte_subtask_escalate", {
+        const esc2Raw = yield* callTool(l1a, "raylane_subtask_escalate", {
           requestId: reqId,
           task: "Create sibling L1 after L2 probe",
         });
@@ -2290,8 +2295,8 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         yield* completeRun({ threadId: l1a, runId: l1aRun1.id, replyText: "L1-A finished." });
         yield* worker.drain();
 
-        // Both cobyte_thread_list (children scope & project subagents) and cobyte_thread_read must agree on status: "completed" and latestRunId: l1aRun1.id.
-        const listChildrenRaw = yield* callTool(l0, "cobyte_thread_list", {
+        // Both raylane_thread_list (children scope & project subagents) and raylane_thread_read must agree on status: "completed" and latestRunId: l1aRun1.id.
+        const listChildrenRaw = yield* callTool(l0, "raylane_thread_list", {
           scope: "children",
           parentThreadId: l0,
         });
@@ -2302,7 +2307,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         assert.equal(listedL1a!.status, "completed");
         assert.equal(listedL1a!.latestRunId, l1aRun1.id);
 
-        const listProjectRaw = yield* callTool(l0, "cobyte_thread_list", {
+        const listProjectRaw = yield* callTool(l0, "raylane_thread_list", {
           projectId,
           includeSubagents: true,
         });
@@ -2315,7 +2320,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         assert.equal(listedProjectL1a!.status, "completed");
         assert.equal(listedProjectL1a!.latestRunId, l1aRun1.id);
 
-        const readL1aRaw = yield* callTool(l0, "cobyte_thread_read", { threadId: l1a });
+        const readL1aRaw = yield* callTool(l0, "raylane_thread_read", { threadId: l1a });
         assert.notEqual(readL1aRaw.isError, true);
         const readL1a = yield* decodeThreadReadResult(readL1aRaw.structuredContent);
         assert.equal(readL1a.thread.status, "completed");
@@ -2325,8 +2330,8 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         // Full run history still includes both ordinal 2 (cancelled wake) and ordinal 1 (completed).
         assert.equal(readL1a.recentRuns.length, 2);
 
-        // cobyte_thread_wait without runId must also resolve to ordinal 1 ("completed"), not cancelled ordinal 2.
-        const waitL1aRaw = yield* callTool(l0, "cobyte_thread_wait", { threadId: l1a });
+        // raylane_thread_wait without runId must also resolve to ordinal 1 ("completed"), not cancelled ordinal 2.
+        const waitL1aRaw = yield* callTool(l0, "raylane_thread_wait", { threadId: l1a });
         assert.notEqual(waitL1aRaw.isError, true, JSON.stringify(waitL1aRaw));
         const waitL1a = yield* decodeThreadWaitResult(waitL1aRaw.structuredContent);
         assert.equal(waitL1a.status, "completed");
@@ -2434,7 +2439,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         assert.deepEqual(l1aRun2Message?.causationChain, [l0a, l2]);
 
         const reqA2 = SubtaskEscalationRequestId.make("esc:efp:after-l2-wake");
-        const escA2FirstRaw = yield* callTool(l1a, "cobyte_subtask_escalate", {
+        const escA2FirstRaw = yield* callTool(l1a, "raylane_subtask_escalate", {
           requestId: reqA2,
           task: "Escalate after receiving L2 wake",
         });
@@ -2443,7 +2448,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         assert.equal(escA2First.replayed, false);
         assert.equal(escA2First.request.status, "pending");
 
-        const escA2ReplayRaw = yield* callTool(l1a, "cobyte_subtask_escalate", {
+        const escA2ReplayRaw = yield* callTool(l1a, "raylane_subtask_escalate", {
           requestId: reqA2,
           task: "Escalate after receiving L2 wake",
         });
@@ -2507,7 +2512,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
 
         // L1-Esc's first escalation must succeed (NOT a false-positive loop!), and same-requestId replay must be idempotent.
         const reqB = SubtaskEscalationRequestId.make("esc:efp:fresh-after-sibling-done");
-        const escB1Raw = yield* callTool(l1Esc, "cobyte_subtask_escalate", {
+        const escB1Raw = yield* callTool(l1Esc, "raylane_subtask_escalate", {
           requestId: reqB,
           task: "Need sibling L1-Peer from L0-B",
         });
@@ -2516,7 +2521,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         assert.equal(escB1.replayed, false);
         assert.equal(escB1.request.status, "pending");
 
-        const escB2Raw = yield* callTool(l1Esc, "cobyte_subtask_escalate", {
+        const escB2Raw = yield* callTool(l1Esc, "raylane_subtask_escalate", {
           requestId: reqB,
           task: "Need sibling L1-Peer from L0-B",
         });
@@ -2526,7 +2531,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         assert.equal(escB2.request.inboxMessageId, escB1.request.inboxMessageId);
 
         // Explicit causationChain supplied by caller still cannot bypass loop protection.
-        const explicitLoopRaw = yield* callTool(l1Esc, "cobyte_subtask_escalate", {
+        const explicitLoopRaw = yield* callTool(l1Esc, "raylane_subtask_escalate", {
           requestId: SubtaskEscalationRequestId.make("esc:efp:explicit-chain-loop"),
           task: "Should fail when explicit causationChain includes root",
           causationChain: [l1First, l0b],
@@ -2562,7 +2567,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
 
         const loopExplicitEscRaw = yield* callTool(
           delLoopExplicit.childThreadId,
-          "cobyte_subtask_escalate",
+          "raylane_subtask_escalate",
           {
             requestId: SubtaskEscalationRequestId.make("esc:efp:recursive-explicit"),
             task: "Recursive escalation back to L0-B",
@@ -2593,7 +2598,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
 
         const loopImplicitEscRaw = yield* callTool(
           delLoopImplicit.childThreadId,
-          "cobyte_subtask_escalate",
+          "raylane_subtask_escalate",
           {
             requestId: SubtaskEscalationRequestId.make("esc:efp:recursive-implicit"),
             task: "Implicit recursive escalation back to L0-B",
@@ -2685,7 +2690,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
           replyText: "Waiting for L2 interim progress.",
         });
 
-        const interimSendRaw = yield* callTool(l2, "cobyte_thread_send", {
+        const interimSendRaw = yield* callTool(l2, "raylane_thread_send", {
           threadId: l1,
           message: "L2 interim progress: discovered cross-module gap requiring sibling L1",
           mode: "queue",
@@ -2705,7 +2710,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         assert.deepEqual(l1Run2Message?.causationChain, [l0, l2]);
 
         const reqId = SubtaskEscalationRequestId.make("esc:interim-esc:l1-after-l2-interim");
-        const escFirstRaw = yield* callTool(l1, "cobyte_subtask_escalate", {
+        const escFirstRaw = yield* callTool(l1, "raylane_subtask_escalate", {
           requestId: reqId,
           task: "Spawn sibling L1 for gap surfaced by L2 interim report",
         });
@@ -2715,7 +2720,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         assert.equal(escFirst.request.status, "pending");
         assert.equal(escFirst.request.sourceRunId, l1Run2!.id);
 
-        const escReplayRaw = yield* callTool(l1, "cobyte_subtask_escalate", {
+        const escReplayRaw = yield* callTool(l1, "raylane_subtask_escalate", {
           requestId: reqId,
           task: "Spawn sibling L1 for gap surfaced by L2 interim report",
         });
@@ -2726,7 +2731,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         assert.equal(escReplay.request.inboxRunId, escFirst.request.inboxRunId);
 
         // Explicit caller-supplied causationChain still cannot bypass loop protection.
-        const explicitLoopRaw = yield* callTool(l1, "cobyte_subtask_escalate", {
+        const explicitLoopRaw = yield* callTool(l1, "raylane_subtask_escalate", {
           requestId: SubtaskEscalationRequestId.make("esc:interim-esc:explicit-loop"),
           task: "Should fail when explicit causationChain includes root",
           causationChain: [l0, l2],
@@ -2738,7 +2743,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
   );
 
   it.effect(
-    "cobyte_thread_list, cobyte_thread_read, and cobyte_thread_wait all surface a started second run as interrupted/cancelled after Stop instead of reverting to completed run 1",
+    "raylane_thread_list, raylane_thread_read, and raylane_thread_wait all surface a started second run as interrupted/cancelled after Stop instead of reverting to completed run 1",
     () => {
       const capturedTurns: Array<CapturedTurn> = [];
       const projectId = ProjectId.make("project:mcp-started-run2-stop-consistency");
@@ -2777,7 +2782,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         });
         yield* worker.drain();
 
-        // Case A: Started ordinal 2 stopped via real Stop (cobyte_thread_interrupt { stop: true }) -> interrupted.
+        // Case A: Started ordinal 2 stopped via real Stop (raylane_thread_interrupt { stop: true }) -> interrupted.
         const delStoppedRaw = yield* callTool(l0, "delegate_task", {
           title: "L1-Stopped-Run2",
           task: "Complete round 1",
@@ -2801,7 +2806,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
           replyText: "Round 1 completed.",
         });
 
-        const sendRun2Raw = yield* callTool(l0, "cobyte_thread_send", {
+        const sendRun2Raw = yield* callTool(l0, "raylane_thread_send", {
           threadId: l1Stopped,
           message: "Start round 2 work",
           mode: "auto",
@@ -2815,7 +2820,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         assert.equal(l1StoppedRun2!.status, "running");
         assert.isNotNull(l1StoppedRun2!.startedAt);
 
-        const stopRaw = yield* callTool(l0, "cobyte_thread_interrupt", {
+        const stopRaw = yield* callTool(l0, "raylane_thread_interrupt", {
           threadId: l1Stopped,
           stop: true,
           reason: "Stop started second run",
@@ -2859,7 +2864,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
           replyText: "Round 1 completed.",
         });
 
-        const sendCancelledRun2Raw = yield* callTool(l0, "cobyte_thread_send", {
+        const sendCancelledRun2Raw = yield* callTool(l0, "raylane_thread_send", {
           threadId: l1Cancelled,
           message: "Start round 2 that gets cancelled after start",
           mode: "auto",
@@ -2926,11 +2931,11 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         });
         yield* worker.drain();
 
-        const listChildrenRaw = yield* callTool(l0, "cobyte_thread_list", { scope: "children" });
+        const listChildrenRaw = yield* callTool(l0, "raylane_thread_list", { scope: "children" });
         assert.notEqual(listChildrenRaw.isError, true, JSON.stringify(listChildrenRaw));
         const listChildren = yield* decodeThreadListResult(listChildrenRaw.structuredContent);
 
-        const listAllRaw = yield* callTool(l0, "cobyte_thread_list", {
+        const listAllRaw = yield* callTool(l0, "raylane_thread_list", {
           projectId,
           includeSubagents: true,
         });
@@ -2959,7 +2964,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
           assert.equal(projectItem!.status, expected.status);
           assert.equal(projectItem!.latestRunId, expected.runId);
 
-          const readRaw = yield* callTool(l0, "cobyte_thread_read", {
+          const readRaw = yield* callTool(l0, "raylane_thread_read", {
             threadId: expected.threadId,
           });
           assert.notEqual(readRaw.isError, true, JSON.stringify(readRaw));
@@ -2969,7 +2974,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
           assert.equal(readRes.thread.activeRunId, null);
           assert.equal(readRes.recentRuns.length, 2);
 
-          const waitRaw = yield* callTool(l0, "cobyte_thread_wait", {
+          const waitRaw = yield* callTool(l0, "raylane_thread_wait", {
             threadId: expected.threadId,
           });
           assert.notEqual(waitRaw.isError, true, JSON.stringify(waitRaw));
@@ -3095,14 +3100,14 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
 
         // Multi-stage B1 <-> A exchanges (3 rounds) all succeed without artificial hop limits.
         for (const stage of [1, 2, 3] as const) {
-          const reportRaw = yield* callTool(childB1, "cobyte_thread_send", {
+          const reportRaw = yield* callTool(childB1, "raylane_thread_send", {
             threadId: rootA,
             message: `B1 stage ${stage} milestone`,
           });
           assert.notEqual(reportRaw.isError, true, JSON.stringify(reportRaw));
           yield* worker.drain();
 
-          const replyRaw = yield* callTool(rootA, "cobyte_thread_send", {
+          const replyRaw = yield* callTool(rootA, "raylane_thread_send", {
             threadId: childB1,
             message: `A decision for stage ${stage}`,
           });
@@ -3111,13 +3116,13 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         }
 
         // Direct B1 <-> C1 also succeeds freely.
-        const c1ToB1 = yield* callTool(grandchildC1, "cobyte_thread_send", {
+        const c1ToB1 = yield* callTool(grandchildC1, "raylane_thread_send", {
           threadId: childB1,
           message: "C1 milestone report to B1",
         });
         assert.notEqual(c1ToB1.isError, true, JSON.stringify(c1ToB1));
         yield* worker.drain();
-        const b1ToC1 = yield* callTool(childB1, "cobyte_thread_send", {
+        const b1ToC1 = yield* callTool(childB1, "raylane_thread_send", {
           threadId: grandchildC1,
           message: "B1 guidance to C1",
         });
@@ -3134,7 +3139,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
           [childB1, peerX, "child B1 -> unrelated peer X"],
           [peerX, childB1, "unrelated peer X -> child B1"],
         ] as const) {
-          const denied = yield* callTool(from, "cobyte_thread_send", {
+          const denied = yield* callTool(from, "raylane_thread_send", {
             threadId: to,
             message: `Forbidden: ${label}`,
           });
@@ -3238,7 +3243,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         yield* worker.drain();
 
         // 1. Parent -> running child B1 steers immediately instead of waiting.
-        const parentToB1Raw = yield* callTool(parentA, "cobyte_thread_send", {
+        const parentToB1Raw = yield* callTool(parentA, "raylane_thread_send", {
           threadId: childB1,
           message: "Injected guidance for B1",
         });
@@ -3254,7 +3259,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
 
         // 2. Same-privilege child B1 -> running parent A steers immediately instead of waiting,
         //    and still records the subagent_result transfer.
-        const b1ToParentRaw = yield* callTool(childB1, "cobyte_thread_send", {
+        const b1ToParentRaw = yield* callTool(childB1, "raylane_thread_send", {
           threadId: parentA,
           message: "Stage 1 complete on B1",
           reportKind: "interim",
@@ -3297,7 +3302,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
           ],
         });
 
-        const autoDuringStartupRaw = yield* callTool(parentA, "cobyte_thread_send", {
+        const autoDuringStartupRaw = yield* callTool(parentA, "raylane_thread_send", {
           threadId: childB2,
           message: "Auto steer while B2 starting",
         });
@@ -3311,7 +3316,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         );
         assert.equal(parkedAutoRun?.steerWhenReadyRunId, b2Run1.id);
 
-        const explicitSteerDuringStartupRaw = yield* callTool(parentA, "cobyte_thread_send", {
+        const explicitSteerDuringStartupRaw = yield* callTool(parentA, "raylane_thread_send", {
           threadId: childB2,
           message: "Explicit steer while B2 starting",
           mode: "steer",
@@ -3411,7 +3416,7 @@ describe("Subtask MCP guards, children scope, privilege-safe inbox, and causatio
         }
         yield* worker.drain();
 
-        const reportRaw = yield* callTool(childB1, "cobyte_thread_send", {
+        const reportRaw = yield* callTool(childB1, "raylane_thread_send", {
           threadId: parentA,
           message: "Child progress must not kill parent tools",
           reportKind: "interim",

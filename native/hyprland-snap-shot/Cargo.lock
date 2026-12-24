@@ -360,7 +360,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "cobyte-hyprland-snap-shot"
+name = "raylane-hyprland-snap-shot"
 version = "0.1.0"
 dependencies = [
  "bitflags",

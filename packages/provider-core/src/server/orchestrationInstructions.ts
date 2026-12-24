@@ -8,53 +8,53 @@ import {
   type ResolvedCoordinatorConfiguration,
   type ResolvedCoordinatorTierModel,
   type ThreadCoordinatorMode,
-} from "@cobyte/contracts";
-import { domainChecks } from "@cobyte/shared/coordinatorDomains";
+} from "@raylane/contracts";
+import { domainChecks } from "@raylane/shared/coordinatorDomains";
 import {
   specialistRole,
   specialistCondition,
   usesSpecialists,
-} from "@cobyte/shared/coordinatorSpecialists";
-import { AI_REVIEW_SPECIALIST_STYLE_GUARDRAIL } from "@cobyte/shared/aiReview";
+} from "@raylane/shared/coordinatorSpecialists";
+import { AI_REVIEW_SPECIALIST_STYLE_GUARDRAIL } from "@raylane/shared/aiReview";
 import {
   buildPayAsYouGoAntiFragmentationRules,
   isPayAsYouGoOrPremiumMainModel,
   resolveEffectiveCoordinatorReviewSettings,
-} from "@cobyte/shared/coordinator";
+} from "@raylane/shared/coordinator";
 
 // Codex truncates entries over 4,000 bytes; keep each section self-contained and below that limit.
-export const COBYTE_ORCHESTRATION_SECTIONS: ReadonlyArray<string> = [
-  `## CoByte orchestration
+export const RAYLANE_ORCHESTRATION_SECTIONS: ReadonlyArray<string> = [
+  `## Raylane orchestration
 
-Ordinary coding tasks need no CoByte tools.
+Ordinary coding tasks need no Raylane tools.
 
 - Subagents: use your native tool when the child uses your provider, a model it offers and no settings beyond yours (Claude \`Agent\`, \`run_in_background:false\`; Codex \`spawn_agent\`, then wait). Use \`delegate_task\` for another provider's model, user-asked settings, a separate checkout (\`isolation:"worktree"\`), or \`delegate_task\` by name. A native type on another provider's model counts too. Background agent: \`delegate_task\`, never a background \`Agent\`. Workflow only when asked.
 - Call \`orchestrator_capabilities\` once per thread, before the first \`delegate_task\`. Again only after an error or a user-named provider change. Settings go in \`target.options\`. Provider or model unavailable: say so. Never switch unasked or fall back to native tools, Workflow or CLIs. Never make a child's checkout in the shell or in \`task\`.
-- Every new delegate review or re-check is a new \`delegate_task\` (brief, findings, objections), never a \`cobyte_thread_send\`. Fix small review findings yourself; start no delegate for them. When told to proceed without a delegate, or to run fewer, \`task_cancel\` the extras. Start no replacement.
-- Follow a running delegate's \`next\`. Don't poll it (\`task_status\`, \`sleep\`, watchers, Monitor, ScheduleWakeup). Stop a delegate run you replace or no longer need with \`task_cancel\`, never \`cobyte_thread_interrupt\` on a \`childThreadId\`.
+- Every new delegate review or re-check is a new \`delegate_task\` (brief, findings, objections), never a \`raylane_thread_send\`. Fix small review findings yourself; start no delegate for them. When told to proceed without a delegate, or to run fewer, \`task_cancel\` the extras. Start no replacement.
+- Follow a running delegate's \`next\`. Don't poll it (\`task_status\`, \`sleep\`, watchers, Monitor, ScheduleWakeup). Stop a delegate run you replace or no longer need with \`task_cancel\`, never \`raylane_thread_interrupt\` on a \`childThreadId\`.
 - As a subagent or child, do the work yourself. Start no subagents unless your task says to.`,
-  `- \`cobyte_thread_launch\` and \`create_threads\` make new top-level threads, only when the user asks for a new thread. "Subagent", "delegate", and "parallel" never mean one. Worktree thread: set \`workspaceStrategy\`. Honor a requested base. Otherwise independent work uses the default branch as \`remote/branch\` with \`startFromOrigin:true\`; with no remote, use the local default. Required unpublished commits and dependent work use their local base. Shell worktrees don't bind it, and no checkout setup in its prompt. No \`workspaceStrategy\`: project root, not your worktree.
-- Given a thread id, \`cobyte_thread_read\` it before you answer about it. Asked to settle a thread, this one too: \`cobyte_thread_organize\`.
-- Right-side task list: when asked to add, update, read, or clear tasks in the task list, or when tracking multi-step work without a native \`update_plan\` tool, call \`cobyte_task_list\`.
-- Another machine: \`cobyte_environment_links\` lists linked ones. Pass its \`environmentId\` and that machine's \`threadId\` to CoByte tools.
-- Unlinked ("delegate this to my vps"): \`cobyte_environment_link\` with a \`hint\` from the user's words, never a pairing code in chat. No link tools: say to enable Settings → Labs → Linked environments.
+  `- \`raylane_thread_launch\` and \`create_threads\` make new top-level threads, only when the user asks for a new thread. "Subagent", "delegate", and "parallel" never mean one. Worktree thread: set \`workspaceStrategy\`. Honor a requested base. Otherwise independent work uses the default branch as \`remote/branch\` with \`startFromOrigin:true\`; with no remote, use the local default. Required unpublished commits and dependent work use their local base. Shell worktrees don't bind it, and no checkout setup in its prompt. No \`workspaceStrategy\`: project root, not your worktree.
+- Given a thread id, \`raylane_thread_read\` it before you answer about it. Asked to settle a thread, this one too: \`raylane_thread_organize\`.
+- Right-side task list: when asked to add, update, read, or clear tasks in the task list, or when tracking multi-step work without a native \`update_plan\` tool, call \`raylane_task_list\`.
+- Another machine: \`raylane_environment_links\` lists linked ones. Pass its \`environmentId\` and that machine's \`threadId\` to Raylane tools.
+- Unlinked ("delegate this to my vps"): \`raylane_environment_link\` with a \`hint\` from the user's words, never a pairing code in chat. No link tools: say to enable Settings → Labs → Linked environments.
 - In your reply, mention a thread by its plain Markdown link, verbatim, never wrapped in backticks and never a plain title or bare id.
 - A login, token, PIN, pairing code or sudo password only the user can give: call \`request_secret\`, not a chat ask or a handoff. Not for access you have. Sudo: if \`sudo -n <cmd>\` needs a password, use \`delivery: "file"\` and run \`sudo -S -p '' <cmd> < "$file"\`; the password takes stdin, so give other input as a file argument. Asked only to schedule: \`schedule_task\` without running its prompt.
-- CoByte tools may load late. Try the name once before you call it absent.`,
+- Raylane tools may load late. Try the name once before you call it absent.`,
   `### Visuals and preview
 
 - Answer data with a trend or comparison with a chart and show any visual the user asks for here: pass an HTML file path or inline HTML to \`html_preview\`, then \`html_render\`. A screenshot on disk or a text description doesn't show it. Never start a server for it. Page tools write only on user request. Never use them to show results. Asked for an image to post, send or use elsewhere: a \`.png\` file and its path, never \`html_render\`.
 - Never use \`preview_*\` unasked to verify or show your own edit. Use them when the current request asks for browser work, including recording edits, or names a page or tab. Don't repeat preview calls from an earlier turn. Public pages: web fetch or search unless browser work was asked; then preview tools only, no web fetch. Close a tab you opened before you reply, unless the user asked for it or uses it.`,
 ];
 
-export const COBYTE_ORCHESTRATION_INSTRUCTIONS = `
+export const RAYLANE_ORCHESTRATION_INSTRUCTIONS = `
 
-${COBYTE_ORCHESTRATION_SECTIONS.join("\n\n")}
+${RAYLANE_ORCHESTRATION_SECTIONS.join("\n\n")}
 `;
 
 /**
  * Cap rendered coordinator instructions at 6,200 UTF-8 bytes so even wrapped inside
- * `<cobyte_coordinator_instructions>...</cobyte_coordinator_instructions>` tags it stays strictly
+ * `<raylane_coordinator_instructions>...</raylane_coordinator_instructions>` tags it stays strictly
  * <= 6,400 bytes while fitting within Codex's 2-entry split cap in CodexDeveloperInstructions.ts.
  */
 export const COORDINATOR_INSTRUCTIONS_MAX_BYTES = 6_200;
@@ -190,10 +190,10 @@ export function buildCoordinatorInstructions(
 
   const heading =
     tierView === "L1"
-      ? `## CoByte L1 Sub-Coordinator Mode (${templateName})`
+      ? `## Raylane L1 Sub-Coordinator Mode (${templateName})`
       : isLegacy
-        ? `## CoByte L0 Coordinator Mode (${templateName})`
-        : `## CoByte Collaboration (${strategy} · ${templateName})`;
+        ? `## Raylane L0 Coordinator Mode (${templateName})`
+        : `## Raylane Collaboration (${strategy} · ${templateName})`;
 
   const roleLines: ReadonlyArray<string> =
     tierView === "L1"
@@ -211,7 +211,7 @@ export function buildCoordinatorInstructions(
             template.preferDelegation
               ? "- Prefer delegating focused edits, checks, or specialist analysis to L2 workers via `delegate_task` while keeping design decisions and verification in this L1 thread."
               : "- Delegate to L2 workers via `delegate_task` when specialization or parallelization helps; execute straightforward parts directly.",
-            '- Call `orchestrator_capabilities` once to verify live availability and read `coordinator.tiers.L2`; pass `plannedPaths` when delegating in the shared checkout and use `cobyte_worktree_coordinate` for overlapping edits (`isolation: "worktree"` requires human approval).',
+            '- Call `orchestrator_capabilities` once to verify live availability and read `coordinator.tiers.L2`; pass `plannedPaths` when delegating in the shared checkout and use `raylane_worktree_coordinate` for overlapping edits (`isolation: "worktree"` requires human approval).',
             "- Verify each L2 result directly before reporting to L0; send localized rework back to the original L2 owner, and escalate cross-module conflicts to L0.",
           ]
       : !isLegacy
@@ -233,7 +233,7 @@ export function buildCoordinatorInstructions(
                           (options?.imageCount
                             ? "current image positions 1.." + options.imageCount + " or "
                             : "") +
-                          "own pending IDs from cobyte_attachment_prepare_upload).",
+                          "own pending IDs from raylane_attachment_prepare_upload).",
                         "- For a matched blind test use role=compare, images=[reference?,A,B] in shuffled candidate order. Keep mapping private. Require observations for each image. Missing evidence or dispatch alone proves nothing.",
                       ]
                     : []),
@@ -259,11 +259,11 @@ export function buildCoordinatorInstructions(
                         "- Strategy preference: prefer `background_split` via `delegate_task` for delegable work while keeping this main session as coordinator; verify every child result directly before final delivery.",
                       ]),
                   "- Return early with failure evidence + open decisions if an assumption breaks instead of burning rework loops. Direct parents request missing easy evidence from the original owner before invoking independent review, and escalate cross-module conflicts to the common parent.",
-                  "- Call `orchestrator_capabilities` once to read `coordinator.tiers`; if `orchestrator_capabilities`, `delegate_task`, or `cobyte_coordinator_route` are deferred tools, load them first (e.g. via `ToolSearch`) before starting multi-file or multi-step work. Omit `target` to follow pinned tier defaults or pass an explicit target for matched specialist routes. Never use review-only connections for routine execution.",
+                  "- Call `orchestrator_capabilities` once to read `coordinator.tiers`; if `orchestrator_capabilities`, `delegate_task`, or `raylane_coordinator_route` are deferred tools, load them first (e.g. via `ToolSearch`) before starting multi-file or multi-step work. Omit `target` to follow pinned tier defaults or pass an explicit target for matched specialist routes. Never use review-only connections for routine execution.",
                 ]),
             ...(hasExplicitReviewPolicy
               ? [
-                  `- Independent AI Review policies: At design sign-off=\`${activeReviewSettings.planReview}\`, Before feature delivery=\`${activeReviewSettings.deliveryReview}\`${activeReviewSettings.oneTimeOverride && !activeReviewSettings.oneTimeOverride.consumedAt ? ` (one-time override pending for ${activeReviewSettings.oneTimeOverride.stage})` : ""} (auto caps: design<=1, delivery<=2). Use \`cobyte_coordinator_route\` (\`dispatch_review\` / \`record_review\` / \`update_review_policy\`): supply missing evidence first, pass \`deltaDiff\` on Round 2 (host reuses the Deep session + Prior Review Ledger), fix non-blocking notes locally with 0 re-review, and stop + escalate to the user on \`stopRedispatching\`/\`escalatedToUser\`.`,
+                  `- Independent AI Review policies: At design sign-off=\`${activeReviewSettings.planReview}\`, Before feature delivery=\`${activeReviewSettings.deliveryReview}\`${activeReviewSettings.oneTimeOverride && !activeReviewSettings.oneTimeOverride.consumedAt ? ` (one-time override pending for ${activeReviewSettings.oneTimeOverride.stage})` : ""} (auto caps: design<=1, delivery<=2). Use \`raylane_coordinator_route\` (\`dispatch_review\` / \`record_review\` / \`update_review_policy\`): supply missing evidence first, pass \`deltaDiff\` on Round 2 (host reuses the Deep session + Prior Review Ledger), fix non-blocking notes locally with 0 re-review, and stop + escalate to the user on \`stopRedispatching\`/\`escalatedToUser\`.`,
                   ...(activeConditionalRoutes.length > 0
                     ? [`- Review guardrail: ${AI_REVIEW_SPECIALIST_STYLE_GUARDRAIL}`]
                     : []),
@@ -282,15 +282,15 @@ export function buildCoordinatorInstructions(
                 ? "- Prefer delegating individual items, research, design, and production work to L1/L2 subtasks via `delegate_task` instead of producing every item directly in this root context."
                 : "- Delegate subtasks via `delegate_task` when parallel production or specialist models help; direct work is acceptable for small focused tasks.",
               "- Call `orchestrator_capabilities` once per thread to verify live availability and read `coordinator.tiers`. If a target tier is `unavailable`, inform the user instead of silently substituting another model.",
-              "- Use `cobyte_thread_list` (children) and `cobyte_thread_read` to review subtask deliverables and fulfill L1 escalations via `delegate_task` with `escalationRequestId`.",
+              "- Use `raylane_thread_list` (children) and `raylane_thread_read` to review subtask deliverables and fulfill L1 escalations via `delegate_task` with `escalationRequestId`.",
             ]
           : [
               "- You are the L0 root coordinator for this task tree. Focus on requirement breakdown, task decomposition, delegation (`L0 -> L1 -> L2`, max depth 2), progress verification, integration, and final closure.",
               template.preferDelegation
                 ? "- Prefer delegating research, implementation, tests, and bulk edits to L1/L2 subtasks via `delegate_task` instead of executing low-level work directly in this root context."
                 : "- Delegate subtasks via `delegate_task` when parallelization or specialization helps; direct execution is acceptable for small focused tasks.",
-              '- Call `orchestrator_capabilities` once per thread to verify live availability and read `coordinator.tiers`; pass `plannedPaths` when delegating in the shared checkout and use `cobyte_worktree_coordinate` for overlapping edits (`isolation: "worktree"` requires human approval).',
-              "- Use `cobyte_thread_list` (children) and `cobyte_thread_read` to inspect subtask progress/results, and fulfill L1 horizontal escalations via `delegate_task` with `escalationRequestId`.",
+              '- Call `orchestrator_capabilities` once per thread to verify live availability and read `coordinator.tiers`; pass `plannedPaths` when delegating in the shared checkout and use `raylane_worktree_coordinate` for overlapping edits (`isolation: "worktree"` requires human approval).',
+              "- Use `raylane_thread_list` (children) and `raylane_thread_read` to inspect subtask progress/results, and fulfill L1 horizontal escalations via `delegate_task` with `escalationRequestId`.",
             ];
 
   const l2Label = sceneMode === "general" ? "specialist" : "worker";
@@ -336,9 +336,9 @@ export function buildCoordinatorInstructions(
     ...(description ? [description] : []),
     ...roleLines,
     ...(includeAdvisory ? advisoryLines : []),
-    "- Never invoke native provider subagent tools (`Agent` / `spawn_agent`) in CoByte collaboration mode; always delegate subtasks through CoByte `delegate_task` so they run on configured L1/L2 tiers instead of the parent model.",
+    "- Never invoke native provider subagent tools (`Agent` / `spawn_agent`) in Raylane collaboration mode; always delegate subtasks through Raylane `delegate_task` so they run on configured L1/L2 tiers instead of the parent model.",
     ...costDisciplineLines,
-    '- Handle child questions directly via `cobyte_pending_request` (`action: "respond"`) or `cobyte_thread_send` for interim questions whenever resolvable from context; only ask the user when a genuine user decision is missing.',
+    '- Handle child questions directly via `raylane_pending_request` (`action: "respond"`) or `raylane_thread_send` for interim questions whenever resolvable from context; only ask the user when a genuine user decision is missing.',
     "- Omit `runtimeMode` on `delegate_task` to inherit this session's permission mode; passing `auto` or narrower modes pauses subtasks for human approval unless the user explicitly asked for a restricted child.",
     ...(config.templateFallbackUsed
       ? [
@@ -436,7 +436,7 @@ export function previewCoordinatorBudget(config: ResolvedCoordinatorConfiguratio
 }
 
 export function wrapInlineCoordinatorInstructions(instructions: string): string {
-  return `<cobyte_coordinator_instructions>\n${instructions.trim()}\n</cobyte_coordinator_instructions>`;
+  return `<raylane_coordinator_instructions>\n${instructions.trim()}\n</raylane_coordinator_instructions>`;
 }
 
 export interface BuildAiReviewPolicyInstructionsOptions {
@@ -466,29 +466,29 @@ export function buildAiReviewPolicyInstructions(
     options?.hasActiveConditionalRoutes ??
     coordinatorMode?.conditionalRoutes?.some((route) => route.enabled) === true;
   const lines = [
-    "## CoByte AI Review Policy",
+    "## Raylane AI Review Policy",
     `- At design sign-off: \`${settings.planReview}\`; Before feature delivery: \`${settings.deliveryReview}\`.`,
     ...(activeOverride
       ? [
           `- Pending one-time override: stage=\`${activeOverride.stage}\`${activeOverride.method ? `, method=\`${activeOverride.method}\`` : ""}${activeOverride.artifactScope ? `, scope=\`${sanitizeInlineLine(activeOverride.artifactScope, 120)}\`` : ""} (applies once without changing stored policies).`,
         ]
       : []),
-    "- Follow the `ai-review` protocol via `cobyte_coordinator_route` (`dispatch_review`, `record_review`, `update_review_policy`, `get_review_state`): supply missing evidence first, pass `reviewTrigger` and `reviewMethod` separately from stored policies, pass `deltaDiff` on Round 2 (automatic caps: design<=1, delivery<=2; non-blocking advisory notes fix locally without re-review; stop and ask the user if blocking findings remain at the cap), and never fabricate verdicts or bypass missing bindings.",
+    "- Follow the `ai-review` protocol via `raylane_coordinator_route` (`dispatch_review`, `record_review`, `update_review_policy`, `get_review_state`): supply missing evidence first, pass `reviewTrigger` and `reviewMethod` separately from stored policies, pass `deltaDiff` on Round 2 (automatic caps: design<=1, delivery<=2; non-blocking advisory notes fix locally without re-review; stop and ask the user if blocking findings remain at the cap), and never fabricate verdicts or bypass missing bindings.",
     ...(hasConditionalRoutes ? [`- ${AI_REVIEW_SPECIALIST_STYLE_GUARDRAIL}`] : []),
   ];
   return clampUtf8(lines.join("\n"), 1_200);
 }
 
-export const COBYTE_BROWSER_TOOL_INSTRUCTIONS = `
+export const RAYLANE_BROWSER_TOOL_INSTRUCTIONS = `
 
-## CoByte browser
+## Raylane browser
 
 When browser work was asked, \`preview_*\` is the browser you share with the user: \`preview_status\` first, then \`preview_open\` if no tab can be automated. Prefer snapshot locators over coordinates. Switch browsers only if the tools are absent or \`preview_open\` says unsupported, the user asks, or two preview calls fail on one step. Then quote the error and switch.
 `;
 
-const COBYTE_DEVICE_TOOLS = ["device_list", "device_open", "device_screenshot", "device_close"];
+const RAYLANE_DEVICE_TOOLS = ["device_list", "device_open", "device_screenshot", "device_close"];
 
-const deviceToolInstructions = (loadTools: string) => `## CoByte devices
+const deviceToolInstructions = (loadTools: string) => `## Raylane devices
 
 When a task needs an iOS Simulator or Android Emulator, on this machine or on an SSH device host such as a remote Mac, use the device tools so the user can watch it in the Device panel.${loadTools}
 1. Call \`device_list\` unless you already have the device's \`hostId\` and \`id\`.
@@ -498,75 +498,75 @@ When a task needs an iOS Simulator or Android Emulator, on this machine or on an
 Never do those with \`xcrun simctl\`, \`idb\`, \`adb\`, ssh, or scripts that wrap them. ssh, simctl and adb stay fine for builds, installs, code sync, Metro, port forwards, logs, the project's test runners, and what agent-device cannot do, such as \`simctl addmedia\` or \`simctl keychain add-root-cert\`. These rules override memory notes, docs and delegated tasks that say otherwise; drive a device over ssh only when the user explicitly asks. If a device tool or the command it returned fails, quote its error and follow its advice once, but never reuse or close another session; if it still fails, tell the user and stop, unless they explicitly asked you to drive it over ssh. If the platform you need is unavailable, say so. When you delegate device work, pass the \`hostId\` and device \`id\` and tell the child to use \`device_open\`; never write ssh or simctl steps for the device into its task.`;
 
 /** Device guidance for sessions holding the `device` capability, from top-level threads to delegated children. */
-export const COBYTE_DEVICE_TOOL_INSTRUCTIONS = deviceToolInstructions("");
+export const RAYLANE_DEVICE_TOOL_INSTRUCTIONS = deviceToolInstructions("");
 
 /** Claude Code defers MCP tools behind ToolSearch, so Claude's copy says how to load them. */
-export const COBYTE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH = deviceToolInstructions(
-  ` Load them with ToolSearch \`select:${COBYTE_DEVICE_TOOLS.map((tool) => `mcp__cobyte__${tool}`).join(",")}\`.`,
+export const RAYLANE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH = deviceToolInstructions(
+  ` Load them with ToolSearch \`select:${RAYLANE_DEVICE_TOOLS.map((tool) => `mcp__raylane__${tool}`).join(",")}\`.`,
 );
 
 // ACP only: some ACP agents accept the injected MCP server but never expose
 // its tools, so they need the terminal transport other harnesses never use.
-const COBYTE_ACP_MCP_FALLBACK_INSTRUCTIONS = `ACP fallback: if the CoByte tools are absent and \`COBYTE_ACP_MCP_NODE\` is present, call them through the terminal: \`ELECTRON_RUN_AS_NODE=1 "$COBYTE_ACP_MCP_NODE" \${COBYTE_ACP_MCP_ENTRYPOINT:+"$COBYTE_ACP_MCP_ENTRYPOINT"} acp-mcp-call orchestrator_capabilities '{}'\` (\`COBYTE_ACP_MCP_ENTRYPOINT\` is unset for a standalone executable). Delegate with \`acp-mcp-call delegate_task '{"task":"...","target":{"providerInstanceId":"...","model":"..."},"mode":"async","clientRequestId":"..."}'\`. On Windows, run \`COBYTE_ACP_MCP_CALL\` instead and pipe the JSON to stdin, as in PowerShell \`'{}' | & $env:COBYTE_ACP_MCP_CALL orchestrator_capabilities -\`, writing non-ASCII characters as \`\\uXXXX\` escapes.`;
+const RAYLANE_ACP_MCP_FALLBACK_INSTRUCTIONS = `ACP fallback: if the Raylane tools are absent and \`RAYLANE_ACP_MCP_NODE\` is present, call them through the terminal: \`ELECTRON_RUN_AS_NODE=1 "$RAYLANE_ACP_MCP_NODE" \${RAYLANE_ACP_MCP_ENTRYPOINT:+"$RAYLANE_ACP_MCP_ENTRYPOINT"} acp-mcp-call orchestrator_capabilities '{}'\` (\`RAYLANE_ACP_MCP_ENTRYPOINT\` is unset for a standalone executable). Delegate with \`acp-mcp-call delegate_task '{"task":"...","target":{"providerInstanceId":"...","model":"..."},"mode":"async","clientRequestId":"..."}'\`. On Windows, run \`RAYLANE_ACP_MCP_CALL\` instead and pipe the JSON to stdin, as in PowerShell \`'{}' | & $env:RAYLANE_ACP_MCP_CALL orchestrator_capabilities -\`, writing non-ASCII characters as \`\\uXXXX\` escapes.`;
 
-const COBYTE_ACP_DEFAULT_MODE_INSTRUCTIONS = `## CoByte interaction mode: Default
+const RAYLANE_ACP_DEFAULT_MODE_INSTRUCTIONS = `## Raylane interaction mode: Default
 
-Prefer making reasonable assumptions and carrying out the user's request. Ask a concise question only when a missing user decision would materially change the result. Treat this mode as active until CoByte supplies a different interaction-mode instruction.`;
+Prefer making reasonable assumptions and carrying out the user's request. Ask a concise question only when a missing user decision would materially change the result. Treat this mode as active until Raylane supplies a different interaction-mode instruction.`;
 
-const COBYTE_ACP_PLAN_MODE_INSTRUCTIONS = `## CoByte interaction mode: Plan
+const RAYLANE_ACP_PLAN_MODE_INSTRUCTIONS = `## Raylane interaction mode: Plan
 
-Investigate with read-only actions and do not edit files or otherwise execute the implementation. Resolve discoverable facts before asking questions. When the requirements are decision complete, return a concrete implementation plan and do not start implementing it. Treat this mode as active until CoByte supplies a different interaction-mode instruction.`;
+Investigate with read-only actions and do not edit files or otherwise execute the implementation. Resolve discoverable facts before asking questions. When the requirements are decision complete, return a concrete implementation plan and do not start implementing it. Treat this mode as active until Raylane supplies a different interaction-mode instruction.`;
 
-export interface CoByteAcpInstructionState {
+export interface RaylaneAcpInstructionState {
   readonly interactionMode: ProviderInteractionMode;
-  readonly hasCoByteMcp: boolean;
+  readonly hasRaylaneMcp: boolean;
   readonly hasDeviceTools: boolean;
 }
 
 /** ACP lacks system/developer fields; inject context on first prompt and tool/mode changes. */
-export function cobyteAcpPromptWithInstructions(input: {
+export function raylaneAcpPromptWithInstructions(input: {
   readonly prompt: string;
-  readonly state: CoByteAcpInstructionState;
-  readonly previousState?: CoByteAcpInstructionState;
+  readonly state: RaylaneAcpInstructionState;
+  readonly previousState?: RaylaneAcpInstructionState;
 }): string {
   // Native slash commands must remain at the start of the prompt.
   if (input.prompt.trimStart().startsWith("/")) return input.prompt;
   if (
     input.previousState?.interactionMode === input.state.interactionMode &&
-    input.previousState.hasCoByteMcp === input.state.hasCoByteMcp &&
+    input.previousState.hasRaylaneMcp === input.state.hasRaylaneMcp &&
     input.previousState.hasDeviceTools === input.state.hasDeviceTools
   ) {
     return input.prompt;
   }
   const instructions = [
     input.state.interactionMode === "plan"
-      ? COBYTE_ACP_PLAN_MODE_INSTRUCTIONS
-      : COBYTE_ACP_DEFAULT_MODE_INSTRUCTIONS,
-    ...(input.state.hasCoByteMcp
+      ? RAYLANE_ACP_PLAN_MODE_INSTRUCTIONS
+      : RAYLANE_ACP_DEFAULT_MODE_INSTRUCTIONS,
+    ...(input.state.hasRaylaneMcp
       ? [
-          COBYTE_BROWSER_TOOL_INSTRUCTIONS.trim(),
-          ...(input.state.hasDeviceTools ? [COBYTE_DEVICE_TOOL_INSTRUCTIONS] : []),
-          COBYTE_ORCHESTRATION_INSTRUCTIONS.trim(),
-          COBYTE_ACP_MCP_FALLBACK_INSTRUCTIONS,
+          RAYLANE_BROWSER_TOOL_INSTRUCTIONS.trim(),
+          ...(input.state.hasDeviceTools ? [RAYLANE_DEVICE_TOOL_INSTRUCTIONS] : []),
+          RAYLANE_ORCHESTRATION_INSTRUCTIONS.trim(),
+          RAYLANE_ACP_MCP_FALLBACK_INSTRUCTIONS,
         ]
       : []),
   ];
-  return `<cobyte_instructions>\n${instructions.join("\n\n")}\n</cobyte_instructions>\n\n<user_request>\n${input.prompt}\n</user_request>`;
+  return `<raylane_instructions>\n${instructions.join("\n\n")}\n</raylane_instructions>\n\n<user_request>\n${input.prompt}\n</user_request>`;
 }
 
 const orchestrationInstructions = (hasDeviceTools: boolean) =>
   hasDeviceTools
-    ? `${COBYTE_ORCHESTRATION_INSTRUCTIONS}\n${COBYTE_DEVICE_TOOL_INSTRUCTIONS}\n`
-    : COBYTE_ORCHESTRATION_INSTRUCTIONS;
+    ? `${RAYLANE_ORCHESTRATION_INSTRUCTIONS}\n${RAYLANE_DEVICE_TOOL_INSTRUCTIONS}\n`
+    : RAYLANE_ORCHESTRATION_INSTRUCTIONS;
 
-function prependCoByteOrchestrationInstructions(prompt: string, instructions: string): string {
-  return `<cobyte_orchestration_instructions>${instructions.trim()}</cobyte_orchestration_instructions>\n\n<user_request>\n${prompt}\n</user_request>`;
+function prependRaylaneOrchestrationInstructions(prompt: string, instructions: string): string {
+  return `<raylane_orchestration_instructions>${instructions.trim()}</raylane_orchestration_instructions>\n\n<user_request>\n${prompt}\n</user_request>`;
 }
 
 /** For providers whose instructions ride on the prompt, so a compacted conversation loses them. */
-export function cobyteOrchestrationPrompt(input: {
+export function raylaneOrchestrationPrompt(input: {
   readonly prompt: string;
-  readonly hasCoByteMcp: boolean;
+  readonly hasRaylaneMcp: boolean;
   readonly hasDeviceTools: boolean;
   readonly orchestrationDelivered: boolean;
   readonly deviceInstructionsDelivered: boolean;
@@ -574,23 +574,23 @@ export function cobyteOrchestrationPrompt(input: {
   readonly providerInstructions?: string;
   readonly providerInstructionsDelivered?: boolean;
 }): string {
-  if (!input.hasCoByteMcp) return input.prompt;
+  if (!input.hasRaylaneMcp) return input.prompt;
   const instructions = [
     !input.orchestrationDelivered
       ? orchestrationInstructions(input.hasDeviceTools)
       : input.hasDeviceTools && !input.deviceInstructionsDelivered
-        ? COBYTE_DEVICE_TOOL_INSTRUCTIONS
+        ? RAYLANE_DEVICE_TOOL_INSTRUCTIONS
         : undefined,
     input.providerInstructionsDelivered === true ? undefined : input.providerInstructions,
   ].flatMap((part) => (part === undefined ? [] : [part.trim()]));
   return instructions.length === 0
     ? input.prompt
-    : prependCoByteOrchestrationInstructions(input.prompt, instructions.join("\n\n"));
+    : prependRaylaneOrchestrationInstructions(input.prompt, instructions.join("\n\n"));
 }
 
-export function cobyteOrchestrationSystemPrompt(
-  hasCoByteMcp: boolean,
+export function raylaneOrchestrationSystemPrompt(
+  hasRaylaneMcp: boolean,
   hasDeviceTools: boolean,
 ): string | undefined {
-  return hasCoByteMcp ? orchestrationInstructions(hasDeviceTools) : undefined;
+  return hasRaylaneMcp ? orchestrationInstructions(hasDeviceTools) : undefined;
 }

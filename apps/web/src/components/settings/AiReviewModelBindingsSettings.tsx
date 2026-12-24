@@ -11,8 +11,8 @@ import {
   type ProviderInstanceId,
   type ServerProvider,
   type UnifiedSettings,
-} from "@cobyte/contracts";
-import { createModelSelection, pickModelSelection } from "@cobyte/shared/model";
+} from "@raylane/contracts";
+import { createModelSelection, pickModelSelection } from "@raylane/shared/model";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { useState, type ReactNode } from "react";

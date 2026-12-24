@@ -5,8 +5,8 @@ import {
   assetUrlStateFromResult,
   blockedAssetUrlState,
   EMPTY_ASSET_URL_ATOM,
-} from "@cobyte/client-runtime/state/assets";
-import { AssetResource, type AssetCreateUrlResult, EnvironmentId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/state/assets";
+import { AssetResource, type AssetCreateUrlResult, EnvironmentId } from "@raylane/contracts";
 import * as Schema from "effect/Schema";
 import { AsyncResult, Atom } from "effect/reactivity";
 

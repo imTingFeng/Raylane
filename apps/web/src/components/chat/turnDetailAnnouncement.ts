@@ -1,6 +1,6 @@
-import type { RunId, ScreenReaderAnnouncements } from "@cobyte/contracts";
+import type { RunId, ScreenReaderAnnouncements } from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
-import { searchToolLabelParts } from "@cobyte/shared/toolActivity";
+import { searchToolLabelParts } from "@raylane/shared/toolActivity";
 import { msg } from "gt-react";
 
 import { m } from "../../i18n/messages";
@@ -186,7 +186,7 @@ export interface TurnDetailMemory {
 }
 
 /** The heading every agent message has in the timeline. */
-const MESSAGE_AUTHOR = "CoByte";
+const MESSAGE_AUTHOR = "Raylane";
 
 /**
  * Decides which of the turn's messages and steps a screen reader hears next.

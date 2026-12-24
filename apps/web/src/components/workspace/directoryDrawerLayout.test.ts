@@ -1,4 +1,4 @@
-import { createPresetWorkspaceLayout } from "@cobyte/client-runtime/state/workspace-layout";
+import { createPresetWorkspaceLayout } from "@raylane/client-runtime/state/workspace-layout";
 import { expect, it, vi } from "vite-plus/test";
 import { directoryDrawerLayout } from "./directoryDrawerLayout";
 

@@ -215,7 +215,7 @@ export class GhosttyRuntime {
     }
     const result = await WebAssembly.instantiate(await response.arrayBuffer(), {
       env: {
-        cobyte_write_pty: (
+        raylane_write_pty: (
           _terminal: number,
           userdata: number,
           pointer: number,

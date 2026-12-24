@@ -2,7 +2,7 @@ import { createContext } from "react";
 import {
   closeDockPanel,
   type WorkspaceDockLayoutState,
-} from "@cobyte/client-runtime/state/workspace-layout";
+} from "@raylane/client-runtime/state/workspace-layout";
 
 export const workspaceToolsKey = "raylane.workspace.tools.v1";
 

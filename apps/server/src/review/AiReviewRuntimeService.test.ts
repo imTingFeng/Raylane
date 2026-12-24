@@ -23,10 +23,10 @@ import {
   type ServerSettings,
   type TextGeneratorConfig,
   type ThreadCoordinatorMode,
-} from "@cobyte/contracts";
-import * as SecretResolver from "@cobyte/secret-provider-core/server/SecretResolver";
-import { REVIEW_VERDICT_SUMMARY_MAX_CHARS } from "@cobyte/shared/aiReview";
-import { createModelSelection } from "@cobyte/shared/model";
+} from "@raylane/contracts";
+import * as SecretResolver from "@raylane/secret-provider-core/server/SecretResolver";
+import { REVIEW_VERDICT_SUMMARY_MAX_CHARS } from "@raylane/shared/aiReview";
+import { createModelSelection } from "@raylane/shared/model";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -1129,7 +1129,9 @@ describe("GPT Astra review regressions (Track 3b Blockers #1-#2, High #3-#8, Med
     "Blocker #2 + High #8: deep repair requires host grant and ACP exclusive-write enforcement; async deep dispatch reports 0 observed calls until execution",
     () =>
       Effect.gen(function* () {
-        const tempDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-review-repair-"));
+        const tempDir = NodeFS.mkdtempSync(
+          NodePath.join(NodeOS.tmpdir(), "raylane-review-repair-"),
+        );
         try {
           const targetFile = NodePath.join(tempDir, "src", "app.ts");
           NodeFS.mkdirSync(NodePath.dirname(targetFile), { recursive: true });

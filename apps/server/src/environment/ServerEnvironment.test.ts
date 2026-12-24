@@ -1,6 +1,6 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { ORCHESTRATION_PROTOCOL_VERSION } from "@cobyte/contracts";
+import { ORCHESTRATION_PROTOCOL_VERSION } from "@raylane/contracts";
 import { expect, it } from "@effect/vitest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Deferred from "effect/Deferred";
@@ -9,9 +9,9 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 
-import { DEFAULT_SIGNAL_EXPORT } from "@cobyte/shared/observability";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import * as OtelEnvironment from "@cobyte/shared/otelEnvironment";
+import { DEFAULT_SIGNAL_EXPORT } from "@raylane/shared/observability";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import * as OtelEnvironment from "@raylane/shared/otelEnvironment";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
@@ -191,8 +191,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("ServerEnvironmen
               ConfigProvider.layer(
                 ConfigProvider.fromEnv({
                   env: {
-                    COBYTE_ENVIRONMENT_LABEL: " MacBook ",
-                    COBYTE_ENVIRONMENT_MACHINE_KIND: "laptop",
+                    RAYLANE_ENVIRONMENT_LABEL: " MacBook ",
+                    RAYLANE_ENVIRONMENT_MACHINE_KIND: "laptop",
                   },
                 }),
               ),

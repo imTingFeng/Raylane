@@ -13,25 +13,25 @@ const repoRoot = NodePath.resolve(desktopDir, "..", "..");
 const devBundleIdSuffix = NodePath.basename(repoRoot)
   .toLowerCase()
   .replaceAll(/[^a-z0-9]+/g, "");
-const APP_DISPLAY_NAME = isDevelopment ? "CoByte (Dev)" : "CoByte";
+const APP_DISPLAY_NAME = isDevelopment ? "Raylane (Dev)" : "Raylane";
 const APP_BUNDLE_ID = isDevelopment
-  ? `dev.cobyte.desktop.dev.${devBundleIdSuffix || "local"}`
-  : "dev.cobyte.desktop";
-const APP_PROTOCOL_SCHEMES = isDevelopment ? ["cobyte-dev"] : ["cobyte"];
+  ? `dev.raylane.desktop.dev.${devBundleIdSuffix || "local"}`
+  : "dev.raylane.desktop";
+const APP_PROTOCOL_SCHEMES = isDevelopment ? ["raylane-dev"] : ["raylane"];
 const LAUNCHER_VERSION = 20;
 const developmentMacIconPngPath = NodePath.join(
   repoRoot,
   "assets",
   "dev",
-  "cobyte-dev-macos-1024.png",
+  "raylane-dev-macos-1024.png",
 );
 const productionMacIconPngPath = NodePath.join(
   repoRoot,
   "assets",
   "prod",
-  "cobyte-prod-macos-1024.png",
+  "raylane-prod-macos-1024.png",
 );
-// oxlint-disable-next-line cobyte/no-global-process-runtime -- Standalone launcher script has no Effect runtime.
+// oxlint-disable-next-line raylane/no-global-process-runtime -- Standalone launcher script has no Effect runtime.
 const hostPlatform = NodeOS.platform();
 
 function setPlistString(plistPath, key, value) {
@@ -114,14 +114,14 @@ function shellSingleQuote(value) {
 export function makeDevelopmentEnvironmentScript(environment) {
   const envEntries = [
     ["VITE_DEV_SERVER_URL", environment.VITE_DEV_SERVER_URL],
-    ["COBYTE_PORT", environment.COBYTE_PORT],
-    ["COBYTE_HOME", environment.COBYTE_HOME],
-    ["COBYTE_COMMIT_HASH", environment.COBYTE_COMMIT_HASH],
-    ["COBYTE_OTLP_TRACES_URL", environment.COBYTE_OTLP_TRACES_URL],
-    ["COBYTE_OTLP_EXPORT_INTERVAL_MS", environment.COBYTE_OTLP_EXPORT_INTERVAL_MS],
-    ["COBYTE_OTLP_HEADERS", environment.COBYTE_OTLP_HEADERS],
-    ["COBYTE_OTLP_PROTOCOL", environment.COBYTE_OTLP_PROTOCOL],
-    ["COBYTE_DESKTOP_APP_USER_MODEL_ID", APP_BUNDLE_ID],
+    ["RAYLANE_PORT", environment.RAYLANE_PORT],
+    ["RAYLANE_HOME", environment.RAYLANE_HOME],
+    ["RAYLANE_COMMIT_HASH", environment.RAYLANE_COMMIT_HASH],
+    ["RAYLANE_OTLP_TRACES_URL", environment.RAYLANE_OTLP_TRACES_URL],
+    ["RAYLANE_OTLP_EXPORT_INTERVAL_MS", environment.RAYLANE_OTLP_EXPORT_INTERVAL_MS],
+    ["RAYLANE_OTLP_HEADERS", environment.RAYLANE_OTLP_HEADERS],
+    ["RAYLANE_OTLP_PROTOCOL", environment.RAYLANE_OTLP_PROTOCOL],
+    ["RAYLANE_DESKTOP_APP_USER_MODEL_ID", APP_BUNDLE_ID],
   ].filter((entry) => typeof entry[1] === "string" && entry[1].trim().length > 0);
   return [
     ...envEntries.map(
@@ -141,7 +141,7 @@ export function makeDevelopmentLauncherScript({
   return [
     "#!/bin/sh",
     `if [ -f ${shellSingleQuote(environmentFilePath)} ]; then . ${shellSingleQuote(environmentFilePath)}; fi`,
-    `exec ${shellSingleQuote(electronBinaryPath)} --cobyte-dev-root=${shellSingleQuote(desktopRoot)} ${shellSingleQuote(mainEntryPath)} "$@"`,
+    `exec ${shellSingleQuote(electronBinaryPath)} --raylane-dev-root=${shellSingleQuote(desktopRoot)} ${shellSingleQuote(mainEntryPath)} "$@"`,
     "",
   ].join("\n");
 }
@@ -273,8 +273,8 @@ function resolveMacBundleInfoPlistStrings(executableName) {
     CFBundleExecutable: executableName,
     CFBundleIconFile: "icon.icns",
     NSScreenCaptureUsageDescription:
-      "CoByte captures the active window when you use the snapshot shortcut.",
-    NSDocumentsFolderUsageDescription: "CoByte reads project files you open in the desktop app.",
+      "Raylane captures the active window when you use the snapshot shortcut.",
+    NSDocumentsFolderUsageDescription: "Raylane reads project files you open in the desktop app.",
   };
 }
 

@@ -1,5 +1,5 @@
-import type { UsageProviderKind } from "@cobyte/contracts";
-import type { TranscriptUsageFormat } from "@cobyte/provider-core/server/usage";
+import type { UsageProviderKind } from "@raylane/contracts";
+import type { TranscriptUsageFormat } from "@raylane/provider-core/server/usage";
 
 import { claudeUsageFormat } from "../provider/Drivers/claudeUsage.ts";
 import { codexUsageFormat } from "../provider/Drivers/codexUsage.ts";

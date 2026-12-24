@@ -1,4 +1,4 @@
-import CoByteCore
+import RaylaneCore
 import Foundation
 import UserNotifications
 
@@ -43,7 +43,7 @@ final class NotificationService: UNNotificationServiceExtension {
     }
 
     private func makeSessionKeychain() -> SessionKeychain {
-        let rawGroup = Bundle.main.object(forInfoDictionaryKey: "CoByteKeychainAccessGroup") as? String
+        let rawGroup = Bundle.main.object(forInfoDictionaryKey: "RaylaneKeychainAccessGroup") as? String
         let trimmed = rawGroup?.trimmingCharacters(in: .whitespacesAndNewlines)
         let accessGroup = (trimmed?.isEmpty == false && trimmed?.contains("$(") == false) ? trimmed : nil
         return SessionKeychain(

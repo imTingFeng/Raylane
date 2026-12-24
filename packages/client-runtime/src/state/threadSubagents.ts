@@ -1,6 +1,6 @@
 import * as DateTime from "effect/DateTime";
-import type { OrchestrationV2Subagent, OrchestrationV2ThreadProjection } from "@cobyte/contracts";
-import { copySorted } from "@cobyte/shared/Array";
+import type { OrchestrationV2Subagent, OrchestrationV2ThreadProjection } from "@raylane/contracts";
+import { copySorted } from "@raylane/shared/Array";
 
 import { isActiveSubagentStatus, isTerminalSubagentStatus } from "./subagentRuntime.ts";
 import { resolveActiveThreadRun } from "./threadWorkflows.ts";

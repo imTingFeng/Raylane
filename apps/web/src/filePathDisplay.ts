@@ -4,8 +4,8 @@ import {
   stripSlashPrefixedWindowsDrive,
   isHostPath,
   isWindowsAbsolutePath,
-} from "@cobyte/shared/path";
-import { formatFilePathPosition, splitFilePathPosition } from "@cobyte/shared/fileLinks";
+} from "@raylane/shared/path";
+import { formatFilePathPosition, splitFilePathPosition } from "@raylane/shared/fileLinks";
 
 function normalizePathSeparators(path: string): string {
   return path.replaceAll("\\", "/");

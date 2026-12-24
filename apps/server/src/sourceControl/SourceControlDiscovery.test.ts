@@ -4,7 +4,7 @@ import {
   VcsProcessExitError,
   VcsProcessSpawnError,
   VcsProcessTimeoutError,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { assert, it } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Effect from "effect/Effect";
@@ -16,15 +16,15 @@ import * as PlatformError from "effect/PlatformError";
 import {
   providerAuth,
   type SourceControlProviderDiscoverySpec,
-} from "@cobyte/source-control-core/server/discovery";
-import type * as SourceControlHost from "@cobyte/source-control-core/server/SourceControlHost";
+} from "@raylane/source-control-core/server/discovery";
+import type * as SourceControlHost from "@raylane/source-control-core/server/SourceControlHost";
 import {
   fakeDiscovery,
   fakeSourceControlProvider,
-} from "@cobyte/source-control-testing/fakeSourceControlDriver";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { SpawnExecutableResolution } from "@cobyte/shared/shell";
-import * as TestSourceControlHost from "@cobyte/source-control-testing/TestSourceControlHost";
+} from "@raylane/source-control-testing/fakeSourceControlDriver";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { SpawnExecutableResolution } from "@raylane/shared/shell";
+import * as TestSourceControlHost from "@raylane/source-control-testing/TestSourceControlHost";
 
 import * as ServerConfig from "../config.ts";
 import * as ServerSettings from "../serverSettings.ts";

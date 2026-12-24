@@ -4,7 +4,7 @@ import type {
   EnvironmentContextRecord,
   PreviewAnnotationPayload,
   ThreadContextRecord,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useEffect, useState } from "react";
 
 import type { ComposerFileAttachment, ComposerImageAttachment } from "../../composerDraftStore";
@@ -59,7 +59,7 @@ export function useRetainedContextPayloads(draftTargetKey: string): RetainedCont
     setDraft({ targetKey: draftTargetKey, payloads: createRetainedContextPayloads() });
   }
   const retained = draft.payloads;
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- clears the retained payload maps when the draft target changes or the composer unmounts
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- clears the retained payload maps when the draft target changes or the composer unmounts
   useEffect(
     () => () => {
       for (const payloads of Object.values(retained)) payloads.clear();
@@ -88,7 +88,7 @@ export function reconcileAttachmentContextReferences(input: {
   annotationIdsToRemove: string[];
   annotationsToRestore: RetainedPreviewAnnotation[];
 } {
-  // V2 two-layer invariant: backspacing a Layer-2 inline `cobyte-context://` chip only decrements
+  // V2 two-layer invariant: backspacing a Layer-2 inline `raylane-context://` chip only decrements
   // `refCount` and never deletes Layer-1 draft `files` or `previewAnnotations`. Layer-1 sources are
   // only removed when explicitly dismissed via `×` on the top source shelf.
   const liveFileContextIds = new Set<string>(

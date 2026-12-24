@@ -1,6 +1,6 @@
-import type { ThreadId, TurnItemId } from "@cobyte/contracts";
+import type { ThreadId, TurnItemId } from "@raylane/contracts";
 import * as Context from "effect/Context";
-import * as NodeSqliteClient from "@cobyte/shared/nodeSqliteClient";
+import * as NodeSqliteClient from "@raylane/shared/nodeSqliteClient";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -36,7 +36,7 @@ export class McpAppModelContext extends Context.Service<
       threadId: ThreadId,
     ) => Effect.Effect<ReadonlyArray<McpAppModelContextEntry>, McpAppModelContextError>;
   }
->()("cobyte/mcpApps/McpAppModelContext") {}
+>()("raylane/mcpApps/McpAppModelContext") {}
 
 /** The thread's notes as a provider turn or steer sends them; a failed read sends none. */
 export const forProvider = Effect.fn("McpAppModelContext.forProvider")(function* (

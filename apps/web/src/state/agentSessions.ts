@@ -1,8 +1,8 @@
-import { WS_METHODS } from "@cobyte/contracts";
+import { WS_METHODS } from "@raylane/contracts";
 import {
   createEnvironmentRpcCommand,
   createEnvironmentRpcQueryAtomFamily,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 

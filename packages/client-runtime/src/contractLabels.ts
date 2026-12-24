@@ -1,5 +1,5 @@
 /**
- * Translatable copies of the English labels in `@cobyte/contracts` helpers. Same ids, same
+ * Translatable copies of the English labels in `@raylane/contracts` helpers. Same ids, same
  * English; apps call these instead of the contracts helpers so the text follows the UI language.
  */
 import {
@@ -8,8 +8,8 @@ import {
   type ProjectCloneStage,
   type WorktreeSetupStageId,
   worktreeSetupStageLabel as contractsWorktreeSetupStageLabel,
-} from "@cobyte/contracts";
-import type { IdleCompactionMode } from "@cobyte/contracts/settings";
+} from "@raylane/contracts";
+import type { IdleCompactionMode } from "@raylane/contracts/settings";
 import { mFallback, msg } from "gt-i18n";
 import type { MFunctionType } from "gt-i18n/types";
 
@@ -82,7 +82,7 @@ const BROWSER_IMPORT_FAILURE_MESSAGES: Record<BrowserImportFailureReason, string
     "No encryption key in your Keychain. Sign in to that browser once, then retry.",
   ),
   needsFullDiskAccess: msg(
-    "Give CoByte Full Disk Access in System Settings → Privacy & Security, then retry.",
+    "Give Raylane Full Disk Access in System Settings → Privacy & Security, then retry.",
   ),
   browserRunning: msg("Quit the browser first so its cookie database can be read."),
   unsupportedPlatform: msg("Importing from this browser isn't possible on this platform."),

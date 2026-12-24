@@ -4,7 +4,7 @@ import { Tool } from "effect/ai";
 
 import { advertisedJsonSchema } from "./advertisedJsonSchema.ts";
 import { AttachmentToolkit } from "./toolkits/attachment/tools.ts";
-import { CoByteControlToolkit } from "./toolkits/cobyteControl/tools.ts";
+import { RaylaneControlToolkit } from "./toolkits/raylaneControl/tools.ts";
 import { EnvironmentToolkit } from "./toolkits/environment/tools.ts";
 import { HtmlToolkit } from "./toolkits/html/tools.ts";
 import { IssuesToolkit } from "./toolkits/issues/tools.ts";
@@ -68,7 +68,7 @@ it("advertises only string enum values, which Gemini requires", () => {
       else collect(value);
     }
   };
-  collect(advertisedJsonSchema(ThemeToolkit.tools.cobyte_theme_set));
+  collect(advertisedJsonSchema(ThemeToolkit.tools.raylane_theme_set));
 
   expect(enumValues.filter((value) => typeof value !== "string")).toEqual([]);
 });
@@ -128,7 +128,7 @@ const ALL_ADVERTISED_TOOLS: ReadonlyArray<Tool.Any> = [
   ...Object.values(IssuesToolkit.tools),
   ...Object.values(HtmlToolkit.tools),
   ...Object.values(MessageToolkit.tools),
-  ...Object.values(CoByteControlToolkit.tools),
+  ...Object.values(RaylaneControlToolkit.tools),
 ];
 
 const serializeAdvertisedTool = (tool: Tool.Any) =>
@@ -138,14 +138,14 @@ const serializeAdvertisedTool = (tool: Tool.Any) =>
     parameters: advertisedJsonSchema(tool),
   });
 
-it("keeps every layerTools and CoByteControlToolkit tool <= 1200 B and core routing tools <= 850 B", () => {
+it("keeps every layerTools and RaylaneControlToolkit tool <= 1200 B and core routing tools <= 850 B", () => {
   expect(ALL_ADVERTISED_TOOLS.length).toBeGreaterThanOrEqual(100);
   const oversized: Array<string> = [];
   for (const tool of ALL_ADVERTISED_TOOLS) {
     const serialized = serializeAdvertisedTool(tool);
     const bytes = Buffer.byteLength(serialized, "utf8");
     const limit =
-      tool.name === "delegate_task" || tool.name === "cobyte_coordinator_route" ? 850 : 1_200;
+      tool.name === "delegate_task" || tool.name === "raylane_coordinator_route" ? 850 : 1_200;
     if (bytes > limit) {
       oversized.push(`${tool.name} (${bytes} B > ${limit} B)`);
     }
@@ -154,10 +154,10 @@ it("keeps every layerTools and CoByteControlToolkit tool <= 1200 B and core rout
 
   for (const tool of [
     OrchestratorToolkit.tools.schedule_task,
-    ProjectToolkit.tools.cobyte_thread_launch,
-    ThreadToolkit.tools.cobyte_thread_configure,
-    CoByteControlToolkit.tools.cobyte_settings_control,
-    CoByteControlToolkit.tools.cobyte_coordinator_route,
+    ProjectToolkit.tools.raylane_thread_launch,
+    ThreadToolkit.tools.raylane_thread_configure,
+    RaylaneControlToolkit.tools.raylane_settings_control,
+    RaylaneControlToolkit.tools.raylane_coordinator_route,
     OrchestratorToolkit.tools.delegate_task,
   ]) {
     expect(serializeAdvertisedTool(tool), tool.name).not.toContain('"anyOf"');
@@ -172,7 +172,7 @@ it("advertises image selectors on the compact delegation tool without a union", 
 
 it("advertises allowed review mode values for coordinator deliveryReview across thread tools", () => {
   const reviewEnumHint = "deliveryReview?('auto'|'off'|'single_turn'|'deep')";
-  const configureSchema = advertisedJsonSchema(ThreadToolkit.tools.cobyte_thread_configure) as {
+  const configureSchema = advertisedJsonSchema(ThreadToolkit.tools.raylane_thread_configure) as {
     properties?: { coordinator?: { description?: string } };
   };
   const createSchema = advertisedJsonSchema(OrchestratorToolkit.tools.create_threads) as {

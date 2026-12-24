@@ -1,4 +1,4 @@
-import { EnvironmentId, ThreadId } from "@cobyte/contracts";
+import { EnvironmentId, ThreadId } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -41,14 +41,14 @@ describe("sanitizeLinkedPrompt", () => {
 describe("parseNewThreadLink", () => {
   it("reads a shared prompt with its optional repository and model", () => {
     const result = parseNewThreadLink(
-      "?prompt=Rate+me&repo=https://github.com/kaku1210/CoByte.git&provider=Codex&model=gpt-5",
+      "?prompt=Rate+me&repo=https://github.com/imTingFeng/Raylane.git&provider=Codex&model=gpt-5",
     );
     expect(result).toEqual({
       ok: true,
       value: {
         kind: "new",
         prompt: { text: "Rate me", hiddenCharacters: 0 },
-        repository: { owner: "kaku1210", name: "CoByte" },
+        repository: { owner: "imTingFeng", name: "Raylane" },
         provider: "codex",
         model: "gpt-5",
       },
@@ -57,15 +57,15 @@ describe("parseNewThreadLink", () => {
 
   it("reads a pull request link, whose prompt is optional", () => {
     for (const pr of [
-      "kaku1210/CoByte/42",
-      "kaku1210/CoByte%2342",
-      "https://github.com/kaku1210/CoByte/pull/42/files",
+      "imTingFeng/Raylane/42",
+      "imTingFeng/Raylane%2342",
+      "https://github.com/imTingFeng/Raylane/pull/42/files",
     ]) {
       expect(parseNewThreadLink(`?pr=${pr}`)).toEqual({
         ok: true,
         value: {
           kind: "pull-request",
-          pullRequest: { owner: "kaku1210", name: "CoByte", number: 42 },
+          pullRequest: { owner: "imTingFeng", name: "Raylane", number: 42 },
           prompt: null,
         },
       });
@@ -96,7 +96,7 @@ describe("link round trips", () => {
   it("builds a link that parses back to the same prompt", () => {
     const link = buildNewThreadLink({
       prompt: "Swear count & rating?",
-      repository: { owner: "pingdotgg", name: "cobyte" },
+      repository: { owner: "pingdotgg", name: "raylane" },
       provider: "claudeAgent",
       model: "opus",
     });
@@ -116,13 +116,13 @@ describe("link round trips", () => {
     const path = promptLinkAppPath(link);
     expect(path).toBe("/env-1/mcp%3A1");
     const deepLink = promptLinkDeepLink(path!);
-    expect(deepLink).toBe("cobyte://threads/env-1/mcp%3A1");
+    expect(deepLink).toBe("raylane://threads/env-1/mcp%3A1");
     expect(promptLinkAppPath(deepLink)).toBe(path);
   });
 
   it("maps app scheme and hosted links to in-app paths, and nothing else", () => {
-    expect(promptLinkAppPath("cobyte://new?prompt=hi")).toBe("/new?prompt=hi");
-    expect(promptLinkAppPath("cobyte-dev://threads/env-1/thread-1")).toBe("/env-1/thread-1");
+    expect(promptLinkAppPath("raylane://new?prompt=hi")).toBe("/new?prompt=hi");
+    expect(promptLinkAppPath("raylane-dev://threads/env-1/thread-1")).toBe("/env-1/thread-1");
     expect(promptLinkAppPath("https://app.cobyte.didyou.eat/env-1/thread-1?prompt=go")).toBe(
       "/env-1/thread-1?prompt=go",
     );
@@ -137,7 +137,7 @@ describe("link round trips", () => {
     expect(promptLinkAppPath("https://app.cobyte.didyou.eat/threads/env-1")).toBeNull();
     expect(promptLinkAppPath("https://app.cobyte.didyou.eat/settings/general")).toBeNull();
     expect(promptLinkAppPath("https://evil.test/new?prompt=hi")).toBeNull();
-    expect(promptLinkAppPath("cobyte://app/index.html")).toBeNull();
+    expect(promptLinkAppPath("raylane://app/index.html")).toBeNull();
   });
 
   it("maps links in browsers without URL.canParse, such as Safari before 17", () => {

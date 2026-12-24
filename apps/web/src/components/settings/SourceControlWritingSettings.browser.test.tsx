@@ -1,5 +1,5 @@
 import { render } from "../../../test/render";
-import { DEFAULT_UNIFIED_SETTINGS } from "@cobyte/contracts/settings";
+import { DEFAULT_UNIFIED_SETTINGS } from "@raylane/contracts/settings";
 import { StrictMode, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";

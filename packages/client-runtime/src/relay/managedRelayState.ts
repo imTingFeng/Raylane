@@ -1,7 +1,7 @@
 import { msg } from "gt-i18n";
 import { MarkedText, messageFromError, translatableMessage } from "../errors/translatable.ts";
-import type { EnvironmentId } from "@cobyte/contracts";
-import { decodeRelayJwt } from "@cobyte/shared/relayJwt";
+import type { EnvironmentId } from "@raylane/contracts";
+import { decodeRelayJwt } from "@raylane/shared/relayJwt";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
@@ -50,7 +50,7 @@ export interface ManagedRelaySnapshotState<A> {
 }
 
 export interface ManagedRelayQueryEvent {
-  readonly operation: "environments" | "devices" | "cobytechat-link";
+  readonly operation: "environments" | "devices" | "raylanechat-link";
   readonly stage: "identity-token" | "relay-request";
   readonly phase: "start" | "success" | "failure";
   readonly accountId: string;
@@ -136,14 +136,14 @@ export function createManagedRelaySession(input: ManagedRelaySessionInput): Mana
             try: () => readCachedIdentityToken(nowMillis),
             catch: (cause) =>
               new ManagedRelaySessionError({
-                ...translatableMessage(msg("Could not obtain the CoByte Connect session token.")),
+                ...translatableMessage(msg("Could not obtain the Raylane Connect session token.")),
                 cause,
               }),
           }).pipe(Effect.timeoutOption(IDENTITY_TOKEN_READ_TIMEOUT_MS));
           if (Option.isSome(token)) return token.value;
         }
         return yield* new ManagedRelaySessionError(
-          translatableMessage(msg("Timed out obtaining the CoByte Connect session token.")),
+          translatableMessage(msg("Timed out obtaining the Raylane Connect session token.")),
         );
       },
     ),
@@ -199,22 +199,22 @@ function readSessionIdentityToken(
       (token): token is string => Boolean(token),
       () =>
         new ManagedRelaySessionError(
-          translatableMessage(msg("The CoByte Connect session token is unavailable.")),
+          translatableMessage(msg("The Raylane Connect session token is unavailable.")),
         ),
     ),
   );
 }
 
 const SIGN_IN_BEFORE = {
-  deregister: msg("Sign in to CoByte Connect before deregistering an environment."),
-  "link-cobytechat": msg("Sign in to CoByte Connect before linking CoByte Chat."),
-  "unlink-cobytechat": msg("Sign in to CoByte Connect before unlinking CoByte Chat."),
+  deregister: msg("Sign in to Raylane Connect before deregistering an environment."),
+  "link-raylanechat": msg("Sign in to Raylane Connect before linking Raylane Chat."),
+  "unlink-raylanechat": msg("Sign in to Raylane Connect before unlinking Raylane Chat."),
 };
 
 function requireSessionIdentityToken(
   registry: AtomRegistry.AtomRegistry,
   accountId: string,
-  action: "deregister" | "link-cobytechat" | "unlink-cobytechat",
+  action: "deregister" | "link-raylanechat" | "unlink-raylanechat",
 ): Effect.Effect<string, ManagedRelaySessionError> {
   const session = registry.get(managedRelaySessionAtom);
   if (!session || session.accountId !== accountId) {
@@ -234,29 +234,29 @@ export const deregisterManagedRelayEnvironment = Effect.fn(
   yield* relay.unlinkEnvironment({ identityToken, environmentId: input.environmentId });
 });
 
-/** Returns the CoByte Chat page URL where the signed-in user confirms the link. */
-export const createManagedRelayCoByteChatLinkRequest = Effect.fn(
-  "clientRuntime.managedRelaySession.createCoByteChatLinkRequest",
+/** Returns the Raylane Chat page URL where the signed-in user confirms the link. */
+export const createManagedRelayRaylaneChatLinkRequest = Effect.fn(
+  "clientRuntime.managedRelaySession.createRaylaneChatLinkRequest",
 )(function* (registry: AtomRegistry.AtomRegistry, input: { readonly accountId: string }) {
   const identityToken = yield* requireSessionIdentityToken(
     registry,
     input.accountId,
-    "link-cobytechat",
+    "link-raylanechat",
   );
   const relay = yield* ManagedRelay.ManagedRelayClient;
-  return (yield* relay.createCoByteChatLinkRequest({ identityToken })).url;
+  return (yield* relay.createRaylaneChatLinkRequest({ identityToken })).url;
 });
 
-export const unlinkManagedRelayCoByteChat = Effect.fn(
-  "clientRuntime.managedRelaySession.unlinkCoByteChat",
+export const unlinkManagedRelayRaylaneChat = Effect.fn(
+  "clientRuntime.managedRelaySession.unlinkRaylaneChat",
 )(function* (registry: AtomRegistry.AtomRegistry, input: { readonly accountId: string }) {
   const identityToken = yield* requireSessionIdentityToken(
     registry,
     input.accountId,
-    "unlink-cobytechat",
+    "unlink-raylanechat",
   );
   const relay = yield* ManagedRelay.ManagedRelayClient;
-  yield* relay.unlinkCoByteChat({ identityToken });
+  yield* relay.unlinkRaylaneChat({ identityToken });
 });
 
 function requireIdentityToken(
@@ -267,7 +267,7 @@ function requireIdentityToken(
   if (!session || session.accountId !== accountId) {
     return Effect.fail(
       new ManagedRelaySessionError(
-        translatableMessage(msg("Sign in to CoByte Connect before loading relay data.")),
+        translatableMessage(msg("Sign in to Raylane Connect before loading relay data.")),
       ),
     );
   }
@@ -286,7 +286,7 @@ function describeManagedRelayFailure(cause: Cause.Cause<unknown>): {
   }
   return error instanceof Error
     ? { ...messageFromError(error), traceId }
-    : { ...translatableMessage(msg("Could not load CoByte Connect data.")), traceId };
+    : { ...translatableMessage(msg("Could not load Raylane Connect data.")), traceId };
 }
 
 export function readManagedRelaySnapshotState<A>(
@@ -397,11 +397,11 @@ export function createManagedRelayQueryManager(
       ),
   );
 
-  const cobyteChatLinkAtom = Atom.family((accountId: string) =>
+  const raylaneChatLinkAtom = Atom.family((accountId: string) =>
     runtime
       .atom((get) =>
         Effect.gen(function* () {
-          const base = { operation: "cobytechat-link" as const, accountId };
+          const base = { operation: "raylanechat-link" as const, accountId };
           const identityToken = yield* observe(
             { ...base, stage: "identity-token" },
             requireIdentityToken(get, accountId),
@@ -409,29 +409,29 @@ export function createManagedRelayQueryManager(
           const relay = yield* ManagedRelay.ManagedRelayClient;
           return yield* observe(
             { ...base, stage: "relay-request" },
-            relay.getCoByteChatLink({ identityToken }),
+            relay.getRaylaneChatLink({ identityToken }),
           );
         }),
       )
       .pipe(
         Atom.swr({ staleTime, revalidateOnMount: true }),
         Atom.setIdleTTL(idleTtl),
-        Atom.withLabel(`managed-relay:cobytechat-link:${accountId}`),
+        Atom.withLabel(`managed-relay:raylanechat-link:${accountId}`),
       ),
   );
 
   return {
     environmentsAtom,
     devicesAtom,
-    cobyteChatLinkAtom,
+    raylaneChatLinkAtom,
     refreshEnvironments(registry: AtomRegistry.AtomRegistry, accountId: string): void {
       registry.refresh(environmentsAtom(accountId));
     },
     refreshDevices(registry: AtomRegistry.AtomRegistry, accountId: string): void {
       registry.refresh(devicesAtom(accountId));
     },
-    refreshCoByteChatLink(registry: AtomRegistry.AtomRegistry, accountId: string): void {
-      registry.refresh(cobyteChatLinkAtom(accountId));
+    refreshRaylaneChatLink(registry: AtomRegistry.AtomRegistry, accountId: string): void {
+      registry.refresh(raylaneChatLinkAtom(accountId));
     },
   };
 }

@@ -1,4 +1,4 @@
-/* oxlint-disable cobyte/no-global-process-runtime -- Packaging must compare the build host with the executable target. */
+/* oxlint-disable raylane/no-global-process-runtime -- Packaging must compare the build host with the executable target. */
 const { spawnSync } = require("node:child_process");
 const path = require("node:path");
 const fs = require("node:fs");
@@ -49,12 +49,14 @@ function injectAppUpdateFeedUrls(resourcesDir, env = process.env) {
         .trim()
         .toLowerCase()
     : "";
-  const betaFeedUrl = parseSafeFeedUrl(env.COBYTE_APP_UPDATE_BETA_FEED_URL, true);
-  const internalFeedUrl = parseSafeFeedUrl(env.COBYTE_APP_UPDATE_INTERNAL_FEED_URL, false);
-  const stableUpdateRepository = parseSafeGitHubRepository(env.COBYTE_APP_UPDATE_STABLE_REPOSITORY);
+  const betaFeedUrl = parseSafeFeedUrl(env.RAYLANE_APP_UPDATE_BETA_FEED_URL, true);
+  const internalFeedUrl = parseSafeFeedUrl(env.RAYLANE_APP_UPDATE_INTERNAL_FEED_URL, false);
+  const stableUpdateRepository = parseSafeGitHubRepository(
+    env.RAYLANE_APP_UPDATE_STABLE_REPOSITORY,
+  );
   if (provider !== "github" && !stableUpdateRepository) {
     throw new Error(
-      `Missing or invalid COBYTE_APP_UPDATE_STABLE_REPOSITORY while patching non-GitHub app-update.yml (provider=${provider || "unknown"}).`,
+      `Missing or invalid RAYLANE_APP_UPDATE_STABLE_REPOSITORY while patching non-GitHub app-update.yml (provider=${provider || "unknown"}).`,
     );
   }
   if (!betaFeedUrl && !internalFeedUrl && !stableUpdateRepository) {
@@ -108,7 +110,7 @@ async function prepareServerCompileCache({ appOutDir, electronPlatformName, arch
     injectAppUpdateFeedUrls(resources, process.env);
   }
   // Generating the cache runs the bundle, and a PR preview's bundle must never run next to signing secrets.
-  if (process.env.COBYTE_DESKTOP_UNTRUSTED_BUNDLE === "true") {
+  if (process.env.RAYLANE_DESKTOP_UNTRUSTED_BUNDLE === "true") {
     console.log("[server-compile-cache] Skipping untrusted bundle");
     return;
   }
@@ -141,10 +143,10 @@ async function prepareServerCompileCache({ appOutDir, electronPlatformName, arch
   );
   const env = { ...process.env, ELECTRON_RUN_AS_NODE: "1" };
   for (const name of Object.keys(env)) {
-    if (name.startsWith("NODE_") || name.startsWith("COBYTE_")) delete env[name];
+    if (name.startsWith("NODE_") || name.startsWith("RAYLANE_")) delete env[name];
   }
   const state = fs.mkdtempSync(path.join(os.tmpdir(), "t3-release-cache-"));
-  env.COBYTE_HOME = state;
+  env.RAYLANE_HOME = state;
   let result;
   try {
     // Run a script file, not -e: -e defines a global __filename of "[eval]", which

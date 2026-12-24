@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import { EnvironmentId, ThreadId, type ScopedThreadRef } from "@cobyte/contracts";
+import { EnvironmentId, ThreadId, type ScopedThreadRef } from "@raylane/contracts";
 import { mFallback } from "gt-i18n";
 import type { MFunctionType } from "gt-i18n/types";
 
@@ -68,38 +68,38 @@ describe("thread link destinations", () => {
 
 describe("thread links", () => {
   it("takes the ids verbatim, percent escapes included", () => {
-    expect(parseThreadLinkHref("cobyte-thread://v1/mcp:1234")).toEqual(v1("mcp:1234"));
-    expect(parseThreadLinkHref("cobyte-thread://v1/thread:delegated-task:mcp%3A1")).toEqual(
+    expect(parseThreadLinkHref("raylane-thread://v1/mcp:1234")).toEqual(v1("mcp:1234"));
+    expect(parseThreadLinkHref("raylane-thread://v1/thread:delegated-task:mcp%3A1")).toEqual(
       v1("thread:delegated-task:mcp%3A1"),
     );
-    expect(parseThreadLinkHref("cobyte-thread://v2/env-1/thread:a/b%3A1")).toEqual(
+    expect(parseThreadLinkHref("raylane-thread://v2/env-1/thread:a/b%3A1")).toEqual(
       ref("env-1", "thread:a/b%3A1"),
     );
   });
 
   it("rejects other links and an empty id", () => {
     expect(parseThreadLinkHref("https://cobyte.didyou.eat")).toBeNull();
-    expect(parseThreadLinkHref("cobyte-thread://v1/")).toBeNull();
-    expect(parseThreadLinkHref("cobyte-thread://v1/ ")).toBeNull();
-    expect(parseThreadLinkHref("cobyte-thread://v2/env-1")).toBeNull();
-    expect(parseThreadLinkHref("cobyte-thread://v2/env-1/")).toBeNull();
-    expect(parseThreadLinkHref("cobyte-thread://v2//chat-1")).toBeNull();
+    expect(parseThreadLinkHref("raylane-thread://v1/")).toBeNull();
+    expect(parseThreadLinkHref("raylane-thread://v1/ ")).toBeNull();
+    expect(parseThreadLinkHref("raylane-thread://v2/env-1")).toBeNull();
+    expect(parseThreadLinkHref("raylane-thread://v2/env-1/")).toBeNull();
+    expect(parseThreadLinkHref("raylane-thread://v2//chat-1")).toBeNull();
   });
 
   it("resolves a percent-encoded id when the id as written names no thread", () => {
     const title = titlesIn({ local: { "thread:project:1": "Decoded", "provider%3A1": "Literal" } });
     expect(
       relabelThreadLinks(
-        "[a](cobyte-thread://v1/thread%3Aproject%3A1) [b](cobyte-thread://v1/provider%3A1)",
+        "[a](raylane-thread://v1/thread%3Aproject%3A1) [b](raylane-thread://v1/provider%3A1)",
         local,
         title,
       ),
     ).toBe(
-      "[Decoded](cobyte-thread://v1/thread:project:1) [Literal](cobyte-thread://v1/provider%3A1)",
+      "[Decoded](raylane-thread://v1/thread:project:1) [Literal](raylane-thread://v1/provider%3A1)",
     );
     const untitled = titlesIn({ local: { "a%3A1": "", "a:1": "Other" } });
-    expect(relabelThreadLinks("[Kept](cobyte-thread://v1/a%3A1)", local, untitled)).toBe(
-      "[Kept](cobyte-thread://v1/a%3A1)",
+    expect(relabelThreadLinks("[Kept](raylane-thread://v1/a%3A1)", local, untitled)).toBe(
+      "[Kept](raylane-thread://v1/a%3A1)",
     );
   });
 
@@ -107,35 +107,35 @@ describe("thread links", () => {
     const title = titlesIn({ local: { t1: "Here" }, there: { t1: "There" } });
     expect(
       relabelThreadLinks(
-        "<cobyte-thread://v2/there/t1> and [old](cobyte-thread://v2/local/t1)",
+        "<raylane-thread://v2/there/t1> and [old](raylane-thread://v2/local/t1)",
         local,
         title,
       ),
-    ).toBe("[There](cobyte-thread://v2/there/t1) and [Here](cobyte-thread://v2/local/t1)");
+    ).toBe("[There](raylane-thread://v2/there/t1) and [Here](raylane-thread://v2/local/t1)");
   });
 
   it("reads an angle-bracketed destination as the labeled link, not an autolink", () => {
     const title = titlesIn({ local: { t1: "Here" }, there: { t1: "There" } });
     expect(
       relabelThreadLinks(
-        "[old](<cobyte-thread://v2/there/t1>) and [older](<cobyte-thread://v2/local/t1>)",
+        "[old](<raylane-thread://v2/there/t1>) and [older](<raylane-thread://v2/local/t1>)",
         local,
         title,
       ),
-    ).toBe("[There](cobyte-thread://v2/there/t1) and [Here](cobyte-thread://v2/local/t1)");
+    ).toBe("[There](raylane-thread://v2/there/t1) and [Here](raylane-thread://v2/local/t1)");
     expect(
-      relabelThreadLinks("[Kept label](<cobyte-thread://v2/local/t1>)", local, () => undefined),
+      relabelThreadLinks("[Kept label](<raylane-thread://v2/local/t1>)", local, () => undefined),
     ).toBe("Kept label");
-    expect(threadLinkRefs("[a](<cobyte-thread://v2/there/t2>)", local)).toEqual([
+    expect(threadLinkRefs("[a](<raylane-thread://v2/there/t2>)", local)).toEqual([
       ref("there", "t2"),
     ]);
     for (const threadId of ["mcp:launch:qa(1)", "mcp:launch:qa)"]) {
       const thread = ref("there", threadId);
       const link = formatThreadLink(thread, "Original");
-      expect(link).toBe(`[Original](<cobyte-thread://v2/there/${threadId}>)`);
+      expect(link).toBe(`[Original](<raylane-thread://v2/there/${threadId}>)`);
       expect(threadLinkRefs(link, local)).toEqual([thread]);
       expect(relabelThreadLinks(link, local, () => "Renamed")).toBe(
-        `[Renamed](<cobyte-thread://v2/there/${threadId}>)`,
+        `[Renamed](<raylane-thread://v2/there/${threadId}>)`,
       );
       expect(relabelThreadLinks(link, local, () => undefined)).toBe("Original");
     }
@@ -144,34 +144,34 @@ describe("thread links", () => {
   it("turns a v2 link it cannot resolve into plain text, never the raw link", () => {
     expect(
       relabelThreadLinks(
-        "<cobyte-thread://v2/there/t1>, <cobyte-thread://v2/local/t1>, [Old title](cobyte-thread://v2/there/t1)",
+        "<raylane-thread://v2/there/t1>, <raylane-thread://v2/local/t1>, [Old title](raylane-thread://v2/there/t1)",
         local,
         () => undefined,
       ),
     ).toBe("Thread on another machine, Thread no longer available, Old title");
-    expect(relabelThreadLinks("[Old](cobyte-thread://v1/t1)", local, () => undefined)).toBe(
-      "[Old](cobyte-thread://v1/t1)",
+    expect(relabelThreadLinks("[Old](raylane-thread://v1/t1)", local, () => undefined)).toBe(
+      "[Old](raylane-thread://v1/t1)",
     );
     expect(
-      relabelThreadLinks("See <cobyte-thread://v1/gone>", local, () => undefined, japanese),
+      relabelThreadLinks("See <raylane-thread://v1/gone>", local, () => undefined, japanese),
     ).toBe("See スレッドは利用できなくなりました");
   });
 
   it("leaves links inside code spans and fences as written", () => {
     const markdown = [
-      "Live [old](cobyte-thread://v1/t1), literal `[old](cobyte-thread://v1/t1)`.",
+      "Live [old](raylane-thread://v1/t1), literal `[old](raylane-thread://v1/t1)`.",
       "```md",
-      "<cobyte-thread://v2/local/t1>",
+      "<raylane-thread://v2/local/t1>",
       "```",
-      "After <cobyte-thread://v2/local/t1>",
+      "After <raylane-thread://v2/local/t1>",
     ].join("\n");
     expect(relabelThreadLinks(markdown, local, () => "New")).toBe(
       [
-        "Live [New](cobyte-thread://v1/t1), literal `[old](cobyte-thread://v1/t1)`.",
+        "Live [New](raylane-thread://v1/t1), literal `[old](raylane-thread://v1/t1)`.",
         "```md",
-        "<cobyte-thread://v2/local/t1>",
+        "<raylane-thread://v2/local/t1>",
         "```",
-        "After [New](cobyte-thread://v2/local/t1)",
+        "After [New](raylane-thread://v2/local/t1)",
       ].join("\n"),
     );
   });
@@ -179,7 +179,7 @@ describe("thread links", () => {
   it("lists the threads a message's links can name, outside code", () => {
     expect(
       threadLinkRefs(
-        "<cobyte-thread://v2/there/t1> [a](cobyte-thread://v1/t%3A2) `<cobyte-thread://v2/code/t3>`",
+        "<raylane-thread://v2/there/t1> [a](raylane-thread://v1/t%3A2) `<raylane-thread://v2/code/t3>`",
         local,
       ),
     ).toEqual([ref("there", "t1"), ref("local", "t%3A2"), ref("local", "t:2")]);
@@ -197,13 +197,13 @@ describe("thread links", () => {
       });
     });
     expect(
-      threadLinkRefs("<cobyte-thread://v2/local/t1> [a](cobyte-thread://v2/there/t2)", local),
+      threadLinkRefs("<raylane-thread://v2/local/t1> [a](raylane-thread://v2/there/t2)", local),
     ).toEqual([ref("local", "t1"), ref("there", "t2")]);
   });
 
   it("writes a titleless autolink that opens that exact thread", () => {
     const link = formatThreadLink(ref("env-1", "thread:delegated-task:mcp%3A1"));
-    expect(link).toBe("<cobyte-thread://v2/env-1/thread:delegated-task:mcp%3A1>");
+    expect(link).toBe("<raylane-thread://v2/env-1/thread:delegated-task:mcp%3A1>");
     expect(parseThreadLinkHref(link.slice(1, -1))).toEqual(
       ref("env-1", "thread:delegated-task:mcp%3A1"),
     );
@@ -211,9 +211,9 @@ describe("thread links", () => {
 
   it("formats a label that would otherwise break the Markdown link", () => {
     expect(formatThreadLink(ref("e", "t1"), "Fix [ci] \\ build")).toBe(
-      "[Fix ci build](cobyte-thread://v2/e/t1)",
+      "[Fix ci build](raylane-thread://v2/e/t1)",
     );
-    expect(formatThreadLink(ref("e", "t1"), " ] ")).toBe("<cobyte-thread://v2/e/t1>");
+    expect(formatThreadLink(ref("e", "t1"), " ] ")).toBe("<raylane-thread://v2/e/t1>");
   });
 });
 
@@ -226,7 +226,7 @@ describe("hosted thread links", () => {
     );
     expect(parseThreadLinkHref(link)).toEqual(thread);
     expect(hostedThreadLink(thread, "https://preview.cobyte.didyou.eat/")).toMatch(
-      /^https:\/\/preview\.cobyte\.didyou\.eat\/threads\//,
+      /^https:\/\/preview\.raylane\.didyou\.eat\/threads\//,
     );
   });
 
@@ -270,9 +270,9 @@ describe("hosted thread links", () => {
       ),
     ).toBe(
       [
-        "See [There](cobyte-thread://v2/there/t1).",
-        "[There](cobyte-thread://v2/there/t1)",
-        "[There](cobyte-thread://v2/there/t1)",
+        "See [There](raylane-thread://v2/there/t1).",
+        "[There](raylane-thread://v2/there/t1)",
+        "[There](raylane-thread://v2/there/t1)",
         "`https://app.cobyte.didyou.eat/threads/there/t1`",
         "https://app.cobyte.didyou.eat/threads/there/t1?prompt=go",
       ].join("\n"),
@@ -287,7 +287,7 @@ describe("hosted thread links", () => {
 
   it("leaves a hosted link that is part of another link as written", () => {
     const hosted = "https://app.cobyte.didyou.eat/threads/there/t1";
-    const relabeled = "[There](cobyte-thread://v2/there/t1)";
+    const relabeled = "[There](raylane-thread://v2/there/t1)";
     const title = titlesIn({ there: { t1: "There" } });
     for (const [markdown, expected] of [
       [`https://example.com/?next=${hosted}`],
@@ -301,7 +301,7 @@ describe("hosted thread links", () => {
       [`\\\\\\\\[old](${hosted})`, `\\\\\\\\${relabeled}`],
       [`\\[old](${hosted})`, `\\[old](${relabeled})`],
       [`\\[ ${hosted} ](https://example.com)`, `\\[ ${relabeled} ](https://example.com)`],
-      ["\\[old](cobyte-thread://v2/there/t1) \\<cobyte-thread://v2/there/t1>"],
+      ["\\[old](raylane-thread://v2/there/t1) \\<raylane-thread://v2/there/t1>"],
     ] as const) {
       expect(relabelThreadLinks(markdown, local, title)).toBe(expected ?? markdown);
       expect(threadLinkRefs(markdown, local)).toEqual(

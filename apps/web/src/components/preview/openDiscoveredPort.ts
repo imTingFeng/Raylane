@@ -1,5 +1,8 @@
-import type { DiscoveredLocalServer, ScopedThreadRef } from "@cobyte/contracts";
-import { mapAtomCommandResult, type AtomCommandResult } from "@cobyte/client-runtime/state/runtime";
+import type { DiscoveredLocalServer, ScopedThreadRef } from "@raylane/contracts";
+import {
+  mapAtomCommandResult,
+  type AtomCommandResult,
+} from "@raylane/client-runtime/state/runtime";
 
 import { resolveDiscoveredServerUrl } from "~/browser/browserTargetResolver";
 import type { BrowserSettingsReadError, OpenPreviewMutation } from "~/browser/openFileInPreview";

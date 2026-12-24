@@ -1,13 +1,13 @@
 import {
   COORDINATOR_CONDITIONAL_ROUTE_CONDITION_MAX_LENGTH,
   type CoordinatorConditionalRoute,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   SPECIALIST_ROLES,
   specialistCondition,
   specialistRole,
   type SpecialistRole,
-} from "@cobyte/shared/coordinatorSpecialists";
+} from "@raylane/shared/coordinatorSpecialists";
 import { useGT } from "gt-react";
 import { Input } from "../ui/input";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";

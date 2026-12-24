@@ -10,9 +10,9 @@ import {
   OrchestratorMcpFailure,
   PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
   getProviderAttachmentLimitError,
-} from "@cobyte/contracts";
-import { derive } from "@cobyte/provider-core/server/IdAllocator";
-import { visualLabels } from "@cobyte/shared/coordinatorSpecialists";
+} from "@raylane/contracts";
+import { derive } from "@raylane/provider-core/server/IdAllocator";
+import { visualLabels } from "@raylane/shared/coordinatorSpecialists";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -34,7 +34,7 @@ interface Upload {
 }
 
 export class PendingUploads extends Context.Service<PendingUploads, Map<string, Upload>>()(
-  "cobyte/mcp/DelegatedImages/PendingUploads",
+  "raylane/mcp/DelegatedImages/PendingUploads",
 ) {}
 
 export const pendingUploadsLayer = Layer.sync(PendingUploads, () => new Map<string, Upload>());

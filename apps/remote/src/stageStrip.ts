@@ -1,6 +1,6 @@
 import type { ShellThreadRow, Tier } from "./model";
 
-export const REMOTE_STAGE_STRIP_STORAGE_KEY = "cobyte:remote-stage-strip:v1";
+export const REMOTE_STAGE_STRIP_STORAGE_KEY = "raylane:remote-stage-strip:v1";
 export const DEFAULT_STAGE_STRIP_MAX_ITEMS = 8;
 
 const MAX_PINNED_IDS = 32;

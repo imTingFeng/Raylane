@@ -16,8 +16,8 @@ import rootPackage from "../package.json" with { type: "json" };
 import desktopPackage from "../apps/desktop/package.json" with { type: "json" };
 import serverPackage from "../apps/server/package.json" with { type: "json" };
 import webPackage from "../apps/web/package.json" with { type: "json" };
-import { previewBrowserRelease } from "@cobyte/shared/previewBrowserRelease";
-import { ORCHESTRATION_PROTOCOL_VERSION } from "@cobyte/contracts";
+import { previewBrowserRelease } from "@raylane/shared/previewBrowserRelease";
+import { ORCHESTRATION_PROTOCOL_VERSION } from "@raylane/contracts";
 import { BRAND_ASSET_PATHS } from "./lib/brand-assets.ts";
 import {
   copyRuntimeTree,
@@ -155,7 +155,7 @@ async function buildHost(stage: string, destination: string) {
   copyRuntimeTree(NodePath.join(app("server"), "dist-server"), server);
   const dependencies = stageWindowsDependencies("server", app("server"), stage);
   writeJson(NodePath.join(stage, "package.json"), {
-    name: "cobyte-server",
+    name: "raylane-server",
     component: {
       control: 1,
       protocol: ORCHESTRATION_PROTOCOL_VERSION,
@@ -165,14 +165,14 @@ async function buildHost(stage: string, destination: string) {
     version,
     dependencies,
   });
-  for (const name of ["cobyte", "serve"]) {
+  for (const name of ["raylane", "serve"]) {
     const command = name === "serve" ? " serve" : "";
     NodeFS.writeFileSync(
       NodePath.join(stage, name + ".cmd"),
       [
         "@echo off",
         "setlocal",
-        'if not defined COBYTE_HOME set "COBYTE_HOME=%USERPROFILE%\\.cobyte\\server"',
+        'if not defined RAYLANE_HOME set "RAYLANE_HOME=%USERPROFILE%\\.raylane\\server"',
         'set "PATH=%~dp0runtime;%PATH%"',
         '"%~dp0runtime\\node.exe" "%~dp0server\\bin.mjs"' + command + " %*",
         "exit /b %errorlevel%",
@@ -198,11 +198,11 @@ async function buildHost(stage: string, destination: string) {
       env: {
         ...NodeProcess.env,
         NODE_PATH: "",
-        COBYTE_HOME: NodePath.join(stage, "..", "check-home"),
+        RAYLANE_HOME: NodePath.join(stage, "..", "check-home"),
       },
     },
   ).trim();
-  if (actualVersion !== `cobyte v${version}`)
+  if (actualVersion !== `raylane v${version}`)
     throw new Error(`Unexpected host version: ${actualVersion}`);
   await buildZip("server", stage, destination);
   if (values["keep-unpacked"]) {
@@ -223,7 +223,7 @@ function stageWeb(directory: string) {
     return ['"', "'", "`"].some((quote) => source.includes(quote + version + quote));
   });
   if (!matchesVersion) throw new Error(`The Web bundle does not contain version ${version}.`);
-  writeJson(NodePath.join(directory, "cobyte-client.json"), { version });
+  writeJson(NodePath.join(directory, "raylane-client.json"), { version });
 }
 
 function buildInstaller(stage: string, temp: string) {
@@ -239,7 +239,7 @@ function buildInstaller(stage: string, temp: string) {
   const dependencies = stageWindowsDependencies("desktop", app("desktop"), stage);
   const { productName, appId } = desktopPackage.clientOnly;
   writeJson(NodePath.join(stage, "package.json"), {
-    name: "cobyte-client",
+    name: "raylane-client",
     component: { control: 1, protocol: ORCHESTRATION_PROTOCOL_VERSION },
     productName,
     version,
@@ -318,7 +318,7 @@ function buildInstaller(stage: string, temp: string) {
   }
 }
 
-const temp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-dist-"));
+const temp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-dist-"));
 try {
   const stage = NodePath.join(temp, "app");
   NodeFS.mkdirSync(stage);

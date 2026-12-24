@@ -5,7 +5,7 @@ import {
   ProjectId,
   type AuthEnvironmentScope,
   type WorktreeLayoutCommand,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const environmentId = EnvironmentId.make("environment:layout");
@@ -18,7 +18,7 @@ const state = vi.hoisted(() => ({
   approved: [] as unknown[],
 }));
 
-vi.mock(import("@cobyte/client-runtime/state/runtime"), async (original) => ({
+vi.mock(import("@raylane/client-runtime/state/runtime"), async (original) => ({
   ...(await original()),
   runAtomCommand: (async (_registry: unknown, command: string, value: { input: unknown }) => {
     if (command === "read") {

@@ -1,11 +1,11 @@
-import { SourceControlProviderKind } from "@cobyte/contracts";
+import { SourceControlProviderKind } from "@raylane/contracts";
 import type {
   EnvironmentId,
   ProjectId,
   PullRequestAction,
   PullRequestListEntry,
   PullRequestSummary,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -55,10 +55,10 @@ function entry(
     provider: SourceControlProviderKind.make("github"),
     host: "github.com",
     projectId: "project-1",
-    projectTitle: "cobyte",
-    repository: "kaku1210/CoByte",
+    projectTitle: "raylane",
+    repository: "imTingFeng/Raylane",
     title: "Add the pull requests page",
-    url: `https://github.com/kaku1210/CoByte/pull/${overrides.number}`,
+    url: `https://github.com/imTingFeng/Raylane/pull/${overrides.number}`,
     author: { login: "octocat", name: null, avatarUrl: null },
     headBranch: `feat/branch-${overrides.number}`,
     baseBranch: "main",
@@ -102,7 +102,7 @@ describe("visible pull request line-count targets", () => {
     );
     expect([...keys]).toEqual([secondKey]);
     expect(pullRequestStatsBatches(entriesByKey, keys)[0]?.input.refs).toEqual([
-      { projectId: "project-1", repository: "kaku1210/CoByte", number: 2 },
+      { projectId: "project-1", repository: "imTingFeng/Raylane", number: 2 },
     ]);
   });
 
@@ -701,7 +701,7 @@ describe("pull request list overrides", () => {
   const entry = (number: number, state: "open" | "closed" | "merged") =>
     ({
       host: "github.com",
-      repository: "kaku1210/CoByte",
+      repository: "imTingFeng/Raylane",
       number,
       state,
       isDraft: false,

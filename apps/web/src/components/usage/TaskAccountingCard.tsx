@@ -3,12 +3,12 @@ import type {
   ExclusiveTokenBreakdown,
   TaskAccountingAttemptEntry,
   TaskAccountingLedger,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   coordinatorRouteLabel,
   modelObservationSourceLabel,
   modelTargetOriginLabel,
-} from "@cobyte/shared/coordinatorCopy";
+} from "@raylane/shared/coordinatorCopy";
 import { useGT, useLocale, useMessages } from "gt-react";
 import { AlertTriangleIcon, CheckCircle2Icon, ClockIcon, LayersIcon } from "lucide-react";
 

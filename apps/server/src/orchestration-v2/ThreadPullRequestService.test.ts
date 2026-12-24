@@ -7,7 +7,7 @@ import {
   type OrchestrationV2DomainEvent,
   type OrchestrationV2ThreadShell,
   type OrchestrationV2ServerCommand,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
@@ -31,7 +31,7 @@ import * as ServerActivation from "../serverActivation.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
-import { EventId } from "@cobyte/contracts";
+import { EventId } from "@raylane/contracts";
 import * as Orchestrator from "./Orchestrator.ts";
 import * as ThreadPullRequestService from "./ThreadPullRequestService.ts";
 
@@ -258,10 +258,10 @@ describe("ThreadPullRequestServiceV2 reads", () => {
 
   it.effect("looks up a finished turn's branch once for all its turn-end events", () =>
     Effect.gen(function* () {
-      const thread = { ...threadShell("turn-end-thread"), branch: "cobyte/turn-end" };
+      const thread = { ...threadShell("turn-end-thread"), branch: "raylane/turn-end" };
       const otherThread = {
         ...threadShell("other-turn-end-thread"),
-        branch: "cobyte/other-turn-end",
+        branch: "raylane/other-turn-end",
       };
       const project: OrchestrationProjectShell = {
         id: thread.projectId,
@@ -683,7 +683,7 @@ describe("ThreadPullRequestServiceV2 reads", () => {
       };
       const child: OrchestrationV2ThreadShell = {
         ...threadShell("child-thread"),
-        branch: "cobyte/reply-ok",
+        branch: "raylane/reply-ok",
         worktreePath: "/workspace/child",
         lineage: {
           rootThreadId: parent.id,

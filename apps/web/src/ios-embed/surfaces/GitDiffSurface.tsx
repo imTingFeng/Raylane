@@ -11,7 +11,7 @@ import {
   Quote,
   RefreshCw,
 } from "lucide-react";
-import type { CobyteIosBridge } from "../bridge";
+import type { RaylaneIosBridge } from "../bridge";
 import type { WorkbenchPeekSummary } from "../components/PeekStrip";
 import {
   extractSnippetFromLines,
@@ -73,7 +73,7 @@ export function GitDiffSurface({
   context,
   onUpdatePeek,
 }: {
-  readonly bridge: CobyteIosBridge;
+  readonly bridge: RaylaneIosBridge;
   readonly context: WorkbenchContextState;
   readonly onUpdatePeek: Dispatch<SetStateAction<WorkbenchPeekSummary>>;
 }) {
@@ -137,7 +137,7 @@ export function GitDiffSurface({
     }
   };
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Fetches initial Git status and project branches/worktrees from host gateway when workspace context changes.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Fetches initial Git status and project branches/worktrees from host gateway when workspace context changes.
   useEffect(() => {
     if (!projectId || !context.isOnline) return;
     let cancelled = false;

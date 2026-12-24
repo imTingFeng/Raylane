@@ -1,9 +1,9 @@
-import type { DpopFailureReason } from "@cobyte/contracts";
+import type { DpopFailureReason } from "@raylane/contracts";
 import {
-  COBYTECHAT_PLAN_TUNNEL_LIMITS,
+  RAYLANECHAT_PLAN_TUNNEL_LIMITS,
   type RelayEnvironmentStatusResponse,
   type RelayProtectedError,
-} from "@cobyte/contracts/relay/client";
+} from "@raylane/contracts/relay/client";
 import { mFallback, msg } from "gt-i18n";
 import type { MFunctionType } from "gt-i18n/types";
 
@@ -59,17 +59,17 @@ export function relayProtectedErrorText(error: RelayProtectedError): MarkedText 
       if (error.reason === "environment_link_not_found") {
         return [
           msg(
-            "Relay has no active link for this environment. If it was deregistered from CoByte Connect, link it again on that machine.",
+            "Relay has no active link for this environment. If it was deregistered from Raylane Connect, link it again on that machine.",
           ),
         ];
       }
       if (error.reason === "managed_endpoint_allocation_not_ready") {
-        return [msg("The environment's CoByte Connect tunnel is still being set up.")];
+        return [msg("The environment's Raylane Connect tunnel is still being set up.")];
       }
       if (error.reason === "endpoint_provider_not_managed") {
         return [
           msg(
-            "This environment is linked only to publish agent activity, so it cannot accept connections. On that computer, open Settings > Sharing & access and turn CoByte Connect on.",
+            "This environment is linked only to publish agent activity, so it cannot accept connections. On that computer, open Settings > Sharing & access and turn Raylane Connect on.",
           ),
         ];
       }
@@ -102,14 +102,14 @@ export function relayProtectedErrorText(error: RelayProtectedError): MarkedText 
             }),
           ];
     case "RelayEnvironmentLinkLimitExceededError":
-      return error.maxTunnels < COBYTECHAT_PLAN_TUNNEL_LIMITS.premier
+      return error.maxTunnels < RAYLANECHAT_PLAN_TUNNEL_LIMITS.premier
         ? [
             msg(
-              "Relay refused the link: this account already has its maximum of {maxTunnels} managed tunnels. Unlink an environment, or link a paid CoByte Chat account in your CoByte Connect account settings on web or desktop. Pro raises the default limit to {pro} and Premier to {premier}.",
+              "Relay refused the link: this account already has its maximum of {maxTunnels} managed tunnels. Unlink an environment, or link a paid Raylane Chat account in your Raylane Connect account settings on web or desktop. Pro raises the default limit to {pro} and Premier to {premier}.",
               {
                 maxTunnels: error.maxTunnels,
-                pro: COBYTECHAT_PLAN_TUNNEL_LIMITS.pro,
-                premier: COBYTECHAT_PLAN_TUNNEL_LIMITS.premier,
+                pro: RAYLANECHAT_PLAN_TUNNEL_LIMITS.pro,
+                premier: RAYLANECHAT_PLAN_TUNNEL_LIMITS.premier,
               },
             ),
           ]
@@ -175,7 +175,7 @@ export function relayOfflineReasonMessage(
     case "tunnel_released":
       return resolve(
         msg(
-          "Offline for a while, so its CoByte Connect tunnel was removed. Start CoByte on that computer and update it to the latest version to reconnect.",
+          "Offline for a while, so its Raylane Connect tunnel was removed. Start Raylane on that computer and update it to the latest version to reconnect.",
         ),
       );
     case undefined:

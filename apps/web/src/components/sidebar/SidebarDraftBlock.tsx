@@ -1,9 +1,9 @@
 import { discardComposerDraft } from "../../lib/discardComposerDraft";
-import type { ContextMenuSource } from "@cobyte/contracts";
+import type { ContextMenuSource } from "@raylane/contracts";
 import { contextMenuSourceOf } from "../../contextMenuSource";
-import { assistantCitationsToPlainText } from "@cobyte/shared/assistantCitations";
-import { replaceComposerContextReferences } from "@cobyte/shared/composerContextReferences";
-import { composerFileLinksToPlainText } from "@cobyte/shared/composerInlineTokens";
+import { assistantCitationsToPlainText } from "@raylane/shared/assistantCitations";
+import { replaceComposerContextReferences } from "@raylane/shared/composerContextReferences";
+import { composerFileLinksToPlainText } from "@raylane/shared/composerInlineTokens";
 import { T, useGT } from "gt-react";
 import { SquarePenIcon, XIcon } from "lucide-react";
 import {
@@ -12,7 +12,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
-import type { EnvironmentProject } from "@cobyte/client-runtime/state/shell";
+import type { EnvironmentProject } from "@raylane/client-runtime/state/shell";
 import { useShallow } from "zustand/react/shallow";
 import { cn } from "~/lib/utils";
 import { resolveSidebarRowAccessibility } from "../Sidebar.logic";

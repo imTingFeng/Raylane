@@ -2,7 +2,7 @@
 import * as NodeFS from "node:fs";
 import * as NodeTty from "node:tty";
 
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 
 /**
  * Electron's Windows launcher has no stdin; Node substitutes a non-console NUL device.
@@ -18,7 +18,7 @@ function needsConsoleStdin(input: {
   return (
     input.platform === "win32" &&
     // Set only by the launcher (DesktopCliShim), never for the desktop backend.
-    input.env.COBYTE_DESKTOP_CLI_LAUNCHER === "1" &&
+    input.env.RAYLANE_DESKTOP_CLI_LAUNCHER === "1" &&
     input.stdinMissing &&
     input.stdoutIsConsole
   );
@@ -40,8 +40,8 @@ export function attachConsoleStdin(): number | undefined {
     stdinMissing: isMissingInput(0),
     stdoutIsConsole: NodeTty.isatty(1),
   });
-  // The launcher marker must not propagate to child shells or t3 processes.
-  delete process.env.COBYTE_DESKTOP_CLI_LAUNCHER;
+  // The launcher marker must not propagate to child shells or raylane processes.
+  delete process.env.RAYLANE_DESKTOP_CLI_LAUNCHER;
   if (!needed) return undefined;
   let fd: number;
   try {

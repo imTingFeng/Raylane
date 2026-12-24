@@ -4,10 +4,10 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
-import type { ThreadId } from "@cobyte/contracts";
-import type * as ProviderEventLoggers from "@cobyte/provider-core/server/ProviderEventLoggers";
-import { makeAsyncRotatingFileSink } from "@cobyte/shared/logging";
-import { errorTag } from "@cobyte/shared/observability";
+import type { ThreadId } from "@raylane/contracts";
+import type * as ProviderEventLoggers from "@raylane/provider-core/server/ProviderEventLoggers";
+import { makeAsyncRotatingFileSink } from "@raylane/shared/logging";
+import { errorTag } from "@raylane/shared/observability";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

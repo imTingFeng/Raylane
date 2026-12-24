@@ -1,8 +1,8 @@
-import type { OrchestrationV2RunStatus, RunId } from "@cobyte/contracts";
+import type { OrchestrationV2RunStatus, RunId } from "@raylane/contracts";
 import {
   backgroundWorkHoldsCompletion,
   monitorHoldsWakeCompletion,
-} from "@cobyte/shared/orchestrationV2PendingBackgroundWork";
+} from "@raylane/shared/orchestrationV2PendingBackgroundWork";
 
 import { msg } from "gt-react";
 
@@ -11,7 +11,7 @@ import type { SidebarThreadSummary } from "../types";
 import {
   runOutcomeText,
   THREAD_STATUS_TEXT,
-} from "@cobyte/client-runtime/state/thread-activity-announcement";
+} from "@raylane/client-runtime/state/thread-activity-announcement";
 
 export interface BackgroundThreadSnapshot {
   readonly key: string;

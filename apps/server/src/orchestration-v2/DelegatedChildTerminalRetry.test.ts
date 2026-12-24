@@ -9,10 +9,10 @@ import {
   ProviderTurnId,
   ThreadId,
   type OrchestrationV2DomainEvent,
-} from "@cobyte/contracts";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
-import { checkpointWorkspace } from "@cobyte/provider-testing/replayWorkspace";
+} from "@raylane/contracts";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
+import { checkpointWorkspace } from "@raylane/provider-testing/replayWorkspace";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";

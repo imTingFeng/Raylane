@@ -4,13 +4,13 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
-namespace CoByte.Components
+namespace Raylane.Components
 {
     internal static class Registration
     {
-        internal const string ProductKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\CoByte.Components.Preview";
+        internal const string ProductKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Raylane.Components";
         internal const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-        internal const string Uninstall = "Uninstall CoByte Preview.exe";
+        internal const string Uninstall = "Uninstall Raylane.exe";
         private const string Prefix = Installation.DisplayName + " ";
         private const string DesktopName = Installation.DisplayName + ".lnk";
         private const string GroupName = Installation.DisplayName;
@@ -131,15 +131,6 @@ namespace CoByte.Components
             Link(app, Path.Combine(Folder(Environment.SpecialFolder.DesktopDirectory), DesktopName), "", !remove && app.desktop);
             SetStartup(app, true, !remove && app.signInClient);
             SetStartup(app, false, !remove && app.signInServer);
-            if (id == app.id)
-            {
-                var legacy = Path.Combine(Folder(Environment.SpecialFolder.Programs), "CoByte Preview");
-                bool removed = Link(app, Path.Combine(legacy, "CoByte.lnk"), "", false);
-                removed |= Link(app, Path.Combine(legacy, "CoByte Client.lnk"), "--client", false);
-                removed |= Link(app, Path.Combine(legacy, "CoByte Server.lnk"), "--server", false);
-                Link(app, Path.Combine(Folder(Environment.SpecialFolder.DesktopDirectory), "CoByte Preview.lnk"), "", false);
-                if (removed && !Directory.EnumerateFileSystemEntries(legacy).Any()) Directory.Delete(legacy);
-            }
             if (remove)
             {
                 if (Directory.Exists(Group) && !Directory.EnumerateFileSystemEntries(Group).Any()) Directory.Delete(Group);

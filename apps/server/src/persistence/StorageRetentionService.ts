@@ -3,7 +3,7 @@ import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 
-import { shouldRecommendDatabaseCompaction, type DatabaseStorageStatus } from "@cobyte/contracts";
+import { shouldRecommendDatabaseCompaction, type DatabaseStorageStatus } from "@raylane/contracts";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -214,7 +214,7 @@ export async function inspectStorageRetention(input: {
 }
 
 /**
- * Enforces `~/.cobyte/userdata` retention soft caps for routine logs and unreferenced orphan attachments,
+ * Enforces `~/.raylane/userdata` retention soft caps for routine logs and unreferenced orphan attachments,
  * while hard-protecting hash-chained audit logs and reporting SQLite/WAL sizes without unapproved compaction.
  */
 export async function runStorageRetentionSweep(input: {
@@ -330,7 +330,7 @@ export class StorageRetentionService extends Context.Service<
       readonly referencedAttachmentIds?: ReadonlySet<string>;
     }) => Effect.Effect<StorageRetentionSweepReport>;
   }
->()("cobyte/persistence/StorageRetentionService") {}
+>()("raylane/persistence/StorageRetentionService") {}
 
 const make = Effect.gen(function* () {
   const config = yield* ServerConfig.ServerConfig;

@@ -1,4 +1,4 @@
-import type { ServerConfig } from "@cobyte/contracts";
+import type { ServerConfig } from "@raylane/contracts";
 import * as Option from "effect/Option";
 import { mFallback, msg } from "gt-i18n";
 import type { MFunctionType } from "gt-i18n/types";
@@ -148,7 +148,7 @@ export function connectionStatusTitle(
 }
 
 /**
- * The CoByte Connect address wins whenever it is known: it works for agents anywhere, while the
+ * The Raylane Connect address wins whenever it is known: it works for agents anywhere, while the
  * connected route is often a LAN or loopback address. SSH routes ride a local forward that
  * disappears with the client, so they have no stable address.
  */
@@ -200,6 +200,6 @@ export function connectionCatalogDisplayUrl(entry: ConnectionCatalogEntry): stri
         ? `${entry.profile.value.target.username}@${entry.profile.value.target.hostname}`
         : null;
     case "P2pRelayConnectionTarget":
-      return "CoByte P2P";
+      return "Raylane P2P";
   }
 }

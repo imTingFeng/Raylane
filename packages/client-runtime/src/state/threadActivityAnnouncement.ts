@@ -1,5 +1,5 @@
-import type { OrchestrationV2Run, OrchestrationV2RunStatus, RunId } from "@cobyte/contracts";
-import { latestExecutedRun } from "@cobyte/shared/orchestrationV2ThreadError";
+import type { OrchestrationV2Run, OrchestrationV2RunStatus, RunId } from "@raylane/contracts";
+import { latestExecutedRun } from "@raylane/shared/orchestrationV2ThreadError";
 import { mFallback, msg } from "gt-i18n";
 import type { MFunctionType } from "gt-i18n/types";
 

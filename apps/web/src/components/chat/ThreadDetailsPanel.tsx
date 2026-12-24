@@ -8,13 +8,13 @@ import type {
   ProjectScript,
   ResolvedKeybindingsConfig,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
-import { scopeProjectRef } from "@cobyte/client-runtime/environment";
-import { isScratchProject } from "@cobyte/client-runtime/state/projects";
+import { scopeProjectRef } from "@raylane/client-runtime/environment";
+import { isScratchProject } from "@raylane/client-runtime/state/projects";
 
 import type { ComposerThreadTarget, DraftId } from "../../composerDraftStore";
-import { useCoByteProjectFileScripts } from "../../hooks/useCoByteProjectFileScripts";
+import { useRaylaneProjectFileScripts } from "../../hooks/useRaylaneProjectFileScripts";
 import { type EnvMode, type EnvironmentOption } from "../BranchToolbar.logic";
 import { BranchToolbar } from "../BranchToolbar";
 import GitActionsControl from "../GitActionsControl";
@@ -101,7 +101,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
   const usageCollapsed = useThreadDetailsPreferences((state) => state.usageCollapsed);
   const visible = useClientSettings(resolveThreadDetailsVisibility);
   const gt = useGT();
-  const fileScripts = useCoByteProjectFileScripts(
+  const fileScripts = useRaylaneProjectFileScripts(
     props.environmentId,
     props.activeProjectScripts && visible.scripts ? props.gitCwd : null,
   );

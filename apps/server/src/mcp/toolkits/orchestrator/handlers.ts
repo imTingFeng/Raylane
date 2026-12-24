@@ -1,4 +1,4 @@
-import { OrchestratorMcpFailure } from "@cobyte/contracts";
+import { OrchestratorMcpFailure } from "@raylane/contracts";
 import { OrchestratorToolkit } from "./tools.ts";
 import * as Effect from "effect/Effect";
 
@@ -41,21 +41,21 @@ const handlers = {
       return yield* service.cancelTask(scope, input);
     }),
   ),
-  cobyte_subtask_escalate: McpToolAccess.actsAsCaller((input) =>
+  raylane_subtask_escalate: McpToolAccess.actsAsCaller((input) =>
     Effect.gen(function* () {
       const scope = yield* McpInvocationContext.McpInvocationContext;
       const service = yield* OrchestratorMcpService.OrchestratorMcpService;
       return yield* service.escalateSubtask(scope, input);
     }),
   ),
-  cobyte_worktree_coordinate: McpToolAccess.actsAsCaller((input) =>
+  raylane_worktree_coordinate: McpToolAccess.actsAsCaller((input) =>
     Effect.gen(function* () {
       const scope = yield* McpInvocationContext.McpInvocationContext;
       const service = yield* OrchestratorMcpService.OrchestratorMcpService;
       return yield* service.coordinateWorktree(scope, input);
     }),
   ),
-  cobyte_workflow_stop: McpToolAccess.writesThreads(
+  raylane_workflow_stop: McpToolAccess.writesThreads(
     (input) => [input.threadId],
     (input) =>
       Effect.gen(function* () {
@@ -76,12 +76,12 @@ const handlers = {
       }),
   ),
   // Claude can start a turn by itself before T3 starts its run, so a live-run check would refuse the mark.
-  cobyte_background_wait: McpToolAccess.readsAsCaller((input) =>
+  raylane_background_wait: McpToolAccess.readsAsCaller((input) =>
     Effect.gen(function* () {
       const { scope, threads } = yield* readCaller();
       const caller = yield* McpInvocationContext.requireThreadScope(
         scope,
-        "cobyte_background_wait",
+        "raylane_background_wait",
       );
       return yield* threads
         .awaitBackgroundTasks({
@@ -168,21 +168,21 @@ const handlers = {
       return yield* service.createThreads(scope, input);
     }),
   ),
-  cobyte_thread_list: McpToolAccess.reads((input) =>
+  raylane_thread_list: McpToolAccess.reads((input) =>
     Effect.gen(function* () {
       const scope = yield* McpInvocationContext.McpInvocationContext;
       const service = yield* OrchestratorMcpService.OrchestratorMcpService;
       return yield* service.listThreads(scope, input);
     }),
   ),
-  cobyte_thread_read: McpToolAccess.reads((input) =>
+  raylane_thread_read: McpToolAccess.reads((input) =>
     Effect.gen(function* () {
       const scope = yield* McpInvocationContext.McpInvocationContext;
       const service = yield* OrchestratorMcpService.OrchestratorMcpService;
       return yield* service.readThread(scope, input);
     }),
   ),
-  cobyte_thread_update: McpToolAccess.writesThreads(
+  raylane_thread_update: McpToolAccess.writesThreads(
     (input) => [input.threadId],
     (input) =>
       Effect.gen(function* () {
@@ -191,7 +191,7 @@ const handlers = {
         return yield* service.update(scope, input);
       }),
   ),
-  cobyte_thread_send: McpToolAccess.afterForwarding(
+  raylane_thread_send: McpToolAccess.afterForwarding(
     McpToolAccess.writesThreads(
       (input) => [input.threadId],
       (input) =>
@@ -212,14 +212,14 @@ const handlers = {
         return yield* remote.followUp(scope, environmentId, input, sent);
       }),
   ),
-  cobyte_thread_wait: McpToolAccess.reads((input) =>
+  raylane_thread_wait: McpToolAccess.reads((input) =>
     Effect.gen(function* () {
       const scope = yield* McpInvocationContext.McpInvocationContext;
       const service = yield* OrchestratorMcpService.OrchestratorMcpService;
       return yield* service.waitForThread(scope, input);
     }),
   ),
-  cobyte_environment_links: McpToolAccess.reads(() =>
+  raylane_environment_links: McpToolAccess.reads(() =>
     Effect.gen(function* () {
       const scope = yield* McpInvocationContext.McpInvocationContext;
       const forwarding = yield* PeerForwarding.PeerForwarding;
@@ -228,14 +228,14 @@ const handlers = {
   ),
   // A link lets every agent here reach the other environment, so it is an
   // environment setting: full access, and never for linked work.
-  cobyte_environment_link: McpToolAccess.writesEnvironment((input) =>
+  raylane_environment_link: McpToolAccess.writesEnvironment((input) =>
     Effect.gen(function* () {
       const scope = yield* McpInvocationContext.McpInvocationContext;
       const requests = yield* PeerLinkRequests.PeerLinkRequests;
       return yield* requests.request(scope, input);
     }),
   ),
-  cobyte_environment_unlink: McpToolAccess.writesEnvironment(({ environmentId }) =>
+  raylane_environment_unlink: McpToolAccess.writesEnvironment(({ environmentId }) =>
     Effect.gen(function* () {
       const links = yield* PeerLinks.PeerLinks;
       const result = yield* links
@@ -249,7 +249,7 @@ const handlers = {
       return { environmentId, ...result };
     }),
   ),
-  cobyte_thread_interrupt: McpToolAccess.writesThreads(
+  raylane_thread_interrupt: McpToolAccess.writesThreads(
     (input) => [input.threadId],
     (input) =>
       Effect.gen(function* () {

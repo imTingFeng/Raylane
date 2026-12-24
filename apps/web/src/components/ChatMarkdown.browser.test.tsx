@@ -1,7 +1,7 @@
-import { MISSING_FILE_ACCESS_MESSAGE } from "@cobyte/client-runtime/state/assets";
-import { EnvironmentId, MessageId, ThreadId } from "@cobyte/contracts";
-import { serializeAssistantCitation } from "@cobyte/shared/assistantCitations";
-import { formatComposerContextReference } from "@cobyte/shared/composerContextReferences";
+import { MISSING_FILE_ACCESS_MESSAGE } from "@raylane/client-runtime/state/assets";
+import { EnvironmentId, MessageId, ThreadId } from "@raylane/contracts";
+import { serializeAssistantCitation } from "@raylane/shared/assistantCitations";
+import { formatComposerContextReference } from "@raylane/shared/composerContextReferences";
 import { AsyncResult } from "effect/reactivity";
 import { type ReactElement } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -17,7 +17,7 @@ import {
   useRightPanelStore,
 } from "../rightPanelStore";
 import type { MarkdownExtensions } from "../markdown/wordsHast";
-import { setMarkdownTaskChecked } from "@cobyte/shared/markdownTaskEdits";
+import { setMarkdownTaskChecked } from "@raylane/shared/markdownTaskEdits";
 import { HostImageUrlContext } from "./chat/hostImageUrl";
 import { getSyntaxHighlighterPromise } from "~/lib/syntaxHighlighting";
 
@@ -81,7 +81,7 @@ vi.mock(import("../state/server"), async (original) => {
   };
 });
 vi.mock(import("../state/session"), async (original) => {
-  const { AuthStandardClientScopes } = await import("@cobyte/contracts");
+  const { AuthStandardClientScopes } = await import("@raylane/contracts");
   const granted = new Set<string>(AuthStandardClientScopes);
   const hasScope = (environmentId: unknown, scope: string) =>
     environmentId !== null && granted.has(scope);
@@ -393,7 +393,7 @@ describe("ChatMarkdown favicon privacy", () => {
     }
     await rerender(markdown("https://example.com"));
     expect(container.querySelectorAll("img")).toHaveLength(1);
-    await rerender(markdown("https://github.com/kaku1210/CoByte/pull/1"));
+    await rerender(markdown("https://github.com/imTingFeng/Raylane/pull/1"));
     expect(container.querySelectorAll("img")).toHaveLength(0);
     expect(container.querySelector("a svg")).not.toBeNull();
   });
@@ -1259,7 +1259,7 @@ describe("ChatMarkdown host media", () => {
 });
 
 describe("ChatMarkdown assistant citations and context references", () => {
-  it("renders serialized cobyte-citation quotes and comments instead of raw link text", async () => {
+  it("renders serialized raylane-citation quotes and comments instead of raw link text", async () => {
     setup();
     const quoted = serializeAssistantCitation({
       version: 1,
@@ -1288,7 +1288,7 @@ describe("ChatMarkdown assistant citations and context references", () => {
     );
   });
 
-  it("preserves cobyte-context link and image references for renderContextReference", async () => {
+  it("preserves raylane-context link and image references for renderContextReference", async () => {
     setup();
     const annotationRef = formatComposerContextReference({
       kind: "preview-annotation",
@@ -1329,14 +1329,14 @@ describe("ChatMarkdown backticked thread-link recovery", () => {
     threadShells.set(tid, { title: "Desktop Update Channels", projectId: null });
     try {
       const markdown = [
-        "1. `[Release Plan](cobyte-thread://v2/env-local/thread-42)`",
-        "2. `[Angle Plan](<cobyte-thread://v2/env-local/thread-42>)`",
-        "3. `<cobyte-thread://v2/env-local/thread-42>`",
-        "4. `cobyte-thread://v2/env-local/thread-42`",
-        "5. `const x = 1` and `see [Title](cobyte-thread://v2/env-local/thread-42)`",
+        "1. `[Release Plan](raylane-thread://v2/env-local/thread-42)`",
+        "2. `[Angle Plan](<raylane-thread://v2/env-local/thread-42>)`",
+        "3. `<raylane-thread://v2/env-local/thread-42>`",
+        "4. `raylane-thread://v2/env-local/thread-42`",
+        "5. `const x = 1` and `see [Title](raylane-thread://v2/env-local/thread-42)`",
         "",
         "```markdown",
-        "[Fenced Title](cobyte-thread://v2/env-local/thread-42)",
+        "[Fenced Title](raylane-thread://v2/env-local/thread-42)",
         "```",
       ].join("\n");
 
@@ -1358,12 +1358,12 @@ describe("ChatMarkdown backticked thread-link recovery", () => {
       );
       expect(inlineCodes.map((code) => code.textContent)).toEqual([
         "const x = 1",
-        "see [Title](cobyte-thread://v2/env-local/thread-42)",
+        "see [Title](raylane-thread://v2/env-local/thread-42)",
       ]);
 
       const fencedPre = screen.container.querySelector("pre");
       expect(fencedPre?.textContent).toContain(
-        "[Fenced Title](cobyte-thread://v2/env-local/thread-42)",
+        "[Fenced Title](raylane-thread://v2/env-local/thread-42)",
       );
     } finally {
       threadShells.delete(tid);
@@ -1377,8 +1377,8 @@ describe("ChatMarkdown backticked thread-link recovery", () => {
     threadShells.set(tid, { title: "Desktop Update Channels", projectId: null });
     try {
       const markdown = [
-        "Outer link: [`cobyte-thread://v2/env-local/thread-42`](https://example.com)",
-        "Standalone: `cobyte-thread://v2/env-local/thread-42`",
+        "Outer link: [`raylane-thread://v2/env-local/thread-42`](https://example.com)",
+        "Standalone: `raylane-thread://v2/env-local/thread-42`",
       ].join("\n\n");
 
       await using screen = await renderText(markdown, {
@@ -1390,7 +1390,7 @@ describe("ChatMarkdown backticked thread-link recovery", () => {
       expect(outerLink).not.toBeNull();
       expect(outerLink?.querySelector("a")).toBeNull();
       const nestedCode = outerLink?.querySelector("code");
-      expect(nestedCode?.textContent).toBe("cobyte-thread://v2/env-local/thread-42");
+      expect(nestedCode?.textContent).toBe("raylane-thread://v2/env-local/thread-42");
 
       const threadLinks = [...screen.container.querySelectorAll("a")].filter((anchor) =>
         anchor.getAttribute("aria-label")?.startsWith("Thread,"),

@@ -1,4 +1,4 @@
-import type { ScheduledTaskWebhookFilter } from "@cobyte/contracts";
+import type { ScheduledTaskWebhookFilter } from "@raylane/contracts";
 
 import { webhookExpressionResolver, type WebhookRequest } from "./webhookTemplate.ts";
 

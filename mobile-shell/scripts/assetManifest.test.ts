@@ -7,7 +7,7 @@ import * as NodeTest from "node:test";
 import { buildManifest, MANIFEST_FILE_NAME, verifyManifest } from "./assetManifest.ts";
 
 function fixture() {
-  const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-shell-"));
+  const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-shell-"));
   NodeFS.mkdirSync(NodePath.join(root, "assets"));
   NodeFS.writeFileSync(NodePath.join(root, "index.html"), "<html></html>");
   NodeFS.writeFileSync(NodePath.join(root, "assets", "app.js"), "console.log(1)");

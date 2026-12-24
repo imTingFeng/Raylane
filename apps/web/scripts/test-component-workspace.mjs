@@ -54,11 +54,11 @@ if (!windows || !options["client-dir"] || !options["server-dir"] || !options["we
   throw new Error("Specify --client-dir, --server-dir and --web-dir on Windows.");
 const workspace = await createReplayWorkspace();
 const { home, project } = workspace;
-const base = NodePath.join(home, ".cobyte");
+const base = NodePath.join(home, ".raylane");
 const hostHome = NodePath.join(base, "server");
-const root = NodePath.join(home, "test-client", "中文 CoByte");
+const root = NodePath.join(home, "test-client", "中文 Raylane");
 const stage = NodePath.join(home, "stage");
-const env = { ...workspace.env, COBYTE_HOME: base, COBYTE_COMPONENT_LAB: home };
+const env = { ...workspace.env, RAYLANE_HOME: base, RAYLANE_COMPONENT_LAB: home };
 const exec = NodeUtil.promisify(NodeChildProcess.execFile);
 const manifest = async () =>
   JSON.parse(await NodeFSP.readFile(NodePath.join(root, "components.json"), "utf8"));
@@ -68,12 +68,12 @@ const record = async () => JSON.parse(await NodeFSP.readFile(runtime, "utf8"));
 const journal = NodePath.join(root, ".components-transaction.json");
 const missing = (path) => NodeAssert.rejects(NodeFSP.access(path), { code: "ENOENT" });
 const shortcuts = async () =>
-  (await NodeFSP.readdir(NodePath.join(home, "Shell/Programs/Raylane Preview"))).sort();
+  (await NodeFSP.readdir(NodePath.join(home, "Shell/Programs/Raylane"))).sort();
 const manager = async () =>
-  NodePath.join(root, "Server", (await manifest()).server.directory, "CoByteServer.exe");
+  NodePath.join(root, "Server", (await manifest()).server.directory, "RaylaneServer.exe");
 const control = async (action, session) => {
   const result = await exec(await manager(), ["--control", action], {
-    env: { ...env, ...(session && { COBYTE_CLIENT_SESSION: session }) },
+    env: { ...env, ...(session && { RAYLANE_CLIENT_SESSION: session }) },
     windowsHide: true,
     timeout: 120000,
   });
@@ -98,7 +98,7 @@ async function prepare(dir, client, server, version) {
   stageComponents(dir, NodePath.resolve(client), NodePath.resolve(server), version, true);
   await NodeFSP.copyFile(
     NodePath.join(dir, "Maintenance/ComponentSetup.exe"),
-    NodePath.join(dir, "Uninstall CoByte Preview.exe"),
+    NodePath.join(dir, "Uninstall Raylane.exe"),
   );
 }
 const apply = async (selection, dir = stage, location = root) => {
@@ -106,7 +106,7 @@ const apply = async (selection, dir = stage, location = root) => {
   const args = selection === "remove" ? ["remove", location] : ["apply", location, dir, selection];
   try {
     await exec(NodePath.join(dir, "Maintenance/ComponentSetup.exe"), args, {
-      env: { ...env, COBYTE_COMPONENT_LAB_RETRY: "1" },
+      env: { ...env, RAYLANE_COMPONENT_LAB_RETRY: "1" },
       windowsHide: true,
       timeout: 240000,
     });
@@ -121,7 +121,7 @@ const apply = async (selection, dir = stage, location = root) => {
 async function checkSetup(first) {
   const legacy = NodePath.join(home, "Legacy");
   await NodeFSP.mkdir(legacy);
-  await NodeFSP.writeFile(NodePath.join(legacy, "CoByte.exe"), "unrelated");
+  await NodeFSP.writeFile(NodePath.join(legacy, "Raylane.exe"), "unrelated");
   await NodeAssert.rejects(apply("1000000", first, legacy), /empty directory/);
   await NodeAssert.rejects(
     apply("1000000", first, NodePath.join(legacy, "nested")),
@@ -130,7 +130,7 @@ async function checkSetup(first) {
   await NodeFSP.writeFile(NodePath.join(legacy, ".components-transaction.json"), "{}");
   await NodeAssert.rejects(apply("1000000", first, legacy));
   NodeAssert.equal(
-    await NodeFSP.readFile(NodePath.join(legacy, "CoByte.exe"), "utf8"),
+    await NodeFSP.readFile(NodePath.join(legacy, "Raylane.exe"), "utf8"),
     "unrelated",
   );
   await NodeAssert.rejects(apply("0000000"), /Select Client/);
@@ -157,7 +157,7 @@ async function checkReleaseDeadline() {
     check,
     [...managerSources, "tests/HostTests"],
     true,
-    "CoByte.Components.HostTests",
+    "Raylane.Components.HostTests",
   );
   console.log(
     (await exec(check, [root], { env, windowsHide: true, timeout: 100000 })).stdout.trim(),
@@ -171,7 +171,7 @@ async function checkRollback(before) {
     check,
     [...setupSources, "tests/MaintenanceTests"],
     true,
-    "CoByte.Components.MaintenanceTests",
+    "Raylane.Components.MaintenanceTests",
   );
   console.log(
     (await exec(check, [root, stage], { env, windowsHide: true, timeout: 90000 })).stdout.trim(),
@@ -253,7 +253,7 @@ async function untouched(before) {
   const now = await record();
   for (const key of ["pid", "startedAt", "environmentId", "ownerId", "port"])
     NodeAssert.equal(now[key], before[key]);
-  const response = await fetch(new URL("/.well-known/cobyte/environment", now.origin), {
+  const response = await fetch(new URL("/.well-known/raylane/environment", now.origin), {
     redirect: "error",
   });
   NodeAssert.equal((await response.json()).environmentId, before.environmentId);
@@ -271,12 +271,12 @@ async function openDesktop(plannedSession) {
   session = plannedSession ?? NodeCrypto.randomUUID().replaceAll("-", "");
   desktop = await launchWorkspaceDesktop({
     home,
-    env: { ...env, COBYTE_CLIENT_SESSION: session },
+    env: { ...env, RAYLANE_CLIENT_SESSION: session },
     packagedClient: NodePath.join(NodePath.basename(root), "Client", installed.client.directory),
   });
   page = await desktop.firstWindow({ timeout: 90000 });
   page.setDefaultTimeout(45000);
-  await page.waitForURL((url) => url.protocol === "cobyte:" && url.host === "app");
+  await page.waitForURL((url) => url.protocol === "raylane:" && url.host === "app");
   await page.waitForFunction(
     () => typeof window.desktopBridge?.manageLocalComponent === "function",
   );
@@ -313,7 +313,7 @@ async function closeDesktop(mode = "quit") {
     // On Windows Playwright may expose the command interpreter as its child.
     // Terminate only this lab main process from inside its own runtime.
     const identity = await client.evaluate(() => ({
-      root: process.env.COBYTE_COMPONENT_LAB,
+      root: process.env.RAYLANE_COMPONENT_LAB,
       executable: process.execPath,
       pid: process.pid,
     }));
@@ -454,10 +454,10 @@ async function checkLocalImport() {
           "/settings/bots-remote?machine=" + id + "&environmentId=" + id + "#config-sync";
       }, envId);
       const entry = page.getByTestId("local-workspace-import");
-      await button(entry, "Import from CoByte").click();
+      await button(entry, "Import from Raylane").click();
       const dialog = page
         .getByRole("dialog")
-        .filter({ has: page.getByText("Import from CoByte", { exact: true }) })
+        .filter({ has: page.getByText("Import from Raylane", { exact: true }) })
         .last();
       await dialog.getByText("Migrated project", { exact: true }).waitFor();
       return page.getByRole("dialog").last();
@@ -559,7 +559,7 @@ async function checkLocalImport() {
 
 async function checkPairing() {
   await apply("1110000");
-  const launcher = NodePath.join(root, "CoByte.exe");
+  const launcher = NodePath.join(root, "Raylane.exe");
   const settings = () => exec(launcher, ["--preferences", "settings"], { env, windowsHide: true });
   const failBefore = NodePath.join(home, "fail-before-startup");
   await NodeFSP.writeFile(failBefore, "");
@@ -605,7 +605,7 @@ async function checkTray() {
     check,
     [...managerSources, "tests/PrivateDesktop", "tests/TrayTests"],
     true,
-    "CoByte.Components.TrayTests",
+    "Raylane.Components.TrayTests",
   );
   const { stdout } = await exec(check, [root], {
     env,
@@ -627,7 +627,7 @@ async function checkRoutes() {
     check,
     ["Launcher", "tests/ComponentTests"],
     true,
-    "CoByte.Components.ComponentTests",
+    "Raylane.Components.ComponentTests",
   );
   for (const selection of ["1011000", "0110100", "1110000"]) {
     await apply(selection);
@@ -644,7 +644,7 @@ async function checkRoutes() {
         NodeAssert.equal(plan[0].file, await manager());
         NodeAssert.equal(plan[0].args, entry === "--server" ? "--open" : "--background");
         tray = NodeChildProcess.spawn(plan[0].file, [plan[0].args], {
-          env: { ...env, ...(plan[0].session && { COBYTE_CLIENT_SESSION: plan[0].session }) },
+          env: { ...env, ...(plan[0].session && { RAYLANE_CLIENT_SESSION: plan[0].session }) },
           cwd: NodePath.dirname(plan[0].file),
           stdio: "ignore",
           windowsHide: true,
@@ -921,7 +921,7 @@ async function checkInteractiveWork(server) {
     NodeAssert.equal((await control("stop")).state, "waiting");
     NodeAssert.equal((await control("cancel")).state, "busy");
   });
-  await button(web.locator('[data-cobyte-quick-commands-bar="expanded"]'), "Terminal").click();
+  await button(web.locator('[data-raylane-quick-commands-bar="expanded"]'), "Terminal").click();
   const terminal = web.locator('[data-v2-panel-kind="terminal"]');
   await terminal
     .locator('[data-workspace-focus-default][aria-busy="false"]')
@@ -1029,7 +1029,7 @@ try {
       check,
       ["Launcher", "tests/ComponentTests"],
       true,
-      "CoByte.Components.ComponentTests",
+      "Raylane.Components.ComponentTests",
     );
     console.log((await exec(check, [root], { env, windowsHide: true })).stdout.trim());
     const previous = await manifest();

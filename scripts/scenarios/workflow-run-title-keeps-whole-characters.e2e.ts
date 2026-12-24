@@ -3,8 +3,8 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
-import { COBYTE_HOME } from "../e2e.config.ts";
-import { makeState, rpcClient, runPromise, test, WEB } from "./cobyte.ts";
+import { RAYLANE_HOME } from "../e2e.config.ts";
+import { makeState, rpcClient, runPromise, test, WEB } from "./raylane.ts";
 
 const KEPT = "a".repeat(199);
 // The emoji's two UTF-16 units straddle unit 200, where the server cuts a run's title.
@@ -19,12 +19,12 @@ test(
   WEB,
   async ({ t3, app, screen }) => {
     const definition = await runPromise(
-      Effect.map(Path.Path, (path) => path.join(COBYTE_HOME, "workflows/titled.ts")),
+      Effect.map(Path.Path, (path) => path.join(RAYLANE_HOME, "workflows/titled.ts")),
     );
     const workflowsOn = (on: boolean) =>
       runPromise(
         Effect.gen(function* () {
-          const client = yield* rpcClient(COBYTE_HOME, app.baseUrl ?? "");
+          const client = yield* rpcClient(RAYLANE_HOME, app.baseUrl ?? "");
           yield* client["server.updateSettings"]({ patch: { workflowsEnabled: on } });
         }).pipe(Effect.scoped),
       );
@@ -40,7 +40,7 @@ test(
       await t3.project("demo");
       await workflowsOn(true);
       const started = await runPromise(
-        makeState(COBYTE_HOME).cli(["workflow", "start", "titled", "--key", "one", "--json"]),
+        makeState(RAYLANE_HOME).cli(["workflow", "start", "titled", "--key", "one", "--json"]),
       );
       const { run } = JSON.parse(started.stdout);
       await t3.open(`/workflows?run=${run.runId}`);

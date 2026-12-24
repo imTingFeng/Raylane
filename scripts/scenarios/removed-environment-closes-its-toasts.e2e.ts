@@ -1,8 +1,8 @@
 import { expect } from "e2e";
 
-import { COBYTE_HOME } from "../e2e.config.ts";
+import { RAYLANE_HOME } from "../e2e.config.ts";
 import { SECOND_HOME, startSecondServer } from "./second-server.ts";
-import { makeState, runPromise, test, WEB } from "./cobyte.ts";
+import { makeState, runPromise, test, WEB } from "./raylane.ts";
 
 test(
   "Removing an environment closes the in-app notifications it raised",
@@ -14,7 +14,7 @@ test(
       title: "Finished here",
       messages: ["first"],
     });
-    const primary = makeState(COBYTE_HOME);
+    const primary = makeState(RAYLANE_HOME);
     const second = makeState(SECOND_HOME);
     const server = startSecondServer(app.baseUrl ?? "");
     try {

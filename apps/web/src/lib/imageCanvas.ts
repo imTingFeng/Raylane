@@ -1,5 +1,8 @@
-import { fitImageAttachmentSize } from "@cobyte/client-runtime/image-attachment-size";
-import { IMAGE_DIMENSIONS_HEADER_BYTES, readImageDimensions } from "@cobyte/shared/imageDimensions";
+import { fitImageAttachmentSize } from "@raylane/client-runtime/image-attachment-size";
+import {
+  IMAGE_DIMENSIONS_HEADER_BYTES,
+  readImageDimensions,
+} from "@raylane/shared/imageDimensions";
 
 // Canvas work shared by the main thread and imageCompression.worker.ts, so it imports no UI code.
 

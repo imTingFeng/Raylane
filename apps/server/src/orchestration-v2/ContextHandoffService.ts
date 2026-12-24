@@ -13,17 +13,17 @@ import {
   type ThreadCoordinatorMode,
   ThreadId,
   TurnItemId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   foldOldToolOutputs,
   formatFoldedTranscriptForSummarizer,
   renderContinuationSummary,
   type ToolOutputFoldingStats,
-} from "@cobyte/provider-core/server/externalCompaction";
+} from "@raylane/provider-core/server/externalCompaction";
 import type {
   ContinuationSummaryReason,
   SubtaskSummaryGenerationResult,
-} from "@cobyte/provider-core/server/textGeneration";
+} from "@raylane/provider-core/server/textGeneration";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -41,14 +41,14 @@ import {
   historyCost,
   renderHistory,
   selectHistory,
-} from "@cobyte/provider-core/server/handoffBudget";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
+} from "@raylane/provider-core/server/handoffBudget";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
 import {
   resolveExternalCompactionPolicy,
   type ResolvedExternalCompactionPolicy,
-} from "@cobyte/shared/externalCompaction";
-import { createOrchestrationV2TurnItemVisibility } from "@cobyte/shared/orchestrationV2Timeline";
-import { resolveProjectSettings } from "@cobyte/shared/projectSettings";
+} from "@raylane/shared/externalCompaction";
+import { createOrchestrationV2TurnItemVisibility } from "@raylane/shared/orchestrationV2Timeline";
+import { resolveProjectSettings } from "@raylane/shared/projectSettings";
 import * as ServerSettings from "../serverSettings.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import {
@@ -250,7 +250,7 @@ export interface ContextHandoffServiceV2Shape {
 export class ContextHandoffServiceV2 extends Context.Service<
   ContextHandoffServiceV2,
   ContextHandoffServiceV2Shape
->()("cobyte/orchestration-v2/ContextHandoffService/ContextHandoffServiceV2") {}
+>()("raylane/orchestration-v2/ContextHandoffService/ContextHandoffServiceV2") {}
 
 function compactText(text: string, maxLength = 240): string {
   const compacted = text.replace(/\s+/g, " ").trim();
@@ -436,8 +436,8 @@ function buildOmittedSourcesTrailer(
 ): string {
   const count = omittedSourceIds.length;
   if (count === 0 || maxChars <= 0) return "";
-  const prefix = `- Omitted ${count} additional child thread(s) due to shared merge-back budget (recover via cobyte_thread_read({ threadId, view: "activity" })): `;
-  const fallback = `- Omitted ${count} additional child thread(s) due to shared merge-back budget (use cobyte_thread_read).`;
+  const prefix = `- Omitted ${count} additional child thread(s) due to shared merge-back budget (recover via raylane_thread_read({ threadId, view: "activity" })): `;
+  const fallback = `- Omitted ${count} additional child thread(s) due to shared merge-back budget (use raylane_thread_read).`;
   if (prefix.length >= maxChars) {
     return fallback.length <= maxChars ? fallback : compactText(fallback, maxChars);
   }
@@ -499,7 +499,7 @@ function makeMultiMergeBackSummary(input: {
       ? allLines.filter((line) => line !== `- Assistant: ${compactText(lastAssistant.text)}`)
       : allLines.slice(0, -1);
     const titleLine = `### ${compactText(source.sourceTitle, 120)} (${source.sourceThreadId}, runs ${source.coveredRunOrdinals.from}-${source.coveredRunOrdinals.to})`;
-    const backRefLine = `Full history: cobyte_thread_read({ threadId: "${source.sourceThreadId}", view: "activity" })`;
+    const backRefLine = `Full history: raylane_thread_read({ threadId: "${source.sourceThreadId}", view: "activity" })`;
     return {
       sourceThreadId: source.sourceThreadId,
       titleLine,
@@ -709,7 +709,7 @@ export function makeSideChatContext(input: {
     "You are in a side chat beside the main thread. The main thread may still be running in the same worktree. Answer the user's questions; do not continue or redo the main thread's task.";
   const header = "Main thread activity since this side chat's starting point:";
   const truncated = "- Earlier items truncated.";
-  const footer = `Use cobyte_thread_read on thread ${input.parentThreadId} to see the main thread's live state.`;
+  const footer = `Use raylane_thread_read on thread ${input.parentThreadId} to see the main thread's live state.`;
   const kept: Array<string> = [];
   let omitted = false;
   // The cap covers the whole block, so the fixed lines are reserved before any digest line.
@@ -794,7 +794,7 @@ function buildSubtaskReadBackAnchor(input: {
     anchorItemId ? `item=${anchorItemId}` : null,
   ].filter((part): part is string => part !== null);
   const anchorSuffix = anchorParts.length > 0 ? ` (cutoff anchor: ${anchorParts.join(", ")})` : "";
-  return `Use cobyte_thread_read({ threadId: "${input.parentThreadId}", view: "activity" }) to inspect full parent history or later updates${anchorSuffix}.`;
+  return `Use raylane_thread_read({ threadId: "${input.parentThreadId}", view: "activity" }) to inspect full parent history or later updates${anchorSuffix}.`;
 }
 
 function buildSubtaskBaseMetadataLines(input: {
@@ -986,12 +986,12 @@ function makeSubtaskContext(input: {
     return fullRendered;
   }
 
-  // Tight-budget fallback: preserve framing, fallback reason, and cobyte_thread_read anchor within maxChars.
+  // Tight-budget fallback: preserve framing, fallback reason, and raylane_thread_read anchor within maxChars.
   const compactFraming = `Subtask of parent thread ${input.parentThreadId}.`;
   const essentialFooter =
     footer.length <= maxChars - 80
       ? footer
-      : `Use cobyte_thread_read({ threadId: "${input.parentThreadId}", view: "activity" }) to inspect parent history.`;
+      : `Use raylane_thread_read({ threadId: "${input.parentThreadId}", view: "activity" }) to inspect parent history.`;
   const compactFallback =
     input.fallback === undefined
       ? null
@@ -1021,7 +1021,7 @@ function makeLegacyImportSummary(items: ReadonlyArray<OrchestrationV2TurnItem>):
     }
   });
   const header =
-    "Imported conversation history from the previous CoByte orchestrator. Use it as context; do not repeat it unless the user asks.";
+    "Imported conversation history from the previous Raylane orchestrator. Use it as context; do not repeat it unless the user asks.";
   const maxChars = 32_000;
   const selected: Array<string> = [];
   let remaining = maxChars - header.length - 2;
@@ -1391,7 +1391,7 @@ const makeContextHandoffService = Effect.fn("orchestrationV2.ContextHandoffServi
             const rawDeliveryCoverage = `Context handoff (${input.strategy}):\n${coverage}`;
             const deliveryCoverage =
               historyCost([], rawDeliveryCoverage) > Math.min(4_000, receivingBudget / 2)
-                ? `Context handoff (${input.strategy}). 1 handoff records; detailed coverage references omitted. Recover an omitted item only when the request needs it, with cobyte_thread_read({threadId:"${input.sourceThreadId ?? input.threadId}",view:"activity",itemId:"<omitted item ID>",maxCharsPerItem:4000}); continue long text with textOffset=nextTextOffset until null. Follow fork/handoff source references in activity. Items included below need no read.`
+                ? `Context handoff (${input.strategy}). 1 handoff records; detailed coverage references omitted. Recover an omitted item only when the request needs it, with raylane_thread_read({threadId:"${input.sourceThreadId ?? input.threadId}",view:"activity",itemId:"<omitted item ID>",maxCharsPerItem:4000}); continue long text with textOffset=nextTextOffset until null. Follow fork/handoff source references in activity. Items included below need no read.`
                 : rawDeliveryCoverage;
             let fitsReceivingBudget = false;
             let currentMaxBytes = Buffer.byteLength(rendered.text, "utf8");

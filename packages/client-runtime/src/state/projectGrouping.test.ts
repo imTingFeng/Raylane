@@ -1,4 +1,4 @@
-import { EnvironmentId, ProjectId, SourceControlProviderKind } from "@cobyte/contracts";
+import { EnvironmentId, ProjectId, SourceControlProviderKind } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import type { EnvironmentProject } from "./models.ts";
@@ -83,16 +83,16 @@ describe("load balancing shared project machines", () => {
   });
 });
 const repositoryIdentity = {
-  canonicalKey: "github.com/cobyte/cobyte",
+  canonicalKey: "github.com/raylane/raylane",
   locator: {
     source: "git-remote" as const,
     remoteName: "upstream",
-    remoteUrl: "https://github.com/cobyte/cobyte.git",
+    remoteUrl: "https://github.com/raylane/raylane.git",
   },
   provider: SourceControlProviderKind.make("github"),
-  owner: "cobyte",
-  name: "cobyte",
-  displayName: "CoByte",
+  owner: "raylane",
+  name: "raylane",
+  displayName: "Raylane",
 };
 
 function makeProject(
@@ -252,18 +252,18 @@ describe("buildProjectGroups", () => {
 
   it("preserves every physical clone as a selectable member in repository modes", () => {
     const projects = [
-      makeProject("cobyte", "/work/cobyte"),
-      makeProject("cobyte-2", "/work/cobyte-2"),
-      makeProject("cobyte-3", "/work/cobyte-3"),
+      makeProject("raylane", "/work/raylane"),
+      makeProject("raylane-2", "/work/raylane-2"),
+      makeProject("raylane-3", "/work/raylane-3"),
     ];
 
     for (const mode of ["repository", "repository_path"] as const) {
       const groups = buildProjectGroups({ projects, settings: settings(mode) });
       expect(groups).toHaveLength(1);
       expect(groups[0]?.members.map((member) => member.project.id)).toEqual([
-        "cobyte",
-        "cobyte-2",
-        "cobyte-3",
+        "raylane",
+        "raylane-2",
+        "raylane-3",
       ]);
       expect(groups[0]?.memberProjectRefs).toHaveLength(3);
     }
@@ -318,41 +318,41 @@ describe("buildProjectGroups", () => {
   });
 
   it("keeps a fork apart from its upstream checkout and labels it by its own remote", () => {
-    const fork = makeProject("fork", "/work/cobyte-fork", {
+    const fork = makeProject("fork", "/work/raylane-fork", {
       repositoryIdentity: {
         ...repositoryIdentity,
         origin: {
-          canonicalKey: "github.com/julius/cobyte-fork",
-          displayName: "julius/cobyte-fork",
+          canonicalKey: "github.com/julius/raylane-fork",
+          displayName: "julius/raylane-fork",
         },
       },
     });
-    const forkWorktree = makeProject("fork-2", "/work/cobyte-fork-2", {
+    const forkWorktree = makeProject("fork-2", "/work/raylane-fork-2", {
       repositoryIdentity: fork.repositoryIdentity,
     });
-    const projects = [makeProject("cobyte", "/work/cobyte"), fork, forkWorktree];
+    const projects = [makeProject("raylane", "/work/raylane"), fork, forkWorktree];
 
     const groups = buildProjectGroups({ projects, settings: settings("repository") });
     expect(groups.map((group) => group.key)).toEqual([
-      "github.com/cobyte/cobyte",
-      "github.com/julius/cobyte-fork",
+      "github.com/raylane/raylane",
+      "github.com/julius/raylane-fork",
     ]);
     expect(groups[1]?.members.map((member) => member.project.id)).toEqual(["fork", "fork-2"]);
-    expect(groups[1]?.label).toBe("julius/cobyte-fork");
+    expect(groups[1]?.label).toBe("julius/raylane-fork");
   });
 
   // regression: #15049 a rename to the repository name snapped back to the display path
   it("labels a renamed group by its title even when it matches the repository name", () => {
     const folderTitles = [
-      makeProject("cobyte", "/work/cobyte", { title: "cobyte" }),
-      makeProject("cobyte-2", "/work/cobyte-2", { title: "cobyte" }),
+      makeProject("raylane", "/work/raylane", { title: "raylane" }),
+      makeProject("raylane-2", "/work/raylane-2", { title: "raylane" }),
     ];
     const renamed = folderTitles.map((project) => ({ ...project, hasCustomTitle: true }));
 
     const label = (projects: ReadonlyArray<EnvironmentProject>) =>
       buildProjectGroups({ projects, settings: settings("repository") })[0]?.label;
-    expect(label(folderTitles)).toBe("CoByte");
-    expect(label(renamed)).toBe("cobyte");
+    expect(label(folderTitles)).toBe("Raylane");
+    expect(label(renamed)).toBe("raylane");
   });
 
   it("labels a group by its repository when clones disagree on its casing", () => {
@@ -362,7 +362,7 @@ describe("buildProjectGroups", () => {
     const root = makeProject("NewCo", "/work/NewCo");
     const lowercasedClone = makeProject("NewCo", "/remote/NewCo", {
       environmentId: EnvironmentId.make("remote"),
-      repositoryIdentity: { ...repositoryIdentity, name: "COBYTE", displayName: "cobyte" },
+      repositoryIdentity: { ...repositoryIdentity, name: "RAYLANE", displayName: "raylane" },
     });
 
     const groups = buildProjectGroups({
@@ -371,38 +371,38 @@ describe("buildProjectGroups", () => {
       preferredEnvironmentId: environmentId,
     });
     expect(groups).toHaveLength(1);
-    expect(groups[0]?.label).toBe("CoByte");
+    expect(groups[0]?.label).toBe("Raylane");
 
     // A subfolder group in repository_path mode keeps its own title.
-    const localIdentity = { ...repositoryIdentity, rootPath: "/work/cobyte" };
+    const localIdentity = { ...repositoryIdentity, rootPath: "/work/raylane" };
     const pathGroups = buildProjectGroups({
       projects: [
-        makeProject("design", "/work/cobyte/design", {
+        makeProject("design", "/work/raylane/design", {
           title: "Design docs",
           hasCustomTitle: true,
           repositoryIdentity: localIdentity,
         }),
-        makeProject("design", "/remote/cobyte/design", {
+        makeProject("design", "/remote/raylane/design", {
           environmentId: EnvironmentId.make("remote"),
           repositoryIdentity: {
             ...repositoryIdentity,
-            rootPath: "/remote/cobyte",
-            name: "COBYTE",
-            displayName: "cobyte",
+            rootPath: "/remote/raylane",
+            name: "RAYLANE",
+            displayName: "raylane",
           },
         }),
-        makeProject("cobyte", "/work/cobyte", { repositoryIdentity: localIdentity }),
+        makeProject("raylane", "/work/raylane", { repositoryIdentity: localIdentity }),
       ],
       settings: settings("repository_path"),
       preferredEnvironmentId: environmentId,
     });
-    expect(pathGroups.map((group) => group.label)).toEqual(["Design docs", "cobyte"]);
+    expect(pathGroups.map((group) => group.label)).toEqual(["Design docs", "raylane"]);
   });
 
   it("applies a physical-project override without dropping its siblings", () => {
-    const first = makeProject("cobyte", "/work/cobyte");
-    const second = makeProject("cobyte-2", "/work/cobyte-2");
-    const third = makeProject("cobyte-3", "/work/cobyte-3");
+    const first = makeProject("raylane", "/work/raylane");
+    const second = makeProject("raylane-2", "/work/raylane-2");
+    const third = makeProject("raylane-3", "/work/raylane-3");
     const groups = buildProjectGroups({
       projects: [first, second, third],
       settings: settings("repository", {
@@ -412,18 +412,18 @@ describe("buildProjectGroups", () => {
 
     expect(groups).toHaveLength(2);
     expect(groups.flatMap((group) => group.members.map((member) => member.project.id))).toEqual([
-      "cobyte",
-      "cobyte-3",
-      "cobyte-2",
+      "raylane",
+      "raylane-3",
+      "raylane-2",
     ]);
   });
 
   it("dedupes stale registrations at one physical path using the freshest project", () => {
-    const stale = makeProject("stale", "/work/cobyte", {
+    const stale = makeProject("stale", "/work/raylane", {
       repositoryIdentity: null,
       updatedAt: "2026-07-01T00:00:00.000Z",
     });
-    const fresh = makeProject("fresh", "/work/cobyte/", {
+    const fresh = makeProject("fresh", "/work/raylane/", {
       updatedAt: "2026-07-02T00:00:00.000Z",
     });
 
@@ -440,18 +440,18 @@ describe("buildProjectGroups", () => {
   it("uses the freshest winner's repository identity when stale duplicates disagree", () => {
     const staleIdentity = {
       ...repositoryIdentity,
-      canonicalKey: "github.com/cobyte/old-repository",
+      canonicalKey: "github.com/raylane/old-repository",
       name: "old-repository",
       displayName: "Old Repository",
     };
-    const stale = makeProject("stale", "/work/cobyte", {
+    const stale = makeProject("stale", "/work/raylane", {
       repositoryIdentity: staleIdentity,
       updatedAt: "2026-07-01T00:00:00.000Z",
     });
-    const fresh = makeProject("fresh", "/work/cobyte/", {
+    const fresh = makeProject("fresh", "/work/raylane/", {
       updatedAt: "2026-07-02T00:00:00.000Z",
     });
-    const sibling = makeProject("sibling", "/work/cobyte-2");
+    const sibling = makeProject("sibling", "/work/raylane-2");
 
     const groups = buildProjectGroups({
       projects: [stale, fresh, sibling],
@@ -464,22 +464,22 @@ describe("buildProjectGroups", () => {
   it("uses the freshest identity-bearing duplicate when the winner lacks identity", () => {
     const staleIdentity = {
       ...repositoryIdentity,
-      canonicalKey: "github.com/cobyte/old-repository",
+      canonicalKey: "github.com/raylane/old-repository",
       name: "old-repository",
       displayName: "Old Repository",
     };
-    const staleIdentified = makeProject("stale-identified", "/work/cobyte", {
+    const staleIdentified = makeProject("stale-identified", "/work/raylane", {
       repositoryIdentity: staleIdentity,
       updatedAt: "2026-07-01T00:00:00.000Z",
     });
-    const freshIdentified = makeProject("fresh-identified", "/work/cobyte/", {
+    const freshIdentified = makeProject("fresh-identified", "/work/raylane/", {
       updatedAt: "2026-07-02T00:00:00.000Z",
     });
-    const winner = makeProject("winner", "/work/cobyte", {
+    const winner = makeProject("winner", "/work/raylane", {
       repositoryIdentity: null,
       updatedAt: "2026-07-03T00:00:00.000Z",
     });
-    const sibling = makeProject("sibling", "/work/cobyte-2");
+    const sibling = makeProject("sibling", "/work/raylane-2");
 
     const groups = buildProjectGroups({
       projects: [staleIdentified, freshIdentified, winner, sibling],
@@ -497,8 +497,8 @@ describe("project pins and archives", () => {
     buildProjectGroups({ projects, settings: settings("repository") })[0]!;
 
   it("keeps a project visible while its machines disagree", () => {
-    const local = makeProject("local", "/work/cobyte");
-    const other = makeProject("remote", "/work/cobyte", { environmentId: remote });
+    const local = makeProject("local", "/work/raylane");
+    const other = makeProject("remote", "/work/raylane", { environmentId: remote });
     const partial = group({ ...local, pinnedAt: at, archivedAt: at }, other);
     expect(partial).toMatchObject({ pinned: true, archived: false });
     expect(group({ ...local, archivedAt: at }, { ...other, archivedAt: at }).archived).toBe(true);

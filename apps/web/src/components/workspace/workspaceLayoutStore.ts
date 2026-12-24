@@ -44,8 +44,8 @@ import {
   type DockSplitDirection,
   type WorkspaceDockLayoutState,
   type WorkspaceLayoutPresetId,
-} from "@cobyte/client-runtime/state/workspace-layout";
-import type { ScopedThreadRef, ThreadId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/state/workspace-layout";
+import type { ScopedThreadRef, ThreadId } from "@raylane/contracts";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
@@ -151,7 +151,7 @@ function resolveBrowserStorage(): StateStorage {
 }
 
 /**
- * Migrates V1 persisted dock layouts (`cobyte:workspace-dock-layout:v1`) into V2
+ * Migrates V1 persisted dock layouts (`raylane:workspace-dock-layout:v1`) into V2
  * on first read when the V2 key is absent, without deleting or mutating V1 storage.
  */
 function resolveWorkspaceLayoutStorage(): StateStorage {
@@ -351,7 +351,7 @@ export const useWorkspaceLayoutStore = create<WorkspaceLayoutStoreState>()(
   ),
 );
 
-const WORKSPACE_SCRATCHPAD_STORAGE_KEY = "cobyte:workspace-scratchpad:v1";
+const WORKSPACE_SCRATCHPAD_STORAGE_KEY = "raylane:workspace-scratchpad:v1";
 
 interface WorkspaceScratchpadStoreState {
   content: string;

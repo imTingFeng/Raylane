@@ -1,4 +1,4 @@
-import type { TraceRecord, TraceSink } from "@cobyte/shared/observability";
+import type { TraceRecord, TraceSink } from "@raylane/shared/observability";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -8,7 +8,7 @@ export class BrowserTraceCollector extends Context.Service<
   {
     readonly record: (records: ReadonlyArray<TraceRecord>) => Effect.Effect<void>;
   }
->()("cobyte/observability/BrowserTraceCollector") {}
+>()("raylane/observability/BrowserTraceCollector") {}
 
 /** @public */
 export const make = (sink: TraceSink): BrowserTraceCollector["Service"] =>

@@ -1,4 +1,4 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import { pipe } from "effect/Function";
 import { ChevronsLeftRightEllipsisIcon, PlusIcon, RadioIcon, TerminalIcon } from "lucide-react";
@@ -12,11 +12,14 @@ import {
   useState,
 } from "react";
 import { T, useGT, useMessages, Var } from "gt-react";
-import { type DesktopDiscoveredSshHost, type DesktopSshEnvironmentTarget } from "@cobyte/contracts";
+import {
+  type DesktopDiscoveredSshHost,
+  type DesktopSshEnvironmentTarget,
+} from "@raylane/contracts";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import * as Option from "effect/Option";
 
 import { cn } from "../../lib/utils";
@@ -45,7 +48,7 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { Alert, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
 import { AnimatedHeight } from "../AnimatedHeight";
-import { CoByteRelayPairForm } from "./CoByteRelayConnectionsSection";
+import { RaylaneRelayPairForm } from "./RaylaneRelayConnectionsSection";
 import {
   connectPairing as connectPairingAtom,
   connectSshEnvironment as connectSshEnvironmentAtom,
@@ -123,7 +126,7 @@ export function AddEnvironmentDialog({
     }
     return keys;
   })();
-  const [savedBackendMode, setSavedBackendMode] = useState<"remote" | "ssh" | "cobyte-relay">(
+  const [savedBackendMode, setSavedBackendMode] = useState<"remote" | "ssh" | "raylane-relay">(
     "remote",
   );
   const [savedBackendHost, setSavedBackendHost] = useState(prefill?.host ?? initialHost);
@@ -143,7 +146,7 @@ export function AddEnvironmentDialog({
   // The discovery atom is kept alive across dialog opens, so re-read SSH config
   // each time the SSH tab is shown; stale hosts stay visible while it refreshes.
   const refreshDesktopSshHosts = desktopSshHosts.refresh;
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- rereads desktop SSH config through the bridge each time the SSH tab is shown
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- rereads desktop SSH config through the bridge each time the SSH tab is shown
   useEffect(() => {
     if (isSshDiscoveryActive) refreshDesktopSshHosts();
   }, [isSshDiscoveryActive, refreshDesktopSshHosts]);
@@ -377,7 +380,7 @@ export function AddEnvironmentDialog({
     setSavedBackendHost(value);
   };
   const renderConnectionModeCard = (input: {
-    readonly mode: "remote" | "ssh" | "cobyte-relay";
+    readonly mode: "remote" | "ssh" | "raylane-relay";
     readonly title: string;
     readonly description: string;
     readonly icon?: ReactNode;
@@ -681,10 +684,10 @@ export function AddEnvironmentDialog({
                 : null}
               {desktopBridge?.relayConnector && !routeTarget
                 ? renderConnectionModeCard({
-                    mode: "cobyte-relay",
-                    title: gt("CoByte Relay"),
+                    mode: "raylane-relay",
+                    title: gt("Raylane Relay"),
                     description: gt(
-                      "Pair with another CoByte PC host over zero-knowledge E2EE relay.",
+                      "Pair with another Raylane PC host over zero-knowledge E2EE relay.",
                     ),
                     icon: <RadioIcon aria-hidden className="size-4" />,
                   })
@@ -693,13 +696,13 @@ export function AddEnvironmentDialog({
             <AnimatedHeight>
               {savedBackendMode === "ssh" ? (
                 renderSshFields()
-              ) : savedBackendMode === "cobyte-relay" ? (
-                <CoByteRelayPairForm
+              ) : savedBackendMode === "raylane-relay" ? (
+                <RaylaneRelayPairForm
                   onPaired={(connection) => {
                     handleOpenChange(false);
                     toastManager.add({
                       type: "success",
-                      title: gt("CoByte Relay connected"),
+                      title: gt("Raylane Relay connected"),
                       description: gt("{host} is now connected with end-to-end encryption.", {
                         host: connection.label,
                       }),

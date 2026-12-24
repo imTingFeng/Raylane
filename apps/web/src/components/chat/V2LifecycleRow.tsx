@@ -1,15 +1,15 @@
 import { T, Var, msg, useGT, useMessages } from "gt-react";
 import { ThreadHoverCardPopup } from "../ThreadHoverCard";
 import { AgentElapsed } from "./AgentElapsed";
-import { projectedSubagentsToRuntime } from "@cobyte/client-runtime/state/subagentRuntime";
+import { projectedSubagentsToRuntime } from "@raylane/client-runtime/state/subagentRuntime";
 import { use, useState, type ReactNode } from "react";
 import { useThreadShell, useProject } from "../../state/entities";
-import type { SideThreadOpenIntent } from "@cobyte/client-runtime/side-thread";
+import type { SideThreadOpenIntent } from "@raylane/client-runtime/side-thread";
 import { SideThreadsOpenContext, useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
 import { useLinkedThreadOpener } from "../../state/linkedThreadView";
 import { SubagentTooltipContent } from "./SubagentTooltipContent";
 import { useAtomValue } from "@effect/atom-react";
-import { scopeThreadRef, scopeProjectRef } from "@cobyte/client-runtime/environment";
+import { scopeThreadRef, scopeProjectRef } from "@raylane/client-runtime/environment";
 import { childThreadApprovalsAtom, environmentThreadDetails } from "../../state/threads";
 import { RaylaneSubagentCard } from "../../raylane/RaylaneSubagentCard";
 import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
@@ -21,11 +21,11 @@ import {
   type HandoffEndpoints,
   type HandoffTimelineRun,
   resolveModelSwitchChange,
-} from "@cobyte/client-runtime/handoff";
+} from "@raylane/client-runtime/handoff";
 import {
   formatSubagentDisplayTitle,
   subagentCardDetail,
-} from "@cobyte/client-runtime/state/subagent-display";
+} from "@raylane/client-runtime/state/subagent-display";
 import {
   ProviderDriverKind,
   type ModelSelection,
@@ -40,8 +40,8 @@ import {
   type EnvironmentId,
   type NodeId,
   type ScopedThreadRef,
-} from "@cobyte/contracts";
-import type { TimestampFormat } from "@cobyte/contracts/settings";
+} from "@raylane/contracts";
+import type { TimestampFormat } from "@raylane/contracts/settings";
 import {
   AlertTriangleIcon,
   BotIcon,
@@ -70,9 +70,9 @@ import { cn } from "~/lib/utils";
 import { TimelineSystemDivider } from "./TimelineSystemDivider";
 import { subagentResumedSince } from "./V2LifecycleRow.logic";
 import { Button, InlineButton } from "../ui/button";
-import { CoByteWordmark } from "../CoByteWordmark";
+import { RaylaneWordmark } from "../RaylaneWordmark";
 
-export type { HandoffTimelineRun } from "@cobyte/client-runtime/handoff";
+export type { HandoffTimelineRun } from "@raylane/client-runtime/handoff";
 
 export function V2LifecycleRow(props: {
   readonly item: OrchestrationV2TurnItem;
@@ -150,7 +150,7 @@ export function V2LifecycleRow(props: {
     return (
       <WorkLogRow
         data-v2-item-type={item.type}
-        icon={<CoByteWordmark className="size-4 text-icon-muted" aria-hidden />}
+        icon={<RaylaneWordmark className="size-4 text-icon-muted" aria-hidden />}
         label={
           item.title ? (
             <T>

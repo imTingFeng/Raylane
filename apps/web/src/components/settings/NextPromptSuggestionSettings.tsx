@@ -1,5 +1,5 @@
-import { isProviderTextGenerationCapable } from "@cobyte/contracts";
-import { createModelSelection } from "@cobyte/shared/model";
+import { isProviderTextGenerationCapable } from "@raylane/contracts";
+import { createModelSelection } from "@raylane/shared/model";
 
 import { useUiLanguage } from "../../i18n/useUiLanguage";
 import {

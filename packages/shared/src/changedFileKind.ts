@@ -1,4 +1,4 @@
-import type { PullRequestChangeBreakdown } from "@cobyte/contracts";
+import type { PullRequestChangeBreakdown } from "@raylane/contracts";
 
 export type ChangedFileKind = keyof NonNullable<PullRequestChangeBreakdown>;
 

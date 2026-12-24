@@ -20,9 +20,9 @@ import {
   type DesktopUpdateState,
   type InternalDeviceEnrollmentInput,
   type InternalDeviceRegistrationState,
-} from "@cobyte/contracts";
-import { errorTag } from "@cobyte/shared/observability";
-import { COBYTE_GITHUB_REPOSITORY } from "@cobyte/shared/cobytePaths";
+} from "@raylane/contracts";
+import { errorTag } from "@raylane/shared/observability";
+import { RAYLANE_GITHUB_REPOSITORY } from "@raylane/shared/raylanePaths";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -61,8 +61,8 @@ import {
   normalizeDesktopUpdateReleaseNotes,
   releaseNotesOfOfferedVersion,
 } from "./releaseNotes.ts";
-import { desktopUpdateChannelOf } from "@cobyte/shared/cliRelease";
-import { compareSemverVersions } from "@cobyte/shared/semver";
+import { desktopUpdateChannelOf } from "@raylane/shared/cliRelease";
+import { compareSemverVersions } from "@raylane/shared/semver";
 import {
   createInitialDesktopUpdateState,
   reduceDesktopUpdateStateOnCheckFailure,
@@ -155,13 +155,13 @@ const INTERNAL_REVOKE_TIMEOUT_MS = 5_000;
 /** Injectable fetch used for Internal Release Relay enrollment and revocation HTTP requests. */
 export const InternalRelayFetch = Context.Reference<
   (input: string, init?: RequestInit) => Promise<Response>
->("@cobyte/desktop/updates/InternalRelayFetch", {
+>("@raylane/desktop/updates/InternalRelayFetch", {
   defaultValue: () => (input, init) => Electron.net.fetch(input, init),
 });
 
 /** Test override for allowing loopback HTTP Internal Release Relay URLs. */
 export const InternalRelayLoopbackAllowed = Context.Reference<boolean | undefined>(
-  "@cobyte/desktop/updates/InternalRelayLoopbackAllowed",
+  "@raylane/desktop/updates/InternalRelayLoopbackAllowed",
   {
     defaultValue: () => undefined,
   },
@@ -288,21 +288,21 @@ export function inspectLocalSqliteDatabaseMigration(
 /** Injectable reader for the local server SQLite database migration state. */
 export const LocalDatabaseMigrationReader = Context.Reference<
   (databasePath: string) => LocalDatabaseMigrationInspection
->("@cobyte/desktop/updates/LocalDatabaseMigrationReader", {
+>("@raylane/desktop/updates/LocalDatabaseMigrationReader", {
   defaultValue: () => inspectLocalSqliteDatabaseMigration,
 });
 
 /** Optional override for resolving all managed SQLite database targets (native + WSL). */
 export const ManagedDatabaseTargetsResolver = Context.Reference<
   Effect.Effect<ReadonlyArray<ManagedDatabaseTarget>> | undefined
->("@cobyte/desktop/updates/ManagedDatabaseTargetsResolver", {
+>("@raylane/desktop/updates/ManagedDatabaseTargetsResolver", {
   defaultValue: () => undefined,
 });
 
 /** Optional resolver returning the database migration floor supported by a Stable candidate release. */
 export const StableReleaseDatabaseMigrationResolver = Context.Reference<
   (version: string) => number | undefined
->("@cobyte/desktop/updates/StableReleaseDatabaseMigrationResolver", {
+>("@raylane/desktop/updates/StableReleaseDatabaseMigrationResolver", {
   defaultValue: () => () => undefined,
 });
 
@@ -447,7 +447,7 @@ export class DesktopUpdates extends Context.Service<
       readonly revokeRemote?: boolean | undefined;
     }) => Effect.Effect<InternalDeviceRegistrationState, DesktopInternalDeviceRegistrationError>;
   }
->()("@cobyte/desktop/updates/DesktopUpdates") {}
+>()("@raylane/desktop/updates/DesktopUpdates") {}
 
 const {
   logInfo: logUpdaterInfo,
@@ -570,7 +570,7 @@ function getAutoUpdateDisabledReason(args: {
     return "Automatic updates are only available in packaged production builds.";
   }
   if (args.disabledByEnv) {
-    return "Automatic updates are disabled by the COBYTE_DISABLE_AUTO_UPDATE setting.";
+    return "Automatic updates are disabled by the RAYLANE_DISABLE_AUTO_UPDATE setting.";
   }
   if (args.platform === "linux" && !args.appImage && !args.isDebPackage) {
     return "Automatic updates on Linux require the AppImage or the .deb package.";
@@ -630,7 +630,7 @@ export const make = Effect.gen(function* () {
           const instances = yield* pool.list;
           const runningWslConfigs: Array<{
             readonly distro: string;
-            readonly cobyteHome: string | null | undefined;
+            readonly raylaneHome: string | null | undefined;
           }> = [];
           let hasWslPoolInstance = false;
           for (const instance of instances) {
@@ -641,7 +641,7 @@ export const make = Effect.gen(function* () {
             if (Option.isSome(currentConfig) && currentConfig.value.runningDistro !== undefined) {
               runningWslConfigs.push({
                 distro: currentConfig.value.runningDistro,
-                cobyteHome: currentConfig.value.wslCoByteHome,
+                raylaneHome: currentConfig.value.wslRaylaneHome,
               });
             }
           }
@@ -666,7 +666,7 @@ export const make = Effect.gen(function* () {
 
           const distrosToInspect: Array<{
             readonly distro: string;
-            readonly cobyteHome?: string | null;
+            readonly raylaneHome?: string | null;
           }> = [];
           const seenDistros = new Set<string>();
           for (const running of runningWslConfigs) {
@@ -674,9 +674,9 @@ export const make = Effect.gen(function* () {
             if (seenDistros.has(key)) continue;
             seenDistros.add(key);
             distrosToInspect.push(
-              running.cobyteHome === undefined
+              running.raylaneHome === undefined
                 ? { distro: running.distro }
-                : { distro: running.distro, cobyteHome: running.cobyteHome },
+                : { distro: running.distro, raylaneHome: running.raylaneHome },
             );
           }
 
@@ -707,9 +707,9 @@ export const make = Effect.gen(function* () {
           }
 
           for (const entry of distrosToInspect) {
-            let cobyteHome: string | null;
-            if (entry.cobyteHome !== undefined) {
-              cobyteHome = entry.cobyteHome;
+            let raylaneHome: string | null;
+            if (entry.raylaneHome !== undefined) {
+              raylaneHome = entry.raylaneHome;
             } else {
               const runtimeProbe = yield* wslEnv.probeRuntime(entry.distro);
               if (!runtimeProbe.ok) {
@@ -720,12 +720,12 @@ export const make = Effect.gen(function* () {
                 });
                 continue;
               }
-              cobyteHome = runtimeProbe.cobyteHome;
+              raylaneHome = runtimeProbe.raylaneHome;
             }
 
             let linuxBaseDir: string;
-            if (cobyteHome !== null) {
-              linuxBaseDir = cobyteHome;
+            if (raylaneHome !== null) {
+              linuxBaseDir = raylaneHome;
             } else {
               const userHome = yield* wslEnv.getUserHome(entry.distro);
               if (Option.isNone(userHome)) {
@@ -736,11 +736,11 @@ export const make = Effect.gen(function* () {
                 });
                 continue;
               }
-              linuxBaseDir = `${userHome.value.replace(/\/+$/, "")}/.cobyte`;
+              linuxBaseDir = `${userHome.value.replace(/\/+$/, "")}/.raylane`;
             }
 
             const stateSubdir =
-              Option.isSome(environment.devServerUrl) && cobyteHome === null ? "dev" : "userdata";
+              Option.isSome(environment.devServerUrl) && raylaneHome === null ? "dev" : "userdata";
             targets.push({
               kind: "path",
               label: `wsl:${entry.distro}`,
@@ -1343,7 +1343,7 @@ export const make = Effect.gen(function* () {
         fallbackBetaRepository:
           parsedPackagedRepo !== undefined
             ? `${parsedPackagedRepo.owner}/${parsedPackagedRepo.repo}`
-            : COBYTE_GITHUB_REPOSITORY,
+            : RAYLANE_GITHUB_REPOSITORY,
         registeredRelayOrigin:
           channel === "internal" ? settings.internalDeviceRegistration?.relayOrigin : undefined,
         allowLoopbackHttp,
@@ -1371,7 +1371,7 @@ export const make = Effect.gen(function* () {
         return channelEpoch;
       }
       yield* electronUpdater.setFeedURL({
-        provider: "cobyte-json",
+        provider: "raylane-json",
         url,
         channel,
         platform: environment.platform,
@@ -3047,7 +3047,7 @@ export const make = Effect.gen(function* () {
           }),
       ),
     );
-    const deviceName = input.deviceName?.trim() || NodeOS.hostname().trim() || "CoByte Desktop";
+    const deviceName = input.deviceName?.trim() || NodeOS.hostname().trim() || "Raylane Desktop";
     const requestBody = yield* encodeInternalRegistrationRequestJson({
       deviceId,
       deviceName,
@@ -3070,7 +3070,7 @@ export const make = Effect.gen(function* () {
           headers: {
             Authorization: `Bearer ${enrollmentToken}`,
             "Content-Type": "application/json",
-            "X-CoByte-Update-Channel": "internal",
+            "X-Raylane-Update-Channel": "internal",
           },
           credentials: "omit",
           redirect: "error",
@@ -3187,7 +3187,7 @@ export const make = Effect.gen(function* () {
                 headers: {
                   Authorization: `Bearer ${token}`,
                   "Content-Type": "application/json",
-                  "X-CoByte-Update-Channel": "internal",
+                  "X-Raylane-Update-Channel": "internal",
                 },
                 credentials: "omit",
                 redirect: "error",

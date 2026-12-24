@@ -62,7 +62,7 @@ describe("MediaPreviewCache", () => {
     () =>
       Effect.gen(function* () {
         const dir = yield* Effect.promise(() =>
-          NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-preview-cache-")),
+          NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-preview-cache-")),
         );
         tempDirs.push(dir);
         const cacheDir = NodePath.join(dir, "cache");

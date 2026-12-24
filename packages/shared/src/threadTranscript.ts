@@ -1,4 +1,4 @@
-import type { EnvironmentId, OrchestrationV2ThreadTranscript } from "@cobyte/contracts";
+import type { EnvironmentId, OrchestrationV2ThreadTranscript } from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 
 export function threadTranscriptHeader(

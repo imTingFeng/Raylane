@@ -1,5 +1,5 @@
-import { SourceControlProviderKind } from "@cobyte/contracts";
-import { removeAgentCredits } from "@cobyte/source-control-core/server/mergeMessage";
+import { SourceControlProviderKind } from "@raylane/contracts";
+import { removeAgentCredits } from "@raylane/source-control-core/server/mergeMessage";
 import * as Cache from "effect/Cache";
 import * as Duration from "effect/Duration";
 import * as Equal from "effect/Equal";
@@ -12,9 +12,9 @@ import type {
   PullRequestCheck,
   PullRequestReaction,
   PullRequestViewerPermissions,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
-import * as SourceControlRateLimit from "@cobyte/source-control-core/server/SourceControlRateLimit";
+import * as SourceControlRateLimit from "@raylane/source-control-core/server/SourceControlRateLimit";
 import * as GitHubPullRequestApi from "./GitHubPullRequestApi.ts";
 import {
   PullRequestProviderError,
@@ -23,7 +23,7 @@ import {
   type ProviderChangeRequestDetail,
   type PullRequestProviderApi,
   type ProviderRepositoryRef,
-} from "@cobyte/source-control-core/server/PullRequestProvider";
+} from "@raylane/source-control-core/server/PullRequestProvider";
 import type { GitHubCredentialSource } from "./GitHubCredentials.ts";
 import type {
   GitHubRepositoryAccess,

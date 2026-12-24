@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// GitHub archives avoid npm scanning delays; output <output-dir>/t3/ and publishable t3.tgz.
+// GitHub archives avoid npm scanning delays; output <output-dir>/raylane/ and publishable raylane.tgz.
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Effect from "effect/Effect";
@@ -11,13 +11,13 @@ import * as Schema from "effect/Schema";
 import { Command, Flag } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { fromJsonStringPretty } from "@cobyte/shared/schemaJson";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { fromJsonStringPretty } from "@raylane/shared/schemaJson";
 import serverPackageJson from "../apps/server/package.json" with { type: "json" };
 
 import { windowsSystemTar } from "./lib/windows-tar.ts";
 
-export const NPM_LAUNCHER_PACKAGE_NAME = "cobyte";
+export const NPM_LAUNCHER_PACKAGE_NAME = "raylane";
 
 const encodePackageJson = Schema.encodeEffect(fromJsonStringPretty(Schema.Unknown));
 
@@ -30,19 +30,19 @@ export class NpmLauncherCommandFailedError extends Schema.TaggedError<NpmLaunche
   }
 }
 
-/** engines requires import.meta.dirname and fetch. `cobyte` is read back by npmReleaseDatabaseMigration. */
+/** engines requires import.meta.dirname and fetch. `raylane` is read back by npmReleaseDatabaseMigration. */
 export function npmLauncherPackageManifest(version: string, databaseMigration: number) {
   return {
     name: NPM_LAUNCHER_PACKAGE_NAME,
     version,
     description:
-      "CoByte CLI. Downloads the self-contained executable for this platform from the GitHub Release.",
+      "Raylane CLI. Downloads the self-contained executable for this platform from the GitHub Release.",
     license: serverPackageJson.license,
     repository: serverPackageJson.repository,
-    bin: { cobyte: "./bin/cobyte.mjs" },
+    bin: { raylane: "./bin/raylane.mjs" },
     files: ["bin", "dist"],
     engines: { node: ">=20.11" },
-    cobyte: { databaseMigration },
+    raylane: { databaseMigration },
   };
 }
 
@@ -83,8 +83,8 @@ export const buildNpmLauncher = Effect.fn("buildNpmLauncher")(function* (input: 
       npmLauncherPackageManifest(input.version, yield* latestServerMigrationId()),
     )}\n`,
   );
-  yield* fs.copyFile(path.join(sourceDir, "cobyte.mjs"), path.join(stageDir, "bin/cobyte.mjs"));
-  yield* fs.chmod(path.join(stageDir, "bin/cobyte.mjs"), 0o755);
+  yield* fs.copyFile(path.join(sourceDir, "raylane.mjs"), path.join(stageDir, "bin/raylane.mjs"));
+  yield* fs.chmod(path.join(stageDir, "bin/raylane.mjs"), 0o755);
   yield* fs.copyFile(path.join(sourceDir, "bin.mjs"), path.join(stageDir, "dist/bin.mjs"));
   const readme = yield* path.fromFileUrl(new URL("../apps/server/README.md", import.meta.url));
   if (yield* fs.exists(readme)) {
@@ -121,7 +121,7 @@ const command = Command.make(
     outputDir: Flag.String("output-dir").pipe(Flag.withDefault("npm-packages")),
   },
   buildNpmLauncher,
-).pipe(Command.withDescription("Build the t3 npm launcher package."));
+).pipe(Command.withDescription("Build the raylane npm launcher package."));
 
 if (import.meta.main) {
   Command.run(command, { version: "0.0.0" }).pipe(

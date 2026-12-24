@@ -4,7 +4,7 @@ import {
   isValidSandboxEnvelope,
   type SandboxEnvelope,
   type SandboxMessageType,
-} from "@cobyte/plugin-ui-renderer/sandboxBridge";
+} from "@raylane/plugin-ui-renderer/sandboxBridge";
 
 export interface PluginSandboxFrameProps {
   readonly pluginId: string;
@@ -70,7 +70,7 @@ function createSandboxBridgeBootstrapScript(): string {
     "      window.parent.postMessage({ type: msg.type, nonce: nonce, requestId: msg.requestId, payload: msg.payload }, '*');",
     "    }",
     "  }",
-    "  window.CoByteSandbox = {",
+    "  window.RaylaneSandbox = {",
     "    postHostMessage: function(type, payload, requestId){",
     "      pending.push({ type: type, payload: payload, requestId: requestId });",
     "      flush();",
@@ -80,7 +80,7 @@ function createSandboxBridgeBootstrapScript(): string {
     "    if(!ev.data || ev.data.type !== 'init' || typeof ev.data.nonce !== 'string') return;",
     "    nonce = ev.data.nonce;",
     "    if(typeof window.onHostInit === 'function'){ window.onHostInit(ev.data.payload); }",
-    "    window.CoByteSandbox.postHostMessage('ready', { ok: true });",
+    "    window.RaylaneSandbox.postHostMessage('ready', { ok: true });",
     "    flush();",
     "  });",
     "})();",
@@ -118,7 +118,7 @@ export function PluginSandboxFrame({
   });
   const [frameHeight, setFrameHeight] = useState(320);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Attaches window postMessage listener at layout commit so early iframe messages never race passive effects.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Attaches window postMessage listener at layout commit so early iframe messages never race passive effects.
   useLayoutEffect(() => {
     const issued = crypto.randomUUID();
     nonceRef.current = issued;
@@ -182,7 +182,7 @@ export function PluginSandboxFrame({
     <iframe
       ref={iframeRef}
       title={title}
-      data-cobyte-sandbox-plugin={pluginId}
+      data-raylane-sandbox-plugin={pluginId}
       sandbox={sandboxTokens}
       srcDoc={buildSandboxedPluginSrcDoc(html)}
       onLoad={handleLoad}

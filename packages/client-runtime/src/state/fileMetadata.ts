@@ -6,8 +6,8 @@ import {
   type ScopedThreadRef,
   type ThreadId,
   WS_METHODS,
-} from "@cobyte/contracts";
-import { normalizeProjectPathForComparison, resolveWorkspaceFilePath } from "@cobyte/shared/path";
+} from "@raylane/contracts";
+import { normalizeProjectPathForComparison, resolveWorkspaceFilePath } from "@raylane/shared/path";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";

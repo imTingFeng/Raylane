@@ -1,5 +1,5 @@
-import type { EnvironmentId } from "@cobyte/contracts";
-import { splitFilePathPosition } from "@cobyte/shared/fileLinks";
+import type { EnvironmentId } from "@raylane/contracts";
+import { splitFilePathPosition } from "@raylane/shared/fileLinks";
 import { msg } from "gt-react";
 
 import { m } from "../../i18n/messages";

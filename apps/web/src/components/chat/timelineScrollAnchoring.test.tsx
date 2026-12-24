@@ -1,4 +1,4 @@
-import { MessageId, RunId } from "@cobyte/contracts";
+import { MessageId, RunId } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import { observeTimelineRun, resolveDisclosureRevealScrollDelta } from "./timelineScrollAnchoring";
 

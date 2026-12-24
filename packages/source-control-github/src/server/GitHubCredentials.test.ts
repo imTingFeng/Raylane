@@ -7,10 +7,10 @@ import * as Redacted from "effect/Redacted";
 import { HttpClient } from "effect/http";
 import { ChildProcessSpawner } from "effect/process";
 
-import { DEFAULT_SERVER_SETTINGS, SecretProviderId, SecretProviderKind } from "@cobyte/contracts";
-import type * as SourceControlHost from "@cobyte/source-control-core/server/SourceControlHost";
-import { applyServerSettingsPatch } from "@cobyte/shared/serverSettings";
-import * as TestSourceControlHost from "@cobyte/source-control-testing/TestSourceControlHost";
+import { DEFAULT_SERVER_SETTINGS, SecretProviderId, SecretProviderKind } from "@raylane/contracts";
+import type * as SourceControlHost from "@raylane/source-control-core/server/SourceControlHost";
+import { applyServerSettingsPatch } from "@raylane/shared/serverSettings";
+import * as TestSourceControlHost from "@raylane/source-control-testing/TestSourceControlHost";
 import * as GitHubCredentials from "./GitHubCredentials.ts";
 
 const TOKEN_VARIABLES = [

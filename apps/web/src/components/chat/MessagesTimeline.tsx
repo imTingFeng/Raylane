@@ -1,7 +1,7 @@
 import { T, useGT, useMessages, Var } from "gt-react";
-import type { SideThreadOpenIntent } from "@cobyte/client-runtime/side-thread";
-import type { ThreadRunSummary } from "@cobyte/client-runtime/state/models";
-import { threadErrorText } from "@cobyte/client-runtime/state/threads";
+import type { SideThreadOpenIntent } from "@raylane/client-runtime/side-thread";
+import type { ThreadRunSummary } from "@raylane/client-runtime/state/models";
+import { threadErrorText } from "@raylane/client-runtime/state/threads";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import type { ToolCallDiffTarget } from "../../diffPanelStore";
@@ -11,7 +11,7 @@ import { MarkdownFindContext } from "./markdownFindContext";
 import { useChatCanvas } from "./ChatCanvasContext";
 import { WorkLogBlock } from "./WorkLog";
 import { TimelinePendingApprovalRow } from "./TimelinePendingApprovalRow";
-import type { WorktreeSetupSnapshot } from "@cobyte/contracts";
+import type { WorktreeSetupSnapshot } from "@raylane/contracts";
 import { deriveTimelineMinimapItems } from "./timelineMinimapItems";
 import {
   type AssistantCitation,
@@ -22,18 +22,18 @@ import {
   type ServerProviderSkill,
   type RunId,
   ThreadId,
-} from "@cobyte/contracts";
-import { parseScopedThreadKey } from "@cobyte/client-runtime/environment";
-import { resolveWorkGroupScrollAnchor } from "@cobyte/client-runtime/work-log/scroll-anchor";
-import type { WorkflowOpening } from "@cobyte/client-runtime/state/subagentRuntime";
+} from "@raylane/contracts";
+import { parseScopedThreadKey } from "@raylane/client-runtime/environment";
+import { resolveWorkGroupScrollAnchor } from "@raylane/client-runtime/work-log/scroll-anchor";
+import type { WorkflowOpening } from "@raylane/client-runtime/state/subagentRuntime";
 import { observeResize } from "~/lib/observeResize";
 import { preserveReadingPosition } from "~/lib/preserveReadingPosition";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { PluginTimelineCardHost } from "../plugin/PluginUiSlots"; // cobyte-seam-import:ui-slots-v01
 import { useTimelineAutoLoadEarlier } from "./timelineAutoLoad"; // cobyte-seam-import:ui-slots-v01
 // cobyte-idea-sync:raylane-client-ui
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
-import type { OrchestrationV2Subagent } from "@cobyte/contracts";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
+import type { OrchestrationV2Subagent } from "@raylane/contracts";
 import { useQuietThreadProjection } from "../../state/entities";
 import { RaylaneTimelineGitRow } from "../../raylane/RaylaneGitBranch";
 import { focusRaylaneLiveAgent } from "../../raylane/RaylaneLiveCollabTray";
@@ -50,7 +50,7 @@ const EMPTY_RESPONDING_REQUEST_IDS: TimelineRowSharedState["respondingRequestIds
 
 const NOOP_OPEN_ATTACHMENT = (_attachment: ChatFileAttachment) => {};
 
-import { resolveChatListAnchoredEndSpace } from "@cobyte/shared/chatList";
+import { resolveChatListAnchoredEndSpace } from "@raylane/shared/chatList";
 import { observeVisibleAnimation } from "../../lib/visibleAnimation";
 import {
   memo,
@@ -70,7 +70,7 @@ import {
   type MaintainScrollAtEndOptions,
 } from "@legendapp/list/react";
 import { type PendingApproval, type TimelineEntry } from "../../session-logic";
-import type { CodexArtifactTemplate } from "@cobyte/shared/codexArtifactTemplates";
+import type { CodexArtifactTemplate } from "@raylane/shared/codexArtifactTemplates";
 import { type ChatFileAttachment, type TurnDiffSummary } from "../../types";
 import {
   ArrowRightIcon,
@@ -94,7 +94,7 @@ import { AssistantSelectionToolbar } from "./AssistantSelectionToolbar";
 import type { AssistantCitationSourceAnchor } from "~/lib/assistantTextSelection";
 import { type AssistantCitationRequest } from "./AssistantCitationSource";
 import { useAssistantCitationTarget } from "./useAssistantCitationTarget";
-import { worktreeSetupAgentStarted } from "@cobyte/client-runtime/worktree-setup";
+import { worktreeSetupAgentStarted } from "@raylane/client-runtime/worktree-setup";
 import { resolveCitationPhase, type CitedHistory } from "./citationProcedure";
 import {
   resolveTimelineIsAtEnd,
@@ -118,7 +118,7 @@ import { WorktreeSetupCard } from "./WorktreeSetupCard";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { cn } from "~/lib/utils";
-import { type TimestampFormat } from "@cobyte/contracts/settings";
+import { type TimestampFormat } from "@raylane/contracts/settings";
 import { type HandoffTimelineRun } from "./V2LifecycleRow";
 import { TimelineSystemDivider } from "./TimelineSystemDivider";
 
@@ -203,7 +203,7 @@ function TimelineListFooter({
   readonly children?: ReactNode;
 }) {
   const contentRef = useRef<HTMLDivElement>(null);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- reports growth of the footer's content, which the list does not follow
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- reports growth of the footer's content, which the list does not follow
   useLayoutEffect(() => {
     const content = contentRef.current;
     if (!content || !onGrow) return;
@@ -377,7 +377,7 @@ export function MessagesTimeline(props: MessagesTimelineProps) {
     state.jump?.threadKey === props.routeThreadKey ? state.jump : null,
   );
   const taskThreadKey = props.routeThreadKey;
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- cancels navigation owned by a timeline when it leaves the screen
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- cancels navigation owned by a timeline when it leaves the screen
   useEffect(
     () => () => {
       useThreadTaskNavigation.setState((state) =>
@@ -921,7 +921,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   // must land before paint, after LegendList's own layout effects applied the
   // new data. A citation request that arrives mid-restore takes over.
   const { findOpenAtOpening } = identityChanged ? { findOpenAtOpening: findOpen } : listState;
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- restores LegendList's scroll position for the shown thread before paint, after the list's own layout
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- restores LegendList's scroll position for the shown thread before paint, after the list's own layout
   useLayoutEffect(() => {
     const list = listRef.current;
     const viewport = viewportRef.current;
@@ -1103,7 +1103,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     });
   });
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- the minimap skips refreshes until the restore commits, and the restore can land without a scroll event
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- the minimap skips refreshes until the restore commits, and the restore can land without a scroll event
   useLayoutEffect(() => {
     if (!restoringThreadPosition) scheduleMinimapRefresh();
   }, [restoringThreadPosition, scheduleMinimapRefresh]);
@@ -1540,14 +1540,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
         onPauseCapture={(event) => onAudioPlaybackChange(item.id, event)}
         onEndedCapture={(event) => onAudioPlaybackChange(item.id, event)}
       >
-        {/* cobyte-idea-sync:cobyte-web-ui-v2 */}
+        {/* cobyte-idea-sync:raylane-web-ui-v2 */}
         <div
           ref={observeLaneWidth}
           // An HTML preview can run wider than this lane, which stays the chat column's width.
           className="v2-prose chat-content-lane relative"
           data-timeline-root="true"
         >
-          {/* end-cobyte-idea-sync:cobyte-web-ui-v2 */}
+          {/* end-cobyte-idea-sync:raylane-web-ui-v2 */}
           <AudioPreviewUnmountContext value={onAudioUnmount}>
             {/* cobyte-idea-sync:raylane-client-ui */}
             <RaylaneTimelineGitRow
@@ -1768,7 +1768,7 @@ function isMessageRow(row: MessagesTimelineRow) {
 // moves a native selection's ends onto other rows. Pin the selected rows.
 function useSelectedTimelineRowIds(viewport: HTMLElement | null) {
   const [rowIds, setRowIds] = useState<ReadonlyArray<string>>([]);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- subscribes to document selectionchange to track which timeline rows a native selection covers
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- subscribes to document selectionchange to track which timeline rows a native selection covers
   useEffect(() => {
     if (!viewport) return;
     const update = () => {
@@ -1986,7 +1986,7 @@ function ContextCompactionTimelineRow({
         label
       )}
       {row.failure ? (
-        // oxlint-disable-next-line cobyte/no-untranslated-copy -- separator before server-authored failure text
+        // oxlint-disable-next-line raylane/no-untranslated-copy -- separator before server-authored failure text
         <span className="min-w-0 truncate opacity-80">&middot; {row.failure}</span>
       ) : null}
     </span>
@@ -2038,7 +2038,7 @@ function useDeferredWorkLoading(
     );
   };
   const loadOnExpand = useEffectEvent(load);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Restored expanded folds load their deferred server history on mount.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Restored expanded folds load their deferred server history on mount.
   useEffect(() => {
     if (row.expanded && anchorsKey && environmentId && threadId) loadOnExpand();
   }, [row.expanded, anchorsKey, environmentId, threadId]);

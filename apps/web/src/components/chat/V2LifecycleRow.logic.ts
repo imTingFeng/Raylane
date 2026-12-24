@@ -1,4 +1,4 @@
-import type { OrchestrationV2Subagent } from "@cobyte/contracts";
+import type { OrchestrationV2Subagent } from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 
 const ACTIVE_SUBAGENT_STATUSES = new Set<OrchestrationV2Subagent["status"]>([

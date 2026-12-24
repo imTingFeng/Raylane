@@ -1,7 +1,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { ProviderInstanceId } from "@cobyte/contracts";
-import { writeFakeCli } from "@cobyte/provider-testing/fakeCli";
+import { ProviderInstanceId } from "@raylane/contracts";
+import { writeFakeCli } from "@raylane/provider-testing/fakeCli";
 import { it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -27,7 +27,7 @@ it.layer(layerAcpTextTest)(
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
           const path = yield* Path.Path;
-          const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-acp-text-strict-" });
+          const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-acp-text-strict-" });
           const promptLogPath = path.join(tempDir, "prompts.log");
           const fakeAgent = writeFakeCli({
             directory: path.join(tempDir, "bin"),

@@ -1,4 +1,4 @@
-import type { PullRequestState } from "@cobyte/contracts";
+import type { PullRequestState } from "@raylane/contracts";
 
 interface ObservedPullRequest {
   readonly state: PullRequestState;

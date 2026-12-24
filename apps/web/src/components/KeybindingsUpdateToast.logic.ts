@@ -1,4 +1,4 @@
-import type { ServerConfigStreamEvent } from "@cobyte/contracts";
+import type { ServerConfigStreamEvent } from "@raylane/contracts";
 
 const KEYBINDINGS_TOAST_COOLDOWN_MS = 2_000;
 

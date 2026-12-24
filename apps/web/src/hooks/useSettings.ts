@@ -1,4 +1,4 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { useRef, useSyncExternalStore, use } from "react";
 import { useSyncExternalStoreWithSelector } from "use-sync-external-store/with-selector";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
@@ -12,7 +12,7 @@ import {
   ServerSettings,
   type ServerSettingsPatch,
   sessionGrantsScope,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   ClientSettingsSchema,
   type ClientSettingsPatch,
@@ -20,19 +20,19 @@ import {
   DEFAULT_CLIENT_SETTINGS,
   type EnvironmentIdentificationMode,
   type UnifiedSettings,
-} from "@cobyte/contracts/settings";
+} from "@raylane/contracts/settings";
 import * as Schema from "effect/Schema";
-import { safeErrorLogAttributes } from "@cobyte/client-runtime/errors";
+import { safeErrorLogAttributes } from "@raylane/client-runtime/errors";
 import {
   isAtomCommandInterrupted,
   runAtomCommand,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import {
   filterSharedServerPatch,
   splitSharedServerPatch,
   supportsSharedSettingsSync,
-} from "@cobyte/client-runtime/state/shared-settings";
+} from "@raylane/client-runtime/state/shared-settings";
 import { ensureLocalApi } from "~/localApi";
 import { subscribeBrowserClientSettingsWrites } from "~/clientPersistenceStorage";
 import {
@@ -45,7 +45,7 @@ import {
 import {
   modelPreferencesMigrationPatch,
   resolveModelPreferences,
-} from "@cobyte/shared/serverSettings";
+} from "@raylane/shared/serverSettings";
 import * as Equal from "effect/Equal";
 import * as Struct from "effect/Struct";
 import * as Option from "effect/Option";
@@ -106,7 +106,7 @@ function replaceClientSettingsSnapshot(settings: ClientSettings): void {
   emitClientSettingsChange();
 }
 
-/** Applies a real-time ClientSettings snapshot pushed by the CoByte control plane. */
+/** Applies a real-time ClientSettings snapshot pushed by the Raylane control plane. */
 export function syncClientSettingsFromControlPlane(raw: unknown): boolean {
   const decoded = decodeClientSettingsOption(raw);
   if (Option.isNone(decoded)) return false;

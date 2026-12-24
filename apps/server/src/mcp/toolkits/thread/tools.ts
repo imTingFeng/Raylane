@@ -24,7 +24,7 @@ import {
   NonNegativeInt,
   ProjectId,
   clampedPositiveInt,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Schema from "effect/Schema";
 import { McpSchema, Tool, Toolkit } from "effect/ai";
@@ -34,7 +34,7 @@ import * as ScheduledTaskService from "../../../scheduledTasks/ScheduledTaskServ
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 
-const ThreadOrganizeTool = Tool.make("cobyte_thread_organize", {
+const ThreadOrganizeTool = Tool.make("raylane_thread_organize", {
   description:
     "Pin, snooze, settle, archive, or mark a thread unread. Omit `threadId` for this thread. `snooze` needs `snoozedUntil`. Settling this thread applies at turn end. A failed turn or queued message leaves it active.",
   parameters: Schema.Struct({
@@ -85,7 +85,7 @@ const queueEntry = Schema.Struct({
   truncated: Schema.Boolean,
 });
 const QUEUE_READ_ACTIONS = ["list", "read"] as const;
-const QueueTool = Tool.make("cobyte_queue", {
+const QueueTool = Tool.make("raylane_queue", {
   ...commandTool,
   description:
     "Manage a thread's queued messages. Omit `threadId` for this thread. list: send order, paged by `cursor` and `limit`. read: up to 16,000 chars of one. edit: replace its `text`; attachments stay. cancel. reorder: before `beforeRunId`, or to the end with null. promote_to_steer: send it now as steering to active `targetRunId`. Writes fail once the run is no longer queued.",
@@ -137,7 +137,7 @@ const pendingRequestRespondResult = Schema.Struct({
   questionTextById: Schema.optional(Schema.Record(Schema.String, Schema.String)),
   answers: Schema.optional(ProviderUserInputAnswers),
 });
-const PendingRequestTool = Tool.make("cobyte_pending_request", {
+const PendingRequestTool = Tool.make("raylane_pending_request", {
   ...commandTool,
   description:
     "Pending user questions in a thread. Omit `threadId` for this thread. list: their ids; approvals are not listed. read: one by `requestId`. respond: answer one with `answers`; this cannot approve a permission request.",
@@ -164,7 +164,7 @@ const threadConfiguration = Schema.Struct({
   interactionMode: ProviderInteractionMode,
   coordinatorMode: Schema.optional(Schema.NullOr(ThreadCoordinatorMode)),
 });
-const ThreadConfigureTool = Tool.make("cobyte_thread_configure", {
+const ThreadConfigureTool = Tool.make("raylane_thread_configure", {
   ...commandTool,
   description:
     "Read a thread's model, modes, and coordinator/AI Review config, or update `modelSelection` and/or `coordinator`. Omit `threadId` for this thread.",
@@ -177,7 +177,7 @@ const ThreadConfigureTool = Tool.make("cobyte_thread_configure", {
   success: Schema.Union([threadConfiguration, OrchestrationV2DispatchCommandResult]),
 }).annotate(Tool.Destructive, true);
 
-const ThreadTransferTool = Tool.make("cobyte_thread_transfer", {
+const ThreadTransferTool = Tool.make("raylane_thread_transfer", {
   ...commandTool,
   description:
     "Move context between threads. Omit `threadId` for this thread. fork: copy it from `sourcePoint` (default latest stable run) into a new thread with the same setup; no turn runs yet. merge_back: merge it from `sourcePoint` into a related `targetThreadId` in the same project. status: its context transfers.",
@@ -204,7 +204,7 @@ const ThreadTransferTool = Tool.make("cobyte_thread_transfer", {
   ]),
 }).annotate(Tool.Destructive, true);
 
-const ThreadSearchTool = Tool.make("cobyte_thread_search", {
+const ThreadSearchTool = Tool.make("raylane_thread_search", {
   ...commandTool,
   description:
     "Search active threads by title, branch, PR, project, then message text. Skips subagent threads. `projectId`: one project, else yours, else all outside a thread. Not exhaustive.",
@@ -254,7 +254,7 @@ const ScheduledTaskRunTool = Tool.make("run_scheduled_task_now", {
   .annotate(Tool.Destructive, true)
   .annotate(Tool.OpenWorld, true);
 
-const SubmitOutputTool = Tool.make("cobyte_submit_output", {
+const SubmitOutputTool = Tool.make("raylane_submit_output", {
   ...commandTool,
   description:
     "Return this turn's result as data, when the message asked for one. `json`: JSON text matching the schema it gave. A rejection says what did not fit; fix it and call again.",
@@ -273,7 +273,7 @@ const taskListStepInput = Schema.Struct({
   status: Schema.optional(Schema.Literals(["pending", "running", "completed"])),
 });
 
-const TaskListTool = Tool.make("cobyte_task_list", {
+const TaskListTool = Tool.make("raylane_task_list", {
   ...commandTool,
   description:
     "Read or update a thread's right-side task list (ThreadTaskList). Omit `threadId` for this thread. Use this when asked to add, update, read, or clear tasks in the task list (including providers without a native `update_plan` tool). read: return current tasks. add: append `steps` (each needs `text`; `status` defaults to `pending`). update: modify existing `steps` by `id` (`status` and/or `text`). replace: replace the full list with `steps`. clear: remove all current tasks.",

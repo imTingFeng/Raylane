@@ -8,15 +8,15 @@ import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Scope from "effect/Scope";
 
-import type { HookDecision, HookInvocation } from "@cobyte/plugin-sdk/bridge";
+import type { HookDecision, HookInvocation } from "@raylane/plugin-sdk/bridge";
 import type {
   CompactContribution,
   OpenContribution,
   OpenPrepareContribution,
   OutboundTurnPayload,
   TurnContextContribution,
-} from "@cobyte/plugin-sdk/cacheGuard";
-import type { PluginHookName } from "@cobyte/plugin-sdk/manifest";
+} from "@raylane/plugin-sdk/cacheGuard";
+import type { PluginHookName } from "@raylane/plugin-sdk/manifest";
 
 export const TURN_BEFORE_TOTAL_BUDGET_MS = 500;
 export const DEFAULT_HOOK_TIMEOUT_MS = 2_000;

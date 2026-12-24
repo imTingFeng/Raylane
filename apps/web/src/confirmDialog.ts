@@ -1,4 +1,4 @@
-import type { ConfirmDialogOptions, ConfirmDialogVariant } from "@cobyte/contracts";
+import type { ConfirmDialogOptions, ConfirmDialogVariant } from "@raylane/contracts";
 
 export type ConfirmDialogState =
   | { readonly status: "idle" }

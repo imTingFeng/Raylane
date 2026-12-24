@@ -1,5 +1,5 @@
 /**
- * CoByte V2 Block 5 — 4-in-1 single-column composer popover (~264px, 8 rows)
+ * Raylane V2 Block 5 — 4-in-1 single-column composer popover (~264px, 8 rows)
  * and separated running-state queue / stop controls.
  */
 import { useGT } from "gt-react";
@@ -90,7 +90,7 @@ export const V2ComposerFourInOnePopover = memo(function V2ComposerFourInOnePopov
     }
   }
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- registers Escape and outside-click handlers while the popover is open
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- registers Escape and outside-click handlers while the popover is open
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {

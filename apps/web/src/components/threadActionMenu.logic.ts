@@ -1,5 +1,5 @@
-import type { ContextMenuItem, ProjectId } from "@cobyte/contracts";
-import type { SnoozePreset } from "@cobyte/client-runtime/state/thread-settled";
+import type { ContextMenuItem, ProjectId } from "@raylane/contracts";
+import type { SnoozePreset } from "@raylane/client-runtime/state/thread-settled";
 import { msg } from "gt-react";
 
 import { m, type MessageResolver } from "../i18n/messages";

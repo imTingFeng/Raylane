@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Local plugin scaffolding writes manifest.json and index.ts into default ~/.cobyte/plugins.
+// @effect-diagnostics nodeBuiltinImport:off -- Local plugin scaffolding writes manifest.json and index.ts into default ~/.raylane/plugins.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
@@ -20,14 +20,14 @@ import {
   TerminalOpenInput,
   TerminalWriteInput,
   containsSecretReference,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
-import * as PluginKernel from "@cobyte/plugin-kernel";
+import * as PluginKernel from "@raylane/plugin-kernel";
 import * as Keybindings from "../keybindings.ts";
 import * as DatabaseStorage from "../persistence/DatabaseStorage.ts";
 import * as StorageRetentionService from "../persistence/StorageRetentionService.ts";
@@ -39,8 +39,8 @@ import * as TerminalManager from "../terminal/Manager.ts";
 import * as ExternalTunnelService from "../tunnel/ExternalTunnelService.ts";
 import { BUILTIN_PLUGIN_MANIFESTS } from "./BuiltinPluginManifests.ts";
 import * as BuiltinPluginRuntime from "./BuiltinPluginRuntime.ts";
-import type { LegacyImportCategory, LegacySourceBrand } from "@cobyte/plugin-sdk/legacyImporter";
-import type { ProviderMappingDecision } from "@cobyte/shared/portableConfigSync";
+import type { LegacyImportCategory, LegacySourceBrand } from "@raylane/plugin-sdk/legacyImporter";
+import type { ProviderMappingDecision } from "@raylane/shared/portableConfigSync";
 import * as DesktopShellBridge from "./DesktopShellBridge.ts";
 import { loadLegacyImporter } from "./LegacyWorkspaceImporter.ts";
 import * as PortableConfigSyncService from "./PortableConfigSyncService.ts";
@@ -403,7 +403,7 @@ function writeScaffoldFiles(input: {
   const resolvedRoot = NodePath.resolve(input.pluginsDir);
   const pluginDir = NodePath.resolve(resolvedRoot, input.pluginId);
   if (pluginDir === resolvedRoot || !pluginDir.startsWith(`${resolvedRoot}${NodePath.sep}`)) {
-    throw new Error("Resolved scaffold target escapes CoByte pluginsDir.");
+    throw new Error("Resolved scaffold target escapes Raylane pluginsDir.");
   }
   if (NodeFS.existsSync(pluginDir)) {
     throw new Error(`Plugin directory "${pluginDir}" already exists; refusing to overwrite.`);
@@ -425,7 +425,7 @@ function writeScaffoldFiles(input: {
     },
   };
   const entrySource = [
-    `/** Local CoByte plugin scaffold: ${input.pluginId} */`,
+    `/** Local Raylane plugin scaffold: ${input.pluginId} */`,
     "export const activate = () => ({",
     `  pluginId: ${JSON.stringify(input.pluginId)},`,
     "  ready: true,",
@@ -606,9 +606,9 @@ export interface HostControlServiceShape {
 export class HostControlService extends Context.Service<
   HostControlService,
   HostControlServiceShape
->()("cobyte/plugins/HostControlService") {}
+>()("raylane/plugins/HostControlService") {}
 
-/** Unified CoByte host control facade coordinating settings, plugins, UI bus, system actions, and human approvals. */
+/** Unified Raylane host control facade coordinating settings, plugins, UI bus, system actions, and human approvals. */
 export const makeHostControlService = (deps: HostControlDependencies): HostControlServiceShape => {
   const { controlPlane } = deps;
 
@@ -642,7 +642,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
       return yield* new ControlPlaneError({
         code: "main_session_required",
         pluginId: targetId,
-        message: `Privileged CoByte action "${operation}" requires a live local main CoByte session (${actor.reason}).`,
+        message: `Privileged Raylane action "${operation}" requires a live local main Raylane session (${actor.reason}).`,
       });
     },
   );
@@ -659,7 +659,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
           return yield* new ControlPlaneError({
             code: "service_unavailable",
             requestId: request.requestId,
-            message: "ServerSettingsService is unavailable on this CoByte host.",
+            message: "ServerSettingsService is unavailable on this Raylane host.",
           });
         }
         const decoded = yield* decodeOrFail(
@@ -720,7 +720,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
           return yield* new ControlPlaneError({
             code: "service_unavailable",
             requestId: request.requestId,
-            message: "ServerSettingsService is unavailable on this CoByte host.",
+            message: "ServerSettingsService is unavailable on this Raylane host.",
           });
         }
         const decodedMutation = yield* decodeOrFail(
@@ -1120,13 +1120,13 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
         lowRisk:
           "Read operations, normal plugin toggles/configs, non-privileged server settings, keybindings, UI control, open_editor, and safe local plugin scaffolding apply directly.",
         highRisk:
-          "Firewall relaxations, unapproved local plugins, high-risk settings, provider instance mutations, legacy ByteDock / T3 Code Plus / T3 Code import, storage cleanup, database reclaim, external tunnel actions, and terminal control require a live local main CoByte session and human approval in CoByte Control Center.",
+          "Firewall relaxations, unapproved local plugins, high-risk settings, provider instance mutations, legacy ByteDock / T3 Code Plus / T3 Code import, storage cleanup, database reclaim, external tunnel actions, and terminal control require a live local main Raylane session and human approval in Raylane Control Center.",
         secrets:
           "Plaintext secrets are never read, echoed, or accepted in configs/settings; always use secretRef / request_secret.",
       },
       tools: [
         {
-          name: "cobyte_capabilities_catalog",
+          name: "raylane_capabilities_catalog",
           domain: "discovery",
           riskTier: "read-only",
           actions: [
@@ -1134,12 +1134,12 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
               action: "catalog",
               risk: "read-only",
               description:
-                "Return full CoByte AI control capabilities, risk tiers, and live host service availability.",
+                "Return full Raylane AI control capabilities, risk tiers, and live host service availability.",
             },
           ],
         },
         {
-          name: "cobyte_config_read",
+          name: "raylane_config_read",
           domain: "plugins",
           riskTier: "read-only",
           actions: [
@@ -1147,12 +1147,12 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
               action: "read",
               risk: "read-only",
               description:
-                "Read plugins.yml path, ~/.cobyte/plugins path, active revision, plugin states, egress policy, diagnostics, and approvals.",
+                "Read plugins.yml path, ~/.raylane/plugins path, active revision, plugin states, egress policy, diagnostics, and approvals.",
             },
           ],
         },
         {
-          name: "cobyte_plugin_set_enabled",
+          name: "raylane_plugin_set_enabled",
           domain: "plugins",
           riskTier: "mixed",
           actions: [
@@ -1165,7 +1165,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
           ],
         },
         {
-          name: "cobyte_plugin_config_patch",
+          name: "raylane_plugin_config_patch",
           domain: "plugins",
           riskTier: "mixed",
           actions: [
@@ -1178,7 +1178,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
           ],
         },
         {
-          name: "cobyte_plugins_reload",
+          name: "raylane_plugins_reload",
           domain: "plugins",
           riskTier: "low-risk",
           actions: [
@@ -1186,12 +1186,12 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
               action: "reload",
               risk: "low-risk",
               description:
-                "Re-read plugins.yml and scan ~/.cobyte/plugins with hot reload and diagnostics.",
+                "Re-read plugins.yml and scan ~/.raylane/plugins with hot reload and diagnostics.",
             },
           ],
         },
         {
-          name: "cobyte_settings_control",
+          name: "raylane_settings_control",
           domain: "settings",
           riskTier: "mixed",
           actions: [
@@ -1222,12 +1222,12 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
             {
               action: "upsert_keybinding",
               risk: "low-risk",
-              description: "Upsert a CoByte keybinding rule immediately.",
+              description: "Upsert a Raylane keybinding rule immediately.",
             },
             {
               action: "remove_keybinding",
               risk: "low-risk",
-              description: "Remove a CoByte keybinding rule immediately.",
+              description: "Remove a Raylane keybinding rule immediately.",
             },
             {
               action: "set_external_compaction",
@@ -1244,7 +1244,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
           ],
         },
         {
-          name: "cobyte_plugin_action",
+          name: "raylane_plugin_action",
           domain: "plugins-actions",
           riskTier: "mixed",
           actions: [
@@ -1267,7 +1267,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
               action: "legacy_import",
               risk: "high-risk",
               description:
-                "Request read-only import from ByteDock / T3 Code Plus / T3 Code into CoByte (main-session + human approval required).",
+                "Request read-only import from ByteDock / T3 Code Plus / T3 Code into Raylane (main-session + human approval required).",
             },
             {
               action: "invoke",
@@ -1278,7 +1278,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
               action: "scaffold_local_plugin",
               risk: "low-risk",
               description:
-                "Create a safe disabled/unapproved local plugin skeleton in ~/.cobyte/plugins.",
+                "Create a safe disabled/unapproved local plugin skeleton in ~/.raylane/plugins.",
             },
             {
               action: "config_sync_status",
@@ -1328,7 +1328,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
           ],
         },
         {
-          name: "cobyte_ui_control",
+          name: "raylane_ui_control",
           domain: "ui",
           riskTier: "low-risk",
           actions: [
@@ -1336,12 +1336,12 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
               action: "open_control_center",
               risk: "low-risk",
               description:
-                "Open CoByte Control Center modal on 'plugins', 'xray', 'bots', 'sync', or 'import' tab.",
+                "Open Raylane Control Center modal on 'plugins', 'xray', 'bots', 'sync', or 'import' tab.",
             },
             {
               action: "close_control_center",
               risk: "low-risk",
-              description: "Close CoByte Control Center modal.",
+              description: "Close Raylane Control Center modal.",
             },
             {
               action: "open_dock_panel",
@@ -1357,17 +1357,17 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
             {
               action: "navigate",
               risk: "low-risk",
-              description: "Navigate to a safe internal CoByte route starting with '/'.",
+              description: "Navigate to a safe internal Raylane route starting with '/'.",
             },
             {
               action: "notify",
               risk: "low-risk",
-              description: "Display a non-blocking status notification banner in the CoByte UI.",
+              description: "Display a non-blocking status notification banner in the Raylane UI.",
             },
           ],
         },
         {
-          name: "cobyte_system_control",
+          name: "raylane_system_control",
           domain: "system",
           riskTier: "mixed",
           actions: [
@@ -1404,7 +1404,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
               action: "database_reclaim",
               risk: "high-risk",
               description:
-                "Request offline SQLite reclaim (restarts CoByte server; main-session + human approval required).",
+                "Request offline SQLite reclaim (restarts Raylane server; main-session + human approval required).",
             },
             {
               action: "tunnel_action",
@@ -1541,7 +1541,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
           kind: "client-settings-patch",
           targetId: "host.client-settings",
           reasons,
-          summary: `Update high-risk CoByte desktop client settings: ${(highRiskKeys.length > 0 ? highRiskKeys : reasons).join(", ")}`,
+          summary: `Update high-risk Raylane desktop client settings: ${(highRiskKeys.length > 0 ? highRiskKeys : reasons).join(", ")}`,
           diffPreview: {
             before: extractPatchPreviewBefore(
               currentSnap.settings as unknown as Readonly<Record<string, unknown>>,
@@ -1559,7 +1559,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
           status: "approval_required",
           applied: false,
           approval: req,
-          message: `High-risk CoByte desktop client settings change requires human approval (requestId: ${req.requestId}).`,
+          message: `High-risk Raylane desktop client settings change requires human approval (requestId: ${req.requestId}).`,
         } satisfies HostControlOutcome;
       }
     }
@@ -1594,7 +1594,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
     if (!deps.serverSettings) {
       return yield* new ControlPlaneError({
         code: "service_unavailable",
-        message: "ServerSettingsService is unavailable on this CoByte host.",
+        message: "ServerSettingsService is unavailable on this Raylane host.",
       });
     }
     const secretHit = PluginKernel.findPlaintextSecretViolation(input.patch, "settings");
@@ -1633,7 +1633,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
           kind: "host-settings-patch",
           targetId: "host.settings",
           reasons,
-          summary: `Update high-risk CoByte host settings: ${(highRiskKeys.length > 0 ? highRiskKeys : reasons).join(", ")}`,
+          summary: `Update high-risk Raylane host settings: ${(highRiskKeys.length > 0 ? highRiskKeys : reasons).join(", ")}`,
           diffPreview: {
             before: extractPatchPreviewBefore(
               currentRedacted as unknown as Readonly<Record<string, unknown>>,
@@ -1651,7 +1651,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
           status: "approval_required",
           applied: false,
           approval: req,
-          message: `High-risk CoByte settings change requires human approval in Control Center (requestId: ${req.requestId}).`,
+          message: `High-risk Raylane settings change requires human approval in Control Center (requestId: ${req.requestId}).`,
         } satisfies HostControlOutcome;
       }
     }
@@ -1685,7 +1685,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
     if (!deps.keybindings) {
       return yield* new ControlPlaneError({
         code: "service_unavailable",
-        message: "Keybindings service is unavailable on this CoByte host.",
+        message: "Keybindings service is unavailable on this Raylane host.",
       });
     }
     const decoded = yield* decodeOrFail(
@@ -1717,7 +1717,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
     if (!deps.keybindings) {
       return yield* new ControlPlaneError({
         code: "service_unavailable",
-        message: "Keybindings service is unavailable on this CoByte host.",
+        message: "Keybindings service is unavailable on this Raylane host.",
       });
     }
     const decoded = yield* decodeOrFail(
@@ -1749,7 +1749,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
     if (!deps.serverSettings) {
       return yield* new ControlPlaneError({
         code: "service_unavailable",
-        message: "ServerSettingsService is unavailable on this CoByte host.",
+        message: "ServerSettingsService is unavailable on this Raylane host.",
       });
     }
     const secretHit =
@@ -1844,7 +1844,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
       if (!deps.serverSettings) {
         return yield* new ControlPlaneError({
           code: "service_unavailable",
-          message: "ServerSettingsService is unavailable on this CoByte host.",
+          message: "ServerSettingsService is unavailable on this Raylane host.",
         });
       }
       const secretHit = PluginKernel.findPlaintextSecretViolation(
@@ -2065,12 +2065,12 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
         return yield* new ControlPlaneError({
           code: "invalid_config",
           pluginId,
-          message: `Local plugin id "${pluginId}" collides with a builtin CoByte plugin.`,
+          message: `Local plugin id "${pluginId}" collides with a builtin Raylane plugin.`,
         });
       }
       const displayName = input.displayName?.trim() || pluginId;
       const description =
-        input.description?.trim() || `Local CoByte plugin scaffold for ${pluginId}.`;
+        input.description?.trim() || `Local Raylane plugin scaffold for ${pluginId}.`;
       const created = yield* Effect.try({
         try: () =>
           writeScaffoldFiles({
@@ -2103,7 +2103,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
           status: "disabled",
           activeRevision: reload.activeRevision,
         },
-        message: `Created local plugin scaffold "${pluginId}" in disabled/unapproved state. Use cobyte_plugin_set_enabled to request human approval when ready.`,
+        message: `Created local plugin scaffold "${pluginId}" in disabled/unapproved state. Use raylane_plugin_set_enabled to request human approval when ready.`,
       } satisfies HostControlOutcome;
     }
 
@@ -2219,7 +2219,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
             }
             const sourceLabel =
               inspected.filePath ?? `JSON bundle from ${inspected.manifest.sourceHost}`;
-            approvalSummary = `Import portable CoByte JSON config (${sourceLabel}) with provider mappings`;
+            approvalSummary = `Import portable Raylane JSON config (${sourceLabel}) with provider mappings`;
             diffBefore = {
               source: inspected.source,
               ...(inspected.filePath ? { filePath: inspected.filePath } : {}),
@@ -2240,8 +2240,8 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
               yield* PortableConfigSyncService.getPortableConfigSyncStatus(syncDeps);
             approvalSummary =
               syncAction === "push"
-                ? `Export and commit portable CoByte config to ${currentStatus.config.repoDir}${payload.pushRemote === true ? " (and push to remote)" : ""}`
-                : `Import portable CoByte config from ${currentStatus.config.repoDir} with provider mappings`;
+                ? `Export and commit portable Raylane config to ${currentStatus.config.repoDir}${payload.pushRemote === true ? " (and push to remote)" : ""}`
+                : `Import portable Raylane config from ${currentStatus.config.repoDir} with provider mappings`;
             diffBefore = {
               repoDir: currentStatus.config.repoDir,
               branch: currentStatus.config.branch,
@@ -2325,7 +2325,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
         code: "host_client_required",
         pluginId,
         message:
-          'Direct MCP invocation of "builtin.control-plane" is forbidden; use dedicated cobyte_* tools and human approval.',
+          'Direct MCP invocation of "builtin.control-plane" is forbidden; use dedicated raylane_* tools and human approval.',
       });
     }
     if (pluginId === "builtin.legacy-importer" && method === "import") {
@@ -2333,7 +2333,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
         code: "main_session_required",
         pluginId,
         message:
-          'Use action="legacy_import" so legacy ByteDock / T3 Code Plus / T3 Code import passes through CoByte human approval.',
+          'Use action="legacy_import" so legacy ByteDock / T3 Code Plus / T3 Code import passes through Raylane human approval.',
       });
     }
     const callerKind: "host-client" | "mcp" =
@@ -2347,7 +2347,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
         return yield* new ControlPlaneError({
           code: "host_client_required",
           pluginId,
-          message: `Direct MCP invocation of "${pluginId}.${method}" is forbidden; this operation requires a local CoByte host UI client.`,
+          message: `Direct MCP invocation of "${pluginId}.${method}" is forbidden; this operation requires a local Raylane host UI client.`,
         });
       }
     }
@@ -2583,7 +2583,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
       if (!deps.externalLauncher) {
         return yield* new ControlPlaneError({
           code: "service_unavailable",
-          message: "ExternalLauncher service is unavailable on this CoByte host.",
+          message: "ExternalLauncher service is unavailable on this Raylane host.",
         });
       }
       const decoded = yield* decodeOrFail(
@@ -2617,7 +2617,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
     const payload = input.payload ?? {};
     const action: HostSystemActionKind = input.action;
     const reasons: Array<string> = [`system-action:${action}`];
-    let summary = `Execute CoByte system action: ${action}`;
+    let summary = `Execute Raylane system action: ${action}`;
     let diffPreviewBefore: unknown = { action, status: "pending" };
     let diffPreviewAfter: unknown = { action, payload };
 
@@ -2625,25 +2625,25 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
       if (!deps.storageCleanup) {
         return yield* new ControlPlaneError({
           code: "service_unavailable",
-          message: "StorageCleanup service is unavailable on this CoByte host.",
+          message: "StorageCleanup service is unavailable on this Raylane host.",
         });
       }
-      summary = "Run CoByte StorageCleanup immediately (deletes expired worktrees/logs/artifacts)";
+      summary = "Run Raylane StorageCleanup immediately (deletes expired worktrees/logs/artifacts)";
     } else if (action === "database_reclaim") {
       if (!deps.databaseStorage) {
         return yield* new ControlPlaneError({
           code: "service_unavailable",
-          message: "DatabaseStorage service is unavailable on this CoByte host.",
+          message: "DatabaseStorage service is unavailable on this Raylane host.",
         });
       }
-      reasons.push("restarts-cobyte-server");
+      reasons.push("restarts-raylane-server");
       summary =
-        "Reclaim SQLite database free space (approving will restart the CoByte server for offline VACUUM)";
+        "Reclaim SQLite database free space (approving will restart the Raylane server for offline VACUUM)";
     } else if (action === "tunnel_action") {
       if (!deps.externalTunnel) {
         return yield* new ControlPlaneError({
           code: "service_unavailable",
-          message: "ExternalTunnelService is unavailable on this CoByte host.",
+          message: "ExternalTunnelService is unavailable on this Raylane host.",
         });
       }
       const decoded = yield* decodeOrFail(
@@ -2657,7 +2657,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
       if (!deps.terminalManager) {
         return yield* new ControlPlaneError({
           code: "service_unavailable",
-          message: "TerminalManager service is unavailable on this CoByte host.",
+          message: "TerminalManager service is unavailable on this Raylane host.",
         });
       }
       const decoded = yield* decodeOrFail(decodeTerminalOpen, payload, "TerminalOpenInput");
@@ -2666,7 +2666,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
       if (!deps.terminalManager) {
         return yield* new ControlPlaneError({
           code: "service_unavailable",
-          message: "TerminalManager service is unavailable on this CoByte host.",
+          message: "TerminalManager service is unavailable on this Raylane host.",
         });
       }
       const decoded = yield* decodeOrFail(decodeTerminalWrite, payload, "TerminalWriteInput");
@@ -2679,7 +2679,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
         return yield* new ControlPlaneError({
           code: "service_unavailable",
           message:
-            "The CoByte desktop client is not running with Quick Local Update bridge support on this host.",
+            "The Raylane desktop client is not running with Quick Local Update bridge support on this host.",
         });
       }
       if (!current.bridge.supported || !current.bridge.localAllowed) {
@@ -2760,8 +2760,8 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
             message: `Available local package version is ${current.bridge.local.latest}, not requested ${requestedTarget}.`,
           });
         }
-        reasons.push("restarts-cobyte-desktop");
-        summary = `Install Quick Local Update ${current.bridge.installedVersion} -> ${requestedTarget} (quits, installs silently, and relaunches CoByte)`;
+        reasons.push("restarts-raylane-desktop");
+        summary = `Install Quick Local Update ${current.bridge.installedVersion} -> ${requestedTarget} (quits, installs silently, and relaunches Raylane)`;
         diffPreviewBefore = { installedVersion: current.bridge.installedVersion };
         diffPreviewAfter = { targetVersion: requestedTarget };
       }
@@ -2771,12 +2771,12 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
         return yield* new ControlPlaneError({
           code: "service_unavailable",
           message:
-            "The CoByte desktop client is not running with desktop shell control bridge support on this host.",
+            "The Raylane desktop client is not running with desktop shell control bridge support on this host.",
         });
       }
       if (payload.operation === "relaunch") {
-        reasons.push("restarts-cobyte-desktop");
-        summary = `Relaunch CoByte Desktop (${current.bridge.appVersion})`;
+        reasons.push("restarts-raylane-desktop");
+        summary = `Relaunch Raylane Desktop (${current.bridge.appVersion})`;
         diffPreviewBefore = { appVersion: current.bridge.appVersion, state: "running" };
         diffPreviewAfter = { action: "relaunch" };
       } else {
@@ -2804,7 +2804,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
           patch.wslBackendEnabled !== undefined ||
           patch.wslDistro !== undefined
         ) {
-          reasons.push("restarts-cobyte-desktop");
+          reasons.push("restarts-raylane-desktop");
         }
         summary = `Update Electron desktop shell settings (${changedKeys.join(", ")})`;
         diffPreviewBefore = current.bridge.settings;
@@ -2814,7 +2814,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
       if (!deps.terminalManager) {
         return yield* new ControlPlaneError({
           code: "service_unavailable",
-          message: "TerminalManager service is unavailable on this CoByte host.",
+          message: "TerminalManager service is unavailable on this Raylane host.",
         });
       }
       const decoded = yield* decodeOrFail(decodeTerminalClose, payload, "TerminalCloseInput");
@@ -2850,7 +2850,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
           status: "approval_required",
           applied: false,
           approval: req,
-          message: `System action "${action}" requires human approval in CoByte Control Center (requestId: ${req.requestId}).`,
+          message: `System action "${action}" requires human approval in Raylane Control Center (requestId: ${req.requestId}).`,
         } satisfies HostControlOutcome;
       }
     }

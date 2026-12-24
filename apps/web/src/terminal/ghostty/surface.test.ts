@@ -3,7 +3,7 @@ import {
   applyTerminalAttachStreamEvent,
   INITIAL_TERMINAL_OUTPUT_CURSOR,
   nextTerminalAttachSeedState,
-} from "@cobyte/client-runtime/state/terminal";
+} from "@raylane/client-runtime/state/terminal";
 import { synchronizeTerminalSession } from "../TerminalViewport";
 
 import { GhosttyTerminalCore, type GhosttyCell, type GhosttyRow } from "./core";

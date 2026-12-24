@@ -26,7 +26,7 @@ import {
   RuntimeMode,
   OrchestrationV2LinkedSender,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import packageJson from "../../package.json" with { type: "json" };
 import { parseBearerToken } from "../auth/EnvironmentAuth.ts";
@@ -46,7 +46,7 @@ import { advertisedJsonSchema } from "./advertisedJsonSchema.ts";
 import * as McpInvocationContext from "./McpInvocationContext.ts";
 import * as McpToolAccess from "./McpToolAccess.ts";
 import * as McpToolExposure from "./McpToolExposure.ts";
-import * as PluginKernel from "@cobyte/plugin-kernel"; // cobyte-seam-import:mcp-dynamic-bridge
+import * as PluginKernel from "@raylane/plugin-kernel"; // cobyte-seam-import:mcp-dynamic-bridge
 import * as PluginControlPlane from "../plugins/PluginControlPlane.ts"; // cobyte-seam-import:mcp-dynamic-bridge
 import * as HostControlService from "../plugins/HostControlService.ts"; // cobyte-seam-import:mcp-dynamic-bridge
 import * as Keybindings from "../keybindings.ts"; // cobyte-seam-import:mcp-dynamic-bridge
@@ -57,14 +57,14 @@ import * as StorageRetentionService from "../persistence/StorageRetentionService
 import * as ExternalTunnelService from "../tunnel/ExternalTunnelService.ts"; // cobyte-seam-import:mcp-dynamic-bridge
 import * as ExternalLauncher from "../process/externalLauncher.ts"; // cobyte-seam-import:mcp-dynamic-bridge
 import * as TerminalManager from "../terminal/Manager.ts"; // cobyte-seam-import:mcp-dynamic-bridge
-import { CoByteControlToolkit } from "./toolkits/cobyteControl/tools.ts"; // cobyte-seam-import:mcp-dynamic-bridge
-import * as CoByteControlHandlers from "./toolkits/cobyteControl/handlers.ts"; // cobyte-seam-import:mcp-dynamic-bridge
+import { RaylaneControlToolkit } from "./toolkits/raylaneControl/tools.ts"; // cobyte-seam-import:mcp-dynamic-bridge
+import * as RaylaneControlHandlers from "./toolkits/raylaneControl/handlers.ts"; // cobyte-seam-import:mcp-dynamic-bridge
 import { decodeToolkitWithAcceptedArguments } from "./advertisedJsonSchema.ts"; // cobyte-seam-import:mcp-dynamic-bridge
 import * as McpWebhookTransport from "./McpWebhookTransport.ts";
-import { HTML_RENDER_TOOL_NAME } from "@cobyte/shared/htmlRender";
-import { compactCoByteMcpToolOutput } from "@cobyte/shared/toolOutput";
-import * as McpProviderSessions from "@cobyte/provider-core/server/McpProviderSessions";
-import { MCP_TOOL_EXPOSURE_HEADER } from "@cobyte/provider-core/server/mcpSession";
+import { HTML_RENDER_TOOL_NAME } from "@raylane/shared/htmlRender";
+import { compactRaylaneMcpToolOutput } from "@raylane/shared/toolOutput";
+import * as McpProviderSessions from "@raylane/provider-core/server/McpProviderSessions";
+import { MCP_TOOL_EXPOSURE_HEADER } from "@raylane/provider-core/server/mcpSession";
 import * as OrchestratorMcpService from "./OrchestratorMcpService.ts";
 import { PreviewControlsToolkit } from "./toolkits/previewControls/tools.ts";
 import * as PreviewControlsHandlers from "./toolkits/previewControls/handlers.ts";
@@ -134,7 +134,7 @@ const unauthorized = (input: {
   return HttpServerResponse.jsonUnsafe(
     {
       error: "invalid_mcp_credential",
-      message: "A valid CoByte MCP credential is required.",
+      message: "A valid Raylane MCP credential is required.",
     },
     {
       status: 401,
@@ -153,7 +153,7 @@ export class McpClientAuthenticator extends Context.Service<
       request: HttpServerRequest.HttpServerRequest,
     ) => Effect.Effect<McpInvocationContext.McpInvocationScope | undefined>;
   }
->()("cobyte/mcp/McpHttpServer/McpClientAuthenticator") {}
+>()("raylane/mcp/McpHttpServer/McpClientAuthenticator") {}
 
 type AuthenticatedHttpEffect = Effect.Effect<
   HttpServerResponse.HttpServerResponse,
@@ -1031,7 +1031,7 @@ const withToolResultCapture = Effect.fn("McpHttpServer.withToolResultCapture")(f
               }
               const output =
                 exit._tag === "Success"
-                  ? compactCoByteMcpToolOutput(toolName, exit.value)
+                  ? compactRaylaneMcpToolOutput(toolName, exit.value)
                   : { isError: true };
               return output === undefined
                 ? Effect.void
@@ -1241,7 +1241,7 @@ export const layerInProcessMcpServer = McpServer.middleware<{
 
 export const layerMcpTransport = <RA, RE, RR>(registrations: Layer.Layer<RA, RE, RR>) =>
   McpServer.layerHttp({
-    name: "CoByte",
+    name: "Raylane",
     version: packageJson.version,
     path: MCP_HTTP_PATH,
     protocols: mcpProtocols,
@@ -1249,7 +1249,7 @@ export const layerMcpTransport = <RA, RE, RR>(registrations: Layer.Layer<RA, RE,
     registrations,
   }).pipe(Layer.provide(layerMcpAuthMiddleware));
 
-/** Every tool the CoByte MCP server advertises. AgentContextBudget.test.ts measures this set. */
+/** Every tool the Raylane MCP server advertises. AgentContextBudget.test.ts measures this set. */
 export const layerTools = Layer.mergeAll(
   layerPreviewToolkit,
   layerOrchestratorToolkit,
@@ -1322,7 +1322,7 @@ const layerToolExposure = Layer.effect(
             | HostControlService.HostControlService
             | ThreadManagementService.ThreadManagementService
           >().layer,
-          McpToolAccess.HandlersLayer.layer(CoByteControlHandlers.layer),
+          McpToolAccess.HandlersLayer.layer(RaylaneControlHandlers.layer),
         ).pipe(
           Layer.provideMerge(
             Layer.mergeAll(
@@ -1337,8 +1337,8 @@ const layerToolExposure = Layer.effect(
         yield* withToolResultCapture(
           withToolSpans(
             withAdvertisedSchemas(
-              CoByteControlToolkit,
-              McpServer.registerToolkit(decodeToolkitWithAcceptedArguments(CoByteControlToolkit)),
+              RaylaneControlToolkit,
+              McpServer.registerToolkit(decodeToolkitWithAcceptedArguments(RaylaneControlToolkit)),
             ),
           ),
         ).pipe(Effect.provide(controlPlaneLayer));

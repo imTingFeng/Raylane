@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
-import { IssueTrackerKind, ProjectId } from "@cobyte/contracts";
-import * as NodeSqliteClient from "@cobyte/shared/nodeSqliteClient";
+import { IssueTrackerKind, ProjectId } from "@raylane/contracts";
+import * as NodeSqliteClient from "@raylane/shared/nodeSqliteClient";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 

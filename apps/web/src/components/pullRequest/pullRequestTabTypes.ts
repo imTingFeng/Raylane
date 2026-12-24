@@ -1,4 +1,4 @@
-import type { ContextMenuItem, EnvironmentId, PullRequestState } from "@cobyte/contracts";
+import type { ContextMenuItem, EnvironmentId, PullRequestState } from "@raylane/contracts";
 import { msg } from "gt-react";
 import { createElement, type ReactNode } from "react";
 

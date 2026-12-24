@@ -4,41 +4,41 @@ import {
   DEFAULT_COORDINATOR_REVIEW_SETTINGS,
   ProviderInstanceId,
   type ResolvedCoordinatorConfiguration,
-} from "@cobyte/contracts";
-import { evaluateAutoRoutingGuardrail } from "@cobyte/shared/coordinator";
+} from "@raylane/contracts";
+import { evaluateAutoRoutingGuardrail } from "@raylane/shared/coordinator";
 
 import {
   buildAiReviewPolicyInstructions,
   buildCoordinatorInstructions,
   previewCoordinatorBudget,
   COORDINATOR_INSTRUCTIONS_MAX_BYTES,
-  COBYTE_DEVICE_TOOL_INSTRUCTIONS,
-  COBYTE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
-  COBYTE_ORCHESTRATION_INSTRUCTIONS,
-  cobyteAcpPromptWithInstructions,
-  cobyteOrchestrationPrompt,
-  cobyteOrchestrationSystemPrompt,
+  RAYLANE_DEVICE_TOOL_INSTRUCTIONS,
+  RAYLANE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
+  RAYLANE_ORCHESTRATION_INSTRUCTIONS,
+  raylaneAcpPromptWithInstructions,
+  raylaneOrchestrationPrompt,
+  raylaneOrchestrationSystemPrompt,
   wrapInlineCoordinatorInstructions,
 } from "./orchestrationInstructions.ts";
 
 describe("T3 device instructions", () => {
   it("route device work through device_open and give Claude the line that loads the tools", () => {
     for (const intent of ["`device_list`", "`device_open`", "`agent-device`", "ssh", "`hostId`"]) {
-      assert.include(COBYTE_DEVICE_TOOL_INSTRUCTIONS, intent);
+      assert.include(RAYLANE_DEVICE_TOOL_INSTRUCTIONS, intent);
     }
-    assert.notInclude(COBYTE_DEVICE_TOOL_INSTRUCTIONS, "ToolSearch");
+    assert.notInclude(RAYLANE_DEVICE_TOOL_INSTRUCTIONS, "ToolSearch");
     const loadLine =
-      " Load them with ToolSearch `select:mcp__cobyte__device_list,mcp__cobyte__device_open,mcp__cobyte__device_screenshot,mcp__cobyte__device_close`.";
-    assert.include(COBYTE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH, loadLine);
+      " Load them with ToolSearch `select:mcp__raylane__device_list,mcp__raylane__device_open,mcp__raylane__device_screenshot,mcp__raylane__device_close`.";
+    assert.include(RAYLANE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH, loadLine);
     assert.equal(
-      COBYTE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH.replace(loadLine, ""),
-      COBYTE_DEVICE_TOOL_INSTRUCTIONS,
+      RAYLANE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH.replace(loadLine, ""),
+      RAYLANE_DEVICE_TOOL_INSTRUCTIONS,
     );
   });
 
   it("open the app before the returned command's snapshots, screenshots and input", () => {
     assert.include(
-      COBYTE_DEVICE_TOOL_INSTRUCTIONS,
+      RAYLANE_DEVICE_TOOL_INSTRUCTIONS,
       "its snapshots, screenshots and input need `open <app>` first,",
     );
   });
@@ -46,44 +46,44 @@ describe("T3 device instructions", () => {
   it("keep the failure rule from taking over or closing a session another thread holds", () => {
     // agent-device's DEVICE_IN_USE advice is to rerun with the owner's --session or close it first.
     assert.include(
-      COBYTE_DEVICE_TOOL_INSTRUCTIONS,
+      RAYLANE_DEVICE_TOOL_INSTRUCTIONS,
       "follow its advice once, but never reuse or close another session; if it still fails,",
     );
   });
 
   it("reach OpenCode and Cursor only when the session holds device access", () => {
-    assert.include(cobyteOrchestrationSystemPrompt(true, true), COBYTE_DEVICE_TOOL_INSTRUCTIONS);
-    assert.notInclude(cobyteOrchestrationSystemPrompt(true, false), "## CoByte devices");
-    assert.isUndefined(cobyteOrchestrationSystemPrompt(false, true));
+    assert.include(raylaneOrchestrationSystemPrompt(true, true), RAYLANE_DEVICE_TOOL_INSTRUCTIONS);
+    assert.notInclude(raylaneOrchestrationSystemPrompt(true, false), "## Raylane devices");
+    assert.isUndefined(raylaneOrchestrationSystemPrompt(false, true));
 
     const firstRun = (hasDeviceTools: boolean) =>
-      cobyteOrchestrationPrompt({
+      raylaneOrchestrationPrompt({
         prompt: "Check the login screen.",
-        hasCoByteMcp: true,
+        hasRaylaneMcp: true,
         hasDeviceTools,
         orchestrationDelivered: false,
         deviceInstructionsDelivered: false,
       });
-    assert.include(firstRun(true), COBYTE_DEVICE_TOOL_INSTRUCTIONS);
-    assert.notInclude(firstRun(false), "## CoByte devices");
+    assert.include(firstRun(true), RAYLANE_DEVICE_TOOL_INSTRUCTIONS);
+    assert.notInclude(firstRun(false), "## Raylane devices");
 
     const laterRun = (deviceInstructionsDelivered: boolean) =>
-      cobyteOrchestrationPrompt({
+      raylaneOrchestrationPrompt({
         prompt: "Check the login screen.",
-        hasCoByteMcp: true,
+        hasRaylaneMcp: true,
         hasDeviceTools: true,
         orchestrationDelivered: true,
         deviceInstructionsDelivered,
       });
-    assert.include(laterRun(false), COBYTE_DEVICE_TOOL_INSTRUCTIONS);
-    assert.notInclude(laterRun(false), COBYTE_ORCHESTRATION_INSTRUCTIONS.trim());
+    assert.include(laterRun(false), RAYLANE_DEVICE_TOOL_INSTRUCTIONS);
+    assert.notInclude(laterRun(false), RAYLANE_ORCHESTRATION_INSTRUCTIONS.trim());
     assert.equal(laterRun(true), "Check the login screen.");
 
     // A provider's own guidance reaches a conversation that already had the rest.
     const providerRun = (providerInstructionsDelivered: boolean) =>
-      cobyteOrchestrationPrompt({
+      raylaneOrchestrationPrompt({
         prompt: "Check the login screen.",
-        hasCoByteMcp: true,
+        hasRaylaneMcp: true,
         hasDeviceTools: false,
         orchestrationDelivered: true,
         deviceInstructionsDelivered: false,
@@ -91,29 +91,29 @@ describe("T3 device instructions", () => {
         providerInstructionsDelivered,
       });
     assert.include(providerRun(false), "Mark awaited shells.");
-    assert.notInclude(providerRun(false), COBYTE_ORCHESTRATION_INSTRUCTIONS.trim());
+    assert.notInclude(providerRun(false), RAYLANE_ORCHESTRATION_INSTRUCTIONS.trim());
     assert.equal(providerRun(true), "Check the login screen.");
   });
 
   it("reach ACP agents again when device access changes mid-thread", () => {
     const state = {
       interactionMode: "default",
-      hasCoByteMcp: true,
+      hasRaylaneMcp: true,
       hasDeviceTools: false,
     } as const;
-    const withDevices = cobyteAcpPromptWithInstructions({
+    const withDevices = raylaneAcpPromptWithInstructions({
       prompt: "Check the login screen.",
       state: { ...state, hasDeviceTools: true },
       previousState: state,
     });
-    assert.include(withDevices, COBYTE_DEVICE_TOOL_INSTRUCTIONS);
+    assert.include(withDevices, RAYLANE_DEVICE_TOOL_INSTRUCTIONS);
     assert.equal(
-      cobyteAcpPromptWithInstructions({ prompt: "Again.", state, previousState: state }),
+      raylaneAcpPromptWithInstructions({ prompt: "Again.", state, previousState: state }),
       "Again.",
     );
     assert.notInclude(
-      cobyteAcpPromptWithInstructions({ prompt: "Hi.", state }),
-      "## CoByte devices",
+      raylaneAcpPromptWithInstructions({ prompt: "Hi.", state }),
+      "## Raylane devices",
     );
   });
 });
@@ -180,7 +180,7 @@ describe("coordinator instructions", () => {
         {
           id: "v",
           enabled: true,
-          condition: "[cobyte:visual] Compare the actual images",
+          condition: "[raylane:visual] Compare the actual images",
           target: {
             instanceId: ProviderInstanceId.make("critic"),
             model: "design",
@@ -204,7 +204,7 @@ describe("coordinator instructions", () => {
     ]) {
       assert.include(text, phrase);
     }
-    assert.notInclude(text, "[cobyte:");
+    assert.notInclude(text, "[raylane:");
     assert.notInclude(text, "- Gameplay:");
     assert.include(text, config.effectiveInstructions);
     assert.notInclude(buildCoordinatorInstructions(config, { ...options, imageCount: 0 }), "1..0");
@@ -232,7 +232,7 @@ describe("coordinator instructions", () => {
         {
           id: "w",
           enabled: true,
-          condition: "[cobyte:engineering] Tools",
+          condition: "[raylane:engineering] Tools",
           target: {
             instanceId: ProviderInstanceId.make("worker"),
             model: "engineer",
@@ -270,12 +270,12 @@ describe("coordinator instructions", () => {
     });
     const rendered = buildCoordinatorInstructions(config);
 
-    assert.include(rendered, "## CoByte L0 Coordinator Mode (Default Coordinator)");
+    assert.include(rendered, "## Raylane L0 Coordinator Mode (Default Coordinator)");
     assert.include(rendered, "Prefer delegating research, implementation, tests, and bulk edits");
     assert.include(rendered, "`plannedPaths`");
-    assert.include(rendered, "`cobyte_worktree_coordinate`");
+    assert.include(rendered, "`raylane_worktree_coordinate`");
     assert.include(rendered, "`escalationRequestId`");
-    assert.include(rendered, "`cobyte_pending_request`");
+    assert.include(rendered, "`raylane_pending_request`");
     assert.include(rendered, "Omit `runtimeMode` on `delegate_task`");
     assert.include(rendered, "`provider-alpha/custom-root-model` [root_thread]");
     assert.include(rendered, "`provider-beta/custom-lead-model` [template_configured]");
@@ -332,23 +332,23 @@ describe("coordinator instructions", () => {
     };
 
     const l0General = buildCoordinatorInstructions(generalConfig, { tierView: "L0" });
-    assert.include(l0General, "## CoByte L0 Coordinator Mode (General Batch Collaboration)");
+    assert.include(l0General, "## Raylane L0 Coordinator Mode (General Batch Collaboration)");
     assert.include(l0General, "batch/general workflow");
     assert.include(l0General, "- L2 (specialist): `provider-beta/c-model` [template_configured]");
     assert.notInclude(l0General, "plannedPaths");
-    assert.notInclude(l0General, "cobyte_worktree_coordinate");
+    assert.notInclude(l0General, "raylane_worktree_coordinate");
     assert.notInclude(l0General, "worktree");
     assert.notInclude(l0General, "tests");
     assert.include(l0General, "Keep output artifacts structured per episode.");
 
     const l1General = buildCoordinatorInstructions(generalConfig, { tierView: "L1" });
-    assert.include(l1General, "## CoByte L1 Sub-Coordinator Mode (General Batch Collaboration)");
+    assert.include(l1General, "## Raylane L1 Sub-Coordinator Mode (General Batch Collaboration)");
     assert.include(l1General, "L1 sub-coordinator");
     assert.include(l1General, "- L2 (specialist): `provider-beta/c-model` [template_configured]");
     assert.notInclude(l1General, "L0 (root coordinator)");
     assert.notInclude(l1General, "escalationRequestId");
     assert.notInclude(l1General, "plannedPaths");
-    assert.notInclude(l1General, "cobyte_worktree_coordinate");
+    assert.notInclude(l1General, "raylane_worktree_coordinate");
     assert.notInclude(l1General, "worktree");
     assert.notInclude(l1General, "tests");
   });
@@ -356,10 +356,10 @@ describe("coordinator instructions", () => {
   it("renders L1 sub-coordinator code mode instructions without L0-only lines", () => {
     const base = makeCoordinatorConfig();
     const l1Code = buildCoordinatorInstructions(base, { tierView: "L1" });
-    assert.include(l1Code, "## CoByte L1 Sub-Coordinator Mode (Default Coordinator)");
+    assert.include(l1Code, "## Raylane L1 Sub-Coordinator Mode (Default Coordinator)");
     assert.include(l1Code, "L1 sub-coordinator");
     assert.include(l1Code, "`plannedPaths`");
-    assert.include(l1Code, "`cobyte_worktree_coordinate`");
+    assert.include(l1Code, "`raylane_worktree_coordinate`");
     assert.notInclude(l1Code, "L0 (coordinator)");
     assert.notInclude(l1Code, "escalationRequestId");
     assert.isAtMost(new TextEncoder().encode(l1Code).length, COORDINATOR_INSTRUCTIONS_MAX_BYTES);
@@ -391,7 +391,7 @@ describe("coordinator instructions", () => {
     const wrapped = wrapInlineCoordinatorInstructions("  ## Title\nBody  ");
     assert.equal(
       wrapped,
-      "<cobyte_coordinator_instructions>\n## Title\nBody\n</cobyte_coordinator_instructions>",
+      "<raylane_coordinator_instructions>\n## Title\nBody\n</raylane_coordinator_instructions>",
     );
   });
 

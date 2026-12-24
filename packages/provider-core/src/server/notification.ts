@@ -5,7 +5,7 @@ import type {
   OrchestrationV2Subagent,
   OrchestrationV2TurnItem,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 type NotificationOutcome = OrchestrationV2Notification["outcome"];
 

@@ -20,7 +20,7 @@ export function normalizeDingTalkConfig(
     clientSecretRef:
       typeof raw.clientSecretRef === "string" && raw.clientSecretRef.trim().length > 0
         ? raw.clientSecretRef.trim()
-        : "cobyte.dingtalk.client_secret",
+        : "raylane.dingtalk.client_secret",
     allowedUserIds: toStringArray(raw.allowedUserIds),
     allowedGroupIds: toStringArray(raw.allowedGroupIds),
     requireAtInGroup: raw.requireAtInGroup !== false,
@@ -50,7 +50,7 @@ export function normalizeTelegramConfig(
     botTokenRef:
       typeof raw.botTokenRef === "string" && raw.botTokenRef.trim().length > 0
         ? raw.botTokenRef.trim()
-        : "cobyte.telegram.bot_token",
+        : "raylane.telegram.bot_token",
     allowedUserIds: toStringArray(raw.allowedUserIds),
     allowedGroupIds: toStringArray(raw.allowedGroupIds),
     requireAtInGroup: raw.requireAtInGroup !== false,
@@ -94,15 +94,15 @@ export function normalizeWeComConfig(
     corpSecretRef:
       typeof raw.corpSecretRef === "string" && raw.corpSecretRef.trim().length > 0
         ? raw.corpSecretRef.trim()
-        : "cobyte.wecom.corp_secret",
+        : "raylane.wecom.corp_secret",
     callbackTokenRef:
       typeof raw.callbackTokenRef === "string" && raw.callbackTokenRef.trim().length > 0
         ? raw.callbackTokenRef.trim()
-        : "cobyte.wecom.callback_token",
+        : "raylane.wecom.callback_token",
     encodingAesKeyRef:
       typeof raw.encodingAesKeyRef === "string" && raw.encodingAesKeyRef.trim().length > 0
         ? raw.encodingAesKeyRef.trim()
-        : "cobyte.wecom.encoding_aes_key",
+        : "raylane.wecom.encoding_aes_key",
     allowedUserIds: toStringArray(raw.allowedUserIds),
   };
 }

@@ -4,10 +4,10 @@ import {
   CodexSettings,
   isProviderDriverKind,
   ProviderDriverKind,
-} from "@cobyte/contracts";
-import { acpRegistryClient } from "@cobyte/provider-acp-registry/client";
-import { makeProviderClientRegistry, type ProviderIcon } from "@cobyte/provider-core/client";
-import { modelShortName } from "@cobyte/provider-core/modelShortName";
+} from "@raylane/contracts";
+import { acpRegistryClient } from "@raylane/provider-acp-registry/client";
+import { makeProviderClientRegistry, type ProviderIcon } from "@raylane/provider-core/client";
+import { modelShortName } from "@raylane/provider-core/modelShortName";
 
 // OpenRouter's Ink and Cloud glyphs from https://openrouter.ai/brand.
 export const openRouterIcon: ProviderIcon = {

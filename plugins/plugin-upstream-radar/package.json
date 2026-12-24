@@ -1,5 +1,5 @@
 {
-  "name": "@cobyte/plugin-upstream-radar",
+  "name": "@raylane/plugin-upstream-radar",
   "version": "0.2.0",
   "private": true,
   "license": "MIT",
@@ -20,7 +20,7 @@
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
-    "@cobyte/plugin-sdk": "workspace:*",
+    "@raylane/plugin-sdk": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

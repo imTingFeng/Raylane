@@ -32,7 +32,7 @@ databases, including T3-managed profiles. Set `OPENCODE_DATA_DIR` or `ANTIGRAVIT
 server to read a different data directory; comma-separated paths read multiple directories.
 
 Cursor reads account usage from Cursor's API for the account you signed in with in T3 or set as
-`CURSOR_API_KEY`. This includes headless CoByte sessions and desktop usage across machines; the same
+`CURSOR_API_KEY`. This includes headless Raylane sessions and desktop usage across machines; the same
 account counts once across connected environments. T3 does not estimate missing tokens from
 conversation text.
 
@@ -50,7 +50,7 @@ depend on each project's working directory and cannot be reliably discovered by 
 sharing a history directory count once.
 
 The server saves its first hostname in `<T3 home>/usage-host-id`, so a recreated container keeps
-its usage identity when T3 home is persisted. Set `COBYTE_HOST_ID` to choose the identity
+its usage identity when T3 home is persisted. Set `RAYLANE_HOST_ID` to choose the identity
 explicitly.
 
 When your app and server support different providers, usage totals may cover only the providers
@@ -198,7 +198,7 @@ the dialog.
 ## Show only some models
 
 To count only some models, or to leave some out, add `usageModelFilter` to the server's
-`settings.json` in its `userdata` directory, such as `~/.cobyte/userdata/settings.json`:
+`settings.json` in its `userdata` directory, such as `~/.raylane/userdata/settings.json`:
 
 ```json
 {
@@ -315,7 +315,7 @@ need it.
 
 In **Settings → Providers → Usage providers → Add HTTP source**, choose the environment that can
 reach your quota server and enter the full endpoint URL. If the endpoint requires authentication,
-supply a bearer token. The selected CoByte environment sends a read-only GET with
+supply a bearer token. The selected Raylane environment sends a read-only GET with
 `Accept: application/json` and shows the result in **Usage → Limits**.
 
 Return JSON in this format, with stable IDs for accounts and their windows.

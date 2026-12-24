@@ -1,4 +1,4 @@
-import { ClaudeSettings, ProviderDriverKind } from "@cobyte/contracts";
+import { ClaudeSettings, ProviderDriverKind } from "@raylane/contracts";
 import * as Cache from "effect/Cache";
 import type * as Cause from "effect/Cause";
 import * as Duration from "effect/Duration";
@@ -15,11 +15,11 @@ import { HttpClient } from "effect/http";
 import { ChildProcessSpawner } from "effect/process";
 
 import { makeClaudeTextGeneration } from "../../textGeneration/ClaudeTextGeneration.ts";
-import * as ProviderLatestVersions from "@cobyte/provider-core/server/ProviderLatestVersions";
-import * as ProviderHost from "@cobyte/provider-core/server/ProviderHost";
+import * as ProviderLatestVersions from "@raylane/provider-core/server/ProviderLatestVersions";
+import * as ProviderHost from "@raylane/provider-core/server/ProviderHost";
 import * as ServerConfig from "../../config.ts";
-import { expandHomePath } from "@cobyte/provider-core/server/pathExpansion";
-import * as ProviderEventLoggers from "@cobyte/provider-core/server/ProviderEventLoggers";
+import { expandHomePath } from "@raylane/provider-core/server/pathExpansion";
+import * as ProviderEventLoggers from "@raylane/provider-core/server/ProviderEventLoggers";
 import {
   createClaudeAdapterV2,
   type ClaudeAdapterV2DriverEnv,
@@ -36,8 +36,8 @@ import {
   probeClaudeWorkspaceSnapshot,
   type ClaudeCapabilitiesProbe,
 } from "../ClaudeProvider.ts";
-import { makeManagedServerProvider } from "@cobyte/provider-core/server/managedProvider";
-import * as ModelCatalog from "@cobyte/provider-core/server/ModelCatalog";
+import { makeManagedServerProvider } from "@raylane/provider-core/server/managedProvider";
+import * as ModelCatalog from "@raylane/provider-core/server/ModelCatalog";
 import {
   resolveClaudeModelCatalog,
   scopeClaudeUpgradeMessageToChannel,
@@ -50,21 +50,21 @@ import {
   defaultProviderContinuationIdentity,
   type ProviderDriver,
   type ProviderInstance,
-} from "@cobyte/provider-core/server/driver";
-import { withInstanceIdentity } from "@cobyte/provider-core/server/instanceIdentity";
-import { enrichProviderSnapshotWithVersionAdvisory } from "@cobyte/provider-core/server/maintenanceResolver";
+} from "@raylane/provider-core/server/driver";
+import { withInstanceIdentity } from "@raylane/provider-core/server/instanceIdentity";
+import { enrichProviderSnapshotWithVersionAdvisory } from "@raylane/provider-core/server/maintenanceResolver";
 import {
   haveProviderSnapshotSettingsChanged,
   makeProviderSnapshotSettingsSource,
   type ProviderSnapshotSettings,
-} from "@cobyte/provider-core/server/snapshotSettings";
+} from "@raylane/provider-core/server/snapshotSettings";
 import {
   makeClaudeCapabilitiesCacheKey,
   makeClaudeContinuationGroupKey,
   mergeClaudeProcessEnvironment,
   resolveClaudeHomePath,
 } from "./ClaudeHome.ts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import { makeClaudeMaintenanceResolution } from "./ClaudeMaintenance.ts";
 const decodeClaudeSettings = Schema.decodeSync(ClaudeSettings);
 

@@ -4,11 +4,11 @@ import {
   EnvironmentId,
   MessageId,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   formatAssistantCitationHref,
   parseAssistantCitationHref,
-} from "@cobyte/shared/assistantCitations";
+} from "@raylane/shared/assistantCitations";
 
 import {
   type AssistantTextSelector,
@@ -262,7 +262,7 @@ describe("captureAssistantTextSelection", () => {
     const viewport = new SelectionNode("MAIN").append(
       source,
       new SelectionNode("DIV", "", { "data-select-none": "" }).append(textNode("echo ok")),
-      new SelectionNode("H3", "", { "data-select-none": "" }).append(textNode("CoByte")),
+      new SelectionNode("H3", "", { "data-select-none": "" }).append(textNode("Raylane")),
       assistantSource(nextParagraph),
     );
 

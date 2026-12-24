@@ -7,7 +7,7 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
-import * as NetService from "@cobyte/shared/Net";
+import * as NetService from "@raylane/shared/Net";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as ElectronApp from "../electron/ElectronApp.ts";
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
@@ -49,7 +49,7 @@ import * as DesktopSnapShot from "../snapShot/DesktopSnapShot.ts";
 import * as DesktopWslBackend from "../wsl/DesktopWslBackend.ts";
 import * as DesktopRelayConnector from "../relay/DesktopRelayConnector.ts";
 import * as DesktopRendererHistory from "../telemetry/DesktopRendererHistory.ts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import { msg } from "gt-i18n";
 import { m } from "../i18n/messages.ts";
 
@@ -85,7 +85,7 @@ export class DesktopDevelopmentBackendPortRequiredError extends Schema.TaggedErr
   {},
 ) {
   override get message(): string {
-    return "COBYTE_PORT is required in desktop development.";
+    return "RAYLANE_PORT is required in desktop development.";
   }
 }
 
@@ -157,7 +157,7 @@ const handleFatalStartupError = Effect.fn("desktop.startup.handleFatalStartupErr
   const wasQuitting = yield* Ref.getAndSet(state.quitting, true);
   if (!wasQuitting) {
     yield* electronDialog.showErrorBox(
-      m(msg("CoByte failed to start")),
+      m(msg("Raylane failed to start")),
       `Stage: ${stage}\n${message}${detail}`,
     );
   }
@@ -220,7 +220,7 @@ const stopAllPoolInstances = Effect.fn("desktop.app.stopAllPoolInstances")(funct
 
 // Spawns the local backend as soon as the protocol, IPC, and legacy storage that every window needs exist.
 /**
- * The server reads COBYTE_FEATURE_FLAGS once at start, from the value cached at the last
+ * The server reads RAYLANE_FEATURE_FLAGS once at start, from the value cached at the last
  * discovery. When the login shell now sets different flags, restart it so they apply.
  */
 const restartOnFeatureFlagChange = Effect.fn("desktop.restartOnFeatureFlagChange")(function* (
@@ -228,15 +228,15 @@ const restartOnFeatureFlagChange = Effect.fn("desktop.restartOnFeatureFlagChange
 ) {
   const state = yield* DesktopState.DesktopState;
   const shellEnvironment = yield* DesktopShellEnvironment.DesktopShellEnvironment;
-  let startedWith = (yield* HostProcess.Environment).COBYTE_FEATURE_FLAGS;
+  let startedWith = (yield* HostProcess.Environment).RAYLANE_FEATURE_FLAGS;
   yield* shellEnvironment.updates.pipe(
     Stream.filter((snapshot) => snapshot.discovered),
     Stream.runForEach(
       Effect.fnUntraced(function* (snapshot) {
-        const flags = snapshot.environment.COBYTE_FEATURE_FLAGS ?? undefined;
+        const flags = snapshot.environment.RAYLANE_FEATURE_FLAGS ?? undefined;
         if (flags === startedWith || (yield* Ref.get(state.quitting))) return;
         startedWith = flags;
-        yield* logBootstrapInfo("restarting backend for changed COBYTE_FEATURE_FLAGS");
+        yield* logBootstrapInfo("restarting backend for changed RAYLANE_FEATURE_FLAGS");
         yield* backend.stop();
         yield* backend.start;
       }),
@@ -417,7 +417,7 @@ const bootstrap = Effect.fn("desktop.bootstrap")(function* (backendStarted: bool
         Effect.flatMap((found) =>
           found || environment.platform === "win32"
             ? installCli
-            : logBootstrapInfo("skipped installing the cobyte command without the shell PATH"),
+            : logBootstrapInfo("skipped installing the raylane command without the shell PATH"),
         ),
       ),
     );
@@ -571,7 +571,7 @@ const scopedProgram = Effect.scoped(
 
     yield* Effect.addFinalizer(() =>
       // Dispose backends, SnapShot worker pools, and tray before writing shutdown-ready so
-      // helper CoByte.exe workers exit before an updater observes the marker.
+      // helper Raylane.exe workers exit before an updater observes the marker.
       stopAllPoolInstances().pipe(
         Effect.ensuring(snapShot.shutdown),
         Effect.ensuring(Ref.get(trayShutdownRef).pipe(Effect.flatten)),

@@ -14,8 +14,8 @@ import {
   type CurrencyCode,
   type OrchestrationV2AppThread,
   type ThreadCoordinatorMode,
-} from "@cobyte/contracts";
-import { resetCoordinatorSessionOverrides } from "@cobyte/shared/coordinator";
+} from "@raylane/contracts";
+import { resetCoordinatorSessionOverrides } from "@raylane/shared/coordinator";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 import { RESUME_SPLIT_REASON } from "./autoResumeDelegation.ts";
@@ -150,8 +150,8 @@ describe("coordinatorRouting regression fixes (B3, H5, H6, M1)", () => {
   });
 
   it("H5: verifyStageHandoffFiles accepts regular files inside canonical root and rejects directories or escaping paths", () => {
-    const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-handoff-check-"));
-    const outside = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-handoff-outside-"));
+    const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-handoff-check-"));
+    const outside = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-handoff-outside-"));
     try {
       const validFile = NodePath.join(root, "src", "file.ts");
       const subDir = NodePath.join(root, "src");

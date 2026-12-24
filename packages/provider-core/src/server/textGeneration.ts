@@ -6,7 +6,7 @@ import type {
   PullRequestReviewGuide,
   TextGenerationError,
   ThreadPromptSuggestionResult,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import type * as Effect from "effect/Effect";
 
 import type { TextGenerationPolicy } from "./textGenerationPolicy.ts";

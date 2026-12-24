@@ -1,4 +1,4 @@
-import { EnvironmentId, ProviderInstanceId, ScheduledTaskId } from "@cobyte/contracts";
+import { EnvironmentId, ProviderInstanceId, ScheduledTaskId } from "@raylane/contracts";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -12,9 +12,9 @@ import { resolveSettingsScope } from "./settingsScope";
 import { retainSettingsScope, validateSettingsRouteSearch } from "./settingsScopeNavigation";
 
 const checkoutSearch = {
-  project: "repository:cobyte",
+  project: "repository:raylane",
   machine: "remote-server",
-  checkout: "remote-server:/home/user/CoByte",
+  checkout: "remote-server:/home/user/Raylane",
 };
 
 function createSettingsRouter(initialEntry = "/settings/general") {
@@ -121,7 +121,7 @@ describe("settings scope navigation", () => {
         search: checkoutSearch,
       });
 
-      const regroupedCheckout = { ...checkoutSearch, project: "separate:cobyte" };
+      const regroupedCheckout = { ...checkoutSearch, project: "separate:raylane" };
       await router.navigate({
         from: "/settings",
         to: router.state.location.pathname,

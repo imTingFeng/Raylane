@@ -10,16 +10,16 @@ import type {
   OrchestrationV2StoredEvent,
   ProjectId,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   isListedThreadLineage,
   isLiveSubagentShell,
   isOlderSettledThreadShell,
   OrchestrationProjectShell as ProjectShellSchema,
   OrchestrationV2ThreadShell as ThreadShellSchema,
-} from "@cobyte/contracts";
-import { turnItemCanChangeUserWait } from "@cobyte/shared/agentAwareness";
-import * as NodeSqliteClient from "@cobyte/shared/nodeSqliteClient";
+} from "@raylane/contracts";
+import { turnItemCanChangeUserWait } from "@raylane/shared/agentAwareness";
+import * as NodeSqliteClient from "@raylane/shared/nodeSqliteClient";
 // @effect-diagnostics-next-line nodeBuiltinImport:off - a synchronous digest of a few project rows.
 import * as NodeCrypto from "node:crypto";
 import type * as Arr from "effect/Array";

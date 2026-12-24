@@ -1,13 +1,13 @@
 import {
   capitalizeTerm,
   sourceControlClients,
-} from "@cobyte/client-runtime/source-control-clients";
+} from "@raylane/client-runtime/source-control-clients";
 import {
   COMPOSER_CONTEXT_PREVIEW_COMMENT_MAX_CHARS,
   COMPOSER_CONTEXT_REVIEW_DIFF_MAX_CHARS,
   COMPOSER_CONTEXT_REVIEW_TEXT_MAX_CHARS,
   COMPOSER_CONTEXT_TERMINAL_TEXT_MAX_CHARS,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import type {
   ChatFileAttachment,
   ChatImageAttachment,
@@ -27,15 +27,15 @@ import type {
   TerminalContextRecord,
   ThreadContextRecord,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { decodeMsg, msg } from "gt-react";
-import { upgradeLegacyContextMessage } from "@cobyte/shared/composerContextLegacy";
-import { encodeComposerContextFragment } from "@cobyte/shared/composerContextClipboard";
+import { upgradeLegacyContextMessage } from "@raylane/shared/composerContextLegacy";
+import { encodeComposerContextFragment } from "@raylane/shared/composerContextClipboard";
 import {
   collectComposerContextReferences,
   sanitizeComposerContextLabel,
   toKindScopedComposerContextId,
-} from "@cobyte/shared/composerContextReferences";
+} from "@raylane/shared/composerContextReferences";
 
 import {
   type ComposerContextReference,

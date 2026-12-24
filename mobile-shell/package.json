@@ -1,8 +1,8 @@
 {
-  "name": "cobyte-mobile-shell",
+  "name": "raylane-mobile-shell",
   "version": "0.1.0",
   "private": true,
-  "description": "Thin Capacitor native shell (dev.cobyte.mobile) that bundles the static apps/remote/dist output. Intentionally outside the pnpm workspace.",
+  "description": "Thin Capacitor native shell (dev.raylane.mobile) that bundles the static apps/remote/dist output. Intentionally outside the pnpm workspace.",
   "license": "MIT",
   "type": "module",
   "scripts": {

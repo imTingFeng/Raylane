@@ -5,7 +5,7 @@ import type {
   AdvertisedEndpointReachability,
   AdvertisedEndpointSource,
   AdvertisedEndpointStatus,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 export interface CreateAdvertisedEndpointInput {
   readonly id: string;

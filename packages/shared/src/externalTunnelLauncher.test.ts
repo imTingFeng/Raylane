@@ -32,7 +32,7 @@ import {
   parseLauncherCliArgs,
   parseLegacyTunnelLauncherDefaults,
   posixImageMatches,
-  downgradeCobyteToLegacyT3HealthUrl,
+  downgradeRaylaneToLegacyT3HealthUrl,
   probeSupervisorLifetimeLock,
   readRuntimeChildren,
   readSupervisorState,
@@ -47,7 +47,7 @@ import {
   writeSupervisorStateAtomic,
 } from "./externalTunnelLauncher.ts";
 
-// oxlint-disable-next-line cobyte/no-global-process-runtime -- Real Win32 subprocess fixtures only run on Windows.
+// oxlint-disable-next-line raylane/no-global-process-runtime -- Real Win32 subprocess fixtures only run on Windows.
 const IS_WIN32 = NodeOS.platform() === "win32";
 
 function cleanupTempDir(dirPath: string): void {
@@ -140,15 +140,15 @@ describe("externalTunnelLauncher pure helpers", () => {
   it("upgrades legacy health URLs, parses legacy launcher defaults, and compares 64-bit FILETIME losslessly", () => {
     expect(
       upgradeLegacyTunnelHealthUrl("https://host.example.com/.well-known/t3/environment"),
-    ).toBe("https://host.example.com/.well-known/cobyte/environment");
+    ).toBe("https://host.example.com/.well-known/raylane/environment");
     expect(
-      upgradeLegacyTunnelHealthUrl("https://host.example.com/.well-known/cobyte/environment"),
-    ).toBe("https://host.example.com/.well-known/cobyte/environment");
+      upgradeLegacyTunnelHealthUrl("https://host.example.com/.well-known/raylane/environment"),
+    ).toBe("https://host.example.com/.well-known/raylane/environment");
     expect(upgradeLegacyTunnelHealthUrl("https://host.example.com/healthz")).toBe(
       "https://host.example.com/healthz",
     );
 
-    expect(isEnvironmentHealthUrl("https://host.example.com/.well-known/cobyte/environment")).toBe(
+    expect(isEnvironmentHealthUrl("https://host.example.com/.well-known/raylane/environment")).toBe(
       true,
     );
     expect(isEnvironmentHealthUrl("https://host.example.com/.well-known/t3/environment")).toBe(
@@ -198,7 +198,7 @@ SSH_TARGET="eu-vps"
   });
 
   it("enforces fail-closed supervisor state persistence (NO .bak) and secret-free config fingerprints", async () => {
-    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-launcher-state-"));
+    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-launcher-state-"));
     try {
       // Clean initial absence -> unpaused, not corrupted.
       const clean = readSupervisorState(tmpRoot);
@@ -273,9 +273,9 @@ SSH_TARGET="eu-vps"
 });
 
 describe.skipIf(!IS_WIN32)("V1 real Win32 Job Object, FILETIME, lock & circuit invariants", () => {
-  // oxlint-disable-next-line cobyte/no-test-timeout-or-unreasoned-skip -- Real Win32 PowerShell + Add-Type C# compilation subprocess fixture.
+  // oxlint-disable-next-line raylane/no-test-timeout-or-unreasoned-skip -- Real Win32 PowerShell + Add-Type C# compilation subprocess fixture.
   it("V1(a): PROC_THREAD_ATTRIBUTE_JOB_LIST reaps child on hard supervisor kill AND fails closed with 0 child on invalid/closed job", async () => {
-    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-v1a-job-"));
+    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-v1a-job-"));
     let supProc: NodeChildProcess.ChildProcess | null = null;
     try {
       const port = await reserveEphemeralPort();
@@ -291,7 +291,7 @@ setInterval(() => {}, 1000);
 `,
         "utf8",
       );
-      const launcherPath = NodePath.join(tmpRoot, "cobyte-tunnel.ps1");
+      const launcherPath = NodePath.join(tmpRoot, "raylane-tunnel.ps1");
       const psContent = generateWindowsLauncherScript({
         installDir: tmpRoot,
         mode: "ssh",
@@ -310,10 +310,10 @@ setInterval(() => {}, 1000);
           stdio: "ignore",
           env: {
             ...process.env,
-            COBYTE_TUNNEL_HY2_BIN: process.execPath,
-            COBYTE_TUNNEL_HY2_ARGS: `"${dummyChildScript}"`,
-            COBYTE_TUNNEL_HY2_PORTS: String(port),
-            COBYTE_TUNNEL_SKIP_FWD: "1",
+            RAYLANE_TUNNEL_HY2_BIN: process.execPath,
+            RAYLANE_TUNNEL_HY2_ARGS: `"${dummyChildScript}"`,
+            RAYLANE_TUNNEL_HY2_PORTS: String(port),
+            RAYLANE_TUNNEL_SKIP_FWD: "1",
           },
         },
       );
@@ -353,14 +353,14 @@ ${csharp}
 '@
 $zeroFailed = $false
 try {
-  [CoByteTunnelNative]::SpawnInJobSuspended([IntPtr]::Zero, $env:NODE_EXE, $env:ARGS_STR, $env:WORK_DIR, $env:OUT_LOG, $env:ERR_LOG) | Out-Null
+  [RaylaneTunnelNative]::SpawnInJobSuspended([IntPtr]::Zero, $env:NODE_EXE, $env:ARGS_STR, $env:WORK_DIR, $env:OUT_LOG, $env:ERR_LOG) | Out-Null
 } catch { $zeroFailed = $true }
 
 $closedFailed = $false
-$job = [CoByteTunnelNative]::CreateKillOnCloseJob()
-[CoByteTunnelNative]::CloseHandleSafe($job)
+$job = [RaylaneTunnelNative]::CreateKillOnCloseJob()
+[RaylaneTunnelNative]::CloseHandleSafe($job)
 try {
-  [CoByteTunnelNative]::SpawnInJobSuspended($job, $env:NODE_EXE, $env:ARGS_STR, $env:WORK_DIR, $env:OUT_LOG, $env:ERR_LOG) | Out-Null
+  [RaylaneTunnelNative]::SpawnInJobSuspended($job, $env:NODE_EXE, $env:ARGS_STR, $env:WORK_DIR, $env:OUT_LOG, $env:ERR_LOG) | Out-Null
 } catch { $closedFailed = $true }
 Write-Output "$zeroFailed|$closedFailed"
 `;
@@ -394,9 +394,9 @@ Write-Output "$zeroFailed|$closedFailed"
     }
   }, 30_000);
 
-  // oxlint-disable-next-line cobyte/no-test-timeout-or-unreasoned-skip -- Real Win32 PowerShell + Add-Type C# compilation subprocess fixture.
+  // oxlint-disable-next-line raylane/no-test-timeout-or-unreasoned-skip -- Real Win32 PowerShell + Add-Type C# compilation subprocess fixture.
   it("V1(b): preserves 1-tick mismatched & healthy unmanaged listeners while reclaiming exact orphan listener via single handle", async () => {
-    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-v1b-reclaim-"));
+    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-v1b-reclaim-"));
     const spawnCleanupPids: number[] = [];
     let healthServer: NodeHttp.Server | null = null;
     try {
@@ -411,7 +411,7 @@ setInterval(() => {}, 1000);
 `,
         "utf8",
       );
-      const launcherPath = NodePath.join(tmpRoot, "cobyte-tunnel.ps1");
+      const launcherPath = NodePath.join(tmpRoot, "raylane-tunnel.ps1");
       NodeFS.writeFileSync(
         launcherPath,
         generateWindowsLauncherScript({
@@ -472,10 +472,10 @@ setInterval(() => {}, 1000);
           timeout: 12_000,
           env: {
             ...process.env,
-            COBYTE_TUNNEL_HY2_BIN: process.execPath,
-            COBYTE_TUNNEL_HY2_ARGS: `"${listenerScript}"`,
-            COBYTE_TUNNEL_HY2_PORTS: String(port),
-            COBYTE_TUNNEL_SKIP_FWD: "1",
+            RAYLANE_TUNNEL_HY2_BIN: process.execPath,
+            RAYLANE_TUNNEL_HY2_ARGS: `"${listenerScript}"`,
+            RAYLANE_TUNNEL_HY2_PORTS: String(port),
+            RAYLANE_TUNNEL_SKIP_FWD: "1",
           },
         },
       );
@@ -500,7 +500,7 @@ setInterval(() => {}, 1000);
       NodeFS.writeFileSync(
         NodePath.join(tmpRoot, TUNNEL_META_FILENAME),
         JSON.stringify({
-          healthUrl: `http://127.0.0.1:${healthPort}/.well-known/cobyte/environment`,
+          healthUrl: `http://127.0.0.1:${healthPort}/.well-known/raylane/environment`,
           remotePort: 59102,
           localPort: 3773,
         }),
@@ -533,10 +533,10 @@ setInterval(() => {}, 1000);
             timeout: 12_000,
             env: {
               ...process.env,
-              COBYTE_TUNNEL_HY2_BIN: process.execPath,
-              COBYTE_TUNNEL_HY2_ARGS: `"${listenerScript}"`,
-              COBYTE_TUNNEL_HY2_PORTS: String(port),
-              COBYTE_TUNNEL_SKIP_FWD: "1",
+              RAYLANE_TUNNEL_HY2_BIN: process.execPath,
+              RAYLANE_TUNNEL_HY2_ARGS: `"${listenerScript}"`,
+              RAYLANE_TUNNEL_HY2_PORTS: String(port),
+              RAYLANE_TUNNEL_SKIP_FWD: "1",
             },
           },
           (error, stdout) => {
@@ -559,10 +559,10 @@ setInterval(() => {}, 1000);
           stdio: "ignore",
           env: {
             ...process.env,
-            COBYTE_TUNNEL_HY2_BIN: process.execPath,
-            COBYTE_TUNNEL_HY2_ARGS: `"${listenerScript}"`,
-            COBYTE_TUNNEL_HY2_PORTS: String(port),
-            COBYTE_TUNNEL_SKIP_FWD: "1",
+            RAYLANE_TUNNEL_HY2_BIN: process.execPath,
+            RAYLANE_TUNNEL_HY2_ARGS: `"${listenerScript}"`,
+            RAYLANE_TUNNEL_HY2_PORTS: String(port),
+            RAYLANE_TUNNEL_SKIP_FWD: "1",
           },
         },
       );
@@ -601,9 +601,9 @@ setInterval(() => {}, 1000);
     }
   }, 40_000);
 
-  // oxlint-disable-next-line cobyte/no-test-timeout-or-unreasoned-skip -- Multi-attempt Win32 PowerShell + Add-Type C# subprocess fixture.
+  // oxlint-disable-next-line raylane/no-test-timeout-or-unreasoned-skip -- Multi-attempt Win32 PowerShell + Add-Type C# subprocess fixture.
   it("V1(c): enforces fail-closed state corruption, kernel lifetime lock under corrupted runtime-children.json, and 2-strike auth circuit reset on config change", async () => {
-    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-v1c-circuit-"));
+    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-v1c-circuit-"));
     const cleanupPids: number[] = [];
     try {
       const port = await reserveEphemeralPort();
@@ -611,7 +611,7 @@ setInterval(() => {}, 1000);
       const hy2CfgPath = NodePath.join(tmpRoot, "config", "hysteria.yaml");
       NodeFS.writeFileSync(hy2CfgPath, "server: vps:443\nauth: initial-pw\n", "utf8");
 
-      const launcherPath = NodePath.join(tmpRoot, "cobyte-tunnel.ps1");
+      const launcherPath = NodePath.join(tmpRoot, "raylane-tunnel.ps1");
       NodeFS.writeFileSync(
         launcherPath,
         generateWindowsLauncherScript({
@@ -644,10 +644,10 @@ setInterval(() => {}, 1000);
           timeout: 12_000,
           env: {
             ...process.env,
-            COBYTE_TUNNEL_HY2_BIN: process.execPath,
-            COBYTE_TUNNEL_HY2_ARGS: `"${markerScript}"`,
-            COBYTE_TUNNEL_HY2_PORTS: String(port),
-            COBYTE_TUNNEL_SKIP_FWD: "1",
+            RAYLANE_TUNNEL_HY2_BIN: process.execPath,
+            RAYLANE_TUNNEL_HY2_ARGS: `"${markerScript}"`,
+            RAYLANE_TUNNEL_HY2_PORTS: String(port),
+            RAYLANE_TUNNEL_SKIP_FWD: "1",
           },
         },
       );
@@ -667,10 +667,10 @@ setInterval(() => {}, 1000);
           stdio: "ignore",
           env: {
             ...process.env,
-            COBYTE_TUNNEL_HY2_BIN: process.execPath,
-            COBYTE_TUNNEL_HY2_ARGS: `"${holdScript}"`,
-            COBYTE_TUNNEL_HY2_PORTS: String(port),
-            COBYTE_TUNNEL_SKIP_FWD: "1",
+            RAYLANE_TUNNEL_HY2_BIN: process.execPath,
+            RAYLANE_TUNNEL_HY2_ARGS: `"${holdScript}"`,
+            RAYLANE_TUNNEL_HY2_PORTS: String(port),
+            RAYLANE_TUNNEL_SKIP_FWD: "1",
           },
         },
       );
@@ -701,10 +701,10 @@ setInterval(() => {}, 1000);
           timeout: 12_000,
           env: {
             ...process.env,
-            COBYTE_TUNNEL_HY2_BIN: process.execPath,
-            COBYTE_TUNNEL_HY2_ARGS: `"${markerScript}"`,
-            COBYTE_TUNNEL_HY2_PORTS: String(port),
-            COBYTE_TUNNEL_SKIP_FWD: "1",
+            RAYLANE_TUNNEL_HY2_BIN: process.execPath,
+            RAYLANE_TUNNEL_HY2_ARGS: `"${markerScript}"`,
+            RAYLANE_TUNNEL_HY2_PORTS: String(port),
+            RAYLANE_TUNNEL_SKIP_FWD: "1",
           },
         },
       );
@@ -754,10 +754,10 @@ process.exit(0);
             stdio: "ignore",
             env: {
               ...process.env,
-              COBYTE_TUNNEL_HY2_BIN: process.execPath,
-              COBYTE_TUNNEL_HY2_ARGS: `"${failingChild}"`,
-              COBYTE_TUNNEL_HY2_PORTS: String(port),
-              COBYTE_TUNNEL_SKIP_FWD: "1",
+              RAYLANE_TUNNEL_HY2_BIN: process.execPath,
+              RAYLANE_TUNNEL_HY2_ARGS: `"${failingChild}"`,
+              RAYLANE_TUNNEL_HY2_PORTS: String(port),
+              RAYLANE_TUNNEL_SKIP_FWD: "1",
             },
           },
         );
@@ -837,10 +837,10 @@ process.exit(0);
           timeout: 12_000,
           env: {
             ...process.env,
-            COBYTE_TUNNEL_HY2_BIN: process.execPath,
-            COBYTE_TUNNEL_HY2_ARGS: `"${failingChild}"`,
-            COBYTE_TUNNEL_HY2_PORTS: String(port),
-            COBYTE_TUNNEL_SKIP_FWD: "1",
+            RAYLANE_TUNNEL_HY2_BIN: process.execPath,
+            RAYLANE_TUNNEL_HY2_ARGS: `"${failingChild}"`,
+            RAYLANE_TUNNEL_HY2_PORTS: String(port),
+            RAYLANE_TUNNEL_SKIP_FWD: "1",
           },
         },
       );
@@ -870,9 +870,9 @@ process.exit(0);
     }
   }, 60_000);
 
-  // oxlint-disable-next-line cobyte/no-test-timeout-or-unreasoned-skip -- Real Win32 PowerShell + Add-Type C# compilation subprocess fixture.
+  // oxlint-disable-next-line raylane/no-test-timeout-or-unreasoned-skip -- Real Win32 PowerShell + Add-Type C# compilation subprocess fixture.
   it("V1(d-launcher): concurrent .control.lock pause before launcher claims ownership exits 0 with 0 children and 0 registration writes", async () => {
-    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-v1d-race-"));
+    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-v1d-race-"));
     try {
       const markerPath = NodePath.join(tmpRoot, "raced-child.txt");
       const childScript = NodePath.join(tmpRoot, "raced-child.js");
@@ -881,7 +881,7 @@ process.exit(0);
         `require("node:fs").writeFileSync(${JSON.stringify(markerPath)}, "should-not-run");`,
         "utf8",
       );
-      const launcherPath = NodePath.join(tmpRoot, "cobyte-tunnel.ps1");
+      const launcherPath = NodePath.join(tmpRoot, "raylane-tunnel.ps1");
       NodeFS.writeFileSync(
         launcherPath,
         generateWindowsLauncherScript({
@@ -905,9 +905,9 @@ process.exit(0);
           stdio: "pipe",
           env: {
             ...process.env,
-            COBYTE_TUNNEL_HY2_BIN: process.execPath,
-            COBYTE_TUNNEL_HY2_ARGS: `"${childScript}"`,
-            COBYTE_TUNNEL_SKIP_FWD: "1",
+            RAYLANE_TUNNEL_HY2_BIN: process.execPath,
+            RAYLANE_TUNNEL_HY2_ARGS: `"${childScript}"`,
+            RAYLANE_TUNNEL_SKIP_FWD: "1",
           },
         },
       );
@@ -930,15 +930,15 @@ process.exit(0);
     }
   }, 20_000);
 
-  // oxlint-disable-next-line cobyte/no-test-timeout-or-unreasoned-skip -- Real Win32 PowerShell + Job Object subprocess fixture.
+  // oxlint-disable-next-line raylane/no-test-timeout-or-unreasoned-skip -- Real Win32 PowerShell + Job Object subprocess fixture.
   it("Finding 1: auto mode deletes Test-FrpcRunnable, spawns 0 probes/children when paused, and reaps fallback ssh child on supervisor kill", async () => {
-    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-f1-auto-"));
+    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-f1-auto-"));
     let supProc: NodeChildProcess.ChildProcess | null = null;
     try {
       const port = await reserveEphemeralPort();
       NodeFS.mkdirSync(NodePath.join(tmpRoot, "bin"), { recursive: true });
       NodeFS.mkdirSync(NodePath.join(tmpRoot, "config"), { recursive: true });
-      const launcherPath = NodePath.join(tmpRoot, "cobyte-tunnel.ps1");
+      const launcherPath = NodePath.join(tmpRoot, "raylane-tunnel.ps1");
       const psScript = generateWindowsLauncherScript({
         installDir: tmpRoot,
         mode: "auto",
@@ -978,11 +978,11 @@ process.exit(0);
           timeout: 12_000,
           env: {
             ...process.env,
-            COBYTE_TUNNEL_HY2_BIN: process.execPath,
-            COBYTE_TUNNEL_HY2_ARGS: `"${markerScript}"`,
-            COBYTE_TUNNEL_FRPC_BIN: fakeFrpc,
-            COBYTE_TUNNEL_SSH_BIN: process.execPath,
-            COBYTE_TUNNEL_SSH_ARGS: `"${markerScript}"`,
+            RAYLANE_TUNNEL_HY2_BIN: process.execPath,
+            RAYLANE_TUNNEL_HY2_ARGS: `"${markerScript}"`,
+            RAYLANE_TUNNEL_FRPC_BIN: fakeFrpc,
+            RAYLANE_TUNNEL_SSH_BIN: process.execPath,
+            RAYLANE_TUNNEL_SSH_ARGS: `"${markerScript}"`,
           },
         },
       );
@@ -1009,12 +1009,12 @@ process.exit(0);
           stdio: "ignore",
           env: {
             ...process.env,
-            COBYTE_TUNNEL_HY2_BIN: process.execPath,
-            COBYTE_TUNNEL_HY2_ARGS: `"${hy2Script}"`,
-            COBYTE_TUNNEL_HY2_PORTS: String(port),
-            COBYTE_TUNNEL_FRPC_BIN: fakeFrpc,
-            COBYTE_TUNNEL_SSH_BIN: process.execPath,
-            COBYTE_TUNNEL_SSH_ARGS: `"${sshScript}"`,
+            RAYLANE_TUNNEL_HY2_BIN: process.execPath,
+            RAYLANE_TUNNEL_HY2_ARGS: `"${hy2Script}"`,
+            RAYLANE_TUNNEL_HY2_PORTS: String(port),
+            RAYLANE_TUNNEL_FRPC_BIN: fakeFrpc,
+            RAYLANE_TUNNEL_SSH_BIN: process.execPath,
+            RAYLANE_TUNNEL_SSH_ARGS: `"${sshScript}"`,
           },
         },
       );
@@ -1049,9 +1049,9 @@ process.exit(0);
     }
   }, 35_000);
 
-  // oxlint-disable-next-line cobyte/no-test-timeout-or-unreasoned-skip -- Real Win32 PowerShell orphan verification subprocess fixture.
+  // oxlint-disable-next-line raylane/no-test-timeout-or-unreasoned-skip -- Real Win32 PowerShell orphan verification subprocess fixture.
   it("Finding 2: refuses orphan reclamation when prior supervisor is 'unknown' (PID 4) OR child.pid mismatches", async () => {
-    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-f2-orphan-"));
+    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-f2-orphan-"));
     let dummyListener: NodeChildProcess.ChildProcess | null = null;
     try {
       const port = await reserveEphemeralPort();
@@ -1061,7 +1061,7 @@ process.exit(0);
         `require("node:net").createServer().listen(${port}, "127.0.0.1"); setInterval(() => {}, 1000);`,
         "utf8",
       );
-      const launcherPath = NodePath.join(tmpRoot, "cobyte-tunnel.ps1");
+      const launcherPath = NodePath.join(tmpRoot, "raylane-tunnel.ps1");
       NodeFS.writeFileSync(
         launcherPath,
         generateWindowsLauncherScript({
@@ -1129,10 +1129,10 @@ process.exit(0);
           timeout: 12_000,
           env: {
             ...process.env,
-            COBYTE_TUNNEL_HY2_BIN: process.execPath,
-            COBYTE_TUNNEL_HY2_ARGS: `"${listenerScript}"`,
-            COBYTE_TUNNEL_HY2_PORTS: String(port),
-            COBYTE_TUNNEL_SKIP_FWD: "1",
+            RAYLANE_TUNNEL_HY2_BIN: process.execPath,
+            RAYLANE_TUNNEL_HY2_ARGS: `"${listenerScript}"`,
+            RAYLANE_TUNNEL_HY2_PORTS: String(port),
+            RAYLANE_TUNNEL_SKIP_FWD: "1",
           },
         },
       );
@@ -1164,10 +1164,10 @@ process.exit(0);
           timeout: 12_000,
           env: {
             ...process.env,
-            COBYTE_TUNNEL_HY2_BIN: process.execPath,
-            COBYTE_TUNNEL_HY2_ARGS: `"${listenerScript}"`,
-            COBYTE_TUNNEL_HY2_PORTS: String(port),
-            COBYTE_TUNNEL_SKIP_FWD: "1",
+            RAYLANE_TUNNEL_HY2_BIN: process.execPath,
+            RAYLANE_TUNNEL_HY2_ARGS: `"${listenerScript}"`,
+            RAYLANE_TUNNEL_HY2_PORTS: String(port),
+            RAYLANE_TUNNEL_SKIP_FWD: "1",
           },
         },
       );
@@ -1188,9 +1188,9 @@ process.exit(0);
     }
   }, 30_000);
 
-  // oxlint-disable-next-line cobyte/no-test-timeout-or-unreasoned-skip -- Real Win32 lock contention, crash recovery & schema validation fixture.
+  // oxlint-disable-next-line raylane/no-test-timeout-or-unreasoned-skip -- Real Win32 lock contention, crash recovery & schema validation fixture.
   it("Findings 3, 4, 5, 6, 7: strict schema fail-closed, kernel UV_FS_O_EXLOCK crash recovery, TerminateVerified classification, cross-runtime configFingerprint & query-param standby probe", async () => {
-    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-f34567-"));
+    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-f34567-"));
     const cleanupPids: number[] = [];
     let healthServer: NodeHttp.Server | null = null;
     try {
@@ -1211,7 +1211,7 @@ process.exit(0);
         }),
         "utf8",
       );
-      const launcherPath = NodePath.join(tmpRoot, "cobyte-tunnel.ps1");
+      const launcherPath = NodePath.join(tmpRoot, "raylane-tunnel.ps1");
       const psScript = generateWindowsLauncherScript({
         installDir: tmpRoot,
         mode: "ssh",
@@ -1265,9 +1265,9 @@ process.exit(0);
             timeout: 12_000,
             env: {
               ...process.env,
-              COBYTE_TUNNEL_HY2_BIN: process.execPath,
-              COBYTE_TUNNEL_HY2_ARGS: `"${markerScript}"`,
-              COBYTE_TUNNEL_SKIP_FWD: "1",
+              RAYLANE_TUNNEL_HY2_BIN: process.execPath,
+              RAYLANE_TUNNEL_HY2_ARGS: `"${markerScript}"`,
+              RAYLANE_TUNNEL_SKIP_FWD: "1",
             },
           },
         );
@@ -1297,9 +1297,9 @@ process.exit(0);
           timeout: 12_000,
           env: {
             ...process.env,
-            COBYTE_TUNNEL_HY2_BIN: process.execPath,
-            COBYTE_TUNNEL_HY2_ARGS: `"${markerScript}"`,
-            COBYTE_TUNNEL_SKIP_FWD: "1",
+            RAYLANE_TUNNEL_HY2_BIN: process.execPath,
+            RAYLANE_TUNNEL_HY2_ARGS: `"${markerScript}"`,
+            RAYLANE_TUNNEL_SKIP_FWD: "1",
           },
         },
       );
@@ -1412,9 +1412,9 @@ setInterval(() => { void fd; }, 1000);
           timeout: 12_000,
           env: {
             ...process.env,
-            COBYTE_TUNNEL_HY2_BIN: process.execPath,
-            COBYTE_TUNNEL_HY2_ARGS: `"${markerScript}"`,
-            COBYTE_TUNNEL_SKIP_FWD: "1",
+            RAYLANE_TUNNEL_HY2_BIN: process.execPath,
+            RAYLANE_TUNNEL_HY2_ARGS: `"${markerScript}"`,
+            RAYLANE_TUNNEL_SKIP_FWD: "1",
           },
         },
       );
@@ -1461,19 +1461,19 @@ setInterval(() => { void fd; }, 1000);
         `http://127.0.0.1:${hPort}/.well-known/t3/environment?probe=1`,
       );
       expect(okQuery).toBe("True");
-      expect(seenUrls).toContain("/.well-known/cobyte/environment?probe=1");
+      expect(seenUrls).toContain("/.well-known/raylane/environment?probe=1");
 
       // Exact MIME essence: reject text/plain; x=application/json
       ctHeader = "text/plain; x=application/json";
       expect(
-        await runPsProbe(`http://127.0.0.1:${hPort}/.well-known/cobyte/environment?probe=2`),
+        await runPsProbe(`http://127.0.0.1:${hPort}/.well-known/raylane/environment?probe=2`),
       ).toBe("False");
 
       // Reject ok: "true" string
       ctHeader = "application/json";
       bodyJson = JSON.stringify({ ok: "true" });
       expect(
-        await runPsProbe(`http://127.0.0.1:${hPort}/.well-known/cobyte/environment?probe=3`),
+        await runPsProbe(`http://127.0.0.1:${hPort}/.well-known/raylane/environment?probe=3`),
       ).toBe("False");
 
       // Forwarder-failure backoff adherence (no 3s fixed retry bypass): measure child attempt gap directly.
@@ -1506,11 +1506,11 @@ process.exit(1);
           stdio: "ignore",
           env: {
             ...process.env,
-            COBYTE_TUNNEL_HY2_BIN: process.execPath,
-            COBYTE_TUNNEL_HY2_ARGS: `"${hy2KeepScript}"`,
-            COBYTE_TUNNEL_HY2_PORTS: String(hy2Port),
-            COBYTE_TUNNEL_SSH_BIN: process.execPath,
-            COBYTE_TUNNEL_SSH_ARGS: `"${failFwdScript}"`,
+            RAYLANE_TUNNEL_HY2_BIN: process.execPath,
+            RAYLANE_TUNNEL_HY2_ARGS: `"${hy2KeepScript}"`,
+            RAYLANE_TUNNEL_HY2_PORTS: String(hy2Port),
+            RAYLANE_TUNNEL_SSH_BIN: process.execPath,
+            RAYLANE_TUNNEL_SSH_ARGS: `"${failFwdScript}"`,
           },
         },
       );
@@ -1542,9 +1542,9 @@ process.exit(1);
     }
   }, 60_000);
 
-  // oxlint-disable-next-line cobyte/no-test-timeout-or-unreasoned-skip -- Real cross-process Win32 Node <-> PowerShell kernel lock & StrictJson verification.
+  // oxlint-disable-next-line raylane/no-test-timeout-or-unreasoned-skip -- Real cross-process Win32 Node <-> PowerShell kernel lock & StrictJson verification.
   it("Round-2 Findings 2, 3, 6 (Win32): cross-process Node<->PS1 UV_FS_O_EXLOCK, StrictJson parity matrix, mid-run .runtime-children.json corruption, and attemptConfigFingerprint attribution", async () => {
-    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-r2-win32-"));
+    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-r2-win32-"));
     const cleanupPids: number[] = [];
     let psHolder: NodeChildProcess.ChildProcess | null = null;
     try {
@@ -1720,7 +1720,7 @@ ConvertTo-Json -InputObject $results -Depth 5 -Compress
         "utf8",
       );
       writeSupervisorStateAtomic(tmpRoot, { ...DEFAULT_TUNNEL_SUPERVISOR_STATE, paused: false });
-      const launcherPath = NodePath.join(tmpRoot, "cobyte-tunnel.ps1");
+      const launcherPath = NodePath.join(tmpRoot, "raylane-tunnel.ps1");
       NodeFS.writeFileSync(launcherPath, psScript, "utf8");
       const spawnCountFile = NodePath.join(tmpRoot, "spawn-count.txt");
       const exitTriggerFile = NodePath.join(tmpRoot, "trigger-exit.txt");
@@ -1748,10 +1748,10 @@ const iv = setInterval(() => {
           stdio: "ignore",
           env: {
             ...process.env,
-            COBYTE_TUNNEL_HY2_BIN: process.execPath,
-            COBYTE_TUNNEL_HY2_ARGS: `"${childScript}"`,
-            COBYTE_TUNNEL_HY2_PORTS: String(midrunPort),
-            COBYTE_TUNNEL_SKIP_FWD: "1",
+            RAYLANE_TUNNEL_HY2_BIN: process.execPath,
+            RAYLANE_TUNNEL_HY2_ARGS: `"${childScript}"`,
+            RAYLANE_TUNNEL_HY2_PORTS: String(midrunPort),
+            RAYLANE_TUNNEL_SKIP_FWD: "1",
           },
         },
       );
@@ -1814,10 +1814,10 @@ const iv = setInterval(() => {
           stdio: "ignore",
           env: {
             ...process.env,
-            COBYTE_TUNNEL_HY2_BIN: process.execPath,
-            COBYTE_TUNNEL_HY2_ARGS: `"${authChildScript}"`,
-            COBYTE_TUNNEL_HY2_PORTS: String(authPort),
-            COBYTE_TUNNEL_SKIP_FWD: "1",
+            RAYLANE_TUNNEL_HY2_BIN: process.execPath,
+            RAYLANE_TUNNEL_HY2_ARGS: `"${authChildScript}"`,
+            RAYLANE_TUNNEL_HY2_PORTS: String(authPort),
+            RAYLANE_TUNNEL_SKIP_FWD: "1",
           },
         },
       );
@@ -1872,20 +1872,20 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
     ).toBe(true);
     expect(
       isLegacyT3EnvironmentHealthUrl(
-        "https://pc.example.com/.well-known/cobyte/environment?probe=1",
+        "https://pc.example.com/.well-known/raylane/environment?probe=1",
       ),
     ).toBe(false);
     expect(
-      downgradeCobyteToLegacyT3HealthUrl(
-        "https://pc.example.com/.well-known/cobyte/environment?token=abc",
+      downgradeRaylaneToLegacyT3HealthUrl(
+        "https://pc.example.com/.well-known/raylane/environment?token=abc",
       ),
     ).toBe("https://pc.example.com/.well-known/t3/environment?token=abc");
     expect(
-      isEnvironmentHealthUrl("https://pc.example.com/.well-known/cobyte/environment/?a=1"),
+      isEnvironmentHealthUrl("https://pc.example.com/.well-known/raylane/environment/?a=1"),
     ).toBe(true);
     expect(
       upgradeLegacyTunnelHealthUrl("https://pc.example.com/.well-known/t3/environment?probe=1"),
-    ).toBe("https://pc.example.com/.well-known/cobyte/environment?probe=1");
+    ).toBe("https://pc.example.com/.well-known/raylane/environment?probe=1");
 
     expect(isJsonMediaType("application/json")).toBe(true);
     expect(isJsonMediaType("application/json; charset=utf-8")).toBe(true);
@@ -1910,7 +1910,7 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
     expect(isValidEnvironmentHealthPayload([])).toBe(false);
 
     const posix = generatePosixLauncherScript({
-      installDir: "/home/alice/.cobyte/tunnel",
+      installDir: "/home/alice/.raylane/tunnel",
       mode: "auto",
       sshTarget: "sv-us-01",
       remotePort: 3773,
@@ -1919,7 +1919,7 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
     expect(posix).not.toContain('mkdir "$LOCK_DIR"');
     expect(posix).not.toContain('rm -rf "$LOCK_DIR"');
     expect(posix).toContain("DEFAULT_NODE_BIN='node'");
-    expect(posix).toContain('NODE_BIN="${COBYTE_NODE_BIN:-$DEFAULT_NODE_BIN}"');
+    expect(posix).toContain('NODE_BIN="${RAYLANE_NODE_BIN:-$DEFAULT_NODE_BIN}"');
     expect(posix).toContain("exec 8>&- 9>&-");
     expect(posix).toContain("_close_extra_fds()");
     expect(posix).toContain("POSIX::close");
@@ -2023,7 +2023,7 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
       sshTarget: "my-vps",
     });
 
-    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-r2-cli-fp-"));
+    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-r2-cli-fp-"));
     try {
       NodeFS.mkdirSync(NodePath.join(tmpRoot, "config"), { recursive: true });
       NodeFS.writeFileSync(
@@ -2084,7 +2084,7 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
           remotePort: 4444,
           localPort: 3773,
         });
-        const shFile = NodePath.join(tmpRoot, "cobyte-tunnel.sh");
+        const shFile = NodePath.join(tmpRoot, "raylane-tunnel.sh");
         NodeFS.writeFileSync(shFile, shScript, "utf8");
         const shRes = NodeChildProcess.spawnSync(
           shBin,
@@ -2096,8 +2096,8 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
             timeout: 15_000,
             env: {
               ...process.env,
-              COBYTE_NODE_BIN: process.execPath.replaceAll("\\", "/"),
-              COBYTE_TUNNEL_PRINT_EFFECTIVE: "1",
+              RAYLANE_NODE_BIN: process.execPath.replaceAll("\\", "/"),
+              RAYLANE_TUNNEL_PRINT_EFFECTIVE: "1",
               // Ensure POSIX script passes flock provider detection when testing CLI parsing on Windows.
               ...(IS_WIN32 && NodeFS.existsSync("C:\\Program Files\\Git\\usr\\bin\\perl.exe")
                 ? { PATH: `C:\\Program Files\\Git\\usr\\bin;${process.env.PATH ?? ""}` }
@@ -2121,7 +2121,7 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
   });
 
   it("Round-2 Finding 2 & 3 (POSIX SH): exercises POSIX SH strict JSON validator matrix AND Node/SH flock backends (flock/python3/perl)", async () => {
-    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-r2-posix-"));
+    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-r2-posix-"));
     try {
       const shScript = generatePosixLauncherScript({
         installDir: tmpRoot,
@@ -2131,12 +2131,12 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
         localPort: 3773,
       });
 
-      // Extract the exact embedded Node helper from cobyte-tunnel.sh and run the exact Finding 3 matrix!
-      const helperStartMarker = "<<'__COBYTE_NODE_HELPER__'\n";
+      // Extract the exact embedded Node helper from raylane-tunnel.sh and run the exact Finding 3 matrix!
+      const helperStartMarker = "<<'__RAYLANE_NODE_HELPER__'\n";
       const helperStart = shScript.indexOf(helperStartMarker);
       expect(helperStart).toBeGreaterThan(0);
       const codeStart = helperStart + helperStartMarker.length;
-      const codeEnd = shScript.indexOf("\n__COBYTE_NODE_HELPER__\n", codeStart);
+      const codeEnd = shScript.indexOf("\n__RAYLANE_NODE_HELPER__\n", codeStart);
       expect(codeEnd).toBeGreaterThan(codeStart);
       const helperCode = shScript.slice(codeStart, codeEnd);
       const runHelper = (args: string[]) =>
@@ -2147,11 +2147,11 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
           windowsHide: true,
           env: {
             ...process.env,
-            COBYTE_ROOT_DIR: tmpRoot,
-            COBYTE_MODE: "auto",
-            COBYTE_REMOTE_PORT: "3773",
-            COBYTE_LOCAL_PORT: "3773",
-            COBYTE_SSH_TARGET: "sv-us-01",
+            RAYLANE_ROOT_DIR: tmpRoot,
+            RAYLANE_MODE: "auto",
+            RAYLANE_REMOTE_PORT: "3773",
+            RAYLANE_LOCAL_PORT: "3773",
+            RAYLANE_SSH_TARGET: "sv-us-01",
           },
         }).stdout.trim();
 
@@ -2196,7 +2196,7 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
       expect(runHelper(["check", "with_owner", "123", "proc:2"])).toBe("STOP:children_corrupted");
 
       // On POSIX hosts, exercise every available flock provider (flock, python3, perl) for
-      // live control-lock mutual exclusion + non-deadlocking lifetime vs control lock in cobyte-tunnel.sh.
+      // live control-lock mutual exclusion + non-deadlocking lifetime vs control lock in raylane-tunnel.sh.
       if (!IS_WIN32) {
         const availableProviders: Array<"flock" | "python3" | "perl"> = [];
         for (const p of ["flock", "python3", "perl"] as const) {
@@ -2374,7 +2374,7 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
     const shBin = IS_WIN32
       ? ["C:\\Program Files\\Git\\usr\\bin\\sh.exe"].find((p) => NodeFS.existsSync(p))
       : "/bin/sh";
-    const tmpBase = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-r3-f1-"));
+    const tmpBase = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-r3-f1-"));
     try {
       // Check POSIX `sh -n` syntax on the full tricky script (including ", ', $, $(), backticks).
       if (shBin) {
@@ -2397,12 +2397,12 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
             "-NoProfile",
             "-NonInteractive",
             "-Command",
-            "$errs = $null; $tokens = $null; [System.Management.Automation.Language.Parser]::ParseFile($env:COBYTE_AST_CHECK_FILE, [ref]$tokens, [ref]$errs) | Out-Null; if ($errs -and $errs.Count -gt 0) { $errs | ForEach-Object { Write-Error $_.Message }; exit 1 } else { Write-Output 'AST_OK' }",
+            "$errs = $null; $tokens = $null; [System.Management.Automation.Language.Parser]::ParseFile($env:RAYLANE_AST_CHECK_FILE, [ref]$tokens, [ref]$errs) | Out-Null; if ($errs -and $errs.Count -gt 0) { $errs | ForEach-Object { Write-Error $_.Message }; exit 1 } else { Write-Output 'AST_OK' }",
           ],
           {
             encoding: "utf8",
             windowsHide: true,
-            env: { ...process.env, COBYTE_AST_CHECK_FILE: psSyntaxFile },
+            env: { ...process.env, RAYLANE_AST_CHECK_FILE: psSyntaxFile },
           },
         );
         expect(astRes.status).toBe(0);
@@ -2418,7 +2418,7 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
       const liveSshTarget = `host'a'"b"$PATH$(id)\`id\``;
 
       if (shBin) {
-        const shFile = NodePath.join(liveDir, "cobyte-tunnel.sh");
+        const shFile = NodePath.join(liveDir, "raylane-tunnel.sh");
         NodeFS.writeFileSync(
           shFile,
           generatePosixLauncherScript({
@@ -2432,10 +2432,10 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
         );
         const shEnv = {
           ...process.env,
-          COBYTE_NODE_BIN: process.execPath.replaceAll("\\", "/"),
+          RAYLANE_NODE_BIN: process.execPath.replaceAll("\\", "/"),
           ...(IS_WIN32
             ? {
-                COBYTE_TUNNEL_FLOCK_PROVIDER: "perl",
+                RAYLANE_TUNNEL_FLOCK_PROVIDER: "perl",
                 PATH: `C:\\Program Files\\Git\\usr\\bin;${process.env.PATH ?? ""}`,
               }
             : {}),
@@ -2445,7 +2445,7 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
           encoding: "utf8",
           windowsHide: true,
           timeout: 15_000,
-          env: { ...shEnv, COBYTE_TUNNEL_PRINT_EFFECTIVE: "1" },
+          env: { ...shEnv, RAYLANE_TUNNEL_PRINT_EFFECTIVE: "1" },
         });
         expect(effRes.status).toBe(0);
         const eff = JSON.parse(effRes.stdout.trim()) as { rootDir: string; sshTarget: string };
@@ -2486,7 +2486,7 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
       }
 
       if (IS_WIN32) {
-        const psFile = NodePath.join(liveDir, "cobyte-tunnel.ps1");
+        const psFile = NodePath.join(liveDir, "raylane-tunnel.ps1");
         NodeFS.writeFileSync(
           psFile,
           generateWindowsLauncherScript({
@@ -2506,7 +2506,7 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
             encoding: "utf8",
             windowsHide: true,
             timeout: 20_000,
-            env: { ...process.env, COBYTE_TUNNEL_PRINT_EFFECTIVE: "1" },
+            env: { ...process.env, RAYLANE_TUNNEL_PRINT_EFFECTIVE: "1" },
           },
         );
         expect(psEffRes.status).toBe(0);
@@ -2545,7 +2545,7 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
   });
 
   it("Round-3 Finding 2 (standalone launchers): rejects outside-home ancestor junctions AND derived log symlinks (hysteria.err.log, frpc.log, ssh-fwd.log) BEFORE opening target", () => {
-    const sandbox = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-r3-f2-launch-"));
+    const sandbox = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-r3-f2-launch-"));
     const fakeHome = NodePath.join(sandbox, "home");
     const outsideDir = NodePath.join(sandbox, "outside");
     const legacyDir = NodePath.join(fakeHome, ".t3");
@@ -2564,8 +2564,8 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
     const runDirectLaunchers = (tunnelRoot: string) => {
       const shEnv = {
         ...process.env,
-        COBYTE_TUNNEL_HOME_DIR: fakeHome,
-        COBYTE_NODE_BIN: process.execPath.replaceAll("\\", "/"),
+        RAYLANE_TUNNEL_HOME_DIR: fakeHome,
+        RAYLANE_NODE_BIN: process.execPath.replaceAll("\\", "/"),
         ...(IS_WIN32 ? { PATH: `C:\\Program Files\\Git\\usr\\bin;${process.env.PATH ?? ""}` } : {}),
       };
       if (shBin) {
@@ -2611,7 +2611,7 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
             encoding: "utf8",
             windowsHide: true,
             timeout: 20_000,
-            env: { ...process.env, COBYTE_TUNNEL_HOME_DIR: fakeHome },
+            env: { ...process.env, RAYLANE_TUNNEL_HOME_DIR: fakeHome },
           },
         );
         expect(r.status).not.toBe(0);
@@ -2652,7 +2652,7 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
 
   it("Round-3 Finding 3 (Win32): single-owner hThread/hProcess close on persistence failure AND ResumeThread failure with 0 surviving children", async () => {
     if (!IS_WIN32) return;
-    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-r3-f3-"));
+    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-r3-f3-"));
     try {
       const freePort = await reserveEphemeralPort();
       const isolatedRemotePort = await reserveEphemeralPort();
@@ -2670,12 +2670,12 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
         remotePort: isolatedRemotePort,
         localPort: isolatedRemotePort,
       });
-      // Production PS1 script must contain ZERO COBYTE_TUNNEL_TEST_* backdoor hooks!
-      expect(psScript).not.toContain("COBYTE_TUNNEL_TEST_");
-      const psFile = NodePath.join(tmpRoot, "cobyte-tunnel.ps1");
+      // Production PS1 script must contain ZERO RAYLANE_TUNNEL_TEST_* backdoor hooks!
+      expect(psScript).not.toContain("RAYLANE_TUNNEL_TEST_");
+      const psFile = NodePath.join(tmpRoot, "raylane-tunnel.ps1");
       NodeFS.writeFileSync(psFile, psScript, "utf8");
 
-      // Extract C# CoByteTunnelNative from production script and verify single-owner atomic
+      // Extract C# RaylaneTunnelNative from production script and verify single-owner atomic
       // handle closing & suspended-spawn cleanup directly (without any production test env hooks).
       const csStart = psScript.indexOf("Add-Type -TypeDefinition @'\n");
       const csEnd = psScript.indexOf("\n'@\n}", csStart);
@@ -2686,16 +2686,16 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
       const probePs = `
 $ErrorActionPreference = 'Stop'
 ${csBlock}
-$job = [CoByteTunnelNative]::CreateKillOnCloseJob()
+$job = [RaylaneTunnelNative]::CreateKillOnCloseJob()
 try {
-  $outLog = Join-Path $env:COBYTE_TEST_ROOT 'logs\\hysteria.log'
-  $errLog = Join-Path $env:COBYTE_TEST_ROOT 'logs\\hysteria.err.log'
+  $outLog = Join-Path $env:RAYLANE_TEST_ROOT 'logs\\hysteria.log'
+  $errLog = Join-Path $env:RAYLANE_TEST_ROOT 'logs\\hysteria.err.log'
   # Case 1: TerminateAndCloseAll BEFORE Resume (persist failure path) -> closes thread & process exactly once!
-  $s1 = [CoByteTunnelNative]::SpawnInJobSuspended($job, $env:COBYTE_NODE_EXE, '-e setTimeout(()=>{},60000)', $env:COBYTE_TEST_ROOT, $outLog, $errLog)
+  $s1 = [RaylaneTunnelNative]::SpawnInJobSuspended($job, $env:RAYLANE_NODE_EXE, '-e setTimeout(()=>{},60000)', $env:RAYLANE_TEST_ROOT, $outLog, $errLog)
   $s1.TerminateAndCloseAll(2000)
   $s1.TerminateAndCloseAll(2000)
   # Case 2: ResumeAndCloseThreadOnce then TerminateAndCloseAll -> idempotent single-close!
-  $s2 = [CoByteTunnelNative]::SpawnInJobSuspended($job, $env:COBYTE_NODE_EXE, '-e setTimeout(()=>{},60000)', $env:COBYTE_TEST_ROOT, $outLog, $errLog)
+  $s2 = [RaylaneTunnelNative]::SpawnInJobSuspended($job, $env:RAYLANE_NODE_EXE, '-e setTimeout(()=>{},60000)', $env:RAYLANE_TEST_ROOT, $outLog, $errLog)
   $s2.ResumeAndCloseThreadOnce()
   $s2.ResumeAndCloseThreadOnce()
   $s2.TerminateAndCloseAll(2000)
@@ -2712,7 +2712,7 @@ try {
   }
   Write-Output (ConvertTo-Json -InputObject $res -Compress)
 } finally {
-  [CoByteTunnelNative]::CloseHandleSafe($job)
+  [RaylaneTunnelNative]::CloseHandleSafe($job)
 }
 `;
       const probeFile = NodePath.join(tmpRoot, "probe-handles.ps1");
@@ -2727,8 +2727,8 @@ try {
           timeout: 20_000,
           env: {
             ...process.env,
-            COBYTE_TEST_ROOT: tmpRoot,
-            COBYTE_NODE_EXE: process.execPath,
+            RAYLANE_TEST_ROOT: tmpRoot,
+            RAYLANE_NODE_EXE: process.execPath,
           },
         },
       );
@@ -2772,9 +2772,9 @@ try {
       : "/bin/sh";
     if (!shBin) return;
 
-    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-r3-f4-"));
+    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-r3-f4-"));
     try {
-      const shFile = NodePath.join(tmpRoot, "cobyte-tunnel.sh");
+      const shFile = NodePath.join(tmpRoot, "raylane-tunnel.sh");
       NodeFS.writeFileSync(
         shFile,
         generatePosixLauncherScript({
@@ -2804,9 +2804,9 @@ try {
           env: {
             ...process.env,
             PATH: basePath,
-            COBYTE_NODE_BIN: process.execPath.replaceAll("\\", "/"),
-            COBYTE_TUNNEL_FLOCK_PROVIDER: provider,
-            COBYTE_TUNNEL_CONTROL_LOCK_TIMEOUT_MS: "1000",
+            RAYLANE_NODE_BIN: process.execPath.replaceAll("\\", "/"),
+            RAYLANE_TUNNEL_FLOCK_PROVIDER: provider,
+            RAYLANE_TUNNEL_CONTROL_LOCK_TIMEOUT_MS: "1000",
           },
         });
         expect(resA.error).toBeUndefined();
@@ -2847,9 +2847,9 @@ exec '${realBin.replaceAll("\\", "/")}' "$@"
             env: {
               ...process.env,
               PATH: pathB,
-              COBYTE_NODE_BIN: process.execPath.replaceAll("\\", "/"),
-              COBYTE_TUNNEL_FLOCK_PROVIDER: provider,
-              COBYTE_TUNNEL_CONTROL_LOCK_TIMEOUT_MS: "1500",
+              RAYLANE_NODE_BIN: process.execPath.replaceAll("\\", "/"),
+              RAYLANE_TUNNEL_FLOCK_PROVIDER: provider,
+              RAYLANE_TUNNEL_CONTROL_LOCK_TIMEOUT_MS: "1500",
             },
           });
           expect(resB.error).toBeUndefined();
@@ -2893,7 +2893,7 @@ exec '${realBin.replaceAll("\\", "/")}' "$@"
       : NodeChildProcess.spawnSync("perl", ["--version"], { stdio: "ignore" }).status === 0;
     if (!shBin || !hasPerl) return;
 
-    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-r3-f5-"));
+    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-r3-f5-"));
     try {
       NodeFS.mkdirSync(NodePath.join(tmpRoot, "bin"), { recursive: true });
       NodeFS.mkdirSync(NodePath.join(tmpRoot, "config"), { recursive: true });
@@ -2904,7 +2904,7 @@ exec '${realBin.replaceAll("\\", "/")}' "$@"
       );
 
       // (a) Real live innocent subprocess with mismatched expectedFt -> embedded terminate_child
-      // returns REUSED (or EXITED on non-MSYS win32 PID), ignores COBYTE_TUNNEL_TEST_IDENTITY_MAP,
+      // returns REUSED (or EXITED on non-MSYS win32 PID), ignores RAYLANE_TUNNEL_TEST_IDENTITY_MAP,
       // and sends ZERO signals so the innocent process stays alive!
       const innocent = IS_WIN32
         ? NodeChildProcess.spawn(shBin, ["-c", "echo $$; sleep 30; true"], {
@@ -2939,10 +2939,10 @@ exec '${realBin.replaceAll("\\", "/")}' "$@"
           remotePort: 3773,
           localPort: 3773,
         });
-        expect(shScript).not.toContain("COBYTE_TUNNEL_TEST_");
-        const helperStartMarker = "<<'__COBYTE_NODE_HELPER__'\n";
+        expect(shScript).not.toContain("RAYLANE_TUNNEL_TEST_");
+        const helperStartMarker = "<<'__RAYLANE_NODE_HELPER__'\n";
         const codeStart = shScript.indexOf(helperStartMarker) + helperStartMarker.length;
-        const codeEnd = shScript.indexOf("\n__COBYTE_NODE_HELPER__\n", codeStart);
+        const codeEnd = shScript.indexOf("\n__RAYLANE_NODE_HELPER__\n", codeStart);
         const helperCode = shScript.slice(codeStart, codeEnd);
         const termRes = NodeChildProcess.spawnSync(
           process.execPath,
@@ -2965,9 +2965,9 @@ exec '${realBin.replaceAll("\\", "/")}' "$@"
               ...(IS_WIN32
                 ? { PATH: `C:\\Program Files\\Git\\usr\\bin;${process.env.PATH ?? ""}` }
                 : {}),
-              COBYTE_ROOT_DIR: tmpRoot,
-              // Even if an attacker sets COBYTE_TUNNEL_TEST_IDENTITY_MAP, production script MUST ignore it!
-              COBYTE_TUNNEL_TEST_IDENTITY_MAP: JSON.stringify({
+              RAYLANE_ROOT_DIR: tmpRoot,
+              // Even if an attacker sets RAYLANE_TUNNEL_TEST_IDENTITY_MAP, production script MUST ignore it!
+              RAYLANE_TUNNEL_TEST_IDENTITY_MAP: JSON.stringify({
                 [String(targetPid)]: {
                   state: "ok",
                   ft: "proc:expected-old-birth",
@@ -3004,7 +3004,7 @@ exec '${realBin.replaceAll("\\", "/")}' "$@"
         `#!/bin/sh\necho "ssh" >> '${spawnCountFile.replaceAll("\\", "/")}'\nsleep 30\ntrue\n`,
         { mode: 0o755 },
       );
-      const shFile = NodePath.join(tmpRoot, "cobyte-tunnel.sh");
+      const shFile = NodePath.join(tmpRoot, "raylane-tunnel.sh");
       NodeFS.writeFileSync(
         shFile,
         generatePosixLauncherScript({
@@ -3019,10 +3019,10 @@ exec '${realBin.replaceAll("\\", "/")}' "$@"
       writeSupervisorStateAtomic(tmpRoot, { ...DEFAULT_TUNNEL_SUPERVISOR_STATE, paused: false });
       const supEnv = {
         ...process.env,
-        COBYTE_NODE_BIN: process.execPath.replaceAll("\\", "/"),
-        COBYTE_TUNNEL_FLOCK_PROVIDER: "perl",
-        COBYTE_TUNNEL_HY2_BIN: fakeHy2.replaceAll("\\", "/"),
-        COBYTE_TUNNEL_SSH_BIN: fakeSsh.replaceAll("\\", "/"),
+        RAYLANE_NODE_BIN: process.execPath.replaceAll("\\", "/"),
+        RAYLANE_TUNNEL_FLOCK_PROVIDER: "perl",
+        RAYLANE_TUNNEL_HY2_BIN: fakeHy2.replaceAll("\\", "/"),
+        RAYLANE_TUNNEL_SSH_BIN: fakeSsh.replaceAll("\\", "/"),
         ...(IS_WIN32 ? { PATH: `C:\\Program Files\\Git\\usr\\bin;${process.env.PATH ?? ""}` } : {}),
       };
       const sup = NodeChildProcess.spawn(shBin, [shFile.replaceAll("\\", "/")], {
@@ -3085,7 +3085,7 @@ exec '${realBin.replaceAll("\\", "/")}' "$@"
   });
 
   it("Round-3 Finding 6: strict CLI parity across Node, PS1, and SH AND dynamic effectiveConfig sync across respawn", async () => {
-    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-r3-f6-"));
+    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-r3-f6-"));
     const shBin = IS_WIN32
       ? ["C:\\Program Files\\Git\\usr\\bin\\sh.exe"].find((p) => NodeFS.existsSync(p))
       : "/bin/sh";
@@ -3103,8 +3103,8 @@ exec '${realBin.replaceAll("\\", "/")}' "$@"
         "utf8",
       );
 
-      const psFile = NodePath.join(tmpRoot, "cobyte-tunnel.ps1");
-      const shFile = NodePath.join(tmpRoot, "cobyte-tunnel.sh");
+      const psFile = NodePath.join(tmpRoot, "raylane-tunnel.ps1");
+      const shFile = NodePath.join(tmpRoot, "raylane-tunnel.sh");
       NodeFS.writeFileSync(
         psFile,
         generateWindowsLauncherScript({
@@ -3156,7 +3156,7 @@ exec '${realBin.replaceAll("\\", "/")}' "$@"
               encoding: "utf8",
               windowsHide: true,
               timeout: 30_000,
-              env: { ...process.env, COBYTE_TUNNEL_PRINT_EFFECTIVE: "1" },
+              env: { ...process.env, RAYLANE_TUNNEL_PRINT_EFFECTIVE: "1" },
             },
           );
           expect(psRes.status).toBe(0);
@@ -3174,8 +3174,8 @@ exec '${realBin.replaceAll("\\", "/")}' "$@"
               timeout: 15_000,
               env: {
                 ...process.env,
-                COBYTE_NODE_BIN: process.execPath.replaceAll("\\", "/"),
-                COBYTE_TUNNEL_PRINT_EFFECTIVE: "1",
+                RAYLANE_NODE_BIN: process.execPath.replaceAll("\\", "/"),
+                RAYLANE_TUNNEL_PRINT_EFFECTIVE: "1",
                 ...(IS_WIN32
                   ? { PATH: `C:\\Program Files\\Git\\usr\\bin;${process.env.PATH ?? ""}` }
                   : {}),
@@ -3217,7 +3217,7 @@ exec '${realBin.replaceAll("\\", "/")}' "$@"
               encoding: "utf8",
               windowsHide: true,
               timeout: 30_000,
-              env: { ...process.env, COBYTE_TUNNEL_PRINT_EFFECTIVE: "1" },
+              env: { ...process.env, RAYLANE_TUNNEL_PRINT_EFFECTIVE: "1" },
             },
           );
           expect(psRes.status).not.toBe(0);
@@ -3233,8 +3233,8 @@ exec '${realBin.replaceAll("\\", "/")}' "$@"
               timeout: 15_000,
               env: {
                 ...process.env,
-                COBYTE_NODE_BIN: process.execPath.replaceAll("\\", "/"),
-                COBYTE_TUNNEL_PRINT_EFFECTIVE: "1",
+                RAYLANE_NODE_BIN: process.execPath.replaceAll("\\", "/"),
+                RAYLANE_TUNNEL_PRINT_EFFECTIVE: "1",
                 ...(IS_WIN32
                   ? { PATH: `C:\\Program Files\\Git\\usr\\bin;${process.env.PATH ?? ""}` }
                   : {}),
@@ -3269,11 +3269,11 @@ using System;
 using System.IO;
 public static class FakeSsh {
   public static int Main(string[] args) {
-    string logFile = Environment.GetEnvironmentVariable("COBYTE_FAKE_SSH_LOG");
-    string metaFile = Environment.GetEnvironmentVariable("COBYTE_FAKE_SSH_META");
-    string stateFile = Environment.GetEnvironmentVariable("COBYTE_FAKE_SSH_STATE");
-    string portV2 = Environment.GetEnvironmentVariable("COBYTE_FAKE_SSH_PORT_V2");
-    string portV1 = Environment.GetEnvironmentVariable("COBYTE_FAKE_SSH_PORT_V1");
+    string logFile = Environment.GetEnvironmentVariable("RAYLANE_FAKE_SSH_LOG");
+    string metaFile = Environment.GetEnvironmentVariable("RAYLANE_FAKE_SSH_META");
+    string stateFile = Environment.GetEnvironmentVariable("RAYLANE_FAKE_SSH_STATE");
+    string portV2 = Environment.GetEnvironmentVariable("RAYLANE_FAKE_SSH_PORT_V2");
+    string portV1 = Environment.GetEnvironmentVariable("RAYLANE_FAKE_SSH_PORT_V1");
     int count = 0;
     if (File.Exists(logFile)) {
       foreach (string l in File.ReadAllLines(logFile)) {
@@ -3299,15 +3299,15 @@ public static class FakeSsh {
             "-NoProfile",
             "-NonInteractive",
             "-Command",
-            "Add-Type -TypeDefinition $env:COBYTE_FAKE_SSH_CS -OutputType ConsoleApplication -OutputAssembly $env:COBYTE_FAKE_SSH_OUT",
+            "Add-Type -TypeDefinition $env:RAYLANE_FAKE_SSH_CS -OutputType ConsoleApplication -OutputAssembly $env:RAYLANE_FAKE_SSH_OUT",
           ],
           {
             encoding: "utf8",
             windowsHide: true,
             env: {
               ...process.env,
-              COBYTE_FAKE_SSH_CS: csharpSrc,
-              COBYTE_FAKE_SSH_OUT: fakeSshExe,
+              RAYLANE_FAKE_SSH_CS: csharpSrc,
+              RAYLANE_FAKE_SSH_OUT: fakeSshExe,
             },
           },
         );
@@ -3323,15 +3323,15 @@ public static class FakeSsh {
             timeout: 45_000,
             env: {
               ...process.env,
-              COBYTE_TUNNEL_HY2_PORTS: String(freePort),
-              COBYTE_TUNNEL_HY2_BIN: process.execPath,
-              COBYTE_TUNNEL_HY2_ARGS: "-e setTimeout(()=>{},60000)",
-              COBYTE_TUNNEL_SSH_BIN: fakeSshExe,
-              COBYTE_FAKE_SSH_LOG: argsLog,
-              COBYTE_FAKE_SSH_META: metaFilePath,
-              COBYTE_FAKE_SSH_STATE: stateFilePath,
-              COBYTE_FAKE_SSH_PORT_V1: String(portV1),
-              COBYTE_FAKE_SSH_PORT_V2: String(portV2),
+              RAYLANE_TUNNEL_HY2_PORTS: String(freePort),
+              RAYLANE_TUNNEL_HY2_BIN: process.execPath,
+              RAYLANE_TUNNEL_HY2_ARGS: "-e setTimeout(()=>{},60000)",
+              RAYLANE_TUNNEL_SSH_BIN: fakeSshExe,
+              RAYLANE_FAKE_SSH_LOG: argsLog,
+              RAYLANE_FAKE_SSH_META: metaFilePath,
+              RAYLANE_FAKE_SSH_STATE: stateFilePath,
+              RAYLANE_FAKE_SSH_PORT_V1: String(portV1),
+              RAYLANE_FAKE_SSH_PORT_V2: String(portV2),
             },
           },
         );
@@ -3357,7 +3357,7 @@ public static class FakeSsh {
   });
 
   it("Round-4 Findings 1, 2, 3, 5, 8, 9: strict health payload + expectedEnvironmentId, case-sensitive POSIX image & safe binding without fallbackImg, POSIX startup orphan preservation, O_EXCL ready file, non-creating control lock, and canonical locks/HANDLE_LIST", async () => {
-    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-r4-launcher-"));
+    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-r4-launcher-"));
     let healthServer: NodeHttp.Server | null = null;
     try {
       // Finding 9: Canonical lock & state filename constants
@@ -3450,12 +3450,12 @@ public static class FakeSsh {
         remotePort: 3773,
         localPort: 3773,
       });
-      const helperStart = shScript.indexOf("<<'__COBYTE_NODE_HELPER__'\n");
-      const helperEnd = shScript.indexOf("\n__COBYTE_NODE_HELPER__");
+      const helperStart = shScript.indexOf("<<'__RAYLANE_NODE_HELPER__'\n");
+      const helperEnd = shScript.indexOf("\n__RAYLANE_NODE_HELPER__");
       expect(helperStart).toBeGreaterThan(0);
       expect(helperEnd).toBeGreaterThan(helperStart);
       const helperCode = shScript.slice(
-        helperStart + "<<'__COBYTE_NODE_HELPER__'\n".length,
+        helperStart + "<<'__RAYLANE_NODE_HELPER__'\n".length,
         helperEnd,
       );
       const runHelper = (args: string[], extraEnv?: Record<string, string>) => {
@@ -3466,15 +3466,15 @@ public static class FakeSsh {
           windowsHide: true,
           env: {
             ...process.env,
-            COBYTE_ROOT_DIR: tmpRoot,
-            COBYTE_DEFAULT_MODE: "auto",
-            COBYTE_DEFAULT_REMOTE_PORT: "3773",
-            COBYTE_DEFAULT_LOCAL_PORT: "3773",
-            COBYTE_DEFAULT_SSH_TARGET: "sv-us-01",
-            COBYTE_MODE: "auto",
-            COBYTE_REMOTE_PORT: "3773",
-            COBYTE_LOCAL_PORT: "3773",
-            COBYTE_SSH_TARGET: "sv-us-01",
+            RAYLANE_ROOT_DIR: tmpRoot,
+            RAYLANE_DEFAULT_MODE: "auto",
+            RAYLANE_DEFAULT_REMOTE_PORT: "3773",
+            RAYLANE_DEFAULT_LOCAL_PORT: "3773",
+            RAYLANE_DEFAULT_SSH_TARGET: "sv-us-01",
+            RAYLANE_MODE: "auto",
+            RAYLANE_REMOTE_PORT: "3773",
+            RAYLANE_LOCAL_PORT: "3773",
+            RAYLANE_SSH_TARGET: "sv-us-01",
             ...extraEnv,
           },
         });
@@ -3485,18 +3485,18 @@ public static class FakeSsh {
         };
       };
 
-      // Round-5 Items 1 & 2: Production POSIX script has ZERO COBYTE_TUNNEL_TEST_*, ZERO fallbackImg, ZERO posix-<pid>,
+      // Round-5 Items 1 & 2: Production POSIX script has ZERO RAYLANE_TUNNEL_TEST_*, ZERO fallbackImg, ZERO posix-<pid>,
       // and ZERO unbound process.kill fallback in terminateVerifiedChild!
-      expect(shScript).not.toContain("COBYTE_TUNNEL_TEST_");
+      expect(shScript).not.toContain("RAYLANE_TUNNEL_TEST_");
       expect(shScript).not.toContain("fallbackImg");
       expect(shScript).not.toContain("posix-");
       expect(shScript).not.toContain("ownerSupervisorPid");
 
-      // Production helper IGNORES COBYTE_TUNNEL_TEST_IDENTITY_MAP (fake PID returns real OS EXITED, never injected map!).
+      // Production helper IGNORES RAYLANE_TUNNEL_TEST_IDENTITY_MAP (fake PID returns real OS EXITED, never injected map!).
       const ignoredMapRes = runHelper(
         ["terminate_child", "999991", "proc:100", "/opt/Tunnel/frpc", "500"],
         {
-          COBYTE_TUNNEL_TEST_IDENTITY_MAP: JSON.stringify({
+          RAYLANE_TUNNEL_TEST_IDENTITY_MAP: JSON.stringify({
             "999991": { state: "ok", ft: "proc:100", img: "/opt/Tunnel/frpc" },
           }),
         },
@@ -3558,7 +3558,7 @@ public static class FakeSsh {
       NodeFS.unlinkSync(readyPath);
       const outsideReadyTarget = NodePath.join(
         NodeOS.tmpdir(),
-        `cobyte-ready-target-${NodePath.basename(tmpRoot)}.txt`,
+        `raylane-ready-target-${NodePath.basename(tmpRoot)}.txt`,
       );
       NodeFS.writeFileSync(outsideReadyTarget, "keep", "utf8");
       try {
@@ -3582,15 +3582,15 @@ public static class FakeSsh {
             windowsHide: true,
             env: {
               ...process.env,
-              COBYTE_ROOT_DIR: tmpRoot,
-              COBYTE_DEFAULT_MODE: "auto",
-              COBYTE_DEFAULT_REMOTE_PORT: "3773",
-              COBYTE_DEFAULT_LOCAL_PORT: "3773",
-              COBYTE_DEFAULT_SSH_TARGET: "sv-us-01",
-              COBYTE_MODE: "auto",
-              COBYTE_REMOTE_PORT: "3773",
-              COBYTE_LOCAL_PORT: "3773",
-              COBYTE_SSH_TARGET: "sv-us-01",
+              RAYLANE_ROOT_DIR: tmpRoot,
+              RAYLANE_DEFAULT_MODE: "auto",
+              RAYLANE_DEFAULT_REMOTE_PORT: "3773",
+              RAYLANE_DEFAULT_LOCAL_PORT: "3773",
+              RAYLANE_DEFAULT_SSH_TARGET: "sv-us-01",
+              RAYLANE_MODE: "auto",
+              RAYLANE_REMOTE_PORT: "3773",
+              RAYLANE_LOCAL_PORT: "3773",
+              RAYLANE_SSH_TARGET: "sv-us-01",
               ...extraEnv,
             },
           });
@@ -3617,7 +3617,7 @@ public static class FakeSsh {
       NodeFS.writeFileSync(
         NodePath.join(tmpRoot, TUNNEL_META_FILENAME),
         JSON.stringify({
-          healthUrl: `http://127.0.0.1:${hPort}/.well-known/cobyte/environment`,
+          healthUrl: `http://127.0.0.1:${hPort}/.well-known/raylane/environment`,
           expectedEnvironmentId: "env-local-123",
         }),
         "utf8",
@@ -3628,7 +3628,7 @@ public static class FakeSsh {
       expect(
         (
           await runHelperAsync(["probe_health"], {
-            COBYTE_EXPECTED_ENVIRONMENT_ID: "env-other-env",
+            RAYLANE_EXPECTED_ENVIRONMENT_ID: "env-other-env",
           })
         ).stdout,
       ).toBe("UNHEALTHY");
@@ -3644,8 +3644,8 @@ public static class FakeSsh {
         });
         expect(psScript).toContain(".supervisor.alive.lock");
         expect(psScript).toContain("PROC_THREAD_ATTRIBUTE_HANDLE_LIST");
-        expect(psScript).not.toContain("COBYTE_TUNNEL_TEST_");
-        const psFile = NodePath.join(tmpRoot, "cobyte-tunnel.ps1");
+        expect(psScript).not.toContain("RAYLANE_TUNNEL_TEST_");
+        const psFile = NodePath.join(tmpRoot, "raylane-tunnel.ps1");
         NodeFS.writeFileSync(psFile, psScript, "utf8");
         NodeFS.rmSync(NodePath.join(tmpRoot, TUNNEL_META_FILENAME), { force: true });
         writeSupervisorStateAtomic(tmpRoot, { ...DEFAULT_TUNNEL_SUPERVISOR_STATE, paused: false });
@@ -3659,10 +3659,10 @@ public static class FakeSsh {
             stdio: ["ignore", "pipe", "pipe"],
             env: {
               ...process.env,
-              COBYTE_TUNNEL_HY2_PORTS: String(freePort),
-              COBYTE_TUNNEL_HY2_BIN: process.execPath,
-              COBYTE_TUNNEL_HY2_ARGS: "-e setTimeout(()=>{},60000)",
-              COBYTE_TUNNEL_SKIP_FWD: "1",
+              RAYLANE_TUNNEL_HY2_PORTS: String(freePort),
+              RAYLANE_TUNNEL_HY2_BIN: process.execPath,
+              RAYLANE_TUNNEL_HY2_ARGS: "-e setTimeout(()=>{},60000)",
+              RAYLANE_TUNNEL_SKIP_FWD: "1",
             },
           },
         );
@@ -3700,7 +3700,7 @@ public static class FakeSsh {
   });
 
   it("Round-5 Items 1, 2, 3, 4, 5, 7: POSIX gated exec without posix-<pid>, .supervisor.json upgrade compat, non-creating atomic writes, sshTarget leading-dash rejection & -- separator, and cooperative stopRequestedInstance restart", async () => {
-    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-r5-launcher-"));
+    const tmpRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-r5-launcher-"));
     try {
       // Item 3: .supervisor.json canonical filename + .supervisor-state.json upgrade compat.
       const upgradeDir = NodePath.join(tmpRoot, "upgrade-compat");
@@ -3850,14 +3850,14 @@ public static class FakeSsh {
       });
       expect(psGood).toContain("'--',\n        $safeSshTarget");
       expect(shGood).toContain('-- "$EFF_SSH_TARGET"');
-      expect(psGood).not.toContain("COBYTE_TUNNEL_TEST_");
-      expect(shGood).not.toContain("COBYTE_TUNNEL_TEST_");
+      expect(psGood).not.toContain("RAYLANE_TUNNEL_TEST_");
+      expect(shGood).not.toContain("RAYLANE_TUNNEL_TEST_");
 
       // Item 1 & 2 (POSIX helper): proc_ft fails closed (no posix-<pid>), resolve_bin rejects missing/dir.
-      const helperStart = shGood.indexOf("<<'__COBYTE_NODE_HELPER__'\n");
-      const helperEnd = shGood.indexOf("\n__COBYTE_NODE_HELPER__");
+      const helperStart = shGood.indexOf("<<'__RAYLANE_NODE_HELPER__'\n");
+      const helperEnd = shGood.indexOf("\n__RAYLANE_NODE_HELPER__");
       const helperCode = shGood.slice(
-        helperStart + "<<'__COBYTE_NODE_HELPER__'\n".length,
+        helperStart + "<<'__RAYLANE_NODE_HELPER__'\n".length,
         helperEnd,
       );
       const runShHelper = (args: string[], dir = tmpRoot) =>
@@ -3868,11 +3868,11 @@ public static class FakeSsh {
           windowsHide: true,
           env: {
             ...process.env,
-            COBYTE_ROOT_DIR: dir,
-            COBYTE_DEFAULT_MODE: "ssh",
-            COBYTE_DEFAULT_REMOTE_PORT: "3773",
-            COBYTE_DEFAULT_LOCAL_PORT: "3773",
-            COBYTE_DEFAULT_SSH_TARGET: "sv-us-01",
+            RAYLANE_ROOT_DIR: dir,
+            RAYLANE_DEFAULT_MODE: "ssh",
+            RAYLANE_DEFAULT_REMOTE_PORT: "3773",
+            RAYLANE_DEFAULT_LOCAL_PORT: "3773",
+            RAYLANE_DEFAULT_SSH_TARGET: "sv-us-01",
           },
         });
       expect(runShHelper(["proc_ft", "999997"]).status).not.toBe(0);
@@ -3889,7 +3889,7 @@ public static class FakeSsh {
         const coopPsDir = NodePath.join(tmpRoot, "coop-ps1");
         NodeFS.mkdirSync(NodePath.join(coopPsDir, "config"), { recursive: true });
         const freePort = await reserveEphemeralPort();
-        const psCoopFile = NodePath.join(coopPsDir, "cobyte-tunnel.ps1");
+        const psCoopFile = NodePath.join(coopPsDir, "raylane-tunnel.ps1");
         NodeFS.writeFileSync(
           psCoopFile,
           generateWindowsLauncherScript({
@@ -3931,10 +3931,10 @@ public static class FakeSsh {
             stdio: ["ignore", "pipe", "pipe"],
             env: {
               ...process.env,
-              COBYTE_TUNNEL_HY2_PORTS: String(freePort),
-              COBYTE_TUNNEL_HY2_BIN: process.execPath,
-              COBYTE_TUNNEL_HY2_ARGS: "-e setTimeout(()=>{},60000)",
-              COBYTE_TUNNEL_SKIP_FWD: "1",
+              RAYLANE_TUNNEL_HY2_PORTS: String(freePort),
+              RAYLANE_TUNNEL_HY2_BIN: process.execPath,
+              RAYLANE_TUNNEL_HY2_ARGS: "-e setTimeout(()=>{},60000)",
+              RAYLANE_TUNNEL_SKIP_FWD: "1",
             },
           },
         );
@@ -4003,7 +4003,7 @@ public static class FakeSsh {
         );
         const fakeHy2 = NodePath.join(coopShDir, "bin", "hysteria");
         NodeFS.writeFileSync(fakeHy2, "#!/bin/sh\nsleep 30\ntrue\n", { mode: 0o755 });
-        const shCoopFile = NodePath.join(coopShDir, "cobyte-tunnel.sh");
+        const shCoopFile = NodePath.join(coopShDir, "raylane-tunnel.sh");
         NodeFS.writeFileSync(
           shCoopFile,
           generatePosixLauncherScript({
@@ -4024,9 +4024,9 @@ public static class FakeSsh {
             ...(IS_WIN32
               ? { PATH: `C:\\Program Files\\Git\\usr\\bin;${process.env.PATH ?? ""}` }
               : {}),
-            COBYTE_NODE_BIN: process.execPath.replaceAll("\\", "/"),
-            COBYTE_TUNNEL_FLOCK_PROVIDER: "perl",
-            COBYTE_TUNNEL_SKIP_FWD: "1",
+            RAYLANE_NODE_BIN: process.execPath.replaceAll("\\", "/"),
+            RAYLANE_TUNNEL_FLOCK_PROVIDER: "perl",
+            RAYLANE_TUNNEL_SKIP_FWD: "1",
           },
         });
         try {

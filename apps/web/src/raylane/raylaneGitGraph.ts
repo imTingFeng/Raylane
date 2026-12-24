@@ -1,10 +1,10 @@
-import { notificationChildThreadId } from "@cobyte/client-runtime/state/thread-execution";
-import { formatSubagentDisplayTitle } from "@cobyte/client-runtime/state/subagent-display";
+import { notificationChildThreadId } from "@raylane/client-runtime/state/thread-execution";
+import { formatSubagentDisplayTitle } from "@raylane/client-runtime/state/subagent-display";
 import {
   isOrchestrationV2WorkActive,
   type OrchestrationV2Subagent,
   type ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";
 import type { TimelineMinimapItem } from "~/components/chat/timelineMinimapItems";

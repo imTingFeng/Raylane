@@ -1,4 +1,4 @@
-import { trimOptionalString as trimmed } from "@cobyte/source-control-core/server/pullRequestUtils";
+import { trimOptionalString as trimmed } from "@raylane/source-control-core/server/pullRequestUtils";
 import * as Cause from "effect/Cause";
 import * as Exit from "effect/Exit";
 import * as Result from "effect/Result";
@@ -35,14 +35,14 @@ import type {
   PullRequestLabelCandidateList,
   PullRequestState,
   PullRequestThreadComment,
-} from "@cobyte/contracts";
-import { quoteGitPatchPath } from "@cobyte/shared/gitPatchPath";
-import { decodeJsonResult } from "@cobyte/shared/schemaJson";
+} from "@raylane/contracts";
+import { quoteGitPatchPath } from "@raylane/shared/gitPatchPath";
+import { decodeJsonResult } from "@raylane/shared/schemaJson";
 import {
   dedupeChecks,
   rollupCheckStatuses,
-} from "@cobyte/source-control-core/server/pullRequestChecks";
-import type { ProviderChangeRequestSummary } from "@cobyte/source-control-core/server/PullRequestProvider";
+} from "@raylane/source-control-core/server/pullRequestChecks";
+import type { ProviderChangeRequestSummary } from "@raylane/source-control-core/server/PullRequestProvider";
 
 import type * as GitHubSchema from "../../schema/github.graphql.ts";
 import type {

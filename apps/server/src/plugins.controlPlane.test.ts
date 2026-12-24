@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Integration tests exercise real plugins.yml and default ~/.cobyte/plugins disk paths.
+// @effect-diagnostics nodeBuiltinImport:off -- Integration tests exercise real plugins.yml and default ~/.raylane/plugins disk paths.
 // @effect-diagnostics anyUnknownInErrorContext:off -- In-process McpServer.tools entries carry erased handler error/context types.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
@@ -12,7 +12,7 @@ import {
   EnvironmentId,
   ProviderInstanceId,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -22,7 +22,7 @@ import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import { McpSchema, McpServer } from "effect/ai";
 
-import * as PluginKernel from "@cobyte/plugin-kernel";
+import * as PluginKernel from "@raylane/plugin-kernel";
 import * as ServerConfig from "./config.ts";
 import * as McpHttpServer from "./mcp/McpHttpServer.ts";
 import * as McpInvocationContext from "./mcp/McpInvocationContext.ts";
@@ -39,7 +39,7 @@ function makeTempEnv(): {
   readonly pluginConfigPath: string;
   readonly pluginsDir: string;
 } {
-  const rootDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-cp-test-"));
+  const rootDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-cp-test-"));
   tempDirs.push(rootDir);
   const stateDir = NodePath.join(rootDir, "userdata");
   const logsDir = NodePath.join(stateDir, "logs");
@@ -64,7 +64,7 @@ afterEach(() => {
   }
 });
 
-describe("CoByte AI Control Plane (OpenSpec cobyte-ai-control-plane)", () => {
+describe("Raylane AI Control Plane (OpenSpec raylane-ai-control-plane)", () => {
   it.effect("derives default pluginConfigPath and pluginsDir in ServerConfig", () =>
     Effect.gen(function* () {
       const config = yield* ServerConfig.ServerConfig;
@@ -73,7 +73,7 @@ describe("CoByte AI Control Plane (OpenSpec cobyte-ai-control-plane)", () => {
       expect(NodeFS.existsSync(config.pluginsDir)).toBe(true);
     }).pipe(
       Effect.provide(
-        ServerConfig.layerTest(process.cwd(), { prefix: "cobyte-config-paths-" }).pipe(
+        ServerConfig.layerTest(process.cwd(), { prefix: "raylane-config-paths-" }).pipe(
           Layer.provideMerge(NodeServices.layer),
         ),
       ),
@@ -253,7 +253,7 @@ describe("CoByte AI Control Plane (OpenSpec cobyte-ai-control-plane)", () => {
   );
 
   it.live(
-    "auto-reloads plugins.yml changes via live fs.watch and handles default ~/.cobyte/plugins hot reload + error rollback",
+    "auto-reloads plugins.yml changes via live fs.watch and handles default ~/.raylane/plugins hot reload + error rollback",
     () =>
       Effect.gen(function* () {
         const env = makeTempEnv();
@@ -281,7 +281,7 @@ describe("CoByte AI Control Plane (OpenSpec cobyte-ai-control-plane)", () => {
         const napcatCfg = yield* cp.getPluginConfig("community.napcat-qq");
         expect(napcatCfg.rateLimitPerMin).toBe(120);
 
-        // Create a local plugin in default ~/.cobyte/plugins/local-demo.
+        // Create a local plugin in default ~/.raylane/plugins/local-demo.
         const localDir = NodePath.join(env.pluginsDir, "local-demo");
         NodeFS.mkdirSync(localDir, { recursive: true });
         NodeFS.writeFileSync(
@@ -568,7 +568,7 @@ describe("CoByte AI Control Plane (OpenSpec cobyte-ai-control-plane)", () => {
   );
 
   it.effect(
-    "exposes cobyte_* MCP tools via handlers and enforces read-only, linked, subagent, and main-session rules",
+    "exposes raylane_* MCP tools via handlers and enforces read-only, linked, subagent, and main-session rules",
     () =>
       Effect.gen(function* () {
         const env = makeTempEnv();
@@ -618,11 +618,11 @@ describe("CoByte AI Control Plane (OpenSpec cobyte-ai-control-plane)", () => {
           clientId: 1,
           protocolVersion: "2025-06-18",
           clientCapabilities: {},
-          clientInfo: { name: "cobyte-test", version: "0.1.0" },
+          clientInfo: { name: "raylane-test", version: "0.1.0" },
           initializePayload: {
             protocolVersion: "2025-06-18",
             capabilities: {},
-            clientInfo: { name: "cobyte-test", version: "0.1.0" },
+            clientInfo: { name: "raylane-test", version: "0.1.0" },
           },
           getClient: Effect.die("unused"),
         });
@@ -685,25 +685,25 @@ describe("CoByte AI Control Plane (OpenSpec cobyte-ai-control-plane)", () => {
         yield* Effect.gen(function* () {
           const mcp = yield* McpServer.McpServer;
           const names = mcp.tools.map((t) => t.tool.name);
-          expect(names).toContain("cobyte_config_read");
-          expect(names).toContain("cobyte_plugin_set_enabled");
-          expect(names).toContain("cobyte_plugin_config_patch");
-          expect(names).toContain("cobyte_plugins_reload");
+          expect(names).toContain("raylane_config_read");
+          expect(names).toContain("raylane_plugin_set_enabled");
+          expect(names).toContain("raylane_plugin_config_patch");
+          expect(names).toContain("raylane_plugins_reload");
           expect(names).toContain("tool_search");
 
-          // Verify deferred tool discovery via tool_search finds cobyte_* tools.
-          const searchRes = yield* callAs(mainScope, "tool_search", { query: "cobyte" });
+          // Verify deferred tool discovery via tool_search finds raylane_* tools.
+          const searchRes = yield* callAs(mainScope, "tool_search", { query: "raylane" });
           expect(searchRes.isError).toBeFalsy();
           const searched = (
             searchRes.structuredContent as
               | { readonly tools?: ReadonlyArray<{ readonly name: string }> }
               | undefined
           )?.tools;
-          expect(searched?.map((t) => t.name)).toContain("cobyte_config_read");
-          expect(searched?.map((t) => t.name)).toContain("cobyte_plugin_set_enabled");
+          expect(searched?.map((t) => t.name)).toContain("raylane_config_read");
+          expect(searched?.map((t) => t.name)).toContain("raylane_plugin_set_enabled");
 
           // The main thread sees core configuration and all six offline channel setup namespaces.
-          const readRes = yield* callAs(mainScope, "cobyte_config_read", {});
+          const readRes = yield* callAs(mainScope, "raylane_config_read", {});
           expect(readRes.isError).toBeFalsy();
           const readContent = readRes.structuredContent as
             | { readonly plugins: ReadonlyArray<{ readonly id: string }> }
@@ -719,7 +719,7 @@ describe("CoByte AI Control Plane (OpenSpec cobyte-ai-control-plane)", () => {
           );
 
           // Read-only client cannot toggle plugins.
-          const roToggle = yield* callAs(readOnlyClientScope, "cobyte_plugin_set_enabled", {
+          const roToggle = yield* callAs(readOnlyClientScope, "raylane_plugin_set_enabled", {
             pluginId: "builtin.token-optimizer",
             enabled: false,
           });
@@ -730,13 +730,13 @@ describe("CoByte AI Control Plane (OpenSpec cobyte-ai-control-plane)", () => {
             ...linkedClientScope,
             client: { sessionId: "link-ro", label: "PeerRO", access: "read-only", linked: true },
           };
-          const linkedRoPatch = yield* callAs(readOnlyLinkedScope, "cobyte_plugin_config_patch", {
+          const linkedRoPatch = yield* callAs(readOnlyLinkedScope, "raylane_plugin_config_patch", {
             pluginId: "builtin.token-optimizer",
             patch: { steadyStateTargetPct: 85 },
           });
           expect(linkedRoPatch.isError).toBe(true);
 
-          const linkedPatch = yield* callAs(linkedClientScope, "cobyte_plugin_config_patch", {
+          const linkedPatch = yield* callAs(linkedClientScope, "raylane_plugin_config_patch", {
             pluginId: "builtin.token-optimizer",
             patch: { steadyStateTargetPct: 85 },
           });
@@ -746,7 +746,7 @@ describe("CoByte AI Control Plane (OpenSpec cobyte-ai-control-plane)", () => {
           );
 
           // Main thread toggles normal plugin immediately.
-          const toggleRes = yield* callAs(mainScope, "cobyte_plugin_set_enabled", {
+          const toggleRes = yield* callAs(mainScope, "raylane_plugin_set_enabled", {
             pluginId: "builtin.token-optimizer",
             enabled: false,
           });
@@ -758,7 +758,7 @@ describe("CoByte AI Control Plane (OpenSpec cobyte-ai-control-plane)", () => {
           expect(toggleContent?.pluginStatus).toBe("disabled");
 
           // Subagent attempting firewall patch is denied with no approval created.
-          const subagentFw = yield* callAs(subagentScope, "cobyte_plugin_config_patch", {
+          const subagentFw = yield* callAs(subagentScope, "raylane_plugin_config_patch", {
             pluginId: "builtin.egress-guard",
             patch: { mode: "strict", allowedHosts: ["api.openai.com"] },
           });
@@ -766,7 +766,7 @@ describe("CoByte AI Control Plane (OpenSpec cobyte-ai-control-plane)", () => {
           expect((yield* cp.approvals.listApprovals()).length).toBe(0);
 
           // Main thread firewall patch returns approval_required.
-          const mainFw = yield* callAs(mainScope, "cobyte_plugin_config_patch", {
+          const mainFw = yield* callAs(mainScope, "raylane_plugin_config_patch", {
             pluginId: "builtin.egress-guard",
             patch: { mode: "strict", allowedHosts: ["api.openai.com"] },
           });
@@ -783,7 +783,7 @@ describe("CoByte AI Control Plane (OpenSpec cobyte-ai-control-plane)", () => {
           expect(fwContent?.approval?.requestId).toBeDefined();
 
           // Reload tool returns cleanly.
-          const reloadRes = yield* callAs(mainScope, "cobyte_plugins_reload", {});
+          const reloadRes = yield* callAs(mainScope, "raylane_plugins_reload", {});
           expect(reloadRes.isError).toBeFalsy();
           const reloadContent = reloadRes.structuredContent as
             | { readonly activeRevision: number }

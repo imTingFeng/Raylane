@@ -1,5 +1,5 @@
-import { isLinkedThreadWorking, linkedThreadFailure } from "@cobyte/client-runtime/linked-thread";
-import type { ScopedThreadRef } from "@cobyte/contracts";
+import { isLinkedThreadWorking, linkedThreadFailure } from "@raylane/client-runtime/linked-thread";
+import type { ScopedThreadRef } from "@raylane/contracts";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { EyeIcon, PlugIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";

@@ -7,7 +7,7 @@ import {
   ORCHESTRATION_PROTOCOL_VERSION,
   SETTINGS_SECRET_REFERENCES_CAPABILITY,
   type ExecutionEnvironmentDescriptor,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import { ConnectionBlockedError } from "./model.ts";
 
@@ -32,7 +32,7 @@ export function orchestrationProtocolCompatibilityError(
     : new ConnectionBlockedError({
         reason: "unsupported",
         ...translatableDetail(
-          msg("This client requires a newer server. Update CoByte on {host} to connect.", {
+          msg("This client requires a newer server. Update Raylane on {host} to connect.", {
             host: descriptor.label,
           }),
         ),

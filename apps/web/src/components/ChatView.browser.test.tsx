@@ -1,5 +1,5 @@
 import { createMemoryHistory } from "@tanstack/react-router";
-import { scopeProjectRef, scopeThreadRef } from "@cobyte/client-runtime/environment";
+import { scopeProjectRef, scopeThreadRef } from "@raylane/client-runtime/environment";
 import {
   EnvironmentId,
   IssueTrackerKind,
@@ -17,12 +17,12 @@ import {
   type ThreadIssueLink,
   type ThreadPromptSuggestionInput,
   type ThreadPromptSuggestionResult,
-} from "@cobyte/contracts";
-import { DEFAULT_CLIENT_SETTINGS } from "@cobyte/contracts/settings";
+} from "@raylane/contracts";
+import { DEFAULT_CLIENT_SETTINGS } from "@raylane/contracts/settings";
 import {
   compileResolvedKeybindingsConfig,
   mergeWithDefaultKeybindings,
-} from "@cobyte/shared/keybindings";
+} from "@raylane/shared/keybindings";
 import type * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
@@ -149,7 +149,7 @@ vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
 // These fixtures set preferences before mounting; the app's locale bootstrap runs outside AppRoot.
 vi.mock(import("~/i18n/runtime"), async () => {
   const { getClientSettings, subscribeClientSettings } = await import("~/hooks/useSettings");
-  const { resolveLanguagePreference } = await import("@cobyte/shared/uiLanguage");
+  const { resolveLanguagePreference } = await import("@raylane/shared/uiLanguage");
   const zh = (await import("~/i18n/translations/zh.json")).default;
   const english = {
     locale: "en",
@@ -210,9 +210,9 @@ it("opens a linked Linear issue from an inactive thread's sidebar badge", async 
       pullRequests: [
         {
           host: "github.com",
-          repository: "kaku1210/CoByte",
+          repository: "imTingFeng/Raylane",
           number: 124,
-          url: "https://github.com/kaku1210/CoByte/pull/124",
+          url: "https://github.com/imTingFeng/Raylane/pull/124",
           source: "manual",
           linkedAt: "2026-01-01T00:00:00.000Z",
           snapshot: null,
@@ -483,7 +483,7 @@ it("a new draft does not load its reserved thread before the server lists it", a
       .filter((url) => url.includes(`/api/orchestration/threads/${threadId}/`));
   // A 404 here marks the thread deleted, and the view never loads it once the send creates it.
   expect(threadRequests()).toEqual([]);
-  await expect.element(page.getByRole("button", { name: "CoByte Guard" })).toBeVisible();
+  await expect.element(page.getByRole("button", { name: "Raylane Guard" })).toBeVisible();
   expect(getPluginSlotSnapshot().activeThread).toBeNull();
 
   const plan = page.getByRole("button", { name: "Plan", exact: true });
@@ -735,7 +735,7 @@ it("switches between reading and tools without replacing the draft editor", asyn
   }
   await page.getByRole("button", { name: "Focus", exact: true }).click();
   expect(document.querySelector("[data-reading-mode]")).not.toBeNull();
-  expect(document.querySelector("[data-cobyte-quick-commands-bar]")?.getClientRects().length).toBe(
+  expect(document.querySelector("[data-raylane-quick-commands-bar]")?.getClientRects().length).toBe(
     0,
   );
   const shell = document.querySelector<HTMLElement>("[data-reading-mode]")!;
@@ -746,7 +746,7 @@ it("switches between reading and tools without replacing the draft editor", asyn
   );
   expect(header?.getClientRects().length ?? 0).toBe(0);
   expect(shell.querySelector("[data-plugin-shortcuts]")).not.toBeVisible();
-  expect(shell.querySelector("[data-cobyte-token-metrics]")).toBeVisible();
+  expect(shell.querySelector("[data-raylane-token-metrics]")).toBeVisible();
   expect(document.querySelector("[data-directory-settings]")).toBeVisible();
   const collaboration = page.getByTestId("coordinator-mode-trigger");
   await expect.element(collaboration).toBeVisible();
@@ -770,8 +770,8 @@ it("switches between reading and tools without replacing the draft editor", asyn
   expect(restoreReadingLayout(split).panels.files).toBeUndefined();
   expect(shell.hasAttribute("data-reading-mode")).toBe(true);
   await expect.element(collaboration).toBeVisible();
-  expect(shell.querySelector("[data-cobyte-quick-commands-bar]")).not.toBeVisible();
-  expect(shell.querySelector("[data-cobyte-token-metrics]")).toBeVisible();
+  expect(shell.querySelector("[data-raylane-quick-commands-bar]")).not.toBeVisible();
+  expect(shell.querySelector("[data-raylane-token-metrics]")).toBeVisible();
   await act(() => store.closePanel("files"));
   await page.getByRole("button", { name: "Session menu", exact: true }).click();
   await page.getByRole("button", { name: "Quick Commands & Dock", exact: true }).click();
@@ -1063,7 +1063,7 @@ it("folds the phone composer and dock together without losing the draft or dock 
   await expect.element(collapse).toBeVisible();
   const overlay = document.querySelector<HTMLElement>("[data-chat-composer-overlay]")!;
   const composer = overlay.querySelector<HTMLElement>("[data-slot=composer-shell]")!;
-  const bar = document.querySelector<HTMLElement>("[data-cobyte-quick-commands-bar]")!;
+  const bar = document.querySelector<HTMLElement>("[data-raylane-quick-commands-bar]")!;
   const restingHeight = overlay.offsetHeight;
   const editor = page.getByTestId("composer-editor");
   await userEvent.click(expand);
@@ -1072,7 +1072,7 @@ it("folds the phone composer and dock together without losing the draft or dock 
   await userEvent.click(collapse);
   await expect.element(expand).toHaveAttribute("aria-expanded", "false");
   expect(composer).not.toBeVisible();
-  expect(overlay.querySelector("[data-cobyte-slot=statusBarItem]")).not.toBeVisible();
+  expect(overlay.querySelector("[data-raylane-slot=statusBarItem]")).not.toBeVisible();
   expect(bar).not.toBeVisible();
   expect(overlay.offsetHeight).toBeLessThan(restingHeight);
   await userEvent.click(expand);

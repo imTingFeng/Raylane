@@ -2,8 +2,8 @@ import {
   DEFAULT_CLIENT_SETTINGS,
   SourceControlProviderKind,
   type ClientSettings,
-} from "@cobyte/contracts";
-import { EnvironmentId, ProjectId, type PullRequestDetailView } from "@cobyte/contracts";
+} from "@raylane/contracts";
+import { EnvironmentId, ProjectId, type PullRequestDetailView } from "@raylane/contracts";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 

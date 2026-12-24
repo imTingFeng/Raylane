@@ -1,8 +1,8 @@
 import { mFallback, msg } from "gt-i18n";
 import type { MFunctionType } from "gt-i18n/types";
 
-export const LEGACY_WORKSPACE_DOCK_LAYOUT_STORAGE_KEY = "cobyte:workspace-dock-layout:v1";
-export const WORKSPACE_DOCK_LAYOUT_STORAGE_KEY = "cobyte:workspace-dock-layout:v2";
+export const LEGACY_WORKSPACE_DOCK_LAYOUT_STORAGE_KEY = "raylane:workspace-dock-layout:v1";
+export const WORKSPACE_DOCK_LAYOUT_STORAGE_KEY = "raylane:workspace-dock-layout:v2";
 export const WORKSPACE_DOCK_LAYOUT_VERSION = 2;
 export const WORKSPACE_MAIN_PANEL_ID = "workspace-main";
 export const WORKSPACE_MAIN_GROUP_ID = "dock-group-main";
@@ -17,8 +17,8 @@ export const WORKSPACE_ROOT_PERIMETER_BAND_PX = 14;
 export const WORKSPACE_LOCAL_SPLIT_EDGE_RATIO = 0.25;
 export const WORKSPACE_DIRECTORY_DEFAULT_WIDTH_PX = 220;
 
-export const DOCK_PANEL_DRAG_MIME = "application/x-cobyte-dock-panel";
-export const V2_OBJECT_DRAG_MIME = "application/x-cobyte-v2-object";
+export const DOCK_PANEL_DRAG_MIME = "application/x-raylane-dock-panel";
+export const V2_OBJECT_DRAG_MIME = "application/x-raylane-v2-object";
 
 export const DOCK_SPLIT_DIRECTIONS = ["horizontal", "vertical"] as const;
 export type DockSplitDirection = (typeof DOCK_SPLIT_DIRECTIONS)[number];

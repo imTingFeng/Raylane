@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
-import { ProviderDriverKind } from "@cobyte/contracts";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
+import { ProviderDriverKind } from "@raylane/contracts";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as SqlClient from "effect/sql/SqlClient";

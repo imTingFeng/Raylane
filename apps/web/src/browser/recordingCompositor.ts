@@ -1,4 +1,4 @@
-import type { DesktopPreviewRecordingInput } from "@cobyte/contracts";
+import type { DesktopPreviewRecordingInput } from "@raylane/contracts";
 
 import { readPreviewAnnotationTheme } from "./annotationTheme";
 

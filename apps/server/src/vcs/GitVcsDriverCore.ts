@@ -27,7 +27,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import {
   GitCommandError,
   type GitCommandFailureReason,
-  COBYTE_PROJECT_FILE_NAME,
+  RAYLANE_PROJECT_FILE_NAME,
   type ReviewBranchCommitsInput,
   type ReviewDiffChangeType,
   type ReviewDiffFileContentsInput,
@@ -36,14 +36,14 @@ import {
   type ReviewDiffPreviewSource,
   trimAsciiWhitespace,
   type VcsRef,
-} from "@cobyte/contracts";
-import { dedupeRemoteBranchesWithLocalMatches } from "@cobyte/shared/git";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { compactTraceAttributes } from "@cobyte/shared/observability";
-import { decodeJsonResult } from "@cobyte/shared/schemaJson";
-import { resolveSpawnCommand, runsGitWithoutConsole } from "@cobyte/shared/shell";
-import { parseCoByteProjectFile } from "@cobyte/shared/cobyteProjectFile";
-import { resolveProjectFileBackedSetting } from "@cobyte/shared/projectSettings";
+} from "@raylane/contracts";
+import { dedupeRemoteBranchesWithLocalMatches } from "@raylane/shared/git";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { compactTraceAttributes } from "@raylane/shared/observability";
+import { decodeJsonResult } from "@raylane/shared/schemaJson";
+import { resolveSpawnCommand, runsGitWithoutConsole } from "@raylane/shared/shell";
+import { parseRaylaneProjectFile } from "@raylane/shared/raylaneProjectFile";
+import { resolveProjectFileBackedSetting } from "@raylane/shared/projectSettings";
 import { gitCommandDuration, gitCommandsTotal, withMetrics } from "../observability/Metrics.ts";
 import * as GitVcsDriver from "./GitVcsDriver.ts";
 import { removeEmptyDirectory, type RemoveEmptyDirectoryError } from "./removeEmptyDirectory.ts";
@@ -780,7 +780,7 @@ const createTrace2Monitor = Effect.fnUntraced(function* (
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const traceFilePath = yield* fs.makeTempFileScoped({
-    prefix: `cobyte-git-trace2-${process.pid}-`,
+    prefix: `raylane-git-trace2-${process.pid}-`,
     suffix: ".json",
   });
   const hookStartByChildKey = new Map<string, { hookName: string; startedAtMs: number }>();
@@ -1583,7 +1583,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     // named like Git's own quarantine so `git gc` prunes one a crash left. A dry run downloads
     // without moving refs, which must not point at objects the repository does not hold yet.
     const isolatedFetch = Effect.acquireUseRelease(
-      fileSystem.makeTempDirectory({ directory: objectsPath, prefix: "tmp_objdir-cobyte-" }),
+      fileSystem.makeTempDirectory({ directory: objectsPath, prefix: "tmp_objdir-raylane-" }),
       Effect.fnUntraced(function* (privateObjects) {
         const objectDirectories = yield* runGitStdout(
           "GitVcsDriver.fetchRemoteForStatus.alternates",
@@ -1872,7 +1872,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     }
     const repository = yield* resolveRepositoryPaths(cwd);
     if (repository?.worktreeRoot == null) return null;
-    // The cached branch outlives a checkout made outside CoByte, so it is read fresh.
+    // The cached branch outlives a checkout made outside Raylane, so it is read fresh.
     const currentBranch = needsCurrentBranch
       ? yield* readCurrentBranch("GitVcsDriver.review.currentBranch", cwd)
       : null;
@@ -1910,7 +1910,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
       }),
     {
       capacity: 2_048,
-      // A remote added outside CoByte must show on the next status read, so only a hit is kept.
+      // A remote added outside Raylane must show on the next status read, so only a hit is kept.
       timeToLive: Exit.match({
         onSuccess: (exists) => (exists ? STATUS_ORIGIN_EXISTS_CACHE_TTL : Duration.zero),
         onFailure: () => Duration.zero,
@@ -3419,7 +3419,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
           const physicalCwd = yield* fileSystem.realPath(cwd);
           const indexPath = path.resolve(physicalCwd, indexValue.trim());
           const directory = yield* fileSystem.makeTempDirectoryScoped({
-            prefix: "cobyte-commit-index-",
+            prefix: "raylane-commit-index-",
           });
           const tempIndexPath = path.join(directory, "index");
           // Staging writes blobs; put them in the temp directory so a draft leaves nothing behind.
@@ -4287,7 +4287,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     const omitted = pathsToAdd.length < candidates.length;
     if (pathsToAdd.length === 0 || (omitted && !allowPartial)) return { env: undefined, omitted };
 
-    const prefix = `cobyte-review-index-${process.pid}-`;
+    const prefix = `raylane-review-index-${process.pid}-`;
     // The pathspec excludes every other entry, so an index holding only the added paths diffs
     // the same as a copy of the real one. Git reads the missing file as an empty index.
     const tempIndexPath = isolated
@@ -5691,7 +5691,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
         };
       }
 
-      // Both caches outlive a checkout made outside CoByte, so this checkout's branch is read
+      // Both caches outlive a checkout made outside Raylane, so this checkout's branch is read
       // on every call and replaces whatever the cached snapshot claims for it.
       const [snapshot, currentBranch] = yield* Effect.all(
         [
@@ -5703,7 +5703,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
         { concurrency: 2 },
       );
       const { worktreeRoot } = repositoryPaths;
-      // The snapshot misses a branch created outside CoByte until it refreshes. An unborn HEAD
+      // The snapshot misses a branch created outside Raylane until it refreshes. An unborn HEAD
       // names a branch with no ref yet, so the ref must exist before it is listed.
       const currentBranchUnlisted =
         currentBranch !== null && !snapshot.localBranches.some((ref) => ref.name === currentBranch);
@@ -5769,7 +5769,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     },
   );
 
-  // A new worktree has no files yet, so cobyte.json and its pattern file come from the ref itself.
+  // A new worktree has no files yet, so raylane.json and its pattern file come from the ref itself.
   const readWorktreeSparsePatterns = Effect.fn("readWorktreeSparsePatterns")(function* (
     cwd: string,
     refName: string,
@@ -5779,13 +5779,13 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     const projectFile = yield* executeGit(
       "GitVcsDriver.createWorktree.readProjectFile",
       cwd,
-      ["show", `${ref}:${COBYTE_PROJECT_FILE_NAME}`],
+      ["show", `${ref}:${RAYLANE_PROJECT_FILE_NAME}`],
       { allowNonZeroExit: true },
     );
     if (projectFile.exitCode !== 0) return null;
-    const file = parseCoByteProjectFile(projectFile.stdout);
+    const file = parseRaylaneProjectFile(projectFile.stdout);
     if (file === null) {
-      yield* Effect.logWarning("cobyte.json is invalid; checking out the full worktree", {
+      yield* Effect.logWarning("raylane.json is invalid; checking out the full worktree", {
         cwd,
         ref,
       });
@@ -5807,7 +5807,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
         operation: "GitVcsDriver.createWorktree",
         command: "git worktree add",
         cwd,
-        detail: `cobyte.json names the sparse-checkout pattern file "${file.worktreeSparsePatternsPath}", which is not a file in ${refName}.`,
+        detail: `raylane.json names the sparse-checkout pattern file "${file.worktreeSparsePatternsPath}", which is not a file in ${refName}.`,
       });
     }
     return patterns.stdout;
@@ -6167,19 +6167,19 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
           options?.submodules ?? null,
           options?.submodules != null
             ? null
-            : // Read HEAD for the same reason: sparse patterns can leave cobyte.json out too.
+            : // Read HEAD for the same reason: sparse patterns can leave raylane.json out too.
               yield* executeGit(
                 "GitVcsDriver.createWorktree.readProjectFile",
                 worktreePath,
-                ["show", `HEAD:${COBYTE_PROJECT_FILE_NAME}`],
+                ["show", `HEAD:${RAYLANE_PROJECT_FILE_NAME}`],
                 { allowNonZeroExit: true },
               ).pipe(
                 Effect.flatMap((result) => {
                   if (result.exitCode !== 0) return Effect.succeed(null);
-                  const file = parseCoByteProjectFile(result.stdout);
+                  const file = parseRaylaneProjectFile(result.stdout);
                   return file === null
                     ? Effect.logWarning(
-                        "cobyte.json is invalid; initializing submodules recursively",
+                        "raylane.json is invalid; initializing submodules recursively",
                         {
                           worktreePath,
                         },
@@ -6191,7 +6191,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
         );
     if (hasSubmodules && submoduleMode.value === "none" && progress?.onSubmodulesDisabled) {
       yield* progress.onSubmodulesDisabled({
-        source: submoduleMode.source === "cobyte.json" ? "cobyte.json" : "settings",
+        source: submoduleMode.source === "raylane.json" ? "raylane.json" : "settings",
       });
     }
     if (submoduleMode.value !== "none") {
@@ -6418,7 +6418,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
         yield* executeGit(
           "GitVcsDriver.refreshCheckedOutBranch.keepPrevious",
           input.cwd,
-          ["update-ref", "refs/cobyte/pre-refresh", headCommit],
+          ["update-ref", "refs/raylane/pre-refresh", headCommit],
           { fallbackErrorDetail: "git failed to record the previous checkout commit" },
         );
       }

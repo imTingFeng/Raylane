@@ -14,7 +14,7 @@ import {
   RunId,
   ThreadId,
   type ThreadPullRequestLink,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 

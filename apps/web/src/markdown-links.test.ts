@@ -47,9 +47,9 @@ describe("rewriteMarkdownFileUriHref", () => {
   it("normalizes file uri hrefs for windows drive paths", () => {
     expect(
       rewriteMarkdownFileUriHref(
-        "file:///D:/Programme/cobyte/apps/web/src/components/chat/OpenInPicker.tsx#L69",
+        "file:///D:/Programme/raylane/apps/web/src/components/chat/OpenInPicker.tsx#L69",
       ),
-    ).toBe("D:/Programme/cobyte/apps/web/src/components/chat/OpenInPicker.tsx#L69");
+    ).toBe("D:/Programme/raylane/apps/web/src/components/chat/OpenInPicker.tsx#L69");
   });
 });
 

@@ -55,7 +55,7 @@ function makeThread(overrides: Partial<ShellThreadRow> & { id: string }): ShellT
 
 describe("remote stageStrip", () => {
   it("exports the canonical V1-compatible client storage key", () => {
-    expect(REMOTE_STAGE_STRIP_STORAGE_KEY).toBe("cobyte:remote-stage-strip:v1");
+    expect(REMOTE_STAGE_STRIP_STORAGE_KEY).toBe("raylane:remote-stage-strip:v1");
     expect(DEFAULT_STAGE_STRIP_MAX_ITEMS).toBe(8);
   });
 

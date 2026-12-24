@@ -1,5 +1,5 @@
-import { ProviderDriverKind } from "@cobyte/contracts";
-import { defineProviderClient } from "@cobyte/provider-core/client";
+import { ProviderDriverKind } from "@raylane/contracts";
+import { defineProviderClient } from "@raylane/provider-core/client";
 
 import { AcpRegistrySettings } from "./settings.ts";
 

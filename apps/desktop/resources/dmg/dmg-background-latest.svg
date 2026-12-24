@@ -16,14 +16,14 @@
   <path d="M-60 293C95 220 214 304 362 256S559 191 707 257" stroke="url(#veil)" stroke-width="146" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M-60 306C113 252 223 298 367 272S553 242 707 280" stroke="url(#silk)" stroke-width="86" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M-60 266C113 212 223 258 367 232S553 202 707 240" stroke="#F8F8F7" stroke-width="0.9" fill="none" opacity="0.55" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- CoByte top-left emblem (Code Spark) -->
+  <!-- Raylane top-left emblem (Code Spark) -->
   <g transform="translate(26,18) scale(0.24)">
     <path d="M 59.35 25.72 Q 62.00 23.00 65.80 23.00 L 73.20 23.00 Q 77.00 23.00 74.50 25.86 L 45.50 59.14 Q 43.00 62.00 45.46 64.90 L 57.54 79.10 Q 60.00 82.00 56.20 82.00 L 48.80 82.00 Q 45.00 82.00 42.25 79.38 L 26.75 64.62 Q 24.00 62.00 26.65 59.28 Z" fill="#23252C"/>
     <path d="M 68.65 102.28 Q 66.00 105.00 62.20 105.00 L 54.80 105.00 Q 51.00 105.00 53.50 102.14 L 82.50 68.86 Q 85.00 66.00 82.54 63.10 L 70.46 48.90 Q 68.00 46.00 71.80 46.00 L 79.20 46.00 Q 83.00 46.00 85.75 48.62 L 101.25 63.38 Q 104.00 66.00 101.35 68.72 Z" fill="#0891B2"/>
     <path d="M 62.39 54.78 Q 64.00 53.00 65.61 54.78 L 72.39 62.22 Q 74.00 64.00 72.39 65.78 L 65.61 73.22 Q 64.00 75.00 62.39 73.22 L 55.61 65.78 Q 54.00 64.00 55.61 62.22 Z" fill="#06B6D4"/>
   </g>
   <text x="58" y="38" fill="#0891B2" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="-0.02em">Co<tspan fill="#23252C">Byte</tspan></text>
-  <text x="320" y="104" fill="#23252C" font-family="Helvetica, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle">Drag CoByte into Applications.</text>
+  <text x="320" y="104" fill="#23252C" font-family="Helvetica, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle">Drag Raylane into Applications.</text>
   <path d="M270 204Q320 179 370 204M358 190L370 204L351 209" stroke="#0891B2" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="320" y="367" fill="#5E6068" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="middle">Once copied, open it from Applications.</text>
 </svg>

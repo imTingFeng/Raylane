@@ -6,7 +6,7 @@ import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import { assert, it, describe } from "@effect/vitest";
 import { afterAll, vi } from "vite-plus/test";
 import * as Cause from "effect/Cause";
@@ -42,8 +42,8 @@ import {
   type ReviewDiffFileContentsInput,
   type ReviewDiffPreviewResult,
   type WorktreeSubmodules,
-} from "@cobyte/contracts";
-import { symlinksSupported } from "@cobyte/shared/testing/symlinks";
+} from "@raylane/contracts";
+import { symlinksSupported } from "@raylane/shared/testing/symlinks";
 import * as ServerConfig from "../config.ts";
 import {
   isNonRepositoryGitStderr,
@@ -2861,7 +2861,7 @@ it.effect("lets a worktree checkout that is still working run past five minutes"
       .createWorktree({
         cwd,
         refName: "main",
-        newRefName: "cobyte/slow-checkout",
+        newRefName: "raylane/slow-checkout",
         path: worktreePath,
       })
       .pipe(Effect.forkChild);
@@ -2871,7 +2871,7 @@ it.effect("lets a worktree checkout that is still working run past five minutes"
 
     const result = yield* Fiber.join(creation);
     assert.equal(result.worktree.path, worktreePath);
-    assert.equal(result.worktree.refName, "cobyte/slow-checkout");
+    assert.equal(result.worktree.refName, "raylane/slow-checkout");
   }).pipe(
     Effect.provide(
       layerServerConfig.pipe(
@@ -3305,7 +3305,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
                   .createWorktree({
                     cwd,
                     refName,
-                    ...(action === "worktree add -b" ? { newRefName: "cobyte/new-thread" } : {}),
+                    ...(action === "worktree add -b" ? { newRefName: "raylane/new-thread" } : {}),
                     path: path.join(cwd, "worktree"),
                   })
                   .pipe(Effect.flip);
@@ -5245,7 +5245,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
         yield* git(cwd, ["push", "upstream", "main"]);
         yield* git(cwd, ["fetch", "origin"]);
         yield* git(cwd, ["fetch", "upstream"]);
-        yield* git(cwd, ["checkout", "-b", "cobyte/temporary"]);
+        yield* git(cwd, ["checkout", "-b", "raylane/temporary"]);
         yield* git(cwd, ["config", "branch.t3/temporary.t3-merge-base", "main"]);
         yield* git(cwd, [
           "config",
@@ -5268,7 +5268,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
               !command.args.includes("status.showUntrackedFiles")
             ) {
               if (!(yield* Ref.getAndSet(renameClaimed, true))) {
-                yield* git(cwd, ["branch", "-m", "cobyte/temporary", "feature/named"]).pipe(
+                yield* git(cwd, ["branch", "-m", "raylane/temporary", "feature/named"]).pipe(
                   Effect.provideService(GitVcsDriver.GitVcsDriver, outer),
                   Effect.orDie,
                 );
@@ -5286,7 +5286,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
 
         const status = yield* driver.statusDetailsLocal(cwd, { includeBranchChanges: true });
 
-        assert.strictEqual(status.branch, "cobyte/temporary");
+        assert.strictEqual(status.branch, "raylane/temporary");
         assert.deepStrictEqual(status.branchChanges, {
           baseRef: null,
           insertions: 1,
@@ -6600,7 +6600,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
             GIT_TERMINAL_PROMPT: "1",
             SSH_ASKPASS: "ssh-askpass",
             SSH_ASKPASS_REQUIRE: "force",
-            COBYTE_TEST_SSH_ASKPASS_LOG: sshLogPath,
+            RAYLANE_TEST_SSH_ASKPASS_LOG: sshLogPath,
           }),
         );
       }),
@@ -6801,48 +6801,48 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
       }),
     );
 
-    it.effect.each(["cobyte", "COBYTE"])(
+    it.effect.each(["raylane", "RAYLANE"])(
       "flattens a generated name when parent %s blocks it",
       (parent) =>
         Effect.gen(function* () {
           const cwd = yield* makeTmpDir();
           yield* initRepoWithCommit(cwd);
           const driver = yield* GitVcsDriver.GitVcsDriver;
-          // A local `cobyte` branch is why launches start on the flat `cobyte-<hex>` temporary branch.
+          // A local `raylane` branch is why launches start on the flat `raylane-<hex>` temporary branch.
           yield* git(cwd, ["branch", parent]);
-          yield* git(cwd, ["checkout", "-b", "cobyte-abcd1234"]);
-          yield* git(cwd, ["branch", "cobyte-fix-login"]);
+          yield* git(cwd, ["checkout", "-b", "raylane-abcd1234"]);
+          yield* git(cwd, ["branch", "raylane-fix-login"]);
 
           const renamed = yield* driver.renameBranch({
             cwd,
-            oldBranch: "cobyte-abcd1234",
-            newBranch: "cobyte/fix-login",
+            oldBranch: "raylane-abcd1234",
+            newBranch: "raylane/fix-login",
           });
 
-          assert.equal(renamed.branch, "cobyte-fix-login-1");
-          assert.equal(yield* git(cwd, ["branch", "--show-current"]), "cobyte-fix-login-1");
+          assert.equal(renamed.branch, "raylane-fix-login-1");
+          assert.equal(yield* git(cwd, ["branch", "--show-current"]), "raylane-fix-login-1");
         }),
     );
 
-    it.effect.each(["cobyte-fix-login/child", "CoByte-Fix-Login/child", "COBYTE-FIX-LOGIN"])(
+    it.effect.each(["raylane-fix-login/child", "Raylane-Fix-Login/child", "RAYLANE-FIX-LOGIN"])(
       "skips a flattened name blocked by %s",
       (occupied) =>
         Effect.gen(function* () {
           const cwd = yield* makeTmpDir();
           yield* initRepoWithCommit(cwd);
           const driver = yield* GitVcsDriver.GitVcsDriver;
-          yield* git(cwd, ["branch", "cobyte"]);
-          yield* git(cwd, ["checkout", "-b", "cobyte-abcd1234"]);
+          yield* git(cwd, ["branch", "raylane"]);
+          yield* git(cwd, ["checkout", "-b", "raylane-abcd1234"]);
           yield* git(cwd, ["branch", occupied]);
 
           const renamed = yield* driver.renameBranch({
             cwd,
-            oldBranch: "cobyte-abcd1234",
-            newBranch: "cobyte/fix-login",
+            oldBranch: "raylane-abcd1234",
+            newBranch: "raylane/fix-login",
           });
 
-          assert.equal(renamed.branch, "cobyte-fix-login-1");
-          assert.equal(yield* git(cwd, ["branch", "--show-current"]), "cobyte-fix-login-1");
+          assert.equal(renamed.branch, "raylane-fix-login-1");
+          assert.equal(yield* git(cwd, ["branch", "--show-current"]), "raylane-fix-login-1");
         }),
     );
 
@@ -7279,7 +7279,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
             cwd,
             path: worktreePath,
             refName: initialBranch,
-            newRefName: "cobyte/cancel",
+            newRefName: "raylane/cancel",
           };
           const worktrees = git(cwd, ["worktree", "list", "--porcelain"]);
 
@@ -7299,7 +7299,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
 
           assert.equal(claims, 0);
           assert.notInclude(yield* worktrees, worktreePath);
-          assert.equal(yield* git(cwd, ["branch", "--list", "cobyte/cancel"]), "");
+          assert.equal(yield* git(cwd, ["branch", "--list", "raylane/cancel"]), "");
           assert.isFalse(yield* fs.exists(worktreePath));
 
           // A retry gets the same path and branch, and a claimed worktree outlives a later cancel.
@@ -7314,7 +7314,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
           yield* Fiber.interrupt(retry);
           assert.include(yield* worktrees, worktreePath);
           assert.notInclude(yield* worktrees, "locked");
-          assert.equal(yield* git(worktreePath, ["branch", "--show-current"]), "cobyte/cancel");
+          assert.equal(yield* git(worktreePath, ["branch", "--show-current"]), "raylane/cancel");
         }),
     );
 
@@ -7441,7 +7441,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
 
           const result = yield* driver
             .createWorktree(
-              { cwd, path: worktreePath, refName: initialBranch, newRefName: "cobyte/noisy" },
+              { cwd, path: worktreePath, refName: initialBranch, newRefName: "raylane/noisy" },
               withProgress ? { progress: { onCheckoutProgress: () => Effect.void } } : undefined,
             )
             .pipe(Effect.result);
@@ -7612,20 +7612,20 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
             cwd,
             path: occupiedPath,
             refName: initialBranch,
-            newRefName: "cobyte/collide",
+            newRefName: "raylane/collide",
           })
           .pipe(Effect.result);
 
         assert.isTrue(Result.isFailure(failed));
-        assert.equal(yield* git(cwd, ["branch", "--list", "cobyte/collide"]), "");
+        assert.equal(yield* git(cwd, ["branch", "--list", "raylane/collide"]), "");
         const worktreePath = path.join(yield* makeTmpDir("git-worktrees-"), "retry");
         yield* driver.createWorktree({
           cwd,
           path: worktreePath,
           refName: initialBranch,
-          newRefName: "cobyte/collide",
+          newRefName: "raylane/collide",
         });
-        assert.equal(yield* git(worktreePath, ["branch", "--show-current"]), "cobyte/collide");
+        assert.equal(yield* git(worktreePath, ["branch", "--show-current"]), "raylane/collide");
       }),
     );
 
@@ -7717,7 +7717,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
         const driver = yield* GitVcsDriver.GitVcsDriver;
         // A multi-model send launches one worktree per model with the same message, so their
         // generated names often match and the renames can land together.
-        const temporaryBranches = ["cobyte/aaaa1111", "cobyte/bbbb2222", "cobyte/cccc3333"];
+        const temporaryBranches = ["raylane/aaaa1111", "raylane/bbbb2222", "raylane/cccc3333"];
         yield* Effect.forEach(temporaryBranches, (branch) =>
           driver.createWorktree({
             cwd,
@@ -7954,7 +7954,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
       }).pipe(withGitFileProtocol),
     );
 
-    it.effect("sparse worktrees read .gitmodules and cobyte.json from HEAD", () =>
+    it.effect("sparse worktrees read .gitmodules and raylane.json from HEAD", () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const pathService = yield* Path.Path;
@@ -7971,7 +7971,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
         const worktrees = yield* makeTmpDir("git-worktrees-");
 
         const createSparse = Effect.fn(function* (projectFile: string, branch: string) {
-          yield* writeTextFile(cwd, "cobyte.json", projectFile);
+          yield* writeTextFile(cwd, "raylane.json", projectFile);
           yield* git(cwd, ["add", "."]);
           yield* git(cwd, ["commit", "-m", branch]);
           const sparsePath = pathService.join(worktrees, branch);
@@ -7983,7 +7983,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
             newRefName: branch,
           });
           assert.isFalse(yield* fileSystem.exists(pathService.join(sparsePath, ".gitmodules")));
-          assert.isFalse(yield* fileSystem.exists(pathService.join(sparsePath, "cobyte.json")));
+          assert.isFalse(yield* fileSystem.exists(pathService.join(sparsePath, "raylane.json")));
           return yield* fileSystem.exists(pathService.join(sparsePath, "shared", "SHARED.md"));
         });
 
@@ -8172,7 +8172,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
       }),
     );
 
-    it.effect("resolves the submodule mode from the option, then cobyte.json", () =>
+    it.effect("resolves the submodule mode from the option, then raylane.json", () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const pathService = yield* Path.Path;
@@ -8201,11 +8201,11 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
           branch: string,
           submodules: WorktreeSubmodules | null = null,
         ) {
-          yield* writeTextFile(cwd, "cobyte.json", `{ "worktreeSubmodules": "${fileMode}" }`);
-          yield* git(cwd, ["add", "cobyte.json"]);
+          yield* writeTextFile(cwd, "raylane.json", `{ "worktreeSubmodules": "${fileMode}" }`);
+          yield* git(cwd, ["add", "raylane.json"]);
           yield* git(cwd, ["commit", "--allow-empty", "-m", `submodules: ${fileMode}`]);
           const worktreePath = pathService.join(worktreesDir, branch);
-          const disabled = yield* Ref.make<"settings" | "cobyte.json" | false>(false);
+          const disabled = yield* Ref.make<"settings" | "raylane.json" | false>(false);
           yield* driver.createWorktree(
             { cwd, path: worktreePath, refName: initialBranch, newRefName: branch },
             {
@@ -8243,14 +8243,14 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
           nested: false,
         });
         assert.deepEqual(yield* createWithMode("none", "none"), {
-          disabled: "cobyte.json",
+          disabled: "raylane.json",
           inner: false,
           nested: false,
         });
       }).pipe(withGitFileProtocol),
     );
 
-    it.effect("checks out only the cobyte.json sparse patterns in a new worktree", () =>
+    it.effect("checks out only the raylane.json sparse patterns in a new worktree", () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const pathService = yield* Path.Path;
@@ -8261,7 +8261,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
         yield* writeTextFile(repo, "sparse-patterns.txt", "/*\n!/assets/\n");
         yield* writeTextFile(
           repo,
-          "cobyte.json",
+          "raylane.json",
           `{ "worktreeSparsePatternsPath": "./sparse-patterns.txt" }`,
         );
         yield* git(repo, ["add", "."]);
@@ -8320,7 +8320,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
     );
 
     it.effect(
-      "fails without a worktree when the cobyte.json sparse pattern path is not a file",
+      "fails without a worktree when the raylane.json sparse pattern path is not a file",
       () =>
         Effect.gen(function* () {
           const fileSystem = yield* FileSystem.FileSystem;
@@ -8333,7 +8333,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
           for (const patternsPath of ["missing.txt", "patterns"]) {
             yield* writeTextFile(
               cwd,
-              "cobyte.json",
+              "raylane.json",
               JSON.stringify({ worktreeSparsePatternsPath: patternsPath }),
             );
             yield* git(cwd, ["add", "."]);
@@ -8402,16 +8402,20 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
       Effect.gen(function* () {
         const cwd = yield* makeTmpDir();
         yield* initRepoWithCommit(cwd);
-        yield* git(cwd, ["checkout", "-b", "cobyte/abcd1234"]);
+        yield* git(cwd, ["checkout", "-b", "raylane/abcd1234"]);
         yield* writeTextFile(cwd, ".git/config.lock", "");
         const driver = yield* GitVcsDriver.GitVcsDriver;
 
         const renamed = yield* TestClock.withLive(
-          driver.renameBranch({ cwd, oldBranch: "cobyte/abcd1234", newBranch: "cobyte/fix-login" }),
+          driver.renameBranch({
+            cwd,
+            oldBranch: "raylane/abcd1234",
+            newBranch: "raylane/fix-login",
+          }),
         );
 
-        assert.equal(renamed.branch, "cobyte/fix-login");
-        assert.equal(yield* git(cwd, ["branch", "--show-current"]), "cobyte/fix-login");
+        assert.equal(renamed.branch, "raylane/fix-login");
+        assert.equal(yield* git(cwd, ["branch", "--show-current"]), "raylane/fix-login");
       }),
     );
 
@@ -8763,7 +8767,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
       Effect.gen(function* () {
         const cwd = yield* makeTmpDir();
         yield* git(cwd, ["init"]);
-        yield* git(cwd, ["remote", "add", "origin", "https://github.com/kaku1210/CoByte.git"]);
+        yield* git(cwd, ["remote", "add", "origin", "https://github.com/imTingFeng/Raylane.git"]);
         yield* git(cwd, ["config", "remote.origin.promisor", "true"]);
         yield* git(cwd, ["config", "remote.origin.partialclonefilter", "blob:none"]);
         const driver = yield* GitVcsDriver.GitVcsDriver;
@@ -8771,13 +8775,13 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
         const reused = yield* driver.ensureRemote({
           cwd,
           preferredName: "origin",
-          url: "git@github.com:kaku1210/CoByte.git",
+          url: "git@github.com:imTingFeng/Raylane.git",
         });
         assert.equal(reused, "origin");
         const added = yield* driver.ensureRemote({
           cwd,
           preferredName: "origin",
-          url: "https://github.com/another-owner/cobyte.git",
+          url: "https://github.com/another-owner/raylane.git",
         });
         assert.equal(added, "origin-1");
       }),
@@ -8861,7 +8865,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
           Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
           Effect.provide(layerServerConfig),
         );
-        const input = { cwd, preferredName: "fork", url: "https://github.com/fork/cobyte.git" };
+        const input = { cwd, preferredName: "fork", url: "https://github.com/fork/raylane.git" };
 
         const names = yield* Effect.all([driver.ensureRemote(input), driver.ensureRemote(input)], {
           concurrency: "unbounded",
@@ -9059,47 +9063,47 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
         yield* initRepoWithCommit(cwd);
         const driver = yield* GitVcsDriver.GitVcsDriver;
 
-        yield* git(cwd, ["remote", "add", "origin", "https://github.com/kaku1210/CoByte.git"]);
+        yield* git(cwd, ["remote", "add", "origin", "https://github.com/imTingFeng/Raylane.git"]);
 
         const reusedForSsh = yield* driver.ensureRemote({
           cwd,
           preferredName: "pingdotgg",
-          url: "git@github.com:kaku1210/CoByte.git",
+          url: "git@github.com:imTingFeng/Raylane.git",
         });
         assert.equal(reusedForSsh, "origin");
 
         const reusedForSshScheme = yield* driver.ensureRemote({
           cwd,
           preferredName: "pingdotgg",
-          url: "ssh://git@github.com/kaku1210/CoByte",
+          url: "ssh://git@github.com/imTingFeng/Raylane",
         });
         assert.equal(reusedForSshScheme, "origin");
 
         const reusedForBareSshScheme = yield* driver.ensureRemote({
           cwd,
           preferredName: "pingdotgg",
-          url: "ssh://github.com/kaku1210/CoByte",
+          url: "ssh://github.com/imTingFeng/Raylane",
         });
         assert.equal(reusedForBareSshScheme, "origin");
 
         const reusedForSshPort = yield* driver.ensureRemote({
           cwd,
           preferredName: "pingdotgg",
-          url: "ssh://git@github.com:22/kaku1210/CoByte",
+          url: "ssh://git@github.com:22/imTingFeng/Raylane",
         });
         assert.equal(reusedForSshPort, "origin");
 
         const reusedForSshWithPort = yield* driver.ensureRemote({
           cwd,
           preferredName: "pingdotgg",
-          url: "ssh://git@github.com:22/kaku1210/CoByte.git",
+          url: "ssh://git@github.com:22/imTingFeng/Raylane.git",
         });
         assert.equal(reusedForSshWithPort, "origin");
 
         const addedForFork = yield* driver.ensureRemote({
           cwd,
           preferredName: "octocat",
-          url: "git@github.com:octocat/cobyte.git",
+          url: "git@github.com:octocat/raylane.git",
         });
         assert.equal(addedForFork, "octocat");
         assert.equal(yield* git(cwd, ["remote"]), "octocat\norigin");
@@ -9897,7 +9901,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
           cwd,
           path: worktreePath,
           refName: resolvedBase.commitSha,
-          newRefName: "cobyte/fetched-origin",
+          newRefName: "raylane/fetched-origin",
           baseRefName: resolvedBase.remoteRefName,
         });
 
@@ -9911,7 +9915,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
           remoteHead,
         );
         assert.equal(
-          yield* driver.readConfigValue(worktreePath, "branch.cobyte/fetched-origin.remote"),
+          yield* driver.readConfigValue(worktreePath, "branch.raylane/fetched-origin.remote"),
           null,
         );
         const status = yield* driver.statusDetails(worktreePath);

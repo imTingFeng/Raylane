@@ -1,10 +1,10 @@
-import type { ModelSelection } from "@cobyte/contracts";
-import type { UnifiedSettings } from "@cobyte/contracts/settings";
+import type { ModelSelection } from "@raylane/contracts";
+import type { UnifiedSettings } from "@raylane/contracts/settings";
 import type { ProviderInstanceEntry } from "../../providerInstances";
 import { getAppModelOptionsForInstance } from "../../modelSelection";
 import { getDisplayModelName } from "./providerIconUtils";
 
-// oxlint-disable-next-line cobyte/no-em-dash-copy -- Numeric missing-data marker.
+// oxlint-disable-next-line raylane/no-em-dash-copy -- Numeric missing-data marker.
 export const UNKNOWN_CONTEXT_VALUE = "—";
 
 export function resolveContextWindowModelDisplayName(

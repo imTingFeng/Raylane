@@ -1,9 +1,9 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Pure synchronous hashing keeps page matching bounded without a runtime dependency.
 import * as NodeCrypto from "node:crypto";
-import type { ThreadId } from "@cobyte/contracts";
-import type { HtmlRenderReference } from "@cobyte/shared/htmlRender";
-import { stableStringify } from "@cobyte/shared/relaySigning";
-import { resolveCoByteMcpToolId } from "@cobyte/shared/cobyteMcpToolPresentation";
+import type { ThreadId } from "@raylane/contracts";
+import type { HtmlRenderReference } from "@raylane/shared/htmlRender";
+import { stableStringify } from "@raylane/shared/relaySigning";
+import { resolveRaylaneMcpToolId } from "@raylane/shared/raylaneMcpToolPresentation";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -93,7 +93,7 @@ export class McpProviderSessions extends Context.Service<
     ) => Effect.Effect<Record<string, unknown> | undefined>;
     readonly clearToolResults: (threadId: ThreadId) => Effect.Effect<void>;
   }
->()("@cobyte/provider-core/server/McpProviderSessions") {}
+>()("@raylane/provider-core/server/McpProviderSessions") {}
 
 interface PageInput {
   readonly html?: unknown;
@@ -284,7 +284,7 @@ const make = Effect.gen(function* () {
             return;
           }
         }
-        const canonicalTool = resolveCoByteMcpToolId(toolName) ?? toolName;
+        const canonicalTool = resolveRaylaneMcpToolId(toolName) ?? toolName;
         const entry: KeptToolResult = {
           toolName: canonicalTool,
           inputHash: hashToolInput(input),
@@ -308,7 +308,7 @@ const make = Effect.gen(function* () {
     ),
     takeToolResult: Effect.fn("McpProviderSessions.takeToolResult")(
       function (threadId, toolName, input, reported) {
-        const canonicalTool = resolveCoByteMcpToolId(toolName) ?? toolName;
+        const canonicalTool = resolveRaylaneMcpToolId(toolName) ?? toolName;
         return Ref.modify(toolResultState, (state) => {
           const kept = state.entries.get(threadId) ?? [];
           const index = matchingToolResultIndex(kept, canonicalTool, input, reported);

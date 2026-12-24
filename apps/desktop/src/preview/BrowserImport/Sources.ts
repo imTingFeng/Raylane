@@ -1,6 +1,6 @@
-import type { BrowserImportSourceId, BrowserImportSourceProfile } from "@cobyte/contracts";
-import * as NodeSqliteClient from "@cobyte/shared/nodeSqliteClient";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import type { BrowserImportSourceId, BrowserImportSourceProfile } from "@raylane/contracts";
+import * as NodeSqliteClient from "@raylane/shared/nodeSqliteClient";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";

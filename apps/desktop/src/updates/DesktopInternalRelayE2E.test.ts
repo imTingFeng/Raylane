@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalFetch:off globalFetchInEffect:off globalDate:off globalTimers:off processEnvInEffect:off -- Loopback E2E test spawns the standalone Internal Release Relay over HTTP with a loopback OIDC JWKS server and toggles COBYTE_ALLOW_LOOPBACK_INTERNAL_RELAY.
+// @effect-diagnostics nodeBuiltinImport:off globalFetch:off globalFetchInEffect:off globalDate:off globalTimers:off processEnvInEffect:off -- Loopback E2E test spawns the standalone Internal Release Relay over HTTP with a loopback OIDC JWKS server and toggles RAYLANE_ALLOW_LOOPBACK_INTERNAL_RELAY.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
@@ -82,18 +82,18 @@ async function startMockOidcServer() {
     throw new Error("Expected mock OIDC server to listen on a TCP port.");
   }
   const issuer = "https://token.actions.githubusercontent.com";
-  const audience = "cobyte-internal-release";
+  const audience = "raylane-internal-release";
 
   const signJwt = (claims: Record<string, unknown>) => {
-    // oxlint-disable-next-line cobyte/no-wall-clock-in-tests -- Spawned relay verifies JWT timestamps against OS clock.
+    // oxlint-disable-next-line raylane/no-wall-clock-in-tests -- Spawned relay verifies JWT timestamps against OS clock.
     const nowSec = Math.floor(Date.now() / 1000);
     const header = { alg: "RS256", typ: "JWT", kid };
     const payload = {
       iss: issuer,
       aud: audience,
-      sub: "repo:kaku1210/CoByte:environment:desktop-internal-build",
-      repository: "kaku1210/CoByte",
-      job_workflow_ref: "kaku1210/CoByte/.github/workflows/release.yml@refs/heads/main",
+      sub: "repo:imTingFeng/Raylane:environment:desktop-internal-build",
+      repository: "imTingFeng/Raylane",
+      job_workflow_ref: "imTingFeng/Raylane/.github/workflows/release.yml@refs/heads/main",
       iat: nowSec,
       nbf: nowSec - 5,
       exp: nowSec + 300,
@@ -131,7 +131,7 @@ async function startLoopbackRelay(options: {
   const port = await reserveEphemeralLoopbackPort();
   const baseUrl = `http://127.0.0.1:${port}`;
   const dataDir = await NodeFSP.mkdtemp(
-    NodePath.join(NodeOS.tmpdir(), "cobyte-desktop-relay-e2e-"),
+    NodePath.join(NodeOS.tmpdir(), "raylane-desktop-relay-e2e-"),
   );
   const scriptPath = NodePath.resolve(
     import.meta.dirname,
@@ -153,7 +153,7 @@ async function startLoopbackRelay(options: {
       INTERNAL_RELAY_OIDC_JWKS_URL: options.oidcJwksUrl,
       INTERNAL_RELAY_OIDC_ISSUER: options.oidcIssuer,
       INTERNAL_RELAY_OIDC_AUDIENCE: options.oidcAudience,
-      INTERNAL_RELAY_GITHUB_REPOSITORY: "kaku1210/CoByte",
+      INTERNAL_RELAY_GITHUB_REPOSITORY: "imTingFeng/Raylane",
       INTERNAL_RELAY_BUILD_ENVIRONMENT: "desktop-internal-build",
       INTERNAL_RELAY_PUBLISH_ENVIRONMENT: "desktop-internal-publish",
       INTERNAL_RELAY_DEVICE_TTL_DAYS: "30",
@@ -163,7 +163,7 @@ async function startLoopbackRelay(options: {
   await new Promise<void>((resolve, reject) => {
     let stdout = "";
     let stderr = "";
-    // oxlint-disable-next-line cobyte/no-real-time-wait-in-tests -- Bound relay process startup wait.
+    // oxlint-disable-next-line raylane/no-real-time-wait-in-tests -- Bound relay process startup wait.
     const timer = setTimeout(() => {
       reject(new Error(`Timed out waiting for relay startup.\nstdout=${stdout}\nstderr=${stderr}`));
     }, 10_000);
@@ -198,7 +198,7 @@ async function startLoopbackRelay(options: {
     if (child.exitCode === null && !child.killed) {
       child.kill("SIGTERM");
       await new Promise<void>((resolve) => {
-        // oxlint-disable-next-line cobyte/no-real-time-wait-in-tests -- Escalate to SIGKILL if child ignores SIGTERM.
+        // oxlint-disable-next-line raylane/no-real-time-wait-in-tests -- Escalate to SIGKILL if child ignores SIGTERM.
         const timer = setTimeout(() => {
           child.kill("SIGKILL");
           resolve();
@@ -381,13 +381,13 @@ function makeLoopbackDesktopLayer(
         !feed ||
         typeof feed !== "object" ||
         !("provider" in feed) ||
-        feed.provider !== "cobyte-json"
+        feed.provider !== "raylane-json"
       ) {
         emit("update-not-available");
         return;
       }
 
-      const headers: Record<string, string> = { "X-CoByte-Update-Channel": feed.channel };
+      const headers: Record<string, string> = { "X-Raylane-Update-Channel": feed.channel };
       if (feed.channel === "internal") {
         if (feed.deviceToken === null) {
           return yield* new ElectronUpdater.ElectronUpdaterCheckForUpdatesError({
@@ -527,7 +527,7 @@ function makeLoopbackDesktopLayer(
 
   const layerEnvironment = DesktopEnvironment.layer({
     dirname: "/repo/apps/desktop/src",
-    homeDirectory: `/tmp/cobyte-relay-e2e-home-${process.pid}`,
+    homeDirectory: `/tmp/raylane-relay-e2e-home-${process.pid}`,
     platform: options?.platform ?? "win32",
     processArch: options?.processArch ?? "x64",
     appVersion: "0.1.9",
@@ -540,7 +540,7 @@ function makeLoopbackDesktopLayer(
       Layer.mergeAll(
         NodeServices.layer,
         DesktopConfig.layerTest({
-          COBYTE_HOME: `/tmp/cobyte-relay-e2e-state-${process.pid}`,
+          RAYLANE_HOME: `/tmp/raylane-relay-e2e-state-${process.pid}`,
         }),
       ),
     ),
@@ -549,7 +549,7 @@ function makeLoopbackDesktopLayer(
   const layerFileSystem = FileSystem.layerNoop({
     readFileString: (path) => {
       if (path.replaceAll("\\", "/").endsWith("/app-update.yml")) {
-        return Effect.succeed("provider: github\nowner: kaku1210\nrepo: CoByte\n");
+        return Effect.succeed("provider: github\nowner: imTingFeng\nrepo: Raylane\n");
       }
       return Effect.fail(
         PlatformError.systemError({
@@ -583,7 +583,7 @@ function makeLoopbackDesktopLayer(
     Layer.provideMerge(layerSettings),
     Layer.provideMerge(
       DesktopConfig.layerTest({
-        COBYTE_HOME: `/tmp/cobyte-relay-e2e-state-${process.pid}`,
+        RAYLANE_HOME: `/tmp/raylane-relay-e2e-state-${process.pid}`,
       }),
     ),
     Layer.provideMerge(layerEnvironment),
@@ -616,42 +616,42 @@ async function stageFullInternalMatrix(options: {
       target: "mac-arm64",
       platform: "darwin",
       arch: "arm64",
-      fileName: `CoByte-${options.version}-arm64.zip`,
-      body: Buffer.from("PK-COBYTE-INTERNAL-E2E-MAC-ARM64"),
+      fileName: `Raylane-${options.version}-arm64.zip`,
+      body: Buffer.from("PK-RAYLANE-INTERNAL-E2E-MAC-ARM64"),
     },
     {
       target: "mac-x64",
       platform: "darwin",
       arch: "x64",
-      fileName: `CoByte-${options.version}-x64.zip`,
-      body: Buffer.from("PK-COBYTE-INTERNAL-E2E-MAC-X64"),
+      fileName: `Raylane-${options.version}-x64.zip`,
+      body: Buffer.from("PK-RAYLANE-INTERNAL-E2E-MAC-X64"),
     },
     {
       target: "linux-x64",
       platform: "linux",
       arch: "x64",
-      fileName: `CoByte-${options.version}-x64.AppImage`,
-      body: Buffer.from("ELF-COBYTE-INTERNAL-E2E-LINUX-X64"),
+      fileName: `Raylane-${options.version}-x64.AppImage`,
+      body: Buffer.from("ELF-RAYLANE-INTERNAL-E2E-LINUX-X64"),
     },
     {
       target: "linux-arm64",
       platform: "linux",
       arch: "arm64",
-      fileName: `CoByte-${options.version}-arm64.AppImage`,
-      body: Buffer.from("ELF-COBYTE-INTERNAL-E2E-LINUX-ARM64"),
+      fileName: `Raylane-${options.version}-arm64.AppImage`,
+      body: Buffer.from("ELF-RAYLANE-INTERNAL-E2E-LINUX-ARM64"),
     },
     {
       target: "win-x64",
       platform: "win32",
       arch: "x64",
-      fileName: `CoByte-${options.version}-x64.exe`,
+      fileName: `Raylane-${options.version}-x64.exe`,
       body: options.winX64Installer,
     },
     {
       target: "win-arm64",
       platform: "win32",
       arch: "arm64",
-      fileName: `CoByte-${options.version}-arm64.exe`,
+      fileName: `Raylane-${options.version}-arm64.exe`,
       body: options.winArm64Installer,
     },
   ] as const;
@@ -701,23 +701,23 @@ describe("DesktopUpdates <-> infra/internal-release-relay loopback E2E", () => {
           const sourceBranch = "develop";
           const sourceRevision = "2".repeat(40);
           const databaseMigration = 124;
-          const dummyInstaller = Buffer.from("MZ-COBYTE-INTERNAL-E2E-INSTALLER-PAYLOAD-20261208");
+          const dummyInstaller = Buffer.from("MZ-RAYLANE-INTERNAL-E2E-INSTALLER-PAYLOAD-20261208");
           const dummyArm64Installer = Buffer.from(
-            "MZ-COBYTE-INTERNAL-E2E-WIN-ARM64-INSTALLER-20261208",
+            "MZ-RAYLANE-INTERNAL-E2E-WIN-ARM64-INSTALLER-20261208",
           );
 
           yield* Effect.acquireRelease(
             Effect.sync(() => {
-              const previous = process.env.COBYTE_ALLOW_LOOPBACK_INTERNAL_RELAY;
-              process.env.COBYTE_ALLOW_LOOPBACK_INTERNAL_RELAY = "1";
+              const previous = process.env.RAYLANE_ALLOW_LOOPBACK_INTERNAL_RELAY;
+              process.env.RAYLANE_ALLOW_LOOPBACK_INTERNAL_RELAY = "1";
               return previous;
             }),
             (previous) =>
               Effect.sync(() => {
                 if (previous === undefined) {
-                  delete process.env.COBYTE_ALLOW_LOOPBACK_INTERNAL_RELAY;
+                  delete process.env.RAYLANE_ALLOW_LOOPBACK_INTERNAL_RELAY;
                 } else {
-                  process.env.COBYTE_ALLOW_LOOPBACK_INTERNAL_RELAY = previous;
+                  process.env.RAYLANE_ALLOW_LOOPBACK_INTERNAL_RELAY = previous;
                 }
               }),
           );
@@ -746,13 +746,13 @@ describe("DesktopUpdates <-> infra/internal-release-relay loopback E2E", () => {
             environment: "desktop-internal-build",
             run_id: runId,
             sha: workflowSha,
-            job_workflow_ref: "kaku1210/CoByte/.github/workflows/release.yml@refs/heads/main",
+            job_workflow_ref: "imTingFeng/Raylane/.github/workflows/release.yml@refs/heads/main",
           });
           const publishJwt = oidc.signJwt({
             environment: "desktop-internal-publish",
             run_id: runId,
             sha: workflowSha,
-            job_workflow_ref: "kaku1210/CoByte/.github/workflows/release.yml@refs/heads/main",
+            job_workflow_ref: "imTingFeng/Raylane/.github/workflows/release.yml@refs/heads/main",
           });
           yield* Effect.promise(() =>
             stageFullInternalMatrix({
@@ -905,21 +905,21 @@ describe("DesktopUpdates <-> infra/internal-release-relay loopback E2E", () => {
           const sourceBranch = "develop";
           const sourceRevision = "5".repeat(40);
           const databaseMigration = 124;
-          const winX64Installer = Buffer.from("MZ-COBYTE-INTERNAL-E2E-WIN-X64-20261208");
-          const winArm64Installer = Buffer.from("MZ-COBYTE-INTERNAL-E2E-WIN-ARM64-20261208");
+          const winX64Installer = Buffer.from("MZ-RAYLANE-INTERNAL-E2E-WIN-X64-20261208");
+          const winArm64Installer = Buffer.from("MZ-RAYLANE-INTERNAL-E2E-WIN-ARM64-20261208");
 
           yield* Effect.acquireRelease(
             Effect.sync(() => {
-              const previous = process.env.COBYTE_ALLOW_LOOPBACK_INTERNAL_RELAY;
-              process.env.COBYTE_ALLOW_LOOPBACK_INTERNAL_RELAY = "1";
+              const previous = process.env.RAYLANE_ALLOW_LOOPBACK_INTERNAL_RELAY;
+              process.env.RAYLANE_ALLOW_LOOPBACK_INTERNAL_RELAY = "1";
               return previous;
             }),
             (previous) =>
               Effect.sync(() => {
                 if (previous === undefined) {
-                  delete process.env.COBYTE_ALLOW_LOOPBACK_INTERNAL_RELAY;
+                  delete process.env.RAYLANE_ALLOW_LOOPBACK_INTERNAL_RELAY;
                 } else {
-                  process.env.COBYTE_ALLOW_LOOPBACK_INTERNAL_RELAY = previous;
+                  process.env.RAYLANE_ALLOW_LOOPBACK_INTERNAL_RELAY = previous;
                 }
               }),
           );
@@ -945,13 +945,13 @@ describe("DesktopUpdates <-> infra/internal-release-relay loopback E2E", () => {
             environment: "desktop-internal-build",
             run_id: runId,
             sha: workflowSha,
-            job_workflow_ref: "kaku1210/CoByte/.github/workflows/release.yml@refs/heads/main",
+            job_workflow_ref: "imTingFeng/Raylane/.github/workflows/release.yml@refs/heads/main",
           });
           const publishJwt = oidc.signJwt({
             environment: "desktop-internal-publish",
             run_id: runId,
             sha: workflowSha,
-            job_workflow_ref: "kaku1210/CoByte/.github/workflows/release.yml@refs/heads/main",
+            job_workflow_ref: "imTingFeng/Raylane/.github/workflows/release.yml@refs/heads/main",
           });
 
           yield* Effect.promise(() =>
@@ -1019,7 +1019,7 @@ describe("DesktopUpdates <-> infra/internal-release-relay loopback E2E", () => {
 
               const parsedArtifact = desktop.getLastParsedArtifact();
               assert.isNotNull(parsedArtifact.url);
-              assert.include(parsedArtifact.url, `/win-arm64/CoByte-${version}-arm64.exe`);
+              assert.include(parsedArtifact.url, `/win-arm64/Raylane-${version}-arm64.exe`);
               assert.equal(
                 parsedArtifact.sha256,
                 NodeCrypto.createHash("sha256").update(winArm64Installer).digest("hex"),

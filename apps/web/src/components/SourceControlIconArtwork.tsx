@@ -1,4 +1,4 @@
-import type { SourceControlIcon } from "@cobyte/client-runtime/source-control-clients";
+import type { SourceControlIcon } from "@raylane/client-runtime/source-control-clients";
 import { useId, type SVGProps } from "react";
 
 /** Draws a host's mark from its definition's artwork. */

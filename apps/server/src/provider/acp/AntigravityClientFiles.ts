@@ -1,4 +1,4 @@
-import type { RuntimeMode } from "@cobyte/contracts";
+import type { RuntimeMode } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import type * as FileSystem from "effect/FileSystem";

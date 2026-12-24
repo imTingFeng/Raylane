@@ -1,5 +1,5 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -73,13 +73,13 @@ const resolvePowerShellExe = Effect.fn("test.resolvePowerShellExe")(function* ()
   );
 });
 
-// oxlint-disable-next-line cobyte/no-global-process-runtime -- Select the native Windows tests during collection, before an Effect runtime exists.
+// oxlint-disable-next-line raylane/no-global-process-runtime -- Select the native Windows tests during collection, before an Effect runtime exists.
 describe.runIf(process.platform === "win32")("Windows local update", () => {
   it.live("rejects Preview destinations and staged components before the directory swap", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-component-update-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-component-update-" });
       const request = path.join(root, "request.json");
       const target = path.join(root, "Preview");
       const nested = path.join(target, "Server", "1.0.0");
@@ -110,7 +110,7 @@ describe.runIf(process.platform === "win32")("Windows local update", () => {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const directory = yield* fs.makeTempDirectoryScoped({ prefix: "t3-local-update-" });
-      const installDirectory = path.join(directory, "CoByte's Plus");
+      const installDirectory = path.join(directory, "Raylane's Plus");
       yield* fs.makeDirectory(installDirectory);
       const installer = path.join(directory, "setup.cmd");
       const received = path.join(directory, "arguments.txt");
@@ -190,19 +190,19 @@ describe.runIf(process.platform === "win32")("Windows local update", () => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-fast-swap-" });
-        const installDirectory = path.join(directory, "CoByte App");
-        const stagedDirectory = path.join(directory, ".cobyte-update-stage-test");
+        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-fast-swap-" });
+        const installDirectory = path.join(directory, "Raylane App");
+        const stagedDirectory = path.join(directory, ".raylane-update-stage-test");
         yield* fs.makeDirectory(installDirectory, { recursive: true });
         yield* fs.makeDirectory(stagedDirectory, { recursive: true });
 
         // Copy powershell.exe into stagedDirectory and read its standalone PE FileVersion (without System32 .mui).
         const psExe = yield* resolvePowerShellExe();
-        const exeName = "CoByte.exe";
+        const exeName = "Raylane.exe";
         const executable = path.join(installDirectory, exeName);
         const stagedExe = path.join(stagedDirectory, exeName);
         yield* fs.writeFileString(path.join(installDirectory, "marker.txt"), "old-version");
-        yield* fs.writeFileString(path.join(installDirectory, "Uninstall CoByte.exe"), "uninst");
+        yield* fs.writeFileString(path.join(installDirectory, "Uninstall Raylane.exe"), "uninst");
         yield* fs.copyFile(psExe, stagedExe);
         yield* fs.writeFileString(path.join(stagedDirectory, "marker.txt"), "new-version");
         const stagedVersion = yield* readWindowsFileVersion(stagedExe);
@@ -234,16 +234,16 @@ describe.runIf(process.platform === "win32")("Windows local update", () => {
           "new-version",
         );
         assert.equal(
-          yield* fs.readFileString(path.join(installDirectory, "Uninstall CoByte.exe")),
+          yield* fs.readFileString(path.join(installDirectory, "Uninstall Raylane.exe")),
           "uninst",
         );
         assert.isFalse(yield* fs.exists(stagedDirectory));
         const siblings = yield* fs.readDirectory(directory);
-        assert.isFalse(siblings.some((name) => name.startsWith(".cobyte-update-backup-")));
+        assert.isFalse(siblings.some((name) => name.startsWith(".raylane-update-backup-")));
       }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
   );
 
-  // oxlint-disable-next-line cobyte/no-test-timeout-or-unreasoned-skip -- Waits out the real 5s shutdown grace window plus PowerShell startup.
+  // oxlint-disable-next-line raylane/no-test-timeout-or-unreasoned-skip -- Waits out the real 5s shutdown grace window plus PowerShell startup.
   it.live(
     "recovers when the parent process stalls after writing shutdownReadyPath instead of timing out",
     () =>
@@ -254,15 +254,15 @@ describe.runIf(process.platform === "win32")("Windows local update", () => {
         const env = yield* HostProcess.Environment;
         const systemRoot = env.SystemRoot ?? env.SYSTEMROOT ?? "C:\\Windows";
         const cmdExe = path.join(systemRoot, "System32", "cmd.exe");
-        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-stuck-parent-" });
-        const installDirectory = path.join(directory, "CoByte");
-        const stagedDirectory = path.join(directory, ".cobyte-update-stage-stuck");
+        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-stuck-parent-" });
+        const installDirectory = path.join(directory, "Raylane");
+        const stagedDirectory = path.join(directory, ".raylane-update-stage-stuck");
         yield* fs.makeDirectory(installDirectory, { recursive: true });
         yield* fs.makeDirectory(stagedDirectory, { recursive: true });
 
         // Copy small cmd.exe (~332 KB) so Defender scans and process startup stay fast.
-        const stuckExe = path.join(installDirectory, "CoByte.exe");
-        const stagedExe = path.join(stagedDirectory, "CoByte.exe");
+        const stuckExe = path.join(installDirectory, "Raylane.exe");
+        const stagedExe = path.join(stagedDirectory, "Raylane.exe");
         yield* fs.copyFile(cmdExe, stuckExe);
         yield* fs.copyFile(cmdExe, stagedExe);
         yield* fs.writeFileString(path.join(stagedDirectory, "swapped.txt"), "ok");
@@ -302,7 +302,7 @@ describe.runIf(process.platform === "win32")("Windows local update", () => {
     { timeout: 30_000 },
   );
 
-  // oxlint-disable-next-line cobyte/no-test-timeout-or-unreasoned-skip -- Waits out the real 5s shutdown grace window plus PowerShell startup.
+  // oxlint-disable-next-line raylane/no-test-timeout-or-unreasoned-skip -- Waits out the real 5s shutdown grace window plus PowerShell startup.
   it.live(
     "reaps both parent and headless helper processes under installDirectory after shutdownReadyPath",
     () =>
@@ -313,15 +313,15 @@ describe.runIf(process.platform === "win32")("Windows local update", () => {
         const env = yield* HostProcess.Environment;
         const systemRoot = env.SystemRoot ?? env.SYSTEMROOT ?? "C:\\Windows";
         const cmdExe = path.join(systemRoot, "System32", "cmd.exe");
-        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-multi-reap-" });
-        const installDirectory = path.join(directory, "CoByte");
-        const stagedDirectory = path.join(directory, ".cobyte-update-stage-multi");
+        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-multi-reap-" });
+        const installDirectory = path.join(directory, "Raylane");
+        const stagedDirectory = path.join(directory, ".raylane-update-stage-multi");
         yield* fs.makeDirectory(installDirectory, { recursive: true });
         yield* fs.makeDirectory(stagedDirectory, { recursive: true });
 
-        const stuckParentExe = path.join(installDirectory, "CoByte.exe");
-        const stuckHelperExe = path.join(installDirectory, "cobyte-resource-monitor.exe");
-        const stagedExe = path.join(stagedDirectory, "CoByte.exe");
+        const stuckParentExe = path.join(installDirectory, "Raylane.exe");
+        const stuckHelperExe = path.join(installDirectory, "raylane-resource-monitor.exe");
+        const stagedExe = path.join(stagedDirectory, "Raylane.exe");
         yield* fs.copyFile(cmdExe, stuckParentExe);
         yield* fs.copyFile(cmdExe, stuckHelperExe);
         yield* fs.copyFile(cmdExe, stagedExe);
@@ -369,12 +369,12 @@ describe.runIf(process.platform === "win32")("Windows local update", () => {
         );
         const log = yield* fs.readFileString(path.join(directory, "update.log"));
         assert.include(log, "shutdown-ready observed");
-        assert.include(log, "cobyte-resource-monitor.exe");
+        assert.include(log, "raylane-resource-monitor.exe");
       }).pipe(Effect.provide(NodeServices.layer), Effect.scoped),
     { timeout: 30_000 },
   );
 
-  // oxlint-disable-next-line cobyte/no-test-timeout-or-unreasoned-skip -- Waits out the real 5s parent-exit grace window plus PowerShell startup.
+  // oxlint-disable-next-line raylane/no-test-timeout-or-unreasoned-skip -- Waits out the real 5s parent-exit grace window plus PowerShell startup.
   it.live(
     "reaps orphaned headless helpers under installDirectory when parentPid already exited",
     () =>
@@ -385,14 +385,14 @@ describe.runIf(process.platform === "win32")("Windows local update", () => {
         const env = yield* HostProcess.Environment;
         const systemRoot = env.SystemRoot ?? env.SYSTEMROOT ?? "C:\\Windows";
         const cmdExe = path.join(systemRoot, "System32", "cmd.exe");
-        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-orphan-reap-" });
-        const installDirectory = path.join(directory, "CoByte");
-        const stagedDirectory = path.join(directory, ".cobyte-update-stage-orphan");
+        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-orphan-reap-" });
+        const installDirectory = path.join(directory, "Raylane");
+        const stagedDirectory = path.join(directory, ".raylane-update-stage-orphan");
         yield* fs.makeDirectory(installDirectory, { recursive: true });
         yield* fs.makeDirectory(stagedDirectory, { recursive: true });
 
-        const helperExe = path.join(installDirectory, "CoByte.exe");
-        const stagedExe = path.join(stagedDirectory, "CoByte.exe");
+        const helperExe = path.join(installDirectory, "Raylane.exe");
+        const stagedExe = path.join(stagedDirectory, "Raylane.exe");
         yield* fs.copyFile(cmdExe, helperExe);
         yield* fs.copyFile(cmdExe, stagedExe);
         yield* fs.writeFileString(path.join(stagedDirectory, "swapped.txt"), "orphan-ok");

@@ -3,7 +3,7 @@ import {
   BUILT_IN_COORDINATOR_ROLE_TEMPLATE_CONFIG,
   ProviderInstanceId,
   type CoordinatorConditionalRoute,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { domainChecks } from "./coordinatorDomains.ts";
 import {
   allowsSpecialistModel,
@@ -28,19 +28,19 @@ const routes: ReadonlyArray<CoordinatorConditionalRoute> = [
   {
     id: "design",
     target: designer,
-    condition: "[cobyte:visual] Critique reference images",
+    condition: "[raylane:visual] Critique reference images",
     enabled: true,
   },
   {
     id: "expert",
     target: { ...main, options: [{ id: "depth", value: "xhigh" }] },
-    condition: "[cobyte:reasoning] Independent analysis",
+    condition: "[raylane:reasoning] Independent analysis",
     enabled: true,
   },
   {
     id: "developer",
     target: worker,
-    condition: "[cobyte:engineering] Implement local workflows",
+    condition: "[raylane:engineering] Implement local workflows",
     enabled: true,
   },
 ];
@@ -49,12 +49,12 @@ describe("specialist route resolution", () => {
   it("keeps free-text conditions and never infers a specialist outside Auto or in a legacy template", () => {
     const legacy = [{ ...routes[0]!, condition: "Screenshot review" }];
     assert.isFalse(usesSpecialists(legacy));
-    assert.isUndefined(specialistRole("Use [cobyte:visual] here"));
+    assert.isUndefined(specialistRole("Use [raylane:visual] here"));
     assert.equal(
-      specialistCondition("[cobyte:visual] UI style", "engineering"),
-      "[cobyte:engineering] UI style",
+      specialistCondition("[raylane:visual] UI style", "engineering"),
+      "[raylane:engineering] UI style",
     );
-    assert.equal(specialistCondition("[cobyte:visual] UI style"), "UI style");
+    assert.equal(specialistCondition("[raylane:visual] UI style"), "UI style");
     assert.deepEqual(resolveSpecialist({ task: "Review screenshot" }, legacy, true), {
       target: undefined,
     });

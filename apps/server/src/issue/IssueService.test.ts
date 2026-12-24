@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as SourceControlRateLimit from "@cobyte/source-control-core/server/SourceControlRateLimit";
+import * as SourceControlRateLimit from "@raylane/source-control-core/server/SourceControlRateLimit";
 import {
   IssueTrackerAccountId,
   IssueTrackerKind,
@@ -10,18 +10,18 @@ import {
   SourceControlProviderKind,
   type OrchestrationProjectShell,
   type ProjectId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   IssueTrackerError,
   type IssueTrackerApi,
   type StandaloneIssueTrackerApi,
   type TrackerIssueDetail,
-} from "@cobyte/source-control-core/server/IssueTracker";
-import { IssueTrackerAccount } from "@cobyte/source-control-core/server/IssueTrackerHost";
+} from "@raylane/source-control-core/server/IssueTracker";
+import { IssueTrackerAccount } from "@raylane/source-control-core/server/IssueTrackerHost";
 
 import { PersistenceSqlError } from "../persistence/Errors.ts";
 import * as IssueTrackerBindings from "../persistence/IssueTrackerBindings.ts";
-import { normalizeGitRemoteUrl } from "@cobyte/shared/git";
+import { normalizeGitRemoteUrl } from "@raylane/shared/git";
 
 import * as ProjectService from "../project/ProjectService.ts";
 import * as RepositoryIdentityResolver from "../project/RepositoryIdentityResolver.ts";

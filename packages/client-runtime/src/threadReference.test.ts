@@ -1,9 +1,9 @@
-import { EnvironmentId, ThreadId, type ThreadPullRequestLink } from "@cobyte/contracts";
+import { EnvironmentId, ThreadId, type ThreadPullRequestLink } from "@raylane/contracts";
 import {
   decodeComposerContextFragment,
   encodeComposerContextFragment,
-} from "@cobyte/shared/composerContextClipboard";
-import { threadLinkContextReferences } from "@cobyte/shared/composerContextReferences";
+} from "@raylane/shared/composerContextClipboard";
+import { threadLinkContextReferences } from "@raylane/shared/composerContextReferences";
 import { describe, expect, it } from "vite-plus/test";
 
 import { resolveThreadReferenceCopyTarget } from "./threadReference.ts";
@@ -101,7 +101,7 @@ describe("resolveThreadReferenceCopyTarget", () => {
     // The plain text opens the thread anywhere and pastes back as the copied record's chip.
     expect(target!.value).toBe("https://app.cobyte.didyou.eat/threads/env-1/thread-1");
     expect(threadLinkContextReferences(target!.value, pasted!.records, () => undefined)).toEqual({
-      text: `[Fix the login flow](cobyte-context://v1/thread/${pasted!.records[0]!.contextId})`,
+      text: `[Fix the login flow](raylane-context://v1/thread/${pasted!.records[0]!.contextId})`,
       records: pasted!.records,
     });
   });

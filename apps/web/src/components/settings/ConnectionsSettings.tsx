@@ -1,4 +1,4 @@
-import { errorDisplayMessage, thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { errorDisplayMessage, thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m as resolveMessage } from "~/i18n/messages";
 import { SessionPermissions } from "./SessionPermissions";
 import { useSearch } from "@tanstack/react-router";
@@ -18,12 +18,12 @@ import {
   type DesktopWslState,
   EnvironmentId,
   resolveEnvironmentMachineKind,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   isAtomCommandInterrupted,
   settlePromise,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import * as Cause from "effect/Cause";
 
 import { isLocalEnvironmentDisabled } from "../../localEnvironment";
@@ -142,14 +142,14 @@ import {
 import { ITEM_ROW_CLASSNAME } from "./itemRows";
 import { EmptyRemoteEnvironments, SavedBackendListRow } from "./SavedEnvironmentRows";
 import { AddEnvironmentDialog } from "./AddEnvironmentDialog";
-import { CoByteRelayConnectionsSection } from "./CoByteRelayConnectionsSection";
+import { RaylaneRelayConnectionsSection } from "./RaylaneRelayConnectionsSection";
 import { RemoteControlPanel } from "../plugin/RemoteControlPanel";
 import {
   type ConnectDeviceRevokeRequest,
   RevokeConnectDeviceDialog,
 } from "./RevokeConnectDeviceDialog";
 
-// Sessions CoByte Connect minted for a device signed in to the linked account.
+// Sessions Raylane Connect minted for a device signed in to the linked account.
 const CLOUD_CONNECT_SESSION_SUBJECT = "cloud-connect";
 const DEFAULT_TAILSCALE_SERVE_PORT = 443;
 const EMPTY_ADVERTISED_ENDPOINTS: ReadonlyArray<AdvertisedEndpoint> = [];
@@ -764,7 +764,7 @@ function ConnectionsSettingsContent({
     if (confirmed === true) await removeSavedBackend(environment);
   };
 
-  // CoByte Connect devices waiting for approval have their own list.
+  // Raylane Connect devices waiting for approval have their own list.
   const visibleDesktopPairingLinks = desktopPairingLinks.filter(
     (pairingLink) => pairingLink.connectDeviceRequest === undefined,
   );
@@ -779,7 +779,7 @@ function ConnectionsSettingsContent({
   const updateAccessSettings = useUpdateEnvironmentSettings(accessEnvironmentId);
   const [pendingConnectRevoke, setPendingConnectRevoke] =
     useState<ConnectDeviceRevokeRequest | null>(null);
-  // With approval off a revoked CoByte Connect device signs straight back in, so offer to turn it
+  // With approval off a revoked Raylane Connect device signs straight back in, so offer to turn it
   // on. Older servers have no such setting, and revoking there goes ahead as before.
   const connectApprovalOff =
     accessEnvironment?.serverConfig?.settings.requireConnectDeviceApproval === false;
@@ -1110,7 +1110,7 @@ function ConnectionsSettingsContent({
         {desktopWslState.enabled ? (
           <SettingsRow
             title={gt("WSL only")}
-            description={gt("Run only the WSL backend. CoByte restarts when this changes.")}
+            description={gt("Run only the WSL backend. Raylane restarts when this changes.")}
             className="bg-muted/20 pl-7 sm:pl-8"
             control={
               <Switch
@@ -1414,7 +1414,7 @@ function ConnectionsSettingsContent({
           </SettingsSection>
 
           {isPrimaryAccess && desktopBridge ? (
-            <SettingsSection id="cobyte-relay-host" title={gt("CoByte Relay host gateway")}>
+            <SettingsSection id="raylane-relay-host" title={gt("Raylane Relay host gateway")}>
               <div className={ITEM_ROW_CLASSNAME}>
                 <RemoteControlPanel />
               </div>
@@ -1505,10 +1505,10 @@ function ConnectionsSettingsContent({
                 <AlertDialogDescription>
                   {pendingDesktopServerExposureMode === "network-accessible"
                     ? gt(
-                        "Let your other devices connect to CoByte over the network. Pair devices to give them access. CoByte will restart.",
+                        "Let your other devices connect to Raylane over the network. Pair devices to give them access. Raylane will restart.",
                       )
                     : gt(
-                        "Devices connected over your local network will disconnect. Existing tunnels, such as CoByte Connect or Tailscale HTTPS, keep working. CoByte will restart.",
+                        "Devices connected over your local network will disconnect. Existing tunnels, such as Raylane Connect or Tailscale HTTPS, keep working. Raylane will restart.",
                       )}
                 </AlertDialogDescription>
               </AlertDialogHeader>
@@ -1568,14 +1568,14 @@ function ConnectionsSettingsContent({
                   {pendingWslChange?.kind === "disable"
                     ? pendingWslChange.wasWslOnly
                       ? gt(
-                          "CoByte will restart on the Windows backend. Threads and projects opened against WSL stay safe inside the distro and become available again when you re-enable WSL.",
+                          "Raylane will restart on the Windows backend. Threads and projects opened against WSL stay safe inside the distro and become available again when you re-enable WSL.",
                         )
                       : gt(
-                          "The WSL backend will stop. Threads and projects opened against WSL stay safe inside the distro, but they'll be unavailable in CoByte until you re-enable WSL.",
+                          "The WSL backend will stop. Threads and projects opened against WSL stay safe inside the distro, but they'll be unavailable in Raylane until you re-enable WSL.",
                         )
                     : pendingWslChange?.kind === "distro"
                       ? gt(
-                          "CoByte will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted.",
+                          "Raylane will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted.",
                         )
                       : pendingWslChange?.kind === "enable"
                         ? gt(
@@ -1583,10 +1583,10 @@ function ConnectionsSettingsContent({
                           )
                         : pendingWslChange?.nextValue
                           ? gt(
-                              "CoByte will restart and start only the WSL backend. Your Windows-side projects won't be accessible until you turn this off again.",
+                              "Raylane will restart and start only the WSL backend. Your Windows-side projects won't be accessible until you turn this off again.",
                             )
                           : gt(
-                              "CoByte will restart and bring the Windows backend back up alongside WSL.",
+                              "Raylane will restart and bring the Windows backend back up alongside WSL.",
                             )}
                 </AlertDialogDescription>
               </AlertDialogHeader>
@@ -1675,7 +1675,7 @@ function ConnectionsSettingsContent({
                   <T>Disable Tailscale HTTPS?</T>
                 </AlertDialogTitle>
                 <AlertDialogDescription>
-                  <T>CoByte will restart the local backend without Tailscale Serve.</T>
+                  <T>Raylane will restart the local backend without Tailscale Serve.</T>
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -1716,7 +1716,7 @@ function ConnectionsSettingsContent({
                 </DialogTitle>
                 <DialogDescription>
                   <T>
-                    CoByte will restart the local backend with Tailscale Serve enabled and ask
+                    Raylane will restart the local backend with Tailscale Serve enabled and ask
                     Tailscale to proxy HTTPS traffic to this backend.
                   </T>
                 </DialogDescription>
@@ -1884,7 +1884,7 @@ function ConnectionsSettingsContent({
           </>
         )}
       </SettingsSection>
-      <CoByteRelayConnectionsSection savedEnvironments={savedEnvironments} />
+      <RaylaneRelayConnectionsSection savedEnvironments={savedEnvironments} />
       {environmentsView === "list"
         ? peerLinkHosts.map((environment, index) => (
             <LinkedEnvironmentsSettings

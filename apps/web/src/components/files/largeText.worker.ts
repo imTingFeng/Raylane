@@ -1,4 +1,4 @@
-import { csvPreviewDelimiter, parseDelimitedPreview } from "@cobyte/shared/delimitedPreview";
+import { csvPreviewDelimiter, parseDelimitedPreview } from "@raylane/shared/delimitedPreview";
 import {
   LARGE_TEXT_MAX_BYTES,
   LARGE_TEXT_MAX_ROWS,

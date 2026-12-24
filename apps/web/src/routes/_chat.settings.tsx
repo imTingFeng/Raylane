@@ -1,4 +1,4 @@
-import { EnvironmentId, ProviderInstanceId, ScheduledTaskId } from "@cobyte/contracts";
+import { EnvironmentId, ProviderInstanceId, ScheduledTaskId } from "@raylane/contracts";
 import { Outlet, createFileRoute, useLocation } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 
@@ -52,7 +52,7 @@ function SettingsRouteLayout() {
   });
 
   const activeCategoryRef = useRef(resolved.category);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- keeps latest resolved category available to synchronous onCategoryChange+onAnchorChange callbacks
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- keeps latest resolved category available to synchronous onCategoryChange+onAnchorChange callbacks
   useEffect(() => {
     activeCategoryRef.current = resolved.category;
   }, [resolved.category]);

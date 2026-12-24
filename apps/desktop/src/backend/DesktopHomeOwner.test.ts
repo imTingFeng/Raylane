@@ -1,7 +1,7 @@
 import * as NodeSqlite from "node:sqlite";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- A real loopback listener verifies redirect handling.
 import * as NodeHttp from "node:http";
-import { ORCHESTRATION_PROTOCOL_VERSION } from "@cobyte/contracts";
+import { ORCHESTRATION_PROTOCOL_VERSION } from "@raylane/contracts";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
@@ -44,7 +44,7 @@ const withTempHome = <A, E>(
           runningUnderArm64Translation: false,
         }).pipe(
           Layer.provide(
-            Layer.mergeAll(NodeServices.layer, DesktopConfig.layerTest({ COBYTE_HOME: home })),
+            Layer.mergeAll(NodeServices.layer, DesktopConfig.layerTest({ RAYLANE_HOME: home })),
           ),
         ),
       ),
@@ -170,7 +170,7 @@ describe("DesktopHomeOwner.discoverLocalServer", () => {
               JSON.stringify({ ...record, environmentId: undefined }),
             );
             assert.isNull(yield* DesktopHomeOwner.discoverLocalServer());
-            assert.deepEqual(requests, Array(3).fill("/.well-known/cobyte/environment"));
+            assert.deepEqual(requests, Array(3).fill("/.well-known/raylane/environment"));
           } finally {
             lock.close();
           }

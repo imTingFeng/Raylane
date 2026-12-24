@@ -1,4 +1,4 @@
-import type { DesktopWslState } from "@cobyte/contracts";
+import type { DesktopWslState } from "@raylane/contracts";
 import { AsyncResult, AtomRegistry } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
 

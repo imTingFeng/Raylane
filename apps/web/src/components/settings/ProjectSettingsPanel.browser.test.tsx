@@ -1,5 +1,8 @@
 import { RegistryContext } from "@effect/atom-react";
-import type { DeleteProjectInput, UpdateProjectInput } from "@cobyte/client-runtime/state/projects";
+import type {
+  DeleteProjectInput,
+  UpdateProjectInput,
+} from "@raylane/client-runtime/state/projects";
 import {
   AuthOrchestrationOperateScope,
   AuthSettingsWriteScope,
@@ -9,9 +12,9 @@ import {
   ProviderInstanceId,
   type AuthEnvironmentScope,
   type AuthSessionState,
-} from "@cobyte/contracts";
-import { DEFAULT_CLIENT_SETTINGS } from "@cobyte/contracts/settings";
-import { DEFAULT_RESOLVED_KEYBINDINGS } from "@cobyte/shared/keybindings";
+} from "@raylane/contracts";
+import { DEFAULT_CLIENT_SETTINGS } from "@raylane/contracts/settings";
+import { DEFAULT_RESOLVED_KEYBINDINGS } from "@raylane/shared/keybindings";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -52,7 +55,7 @@ const state = vi.hoisted(() => ({
 }));
 
 // Session grants come from the server; each test drives them through these atoms.
-vi.mock(import("@cobyte/client-runtime/state/session"), async (original) => {
+vi.mock(import("@raylane/client-runtime/state/session"), async (original) => {
   const actual = await original();
   return {
     ...actual,
@@ -129,7 +132,7 @@ vi.mock(import("../files/projectFilesQueryState"), async (original) => ({
   getProjectFileQueryAtom: () => missingProjectFile,
 }));
 
-import { scopeProjectRef } from "@cobyte/client-runtime/environment";
+import { scopeProjectRef } from "@raylane/client-runtime/environment";
 import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { assetEnvironment } from "../../state/assets";
@@ -161,7 +164,7 @@ const session = (scopes: ReadonlyArray<AuthEnvironmentScope>): AuthSessionState 
     policy: "remote-reachable",
     bootstrapMethods: ["one-time-token"],
     sessionMethods: ["bearer-access-token"],
-    sessionCookieName: "cobyte_session",
+    sessionCookieName: "raylane_session",
   },
 });
 const writable = () => AsyncResult.success(session([AuthOrchestrationOperateScope]));

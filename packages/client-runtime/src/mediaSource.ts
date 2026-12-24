@@ -1,18 +1,18 @@
-import type { AssetResource, ThreadId } from "@cobyte/contracts";
+import type { AssetResource, ThreadId } from "@raylane/contracts";
 import {
   audioMimeTypeFromExtension,
   mediaMimeType,
   mediaMimeTypeFromExtension,
-} from "@cobyte/shared/mediaPreview";
+} from "@raylane/shared/mediaPreview";
 
 import {
   classifyMarkdownImageSource,
   markdownImageSourceFragment,
   type MarkdownImageSource,
 } from "./markdownImages.ts";
-import { fileBasename } from "@cobyte/shared/path";
-import { splitFilePathPosition } from "@cobyte/shared/fileLinks";
-import { splitMarkdownLinkSearchAndHash } from "@cobyte/shared/markdownLinks";
+import { fileBasename } from "@raylane/shared/path";
+import { splitFilePathPosition } from "@raylane/shared/fileLinks";
+import { splitMarkdownLinkSearchAndHash } from "@raylane/shared/markdownLinks";
 import {
   mediaFileReference,
   mediaReferenceFileName,

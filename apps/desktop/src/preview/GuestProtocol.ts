@@ -17,5 +17,5 @@ export const RECORDING_CONTROLLER_CHANNEL = "preview:recording-controller";
 export const THUMB_PRESS_CHANNEL = "preview:thumb-press";
 export const PASSKEY_CREATE_CHANNEL = "preview:passkey-create";
 export const PASSKEY_GET_CHANNEL = "preview:passkey-get";
-export const PASSKEY_BRIDGE_ARGUMENT = "--cobyte-preview-passkey-bridge";
-export const PRIMARY_PASTE_DISABLED_ARGUMENT = "--cobyte-preview-primary-paste-disabled";
+export const PASSKEY_BRIDGE_ARGUMENT = "--raylane-preview-passkey-bridge";
+export const PRIMARY_PASTE_DISABLED_ARGUMENT = "--raylane-preview-primary-paste-disabled";

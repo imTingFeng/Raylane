@@ -1,8 +1,8 @@
 import {
   type DpopVerificationFailureCode as DpopVerificationFailureCodeType,
   verifyDpopProof,
-} from "@cobyte/shared/dpop";
-import type { DpopFailureReason } from "@cobyte/contracts";
+} from "@raylane/shared/dpop";
+import type { DpopFailureReason } from "@raylane/contracts";
 import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

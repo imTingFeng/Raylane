@@ -5,8 +5,8 @@ import type { CapacitorConfig } from "@capacitor/cli";
  * from the integrity-checked `www/` copy of apps/remote/dist.
  */
 const config: CapacitorConfig = {
-  appId: "dev.cobyte.mobile",
-  appName: "CoByte",
+  appId: "dev.raylane.mobile",
+  appName: "Raylane",
   webDir: "www",
   ios: {
     contentInset: "never",

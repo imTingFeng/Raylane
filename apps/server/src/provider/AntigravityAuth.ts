@@ -2,7 +2,7 @@ import {
   ProviderSetupError,
   type ProviderAuthState,
   type ProviderInstanceId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -19,7 +19,7 @@ import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as AcpErrors from "effect-acp/errors";
 
-import type * as AcpSessionRuntime from "@cobyte/provider-acp/server/AcpSessionRuntime";
+import type * as AcpSessionRuntime from "@raylane/provider-acp/server/AcpSessionRuntime";
 import {
   antigravityLoginResponse,
   parseAntigravityAuthorizationUrl,

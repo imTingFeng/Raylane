@@ -1,4 +1,4 @@
-import { PreviewAutomationEvaluateInput } from "@cobyte/contracts";
+import { PreviewAutomationEvaluateInput } from "@raylane/contracts";
 import * as Schema from "effect/Schema";
 import {
   chromium,
@@ -811,7 +811,7 @@ describe("server browser drag", () => {
       void settled.then(() => (finished = true));
       // Two macrotask turns: Node reports a rejection nobody observed after the first.
       for (let turn = 0; turn < 2; turn++) {
-        // oxlint-disable-next-line cobyte/no-real-time-wait-in-tests -- Node emits unhandledRejection only between macrotasks; no promise can mark that point.
+        // oxlint-disable-next-line raylane/no-real-time-wait-in-tests -- Node emits unhandledRejection only between macrotasks; no promise can mark that point.
         await new Promise((resolve) => setImmediate(resolve));
       }
       expect(finished).toBe(false);

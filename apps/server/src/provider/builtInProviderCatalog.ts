@@ -1,6 +1,6 @@
-import type { ProviderDriverKind, ProviderInstanceId, ServerProvider } from "@cobyte/contracts";
+import type { ProviderDriverKind, ProviderInstanceId, ServerProvider } from "@raylane/contracts";
 import type * as Stream from "effect/Stream";
-import type { ManagedServerProvider } from "@cobyte/provider-core/server/snapshot";
+import type { ManagedServerProvider } from "@raylane/provider-core/server/snapshot";
 
 export type ProviderSnapshotSource = {
   readonly instanceId: ProviderInstanceId;

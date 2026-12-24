@@ -1,4 +1,4 @@
-import { OrchestratorMcpFailure } from "@cobyte/contracts";
+import { OrchestratorMcpFailure } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 
 import * as HtmlRender from "../../../htmlRender/HtmlRender.ts";

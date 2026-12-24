@@ -1,4 +1,4 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m as resolveMessage } from "~/i18n/messages";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 
@@ -10,9 +10,9 @@ import type { MessageResolver } from "../../i18n/messages";
 import {
   deriveAvailableInstanceId,
   deriveInstanceId,
-} from "@cobyte/client-runtime/provider-instance-ids";
-import { squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
-import type { ProviderClientDefinition } from "@cobyte/provider-core/client";
+} from "@raylane/client-runtime/provider-instance-ids";
+import { squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
+import type { ProviderClientDefinition } from "@raylane/provider-core/client";
 import {
   type AcpRegistrySearchAgent,
   AuthProvidersManageScope,
@@ -21,7 +21,7 @@ import {
   type EnvironmentId,
   type ProviderInstanceConfig,
   type ProviderInstanceEnvironmentVariable,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import {
   useEnvironmentSettings,

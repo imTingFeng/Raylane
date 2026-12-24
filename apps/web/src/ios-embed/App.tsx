@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ChevronDown, Maximize2, Minimize2, Wifi, WifiOff, X } from "lucide-react";
-import { sharedIosBridge, type CobyteIosBridge } from "./bridge";
+import { sharedIosBridge, type RaylaneIosBridge } from "./bridge";
 import { PeekStrip, type WorkbenchPeekSummary } from "./components/PeekStrip";
 import { EmptyState, PillBadge, TouchButton } from "./components/UiPrimitives";
 import { getWorkbenchTabTitle, resolveIosEmbedLocale, tr } from "./i18n";
@@ -12,7 +12,7 @@ import { HtmlArtifactSurface } from "./surfaces/HtmlArtifactSurface";
 import { PullRequestsSurface } from "./surfaces/PullRequestsSurface";
 import { ServerSettingsSurface } from "./surfaces/ServerSettingsSurface";
 
-export function App({ bridge = sharedIosBridge }: { readonly bridge?: CobyteIosBridge }) {
+export function App({ bridge = sharedIosBridge }: { readonly bridge?: RaylaneIosBridge }) {
   const context = useSyncExternalStore(
     (listener) => bridge.subscribe(listener),
     () => bridge.getContext(),
@@ -22,7 +22,7 @@ export function App({ bridge = sharedIosBridge }: { readonly bridge?: CobyteIosB
 
   const [peekSummary, setPeekSummary] = useState<WorkbenchPeekSummary>({});
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Registers window.__COBYTE_IOS_RECEIVE__ native bridge callback and notifies Swift once mounted.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Registers window.__RAYLANE_IOS_RECEIVE__ native bridge callback and notifies Swift once mounted.
   useEffect(() => {
     const detach = bridge.attachToWindow();
     bridge.notifyReady();
@@ -31,7 +31,7 @@ export function App({ bridge = sharedIosBridge }: { readonly bridge?: CobyteIosB
     };
   }, [bridge]);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Syncs document.documentElement.lang with the live iOS bridge locale for WebKit accessibility and CJK glyph rendering.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Syncs document.documentElement.lang with the live iOS bridge locale for WebKit accessibility and CJK glyph rendering.
   useEffect(() => {
     if (typeof document !== "undefined") {
       document.documentElement.lang = locale;

@@ -1,4 +1,4 @@
-import { RunId, ThreadId } from "@cobyte/contracts";
+import { RunId, ThreadId } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { computePathOverlaps, type OverlapInputEntry } from "./SharedWorktreePathUtils.ts";

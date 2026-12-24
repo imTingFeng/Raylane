@@ -1,7 +1,7 @@
 import { toStringArray } from "../BotChannelRouter.ts";
 
 const DEFAULT_WEBHOOK_ROUTE = "/api/plugins/community.napcat-qq/onebot/event";
-const DEFAULT_SECRET_REF = "cobyte.napcat.webhook_token";
+const DEFAULT_SECRET_REF = "raylane.napcat.webhook_token";
 const DEFAULT_ONEBOT_BASE_URL = "http://127.0.0.1:3000";
 
 export interface NormalizedQqOfficialConfig {
@@ -36,7 +36,7 @@ export function normalizeQqOfficialConfig(
     clientSecretRef:
       typeof raw.clientSecretRef === "string" && raw.clientSecretRef.trim().length > 0
         ? raw.clientSecretRef.trim()
-        : "cobyte.qq_official.client_secret",
+        : "raylane.qq_official.client_secret",
     allowedUserIds: toStringArray(raw.allowedUserIds),
     allowedGroupIds: toStringArray(raw.allowedGroupIds),
     requireAtInGroup: raw.requireAtInGroup !== false,
@@ -77,15 +77,15 @@ export function normalizeFeishuConfig(
     appSecretRef:
       typeof raw.appSecretRef === "string" && raw.appSecretRef.trim().length > 0
         ? raw.appSecretRef.trim()
-        : "cobyte.feishu.app_secret",
+        : "raylane.feishu.app_secret",
     verificationTokenRef:
       typeof raw.verificationTokenRef === "string" && raw.verificationTokenRef.trim().length > 0
         ? raw.verificationTokenRef.trim()
-        : "cobyte.feishu.verification_token",
+        : "raylane.feishu.verification_token",
     encryptKeyRef:
       typeof raw.encryptKeyRef === "string" && raw.encryptKeyRef.trim().length > 0
         ? raw.encryptKeyRef.trim()
-        : "cobyte.feishu.encrypt_key",
+        : "raylane.feishu.encrypt_key",
     allowedUserIds: toStringArray(raw.allowedUserIds),
     allowedGroupIds: toStringArray(raw.allowedGroupIds),
     requireAtInGroup: raw.requireAtInGroup !== false,

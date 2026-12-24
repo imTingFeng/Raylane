@@ -1,4 +1,4 @@
-import CoByteCore
+import RaylaneCore
 import Foundation
 import SwiftUI
 import UIKit
@@ -496,8 +496,8 @@ private struct ShareExtensionCardView: View {
                                     .foregroundStyle(Color(red: 0.24, green: 0.86, blue: 0.56))
                                 Text(
                                     L10n.tr(
-                                        "Queued for CoByte — open CoByte to review and send.",
-                                        zh: "已加入 CoByte 队列 — 打开 CoByte 即可查看并发送。"
+                                        "Queued for Raylane — open Raylane to review and send.",
+                                        zh: "已加入 Raylane 队列 — 打开 Raylane 即可查看并发送。"
                                     )
                                 )
                                     .font(.footnote.weight(.medium))
@@ -527,7 +527,7 @@ private struct ShareExtensionCardView: View {
             HStack(spacing: 6) {
                 Image(systemName: "paperplane.circle.fill")
                     .foregroundStyle(Color(red: 0.34, green: 0.72, blue: 1.0))
-                Text(L10n.tr("Send to CoByte", zh: "发送到 CoByte"))
+                Text(L10n.tr("Send to Raylane", zh: "发送到 Raylane"))
                     .font(.headline)
                     .foregroundStyle(.white)
             }

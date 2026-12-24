@@ -1,4 +1,4 @@
-import { EDITORS, type EditorId } from "@cobyte/contracts";
+import { EDITORS, type EditorId } from "@raylane/contracts";
 
 import { getLocalFileManagerName } from "~/lib/utils";
 import { msg } from "gt-react";

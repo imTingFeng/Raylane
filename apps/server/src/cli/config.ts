@@ -1,13 +1,13 @@
-import * as NetService from "@cobyte/shared/Net";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as NetService from "@raylane/shared/Net";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import {
   OtlpHeadersFromString,
   OtlpProtocol,
   type SignalExport,
-} from "@cobyte/shared/observability";
-import * as OtelEnvironment from "@cobyte/shared/otelEnvironment";
-import { parsePersistedServerObservabilitySettings } from "@cobyte/shared/serverSettings";
-import { DesktopBackendBootstrap, PortSchema } from "@cobyte/contracts";
+} from "@raylane/shared/observability";
+import * as OtelEnvironment from "@raylane/shared/otelEnvironment";
+import { parsePersistedServerObservabilitySettings } from "@raylane/shared/serverSettings";
+import { DesktopBackendBootstrap, PortSchema } from "@raylane/contracts";
 import * as Config from "effect/Config";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -46,7 +46,7 @@ const hostFlag = Flag.String("host").pipe(
 );
 export const baseDirFlag = Flag.String("base-dir").pipe(
   Flag.withDescription(
-    "Explicit CoByte data directory; runtime state is stored under userdata (equivalent to COBYTE_HOME).",
+    "Explicit Raylane data directory; runtime state is stored under userdata (equivalent to RAYLANE_HOME).",
   ),
   Flag.optional,
 );
@@ -76,7 +76,7 @@ const autoBootstrapProjectFromCwdFlag = Flag.Boolean("auto-bootstrap-project-fro
 );
 const logWebSocketEventsFlag = Flag.Boolean("log-websocket-events").pipe(
   Flag.withDescription(
-    "Emit server-side logs for outbound WebSocket push traffic (equivalent to COBYTE_LOG_WS_EVENTS).",
+    "Emit server-side logs for outbound WebSocket push traffic (equivalent to RAYLANE_LOG_WS_EVENTS).",
   ),
   Flag.withAlias("log-ws-events"),
   Flag.optional,
@@ -94,62 +94,62 @@ const tailscaleServePortFlag = Flag.Int("tailscale-serve-port").pipe(
 );
 const lanFlag = Flag.Boolean("lan").pipe(
   Flag.withDescription(
-    "Accept connections from your local network and tailnet, not only this machine (equivalent to COBYTE_LAN).",
+    "Accept connections from your local network and tailnet, not only this machine (equivalent to RAYLANE_LAN).",
   ),
   Flag.optional,
 );
 
-export const traceFileConfig = Config.String("COBYTE_TRACE_FILE").pipe(
+export const traceFileConfig = Config.String("RAYLANE_TRACE_FILE").pipe(
   Config.option,
   Config.map(Option.getOrUndefined),
 );
-export const traceMaxFilesConfig = Config.Int("COBYTE_TRACE_MAX_FILES").pipe(
+export const traceMaxFilesConfig = Config.Int("RAYLANE_TRACE_MAX_FILES").pipe(
   Config.withDefault(10),
 );
 
 const EnvServerConfig = Config.all({
-  logLevel: Config.LogLevel("COBYTE_LOG_LEVEL").pipe(Config.withDefault("Info")),
-  traceMinLevel: Config.LogLevel("COBYTE_TRACE_MIN_LEVEL").pipe(Config.withDefault("Info")),
-  traceTimingEnabled: Config.Boolean("COBYTE_TRACE_TIMING_ENABLED").pipe(Config.withDefault(true)),
-  traceMinDurationMs: Config.Int("COBYTE_TRACE_MIN_DURATION_MS").pipe(Config.withDefault(25)),
+  logLevel: Config.LogLevel("RAYLANE_LOG_LEVEL").pipe(Config.withDefault("Info")),
+  traceMinLevel: Config.LogLevel("RAYLANE_TRACE_MIN_LEVEL").pipe(Config.withDefault("Info")),
+  traceTimingEnabled: Config.Boolean("RAYLANE_TRACE_TIMING_ENABLED").pipe(Config.withDefault(true)),
+  traceMinDurationMs: Config.Int("RAYLANE_TRACE_MIN_DURATION_MS").pipe(Config.withDefault(25)),
   traceFile: traceFileConfig,
-  traceMaxBytes: Config.Int("COBYTE_TRACE_MAX_BYTES").pipe(Config.withDefault(10 * 1024 * 1024)),
+  traceMaxBytes: Config.Int("RAYLANE_TRACE_MAX_BYTES").pipe(Config.withDefault(10 * 1024 * 1024)),
   traceMaxFiles: traceMaxFilesConfig,
-  traceBatchWindowMs: Config.Int("COBYTE_TRACE_BATCH_WINDOW_MS").pipe(Config.withDefault(1_000)),
-  otlpTracesUrl: Config.String("COBYTE_OTLP_TRACES_URL").pipe(
+  traceBatchWindowMs: Config.Int("RAYLANE_TRACE_BATCH_WINDOW_MS").pipe(Config.withDefault(1_000)),
+  otlpTracesUrl: Config.String("RAYLANE_OTLP_TRACES_URL").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  otlpMetricsUrl: Config.String("COBYTE_OTLP_METRICS_URL").pipe(
+  otlpMetricsUrl: Config.String("RAYLANE_OTLP_METRICS_URL").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  otlpLogsUrl: Config.String("COBYTE_OTLP_LOGS_URL").pipe(
+  otlpLogsUrl: Config.String("RAYLANE_OTLP_LOGS_URL").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  otlpExportIntervalMs: Config.Int("COBYTE_OTLP_EXPORT_INTERVAL_MS").pipe(
+  otlpExportIntervalMs: Config.Int("RAYLANE_OTLP_EXPORT_INTERVAL_MS").pipe(
     Config.withDefault(10_000),
   ),
-  otlpHeaders: Config.schema(OtlpHeadersFromString, "COBYTE_OTLP_HEADERS").pipe(
+  otlpHeaders: Config.schema(OtlpHeadersFromString, "RAYLANE_OTLP_HEADERS").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  otlpProtocol: Config.schema(OtlpProtocol, "COBYTE_OTLP_PROTOCOL").pipe(
+  otlpProtocol: Config.schema(OtlpProtocol, "RAYLANE_OTLP_PROTOCOL").pipe(
     Config.withDefault("http/json"),
   ),
-  mode: Config.schema(ServerConfig.RuntimeMode, "COBYTE_MODE").pipe(
+  mode: Config.schema(ServerConfig.RuntimeMode, "RAYLANE_MODE").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  port: Config.Port("COBYTE_PORT").pipe(Config.option, Config.map(Option.getOrUndefined)),
-  host: Config.String("COBYTE_HOST").pipe(Config.option, Config.map(Option.getOrUndefined)),
-  cobyteHome: Config.String("COBYTE_HOME").pipe(Config.option, Config.map(Option.getOrUndefined)),
+  port: Config.Port("RAYLANE_PORT").pipe(Config.option, Config.map(Option.getOrUndefined)),
+  host: Config.String("RAYLANE_HOST").pipe(Config.option, Config.map(Option.getOrUndefined)),
+  raylaneHome: Config.String("RAYLANE_HOME").pipe(Config.option, Config.map(Option.getOrUndefined)),
   // A Web dev shell must not switch an API-only host to dev storage or reusable dev auth.
   devUrl: ServerConfig.serverOnlyBuild
     ? Config.succeed(undefined)
     : Config.URL("VITE_DEV_SERVER_URL").pipe(Config.option, Config.map(Option.getOrUndefined)),
-  devAllowedOrigins: Config.String("COBYTE_DEV_ALLOWED_ORIGINS").pipe(
+  devAllowedOrigins: Config.String("RAYLANE_DEV_ALLOWED_ORIGINS").pipe(
     Config.withDefault(""),
     Config.map((value) =>
       value
@@ -158,34 +158,34 @@ const EnvServerConfig = Config.all({
         .filter((entry) => entry.length > 0),
     ),
   ),
-  noBrowser: Config.Boolean("COBYTE_NO_BROWSER").pipe(
+  noBrowser: Config.Boolean("RAYLANE_NO_BROWSER").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  bootstrapFd: Config.Int("COBYTE_BOOTSTRAP_FD").pipe(
+  bootstrapFd: Config.Int("RAYLANE_BOOTSTRAP_FD").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  autoBootstrapProjectFromCwd: Config.Boolean("COBYTE_AUTO_BOOTSTRAP_PROJECT_FROM_CWD").pipe(
+  autoBootstrapProjectFromCwd: Config.Boolean("RAYLANE_AUTO_BOOTSTRAP_PROJECT_FROM_CWD").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  logWebSocketEvents: Config.Boolean("COBYTE_LOG_WS_EVENTS").pipe(
+  logWebSocketEvents: Config.Boolean("RAYLANE_LOG_WS_EVENTS").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  tailscaleServeEnabled: Config.Boolean("COBYTE_TAILSCALE_SERVE").pipe(
+  tailscaleServeEnabled: Config.Boolean("RAYLANE_TAILSCALE_SERVE").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  tailscaleServePort: Config.Port("COBYTE_TAILSCALE_SERVE_PORT").pipe(
+  tailscaleServePort: Config.Port("RAYLANE_TAILSCALE_SERVE_PORT").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  lan: Config.Boolean("COBYTE_LAN").pipe(Config.option, Config.map(Option.getOrUndefined)),
+  lan: Config.Boolean("RAYLANE_LAN").pipe(Config.option, Config.map(Option.getOrUndefined)),
 });
 
-const DevAuthTokenConfig = Config.Redacted("COBYTE_DEV_AUTH_TOKEN").pipe(
+const DevAuthTokenConfig = Config.Redacted("RAYLANE_DEV_AUTH_TOKEN").pipe(
   Config.map((token) => Redacted.make(Redacted.value(token).trim())),
   Config.mapEffect((token) =>
     Redacted.value(token).length === 0 || Redacted.value(token).length >= 32
@@ -194,7 +194,7 @@ const DevAuthTokenConfig = Config.Redacted("COBYTE_DEV_AUTH_TOKEN").pipe(
           new Config.ConfigError(
             new Schema.SchemaError(
               new SchemaIssue.InvalidValue({
-                message: "COBYTE_DEV_AUTH_TOKEN must contain at least 32 characters.",
+                message: "RAYLANE_DEV_AUTH_TOKEN must contain at least 32 characters.",
               }),
             ),
           ),
@@ -363,11 +363,11 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     mode === "web" && devUrl !== undefined ? yield* DevAuthTokenConfig : undefined;
   const explicitBaseDir = resolveOptionPrecedence(
     normalizedFlags.baseDir,
-    Option.fromUndefinedOr(env.cobyteHome),
+    Option.fromUndefinedOr(env.raylaneHome),
   ).pipe(Option.filter((value) => value.trim().length > 0));
   const baseDir = yield* resolveBaseDir(
     Option.getOrUndefined(
-      resolveOptionPrecedence(explicitBaseDir, Option.fromUndefinedOr(bootstrap?.cobyteHome)),
+      resolveOptionPrecedence(explicitBaseDir, Option.fromUndefinedOr(bootstrap?.raylaneHome)),
     ),
   );
   const rawCwd = Option.getOrElse(normalizedFlags.cwd, () => process.cwd());
@@ -389,13 +389,13 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
       (runtime.value.ownerId === undefined ||
         isServerOwnershipHeld(derivedPaths.serverRuntimeStatePath))
     ) {
-      // Bare `t3 pair` prefers a linked worktree's `.t3`, so always name this home.
+      // Bare `raylane pair` prefers a linked worktree's `.raylane`, so always name this home.
       const { command: pairCommand } = yield* resolveHostCliCommand("pair", [
         "--base-dir",
         baseDir,
       ]);
       return yield* new CliError.UserError({
-        cause: `A CoByte server is already running for ${baseDir} (pid ${runtime.value.pid}, ${runtime.value.origin}). To open it, run \`${pairCommand}\` and open the pairing URL it prints. To start another server, stop this one first or use a different --base-dir.`,
+        cause: `A Raylane server is already running for ${baseDir} (pid ${runtime.value.pid}, ${runtime.value.origin}). To open it, run \`${pairCommand}\` and open the pairing URL it prints. To start another server, stop this one first or use a different --base-dir.`,
       });
     }
   }
@@ -468,8 +468,8 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     Option.fromUndefinedOr(bootstrap?.host),
   );
   // Private networks only, so clients learn a LAN address and prefer it over
-  // CoByte Connect. `t3 service install` writes COBYTE_LAN=false for a new
-  // service; one installed before COBYTE_LAN existed keeps listening.
+  // Raylane Connect. `raylane service install` writes RAYLANE_LAN=false for a new
+  // service; one installed before RAYLANE_LAN existed keeps listening.
   const lan = resolveOptionPrecedence(normalizedFlags.lan, Option.fromUndefinedOr(env.lan));
   const privateNetworkOnly =
     Option.isNone(explicitHost) &&

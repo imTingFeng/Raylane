@@ -18,8 +18,8 @@ import {
   type OrchestrationV2ExecutionNode,
   type OrchestrationV2RunAttempt,
   type OrchestrationV2TurnItem,
-} from "@cobyte/contracts";
-import type { ThreadRuntimeSummary } from "@cobyte/client-runtime/state/shell";
+} from "@raylane/contracts";
+import type { ThreadRuntimeSummary } from "@raylane/client-runtime/state/shell";
 import { deriveMessagesTimelineRows } from "./components/chat/MessagesTimeline.logic";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
@@ -439,7 +439,7 @@ describe("V2 session presentation", () => {
         parentCheckpointId: null,
         ordinalWithinScope: ordinal,
         appRunOrdinal,
-        ref: CheckpointRef.make(`refs/cobyte/${id}`),
+        ref: CheckpointRef.make(`refs/raylane/${id}`),
         status: "ready" as const,
         files: [],
         capturedAt: now,
@@ -1199,12 +1199,12 @@ describe("native provider presentation in the v2 timeline", () => {
     ).toBe("message");
   });
 
-  it("projects a completed cobyte_pending_request respond call as a read-only questionAnswer entry", () => {
+  it("projects a completed raylane_pending_request respond call as a read-only questionAnswer entry", () => {
     const responded: OrchestrationV2TurnItem = {
       ...base,
       id: TurnItemId.make("parent-respond"),
       type: "dynamic_tool",
-      toolName: "mcp__cobyte__cobyte_pending_request",
+      toolName: "mcp__raylane__raylane_pending_request",
       input: {
         action: "respond",
         threadId: "child-thread-1",
@@ -1231,7 +1231,7 @@ describe("native provider presentation in the v2 timeline", () => {
       ...base,
       id: TurnItemId.make("parent-read"),
       type: "dynamic_tool",
-      toolName: "mcp__cobyte__cobyte_pending_request",
+      toolName: "mcp__raylane__raylane_pending_request",
       input: { action: "read", threadId: "child-thread-1", requestId: "req-child-1" },
       output: { requestId: "req-child-1", questions: [] },
     };
@@ -1433,7 +1433,7 @@ describe("HTML renders in the timeline", () => {
     ...base("render", 2),
     status,
     type: "dynamic_tool",
-    toolName: "mcp__cobyte__html_render",
+    toolName: "mcp__raylane__html_render",
     input: { title: "Chart", height: 420 },
     ...(output === undefined ? {} : { output }),
   });
@@ -1515,7 +1515,7 @@ describe("HTML renders in the timeline", () => {
       ...base("render", 2),
       status,
       type: "dynamic_tool",
-      toolName: "mcp__cobyte__send_to_user",
+      toolName: "mcp__raylane__send_to_user",
       input: { message: sentMessage },
       ...(output === undefined ? {} : { output }),
     });
@@ -1536,7 +1536,7 @@ describe("HTML renders in the timeline", () => {
       tool: "get_weather",
       resourceUri: "ui://weather/dashboard",
     };
-    const call = renderCall("completed", { cobyteMcpApp: mcpApp, result: { content: [] } });
+    const call = renderCall("completed", { raylaneMcpApp: mcpApp, result: { content: [] } });
     const entries = turn(
       call.type === "dynamic_tool" ? { ...call, toolName: "weather.get_weather" } : call,
     );
@@ -1556,7 +1556,7 @@ describe("HTML renders in the timeline", () => {
       resourceUri: "ui://repro/dataviz",
     };
     const result = { content: [{ type: "text", text: "Notice\nview\tcount\n/home\t42" }] };
-    const call = renderCall("completed", { cobyteMcpApp: mcpApp, result });
+    const call = renderCall("completed", { raylaneMcpApp: mcpApp, result });
     const entries = turn(
       call.type === "dynamic_tool" ? { ...call, toolName: "repro.aggregate_rum_events" } : call,
     );
@@ -1586,7 +1586,7 @@ describe("HTML renders in the timeline", () => {
       optimisticMessages: [],
     });
     const previous = deriveTimelineEntriesFromVisibleTurnItemsWithState(
-      input({ cobyteMcpApp: mcpApp, result }),
+      input({ raylaneMcpApp: mcpApp, result }),
     );
     const nextInput = input({ result });
     const next = deriveTimelineEntriesFromVisibleTurnItemsWithState(nextInput, previous);
@@ -1601,7 +1601,7 @@ describe("HTML renders in the timeline", () => {
       resourceUri: "ui://github-mcp-server/pr-create",
     };
     const call = renderCall("failed", {
-      cobyteMcpApp: mcpApp,
+      raylaneMcpApp: mcpApp,
       result: { content: [], isError: true },
     });
     const entries = turn(

@@ -1,9 +1,9 @@
-import { WS_METHODS, type EnvironmentId } from "@cobyte/contracts";
-import { errorDisplayMessage } from "@cobyte/client-runtime/errors";
+import { WS_METHODS, type EnvironmentId } from "@raylane/contracts";
+import { errorDisplayMessage } from "@raylane/client-runtime/errors";
 import {
   createEnvironmentRpcCommand,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import { AsyncResult } from "effect/reactivity";
 import { T, useGT, Var } from "gt-react";
 import {
@@ -75,7 +75,7 @@ export interface LegacyImportResultPayload {
 }
 
 const legacyInvokeCommand = createEnvironmentRpcCommand(connectionAtomRuntime, {
-  label: "cobyte:legacy-importer:invoke",
+  label: "raylane:legacy-importer:invoke",
   tag: WS_METHODS.pluginsInvoke,
 });
 
@@ -227,7 +227,7 @@ export function LegacyMigrationPanel({
     }
   };
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- auto-scans local ByteDock / T3 Code Plus / T3 Code directories when the migration view opens so counts stay fresh
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- auto-scans local ByteDock / T3 Code Plus / T3 Code directories when the migration view opens so counts stay fresh
   useEffect(() => {
     if (!active) {
       if (mode === "panel") {
@@ -272,7 +272,7 @@ export function LegacyMigrationPanel({
 
   const handleScanLegacy = async (dirOverride?: string) => {
     if (!environmentId) {
-      setErrorText(gt("No connected CoByte server environment."));
+      setErrorText(gt("No connected Raylane server environment."));
       return;
     }
     const targetCustomDir = (dirOverride ?? customSourceDir).trim();
@@ -334,7 +334,7 @@ export function LegacyMigrationPanel({
       }
     } catch {
       setRestarting(false);
-      setErrorText(gt("Import succeeded, but automatic restart failed. Please restart CoByte."));
+      setErrorText(gt("Import succeeded, but automatic restart failed. Please restart Raylane."));
     }
   };
 
@@ -347,7 +347,7 @@ export function LegacyMigrationPanel({
 
   const handleRunOneClickImport = async () => {
     if (!environmentId) {
-      setErrorText(gt("No connected CoByte server environment."));
+      setErrorText(gt("No connected Raylane server environment."));
       return;
     }
     if (!activeSource || effectiveCategories.length === 0) return;
@@ -415,7 +415,7 @@ export function LegacyMigrationPanel({
       <p className="text-xs text-muted-foreground">
         <T>
           Reads ~/.bytedock (ByteDock), ~/.t3-plus (T3 Code Plus), and ~/.t3 (T3 Code) strictly
-          read-only into CoByte. Never modifies source folders and excludes telemetry and sign-in
+          read-only into Raylane. Never modifies source folders and excludes telemetry and sign-in
           data.
         </T>
       </p>
@@ -457,7 +457,7 @@ export function LegacyMigrationPanel({
       {targetStateDir ? (
         <div className="text-xs text-muted-foreground">
           <T>
-            Target CoByte userdata: <Var>{targetStateDir}</Var>
+            Target Raylane userdata: <Var>{targetStateDir}</Var>
           </T>
         </div>
       ) : null}
@@ -583,7 +583,7 @@ export function LegacyMigrationPanel({
               />
               <span>
                 <T>
-                  Sync Windows Defender exclusions (add current CoByte folders &amp; remove legacy
+                  Sync Windows Defender exclusions (add current Raylane folders &amp; remove legacy
                   ByteDock / T3 Code / T3 Code Plus exclusions)
                 </T>
               </span>
@@ -611,7 +611,7 @@ export function LegacyMigrationPanel({
             >
               <DownloadIcon className="size-3.5" />
               {restarting ? (
-                <T>Restarting CoByte…</T>
+                <T>Restarting Raylane…</T>
               ) : busy ? (
                 <T>Migrating…</T>
               ) : hasRelaunchBridge ? (
@@ -631,9 +631,9 @@ export function LegacyMigrationPanel({
               {importResult.error ? (
                 importResult.error
               ) : restarting ? (
-                <T>Migration completed. Restarting CoByte automatically…</T>
+                <T>Migration completed. Restarting Raylane automatically…</T>
               ) : importResult.restartRequired ? (
-                <T>Import completed. Restart CoByte to apply staged databases and ACP runtime.</T>
+                <T>Import completed. Restart Raylane to apply staged databases and ACP runtime.</T>
               ) : (
                 <T>Import completed safely with zero writes to the source directory.</T>
               )}
@@ -649,7 +649,7 @@ export function LegacyMigrationPanel({
                 onClick={() => void triggerRelaunch()}
               >
                 <RefreshCwIcon className="size-3.5" />
-                <T>Restart CoByte Now</T>
+                <T>Restart Raylane Now</T>
               </Button>
             ) : null}
           </div>

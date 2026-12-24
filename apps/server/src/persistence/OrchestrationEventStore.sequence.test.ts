@@ -1,4 +1,4 @@
-import { CommandId, EventId, ProviderSessionId, ThreadId } from "@cobyte/contracts";
+import { CommandId, EventId, ProviderSessionId, ThreadId } from "@raylane/contracts";
 import { assert, it } from "@effect/vitest";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";

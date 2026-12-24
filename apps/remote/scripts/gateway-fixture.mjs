@@ -1,6 +1,6 @@
 import * as NodeEvents from "node:events";
 import * as NodeZlib from "node:zlib";
-import { decodeRemoteBody, encodeRemoteReply } from "@cobyte/surface-bridge/transport";
+import { decodeRemoteBody, encodeRemoteReply } from "@raylane/surface-bridge/transport";
 import { RemoteGateway } from "../../../plugins/plugin-remote-gateway/src/index.ts";
 
 function crc32(buf) {
@@ -64,7 +64,7 @@ function makeTestPdf(lines) {
       "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
       "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
       "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R >> endobj",
-      "5 0 obj << /Title (CoByte Mobile Spec) /Author (CoByte) >> endobj",
+      "5 0 obj << /Title (Raylane Mobile Spec) /Author (Raylane) >> endobj",
       `4 0 obj << /Filter /FlateDecode /Length ${compressed.length} >>\nstream\n`,
     ].join("\n"),
     "latin1",
@@ -125,7 +125,7 @@ export async function gatewayFixture(options = {}) {
   const routeToken = options.routeToken ?? "";
 
   const samplePng = makeTestPng(720, 480);
-  const samplePdf = makeTestPdf(["CoByte Remote PDF", "FlateDecode verified inside sandbox"]);
+  const samplePdf = makeTestPdf(["Raylane Remote PDF", "FlateDecode verified inside sandbox"]);
   const sampleDocx = makeTestZip([
     {
       name: "word/document.xml",
@@ -323,7 +323,7 @@ export async function gatewayFixture(options = {}) {
           "Latency formula: $$\\frac{T_{total} - T_{rtt}}{N} \\le 80$$",
           "```mermaid",
           "flowchart LR",
-          "Phone[iPhone Safari] -->|E2EE| Host[CoByte Host]",
+          "Phone[iPhone Safari] -->|E2EE| Host[Raylane Host]",
           "```",
         ].join("\n"),
         attachments: [

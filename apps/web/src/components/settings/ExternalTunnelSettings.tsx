@@ -9,9 +9,9 @@ import {
   type ExternalTunnelMode,
   type ExternalTunnelScanEvent,
   type ExternalTunnelSettings as ExternalTunnelSettingsValue,
-} from "@cobyte/contracts";
-import { errorDisplayMessage } from "@cobyte/client-runtime/errors";
-import { squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/contracts";
+import { errorDisplayMessage } from "@raylane/client-runtime/errors";
+import { squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
 import {
@@ -118,7 +118,7 @@ export function ExternalTunnelSettings() {
   const [actionError, setActionError] = useState<string | null>(null);
 
   // Auto-scan state
-  const [scanPath, setScanPath] = useState("~/.cobyte/tunnel");
+  const [scanPath, setScanPath] = useState("~/.raylane/tunnel");
   const [scanning, setScanning] = useState(false);
   const [scanProgress, setScanProgress] = useState<{
     readonly percent: number;
@@ -140,7 +140,7 @@ export function ExternalTunnelSettings() {
   const [installedTools, setInstalledTools] = useState<ReadonlyArray<ExternalTunnelInstalledTool>>(
     [],
   );
-  const [installDir, setInstallDir] = useState("~/.cobyte/tunnel");
+  const [installDir, setInstallDir] = useState("~/.raylane/tunnel");
   const [installMode, setInstallMode] = useState<ExternalTunnelMode>("auto");
   const [installServerAddress, setInstallServerAddress] = useState("");
   const [installSni, setInstallSni] = useState("");
@@ -166,7 +166,7 @@ export function ExternalTunnelSettings() {
 
   const [importOpen, setImportOpen] = useState(false);
   const [importJson, setImportJson] = useState("");
-  const [importDir, setImportDir] = useState("~/.cobyte/tunnel");
+  const [importDir, setImportDir] = useState("~/.raylane/tunnel");
   const [importAutoInstall, setImportAutoInstall] = useState(true);
   const [importAutoStart, setImportAutoStart] = useState(true);
   const [importing, setImporting] = useState(false);
@@ -281,7 +281,7 @@ export function ExternalTunnelSettings() {
       const outcome = await runTunnelInstall({
         environmentId,
         input: {
-          installDir: installDir.trim() || "~/.cobyte/tunnel",
+          installDir: installDir.trim() || "~/.raylane/tunnel",
           tools: ["hysteria", "frpc"],
           mode: installMode,
           ...(installServerAddress.trim() ? { serverAddress: installServerAddress.trim() } : {}),
@@ -360,7 +360,7 @@ export function ExternalTunnelSettings() {
         environmentId,
         input: {
           bundleJson: importJson.trim(),
-          installDir: importDir.trim() || "~/.cobyte/tunnel",
+          installDir: importDir.trim() || "~/.raylane/tunnel",
           autoInstallTools: importAutoInstall,
           autoStart: importAutoStart,
         },
@@ -511,7 +511,7 @@ export function ExternalTunnelSettings() {
           <SettingsRow
             title={gt("Detached tunnel process")}
             description={gt(
-              "Runs detached from CoByte so closing or updating the app will not drop your remote connection.",
+              "Runs detached from Raylane so closing or updating the app will not drop your remote connection.",
             )}
           >
             <div className="flex flex-wrap items-center gap-2">
@@ -615,14 +615,14 @@ export function ExternalTunnelSettings() {
           <div className="space-y-3 p-4">
             <p className="text-xs leading-relaxed text-muted-foreground">
               {gt(
-                "Enter an approximate directory (for example ~, C:\\Users\\you, or D:\\Tools). Scanning runs asynchronously in chunks so CoByte never freezes.",
+                "Enter an approximate directory (for example ~, C:\\Users\\you, or D:\\Tools). Scanning runs asynchronously in chunks so Raylane never freezes.",
               )}
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <Input
                 value={scanPath}
                 onChange={(e) => setScanPath(e.target.value)}
-                placeholder="~/.cobyte/tunnel"
+                placeholder="~/.raylane/tunnel"
                 size="compact"
                 font="mono"
                 className="min-w-60 flex-1"
@@ -726,7 +726,7 @@ export function ExternalTunnelSettings() {
           <SettingsRow
             title={gt("Persistent failure alert banner")}
             description={gt(
-              "Keeps a prominent warning banner visible across CoByte when the tunnel drops or VPS credentials fail, until recovered or acknowledged.",
+              "Keeps a prominent warning banner visible across Raylane when the tunnel drops or VPS credentials fail, until recovered or acknowledged.",
             )}
           >
             <Switch
@@ -744,7 +744,7 @@ export function ExternalTunnelSettings() {
                 <Input
                   value={form.entryPath}
                   onChange={(e) => updateForm({ entryPath: e.target.value })}
-                  placeholder="~/.cobyte/tunnel/t3-tunnel.ps1"
+                  placeholder="~/.raylane/tunnel/t3-tunnel.ps1"
                   size="compact"
                   font="mono"
                 />
@@ -764,7 +764,7 @@ export function ExternalTunnelSettings() {
                 <Input
                   value={form.healthUrl}
                   onChange={(e) => updateForm({ healthUrl: e.target.value })}
-                  placeholder="https://t3.example.com/.well-known/cobyte/environment"
+                  placeholder="https://t3.example.com/.well-known/raylane/environment"
                   size="compact"
                   font="mono"
                 />
@@ -774,7 +774,7 @@ export function ExternalTunnelSettings() {
                 <Input
                   value={form.logPath}
                   onChange={(e) => updateForm({ logPath: e.target.value })}
-                  placeholder="~/.cobyte/tunnel/logs/t3-tunnel.log"
+                  placeholder="~/.raylane/tunnel/logs/t3-tunnel.log"
                   size="compact"
                   font="mono"
                 />
@@ -838,7 +838,7 @@ export function ExternalTunnelSettings() {
             <DialogTitle>{gt("One-click local tunnel install")}</DialogTitle>
             <DialogDescription>
               {gt(
-                "Downloads standalone Hysteria2 + frpc into an external folder (never bundled into CoByte) and generates a resilient launcher with automatic SSH-over-Hysteria2 fallback if Windows Defender flags frpc.exe.",
+                "Downloads standalone Hysteria2 + frpc into an external folder (never bundled into Raylane) and generates a resilient launcher with automatic SSH-over-Hysteria2 fallback if Windows Defender flags frpc.exe.",
               )}
             </DialogDescription>
           </DialogHeader>
@@ -943,7 +943,7 @@ export function ExternalTunnelSettings() {
                   <Input
                     value={installHealthUrl}
                     onChange={(e) => setInstallHealthUrl(e.target.value)}
-                    placeholder="https://t3.example.com/.well-known/cobyte/environment"
+                    placeholder="https://t3.example.com/.well-known/raylane/environment"
                     size="compact"
                     font="mono"
                   />

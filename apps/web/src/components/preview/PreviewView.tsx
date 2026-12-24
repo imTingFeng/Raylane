@@ -1,13 +1,13 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
-import { settlePromise } from "@cobyte/client-runtime/state/runtime";
-import { previewStreamDownloadUrl } from "@cobyte/client-runtime/preview/server-browser-stream";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
+import { settlePromise } from "@raylane/client-runtime/state/runtime";
+import { previewStreamDownloadUrl } from "@raylane/client-runtime/preview/server-browser-stream";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import {
   AuthOrchestrationOperateScope,
   DEFAULT_BROWSER_PROFILE_ID,
@@ -18,14 +18,14 @@ import {
   DEFAULT_PREVIEW_ZOOM_FACTOR,
   PREVIEW_ZOOM_LEVELS,
   type PreviewAdjustInput,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   normalizePreviewUrl,
   isPreviewUrlNormalizationError,
   resolveAddressBarInput,
   previewPdfAssetUrl,
   resolveSearchUrlTemplate,
-} from "@cobyte/shared/preview";
+} from "@raylane/shared/preview";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
@@ -231,7 +231,7 @@ export function PreviewView({
   const serverToolbarShown =
     snapshot?.runtime === "server" && (snapshot.viewport ?? FILL_PREVIEW_VIEWPORT)._tag !== "fill";
   const serverBodyRef = useRef<HTMLDivElement | null>(null);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- ResizeObserver on the server preview body sizes the viewport toolbar
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- ResizeObserver on the server preview body sizes the viewport toolbar
   useEffect(() => {
     const element = serverBodyRef.current;
     if (!element || !serverToolbarShown) return;
@@ -901,7 +901,7 @@ export function PreviewView({
     }).then(finishPick);
   };
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- tells the preview bridge whether an element pick may send annotations
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- tells the preview bridge whether an element pick may send annotations
   useEffect(() => {
     if (!pickActive || !previewBridge || !runtimeTabId) return;
     void previewBridge
@@ -909,7 +909,7 @@ export function PreviewView({
       .catch(() => undefined);
   }, [canSendAnnotation, pickActive, runtimeTabId]);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- cancels an in-progress element pick on the preview bridge when the tab changes or on unmount
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- cancels an in-progress element pick on the preview bridge when the tab changes or on unmount
   useEffect(() => {
     return () => {
       if (!pickActiveRef.current) return;
@@ -955,7 +955,7 @@ export function PreviewView({
       }
     },
   );
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- subscribes to preview and desktop menu actions while the view is visible
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- subscribes to preview and desktop menu actions while the view is visible
   useEffect(() => {
     if (!visible) return;
     const unsubscribeAction = subscribePreviewAction((action) => onPreviewAction(action));
@@ -1114,7 +1114,7 @@ export function PreviewView({
           ) : (
             <div className="flex h-full items-center justify-center p-8 text-center">
               <p className="max-w-sm text-sm text-muted-foreground">
-                <T>This tab is open in the CoByte desktop app.</T>
+                <T>This tab is open in the Raylane desktop app.</T>
               </p>
             </div>
           )

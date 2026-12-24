@@ -4,8 +4,8 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import { normalizeDesktopUpdateChannel, type DesktopUpdateChannel } from "@cobyte/contracts";
-import { resolveLanguagePreference } from "@cobyte/shared/uiLanguage";
+import { normalizeDesktopUpdateChannel, type DesktopUpdateChannel } from "@raylane/contracts";
+import { resolveLanguagePreference } from "@raylane/shared/uiLanguage";
 import * as Electron from "electron";
 import { msg } from "gt-i18n";
 
@@ -36,7 +36,7 @@ export class DesktopApplicationMenu extends Context.Service<
   {
     readonly configure: Effect.Effect<void>;
   }
->()("@cobyte/desktop/window/DesktopApplicationMenu") {}
+>()("@raylane/desktop/window/DesktopApplicationMenu") {}
 
 type DesktopApplicationMenuRuntimeServices =
   | DesktopUpdates.DesktopUpdates
@@ -91,7 +91,7 @@ const checkForUpdatesFromMenu = Effect.gen(function* () {
     yield* electronDialog.showMessageBox({
       type: "info",
       title: m(msg("You're up to date!")),
-      message: m(msg("CoByte {version} is currently the newest version available."), {
+      message: m(msg("Raylane {version} is currently the newest version available."), {
         version: updateState.currentVersion,
       }),
       buttons: [m(msg("OK"))],
@@ -102,9 +102,9 @@ const checkForUpdatesFromMenu = Effect.gen(function* () {
       title: m(msg("Update available")),
       message:
         updateState.availableVersion === null
-          ? m(msg("A new version of CoByte is available."))
-          : m(msg("CoByte {version} is available."), { version: updateState.availableVersion }),
-      detail: m(msg("You're running CoByte {version}."), {
+          ? m(msg("A new version of Raylane is available."))
+          : m(msg("Raylane {version} is available."), { version: updateState.availableVersion }),
+      detail: m(msg("You're running Raylane {version}."), {
         version: updateState.currentVersion,
       }),
       buttons: [
@@ -121,8 +121,8 @@ const checkForUpdatesFromMenu = Effect.gen(function* () {
       title: m(msg("Update downloading")),
       message:
         updateState.availableVersion === null
-          ? m(msg("A new version of CoByte is already downloading."))
-          : m(msg("CoByte {version} is already downloading."), {
+          ? m(msg("A new version of Raylane is already downloading."))
+          : m(msg("Raylane {version} is already downloading."), {
               version: updateState.availableVersion,
             }),
       buttons: [m(msg("OK"))],
@@ -134,9 +134,9 @@ const checkForUpdatesFromMenu = Effect.gen(function* () {
       title: m(msg("Update ready")),
       message:
         version === null
-          ? m(msg("A new version of CoByte is ready to install."))
-          : m(msg("CoByte {version} is ready to install."), { version }),
-      detail: m(msg("CoByte will restart to install it. Any running tasks will be interrupted.")),
+          ? m(msg("A new version of Raylane is ready to install."))
+          : m(msg("Raylane {version} is ready to install."), { version }),
+      detail: m(msg("Raylane will restart to install it. Any running tasks will be interrupted.")),
       buttons: [m(msg("Restart", { $context: "button, restarts the app" })), m(msg("Later"))],
       defaultId: 0,
       cancelId: 1,

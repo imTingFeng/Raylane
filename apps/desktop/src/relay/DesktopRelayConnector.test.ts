@@ -7,7 +7,7 @@ import {
   exportRemoteSession,
   identityKeys,
   publicKey,
-} from "@cobyte/surface-bridge/remote";
+} from "@raylane/surface-bridge/remote";
 import * as Effect from "effect/Effect";
 import * as Base64 from "effect/encoding/Base64";
 import * as FileSystem from "effect/FileSystem";
@@ -47,7 +47,7 @@ it.effect(
           isPackaged: true,
           resourcesPath: baseDir,
           runningUnderArm64Translation: false,
-        }).pipe(Layer.provide(DesktopConfig.layerTest({ COBYTE_HOME: baseDir }))),
+        }).pipe(Layer.provide(DesktopConfig.layerTest({ RAYLANE_HOME: baseDir }))),
         Layer.mock(ElectronWindow.ElectronWindow, { sendAll: () => Effect.void }),
         Layer.succeed(ElectronSafeStorage.ElectronSafeStorage, {
           isEncryptionAvailable: Effect.succeed(true),

@@ -1,5 +1,5 @@
-import { EnvironmentId } from "@cobyte/contracts";
-import type { ServerUpdateState } from "@cobyte/client-runtime/state/server";
+import { EnvironmentId } from "@raylane/contracts";
+import type { ServerUpdateState } from "@raylane/client-runtime/state/server";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const branding = vi.hoisted(() => ({ APP_VERSION: "0.0.34" }));
@@ -17,7 +17,7 @@ import {
 } from "./versionSkew";
 
 const MISMATCH_HINT =
-  "Version mismatch. Try syncing the client and server to the same CoByte version.";
+  "Version mismatch. Try syncing the client and server to the same Raylane version.";
 
 describe("versionSkew", () => {
   it("updates only the proven install and safely quotes its paths", () => {

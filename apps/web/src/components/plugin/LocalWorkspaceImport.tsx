@@ -1,9 +1,9 @@
-import { scopeProjectRef } from "@cobyte/client-runtime/environment";
-import { errorDisplayMessage } from "@cobyte/client-runtime/errors";
+import { scopeProjectRef } from "@raylane/client-runtime/environment";
+import { errorDisplayMessage } from "@raylane/client-runtime/errors";
 import {
   createEnvironmentRpcCommand,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import {
   type EnvironmentId,
   type LocalImportItemResult,
@@ -16,7 +16,7 @@ import {
   type ProviderInstanceId,
   type ScopedProjectRef,
   WS_METHODS,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { AsyncResult } from "effect/reactivity";
 import * as Schema from "effect/Schema";
 import { T, useGT } from "gt-react";
@@ -43,7 +43,7 @@ import {
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 
 const command = createEnvironmentRpcCommand(connectionAtomRuntime, {
-  label: "cobyte:local-import",
+  label: "raylane:local-import",
   tag: WS_METHODS.pluginsInvoke,
 });
 const readPreview = Schema.decodeUnknownSync(LocalImportPreview);
@@ -115,7 +115,7 @@ function ConnectedImport(props: Props) {
       );
     return response.value.result;
   });
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- The paired host advertises local import support on the authenticated connection.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- The paired host advertises local import support on the authenticated connection.
   useEffect(() => {
     let disposed = false;
     void call()
@@ -252,7 +252,7 @@ function ConnectedImport(props: Props) {
         </div>
         <Button size="sm" variant="outline" onClick={() => void scan()} disabled={pending}>
           <ImportIcon />
-          <T>Import from CoByte</T>
+          <T>Import from Raylane</T>
         </Button>
       </div>
       <Dialog
@@ -268,13 +268,13 @@ function ConnectedImport(props: Props) {
                 ? gt("Import results")
                 : review
                   ? gt("Confirm import")
-                  : gt("Import from CoByte")}
+                  : gt("Import from Raylane")}
             </DialogTitle>
             <DialogDescription>
               {result
                 ? gt("Check provider setup before starting a new thread.")
                 : gt(
-                    "Only the selected items will be added. Conversations, keys and scripts stay in CoByte.",
+                    "Only the selected items will be added. Conversations, keys and scripts stay in Raylane.",
                   )}
             </DialogDescription>
           </DialogHeader>

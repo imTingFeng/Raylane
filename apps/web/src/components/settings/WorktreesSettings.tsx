@@ -1,4 +1,4 @@
-import { DEFAULT_UNIFIED_SETTINGS } from "@cobyte/contracts/settings";
+import { DEFAULT_UNIFIED_SETTINGS } from "@raylane/contracts/settings";
 import { useGT } from "gt-react";
 
 import { AdvancedSettings } from "./AdvancedSettings";

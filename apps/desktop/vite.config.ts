@@ -16,24 +16,24 @@ const isMainProcessExternal = (id: string) =>
 // tsdown runs onSuccess through a shell. dash forks instead of exec'ing the last command, which
 // would leave an `sh` between `vp pack` and the supervisor and hide `vp pack` dying from it.
 const devElectronCommand =
-  // oxlint-disable-next-line cobyte/no-global-process-runtime -- Build config has no Effect runtime.
+  // oxlint-disable-next-line raylane/no-global-process-runtime -- Build config has no Effect runtime.
   NodeOS.platform() === "win32"
     ? "node scripts/dev-electron.mjs"
     : "exec node scripts/dev-electron.mjs";
-const desktopTarget = repoEnv.COBYTE_DESKTOP_PLATFORM?.trim();
-// oxlint-disable-next-line cobyte/no-global-process-runtime -- A local build defaults to its host platform.
+const desktopTarget = repoEnv.RAYLANE_DESKTOP_PLATFORM?.trim();
+// oxlint-disable-next-line raylane/no-global-process-runtime -- A local build defaults to its host platform.
 const macPasskeys = desktopTarget ? desktopTarget === "mac" : NodeOS.platform() === "darwin";
-const clientOnly = process.env.COBYTE_DESKTOP_CLIENT_ONLY === "true";
-const shouldLaunchElectronAfterPack = !clientOnly && process.env.COBYTE_DESKTOP_DEV === "1";
+const clientOnly = process.env.RAYLANE_DESKTOP_CLIENT_ONLY === "true";
+const shouldLaunchElectronAfterPack = !clientOnly && process.env.RAYLANE_DESKTOP_DEV === "1";
 const shellOutDir = clientOnly ? "dist-electron-client" : "dist-electron";
 const publicConfigDefine = {
   __RAYLANE_LOCAL_UI_KEY__: JSON.stringify(
     clientOnly ? (process.env.RAYLANE_LOCAL_UI_KEY ?? "") : "",
   ),
-  __COBYTE_DESKTOP_CLIENT_ONLY__: JSON.stringify(clientOnly),
-  __COBYTE_MAC_PASSKEYS__: JSON.stringify(macPasskeys),
-  __COBYTE_BUILD_IDENTITY_PUBLISHABLE_KEY__: JSON.stringify(
-    repoEnv.COBYTE_IDENTITY_PUBLISHABLE_KEY?.trim() ?? "",
+  __RAYLANE_DESKTOP_CLIENT_ONLY__: JSON.stringify(clientOnly),
+  __RAYLANE_MAC_PASSKEYS__: JSON.stringify(macPasskeys),
+  __RAYLANE_BUILD_IDENTITY_PUBLISHABLE_KEY__: JSON.stringify(
+    repoEnv.RAYLANE_IDENTITY_PUBLISHABLE_KEY?.trim() ?? "",
   ),
 };
 
@@ -45,7 +45,7 @@ const PAGE_WORLD_MODULE = /[\\/]src[\\/]preview[\\/]PageWorld\.ts$/;
  * that text is complete on its own.
  */
 const pageWorldFunction = (): Rolldown.Plugin => ({
-  name: "cobyte:preview-page-world",
+  name: "raylane:preview-page-world",
   async load(id) {
     if (!PAGE_WORLD_MODULE.test(id)) return null;
     const bundle = await Rolldown.rolldown({ input: id, platform: "browser" });
@@ -65,25 +65,25 @@ export default defineConfig({
       build: {
         command:
           "node scripts/build-browser-secret.mjs && node scripts/build-preview-annotation-css.mjs && vp pack",
-        dependsOn: ["cobyte#build"],
+        dependsOn: ["raylane#build"],
         cache: false,
       },
       "build:client": {
         command:
-          "node scripts/build-browser-secret.mjs && node scripts/build-preview-annotation-css.mjs && cross-env COBYTE_DESKTOP_CLIENT_ONLY=true vp pack",
-        dependsOn: ["@cobyte/web#build:client"],
+          "node scripts/build-browser-secret.mjs && node scripts/build-preview-annotation-css.mjs && cross-env RAYLANE_DESKTOP_CLIENT_ONLY=true vp pack",
+        dependsOn: ["@raylane/web#build:client"],
         cache: false,
       },
       // CI bundle jobs skip the Linux browser secret helper; packaging stages one per arch.
       "build:bundle": {
         command: "node scripts/build-preview-annotation-css.mjs && vp pack",
-        dependsOn: ["cobyte#build"],
+        dependsOn: ["raylane#build"],
         cache: false,
       },
       dev: {
         command:
-          "node scripts/build-browser-secret.mjs && node scripts/build-preview-annotation-css.mjs && cross-env COBYTE_DESKTOP_DEV=1 vp pack --watch",
-        dependsOn: ["cobyte#build"],
+          "node scripts/build-browser-secret.mjs && node scripts/build-preview-annotation-css.mjs && cross-env RAYLANE_DESKTOP_DEV=1 vp pack --watch",
+        dependsOn: ["raylane#build"],
         cache: false,
       },
       "dev:bundle": {
@@ -93,7 +93,7 @@ export default defineConfig({
       },
       "dev:electron": {
         command: "node scripts/dev-electron.mjs",
-        dependsOn: ["cobyte#build"],
+        dependsOn: ["raylane#build"],
         cache: false,
       },
       // A local tsbuildinfo is leftover build state, not a typecheck input.
@@ -177,7 +177,7 @@ export default defineConfig({
       entry: ["src/preview-pick-preload.ts"],
       plugins: [pageWorldFunction()],
       deps: {
-        alwaysBundle: (id) => id === "@cobyte/shared/keybindingMatching",
+        alwaysBundle: (id) => id === "@raylane/shared/keybindingMatching",
       },
     },
     {

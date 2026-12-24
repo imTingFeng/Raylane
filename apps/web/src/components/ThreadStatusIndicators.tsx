@@ -4,19 +4,19 @@ import {
   scopeProjectRef,
   scopedThreadKey,
   scopeThreadRef,
-} from "@cobyte/client-runtime/environment";
+} from "@raylane/client-runtime/environment";
 import { useSupportsMultiplePullRequests } from "~/hooks/useSupportsMultiplePullRequests";
 import { useStableCallback } from "~/hooks/useStableCallback";
 
-import { pullRequestDetailToVcsStatus } from "@cobyte/client-runtime/state/pull-requests";
-import type { EnvironmentThreadShell } from "@cobyte/client-runtime/state/shell";
+import { pullRequestDetailToVcsStatus } from "@raylane/client-runtime/state/pull-requests";
+import type { EnvironmentThreadShell } from "@raylane/client-runtime/state/shell";
 import {
   resolveEnvironmentMachineKind,
   type EnvironmentId,
   type ThreadLinkedPullRequest,
   type ThreadPullRequestLink,
   type VcsStatusResult,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { TerminalIcon } from "lucide-react";
 import { m, type MessageResolver } from "../i18n/messages";
@@ -30,7 +30,7 @@ import {
   resolveThreadPullRequestChains,
   type ThreadPullRequestBadge,
   visibleThreadPullRequests,
-} from "@cobyte/client-runtime/thread-pull-requests";
+} from "@raylane/client-runtime/thread-pull-requests";
 import { useRender } from "@base-ui/react/use-render";
 import {
   type ComponentType,
@@ -46,7 +46,7 @@ import { linkedPullRequestDetailAtom, useSharedPullRequestSummary } from "../sta
 import { useThreadRunningTerminalIds } from "../state/terminalSessions";
 import { vcsEnvironment } from "../state/vcs";
 import { useUiStateStore } from "../uiStateStore";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
 import {
   pullRequestMatchesSearchQuery,
   resolveThreadLastVisitedAt,
@@ -193,7 +193,7 @@ export function linkedPullRequestSnapshotStatus(
   };
 }
 
-export { type ThreadPullRequestBadge } from "@cobyte/client-runtime/thread-pull-requests";
+export { type ThreadPullRequestBadge } from "@raylane/client-runtime/thread-pull-requests";
 
 export interface ThreadPullRequestBadgePresentation {
   readonly Icon: PullRequestGlyphIcon;

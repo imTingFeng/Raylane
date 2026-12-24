@@ -2,13 +2,13 @@
 
 ## Scope and ownership
 
-The **Server computer** owns project paths, provider installations and native context. The first target is a local, paired Raylane Client and Server on Windows under the same user as the combined CoByte installation. This also works on a company PC that already has its own combined profile. An independent Client connected elsewhere must not scan the Client computer or expose host paths remotely.
+The **Server computer** owns project paths, provider installations and native context. The first target is a local, paired Raylane Client and Server on Windows under the same user as the combined Raylane installation. This also works on a company PC that already has its own combined profile. An independent Client connected elsewhere must not scan the Client computer or expose host paths remotely.
 
-The operator starts from **Settings → Configuration sync → Import from CoByte**. Discovery is optional and explicit. No setup wizard, background scan, automatic import or new shared profile is needed. Show the target Server, source folder, per-category selection, provider mapping, readiness and per-row outcome. Offer **Open project** and the normal **New thread** action after successful import.
+The operator starts from **Settings → Configuration sync → Import from Raylane**. Discovery is optional and explicit. No setup wizard, background scan, automatic import or new shared profile is needed. Show the target Server, source folder, per-category selection, provider mapping, readiness and per-row outcome. Offer **Open project** and the normal **New thread** action after successful import.
 
 ## Source and boundaries
 
-- Resolve the combined user's `~/.cobyte/userdata` as the default source and the actual standalone Server state directory as target. Compare canonical paths and directory identities. Refuse aliases, unsafe redirects, unexpected roots and unsupported layouts. Do not accept a caller-supplied arbitrary database path or access older legacy products.
+- Resolve the combined user's `~/.raylane/userdata` as the default source and the actual standalone Server state directory as target. Compare canonical paths and directory identities. Refuse aliases, unsafe redirects, unexpected roots and unsupported layouts. Do not accept a caller-supplied arbitrary database path or access older legacy products.
 - Read only the provider and model subset of `settings.json` through the current schema and redaction helpers. Use a bounded, read-only SQLite transaction against `projection_projects` with named columns for project metadata only. Include committed WAL rows without checkpointing, writing to the source or copying the database. If a safe snapshot cannot be read, show the error and allow a retry. Never query threads, messages, session stores or native credential files.
 - Return only safe preview data. Keep selected IDs, mapping decisions and a fingerprint of relevant sanitized state in the pending operation. Revalidate scope, selection and fingerprints at approval time. Conversation activity alone must not invalidate the preview. Do not persist raw settings, memory text or secrets in approvals, logs or reports.
 

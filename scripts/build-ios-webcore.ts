@@ -1,5 +1,5 @@
 // @effect-diagnostics nodeBuiltinImport:off globalConsole:off -- Standalone iOS WebCore build & hygiene verification script.
-/* oxlint-disable cobyte/no-global-process-runtime -- Standalone CLI build script outside Effect runtime. */
+/* oxlint-disable raylane/no-global-process-runtime -- Standalone CLI build script outside Effect runtime. */
 import * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
@@ -194,7 +194,7 @@ function main(): void {
     repoRoot,
     "ios",
     "Sources",
-    "CoBytePluginUI",
+    "RaylanePluginUI",
     "Resources",
     "WebCore",
   );
@@ -220,7 +220,7 @@ function main(): void {
       "--config",
       "vite.ios-rtc.config.ts",
     ]);
-    formatUntilStable(repoRoot, "ios/Sources/CoBytePluginUI/Resources/RTC/ios-rtc.js");
+    formatUntilStable(repoRoot, "ios/Sources/RaylanePluginUI/Resources/RTC/ios-rtc.js");
     console.log("[build-ios-webcore] Building isolated iOS WebCore workbench bundle...");
     runVitePlus(repoRoot, webDir, ["build", "--config", "vite.ios-embed.config.ts"], {
       NODE_ENV: "production",

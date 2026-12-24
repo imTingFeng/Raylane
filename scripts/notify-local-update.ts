@@ -1,7 +1,7 @@
-// Asks a CoByte client using this checkout for Quick local update to compare it again now.
+// Asks a Raylane client using this checkout for Quick local update to compare it again now.
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { LOCAL_UPDATE_REFRESH_FILE } from "@cobyte/contracts";
+import { LOCAL_UPDATE_REFRESH_FILE } from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";

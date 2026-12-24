@@ -13,8 +13,8 @@ import {
   type OrchestrationV2ProviderSession,
   type OrchestrationV2ProviderThread,
   type OrchestrationV2ThreadProjection,
-} from "@cobyte/contracts";
-import * as NodeSqliteClient from "@cobyte/shared/nodeSqliteClient";
+} from "@raylane/contracts";
+import * as NodeSqliteClient from "@raylane/shared/nodeSqliteClient";
 import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -48,8 +48,8 @@ import * as ProjectionReplay from "../testkit/ProjectionReplay.ts";
 import * as ProjectionStore from "../ProjectionStore.ts";
 import * as ProviderAdapterRegistry from "../ProviderAdapterRegistry.ts";
 import * as ProviderReplayHarness from "../testkit/ProviderReplayHarness.ts";
-import { checkpointWorkspace } from "@cobyte/provider-testing/replayWorkspace";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+import { checkpointWorkspace } from "@raylane/provider-testing/replayWorkspace";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 
 const PROJECT_ID = "project:cutover";
 const ACTIVE_THREAD = "thread:cutover:active";
@@ -212,7 +212,7 @@ const seedV1Database = (fixturePath: string, workspace: string) =>
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-05T00:00:00.000Z",
         linkedPullRequestJson:
-          '{"projectId":"project:cutover","repository":"kaku1210/CoByte","number":9100,"url":"https://github.com/kaku1210/CoByte/pull/9100"}',
+          '{"projectId":"project:cutover","repository":"imTingFeng/Raylane","number":9100,"url":"https://github.com/imTingFeng/Raylane/pull/9100"}',
       });
       yield* insertMessage({
         messageId: "message:cutover:active:1",

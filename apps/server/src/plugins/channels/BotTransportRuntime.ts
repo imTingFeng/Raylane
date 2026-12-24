@@ -5,7 +5,7 @@ import * as NodeNet from "node:net";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeVM from "node:vm";
-import * as PluginKernel from "@cobyte/plugin-kernel";
+import * as PluginKernel from "@raylane/plugin-kernel";
 import * as Effect from "effect/Effect";
 import * as Scope from "effect/Scope";
 import { SecretStoreSecureError } from "../../auth/ServerSecretStore.ts";
@@ -88,12 +88,12 @@ const hostModules: Readonly<Record<string, unknown>> = {
   "node:net": NodeNet,
   "node:os": NodeOS,
   "node:path": NodePath,
-  "@cobyte/plugin-kernel": {
+  "@raylane/plugin-kernel": {
     getDefaultPluginConfig: PluginKernel.getDefaultPluginConfig,
     isPrivateOrLoopbackIp: PluginKernel.isPrivateOrLoopbackIp,
     createWebhookRouteGuard: PluginKernel.createWebhookRouteGuard,
   },
-  "cobyte:channel-secret-policy": { assertPluginSecretRefAllowed },
+  "raylane:channel-secret-policy": { assertPluginSecretRefAllowed },
 };
 
 type ChannelFactory = (

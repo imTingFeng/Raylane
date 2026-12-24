@@ -5,15 +5,15 @@ import type {
   ServerProviderUsageLimits,
   ServerProviderUsageWindow,
   UsageLimitSourceSnapshots,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   type LimitPace,
   type LimitPoolWindow,
   paceOf,
   paceRemainingPercent,
   remainingPercent,
-} from "@cobyte/shared/usageLimits";
-import { formatDuration, limitsNotice } from "@cobyte/shared/usageLimitsCopy";
+} from "@raylane/shared/usageLimits";
+import { formatDuration, limitsNotice } from "@raylane/shared/usageLimitsCopy";
 import { msg, useGT, useMessages } from "gt-react";
 import type { ReactNode } from "react";
 

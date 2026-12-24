@@ -6,13 +6,16 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as EffectAcpSchema from "effect-acp/compat";
 import * as EffectAcpSchemaV1 from "effect-acp/schema-v1";
-import { deriveToolActivityPresentation, mergeToolActivityData } from "@cobyte/shared/toolActivity";
-import { COBYTE_MCP_TOOL_NAMES } from "@cobyte/shared/cobyteMcpToolPresentation";
+import {
+  deriveToolActivityPresentation,
+  mergeToolActivityData,
+} from "@raylane/shared/toolActivity";
+import { RAYLANE_MCP_TOOL_NAMES } from "@raylane/shared/raylaneMcpToolPresentation";
 import type {
   OrchestrationV2ProviderThreadNativeMetadata,
   ThreadTokenUsageSnapshot,
   ToolLifecycleItemType,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -1087,7 +1090,7 @@ export interface AcpMcpToolCallIdentity {
   readonly input?: Record<string, unknown>;
 }
 
-export const ACP_MCP_SERVER_NAME = "cobyte";
+export const ACP_MCP_SERVER_NAME = "raylane";
 
 const ACP_MCP_FALLBACK_CALL = /(?:^|[\s"'=])acp-mcp-call[\s"']+([A-Za-z0-9_.-]+)(?:\s+(.+?))?\s*$/u;
 
@@ -1110,26 +1113,26 @@ function acpMcpFallbackInput(value: string | undefined): Record<string, unknown>
   return undefined;
 }
 
-// Unambiguously CoByte-qualified MCP call names preserve server+tool identity even for tools outside the display map.
-const COBYTE_EXPLICIT_QUALIFIED_MCP_CALL =
-  /^(?:mcp__cobyte__|mcp_cobyte_|mcp-cobyte-)(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*)(?::.*)?$/i;
+// Unambiguously Raylane-qualified MCP call names preserve server+tool identity even for tools outside the display map.
+const RAYLANE_EXPLICIT_QUALIFIED_MCP_CALL =
+  /^(?:mcp__raylane__|mcp_raylane_|mcp-raylane-)(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*)(?::.*)?$/i;
 
-const COBYTE_EXPLICIT_SERVER_SUFFIX_CALL =
-  /^(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*?) \(cobyte MCP Server\)(?::|$)/i;
+const RAYLANE_EXPLICIT_SERVER_SUFFIX_CALL =
+  /^(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*?) \(raylane MCP Server\)(?::|$)/i;
 
 // Only known tools match looser provider-specific title formats.
-const COBYTE_MCP_TITLE_CALL =
-  /^(?:@|mcp[-_]{1,2})?cobyte[-_.:/ ]{1,3}(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*)(?::.*)?$/i;
+const RAYLANE_MCP_TITLE_CALL =
+  /^(?:@|mcp[-_]{1,2})?raylane[-_.:/ ]{1,3}(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*)(?::.*)?$/i;
 
-const COBYTE_MCP_TITLE_SUFFIX_CALL =
-  /^(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*?)(?: \(cobyte MCP Server\)(?::|$)|[-_.]cobyte$)/i;
+const RAYLANE_MCP_TITLE_SUFFIX_CALL =
+  /^(?<tool>[A-Za-z0-9][A-Za-z0-9_.-]*?)(?: \(raylane MCP Server\)(?::|$)|[-_.]raylane$)/i;
 
 /**
  * glm and Kimi use bare names. Kimi appends streamed JSON arguments. Require a
  * name or JSON opening brace so built-ins titled "<tool>: <description>" cannot
  * impersonate an inventory entry.
  */
-const COBYTE_MCP_BARE_TITLE_CALL = /^(?<tool>[A-Za-z0-9_]+)(?::\s*\{|$)/;
+const RAYLANE_MCP_BARE_TITLE_CALL = /^(?<tool>[A-Za-z0-9_]+)(?::\s*\{|$)/;
 
 // Antigravity titles calls "Running <tool>" or, from agy 1.5.8, "Run mcp_<server>_<tool>"; prompts end in "?".
 const ANTIGRAVITY_TOOL_TITLE = /^Run(?:ning)? (?<name>[^\s?]+)\??$/;
@@ -1176,9 +1179,9 @@ export function extractMcpToolCallIdentity(
     : undefined;
   const metaServerId = typeof meta?.serverId === "string" ? meta.serverId.trim() : "";
   const metaToolName = typeof meta?.toolName === "string" ? meta.toolName.trim() : "";
-  const hasCoByteServerId = metaServerId.toLowerCase() === ACP_MCP_SERVER_NAME;
-  if (hasCoByteServerId && metaToolName.length > 0) {
-    for (const knownTool of COBYTE_MCP_TOOL_NAMES) {
+  const hasRaylaneServerId = metaServerId.toLowerCase() === ACP_MCP_SERVER_NAME;
+  if (hasRaylaneServerId && metaToolName.length > 0) {
+    for (const knownTool of RAYLANE_MCP_TOOL_NAMES) {
       const boundary = metaToolName.length - knownTool.length - 1;
       if (
         metaToolName === knownTool ||
@@ -1190,7 +1193,7 @@ export function extractMcpToolCallIdentity(
       }
     }
     const stripped = metaToolName.replace(
-      /^(?:mcp__cobyte__|mcp::cobyte::|mcp_cobyte_|mcp-cobyte-)/i,
+      /^(?:mcp__raylane__|mcp::raylane::|mcp_raylane_|mcp-raylane-)/i,
       "",
     );
     if (stripped.length > 0) {
@@ -1200,7 +1203,7 @@ export function extractMcpToolCallIdentity(
   const gooseExtension =
     typeof gooseToolCall?.extensionName === "string" ? gooseToolCall.extensionName.trim() : "";
   const assertsForeignOrigin =
-    (metaServerId.length > 0 && !hasCoByteServerId) ||
+    (metaServerId.length > 0 && !hasRaylaneServerId) ||
     (gooseExtension.length > 0 && gooseExtension.toLowerCase() !== ACP_MCP_SERVER_NAME);
   // goose metadata also tags built-ins; retain their command/file projections instead of classifying as MCP.
   if (assertsForeignOrigin) {
@@ -1215,8 +1218,8 @@ export function extractMcpToolCallIdentity(
   // args; a read of the same path only fetches the tool's docs.
   const devicePath = typeof rawInput?.path === "string" ? rawInput.path : "";
   if (devicePath.startsWith("xd://") && typeof rawInput?.content === "string") {
-    const deviceTool = COBYTE_MCP_TITLE_CALL.exec(devicePath.slice("xd://".length))?.groups?.tool;
-    if (deviceTool !== undefined && COBYTE_MCP_TOOL_NAMES.has(deviceTool)) {
+    const deviceTool = RAYLANE_MCP_TITLE_CALL.exec(devicePath.slice("xd://".length))?.groups?.tool;
+    if (deviceTool !== undefined && RAYLANE_MCP_TOOL_NAMES.has(deviceTool)) {
       const input = acpMcpFallbackInput(rawInput.content);
       return {
         server: ACP_MCP_SERVER_NAME,
@@ -1235,7 +1238,7 @@ export function extractMcpToolCallIdentity(
     const trimmed = candidate.trim();
     const qualified = /^mcp__(.+?)__(.+)$/i.exec(trimmed);
     // Hermes renames client MCP servers to editor_<sanitized name>_<8 hex of a per-session hash>.
-    if (qualified?.[1] && qualified[2] && /^editor_cobyte_[0-9a-f]{8}$/.test(qualified[1])) {
+    if (qualified?.[1] && qualified[2] && /^editor_raylane_[0-9a-f]{8}$/.test(qualified[1])) {
       const toolName = qualified[2].replace(/:.*$/, "");
       if (toolName.length > 0) return { server: ACP_MCP_SERVER_NAME, tool: toolName };
     }
@@ -1243,17 +1246,17 @@ export function extractMcpToolCallIdentity(
       return { server: qualified[1], tool: qualified[2] };
     const name = ANTIGRAVITY_TOOL_TITLE.exec(trimmed)?.groups?.name ?? trimmed;
     const explicitQualified =
-      COBYTE_EXPLICIT_QUALIFIED_MCP_CALL.exec(name) ??
-      COBYTE_EXPLICIT_SERVER_SUFFIX_CALL.exec(name);
+      RAYLANE_EXPLICIT_QUALIFIED_MCP_CALL.exec(name) ??
+      RAYLANE_EXPLICIT_SERVER_SUFFIX_CALL.exec(name);
     if (explicitQualified?.groups?.tool !== undefined) {
       return { server: ACP_MCP_SERVER_NAME, tool: explicitQualified.groups.tool };
     }
     const match =
-      COBYTE_MCP_TITLE_CALL.exec(name) ??
-      COBYTE_MCP_TITLE_SUFFIX_CALL.exec(name) ??
-      COBYTE_MCP_BARE_TITLE_CALL.exec(name);
+      RAYLANE_MCP_TITLE_CALL.exec(name) ??
+      RAYLANE_MCP_TITLE_SUFFIX_CALL.exec(name) ??
+      RAYLANE_MCP_BARE_TITLE_CALL.exec(name);
     const candidateTool = match?.groups?.tool;
-    if (candidateTool !== undefined && COBYTE_MCP_TOOL_NAMES.has(candidateTool)) {
+    if (candidateTool !== undefined && RAYLANE_MCP_TOOL_NAMES.has(candidateTool)) {
       return { server: ACP_MCP_SERVER_NAME, tool: candidateTool };
     }
   }
@@ -1431,7 +1434,7 @@ export function syntheticLoadSessionResponseFromInitialize(
   return {
     ...(modes ? { modes } : {}),
     _meta: {
-      cobyteSessionLoadReady: "replay_idle",
+      raylaneSessionLoadReady: "replay_idle",
     },
   };
 }

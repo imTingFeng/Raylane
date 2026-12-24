@@ -7,7 +7,7 @@ import type {
   DesktopPreviewTabState,
   DesktopRelayConnectorEvent,
   DesktopSnapShotEvent,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
 
 import * as IpcChannels from "./ipc/channels.ts";
@@ -32,7 +32,7 @@ function isSnapShotEvent(value: unknown): value is DesktopSnapShotEvent {
 
 const clientOnly =
   ipcRenderer.sendSync(IpcChannels.GET_LOCAL_SERVER_MODE_CHANNEL) === "client-only";
-if (clientOnly && location.protocol === "cobyte:") {
+if (clientOnly && location.protocol === "raylane:") {
   window.addEventListener(
     "raylane-ui-ready",
     () =>
@@ -57,7 +57,7 @@ if (!clientOnly) {
   } catch {}
 }
 
-// oxlint-disable-next-line cobyte/no-global-process-runtime -- Electron exposes the client platform in its sandboxed preload process.
+// oxlint-disable-next-line raylane/no-global-process-runtime -- Electron exposes the client platform in its sandboxed preload process.
 const clientPlatform = process.platform;
 
 if (clientPlatform === "darwin") {

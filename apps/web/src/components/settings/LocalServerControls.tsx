@@ -2,7 +2,7 @@ import {
   EnvironmentId,
   type LocalComponentAction,
   type LocalComponentStatus,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { T, useGT } from "gt-react";
 import { useEffect, useRef, useState } from "react";
 import { environmentCatalog } from "~/connection/catalog";
@@ -44,7 +44,7 @@ function Controls({
   const enable = useAtomCommand(environmentCatalog.setEnabled);
   const saved = environments.find((env) => env.environmentId === value?.environmentId);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- The independent tray can change while this page is open.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- The independent tray can change while this page is open.
   useEffect(() => {
     let disposed = false;
     let timer: ReturnType<typeof setTimeout>;

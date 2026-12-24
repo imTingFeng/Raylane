@@ -3,21 +3,21 @@ import {
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
   EnvironmentHttpApi,
-} from "@cobyte/contracts";
-import { isDevProxiedPath } from "@cobyte/shared/devProxy";
+} from "@raylane/contracts";
+import { isDevProxiedPath } from "@raylane/shared/devProxy";
 import {
   injectMcpAppCookieBootstrap,
   injectMcpAppDocumentBootstrap,
   injectMcpAppThemeBootstrap,
-} from "@cobyte/shared/mcpApp";
-import { FILE_PREVIEW_SCROLL_SCRIPT } from "@cobyte/shared/htmlRender";
+} from "@raylane/shared/mcpApp";
+import { FILE_PREVIEW_SCROLL_SCRIPT } from "@raylane/shared/htmlRender";
 import {
   DESKTOP_READINESS_CHALLENGE_MAX_LENGTH,
   DESKTOP_READINESS_CHALLENGE_PARAM,
   DESKTOP_READINESS_PROOF_PATH,
   desktopReadinessProof,
-} from "@cobyte/shared/desktopReadinessProof";
-import { decodeOtlpTraceRecords } from "@cobyte/shared/observability";
+} from "@raylane/shared/desktopReadinessProof";
+import { decodeOtlpTraceRecords } from "@raylane/shared/observability";
 import * as ByteSize from "effect/ByteSize";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -854,7 +854,7 @@ const handleStaticAndDevRequest = Effect.fn("handleStaticAndDevRequest")(
     if (ServerConfig.serverOnlyBuild) {
       return url.value.pathname === "/"
         ? HttpServerResponse.text(
-            "CoByte API server is running. Open the Web or desktop client to pair with this server.",
+            "Raylane API server is running. Open the Web or desktop client to pair with this server.",
           )
         : HttpServerResponse.text("Not Found", { status: 404 });
     }

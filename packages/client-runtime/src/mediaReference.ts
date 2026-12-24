@@ -1,6 +1,6 @@
-import { isWindowsAbsolutePath } from "@cobyte/shared/path";
+import { isWindowsAbsolutePath } from "@raylane/shared/path";
 
-import { safeDecodeURIComponent } from "@cobyte/shared/markdownLinks";
+import { safeDecodeURIComponent } from "@raylane/shared/markdownLinks";
 
 export type MediaReference =
   | {

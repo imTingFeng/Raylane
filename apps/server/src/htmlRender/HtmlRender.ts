@@ -1,7 +1,7 @@
-import type { ThreadId } from "@cobyte/contracts";
-import * as McpProviderSessions from "@cobyte/provider-core/server/McpProviderSessions";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { isNetworkPath } from "@cobyte/shared/path";
+import type { ThreadId } from "@raylane/contracts";
+import * as McpProviderSessions from "@raylane/provider-core/server/McpProviderSessions";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { isNetworkPath } from "@raylane/shared/path";
 import {
   clampHtmlRenderHeight,
   HTML_RENDER_COLUMN_WIDTH,
@@ -12,12 +12,12 @@ import {
   htmlRenderThemeFragment,
   injectHtmlRenderBootstrap,
   type HtmlRenderReference,
-} from "@cobyte/shared/htmlRender";
+} from "@raylane/shared/htmlRender";
 import {
-  COBYTE_DARK_THEME_COLORS,
-  COBYTE_LIGHT_THEME_COLORS,
+  RAYLANE_DARK_THEME_COLORS,
+  RAYLANE_LIGHT_THEME_COLORS,
   type ThemeAppearance,
-} from "@cobyte/shared/themePalettes";
+} from "@raylane/shared/themePalettes";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -177,7 +177,7 @@ export class HtmlRender extends Context.Service<
       | HeadlessChrome.HtmlRenderBrowserError
     >;
   }
->()("cobyte/htmlRender/HtmlRender") {}
+>()("raylane/htmlRender/HtmlRender") {}
 
 const IMAGE_MIME_TYPES: Record<string, string> = {
   png: "image/png",
@@ -363,7 +363,7 @@ const CAPTURE_TIMEOUT = "20 seconds";
 const MEASURE_TIMEOUT = "6 seconds";
 
 const MEASURE_FRAGMENT = htmlRenderThemeFragment(
-  htmlRenderTheme(COBYTE_DARK_THEME_COLORS, "dark", HTML_RENDER_MEASURE_FONTS),
+  htmlRenderTheme(RAYLANE_DARK_THEME_COLORS, "dark", HTML_RENDER_MEASURE_FONTS),
 );
 
 const make = Effect.gen(function* () {
@@ -581,7 +581,7 @@ const make = Effect.gen(function* () {
     const inlined = yield* inline(source);
     const executable = yield* previewBrowser.executable;
     const theme = htmlRenderTheme(
-      appearance === "light" ? COBYTE_LIGHT_THEME_COLORS : COBYTE_DARK_THEME_COLORS,
+      appearance === "light" ? RAYLANE_LIGHT_THEME_COLORS : RAYLANE_DARK_THEME_COLORS,
       appearance,
       HTML_RENDER_MEASURE_FONTS,
     );

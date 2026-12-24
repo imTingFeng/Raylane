@@ -2,8 +2,8 @@ import * as NodeSqlite from "node:sqlite";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
-import { BrowserImportSource } from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import { BrowserImportSource } from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import type { Session } from "electron";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -18,7 +18,7 @@ import * as BrowserSession from "../BrowserSession.ts";
 import * as BrowserImport from "./BrowserImport.ts";
 import { LinuxBrowserSecretPath } from "./LinuxBrowserSecret.ts";
 import { BROWSER_IMPORT_SOURCES, sourcePathContext } from "./Sources.ts";
-import { symlinksSupported } from "@cobyte/shared/testing/symlinks";
+import { symlinksSupported } from "@raylane/shared/testing/symlinks";
 
 const helium = BROWSER_IMPORT_SOURCES.find((source) => source.id === "helium")!;
 const decodeImportSource = Schema.decodeEffect(BrowserImportSource);
@@ -63,7 +63,7 @@ const layerRejectedBeforeSession = Layer.succeed(
 
 const withImporter = Effect.fnUntraced(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
-  const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "cobyte-import-" });
+  const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "raylane-import-" });
   const layerEnvironment = Layer.succeed(HostProcess.Environment, { HOME: home });
   const context = yield* sourcePathContext.pipe(
     Effect.provideService(HostProcess.Environment, { HOME: home }),
@@ -80,7 +80,7 @@ const withImporter = Effect.fnUntraced(function* () {
         Layer.provide(layerRejectedBeforeSession),
         Layer.provide(layerEnvironment),
         Layer.provide(Layer.succeed(HostProcess.Platform, "darwin")),
-        Layer.provide(Layer.succeed(HostProcess.ExecutablePath, "/Applications/CoByte.app")),
+        Layer.provide(Layer.succeed(HostProcess.ExecutablePath, "/Applications/Raylane.app")),
         Layer.provide(NodeServices.layer),
       ),
     ),
@@ -98,7 +98,7 @@ describe("BrowserImport.importCookies", () => {
     ({ platform, cookiePath }) =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
-        const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "cobyte-chromium-" });
+        const home = yield* fileSystem.makeTempDirectoryScoped({ prefix: "raylane-chromium-" });
         const root =
           platform === "darwin"
             ? `${home}/Library/Application Support/Chromium`
@@ -165,7 +165,7 @@ describe("BrowserImport.importCookies", () => {
               ),
               Layer.provide(Layer.succeed(HostProcess.Environment, { HOME: home })),
               Layer.provide(Layer.succeed(HostProcess.Platform, platform)),
-              Layer.provide(Layer.succeed(HostProcess.ExecutablePath, "/fixture/cobyte")),
+              Layer.provide(Layer.succeed(HostProcess.ExecutablePath, "/fixture/raylane")),
               Layer.provide(NodeServices.layer),
             ),
           ),
@@ -186,7 +186,7 @@ describe("BrowserImport.importCookies", () => {
               sourceProfileDirectory: "Default",
               targetProfileId: "default",
             },
-            scope: "persist:cobyte-preview-test",
+            scope: "persist:raylane-preview-test",
             persistent: true,
           }),
           { imported: 1, skipped: 0, skippedDomains: [] },
@@ -225,7 +225,7 @@ describe("BrowserImport.importCookies", () => {
             sourceProfileDirectory: "../../../../secrets",
             targetProfileId: "default",
           },
-          scope: "persist:cobyte-preview-test",
+          scope: "persist:raylane-preview-test",
           persistent: true,
         })
         .pipe(Effect.flip);
@@ -250,7 +250,7 @@ describe("BrowserImport.importCookies", () => {
               sourceProfileDirectory: "Default",
               targetProfileId: "default",
             },
-            scope: "persist:cobyte-preview-test",
+            scope: "persist:raylane-preview-test",
             persistent: true,
           })
           .pipe(Effect.flip);

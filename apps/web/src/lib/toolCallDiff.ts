@@ -1,4 +1,4 @@
-import type { OrchestrationV2TurnItem } from "@cobyte/contracts";
+import type { OrchestrationV2TurnItem } from "@raylane/contracts";
 import { msg } from "gt-react";
 
 import { m, type MessageResolver } from "../i18n/messages";

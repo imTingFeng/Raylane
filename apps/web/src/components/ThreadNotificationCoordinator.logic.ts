@@ -1,7 +1,7 @@
 import {
   effectiveSnoozed,
   type ThreadSnoozeShell,
-} from "@cobyte/client-runtime/state/thread-settled";
+} from "@raylane/client-runtime/state/thread-settled";
 
 export type ThreadNotificationKind = "input" | "completion";
 

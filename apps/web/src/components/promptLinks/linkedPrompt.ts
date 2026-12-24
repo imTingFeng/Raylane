@@ -1,4 +1,4 @@
-import type { LinkedPrompt } from "@cobyte/shared/promptLinks";
+import type { LinkedPrompt } from "@raylane/shared/promptLinks";
 import { msg } from "gt-react";
 
 import { type ComposerThreadTarget, useComposerDraftStore } from "~/composerDraftStore";
@@ -13,7 +13,7 @@ export function warnAboutHiddenCharacters(prompt: LinkedPrompt): void {
     title: m(msg("This prompt had hidden characters, it may be malicious")),
     description: m(
       msg(
-        "{count, plural, one {CoByte removed {count} hidden character. Read the prompt before you send it.} other {CoByte removed {count} hidden characters. Read the prompt before you send it.}}",
+        "{count, plural, one {Raylane removed {count} hidden character. Read the prompt before you send it.} other {Raylane removed {count} hidden characters. Read the prompt before you send it.}}",
         { count: prompt.hiddenCharacters },
       ),
     ),

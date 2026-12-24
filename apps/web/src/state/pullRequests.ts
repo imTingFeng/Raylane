@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
 import {
   applyPullRequestSummaryEdits,
   createLinkedPullRequestSummaryAtomFamily,
@@ -8,7 +8,7 @@ import {
   pullRequestPendingEditsFor,
   pullRequestHostAnswer,
   type PullRequestPendingEdit,
-} from "@cobyte/client-runtime/state/pull-requests";
+} from "@raylane/client-runtime/state/pull-requests";
 import {
   PullRequestListResult,
   PullRequestOperationError,
@@ -24,11 +24,11 @@ import {
   type PullRequestRef,
   type PullRequestSummary,
   type ThreadPullRequestLink,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   threadPullRequestKeyOf,
   visibleThreadPullRequests,
-} from "@cobyte/client-runtime/thread-pull-requests";
+} from "@raylane/client-runtime/thread-pull-requests";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
@@ -256,9 +256,9 @@ function snapshotStorage(): Storage | undefined {
 
 type ListAnswerStorage = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
 
-const LIST_SCOPE_INDEX_KEY = "cobyte.pullRequests.listScopes";
-const LIST_SCOPE_KEY_PREFIX = "cobyte.pullRequests.listScope:";
-const LEGACY_SNAPSHOT_KEY_PREFIX = "cobyte.pullRequests.list:";
+const LIST_SCOPE_INDEX_KEY = "raylane.pullRequests.listScopes";
+const LIST_SCOPE_KEY_PREFIX = "raylane.pullRequests.listScope:";
+const LEGACY_SNAPSHOT_KEY_PREFIX = "raylane.pullRequests.list:";
 const LIST_ANSWER_MAX_ENTRIES = 99;
 /**
  * A scope holds a page of rows per environment, so only the scopes visited most recently are

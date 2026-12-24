@@ -18,8 +18,8 @@ import {
   type ProviderInstanceId,
   type RuntimeMode,
   type ServerProvider,
-} from "@cobyte/contracts";
-import type { EffortDisplay } from "@cobyte/contracts/settings";
+} from "@raylane/contracts";
+import type { EffortDisplay } from "@raylane/contracts/settings";
 import { cn } from "~/lib/utils";
 import { resolveComposerTraitsInput } from "./composerProviderState";
 import { useApplyThreadModelPick } from "./useApplyThreadModelPick";

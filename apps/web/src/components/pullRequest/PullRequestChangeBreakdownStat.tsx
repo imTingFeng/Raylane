@@ -1,4 +1,4 @@
-import type { EnvironmentId, PullRequestRef } from "@cobyte/contracts";
+import type { EnvironmentId, PullRequestRef } from "@raylane/contracts";
 import { T } from "gt-react";
 import { useState } from "react";
 

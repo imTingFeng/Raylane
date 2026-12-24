@@ -3,7 +3,7 @@ import type {
   ServerProviderExtraCredits,
   ServerProviderUsageLimits,
   ServerProviderUsageWindow,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 const WINDOW_KIND_ORDER: Record<ServerProviderUsageWindow["kind"], number> = {
   session: 0,

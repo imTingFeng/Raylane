@@ -5,9 +5,13 @@ import * as NodeURL from "node:url";
 import {
   computeSha256HexWeb,
   type UiModuleManifest,
-} from "@cobyte/plugin-ui-renderer/moduleProtocol";
-import type { RemoteUiModuleDescriptor, RemoteUiModuleId } from "@cobyte/surface-bridge";
-import { signModule, type RemoteCryptoKey, type SignedModule } from "@cobyte/surface-bridge/remote";
+} from "@raylane/plugin-ui-renderer/moduleProtocol";
+import type { RemoteUiModuleDescriptor, RemoteUiModuleId } from "@raylane/surface-bridge";
+import {
+  signModule,
+  type RemoteCryptoKey,
+  type SignedModule,
+} from "@raylane/surface-bridge/remote";
 
 interface ModuleCatalogEntry {
   readonly id: RemoteUiModuleId;
@@ -102,7 +106,7 @@ const loadedCache = new Map<RemoteUiModuleId, Promise<LoadedModule>>();
 
 async function resolveModuleSource(dir: string): Promise<Uint8Array> {
   const here = NodePath.dirname(NodeURL.fileURLToPath(import.meta.url));
-  const envDir = process.env.COBYTE_UI_MODULES_DIR?.trim();
+  const envDir = process.env.RAYLANE_UI_MODULES_DIR?.trim();
   const candidates = [
     ...(envDir ? [NodePath.resolve(envDir, dir, "index.mjs")] : []),
     // Packaged server distribution layouts (apps/server/dist/ui-modules and SEA sibling directory)

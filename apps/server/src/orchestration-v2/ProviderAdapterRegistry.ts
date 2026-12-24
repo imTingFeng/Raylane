@@ -3,7 +3,7 @@ import {
   ProviderSetupError,
   type OrchestrationV2ProviderCapabilities,
   type ServerProvider,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -13,8 +13,8 @@ import * as Scope from "effect/Scope";
 import * as ModelManifest from "../provider/ModelManifest.ts";
 import { brokenRuntimeError } from "../provider/providerCompatibility.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
-import { ProviderAdapterDriverCreateError } from "@cobyte/provider-core/server/adapterDriver";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+import { ProviderAdapterDriverCreateError } from "@raylane/provider-core/server/adapterDriver";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 
 const isProviderSetupError = Schema.is(ProviderSetupError);
 
@@ -60,7 +60,7 @@ export interface ProviderAdapterRegistryV2Shape {
 export class ProviderAdapterRegistryV2 extends Context.Service<
   ProviderAdapterRegistryV2,
   ProviderAdapterRegistryV2Shape
->()("cobyte/orchestration-v2/ProviderAdapterRegistry/ProviderAdapterRegistryV2") {}
+>()("raylane/orchestration-v2/ProviderAdapterRegistry/ProviderAdapterRegistryV2") {}
 
 export const layerFromProviderInstanceRegistry: Layer.Layer<
   ProviderAdapterRegistryV2,

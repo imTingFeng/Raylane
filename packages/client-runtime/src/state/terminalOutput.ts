@@ -3,7 +3,7 @@ import {
   TERMINAL_SEQUENCE_GROUND,
   terminalSequenceEnd,
   terminalSequenceStateAfter,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 export interface TerminalOutputChunk {
   readonly startOffset: number;

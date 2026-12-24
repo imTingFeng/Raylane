@@ -3,8 +3,8 @@ import {
   closeOrRestoreLastDockPanel,
   type DockPanelDescriptor,
   type WorkspaceDockLayoutState,
-} from "@cobyte/client-runtime/state/workspace-layout";
-import type { EnvironmentId, ThreadId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/state/workspace-layout";
+import type { EnvironmentId, ThreadId } from "@raylane/contracts";
 
 export type V2SideChatCloseState =
   | "unsent-local-draft"

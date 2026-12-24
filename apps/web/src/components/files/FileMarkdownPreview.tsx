@@ -1,8 +1,8 @@
-import type { ScopedThreadRef } from "@cobyte/contracts";
+import type { ScopedThreadRef } from "@raylane/contracts";
 
 import ChatMarkdown from "~/components/ChatMarkdown";
-import { resolvePathLinkTarget } from "@cobyte/shared/fileLinks";
-import { maskMarkdownFrontmatter } from "@cobyte/shared/markdownFrontmatter";
+import { resolvePathLinkTarget } from "@raylane/shared/fileLinks";
+import { maskMarkdownFrontmatter } from "@raylane/shared/markdownFrontmatter";
 
 export function FileMarkdownPreview(props: {
   readonly cwd: string;

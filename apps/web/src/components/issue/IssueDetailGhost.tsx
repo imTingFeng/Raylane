@@ -1,4 +1,4 @@
-import type { IssueListEntry } from "@cobyte/contracts";
+import type { IssueListEntry } from "@raylane/contracts";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { ExternalLinkIcon } from "lucide-react";
 

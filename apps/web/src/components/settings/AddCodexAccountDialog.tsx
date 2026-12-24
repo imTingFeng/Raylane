@@ -1,4 +1,4 @@
-import { AuthProvidersManageScope } from "@cobyte/contracts";
+import { AuthProvidersManageScope } from "@raylane/contracts";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 import { useAtomValue } from "@effect/atom-react";
 import {
@@ -6,10 +6,10 @@ import {
   ProviderInstanceId,
   type EnvironmentId,
   type ServerProvider,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { T, useGT } from "gt-react";
 import { useState, type ReactNode } from "react";
-import { usesChatGptSharing } from "@cobyte/shared/usageLimits";
+import { usesChatGptSharing } from "@raylane/shared/usageLimits";
 
 import { useEnvironmentSettings } from "../../hooks/useSettings";
 import { randomUUID } from "../../lib/utils";

@@ -86,14 +86,14 @@ it.effect("serves a writer's multipart upload to readers with its digest", () =>
     const denied = yield* request("/uploads", {
       name: "ci-reader",
       method: "POST",
-      headers: { "x-cobyte-digest": digest },
+      headers: { "x-raylane-digest": digest },
     });
     expect(denied.status).toBe(403);
 
     const created = yield* request("/uploads", {
       name: "julius",
       method: "POST",
-      headers: { "x-cobyte-digest": digest, "x-cobyte-build-ms": "540000" },
+      headers: { "x-raylane-digest": digest, "x-raylane-build-ms": "540000" },
     });
     const { uploadId } = (yield* Effect.promise(() => created.json())) as { uploadId: string };
     const parts = [];
@@ -117,15 +117,15 @@ it.effect("serves a writer's multipart upload to readers with its digest", () =>
 
     const download = yield* request("", { name: "ci-reader", method: "GET" });
     expect(download.status).toBe(200);
-    expect(download.headers.get("x-cobyte-digest")).toBe(digest);
-    expect(download.headers.get("x-cobyte-build-ms")).toBe("540000");
+    expect(download.headers.get("x-raylane-digest")).toBe(digest);
+    expect(download.headers.get("x-raylane-build-ms")).toBe("540000");
     expect(download.headers.get("content-disposition")).toMatch(/filename="[a-f0-9]+\.tgz"$/);
     expect(yield* Effect.promise(() => download.text())).toBe("native client");
 
     const again = yield* request("/uploads", {
       name: "julius",
       method: "POST",
-      headers: { "x-cobyte-digest": digest },
+      headers: { "x-raylane-digest": digest },
     });
     expect(yield* Effect.promise(() => again.json())).toEqual({ exists: true });
     expect(bucket.uploads.size).toBe(0);

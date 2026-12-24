@@ -1,14 +1,14 @@
-import { pullRequestFilterProjects } from "@cobyte/client-runtime/pull-request-project-filter";
-import type { EnvironmentProject } from "@cobyte/client-runtime/state/models";
+import { pullRequestFilterProjects } from "@raylane/client-runtime/pull-request-project-filter";
+import type { EnvironmentProject } from "@raylane/client-runtime/state/models";
 import {
   ISSUE_LIST_MAX_EXCLUDED_PROJECTS,
   type EnvironmentId,
   type IssueListInput,
   type ProjectId,
-} from "@cobyte/contracts";
-import { splitsSurrogatePair } from "@cobyte/shared/assistantCitations";
+} from "@raylane/contracts";
+import { splitsSurrogatePair } from "@raylane/shared/assistantCitations";
 
-import type { IssueListTarget } from "@cobyte/client-runtime/state/issues";
+import type { IssueListTarget } from "@raylane/client-runtime/state/issues";
 
 import type { IssuesSearch } from "./IssuesPage";
 

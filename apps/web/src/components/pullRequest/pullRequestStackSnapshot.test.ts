@@ -1,5 +1,5 @@
-import type { ThreadPullRequestLink } from "@cobyte/contracts";
-import { ProjectId } from "@cobyte/contracts";
+import type { ThreadPullRequestLink } from "@raylane/contracts";
+import { ProjectId } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import { savedPullRequestStack, pullRequestStackView } from "./pullRequestStackSnapshot";
 

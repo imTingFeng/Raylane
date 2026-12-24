@@ -1,5 +1,5 @@
-import type { EnvironmentId, ProjectId } from "@cobyte/contracts";
-import { splitsSurrogatePair } from "@cobyte/shared/assistantCitations";
+import type { EnvironmentId, ProjectId } from "@raylane/contracts";
+import { splitsSurrogatePair } from "@raylane/shared/assistantCitations";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { type PullRequestListSort } from "../components/pullRequest/pullRequestListPreferences";

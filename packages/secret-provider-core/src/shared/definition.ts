@@ -1,4 +1,4 @@
-import type { SecretProviderKind } from "@cobyte/contracts";
+import type { SecretProviderKind } from "@raylane/contracts";
 import type * as Schema from "effect/Schema";
 
 /** What clients and the server both need to know about one kind of secret provider. */

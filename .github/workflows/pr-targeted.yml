@@ -1,6 +1,6 @@
 name: PR Targeted Gates
 
-# Runs CoByte's mandatory repository gates (seams, zero-telemetry, i18n),
+# Runs Raylane's mandatory repository gates (seams, zero-telemetry, i18n),
 # changed-file formatting/lint, and all unit/integration test files touched by
 # the PR on Linux so PR changes get direct, isolated Linux verification even if
 # unrelated legacy shards fail fast.

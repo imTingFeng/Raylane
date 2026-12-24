@@ -1,13 +1,13 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import {
   parseScopedThreadKey,
   scopeProjectRef,
   scopeThreadRef,
   scopedThreadKey,
-} from "@cobyte/client-runtime/environment";
-import { settlePromise, squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
-import { canSnooze, threadWokeAt } from "@cobyte/client-runtime/state/thread-settled";
-import { threadRuntimeCanArchive } from "@cobyte/client-runtime/state/models";
+} from "@raylane/client-runtime/environment";
+import { settlePromise, squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
+import { canSnooze, threadWokeAt } from "@raylane/client-runtime/state/thread-settled";
+import { threadRuntimeCanArchive } from "@raylane/client-runtime/state/models";
 import {
   AuthOrchestrationOperateScope,
   AuthSourceControlWriteScope,
@@ -18,8 +18,8 @@ import {
   type ScopedThreadRef,
   ThreadId,
   sessionGrantsScope,
-} from "@cobyte/contracts";
-import { resolveWorktreeCleanup } from "@cobyte/shared/projectSettings";
+} from "@raylane/contracts";
+import { resolveWorktreeCleanup } from "@raylane/shared/projectSettings";
 import * as Cause from "effect/Cause";
 import * as Schema from "effect/Schema";
 import { AsyncResult } from "effect/reactivity";
@@ -34,11 +34,11 @@ import { environmentServerConfigsAtom } from "../state/server";
 import {
   getProjectFamilyMembers,
   resolveThreadSidebarProjectId,
-} from "@cobyte/client-runtime/state/project-grouping";
+} from "@raylane/client-runtime/state/project-grouping";
 import {
   isScratchProject,
   normalizeProjectPathForComparison,
-} from "@cobyte/client-runtime/state/projects";
+} from "@raylane/client-runtime/state/projects";
 import { orchestrationEnvironment } from "../state/orchestration";
 import { projectEnvironment } from "../state/projects";
 import { threadEnvironment } from "../state/threads";
@@ -69,7 +69,7 @@ import { buildThreadRouteParams, resolveThreadRouteRef } from "../threadRoutes";
 import { formatWorktreePathForDisplay, getOrphanedWorktreePathForThread } from "../worktreeCleanup";
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
 import { useClientSettings } from "./useSettings";
-import * as ThreadUndo from "@cobyte/client-runtime/state/thread-undo";
+import * as ThreadUndo from "@raylane/client-runtime/state/thread-undo";
 import { showThreadUndoNotice } from "./showThreadUndoNotice";
 import { useAtomCommand } from "../state/use-atom-command";
 import { threadTriagePermitted, useOrchestrationCommand } from "../state/use-orchestration-command";

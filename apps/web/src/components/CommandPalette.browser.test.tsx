@@ -1,5 +1,5 @@
-import { threadKey } from "@cobyte/client-runtime/state/entities";
-import { EnvironmentId, ProjectId, ThreadId } from "@cobyte/contracts";
+import { threadKey } from "@raylane/client-runtime/state/entities";
+import { EnvironmentId, ProjectId, ThreadId } from "@raylane/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
@@ -22,8 +22,8 @@ const entities = vi.hoisted(() => ({
 vi.mock("../state/server", async (original) => {
   const actual = await original<typeof import("../state/server")>();
   const { Atom } = await import("effect/reactivity");
-  const { compileResolvedKeybindingsConfig } = await import("@cobyte/shared/keybindings");
-  const { THREAD_JUMP_KEYBINDING_COMMANDS } = await import("@cobyte/contracts");
+  const { compileResolvedKeybindingsConfig } = await import("@raylane/shared/keybindings");
+  const { THREAD_JUMP_KEYBINDING_COMMANDS } = await import("@raylane/contracts");
   // The default jump bindings are desktop-only; these hold in the browser too.
   const jumpBindings = compileResolvedKeybindingsConfig(
     THREAD_JUMP_KEYBINDING_COMMANDS.map((command, index) => ({

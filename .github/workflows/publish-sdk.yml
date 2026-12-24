@@ -33,7 +33,7 @@ permissions:
 
 jobs:
   verify_and_pack:
-    name: Verify & pack @cobyte-dev SDK tarballs
+    name: Verify & pack @raylane SDK tarballs
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -86,8 +86,8 @@ jobs:
 
       - name: Typecheck & test SDK packages
         run: |
-          vp run --filter @cobyte/plugin-sdk --filter @cobyte/plugin-ui-renderer typecheck
-          vp run --filter @cobyte/plugin-sdk --filter @cobyte/plugin-ui-renderer test
+          vp run --filter @raylane/plugin-sdk --filter @raylane/plugin-ui-renderer typecheck
+          vp run --filter @raylane/plugin-sdk --filter @raylane/plugin-ui-renderer test
 
       - name: Build, pack, unpack audit & external consumer smoke test
         shell: bash
@@ -110,9 +110,9 @@ jobs:
           retention-days: 14
 
   publish:
-    name: Publish @cobyte-dev SDK packages to npm
+    name: Publish @raylane SDK packages to npm
     needs: [verify_and_pack]
-    if: github.repository == 'imTingFeng/CoByte' && inputs.dry_run != true
+    if: github.repository == 'imTingFeng/Raylane' && inputs.dry_run != true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:

@@ -1,4 +1,4 @@
-import { OrchestrationV2ThreadBoundedSnapshot, ThreadId } from "@cobyte/contracts";
+import { OrchestrationV2ThreadBoundedSnapshot, ThreadId } from "@raylane/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

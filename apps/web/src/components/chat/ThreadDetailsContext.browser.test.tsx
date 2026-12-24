@@ -1,4 +1,4 @@
-import { deriveLatestContextWindowSnapshot } from "@cobyte/client-runtime/state/context-window";
+import { deriveLatestContextWindowSnapshot } from "@raylane/client-runtime/state/context-window";
 import { expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 

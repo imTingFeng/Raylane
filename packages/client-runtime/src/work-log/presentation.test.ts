@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { ThreadId, TurnItemId, type OrchestrationV2TurnItem } from "@cobyte/contracts";
+import { ThreadId, TurnItemId, type OrchestrationV2TurnItem } from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 
 import {
@@ -115,7 +115,7 @@ describe("resolveWorkEntryToolPresentation", () => {
       id: "clone",
       createdAt: "2026-09-19T00:00:00.000Z",
       tone: "tool",
-      label: "CoByte.cobyte_project_clone",
+      label: "Raylane.raylane_project_clone",
       toolLifecycleStatus: "inProgress",
       itemType: "dynamic_tool",
       toolData: { output: { isError: true } },
@@ -126,19 +126,19 @@ describe("resolveWorkEntryToolPresentation", () => {
     expect(workEntryDisplayIndicatesToolFailure(entry)).toBe(true);
     const childFailure = {
       ...entry,
-      label: "CoByte.task_status",
+      label: "Raylane.task_status",
       toolLifecycleStatus: "completed" as const,
       toolData: { output: { taskId: "child", status: "failed", summary: "command not found" } },
     };
     expect(workEntryDisplayIndicatesToolFailure(childFailure)).toBe(false);
   });
   it.each([
-    "mcp__cobyte__preview_click",
-    "mcp__cobyte-direct__preview_click",
-    "mcp__cobyte_direct__preview_click",
-    "CoByte.preview_click",
-    "cobyte · preview_click completed",
-    "cobyte/preview_click",
+    "mcp__raylane__preview_click",
+    "mcp__raylane-direct__preview_click",
+    "mcp__raylane_direct__preview_click",
+    "Raylane.preview_click",
+    "raylane · preview_click completed",
+    "raylane/preview_click",
     "preview_click",
   ])("recognizes browser tool names across providers: %s", (label) => {
     expect(resolveWorkEntryToolPresentation({ label })).toEqual({
@@ -152,13 +152,13 @@ describe("resolveWorkEntryToolPresentation", () => {
       resolveWorkEntryToolPresentation({
         label: "Tool call complete",
         toolTitle: "Inspect the current page",
-        toolData: { server: "cobyte", tool: "preview_snapshot", result: { title: "Example" } },
+        toolData: { server: "raylane", tool: "preview_snapshot", result: { title: "Example" } },
       }),
     ).toEqual({ displayName: "Taking a snapshot of the preview page", icon: "browser" });
   });
 
   it("uses the summary's state only when the provider omitted a lifecycle status", () => {
-    const entry = { label: "CoByte.preview_click" };
+    const entry = { label: "Raylane.preview_click" };
     expect(resolveWorkEntryToolPresentation(entry, "inProgress")?.displayName).toBe(
       "Clicking in the preview browser",
     );
@@ -181,7 +181,7 @@ describe("resolveWorkEntryToolPresentation", () => {
   ])("names a linked change request with its host's term (%s)", (url, target) => {
     expect(
       resolveWorkEntryToolPresentation({
-        label: "CoByte.link_pull_request",
+        label: "Raylane.link_pull_request",
         toolLifecycleStatus: "completed",
         toolData: { arguments: { url } },
       })?.displayName,
@@ -191,8 +191,8 @@ describe("resolveWorkEntryToolPresentation", () => {
   it("does not brand unknown tools or another server's matching tool name", () => {
     for (const label of [
       "mcp__github__preview_click",
-      "cobyte.unknown_tool",
-      "cobyte.toString",
+      "raylane.unknown_tool",
+      "raylane.toString",
       "Search files",
     ]) {
       expect(resolveWorkEntryToolPresentation({ label })).toBeNull();

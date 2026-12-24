@@ -1,4 +1,4 @@
-import { secondTick } from "@cobyte/client-runtime/clock";
+import { secondTick } from "@raylane/client-runtime/clock";
 import { useSyncExternalStore } from "react";
 
 export function useNowSecond(): number {

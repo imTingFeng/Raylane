@@ -1,8 +1,8 @@
 import {
-  cobyteConnectTroubleshootingUrl,
-  type CoByteConnectTroubleshootingSection,
-} from "@cobyte/contracts";
-import type { RelayEnvironmentStatusResponse } from "@cobyte/contracts/relay/client";
+  raylaneConnectTroubleshootingUrl,
+  type RaylaneConnectTroubleshootingSection,
+} from "@raylane/contracts";
+import type { RelayEnvironmentStatusResponse } from "@raylane/contracts/relay/client";
 import * as DateTime from "effect/DateTime";
 
 import type {
@@ -28,7 +28,7 @@ export interface ConnectionDiagnosis {
   readonly hops: ReadonlyArray<ConnectionDiagnosisHop>;
   readonly steps: ReadonlyArray<string>;
   readonly facts: ReadonlyArray<readonly [label: string, value: string]>;
-  /** The troubleshooting guide section for this failure. Null for direct routes, except a pending CoByte Connect sign-in. */
+  /** The troubleshooting guide section for this failure. Null for direct routes, except a pending Raylane Connect sign-in. */
   readonly moreInfoUrl: string | null;
 }
 
@@ -107,28 +107,28 @@ function headline(
     case "offline":
       return resolve(msg("This device is offline"));
     case "session_pending":
-      return resolve(msg("This device is still loading its CoByte Connect sign-in"));
+      return resolve(msg("This device is still loading its Raylane Connect sign-in"));
     case "approval_pending":
       return resolve(msg("{host} is waiting for someone to approve this device", { host }));
     case "outdated":
-      return resolve(msg("{host} runs an older CoByte", { host }));
+      return resolve(msg("{host} runs an older Raylane", { host }));
     case "clock_skew":
       return resolve(msg("This device's clock is off"));
     case "not_linked":
-      return resolve(msg("{host} is not linked to your CoByte Connect account", { host }));
+      return resolve(msg("{host} is not linked to your Raylane Connect account", { host }));
     case "relay_error":
-      return resolve(msg("CoByte Connect returned an error"));
+      return resolve(msg("Raylane Connect returned an error"));
     case "tunnel_pending":
       return resolve(msg("{host}'s tunnel is still being set up", { host }));
     case "tunnel_not_enabled":
-      return resolve(msg("CoByte Connect is not turned on for {host}", { host }));
+      return resolve(msg("Raylane Connect is not turned on for {host}", { host }));
     case "released":
     case "tunnel_down":
       return resolve(msg("{host}'s tunnel is offline", { host }));
     case "origin_unreachable":
-      return resolve(msg("Tunnel works, but CoByte on {host} did not answer", { host }));
+      return resolve(msg("Tunnel works, but Raylane on {host} did not answer", { host }));
     case "invalid_response":
-      return resolve(msg("CoByte on {host} sent an unexpected answer", { host }));
+      return resolve(msg("Raylane on {host} sent an unexpected answer", { host }));
     case "dns":
       return resolve(msg("{host}'s tunnel address did not resolve", { host }));
     case "tls":
@@ -146,19 +146,19 @@ function headline(
       return resolve(msg("This device could not prepare the connection"));
     case "relay":
       return failure?.reason === "authentication"
-        ? resolve(msg("CoByte Connect did not accept this device's sign-in"))
-        : resolve(msg("This device can't reach CoByte Connect"));
+        ? resolve(msg("Raylane Connect did not accept this device's sign-in"))
+        : resolve(msg("This device can't reach Raylane Connect"));
     case "tunnel":
       // The relay already reached the host when this device fails on its own.
       return failure?.reason === "network" ||
         failure?.reason === "transport" ||
         failure?.reason === "timeout"
         ? resolve(msg("This device can't reach {host}'s tunnel", { host }))
-        : resolve(msg("CoByte Connect could not reach {host}'s tunnel", { host }));
+        : resolve(msg("Raylane Connect could not reach {host}'s tunnel", { host }));
     case "server":
       return failure?.reason === "authentication" || failure?.reason === "permission"
-        ? resolve(msg("CoByte on {host} did not accept this device", { host }))
-        : resolve(msg("CoByte on {host} did not answer", { host }));
+        ? resolve(msg("Raylane on {host} did not accept this device", { host }))
+        : resolve(msg("Raylane on {host} did not answer", { host }));
   }
 }
 
@@ -173,11 +173,11 @@ function steps(
   );
   switch (located.cause) {
     case "offline":
-      return [resolve(msg("Connect this device to the internet. CoByte reconnects on its own."))];
+      return [resolve(msg("Connect this device to the internet. Raylane reconnects on its own."))];
     case "session_pending":
       return [
-        resolve(msg("Wait a moment. CoByte retries on its own.")),
-        resolve(msg("If it keeps waiting, reload or restart CoByte on this device.")),
+        resolve(msg("Wait a moment. Raylane retries on its own.")),
+        resolve(msg("If it keeps waiting, reload or restart Raylane on this device.")),
       ];
     case "approval_pending": {
       const code =
@@ -205,7 +205,7 @@ function steps(
       ];
     }
     case "outdated":
-      return [resolve(msg("Update CoByte on {host}.", { host }))];
+      return [resolve(msg("Update Raylane on {host}.", { host }))];
     case "clock_skew":
       return [
         resolve(
@@ -218,30 +218,30 @@ function steps(
       return [
         resolve(
           msg(
-            "Check that this device is signed in to the same CoByte Connect account as the host.",
+            "Check that this device is signed in to the same Raylane Connect account as the host.",
           ),
         ),
         resolve(
-          msg("On {host}, open Settings > Sharing & access and turn CoByte Connect on.", { host }),
+          msg("On {host}, open Settings > Sharing & access and turn Raylane Connect on.", { host }),
         ),
       ];
     case "tunnel_pending":
-      return [resolve(msg("Wait a minute. CoByte retries on its own.")), checkHost];
+      return [resolve(msg("Wait a minute. Raylane retries on its own.")), checkHost];
     case "relay_error":
       return [
-        resolve(msg("Wait a few minutes. CoByte retries on its own.")),
+        resolve(msg("Wait a few minutes. Raylane retries on its own.")),
         resolve(msg("If it keeps failing, copy the diagnostics and report it.")),
       ];
     case "tunnel_not_enabled":
       return [
         resolve(
-          msg("On {host}, open Settings > Sharing & access and turn CoByte Connect on.", { host }),
+          msg("On {host}, open Settings > Sharing & access and turn Raylane Connect on.", { host }),
         ),
       ];
     case "released":
     case "tunnel_down":
       return [
-        resolve(msg("Make sure {host} is awake and CoByte is running on it.", { host })),
+        resolve(msg("Make sure {host} is awake and Raylane is running on it.", { host })),
         checkHost,
         resolve(
           msg(
@@ -252,7 +252,7 @@ function steps(
       ];
     case "origin_unreachable":
     case "invalid_response":
-      return [resolve(msg("Open or restart CoByte on {host}.", { host })), checkHost];
+      return [resolve(msg("Open or restart Raylane on {host}.", { host })), checkHost];
     // The relay saw these on its way to the host, so the fix is on the host.
     case "dns":
     case "tls":
@@ -266,17 +266,19 @@ function steps(
   switch (located.hop) {
     case "device":
       return [
-        resolve(msg("Restart CoByte on this device.")),
+        resolve(msg("Restart Raylane on this device.")),
         resolve(
           msg("If it keeps failing, remove {host} from this device and add it again.", { host }),
         ),
       ];
     case "relay":
       return failure?.reason === "authentication"
-        ? [resolve(msg("Sign out of CoByte Connect and sign in again."))]
+        ? [resolve(msg("Sign out of Raylane Connect and sign in again."))]
         : [
             resolve(msg("Check this device's internet connection.")),
-            resolve(msg("A VPN, firewall, or ad blocker on this device can block CoByte Connect.")),
+            resolve(
+              msg("A VPN, firewall, or ad blocker on this device can block Raylane Connect."),
+            ),
           ];
     case "tunnel":
       return failure?.reason === "network" ||
@@ -298,7 +300,7 @@ function steps(
             ),
           ]
         : [
-            resolve(msg("Make sure CoByte is running on {host}.", { host })),
+            resolve(msg("Make sure Raylane is running on {host}.", { host })),
             resolve(msg("Retry. If it keeps failing, copy the diagnostics.")),
           ];
   }
@@ -307,12 +309,12 @@ function steps(
 function helpSection(
   located: Located,
   failure: ConnectionAttemptError | null,
-): CoByteConnectTroubleshootingSection {
+): RaylaneConnectTroubleshootingSection {
   switch (located.cause) {
     case "offline":
       return "this-device-cant-reach-t3-connect";
     case "outdated":
-      return "the-host-runs-an-older-cobyte";
+      return "the-host-runs-an-older-raylane";
     case "clock_skew":
       return "the-clock-is-off";
     case "session_pending":
@@ -328,7 +330,7 @@ function helpSection(
       return "the-hosts-tunnel-is-offline";
     case "origin_unreachable":
     case "invalid_response":
-      return "the-tunnel-works-but-cobyte-does-not-answer";
+      return "the-tunnel-works-but-raylane-does-not-answer";
     case "dns":
     case "tls":
     case "refused":
@@ -354,11 +356,11 @@ function helpSection(
     case "server":
       return failure?.reason === "authentication" || failure?.reason === "permission"
         ? "sign-in-account-or-link-problems"
-        : "the-tunnel-works-but-cobyte-does-not-answer";
+        : "the-tunnel-works-but-raylane-does-not-answer";
   }
 }
 
-const COBYTE_CONNECT_NAME = "CoByte Connect";
+const RAYLANE_CONNECT_NAME = "Raylane Connect";
 
 const HOP_ORDER = {
   relay: ["device", "relay", "tunnel", "server"],
@@ -370,11 +372,11 @@ function hopLabel(hop: ConnectionHop, host: string, resolve: MFunctionType): str
     case "device":
       return resolve(msg("This device"));
     case "relay":
-      return COBYTE_CONNECT_NAME;
+      return RAYLANE_CONNECT_NAME;
     case "tunnel":
       return resolve(msg("{host} tunnel", { host }));
     case "server":
-      return resolve(msg("CoByte on {host}", { host }));
+      return resolve(msg("Raylane on {host}", { host }));
   }
 }
 
@@ -431,7 +433,7 @@ export function presentConnectionDiagnosis(
   );
   add(
     resolve(msg("Route", { $context: "diagnostics field label" })),
-    relayPath ? "CoByte Connect" : resolve(msg("Direct", { $context: "connection route" })),
+    relayPath ? "Raylane Connect" : resolve(msg("Direct", { $context: "connection route" })),
   );
   add(resolve(msg("App version")), input.clientVersion);
   add(resolve(msg("Host version")), input.serverVersion);
@@ -445,7 +447,7 @@ export function presentConnectionDiagnosis(
     facts,
     moreInfoUrl:
       relayPath || located.cause === "session_pending"
-        ? cobyteConnectTroubleshootingUrl(helpSection(located, failure))
+        ? raylaneConnectTroubleshootingUrl(helpSection(located, failure))
         : null,
   };
 }
@@ -455,7 +457,7 @@ const HOP_MARK = { ok: "ok", failed: "FAILED", unchecked: "not checked" } as con
 /** One plain-text block for bug reports. */
 export function connectionDiagnosisText(hostLabel: string, diagnosis: ConnectionDiagnosis): string {
   return [
-    `CoByte connection to ${hostLabel}: ${diagnosis.headline}`,
+    `Raylane connection to ${hostLabel}: ${diagnosis.headline}`,
     "",
     ...diagnosis.hops.map((hop) => `${hop.label}: ${HOP_MARK[hop.result]}`),
     "",

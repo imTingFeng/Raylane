@@ -16,7 +16,7 @@ import {
   RunId,
   ThreadId,
   type ThreadCoordinatorMode,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { assert, describe, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -27,9 +27,9 @@ import * as Schema from "effect/Schema";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Stream from "effect/Stream";
 
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
-import * as McpProviderSessions from "@cobyte/provider-core/server/McpProviderSessions";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
+import * as McpProviderSessions from "@raylane/provider-core/server/McpProviderSessions";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 import * as ClaudeAdapterV2 from "./ClaudeAdapterV2.ts";
 
 const DEFAULT_CLAUDE_SETTINGS = Schema.decodeSync(ClaudeSettings)({});
@@ -96,7 +96,7 @@ function makeTurnInput(input: {
 }
 
 describe("ClaudeAdapterV2 coordinator Agent blocking and inclusive cache usage", () => {
-  it("resolves disallowedTools=['Agent'] only when collaboration mode and CoByte MCP are both active", () => {
+  it("resolves disallowedTools=['Agent'] only when collaboration mode and Raylane MCP are both active", () => {
     const autoMode: ThreadCoordinatorMode = {
       enabled: true,
       templateId: CoordinatorRoleTemplateId.make("fable_5_2_resident_auto"),
@@ -105,32 +105,32 @@ describe("ClaudeAdapterV2 coordinator Agent blocking and inclusive cache usage",
     assert.deepEqual(
       ClaudeAdapterV2.claudeCoordinatorDisallowedTools({
         coordinatorMode: autoMode,
-        hasCoByteMcp: true,
+        hasRaylaneMcp: true,
       }),
       ["Agent"],
     );
     assert.isUndefined(
       ClaudeAdapterV2.claudeCoordinatorDisallowedTools({
         coordinatorMode: autoMode,
-        hasCoByteMcp: false,
+        hasRaylaneMcp: false,
       }),
     );
     assert.isUndefined(
       ClaudeAdapterV2.claudeCoordinatorDisallowedTools({
         coordinatorMode: { ...autoMode, strategy: "off" },
-        hasCoByteMcp: true,
+        hasRaylaneMcp: true,
       }),
     );
     assert.isUndefined(
       ClaudeAdapterV2.claudeCoordinatorDisallowedTools({
         coordinatorMode: { ...autoMode, enabled: false },
-        hasCoByteMcp: true,
+        hasRaylaneMcp: true,
       }),
     );
     assert.isUndefined(
       ClaudeAdapterV2.claudeCoordinatorDisallowedTools({
         coordinatorMode: undefined,
-        hasCoByteMcp: true,
+        hasRaylaneMcp: true,
       }),
     );
 
@@ -199,14 +199,14 @@ describe("ClaudeAdapterV2 coordinator Agent blocking and inclusive cache usage",
   });
 
   it.effect(
-    "passes disallowedTools=['Agent'] and denies native Agent calls via canUseTool in collaboration mode with CoByte MCP",
+    "passes disallowedTools=['Agent'] and denies native Agent calls via canUseTool in collaboration mode with Raylane MCP",
     () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const idAllocator = yield* IdAllocator.IdAllocatorV2;
         const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
         const attachmentsDir = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "cobyte-claude-coord-disallowed-",
+          prefix: "raylane-claude-coord-disallowed-",
         });
         const openedOptionsHistory: Array<ClaudeAdapterV2.ClaudeAgentSdkQueryOptions> = [];
         const adapter = yield* ClaudeAdapterV2.makeClaudeAdapterV2({

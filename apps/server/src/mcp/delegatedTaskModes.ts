@@ -7,10 +7,10 @@ import {
   type OrchestratorMcpRuntimeMode,
   type ProviderInteractionMode,
   type RuntimeMode,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Effect from "effect/Effect";
-import { type SpecialistRole, visualLabels } from "@cobyte/shared/coordinatorSpecialists";
-import { domainChecks } from "@cobyte/shared/coordinatorDomains";
+import { type SpecialistRole, visualLabels } from "@raylane/shared/coordinatorSpecialists";
+import { domainChecks } from "@raylane/shared/coordinatorDomains";
 
 /** How much a runtime mode allows, narrowest first. */
 export function runtimeModeRank(mode: RuntimeMode): number {

@@ -4,9 +4,9 @@ import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import { type ExecutionEnvironmentDescriptor, ServerRuntimeRecord } from "@cobyte/contracts";
-import { writeFileStringAtomically } from "@cobyte/shared/atomicWrite";
-import { formatHostForUrl, isWildcardHost } from "@cobyte/shared/hostClassification";
+import { type ExecutionEnvironmentDescriptor, ServerRuntimeRecord } from "@raylane/contracts";
+import { writeFileStringAtomically } from "@raylane/shared/atomicWrite";
+import { formatHostForUrl, isWildcardHost } from "@raylane/shared/hostClassification";
 import packageJson from "../package.json" with { type: "json" };
 import type * as ServerConfig from "./config.ts";
 

@@ -4,14 +4,14 @@ import {
   EditorId,
   EnvironmentAuthorizationError,
   EnvironmentId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   mapAtomCommandResult,
   type AtomCommandFailure,
   type AtomCommandResult,
-} from "@cobyte/client-runtime/state/runtime";
-import { parseFileUrlHref, splitFilePathPosition } from "@cobyte/shared/fileLinks";
-import { safeDecodeURIComponent } from "@cobyte/shared/markdownLinks";
+} from "@raylane/client-runtime/state/runtime";
+import { parseFileUrlHref, splitFilePathPosition } from "@raylane/shared/fileLinks";
+import { safeDecodeURIComponent } from "@raylane/shared/markdownLinks";
 import * as Cause from "effect/Cause";
 import * as Schema from "effect/Schema";
 import { AsyncResult } from "effect/reactivity";
@@ -22,7 +22,7 @@ import { shellEnvironment } from "./state/shell";
 import { useAtomCommand } from "./state/use-atom-command";
 import { readEnvironmentScope } from "./state/session";
 
-const LAST_EDITOR_KEY = "cobyte:last-editor";
+const LAST_EDITOR_KEY = "raylane:last-editor";
 
 export class PreferredEditorEnvironmentRequiredError extends Schema.TaggedError<PreferredEditorEnvironmentRequiredError>()(
   "PreferredEditorEnvironmentRequiredError",

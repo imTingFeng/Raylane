@@ -7,15 +7,15 @@ import {
   type EgressGuardController,
   type EgressPolicy,
   type EgressProofReport,
-} from "@cobyte/plugin-kernel/egressGuard";
-import type { HookDecision, HookInvocation } from "@cobyte/plugin-sdk/bridge";
-import type { CoBytePluginManifest } from "@cobyte/plugin-sdk/manifest";
-import { defineServerPlugin, type PluginServerContext } from "@cobyte/plugin-sdk/server";
-import type { JsonNode } from "@cobyte/plugin-ui-renderer/protocol";
+} from "@raylane/plugin-kernel/egressGuard";
+import type { HookDecision, HookInvocation } from "@raylane/plugin-sdk/bridge";
+import type { RaylanePluginManifest } from "@raylane/plugin-sdk/manifest";
+import { defineServerPlugin, type PluginServerContext } from "@raylane/plugin-sdk/server";
+import type { JsonNode } from "@raylane/plugin-ui-renderer/protocol";
 
 export { EGRESS_HONEST_DISCLOSURES };
 
-export const EGRESS_GUARD_MANIFEST: CoBytePluginManifest = {
+export const EGRESS_GUARD_MANIFEST: RaylanePluginManifest = {
   id: "builtin.egress-guard",
   name: "Egress Guard",
   version: "0.1.0",
@@ -26,7 +26,7 @@ export const EGRESS_GUARD_MANIFEST: CoBytePluginManifest = {
   permissions: {
     rpcScopes: ["orchestration:read", "diagnostics:read"],
     networkHosts: ["**"],
-    secretNamespaces: ["cobyte.egress"],
+    secretNamespaces: ["raylane.egress"],
     storage: "kv",
     hooks: [
       { name: "egress.request.before", onError: "deny", timeoutMs: 2000 },

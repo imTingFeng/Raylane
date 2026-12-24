@@ -10,7 +10,7 @@ import {
   Shield,
   Sliders,
 } from "lucide-react";
-import type { CobyteIosBridge } from "../bridge";
+import type { RaylaneIosBridge } from "../bridge";
 import {
   l10nError,
   l10nText,
@@ -222,7 +222,7 @@ export function ServerSettingsSurface({
   bridge,
   context,
 }: {
-  readonly bridge: CobyteIosBridge;
+  readonly bridge: RaylaneIosBridge;
   readonly context: WorkbenchContextState;
 }) {
   const locale = resolveIosEmbedLocale(context.locale);
@@ -258,7 +258,7 @@ export function ServerSettingsSurface({
     }
   };
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Fetches redacted ServerSettings and provider catalog over the iOS native bridge on connect.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Fetches redacted ServerSettings and provider catalog over the iOS native bridge on connect.
   useEffect(() => {
     if (!context.isOnline) return;
     let cancelled = false;
@@ -808,8 +808,8 @@ export function ServerSettingsSurface({
                 <div className="text-xs text-muted-foreground">
                   {tr(
                     locale,
-                    "New CoByte Connect keys wait for host approval",
-                    "新的 CoByte Connect 密钥需经主机确认",
+                    "New Raylane Connect keys wait for host approval",
+                    "新的 Raylane Connect 密钥需经主机确认",
                   )}
                 </div>
               </div>

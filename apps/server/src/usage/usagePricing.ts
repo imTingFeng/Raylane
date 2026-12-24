@@ -3,9 +3,9 @@ import type {
   UsageCostSource,
   UsageModelPriceOverride,
   UsageTokenTotals,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
-import type { UsageRecord, UsageSpeed } from "@cobyte/provider-core/server/usage";
+import type { UsageRecord, UsageSpeed } from "@raylane/provider-core/server/usage";
 
 export interface TokenRates {
   readonly inputCostPerToken: number;

@@ -1,6 +1,6 @@
 import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
-import * as SourceControlHost from "@cobyte/source-control-core/server/SourceControlHost";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as SourceControlHost from "@raylane/source-control-core/server/SourceControlHost";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";

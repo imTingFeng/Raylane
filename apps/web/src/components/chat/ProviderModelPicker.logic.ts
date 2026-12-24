@@ -1,4 +1,4 @@
-import type { ProviderDriverKind } from "@cobyte/contracts";
+import type { ProviderDriverKind } from "@raylane/contracts";
 
 import type { ModelEsque } from "./providerIconUtils";
 

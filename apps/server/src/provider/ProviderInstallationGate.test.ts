@@ -1,4 +1,4 @@
-import { ProviderInstanceId } from "@cobyte/contracts";
+import { ProviderInstanceId } from "@raylane/contracts";
 import { assert, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";

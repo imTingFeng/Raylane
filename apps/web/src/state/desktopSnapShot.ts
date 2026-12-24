@@ -1,5 +1,5 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
-import type { DesktopSnapShotState } from "@cobyte/contracts";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
+import type { DesktopSnapShotState } from "@raylane/contracts";
 import * as Option from "effect/Option";
 import { Atom, type AtomRegistry } from "effect/reactivity";
 import { msg } from "gt-react";

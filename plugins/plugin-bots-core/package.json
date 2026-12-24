@@ -1,5 +1,5 @@
 {
-  "name": "@cobyte/plugin-bots-core",
+  "name": "@raylane/plugin-bots-core",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -12,9 +12,9 @@
     "test": "vp test run --passWithNoTests"
   },
   "dependencies": {
-    "@cobyte/plugin-kernel": "workspace:*",
-    "@cobyte/plugin-sdk": "workspace:*",
-    "@cobyte/plugin-ui-renderer": "workspace:*",
+    "@raylane/plugin-kernel": "workspace:*",
+    "@raylane/plugin-sdk": "workspace:*",
+    "@raylane/plugin-ui-renderer": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

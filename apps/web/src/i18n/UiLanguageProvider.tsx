@@ -1,4 +1,4 @@
-import { resolveUiLanguage } from "@cobyte/shared/uiLanguage";
+import { resolveUiLanguage } from "@raylane/shared/uiLanguage";
 import { useLocale } from "gt-react";
 import type { ReactNode } from "react";
 import { UiLanguageContext } from "./useUiLanguage";

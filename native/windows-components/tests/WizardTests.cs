@@ -2,9 +2,9 @@
 using System;
 using System.IO;
 using System.Linq;
-using static CoByte.Components.PrivateDesktop;
+using static Raylane.Components.PrivateDesktop;
 
-namespace CoByte.Components
+namespace Raylane.Components
 {
     internal sealed class WizardTests
     {
@@ -20,7 +20,7 @@ namespace CoByte.Components
         private WizardTests(PrivateDesktop desktop)
         {
             ui = desktop;
-            Check(Files.Same(lab, Environment.GetEnvironmentVariable("COBYTE_COMPONENT_LAB")) &&
+            Check(Files.Same(lab, Environment.GetEnvironmentVariable("RAYLANE_COMPONENT_LAB")) &&
                 Files.Same(target, Path.Combine(lab, "中文 Preview")) && !Directory.Exists(target) &&
                 Files.Contains(lab, Installation.Home) && Files.Contains(lab, Path.GetTempPath()) &&
                 File.Exists(Path.Combine(lab, ".component-lab")) && Registration.Registered == null,
@@ -126,20 +126,20 @@ namespace CoByte.Components
             var app = Installation.Load(target);
             Check(Registration.Registered == target && File.Exists(Path.Combine(target, Registration.Uninstall)),
                 "Expected one registered preview.");
-            Check(Registration.Read(Registration.ProductKey, "DisplayName") == "Raylane Preview" &&
+            Check(Registration.Read(Registration.ProductKey, "DisplayName") == "Raylane" &&
                 Registration.Read(Registration.ProductKey, "Publisher") == "Raylane", "Incorrect product branding.");
             Check((app.client != null) == ((roles & Client) != 0) && (app.server != null) == ((roles & Server) != 0),
                 "Activation selected the wrong roles.");
-            var links = Path.Combine(TestShell.Folder(Environment.SpecialFolder.Programs), "Raylane Preview");
+            var links = Path.Combine(TestShell.Folder(Environment.SpecialFolder.Programs), "Raylane");
             Check(File.Exists(Path.Combine(links, "Raylane.lnk")) &&
-                File.Exists(Path.Combine(TestShell.Folder(Environment.SpecialFolder.DesktopDirectory), "Raylane Preview.lnk")),
+                File.Exists(Path.Combine(TestShell.Folder(Environment.SpecialFolder.DesktopDirectory), "Raylane.lnk")),
                 "Missing default shortcut.");
             foreach (string name in new[] { "Client", "Server" })
             {
                 int role = name == "Client" ? Client : Server;
                 Check(File.Exists(Path.Combine(links, "Raylane " + name + ".lnk")) == ((roles & role) != 0), "Role shortcut.");
                 string command = (startup & role) == 0 ? null : Files.Quote(app.Start) + " --" + name.ToLowerInvariant();
-                Check(Registration.Read(Registration.RunKey, "Raylane Preview " + name) == command,
+                Check(Registration.Read(Registration.RunKey, "Raylane " + name) == command,
                     "Unexpected sign-in command.");
             }
             Check(!File.Exists(Path.Combine(target, Installation.Journal)), "Uncommitted transaction.");
@@ -169,28 +169,17 @@ namespace CoByte.Components
             Extract();
             Cancel(true, true);
             Verify(Client, Client);
-            var programs = TestShell.Folder(Environment.SpecialFolder.Programs);
-            var desktop = TestShell.Folder(Environment.SpecialFolder.DesktopDirectory);
-            var legacy = Directory.CreateDirectory(Path.Combine(programs, "CoByte Preview")).FullName;
-            foreach (var suffix in new[] { ".lnk", " Client.lnk" })
-                File.Move(Path.Combine(programs, "Raylane Preview", "Raylane" + suffix), Path.Combine(legacy, "CoByte" + suffix));
-            var oldShortcut = Path.Combine(desktop, "CoByte Preview.lnk");
-            File.Move(Path.Combine(desktop, "Raylane Preview.lnk"), oldShortcut);
             using (var startup = TestShell.Registry.OpenSubKey(Registration.RunKey, true))
             {
-                startup.SetValue("CoByte Components Preview Client", startup.GetValue("Raylane Preview Client"));
-                startup.DeleteValue("Raylane Preview Client");
-                startup.SetValue("CoByte Components Preview Server", "unrelated");
+                startup.SetValue("Raylane Components Server", "unrelated");
             }
             Review(Both, Client, Client);
             Enable(1203);
             Extract();
             var both = Finish(Both, Both);
-            Check(!Directory.Exists(legacy) && !File.Exists(oldShortcut) &&
-                Registration.Read(Registration.RunKey, "CoByte Components Preview Client") == null &&
-                Registration.Read(Registration.RunKey, "CoByte Components Preview Server") == "unrelated",
-                "Maintenance must replace only the previous preview's shortcuts and sign-in entries.");
-            Console.WriteLine("Migrated owned preview shortcuts and sign-in entries without changing unrelated entries.");
+            Check(Registration.Read(Registration.RunKey, "Raylane Components Server") == "unrelated",
+                "Maintenance must preserve unrelated sign-in entries.");
+            Console.WriteLine("Verified ownership of sign-in entries.");
             Check(both.id == first.id && both.client.directory == first.client.directory, "Adding Server changed Client.");
             Review(Both, Both, Both);
             Enable(1204);

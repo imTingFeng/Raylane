@@ -5,12 +5,12 @@ import {
   ThreadId,
   type ScopedThreadRef,
   type ThreadPullRequestLink,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
-const SCRATCH_ROOT = "/home/user/.cobyte/scratch";
+const SCRATCH_ROOT = "/home/user/.raylane/scratch";
 
 const state = vi.hoisted(() => ({
   workspaceRoot: "",
@@ -94,7 +94,7 @@ vi.mock(import("~/state/vcs"), async (importOriginal) => {
 
 import { act, render } from "../../../test/render";
 import * as DateTime from "effect/DateTime";
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
 import { useManualThreadTasks } from "./manualThreadTasks";
 import { useRightPanelStore } from "../../rightPanelStore";
 import { PopoverCreateHandle } from "../ui/popover";
@@ -118,9 +118,9 @@ const container = { width: 1200, height: 800 };
 const placement = { x: 908, y: 0, right: 12, width: 280, maxWidth: 640, height: 400 } as const;
 const linkedPullRequest: ThreadPullRequestLink = {
   host: "github.com",
-  repository: "kaku1210/CoByte",
+  repository: "imTingFeng/Raylane",
   number: 27513,
-  url: "https://github.com/kaku1210/CoByte/pull/27513",
+  url: "https://github.com/imTingFeng/Raylane/pull/27513",
   source: "manual",
   linkedAt: "2026-10-30T00:00:00.000Z",
   snapshot: null,
@@ -445,7 +445,7 @@ it("saves each thread's note on leaving it and restores it when the note is show
   using _cleanup = {
     [Symbol.dispose]() {
       for (const ref of [first, second]) {
-        localStorage.removeItem(`cobyte:thread-note:v1:${scopedThreadKey(ref)}`);
+        localStorage.removeItem(`raylane:thread-note:v1:${scopedThreadKey(ref)}`);
       }
       __setClientSettingsForTests(previousSettings);
     },

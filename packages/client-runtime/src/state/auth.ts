@@ -7,8 +7,8 @@ import type {
   AuthCreatePairingCredentialInput,
   AuthRevokeClientSessionInput,
   AuthRevokePairingLinkInput,
-} from "@cobyte/contracts";
-import { WS_METHODS } from "@cobyte/contracts";
+} from "@raylane/contracts";
+import { WS_METHODS } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import type { HttpClient } from "effect/http";
 import * as Stream from "effect/Stream";

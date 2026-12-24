@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 
-namespace CoByte.Components
+namespace Raylane.Components
 {
     internal enum Decision { Cancel, Finish, Interrupt }
 

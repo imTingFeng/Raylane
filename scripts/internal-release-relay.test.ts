@@ -77,21 +77,21 @@ async function startMockOidcServer(): Promise<MockOidcFixture> {
   }
   const port = address.port;
   const issuer = "https://token.actions.githubusercontent.com";
-  const audience = "cobyte-internal-release";
+  const audience = "raylane-internal-release";
 
   const signJwt = (
     claims: Record<string, unknown>,
     headerOverrides: Record<string, unknown> = {},
   ) => {
-    // oxlint-disable-next-line cobyte/no-wall-clock-in-tests -- Spawned relay verifies JWT timestamps against OS clock.
+    // oxlint-disable-next-line raylane/no-wall-clock-in-tests -- Spawned relay verifies JWT timestamps against OS clock.
     const nowSec = Math.floor(Date.now() / 1000);
     const header = { alg: "RS256", typ: "JWT", kid, ...headerOverrides };
     const payload = {
       iss: issuer,
       aud: audience,
-      sub: "repo:kaku1210/CoByte:environment:desktop-internal-build",
-      repository: "kaku1210/CoByte",
-      job_workflow_ref: "kaku1210/CoByte/.github/workflows/release.yml@refs/heads/main",
+      sub: "repo:imTingFeng/Raylane:environment:desktop-internal-build",
+      repository: "imTingFeng/Raylane",
+      job_workflow_ref: "imTingFeng/Raylane/.github/workflows/release.yml@refs/heads/main",
       iat: nowSec,
       nbf: nowSec - 5,
       exp: nowSec + 300,
@@ -132,7 +132,7 @@ async function startRelayProcess(options: {
   readonly publicBaseUrl?: string;
 }): Promise<RelayProcessFixture> {
   const dataDir = await NodeFSP.mkdtemp(
-    NodePath.join(NodeOS.tmpdir(), "cobyte-internal-relay-test-"),
+    NodePath.join(NodeOS.tmpdir(), "raylane-internal-relay-test-"),
   );
   const publicBaseUrl = options.publicBaseUrl ?? "https://updates-internal.example.com";
   const scriptPath = NodePath.resolve(
@@ -163,7 +163,7 @@ async function startRelayProcess(options: {
         INTERNAL_RELAY_OIDC_JWKS_URL: options.jwksUrl,
         INTERNAL_RELAY_OIDC_ISSUER: options.issuer,
         INTERNAL_RELAY_OIDC_AUDIENCE: options.audience,
-        INTERNAL_RELAY_GITHUB_REPOSITORY: "kaku1210/CoByte",
+        INTERNAL_RELAY_GITHUB_REPOSITORY: "imTingFeng/Raylane",
         INTERNAL_RELAY_BUILD_ENVIRONMENT: "desktop-internal-build",
         INTERNAL_RELAY_PUBLISH_ENVIRONMENT: "desktop-internal-publish",
         INTERNAL_RELAY_DEVICE_TTL_DAYS: "30",
@@ -174,7 +174,7 @@ async function startRelayProcess(options: {
   const baseUrl = await new Promise<string>((resolve, reject) => {
     let stdout = "";
     let stderr = "";
-    // oxlint-disable-next-line cobyte/no-real-time-wait-in-tests -- Guard subprocess startup against hangs.
+    // oxlint-disable-next-line raylane/no-real-time-wait-in-tests -- Guard subprocess startup against hangs.
     const timer = setTimeout(() => {
       reject(new Error(`Timed out waiting for relay startup.\nstdout=${stdout}\nstderr=${stderr}`));
     }, 10_000);
@@ -210,7 +210,7 @@ async function startRelayProcess(options: {
     if (child.exitCode === null && !child.killed) {
       child.kill("SIGTERM");
       await new Promise<void>((resolve) => {
-        // oxlint-disable-next-line cobyte/no-real-time-wait-in-tests -- Escalate to SIGKILL if child ignores SIGTERM.
+        // oxlint-disable-next-line raylane/no-real-time-wait-in-tests -- Escalate to SIGKILL if child ignores SIGTERM.
         const timeout = setTimeout(() => {
           child.kill("SIGKILL");
           resolve();
@@ -241,43 +241,43 @@ const DEFAULT_REQUIRED_MATRIX_TARGETS: ReadonlyArray<RequiredMatrixTargetSpec> =
     target: "mac-arm64",
     platform: "darwin",
     arch: "arm64",
-    fileName: (version) => `CoByte-${version}-arm64.zip`,
-    defaultPayload: "PK-COBYTE-MAC-ARM64-ZIP-PAYLOAD",
+    fileName: (version) => `Raylane-${version}-arm64.zip`,
+    defaultPayload: "PK-RAYLANE-MAC-ARM64-ZIP-PAYLOAD",
   },
   {
     target: "mac-x64",
     platform: "darwin",
     arch: "x64",
-    fileName: (version) => `CoByte-${version}-x64.zip`,
-    defaultPayload: "PK-COBYTE-MAC-X64-ZIP-PAYLOAD",
+    fileName: (version) => `Raylane-${version}-x64.zip`,
+    defaultPayload: "PK-RAYLANE-MAC-X64-ZIP-PAYLOAD",
   },
   {
     target: "linux-x64",
     platform: "linux",
     arch: "x64",
-    fileName: (version) => `CoByte-${version}-x64.AppImage`,
-    defaultPayload: "ELF-COBYTE-LINUX-X64-APPIMAGE-PAYLOAD",
+    fileName: (version) => `Raylane-${version}-x64.AppImage`,
+    defaultPayload: "ELF-RAYLANE-LINUX-X64-APPIMAGE-PAYLOAD",
   },
   {
     target: "linux-arm64",
     platform: "linux",
     arch: "arm64",
-    fileName: (version) => `CoByte-${version}-arm64.AppImage`,
-    defaultPayload: "ELF-COBYTE-LINUX-ARM64-APPIMAGE-PAYLOAD",
+    fileName: (version) => `Raylane-${version}-arm64.AppImage`,
+    defaultPayload: "ELF-RAYLANE-LINUX-ARM64-APPIMAGE-PAYLOAD",
   },
   {
     target: "win-x64",
     platform: "win32",
     arch: "x64",
-    fileName: (version) => `CoByte-${version}-x64.exe`,
-    defaultPayload: "MZ-COBYTE-WIN-X64-INSTALLER-PAYLOAD",
+    fileName: (version) => `Raylane-${version}-x64.exe`,
+    defaultPayload: "MZ-RAYLANE-WIN-X64-INSTALLER-PAYLOAD",
   },
   {
     target: "win-arm64",
     platform: "win32",
     arch: "arm64",
-    fileName: (version) => `CoByte-${version}-arm64.exe`,
-    defaultPayload: "MZ-COBYTE-WIN-ARM64-INSTALLER-PAYLOAD",
+    fileName: (version) => `Raylane-${version}-arm64.exe`,
+    defaultPayload: "MZ-RAYLANE-WIN-ARM64-INSTALLER-PAYLOAD",
   },
 ];
 
@@ -369,7 +369,7 @@ describe("internal-release-relay end-to-end", () => {
 
     // 2. Negative OIDC checks (wrong repository, expired token, wrong audience, wrong environment)
     const wrongRepoJwt = oidc.signJwt({
-      repository: "attacker/CoByte",
+      repository: "attacker/Raylane",
       environment: "desktop-internal-build",
     });
     const wrongRepoRes = await fetch(`${relay.baseUrl}/staging/run-99/win-x64/app.exe`, {
@@ -381,7 +381,7 @@ describe("internal-release-relay end-to-end", () => {
 
     const expiredJwt = oidc.signJwt({
       environment: "desktop-internal-build",
-      // oxlint-disable-next-line cobyte/no-wall-clock-in-tests -- Compute an unambiguously expired OIDC exp claim.
+      // oxlint-disable-next-line raylane/no-wall-clock-in-tests -- Compute an unambiguously expired OIDC exp claim.
       exp: Math.floor(Date.now() / 1000) - 3600,
     });
     const expiredRes = await fetch(`${relay.baseUrl}/staging/run-99/win-x64/app.exe`, {
@@ -417,7 +417,7 @@ describe("internal-release-relay end-to-end", () => {
       environment: "desktop-internal-build",
       run_id: "99",
       sha: "1".repeat(40),
-      job_workflow_ref: "kaku1210/CoByte/.github/workflows/ci.yml@refs/heads/main",
+      job_workflow_ref: "imTingFeng/Raylane/.github/workflows/ci.yml@refs/heads/main",
     });
     const wrongWorkflowRes = await fetch(`${relay.baseUrl}/staging/99/win-x64/app.exe`, {
       method: "PUT",
@@ -431,7 +431,7 @@ describe("internal-release-relay end-to-end", () => {
       environment: "desktop-internal-build",
       run_id: "99",
       sha: "1".repeat(40),
-      job_workflow_ref: "kaku1210/CoByte/.github/workflows/release.yml@refs/heads/feature-x",
+      job_workflow_ref: "imTingFeng/Raylane/.github/workflows/release.yml@refs/heads/feature-x",
     });
     const untrustedWorkflowBranchRes = await fetch(`${relay.baseUrl}/staging/99/win-x64/app.exe`, {
       method: "PUT",
@@ -520,11 +520,11 @@ describe("internal-release-relay end-to-end", () => {
     );
     assert.equal(traversalRes.status, 400);
 
-    const winPayload = Buffer.from("MZ-COBYTE-WIN-INSTALLER-PAYLOAD-0123456789ABCDEF");
-    const winArm64Payload = Buffer.from("MZ-COBYTE-WIN-ARM64-INSTALLER-PAYLOAD-0123456789ABCDEF");
-    const macZipPayload = Buffer.from("PK-COBYTE-MAC-ZIP-PAYLOAD-0123456789ABCDEF");
-    const macDmgPayload = Buffer.from("DMG-COBYTE-MAC-INSTALLER-PAYLOAD-0123456789");
-    const linuxAppImagePayload = Buffer.from("ELF-COBYTE-LINUX-APPIMAGE-PAYLOAD-0123456789");
+    const winPayload = Buffer.from("MZ-RAYLANE-WIN-INSTALLER-PAYLOAD-0123456789ABCDEF");
+    const winArm64Payload = Buffer.from("MZ-RAYLANE-WIN-ARM64-INSTALLER-PAYLOAD-0123456789ABCDEF");
+    const macZipPayload = Buffer.from("PK-RAYLANE-MAC-ZIP-PAYLOAD-0123456789ABCDEF");
+    const macDmgPayload = Buffer.from("DMG-RAYLANE-MAC-INSTALLER-PAYLOAD-0123456789");
+    const linuxAppImagePayload = Buffer.from("ELF-RAYLANE-LINUX-APPIMAGE-PAYLOAD-0123456789");
     const makeBuildInfo = (overrides: Record<string, unknown>) =>
       Buffer.from(
         JSON.stringify({
@@ -546,14 +546,14 @@ describe("internal-release-relay end-to-end", () => {
       sourceRevision,
       databaseMigration,
       targetOverrides: {
-        "win-x64": { fileName: `CoByte-${version}-x64.exe`, payload: winPayload },
-        "win-arm64": { fileName: `CoByte-${version}-arm64.exe`, payload: winArm64Payload },
+        "win-x64": { fileName: `Raylane-${version}-x64.exe`, payload: winPayload },
+        "win-arm64": { fileName: `Raylane-${version}-arm64.exe`, payload: winArm64Payload },
         "mac-arm64": {
-          fileName: `CoByte-${version}-arm64.zip`,
+          fileName: `Raylane-${version}-arm64.zip`,
           payload: macZipPayload,
-          extraFiles: [{ fileName: `CoByte-${version}-arm64.dmg`, body: macDmgPayload }],
+          extraFiles: [{ fileName: `Raylane-${version}-arm64.dmg`, body: macDmgPayload }],
         },
-        "linux-x64": { fileName: "CoByte-internal-x64.AppImage", payload: linuxAppImagePayload },
+        "linux-x64": { fileName: "Raylane-internal-x64.AppImage", payload: linuxAppImagePayload },
       },
     });
 
@@ -735,7 +735,7 @@ describe("internal-release-relay end-to-end", () => {
       await stageAndTryPromote(
         "43",
         [
-          { target: "win-x64", file: `CoByte-${nextVersion}-x64.exe`, body: winPayload },
+          { target: "win-x64", file: `Raylane-${nextVersion}-x64.exe`, body: winPayload },
           {
             target: "win-x64",
             file: "desktop-build-info.json",
@@ -750,13 +750,13 @@ describe("internal-release-relay end-to-end", () => {
     // One target missing desktop-build-info.json -> 409
     assert.equal(
       await stageAndTryPromote("44", [
-        { target: "win-x64", file: `CoByte-${nextVersion}-x64.exe`, body: winPayload },
+        { target: "win-x64", file: `Raylane-${nextVersion}-x64.exe`, body: winPayload },
         {
           target: "win-x64",
           file: "desktop-build-info.json",
           body: makeBuildInfo({ artifactVersion: nextVersion, platform: "win32", arch: "x64" }),
         },
-        { target: "mac-arm64", file: `CoByte-${nextVersion}-arm64.zip`, body: macZipPayload },
+        { target: "mac-arm64", file: `Raylane-${nextVersion}-arm64.zip`, body: macZipPayload },
       ]),
       409,
     );
@@ -764,7 +764,7 @@ describe("internal-release-relay end-to-end", () => {
     // Mismatched platform/arch in desktop-build-info.json -> 409
     assert.equal(
       await stageAndTryPromote("45", [
-        { target: "win-x64", file: `CoByte-${nextVersion}-x64.exe`, body: winPayload },
+        { target: "win-x64", file: `Raylane-${nextVersion}-x64.exe`, body: winPayload },
         {
           target: "win-x64",
           file: "desktop-build-info.json",
@@ -777,7 +777,7 @@ describe("internal-release-relay end-to-end", () => {
     // Mismatched sourceRevision in desktop-build-info.json -> 409
     assert.equal(
       await stageAndTryPromote("46", [
-        { target: "win-x64", file: `CoByte-${nextVersion}-x64.exe`, body: winPayload },
+        { target: "win-x64", file: `Raylane-${nextVersion}-x64.exe`, body: winPayload },
         {
           target: "win-x64",
           file: "desktop-build-info.json",
@@ -795,7 +795,7 @@ describe("internal-release-relay end-to-end", () => {
     // Mismatched databaseMigration across targets -> 409
     assert.equal(
       await stageAndTryPromote("47", [
-        { target: "win-x64", file: `CoByte-${nextVersion}-x64.exe`, body: winPayload },
+        { target: "win-x64", file: `Raylane-${nextVersion}-x64.exe`, body: winPayload },
         {
           target: "win-x64",
           file: "desktop-build-info.json",
@@ -806,7 +806,7 @@ describe("internal-release-relay end-to-end", () => {
             databaseMigration: 124,
           }),
         },
-        { target: "mac-arm64", file: `CoByte-${nextVersion}-arm64.zip`, body: macZipPayload },
+        { target: "mac-arm64", file: `Raylane-${nextVersion}-arm64.zip`, body: macZipPayload },
         {
           target: "mac-arm64",
           file: "desktop-build-info.json",
@@ -825,7 +825,7 @@ describe("internal-release-relay end-to-end", () => {
     // and zero files copied into releases/<nextVersion>.
     assert.equal(
       await stageAndTryPromote("48", [
-        { target: "win-x64", file: `CoByte-${nextVersion}-x64.exe`, body: winPayload },
+        { target: "win-x64", file: `Raylane-${nextVersion}-x64.exe`, body: winPayload },
         {
           target: "win-x64",
           file: "desktop-build-info.json",
@@ -843,7 +843,7 @@ describe("internal-release-relay end-to-end", () => {
         },
         {
           target: "linux-x64",
-          file: `CoByte-${nextVersion}-x64.AppImage.blockmap`,
+          file: `Raylane-${nextVersion}-x64.AppImage.blockmap`,
           body: Buffer.from("aux-blockmap"),
         },
       ]),
@@ -860,7 +860,7 @@ describe("internal-release-relay end-to-end", () => {
     // Extra target with desktop-build-info.json but ONLY auxiliary files (no primary installer) -> 409
     assert.equal(
       await stageAndTryPromote("49", [
-        { target: "win-x64", file: `CoByte-${nextVersion}-x64.exe`, body: winPayload },
+        { target: "win-x64", file: `Raylane-${nextVersion}-x64.exe`, body: winPayload },
         {
           target: "win-x64",
           file: "desktop-build-info.json",
@@ -903,7 +903,7 @@ describe("internal-release-relay end-to-end", () => {
       sha: workflowSha,
     });
     for (const entry of [
-      { target: "win-x64", file: `CoByte-${nextVersion}-x64.exe`, body: winPayload },
+      { target: "win-x64", file: `Raylane-${nextVersion}-x64.exe`, body: winPayload },
       {
         target: "win-x64",
         file: "desktop-build-info.json",
@@ -1183,8 +1183,8 @@ describe("internal-release-relay end-to-end", () => {
       sourceRevision: followUpSourceRevision,
       databaseMigration,
       targetOverrides: {
-        "win-x64": { fileName: `CoByte-${followUpVersion}-x64.exe`, payload: winPayload },
-        "linux-x64": { fileName: "CoByte-internal-x64.AppImage", payload: linuxAppImagePayload },
+        "win-x64": { fileName: `Raylane-${followUpVersion}-x64.exe`, payload: winPayload },
+        "linux-x64": { fileName: "Raylane-internal-x64.AppImage", payload: linuxAppImagePayload },
       },
     });
     const followUpPromoteRes = await fetch(`${relay.baseUrl}/promote/${followUpRunId}`, {
@@ -1268,7 +1268,7 @@ describe("internal-release-relay end-to-end", () => {
     const version = "0.1.11-internal.20261208.77";
     const sourceRevision = "7".repeat(40);
     const databaseMigration = 91;
-    const installerFile = `CoByte-${version}-x64.exe`;
+    const installerFile = `Raylane-${version}-x64.exe`;
     const originalPayload = Buffer.alloc(1024 * 1024, 0x41);
     const tamperedPayload = Buffer.alloc(1024 * 1024, 0x5a);
 
@@ -1456,7 +1456,7 @@ describe("internal-release-relay end-to-end", () => {
     const oidc = await startMockOidcServer();
     const enrollmentToken = "enroll-crash-recovery-token-1";
     const adminToken = "admin-crash-recovery-token-1";
-    const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-relay-r6-3-"));
+    const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-relay-r6-3-"));
     activeCleanups.push(async () => {
       await NodeFSP.rm(dataDir, { recursive: true, force: true });
     });
@@ -1492,8 +1492,8 @@ describe("internal-release-relay end-to-end", () => {
       oidcJwksUrl: oidc.jwksUrl,
       oidcIssuer: oidc.issuer,
       oidcAudience: oidc.audience,
-      githubRepository: "kaku1210/CoByte",
-      githubWorkflow: "kaku1210/CoByte/.github/workflows/release.yml",
+      githubRepository: "imTingFeng/Raylane",
+      githubWorkflow: "imTingFeng/Raylane/.github/workflows/release.yml",
       buildEnvironment: "desktop-internal-build",
       publishEnvironment: "desktop-internal-publish",
     };
@@ -1502,7 +1502,7 @@ describe("internal-release-relay end-to-end", () => {
     const version1 = "0.1.12-internal.20261208.88";
     const sourceRevision1 = "8".repeat(40);
     const databaseMigration1 = 95;
-    const installerFile1 = `CoByte-${version1}-x64.exe`;
+    const installerFile1 = `Raylane-${version1}-x64.exe`;
     const payload1 = Buffer.from("MZ-original-crash-recovery-binary-v1", "utf8");
     const tamperedPayload = Buffer.from("MZ-tampered-after-publish", "utf8");
 
@@ -1712,7 +1712,7 @@ describe("internal-release-relay end-to-end", () => {
     const runId2 = "89";
     const version2 = "0.1.13-internal.20261208.89";
     const sourceRevision2 = "9".repeat(40);
-    const installerFile2 = `CoByte-${version2}-x64.exe`;
+    const installerFile2 = `Raylane-${version2}-x64.exe`;
     const payload2 = Buffer.from("MZ-original-in-process-recovery-v2", "utf8");
     const buildJwt2 = oidc.signJwt({
       environment: "desktop-internal-build",
@@ -1824,7 +1824,7 @@ describe("internal-release-relay end-to-end", () => {
       recoveryMode: "retry" | "restart",
     ) => {
       const dataDir = await NodeFSP.mkdtemp(
-        NodePath.join(NodeOS.tmpdir(), `cobyte-relay-r7-1-${faultPhase}-${recoveryMode}-`),
+        NodePath.join(NodeOS.tmpdir(), `raylane-relay-r7-1-${faultPhase}-${recoveryMode}-`),
       );
       activeCleanups.push(() => NodeFSP.rm(dataDir, { recursive: true, force: true }));
 
@@ -1838,8 +1838,8 @@ describe("internal-release-relay end-to-end", () => {
         oidcJwksUrl: oidc.jwksUrl,
         oidcIssuer: oidc.issuer,
         oidcAudience: oidc.audience,
-        githubRepository: "kaku1210/CoByte",
-        githubWorkflow: "kaku1210/CoByte/.github/workflows/release.yml",
+        githubRepository: "imTingFeng/Raylane",
+        githubWorkflow: "imTingFeng/Raylane/.github/workflows/release.yml",
         buildEnvironment: "desktop-internal-build",
         publishEnvironment: "desktop-internal-publish",
       };
@@ -1847,13 +1847,13 @@ describe("internal-release-relay end-to-end", () => {
       const runA = "101";
       const versionA = "1.2.0-internal.1";
       const revA = "a".repeat(40);
-      const fileA = `CoByte-${versionA}-x64.exe`;
+      const fileA = `Raylane-${versionA}-x64.exe`;
       const payloadA = Buffer.from(`MZ-run-A-${faultPhase}-${recoveryMode}`, "utf8");
 
       const runB = "102";
       const versionB = "1.2.1-internal.1";
       const revB = "b".repeat(40);
-      const fileB = `CoByte-${versionB}-x64.exe`;
+      const fileB = `Raylane-${versionB}-x64.exe`;
       const payloadB = Buffer.from(`MZ-run-B-${faultPhase}-${recoveryMode}`, "utf8");
 
       const buildJwtA = oidc.signJwt({
@@ -2064,7 +2064,7 @@ describe("internal-release-relay end-to-end", () => {
     // Also verify startup recovery does NOT publish an unverified partial run when releasePublished
     // is false and no newer run has promoted yet, leaving .promoting.json intact for retry.
     const partialDataDir = await NodeFSP.mkdtemp(
-      NodePath.join(NodeOS.tmpdir(), "cobyte-relay-r7-1-partial-"),
+      NodePath.join(NodeOS.tmpdir(), "raylane-relay-r7-1-partial-"),
     );
     activeCleanups.push(() => NodeFSP.rm(partialDataDir, { recursive: true, force: true }));
     const partialConfig = {
@@ -2077,15 +2077,15 @@ describe("internal-release-relay end-to-end", () => {
       oidcJwksUrl: oidc.jwksUrl,
       oidcIssuer: oidc.issuer,
       oidcAudience: oidc.audience,
-      githubRepository: "kaku1210/CoByte",
-      githubWorkflow: "kaku1210/CoByte/.github/workflows/release.yml",
+      githubRepository: "imTingFeng/Raylane",
+      githubWorkflow: "imTingFeng/Raylane/.github/workflows/release.yml",
       buildEnvironment: "desktop-internal-build",
       publishEnvironment: "desktop-internal-publish",
     };
     const partialRunId = "103";
     const partialVersion = "1.2.0-internal.2";
     const partialRev = "c".repeat(40);
-    const partialFile = `CoByte-${partialVersion}-x64.exe`;
+    const partialFile = `Raylane-${partialVersion}-x64.exe`;
     const partialBuildJwt = oidc.signJwt({
       environment: "desktop-internal-build",
       run_id: partialRunId,
@@ -2191,7 +2191,7 @@ describe("internal-release-relay end-to-end", () => {
   it("keeps atomic temp files outside staging/<runId> and sweeps tmp on startup while rejecting unexpected staging files (R7-2)", async () => {
     const oidc = await startMockOidcServer();
 
-    const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-relay-r7-2-"));
+    const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-relay-r7-2-"));
     activeCleanups.push(() => NodeFSP.rm(dataDir, { recursive: true, force: true }));
 
     const sha256 = (value: string) =>
@@ -2207,8 +2207,8 @@ describe("internal-release-relay end-to-end", () => {
       oidcJwksUrl: oidc.jwksUrl,
       oidcIssuer: oidc.issuer,
       oidcAudience: oidc.audience,
-      githubRepository: "kaku1210/CoByte",
-      githubWorkflow: "kaku1210/CoByte/.github/workflows/release.yml",
+      githubRepository: "imTingFeng/Raylane",
+      githubWorkflow: "imTingFeng/Raylane/.github/workflows/release.yml",
       buildEnvironment: "desktop-internal-build",
       publishEnvironment: "desktop-internal-publish",
     };
@@ -2234,7 +2234,7 @@ describe("internal-release-relay end-to-end", () => {
     const runId = "201";
     const version = "1.3.0-internal.1";
     const rev = "d".repeat(40);
-    const fileName = `CoByte-${version}-x64.exe`;
+    const fileName = `Raylane-${version}-x64.exe`;
     const buildJwt = oidc.signJwt({
       environment: "desktop-internal-build",
       run_id: runId,
@@ -2340,7 +2340,7 @@ describe("internal-release-relay end-to-end", () => {
       buildTimestamp: "2026-12-08T11:00:00.000Z",
       targetOverrides: {
         "win-x64": {
-          fileName: `CoByte-${rogueVersion}-x64.exe`,
+          fileName: `Raylane-${rogueVersion}-x64.exe`,
           payload: Buffer.from("MZ-r7-2-rogue", "utf8"),
         },
       },
@@ -2369,13 +2369,13 @@ describe("internal-release-relay end-to-end", () => {
   it("enforces OIDC (repository, workflowSha, workflowRef) provenance across normal promote, recovery, and confirmation while keeping sourceRevision independent (R7-3)", async () => {
     const oidc = await startMockOidcServer();
 
-    const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-relay-r7-3-"));
+    const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-relay-r7-3-"));
     activeCleanups.push(() => NodeFSP.rm(dataDir, { recursive: true, force: true }));
 
     const sha256 = (value: string) =>
       NodeCrypto.createHash("sha256").update(value, "utf8").digest("hex");
-    const workflowRefA = "kaku1210/CoByte/.github/workflows/release.yml@refs/heads/main";
-    const workflowRefB = "kaku1210/CoByte/.github/workflows/release.yml@refs/heads/develop";
+    const workflowRefA = "imTingFeng/Raylane/.github/workflows/release.yml@refs/heads/main";
+    const workflowRefB = "imTingFeng/Raylane/.github/workflows/release.yml@refs/heads/develop";
     const makeConfig = (githubWorkflowRef: string) => ({
       host: "127.0.0.1",
       port: 0,
@@ -2386,7 +2386,7 @@ describe("internal-release-relay end-to-end", () => {
       oidcJwksUrl: oidc.jwksUrl,
       oidcIssuer: oidc.issuer,
       oidcAudience: oidc.audience,
-      githubRepository: "kaku1210/CoByte",
+      githubRepository: "imTingFeng/Raylane",
       githubWorkflowRef,
       buildEnvironment: "desktop-internal-build",
       publishEnvironment: "desktop-internal-publish",
@@ -2418,7 +2418,7 @@ describe("internal-release-relay end-to-end", () => {
     const wrongWorkflowSha = "2".repeat(40);
     // Keep sourceRevision distinct from workflowSha to prove independence.
     const sourceRevision = "3".repeat(40);
-    const fileName = `CoByte-${version}-x64.exe`;
+    const fileName = `Raylane-${version}-x64.exe`;
 
     const buildJwt = oidc.signJwt({
       environment: "desktop-internal-build",
@@ -2644,7 +2644,7 @@ describe("internal-release-relay end-to-end", () => {
       buildTimestamp: "2026-12-08T12:00:00.000Z",
       targetOverrides: {
         "win-x64": {
-          fileName: `CoByte-${versionRef}-x64.exe`,
+          fileName: `Raylane-${versionRef}-x64.exe`,
           payload: Buffer.from("MZ-r7-3-ref", "utf8"),
         },
       },
@@ -2698,7 +2698,7 @@ describe("internal-release-relay end-to-end", () => {
 
   it("persists runId -> sealSeq atomically so an interrupted pre-seal run cannot bypass activeSealSeq on retry (R8-1)", async () => {
     const oidc = await startMockOidcServer();
-    const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-relay-r8-1-"));
+    const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-relay-r8-1-"));
     activeCleanups.push(() => NodeFSP.rm(dataDir, { recursive: true, force: true }));
 
     const sha256 = (value: string) =>
@@ -2714,8 +2714,8 @@ describe("internal-release-relay end-to-end", () => {
       oidcJwksUrl: oidc.jwksUrl,
       oidcIssuer: oidc.issuer,
       oidcAudience: oidc.audience,
-      githubRepository: "kaku1210/CoByte",
-      githubWorkflow: "kaku1210/CoByte/.github/workflows/release.yml",
+      githubRepository: "imTingFeng/Raylane",
+      githubWorkflow: "imTingFeng/Raylane/.github/workflows/release.yml",
       buildEnvironment: "desktop-internal-build",
       publishEnvironment: "desktop-internal-publish",
     };
@@ -2922,7 +2922,7 @@ describe("internal-release-relay end-to-end", () => {
 
   it("forbids overwriting an existing releases/<version> published by a different runId while preserving same-run recovery (R8-2)", async () => {
     const oidc = await startMockOidcServer();
-    const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-relay-r8-2-"));
+    const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-relay-r8-2-"));
     activeCleanups.push(() => NodeFSP.rm(dataDir, { recursive: true, force: true }));
 
     const sha256 = (value: string) =>
@@ -2938,8 +2938,8 @@ describe("internal-release-relay end-to-end", () => {
       oidcJwksUrl: oidc.jwksUrl,
       oidcIssuer: oidc.issuer,
       oidcAudience: oidc.audience,
-      githubRepository: "kaku1210/CoByte",
-      githubWorkflow: "kaku1210/CoByte/.github/workflows/release.yml",
+      githubRepository: "imTingFeng/Raylane",
+      githubWorkflow: "imTingFeng/Raylane/.github/workflows/release.yml",
       buildEnvironment: "desktop-internal-build",
       publishEnvironment: "desktop-internal-publish",
     };
@@ -3235,7 +3235,7 @@ describe("internal-release-relay end-to-end", () => {
 
   it("sweeps interrupted staging upload .tmp files on startup while keeping sealed staging at 409 (R8-3)", async () => {
     const oidc = await startMockOidcServer();
-    const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-relay-r8-3-"));
+    const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-relay-r8-3-"));
     activeCleanups.push(() => NodeFSP.rm(dataDir, { recursive: true, force: true }));
 
     const sha256 = (value: string) =>
@@ -3250,8 +3250,8 @@ describe("internal-release-relay end-to-end", () => {
       oidcJwksUrl: oidc.jwksUrl,
       oidcIssuer: oidc.issuer,
       oidcAudience: oidc.audience,
-      githubRepository: "kaku1210/CoByte",
-      githubWorkflow: "kaku1210/CoByte/.github/workflows/release.yml",
+      githubRepository: "imTingFeng/Raylane",
+      githubWorkflow: "imTingFeng/Raylane/.github/workflows/release.yml",
       buildEnvironment: "desktop-internal-build",
       publishEnvironment: "desktop-internal-publish",
     };
@@ -3385,7 +3385,7 @@ describe("internal-release-relay end-to-end", () => {
     const runId = "701";
     const version = "0.2.6-internal.1";
     const rev = "7".repeat(40);
-    const winArm64Payload = Buffer.from("MZ-COBYTE-WIN-ARM64-EXACT-INSTALLER", "utf8");
+    const winArm64Payload = Buffer.from("MZ-RAYLANE-WIN-ARM64-EXACT-INSTALLER", "utf8");
     const buildJwt = oidc.signJwt({
       environment: "desktop-internal-build",
       run_id: runId,
@@ -3434,7 +3434,7 @@ describe("internal-release-relay end-to-end", () => {
 
     // Stage win-arm64 and retry promote -> succeeds with all 6 targets including win32/arm64.
     for (const item of [
-      { name: `CoByte-${version}-arm64.exe`, body: winArm64Payload },
+      { name: `Raylane-${version}-arm64.exe`, body: winArm64Payload },
       {
         name: "desktop-build-info.json",
         body: JSON.stringify({
@@ -3557,8 +3557,8 @@ describe("internal-release-relay end-to-end", () => {
       oidcJwksUrl: oidc.jwksUrl,
       oidcIssuer: oidc.issuer,
       oidcAudience: oidc.audience,
-      githubRepository: "kaku1210/CoByte",
-      githubWorkflow: "kaku1210/CoByte/.github/workflows/release.yml",
+      githubRepository: "imTingFeng/Raylane",
+      githubWorkflow: "imTingFeng/Raylane/.github/workflows/release.yml",
       buildEnvironment: "desktop-internal-build",
       publishEnvironment: "desktop-internal-publish",
     });
@@ -3566,7 +3566,7 @@ describe("internal-release-relay end-to-end", () => {
     // Lower sealSeq Run A faults after sealing, higher sealSeq Run B publishes the same version;
     // Run A request recovery must return 409 conflict instead of superseded 200.
     {
-      const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-relay-r9-1a-"));
+      const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-relay-r9-1a-"));
       activeCleanups.push(() => NodeFSP.rm(dataDir, { recursive: true, force: true }));
       const baseConfig = makeBaseConfig(dataDir);
 
@@ -3798,7 +3798,9 @@ describe("internal-release-relay end-to-end", () => {
     // Lower sealSeq Run A faults after sealing and Run B publishes the same version before restart;
     // startup recovery must seal Run A as a conflict instead of finalizing it as superseded.
     {
-      const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-relay-r9-1a2-"));
+      const dataDir = await NodeFSP.mkdtemp(
+        NodePath.join(NodeOS.tmpdir(), "raylane-relay-r9-1a2-"),
+      );
       activeCleanups.push(() => NodeFSP.rm(dataDir, { recursive: true, force: true }));
       const baseConfig = makeBaseConfig(dataDir);
 
@@ -4082,7 +4084,7 @@ describe("internal-release-relay end-to-end", () => {
     // Both Run A and higher-sealSeq Run B seal identical manifest bytes; Run A finishes publishing
     // and Run B faults, so startup recovery must not attribute .pointer-state.json to Run B.
     {
-      const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-relay-r9-1b-"));
+      const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-relay-r9-1b-"));
       activeCleanups.push(() => NodeFSP.rm(dataDir, { recursive: true, force: true }));
       const baseConfig = makeBaseConfig(dataDir);
 
@@ -4333,9 +4335,9 @@ describe("internal-release-relay end-to-end", () => {
         sourceRevision: sharedRev,
         databaseMigration: 95,
         authMode: "oidc",
-        repository: "kaku1210/CoByte",
+        repository: "imTingFeng/Raylane",
         workflowSha: sharedRev,
-        workflowRef: "kaku1210/CoByte/.github/workflows/release.yml@refs/heads/main",
+        workflowRef: "imTingFeng/Raylane/.github/workflows/release.yml@refs/heads/main",
         artifactCount: 6,
         recoveredBeforeAck: true,
         pointerPublished: false,
@@ -4742,7 +4744,7 @@ describe("internal-release-relay end-to-end", () => {
   });
 
   it("freezes both pending runs until the current and previous release owners agree with the pointer", async () => {
-    const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-relay-pointer-"));
+    const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-relay-pointer-"));
     activeCleanups.push(() => NodeFSP.rm(dataDir, { recursive: true, force: true }));
     const { startRelayServer } = await import(
       NodeURL.pathToFileURL(
@@ -5003,7 +5005,7 @@ describe("internal-release-relay end-to-end", () => {
         "releases",
         versionA,
         "win-x64",
-        `CoByte-${versionA}-x64.exe`,
+        `Raylane-${versionA}-x64.exe`,
       );
       const oldBytes = await NodeFSP.readFile(oldArtifact);
       await NodeFSP.writeFile(oldArtifact, Buffer.alloc(oldBytes.length));
@@ -5043,7 +5045,7 @@ describe("internal-release-relay end-to-end", () => {
         NodePath.resolve(import.meta.dirname, "../infra/internal-release-relay/server.mjs"),
       ).href
     );
-    const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-relay-bind-"));
+    const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-relay-bind-"));
     activeCleanups.push(() => NodeFSP.rm(dataDir, { recursive: true, force: true }));
     const token = "local-bind-test";
     const config = {
@@ -5105,7 +5107,7 @@ describe("internal-release-relay end-to-end", () => {
     vi.setSystemTime(new Date("2026-12-09T12:00:00Z"));
     const second = await startRelayServer(config);
     try {
-      const installer = NodePath.join(staging, "win-x64", `CoByte-${version}-x64.exe`);
+      const installer = NodePath.join(staging, "win-x64", `Raylane-${version}-x64.exe`);
       const original = await NodeFSP.readFile(installer);
       await NodeFSP.writeFile(installer, Buffer.alloc(original.length));
       const denied = await promote(second.url);
@@ -5128,7 +5130,7 @@ describe("internal-release-relay end-to-end", () => {
 
   it("enforces strict mutual exclusion between production OIDC CI auth and isolated local-test static CI auth (R9-2)", async () => {
     const oidc = await startMockOidcServer();
-    const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-relay-r9-2-"));
+    const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-relay-r9-2-"));
     activeCleanups.push(() => NodeFSP.rm(dataDir, { recursive: true, force: true }));
 
     const sha256 = (value: string) =>
@@ -5172,7 +5174,7 @@ describe("internal-release-relay end-to-end", () => {
           INTERNAL_RELAY_ENROLLMENT_TOKEN_SHA256S: enrollmentDigest,
           INTERNAL_RELAY_LOCAL_TEST_STATIC_CI_ONLY: "true",
           INTERNAL_RELAY_CI_TOKEN_SHA256: staticCiDigest,
-          INTERNAL_RELAY_GITHUB_REPOSITORY: "kaku1210/CoByte",
+          INTERNAL_RELAY_GITHUB_REPOSITORY: "imTingFeng/Raylane",
         }),
       /mutually exclusive with OIDC configuration/i,
     );
@@ -5231,8 +5233,8 @@ describe("internal-release-relay end-to-end", () => {
       oidcJwksUrl: oidc.jwksUrl,
       oidcIssuer: oidc.issuer,
       oidcAudience: oidc.audience,
-      githubRepository: "kaku1210/CoByte",
-      githubWorkflow: "kaku1210/CoByte/.github/workflows/release.yml",
+      githubRepository: "imTingFeng/Raylane",
+      githubWorkflow: "imTingFeng/Raylane/.github/workflows/release.yml",
       buildEnvironment: "desktop-internal-build",
       publishEnvironment: "desktop-internal-publish",
     });
@@ -5359,9 +5361,9 @@ describe("internal-release-relay end-to-end", () => {
       JSON.stringify({
         runId: "32003",
         authMode: "oidc",
-        repository: "kaku1210/CoByte",
+        repository: "imTingFeng/Raylane",
         workflowSha: staticRev,
-        workflowRef: "kaku1210/CoByte/.github/workflows/release.yml@refs/heads/main",
+        workflowRef: "imTingFeng/Raylane/.github/workflows/release.yml@refs/heads/main",
       }),
     );
     const crossModeStage = await fetch(`${staticServer.url}/staging/32003/win-x64/app.exe`, {
@@ -5403,7 +5405,7 @@ describe("internal-release-relay end-to-end", () => {
   });
 
   it("enforces all 6 required targets at startup and rejects reduced target subsets (R9-4)", async () => {
-    const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-relay-r9-4-"));
+    const dataDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-relay-r9-4-"));
     activeCleanups.push(() => NodeFSP.rm(dataDir, { recursive: true, force: true }));
 
     const relayModule = (await import(

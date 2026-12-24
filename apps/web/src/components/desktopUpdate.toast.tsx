@@ -1,4 +1,4 @@
-import type { DesktopBridge, DesktopUpdateState } from "@cobyte/contracts";
+import type { DesktopBridge, DesktopUpdateState } from "@raylane/contracts";
 import { msg, T } from "gt-react";
 import { ArrowRightIcon } from "lucide-react";
 

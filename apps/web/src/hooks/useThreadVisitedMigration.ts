@@ -1,6 +1,6 @@
-import { scopeThreadRef, scopedThreadKey } from "@cobyte/client-runtime/environment";
-import type { EnvironmentThreadShell } from "@cobyte/client-runtime/state/shell";
-import { runAtomCommand } from "@cobyte/client-runtime/state/runtime";
+import { scopeThreadRef, scopedThreadKey } from "@raylane/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@raylane/client-runtime/state/shell";
+import { runAtomCommand } from "@raylane/client-runtime/state/runtime";
 import type { AtomRegistry } from "effect/reactivity";
 
 import { environmentThreadShells, threadEnvironment } from "../state/threads";

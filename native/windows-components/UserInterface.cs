@@ -5,7 +5,7 @@ using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
 
-namespace CoByte.Components
+namespace Raylane.Components
 {
     internal static class UI
     {

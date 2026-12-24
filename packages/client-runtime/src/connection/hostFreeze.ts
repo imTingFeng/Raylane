@@ -1,4 +1,4 @@
-import type { ServerEventLoopStall } from "@cobyte/contracts";
+import type { ServerEventLoopStall } from "@raylane/contracts";
 import { mFallback, msg } from "gt-i18n";
 import type { MFunctionType } from "gt-i18n/types";
 
@@ -33,6 +33,6 @@ export function hostFreezeNotice(
               cpuCount,
             }),
           )
-        : resolve(msg("CoByte on {host} was too busy to answer.", { host: hostLabel })),
+        : resolve(msg("Raylane on {host} was too busy to answer.", { host: hostLabel })),
   };
 }

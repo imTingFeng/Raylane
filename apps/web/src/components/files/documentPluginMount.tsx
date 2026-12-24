@@ -1,7 +1,7 @@
 import type {
   UiModuleClientExport,
   UiModuleMountContext,
-} from "@cobyte/plugin-ui-renderer/moduleProtocol";
+} from "@raylane/plugin-ui-renderer/moduleProtocol";
 import { GTProvider, initializeGTSPA } from "gt-react";
 import { createRoot } from "react-dom/client";
 import type { ComponentProps, ReactNode } from "react";

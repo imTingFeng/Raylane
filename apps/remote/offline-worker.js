@@ -1,5 +1,5 @@
 // Installed only for a persistent device. Cache only the public assets listed at build time.
-const prefix = "cobyte-remote-shell-" + new URL(self.registration.scope).pathname + "-";
+const prefix = "raylane-remote-shell-" + new URL(self.registration.scope).pathname + "-";
 const cache = prefix + RELEASE_HASH;
 const list = RELEASE_FILES.map((file) => new URL(file, self.registration.scope).href);
 addEventListener("install", (event) =>
@@ -59,12 +59,12 @@ function buildTargetUrl(target) {
 }
 
 const REDACTED_TEMPLATES = {
-  approval: { title: "CoByte", body: "An approval request is waiting for your review." },
-  question: { title: "CoByte", body: "A conversation is waiting for your answer." },
-  completed: { title: "CoByte", body: "A remote task has finished." },
-  error: { title: "CoByte", body: "A remote task needs attention." },
-  message: { title: "CoByte", body: "New activity in your remote workspace." },
-  activity: { title: "CoByte", body: "A remote conversation needs your attention." },
+  approval: { title: "Raylane", body: "An approval request is waiting for your review." },
+  question: { title: "Raylane", body: "A conversation is waiting for your answer." },
+  completed: { title: "Raylane", body: "A remote task has finished." },
+  error: { title: "Raylane", body: "A remote task needs attention." },
+  message: { title: "Raylane", body: "New activity in your remote workspace." },
+  activity: { title: "Raylane", body: "A remote conversation needs your attention." },
 };
 
 function sanitizeTarget(raw) {
@@ -93,7 +93,7 @@ addEventListener("push", (event) => {
   // Always render redacted lock-screen text from local templates selected by a validated event type;
   // never echo arbitrary sender-supplied title/body text onto the lock screen.
   let eventType = "activity";
-  let tag = "cobyte-remote";
+  let tag = "raylane-remote";
   let target = {};
   try {
     const parsed = event.data?.json();
@@ -137,7 +137,7 @@ addEventListener("notificationclick", (event) => {
       for (const win of windows) {
         if (win.url.startsWith(self.registration.scope)) {
           await win.focus();
-          win.postMessage({ type: "cobyte.deeplink", target });
+          win.postMessage({ type: "raylane.deeplink", target });
           return;
         }
       }

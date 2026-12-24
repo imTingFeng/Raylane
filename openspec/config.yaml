@@ -1,7 +1,7 @@
 schema: spec-driven
 context: |
-  项目：CoByte（基于 CoByte 底座构建的独立插件化桌面与 Web Agent 工作台，仓库位于 D:\Project\AgentLearn\cobyte-repo）。
-  项目事实与技术栈：TypeScript + Effect 4 + Vite/React + Electron + pnpm workspace（vp 工具链），运行数据隔离在 ~/.cobyte（绝不写入 ~/.cobyte 或 ~/.cobyte）。
+  项目：Raylane（基于 Raylane 底座构建的独立插件化桌面与 Web Agent 工作台，仓库位于 D:\Project\AgentLearn\raylane-repo）。
+  项目事实与技术栈：TypeScript + Effect 4 + Vite/React + Electron + pnpm workspace（vp 工具链），运行数据隔离在 ~/.raylane（绝不写入 ~/.raylane 或 ~/.raylane）。
   权威入口：项目根 AGENTS.md、seam-ledger.json（scripts/check-seams.ts 强制上游缝隙纪律）、scripts/check-zero-telemetry.ts、apps/server/src/provider/AgentContextBudget.test.ts。
   验证入口：vp test run <files>、vp run typecheck、vp run check:changed、node scripts/check-seams.ts、node scripts/check-zero-telemetry.ts。
   人工可读正文使用简体中文；机器字段、API、命令、路径、schema 字段和固定解析标记保留原文。

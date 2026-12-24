@@ -1,15 +1,15 @@
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
-import type { ChildThreadApproval } from "@cobyte/client-runtime/state/thread-requests";
+} from "@raylane/client-runtime/state/runtime";
+import type { ChildThreadApproval } from "@raylane/client-runtime/state/thread-requests";
 import {
   AuthOrchestrationOperateScope,
   type OrchestrationV2Subagent,
   type OrchestrationV2TurnItem,
   type ScopedThreadRef,
   type ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useGT, useMessages } from "gt-react";
 import {
   ChevronDownIcon,

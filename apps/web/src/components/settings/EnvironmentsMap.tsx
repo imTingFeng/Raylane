@@ -6,14 +6,14 @@ import {
   connectionRouteLabelText,
   connectionRoutes,
   routeHttpBaseUrl,
-} from "@cobyte/client-runtime/connection";
+} from "@raylane/client-runtime/connection";
 import {
   ANOTHER_ADDRESS,
   linkableMachines,
   offersLinkedEnvironments,
-} from "@cobyte/client-runtime/link-request";
-import type { PeerLinkHealth } from "@cobyte/client-runtime/state/peerLinks";
-import { AuthAccessWriteScope, type EnvironmentId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/link-request";
+import type { PeerLinkHealth } from "@raylane/client-runtime/state/peerLinks";
+import { AuthAccessWriteScope, type EnvironmentId } from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import { useGT, useMessages } from "gt-react";
@@ -196,11 +196,11 @@ const ROUTE_STYLES: Record<
 function routeKindLabel(kind: ConnectionRouteKind, gt: GT): string {
   switch (kind) {
     case "relay":
-      return "CoByte Connect";
+      return "Raylane Connect";
     case "loopback":
       return gt("This device");
     case "p2p":
-      return "CoByte P2P";
+      return "Raylane P2P";
     case "lan":
       return "LAN";
     case "tailnet":
@@ -671,7 +671,7 @@ function FleetCanvas({
       false,
     );
   });
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- measures the canvas with ResizeObserver, and React's wheel listener is passive so it cannot stop the page zooming
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- measures the canvas with ResizeObserver, and React's wheel listener is passive so it cannot stop the page zooming
   useEffect(() => {
     if (canvas === null) return;
     const stopObserving = observeResize(canvas, ([entry]) => {
@@ -2072,7 +2072,7 @@ const FleetScene = memo(function FleetScene({
               {...focusProps(
                 target,
                 rect,
-                gt("{label}, on your CoByte Connect account, not added to this app. {status}", {
+                gt("{label}, on your Raylane Connect account, not added to this app. {status}", {
                   label: node.label,
                   status: connectAvailabilityText(node.availability, gt),
                 }),

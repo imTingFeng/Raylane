@@ -4,7 +4,7 @@ import {
   repositoryRewindCheckpoint,
   TASK_FOLDER_DEFAULT_REPOSITORIES_MAX,
   type TaskFolder,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import type {
   CheckpointScopeId,
   OrchestrationV2Checkpoint,
@@ -15,8 +15,8 @@ import type {
   ThreadTurnRepositoryDiff,
   VcsStatusResult,
   WorkspaceFolder,
-} from "@cobyte/contracts";
-import { isAbsolutePath } from "@cobyte/shared/path";
+} from "@raylane/contracts";
+import { isAbsolutePath } from "@raylane/shared/path";
 
 type ChangedFiles = OrchestrationV2Checkpoint["files"];
 

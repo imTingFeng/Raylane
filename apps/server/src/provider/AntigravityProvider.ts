@@ -1,4 +1,4 @@
-import { resolveProviderProbeTimeoutMs } from "@cobyte/provider-core/server/snapshotProbe";
+import { resolveProviderProbeTimeoutMs } from "@raylane/provider-core/server/snapshotProbe";
 import {
   ANTIGRAVITY_DEFAULT_MODEL,
   ProviderDriverKind,
@@ -9,8 +9,8 @@ import {
   type ServerProviderModel,
   type ServerProviderSlashCommand,
   type ServerProviderUsageLimits,
-} from "@cobyte/contracts";
-import { createModelCapabilities } from "@cobyte/shared/model";
+} from "@raylane/contracts";
+import { createModelCapabilities } from "@raylane/shared/model";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -24,23 +24,23 @@ import * as SubscriptionRef from "effect/SubscriptionRef";
 import type * as EffectAcpErrors from "effect-acp/errors";
 import type * as EffectAcpSchema from "effect-acp/compat";
 
-import type * as AcpSessionRuntime from "@cobyte/provider-acp/server/AcpSessionRuntime";
-import { parseSessionModeState } from "@cobyte/provider-acp/server/runtimeModel";
-import { acpProviderOptionDescriptors } from "@cobyte/provider-acp/server/sessionConfig";
+import type * as AcpSessionRuntime from "@raylane/provider-acp/server/AcpSessionRuntime";
+import { parseSessionModeState } from "@raylane/provider-acp/server/runtimeModel";
+import { acpProviderOptionDescriptors } from "@raylane/provider-acp/server/sessionConfig";
 import {
   DeferringFailedCheck,
   makeManagedServerProvider,
-} from "@cobyte/provider-core/server/managedProvider";
+} from "@raylane/provider-core/server/managedProvider";
 import {
   makeManualOnlyProviderMaintenanceCapabilities,
   type ProviderMaintenanceCapabilities,
-} from "@cobyte/provider-core/server/maintenanceResolver";
+} from "@raylane/provider-core/server/maintenanceResolver";
 import {
   buildServerProvider,
   isCommandMissingCause,
   type ServerProviderDraft,
-} from "@cobyte/provider-core/server/snapshotProbe";
-import { resolveUsageLimitsAfterProbe } from "@cobyte/provider-core/server/usageLimits";
+} from "@raylane/provider-core/server/snapshotProbe";
+import { resolveUsageLimitsAfterProbe } from "@raylane/provider-core/server/usageLimits";
 
 import {
   antigravitySupportsManualCompaction,
@@ -70,7 +70,7 @@ function withCompactionCapability(draft: ServerProviderDraft): ServerProviderDra
   };
 }
 // Set while a finished quota read republishes, so that health check does not read again.
-const PublishingUsage = Context.Reference<boolean>("cobyte/provider/AntigravityPublishingUsage", {
+const PublishingUsage = Context.Reference<boolean>("raylane/provider/AntigravityPublishingUsage", {
   defaultValue: () => false,
 });
 
@@ -239,7 +239,7 @@ export const makeAntigravityProvider = Effect.fn("makeAntigravityProvider")(func
         auth: { status: "unknown", ...(options.auth ? { type: options.auth.type } : {}) },
         message: settings.enabled
           ? "Checking Antigravity availability."
-          : "Antigravity is disabled in CoByte settings.",
+          : "Antigravity is disabled in Raylane settings.",
       },
     }),
     setup: { canAuthenticate: true, canInstall: true },

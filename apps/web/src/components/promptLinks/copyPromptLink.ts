@@ -1,17 +1,17 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
-import type { EnvironmentProject } from "@cobyte/client-runtime/state/shell";
-import { isAttachmentOnlyBootstrapPrompt } from "@cobyte/shared/composerContextReferences";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
+import type { EnvironmentProject } from "@raylane/client-runtime/state/shell";
+import { isAttachmentOnlyBootstrapPrompt } from "@raylane/shared/composerContextReferences";
 import {
   type ModelSelection,
   repositoryGroupingKeyOf,
   type ServerProvider,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   buildNewThreadLink,
   parsePromptLinkRepository,
   PROMPT_LINK_MAX_PROMPT_LENGTH,
   type PromptLinkRepository,
-} from "@cobyte/shared/promptLinks";
+} from "@raylane/shared/promptLinks";
 
 import { type ComposerThreadTarget, useComposerDraftStore } from "~/composerDraftStore";
 import { writeTextToClipboard } from "~/hooks/useCopyToClipboard";

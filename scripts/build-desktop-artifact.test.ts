@@ -20,7 +20,7 @@ import * as Sink from "effect/Sink";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import { fromYaml } from "@cobyte/shared/schemaYaml";
+import { fromYaml } from "@raylane/shared/schemaYaml";
 
 import {
   buildDesktopBundles,
@@ -82,13 +82,13 @@ import {
   ReleasePackageManifestError,
   releasePackageFiles,
 } from "./update-release-package-versions.ts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import {
   DesktopLocalPackageInfo,
   LOCAL_PACKAGE_INFO_FILE,
   LOCAL_UNPACKED_DIR_NAME,
-} from "@cobyte/contracts";
-import { symlinksSupported } from "@cobyte/shared/testing/symlinks";
+} from "@raylane/contracts";
+import { symlinksSupported } from "@raylane/shared/testing/symlinks";
 
 const encodeModuleUrl = Schema.encodeEffect(Schema.fromJsonString(Schema.String));
 const decodePackageVersion = Schema.decodeUnknownEffect(
@@ -108,7 +108,7 @@ const makeLinuxCliArchiveFixture = Effect.fn("test.makeLinuxCliArchiveFixture")(
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const contentRoot = path.join(input.root, "content");
   const members = [
-    `${input.stem}/t3`,
+    `${input.stem}/raylane`,
     `${input.stem}/client/index.html`,
     `${input.stem}/node_modules/node-pty/package.json`,
     `${input.stem}/node_modules/node-pty/build/Release/pty.node`,
@@ -187,10 +187,10 @@ const makeWindowsPayloadFixture = Effect.fn("test.makeWindowsPayloadFixture")(fu
     );
   }
   yield* fs.writeFileString(
-    path.join(resourcesDir, "resource-monitor/cobyte-resource-monitor.exe"),
+    path.join(resourcesDir, "resource-monitor/raylane-resource-monitor.exe"),
     "monitor",
   );
-  const appExecutableName = "cobyte.exe";
+  const appExecutableName = "raylane.exe";
   yield* fs.writeFileString(path.join(packagedAppDir, appExecutableName), "electron");
   yield* fs.writeFileString(path.join(packagedAppDir, "chrome_crashpad_handler.exe"), "crashpad");
 
@@ -201,7 +201,7 @@ const makeWindowsPayloadFixture = Effect.fn("test.makeWindowsPayloadFixture")(fu
         ? yield* makeLinuxCliArchiveFixture({
             root: path.join(tempDir, "wsl-runtime"),
             stem: "apps",
-            omitMembers: ["apps/t3", "apps/client/index.html"],
+            omitMembers: ["apps/raylane", "apps/client/index.html"],
             extraMembers: ["apps/server/dist/bin.mjs", "node_modules/node-pty/package.json"],
           })
         : yield* makeLinuxCliArchiveFixture({
@@ -250,7 +250,7 @@ const makePackagedAppFixture = Effect.fn("test.makePackagedAppFixture")(function
   const stageDistDir = path.join(tempDir, "dist");
   const resourcesDir = path.join(
     stageDistDir,
-    input.resourcesPath ?? "mac-arm64/CoByte.app/Contents/Resources",
+    input.resourcesPath ?? "mac-arm64/Raylane.app/Contents/Resources",
   );
   yield* fs.makeDirectory(resourcesDir, { recursive: true });
   yield* Effect.promise(() =>
@@ -562,7 +562,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         undefined,
         false,
         "arm64",
-        "kaku1210/CoByte",
+        "imTingFeng/Raylane",
       );
 
       assert.isNull(preview.publish);
@@ -577,15 +577,15 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       assert.deepStrictEqual(release.publish, [
         {
           provider: "github",
-          owner: "kaku1210",
-          repo: "CoByte",
+          owner: "imTingFeng",
+          repo: "Raylane",
           releaseType: "release",
         },
       ]);
     }).pipe(
       Effect.provide(
         ConfigProvider.layer(
-          ConfigProvider.fromEnv({ env: { GITHUB_REPOSITORY: "kaku1210/CoByte" } }),
+          ConfigProvider.fromEnv({ env: { GITHUB_REPOSITORY: "imTingFeng/Raylane" } }),
         ),
       ),
     ),
@@ -603,10 +603,10 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         undefined,
         false,
         "arm64",
-        "kaku1210/CoByte",
+        "imTingFeng/Raylane",
       );
       assert.deepStrictEqual(config.publish, [
-        { provider: "github", owner: "kaku1210", repo: "CoByte", releaseType: "release" },
+        { provider: "github", owner: "imTingFeng", repo: "Raylane", releaseType: "release" },
       ]);
     }).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} })))),
   );
@@ -623,10 +623,10 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         undefined,
         false,
         "x64",
-        "kaku1210/CoByte",
+        "imTingFeng/Raylane",
       );
 
-      assert.nestedPropertyVal(linux, "linux.desktop.entry.StartupWMClass", "dev.cobyte.desktop");
+      assert.nestedPropertyVal(linux, "linux.desktop.entry.StartupWMClass", "dev.raylane.desktop");
     }),
   );
 
@@ -646,7 +646,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     }).pipe(
       Effect.provide(
         ConfigProvider.layer(
-          ConfigProvider.fromEnv({ env: { GITHUB_REPOSITORY: "kaku1210/CoByte" } }),
+          ConfigProvider.fromEnv({ env: { GITHUB_REPOSITORY: "imTingFeng/Raylane" } }),
         ),
       ),
     ),
@@ -666,7 +666,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
             undefined,
             false,
             "arm64",
-            "kaku1210/CoByte",
+            "imTingFeng/Raylane",
           );
           const mac = config.mac as { extendInfo: Record<string, unknown> };
           for (const key of [
@@ -906,7 +906,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
                 ConfigProvider.fromEnv({
                   env: {
                     npm_config_python: pythonPath,
-                    COBYTE_DESKTOP_REUSE_RESOURCE_MONITOR: "true",
+                    RAYLANE_DESKTOP_REUSE_RESOURCE_MONITOR: "true",
                   },
                 }),
               ),
@@ -952,7 +952,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
               spawner,
               ConfigProvider.layer(
                 ConfigProvider.fromEnv({
-                  env: { COBYTE_DESKTOP_REUSE_RESOURCE_MONITOR: "true" },
+                  env: { RAYLANE_DESKTOP_REUSE_RESOURCE_MONITOR: "true" },
                 }),
               ),
             ),
@@ -966,7 +966,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     ),
   );
 
-  // The fixture's cobyte.exe is a text placeholder, not an executable. These
+  // The fixture's raylane.exe is a text placeholder, not an executable. These
   // cases reach the native-load probe, so pin only that host-platform check to
   // Linux. Host-native paths and the real Windows tar/archive checks still run.
   it.effect("validates every ASAR-unpacked native in the packaged Windows payload", () =>
@@ -1359,7 +1359,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         yield* fs.writeFileString(nativePath, "native-binary");
         const resourceMonitorPath = path.join(
           fixture.packagedAppDir,
-          "resources/resource-monitor/cobyte-resource-monitor.exe",
+          "resources/resource-monitor/raylane-resource-monitor.exe",
         );
         yield* fs.remove(resourceMonitorPath);
         yield* fs.makeDirectory(resourceMonitorPath);
@@ -1373,7 +1373,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         assert.instanceOf(resourceMonitorError, WindowsPackagedPayloadValidationError);
         assert.equal(resourceMonitorError.reason, "resource-monitor-missing");
         assert.deepStrictEqual(resourceMonitorError.missingFiles, [
-          "resource-monitor/cobyte-resource-monitor.exe",
+          "resource-monitor/raylane-resource-monitor.exe",
         ]);
       }),
     ),
@@ -1404,7 +1404,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         const path = yield* Path.Path;
         const fixture = yield* makeWindowsPayloadFixture({
           copyUnpackedNatives: true,
-          serverEntrySource: 'import "cobyte-deliberately-missing-package";\n',
+          serverEntrySource: 'import "raylane-deliberately-missing-package";\n',
         });
         const error = yield* verifyPackagedBundleIsSelfContained({
           asarPath: path.join(fixture.packagedAppDir, "resources", WINDOWS_SERVER_ASAR_RESOURCE),
@@ -1412,7 +1412,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         }).pipe(Effect.flip);
 
         assert.instanceOf(error, BundleNotSelfContainedError);
-        assert.include(error.output, "cobyte-deliberately-missing-package");
+        assert.include(error.output, "raylane-deliberately-missing-package");
       }),
     ),
   );
@@ -1421,14 +1421,14 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     Effect.scoped(
       Effect.gen(function* () {
         const fixture = yield* makePackagedAppFixture({
-          serverEntrySource: 'import "cobyte-deliberately-missing-package";\n',
+          serverEntrySource: 'import "raylane-deliberately-missing-package";\n',
         });
         const error = yield* validateMacPackagedPayload({
           stageDistDir: fixture.stageDistDir,
         }).pipe(Effect.flip);
 
         assert.instanceOf(error, BundleNotSelfContainedError);
-        assert.include(error.output, "cobyte-deliberately-missing-package");
+        assert.include(error.output, "raylane-deliberately-missing-package");
       }),
     ),
   );
@@ -1457,7 +1457,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     ).pipe(
       Effect.provide(
         ConfigProvider.layer(
-          ConfigProvider.fromEnv({ env: { COBYTE_DESKTOP_UNTRUSTED_BUNDLE: "true" } }),
+          ConfigProvider.fromEnv({ env: { RAYLANE_DESKTOP_UNTRUSTED_BUNDLE: "true" } }),
         ),
       ),
     ),
@@ -1510,7 +1510,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const stageDistDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-mac-payload-test-" });
-        yield* fs.makeDirectory(`${stageDistDir}/mac-arm64/CoByte.app/Contents/Resources`, {
+        yield* fs.makeDirectory(`${stageDistDir}/mac-arm64/Raylane.app/Contents/Resources`, {
           recursive: true,
         });
         const error = yield* validateMacPackagedPayload({ stageDistDir }).pipe(Effect.flip);
@@ -1526,13 +1526,13 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         const fs = yield* FileSystem.FileSystem;
         const fixture = yield* makePackagedAppFixture({
           resourcesPath: "linux-arm64-unpacked/resources",
-          serverEntrySource: 'import "cobyte-deliberately-missing-package";\n',
+          serverEntrySource: 'import "raylane-deliberately-missing-package";\n',
         });
         const error = yield* validateLinuxPackagedPayload({
           stageDistDir: fixture.stageDistDir,
         }).pipe(Effect.flip);
         assert.instanceOf(error, BundleNotSelfContainedError);
-        assert.include(error.output, "cobyte-deliberately-missing-package");
+        assert.include(error.output, "raylane-deliberately-missing-package");
 
         const emptyStage = yield* fs.makeTempDirectoryScoped({ prefix: "t3-linux-payload-test-" });
         const missing = yield* validateLinuxPackagedPayload({ stageDistDir: emptyStage }).pipe(
@@ -1548,7 +1548,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       Effect.gen(function* () {
         const fixture = yield* makeWindowsPayloadFixture({
           copyUnpackedNatives: true,
-          serverEntrySource: 'import "cobyte-deliberately-missing-package";\n',
+          serverEntrySource: 'import "raylane-deliberately-missing-package";\n',
         });
         yield* validateWindowsPackagedPayload({
           stageDistDir: fixture.stageDistDir,
@@ -1569,24 +1569,24 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
 
   it("derives macOS passkey signing configuration from the Clerk publishable key", () => {
     const configuration = resolveMacPasskeySigningConfiguration({
-      COBYTE_APPLE_TEAM_ID: "abc1234567",
-      COBYTE_MACOS_PROVISIONING_PROFILE: "/tmp/cobyte.provisionprofile",
-      COBYTE_CLERK_PUBLISHABLE_KEY: `pk_test_${btoa("example.clerk.accounts.dev$")}`,
+      RAYLANE_APPLE_TEAM_ID: "abc1234567",
+      RAYLANE_MACOS_PROVISIONING_PROFILE: "/tmp/raylane.provisionprofile",
+      RAYLANE_CLERK_PUBLISHABLE_KEY: `pk_test_${btoa("example.clerk.accounts.dev$")}`,
     });
 
     assert.deepStrictEqual(configuration, {
-      appId: "dev.cobyte.desktop",
+      appId: "dev.raylane.desktop",
       teamId: "ABC1234567",
       rpDomains: ["example.clerk.accounts.dev"],
-      provisioningProfilePath: "/tmp/cobyte.provisionprofile",
+      provisioningProfilePath: "/tmp/raylane.provisionprofile",
     });
   });
 
   it("normalizes explicit macOS passkey RP domains and renders required entitlements", () => {
     const configuration = resolveMacPasskeySigningConfiguration({
-      COBYTE_APPLE_TEAM_ID: "ABC1234567",
-      COBYTE_MACOS_PROVISIONING_PROFILE: "/tmp/cobyte.provisionprofile",
-      COBYTE_CLERK_PASSKEY_RP_DOMAINS:
+      RAYLANE_APPLE_TEAM_ID: "ABC1234567",
+      RAYLANE_MACOS_PROVISIONING_PROFILE: "/tmp/raylane.provisionprofile",
+      RAYLANE_CLERK_PASSKEY_RP_DOMAINS:
         " Clerk.Example.com,example.clerk.accounts.dev,clerk.example.com ",
     });
     const entitlements = renderMacPasskeyEntitlements(configuration, {
@@ -1598,7 +1598,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       "clerk.example.com",
       "example.clerk.accounts.dev",
     ]);
-    assert.include(entitlements, "<string>ABC1234567.dev.cobyte.desktop</string>");
+    assert.include(entitlements, "<string>ABC1234567.dev.raylane.desktop</string>");
     assert.include(entitlements, "<string>webcredentials:clerk.example.com</string>");
     assert.include(entitlements, "<string>webcredentials:example.clerk.accounts.dev</string>");
     assert.include(entitlements, "<key>com.apple.security.cs.allow-jit</key>");
@@ -1613,7 +1613,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
   });
 
   it("grants in-app browser passkey entitlements only when the provisioning profile does", () => {
-    const configuration = { appId: "dev.cobyte.desktop", teamId: "ABC1234567" };
+    const configuration = { appId: "dev.raylane.desktop", teamId: "ABC1234567" };
     const profile = (entitlements: string, outside = "") =>
       `0\x82\x1f\x9a\x06\t*\x86H<?xml version="1.0"?><plist version="1.0"><dict>${outside}<key>Entitlements</key><dict>${entitlements}</dict></dict></plist>\x00\x01`;
     const teamWildcardGroups = `<key>keychain-access-groups</key>
@@ -1655,7 +1655,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         configuration,
       ),
       {
-        touchIdKeychainAccessGroup: "ABC1234567.dev.cobyte.desktop.webauthn",
+        touchIdKeychainAccessGroup: "ABC1234567.dev.raylane.desktop.webauthn",
         browserPasskeys: true,
       },
     );
@@ -1671,7 +1671,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     );
     assert.match(
       entitlements,
-      /<key>keychain-access-groups<\/key>\s*<array>\s*<string>ABC1234567\.dev\.cobyte\.desktop\.webauthn<\/string>\s*<\/array>/u,
+      /<key>keychain-access-groups<\/key>\s*<array>\s*<string>ABC1234567\.dev\.raylane\.desktop\.webauthn<\/string>\s*<\/array>/u,
     );
     assert.match(
       entitlements,
@@ -1690,21 +1690,21 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     };
 
     const missingProfileError = captureError({
-      COBYTE_APPLE_TEAM_ID: "ABC1234567",
-      COBYTE_CLERK_PASSKEY_RP_DOMAINS: "example.clerk.accounts.dev",
+      RAYLANE_APPLE_TEAM_ID: "ABC1234567",
+      RAYLANE_CLERK_PASSKEY_RP_DOMAINS: "example.clerk.accounts.dev",
     });
     assert.instanceOf(missingProfileError, MissingMacPasskeyProvisioningProfileError);
     assert.equal(
       missingProfileError.message,
-      "COBYTE_MACOS_PROVISIONING_PROFILE must point to an Associated Domains provisioning profile.",
+      "RAYLANE_MACOS_PROVISIONING_PROFILE must point to an Associated Domains provisioning profile.",
     );
 
     const unsafeDomain =
       "https://domain-user:domain-secret@example.clerk.accounts.dev/path?token=query-secret";
     const invalidDomainError = captureError({
-      COBYTE_APPLE_TEAM_ID: "ABC1234567",
-      COBYTE_MACOS_PROVISIONING_PROFILE: "/tmp/cobyte.provisionprofile",
-      COBYTE_CLERK_PASSKEY_RP_DOMAINS: unsafeDomain,
+      RAYLANE_APPLE_TEAM_ID: "ABC1234567",
+      RAYLANE_MACOS_PROVISIONING_PROFILE: "/tmp/raylane.provisionprofile",
+      RAYLANE_CLERK_PASSKEY_RP_DOMAINS: unsafeDomain,
     });
     assert.instanceOf(invalidDomainError, InvalidMacPasskeyRpDomainError);
     assert.equal(invalidDomainError.reason, "scheme-not-allowed");
@@ -1720,20 +1720,20 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     assert.throws(
       () =>
         resolveMacPasskeySigningConfiguration({
-          COBYTE_APPLE_TEAM_ID: "ABC1234567",
-          COBYTE_MACOS_PROVISIONING_PROFILE: "/tmp/cobyte.provisionprofile",
-          COBYTE_CLERK_PASSKEY_RP_DOMAINS: "example.clerk.accounts.dev:8443",
+          RAYLANE_APPLE_TEAM_ID: "ABC1234567",
+          RAYLANE_MACOS_PROVISIONING_PROFILE: "/tmp/raylane.provisionprofile",
+          RAYLANE_CLERK_PASSKEY_RP_DOMAINS: "example.clerk.accounts.dev:8443",
         }),
       /Invalid passkey RP domain/u,
     );
     const invalidPublishableKeyError = captureError({
-      COBYTE_APPLE_TEAM_ID: "ABC1234567",
-      COBYTE_MACOS_PROVISIONING_PROFILE: "/tmp/cobyte.provisionprofile",
-      COBYTE_CLERK_PUBLISHABLE_KEY: "pk_test_%",
+      RAYLANE_APPLE_TEAM_ID: "ABC1234567",
+      RAYLANE_MACOS_PROVISIONING_PROFILE: "/tmp/raylane.provisionprofile",
+      RAYLANE_CLERK_PUBLISHABLE_KEY: "pk_test_%",
     });
     assert.instanceOf(invalidPublishableKeyError, InvalidMacPasskeyPublishableKeyError);
     assert.ok(invalidPublishableKeyError.cause);
-    assert.equal(invalidPublishableKeyError.message, "COBYTE_CLERK_PUBLISHABLE_KEY is invalid.");
+    assert.equal(invalidPublishableKeyError.message, "RAYLANE_CLERK_PUBLISHABLE_KEY is invalid.");
     assert.notProperty(invalidPublishableKeyError, "publishableKey");
     assert.notInclude(invalidPublishableKeyError.message, "pk_test_%");
   });
@@ -1762,7 +1762,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
           undefined,
           false,
           "x64",
-          "kaku1210/CoByte",
+          "imTingFeng/Raylane",
         ).pipe(
           Effect.map((config) => {
             // Running the final EXE before resource editing leaves it locked on Windows.
@@ -1801,8 +1801,10 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
 
   it("parses Windows bsdtar member listings with CRLF line endings", () => {
     assert.deepStrictEqual(
-      parseWslRuntimeArchiveMembers("./t3-1.2.3-linux-x64/t3\r\nt3-1.2.3-linux-x64/client/\r\n"),
-      ["t3-1.2.3-linux-x64/t3", "t3-1.2.3-linux-x64/client"],
+      parseWslRuntimeArchiveMembers(
+        "./raylane-1.2.3-linux-x64/raylane\r\nraylane-1.2.3-linux-x64/client/\r\n",
+      ),
+      ["raylane-1.2.3-linux-x64/raylane", "raylane-1.2.3-linux-x64/client"],
     );
   });
 
@@ -1814,7 +1816,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-wsl-runtime-stage-" });
         const sourceArchivePath = yield* makeLinuxCliArchiveFixture({
           root,
-          stem: "t3-1.2.3-linux-x64",
+          stem: "raylane-1.2.3-linux-x64",
         });
         const stageAppDir = path.join(root, "app");
         const archivePath = path.join(stageAppDir, WSL_RUNTIME_ARCHIVE_EXTRA_RESOURCE.from);
@@ -1886,11 +1888,11 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
           ConfigProvider.layer(
             ConfigProvider.fromEnv({
               env: {
-                COBYTE_DESKTOP_SKIP_BUILD: "true",
-                COBYTE_DESKTOP_KEEP_STAGE: "true",
-                COBYTE_DESKTOP_SIGNED: "true",
-                COBYTE_DESKTOP_VERBOSE: "true",
-                COBYTE_DESKTOP_MOCK_UPDATES: "true",
+                RAYLANE_DESKTOP_SKIP_BUILD: "true",
+                RAYLANE_DESKTOP_KEEP_STAGE: "true",
+                RAYLANE_DESKTOP_SIGNED: "true",
+                RAYLANE_DESKTOP_VERBOSE: "true",
+                RAYLANE_DESKTOP_MOCK_UPDATES: "true",
               },
             }),
           ),
@@ -1918,7 +1920,7 @@ it.effect.skipIf(!symlinksSupported)("rebases packaged links into the isolated t
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const root = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-copy-symlinks-" });
+    const root = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-copy-symlinks-" });
     const source = path.join(root, "source");
     const destination = path.join(root, "destination");
     const packageDir = path.join(source, "node_modules/.pnpm/example@1/node_modules/example");
@@ -1964,10 +1966,10 @@ it.each([
   [
     "after local installers and published tags",
     [
-      "CoByte-Plus-0.1.7-plus.20261113.2-x64.exe",
-      "CoByte-Plus-0.1.7-plus.20261113.2-x64.exe.blockmap",
+      "Raylane-Plus-0.1.7-plus.20261113.2-x64.exe",
+      "Raylane-Plus-0.1.7-plus.20261113.2-x64.exe.blockmap",
       "v0.1.7-plus.20261113.4",
-      "CoByte-Plus-0.1.7-plus.20261112.9-x64.exe",
+      "Raylane-Plus-0.1.7-plus.20261112.9-x64.exe",
     ],
     "0.1.7-plus.20261113.5",
   ],
@@ -1987,7 +1989,7 @@ it.effect("preserves packaged app directories from the dir target", () =>
     const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-dir-artifact-" });
     const stage = path.join(root, "stage");
     const output = path.join(root, "output");
-    const app = path.join("mac-arm64", "CoByte.app", "Contents");
+    const app = path.join("mac-arm64", "Raylane.app", "Contents");
     yield* fs.makeDirectory(path.join(stage, app), { recursive: true });
     yield* fs.writeFileString(path.join(stage, app, "Info.plist"), "built-app");
     yield* fs.writeFileString(path.join(stage, "builder-debug.yml"), "debug");
@@ -2017,7 +2019,7 @@ it.effect.skipIf(!symlinksSupported)("preserves relative links when replacing di
     const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-dir-artifact-links-" });
     const stage = path.join(root, "stage");
     const output = path.join(root, "output");
-    const app = path.join("mac-arm64", "CoByte.app", "Contents");
+    const app = path.join("mac-arm64", "Raylane.app", "Contents");
     yield* fs.makeDirectory(path.join(stage, app), { recursive: true });
     yield* fs.writeFileString(path.join(stage, app, "Info.plist"), "built-app");
     yield* fs.symlink("Info.plist", path.join(stage, app, "Current"));
@@ -2041,25 +2043,25 @@ it.effect("publishes local-unpacked atomically and records unpackedDir in local-
     const decodeLocalPackage = Schema.decodeUnknownEffect(
       Schema.fromJsonString(DesktopLocalPackageInfo),
     );
-    const root = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-local-unpacked-" });
+    const root = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-local-unpacked-" });
     const sourceV1 = path.join(root, "win-unpacked-v1");
     const sourceV2 = path.join(root, "win-unpacked-v2");
     const output = path.join(root, "release");
     yield* fs.makeDirectory(path.join(sourceV1, "resources"), { recursive: true });
-    yield* fs.writeFileString(path.join(sourceV1, "CoByte.exe"), "exe-v1");
+    yield* fs.writeFileString(path.join(sourceV1, "Raylane.exe"), "exe-v1");
     yield* fs.writeFileString(path.join(sourceV1, "resources", "stale.txt"), "old");
 
     yield* fs.makeDirectory(path.join(sourceV2, "resources"), { recursive: true });
-    yield* fs.writeFileString(path.join(sourceV2, "CoByte.exe"), "exe-v2");
+    yield* fs.writeFileString(path.join(sourceV2, "Raylane.exe"), "exe-v2");
     yield* fs.writeFileString(path.join(sourceV2, "resources", "fresh.txt"), "new");
 
     const published1 = yield* publishLocalUnpackedPayload(sourceV1, output);
     assert.equal(published1, path.join(output, LOCAL_UNPACKED_DIR_NAME));
-    assert.equal(yield* fs.readFileString(path.join(published1, "CoByte.exe")), "exe-v1");
+    assert.equal(yield* fs.readFileString(path.join(published1, "Raylane.exe")), "exe-v1");
 
     // Re-publishing replaces previous contents cleanly without leaving stale files or scratch dirs.
     const published2 = yield* publishLocalUnpackedPayload(sourceV2, output);
-    assert.equal(yield* fs.readFileString(path.join(published2, "CoByte.exe")), "exe-v2");
+    assert.equal(yield* fs.readFileString(path.join(published2, "Raylane.exe")), "exe-v2");
     assert.isFalse(yield* fs.exists(path.join(published2, "resources", "stale.txt")));
     assert.equal(yield* fs.readFileString(path.join(published2, "resources", "fresh.txt")), "new");
     assert.isFalse(yield* fs.exists(path.join(output, `.${LOCAL_UNPACKED_DIR_NAME}.staging`)));
@@ -2068,7 +2070,7 @@ it.effect("publishes local-unpacked atomically and records unpackedDir in local-
     const buildInfo = {
       artifactVersion: "0.1.7-plus.20261204.2",
       upstreamVersion: "0.1.7",
-      repository: "kaku1210/CoByte",
+      repository: "imTingFeng/Raylane",
       sourceBranch: "develop",
       sourceRevision: "b".repeat(40),
       sourceDirty: false,
@@ -2077,7 +2079,7 @@ it.effect("publishes local-unpacked atomically and records unpackedDir in local-
       arch: "x64",
     };
     yield* fs.writeFileString(
-      path.join(output, `CoByte-${buildInfo.artifactVersion}-x64.exe`),
+      path.join(output, `Raylane-${buildInfo.artifactVersion}-x64.exe`),
       "installer",
     );
     yield* writeLocalPackageInfo(output, buildInfo, LOCAL_UNPACKED_DIR_NAME);
@@ -2097,14 +2099,14 @@ it.effect("publishes local-unpacked atomically and records unpackedDir in local-
 
 it.effect("resolves Beta and Internal app-update.yml feed URLs and omits them on previews", () =>
   Effect.gen(function* () {
-    const derived = yield* resolveAppUpdateFeedUrls("kaku1210/CoByte").pipe(
+    const derived = yield* resolveAppUpdateFeedUrls("imTingFeng/Raylane").pipe(
       Effect.provide(
         ConfigProvider.layer(
           ConfigProvider.fromEnv({
             env: {
-              COBYTE_DESKTOP_BETA_UPDATE_URL: "",
-              COBYTE_DESKTOP_INTERNAL_UPDATE_URL: "https://relay.cobyte.internal/desktop/",
-              COBYTE_DESKTOP_INTERNAL_UPDATE_FEED_URL: "",
+              RAYLANE_DESKTOP_BETA_UPDATE_URL: "",
+              RAYLANE_DESKTOP_INTERNAL_UPDATE_URL: "https://relay.raylane.internal/desktop/",
+              RAYLANE_DESKTOP_INTERNAL_UPDATE_FEED_URL: "",
             },
           }),
         ),
@@ -2112,17 +2114,17 @@ it.effect("resolves Beta and Internal app-update.yml feed URLs and omits them on
     );
     assert.deepStrictEqual(derived, {
       betaUpdateFeedUrl:
-        "https://github.com/kaku1210/CoByte/releases/download/update-feed/beta.json",
-      internalUpdateFeedUrl: "https://relay.cobyte.internal/desktop/internal.json",
-      stableUpdateRepository: "kaku1210/CoByte",
+        "https://github.com/imTingFeng/Raylane/releases/download/update-feed/beta.json",
+      internalUpdateFeedUrl: "https://relay.raylane.internal/desktop/internal.json",
+      stableUpdateRepository: "imTingFeng/Raylane",
     });
 
-    const unifiedRelayFallback = yield* resolveAppUpdateFeedUrls("kaku1210/CoByte").pipe(
+    const unifiedRelayFallback = yield* resolveAppUpdateFeedUrls("imTingFeng/Raylane").pipe(
       Effect.provide(
         ConfigProvider.layer(
           ConfigProvider.fromEnv({
             env: {
-              COBYTE_INTERNAL_RELEASE_URL: "https://updates-internal.example.com",
+              RAYLANE_INTERNAL_RELEASE_URL: "https://updates-internal.example.com",
             },
           }),
         ),
@@ -2130,20 +2132,20 @@ it.effect("resolves Beta and Internal app-update.yml feed URLs and omits them on
     );
     assert.deepStrictEqual(unifiedRelayFallback, {
       betaUpdateFeedUrl:
-        "https://github.com/kaku1210/CoByte/releases/download/update-feed/beta.json",
+        "https://github.com/imTingFeng/Raylane/releases/download/update-feed/beta.json",
       internalUpdateFeedUrl: "https://updates-internal.example.com/internal.json",
-      stableUpdateRepository: "kaku1210/CoByte",
+      stableUpdateRepository: "imTingFeng/Raylane",
     });
 
-    const explicit = yield* resolveAppUpdateFeedUrls("kaku1210/CoByte").pipe(
+    const explicit = yield* resolveAppUpdateFeedUrls("imTingFeng/Raylane").pipe(
       Effect.provide(
         ConfigProvider.layer(
           ConfigProvider.fromEnv({
             env: {
-              COBYTE_DESKTOP_BETA_UPDATE_URL: "https://updates.example.com/channels/beta",
-              COBYTE_DESKTOP_INTERNAL_UPDATE_URL: "https://relay.cobyte.internal/desktop",
-              COBYTE_DESKTOP_INTERNAL_UPDATE_FEED_URL:
-                "https://relay.cobyte.internal/update-feed/internal.json",
+              RAYLANE_DESKTOP_BETA_UPDATE_URL: "https://updates.example.com/channels/beta",
+              RAYLANE_DESKTOP_INTERNAL_UPDATE_URL: "https://relay.raylane.internal/desktop",
+              RAYLANE_DESKTOP_INTERNAL_UPDATE_FEED_URL:
+                "https://relay.raylane.internal/update-feed/internal.json",
             },
           }),
         ),
@@ -2151,17 +2153,17 @@ it.effect("resolves Beta and Internal app-update.yml feed URLs and omits them on
     );
     assert.deepStrictEqual(explicit, {
       betaUpdateFeedUrl: "https://updates.example.com/channels/beta/beta.json",
-      internalUpdateFeedUrl: "https://relay.cobyte.internal/update-feed/internal.json",
-      stableUpdateRepository: "kaku1210/CoByte",
+      internalUpdateFeedUrl: "https://relay.raylane.internal/update-feed/internal.json",
+      stableUpdateRepository: "imTingFeng/Raylane",
     });
 
-    const preview = yield* resolveAppUpdateFeedUrls("kaku1210/CoByte", true).pipe(
+    const preview = yield* resolveAppUpdateFeedUrls("imTingFeng/Raylane", true).pipe(
       Effect.provide(
         ConfigProvider.layer(
           ConfigProvider.fromEnv({
             env: {
-              COBYTE_DESKTOP_BETA_UPDATE_URL: "https://updates.example.com/beta.json",
-              COBYTE_DESKTOP_INTERNAL_UPDATE_URL: "https://relay.cobyte.internal/desktop",
+              RAYLANE_DESKTOP_BETA_UPDATE_URL: "https://updates.example.com/beta.json",
+              RAYLANE_DESKTOP_INTERNAL_UPDATE_URL: "https://relay.raylane.internal/desktop",
             },
           }),
         ),
@@ -2174,12 +2176,13 @@ it.effect("resolves Beta and Internal app-update.yml feed URLs and omits them on
     });
 
     const invalidExit = yield* Effect.exit(
-      resolveAppUpdateFeedUrls("kaku1210/CoByte").pipe(
+      resolveAppUpdateFeedUrls("imTingFeng/Raylane").pipe(
         Effect.provide(
           ConfigProvider.layer(
             ConfigProvider.fromEnv({
               env: {
-                COBYTE_DESKTOP_INTERNAL_UPDATE_URL: "https://relay.cobyte.internal/desktop?token=1",
+                RAYLANE_DESKTOP_INTERNAL_UPDATE_URL:
+                  "https://relay.raylane.internal/desktop?token=1",
               },
             }),
           ),
@@ -2202,7 +2205,7 @@ it.effect("injects betaUpdateFeedUrl and internalUpdateFeedUrl into packaged app
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const resourcesDir = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-app-update-yml-" });
+    const resourcesDir = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-app-update-yml-" });
     const helper = NodeModule.createRequire(import.meta.url)(
       "./prepare-server-compile-cache.cjs",
     ) as {
@@ -2212,8 +2215,8 @@ it.effect("injects betaUpdateFeedUrl and internalUpdateFeedUrl into packaged app
     // Preview builds have no app-update.yml and must stay without one.
     assert.isFalse(
       helper.injectAppUpdateFeedUrls(resourcesDir, {
-        COBYTE_APP_UPDATE_BETA_FEED_URL:
-          "https://github.com/kaku1210/CoByte/releases/download/update-feed/beta.json",
+        RAYLANE_APP_UPDATE_BETA_FEED_URL:
+          "https://github.com/imTingFeng/Raylane/releases/download/update-feed/beta.json",
       }),
     );
     assert.isFalse(yield* fs.exists(path.join(resourcesDir, "app-update.yml")));
@@ -2221,51 +2224,52 @@ it.effect("injects betaUpdateFeedUrl and internalUpdateFeedUrl into packaged app
     const ymlPath = path.join(resourcesDir, "app-update.yml");
     yield* fs.writeFileString(
       ymlPath,
-      "provider: github\nowner: kaku1210\nrepo: CoByte\nupdaterCacheDirName: cobyte-updater\n",
+      "provider: github\nowner: imTingFeng\nrepo: Raylane\nupdaterCacheDirName: raylane-updater\n",
     );
     assert.isTrue(
       helper.injectAppUpdateFeedUrls(resourcesDir, {
-        COBYTE_APP_UPDATE_BETA_FEED_URL:
-          "https://github.com/kaku1210/CoByte/releases/download/update-feed/beta.json",
-        COBYTE_APP_UPDATE_INTERNAL_FEED_URL: "https://relay.cobyte.internal/desktop/internal.json",
-        COBYTE_APP_UPDATE_STABLE_REPOSITORY: "kaku1210/CoByte",
+        RAYLANE_APP_UPDATE_BETA_FEED_URL:
+          "https://github.com/imTingFeng/Raylane/releases/download/update-feed/beta.json",
+        RAYLANE_APP_UPDATE_INTERNAL_FEED_URL:
+          "https://relay.raylane.internal/desktop/internal.json",
+        RAYLANE_APP_UPDATE_STABLE_REPOSITORY: "imTingFeng/Raylane",
       }),
     );
     const updated = yield* fs.readFileString(ymlPath);
     assert.include(
       updated,
-      "betaUpdateFeedUrl: https://github.com/kaku1210/CoByte/releases/download/update-feed/beta.json\n",
+      "betaUpdateFeedUrl: https://github.com/imTingFeng/Raylane/releases/download/update-feed/beta.json\n",
     );
     assert.include(
       updated,
-      "internalUpdateFeedUrl: https://relay.cobyte.internal/desktop/internal.json\n",
+      "internalUpdateFeedUrl: https://relay.raylane.internal/desktop/internal.json\n",
     );
-    assert.include(updated, "stableUpdateRepository: kaku1210/CoByte\n");
+    assert.include(updated, "stableUpdateRepository: imTingFeng/Raylane\n");
 
     assert.throws(() =>
       helper.injectAppUpdateFeedUrls(resourcesDir, {
-        COBYTE_APP_UPDATE_STABLE_REPOSITORY: "not a repo",
+        RAYLANE_APP_UPDATE_STABLE_REPOSITORY: "not a repo",
       }),
     );
 
     // Non-GitHub app-update.yml (for example Internal generic provider) must fail fast if stableUpdateRepository is missing.
     yield* fs.writeFileString(
       ymlPath,
-      "provider: generic\nurl: https://updates-internal.example.com/\nchannel: internal\nupdaterCacheDirName: cobyte-updater\n",
+      "provider: generic\nurl: https://updates-internal.example.com/\nchannel: internal\nupdaterCacheDirName: raylane-updater\n",
     );
     assert.throws(() =>
       helper.injectAppUpdateFeedUrls(resourcesDir, {
-        COBYTE_APP_UPDATE_INTERNAL_FEED_URL: "https://updates-internal.example.com/internal.json",
+        RAYLANE_APP_UPDATE_INTERNAL_FEED_URL: "https://updates-internal.example.com/internal.json",
       }),
     );
     assert.isTrue(
       helper.injectAppUpdateFeedUrls(resourcesDir, {
-        COBYTE_APP_UPDATE_INTERNAL_FEED_URL: "https://updates-internal.example.com/internal.json",
-        COBYTE_APP_UPDATE_STABLE_REPOSITORY: "kaku1210/CoByte",
+        RAYLANE_APP_UPDATE_INTERNAL_FEED_URL: "https://updates-internal.example.com/internal.json",
+        RAYLANE_APP_UPDATE_STABLE_REPOSITORY: "imTingFeng/Raylane",
       }),
     );
     const updatedInternal = yield* fs.readFileString(ymlPath);
-    assert.include(updatedInternal, "stableUpdateRepository: kaku1210/CoByte\n");
+    assert.include(updatedInternal, "stableUpdateRepository: imTingFeng/Raylane\n");
     assert.include(
       updatedInternal,
       "internalUpdateFeedUrl: https://updates-internal.example.com/internal.json\n",
@@ -2278,16 +2282,16 @@ it.effect(
   () =>
     Effect.gen(function* () {
       assert.equal(
-        resolveDefaultUpdateRepository("0.1.7-plus.20261208.1", "kaku1210/CoByte"),
-        "kaku1210/CoByte",
+        resolveDefaultUpdateRepository("0.1.7-plus.20261208.1", "imTingFeng/Raylane"),
+        "imTingFeng/Raylane",
       );
       assert.equal(
-        resolveDefaultUpdateRepository("0.1.8-beta.20261208.1", "kaku1210/CoByte"),
-        "kaku1210/CoByte",
+        resolveDefaultUpdateRepository("0.1.8-beta.20261208.1", "imTingFeng/Raylane"),
+        "imTingFeng/Raylane",
       );
-      assert.isUndefined(resolveDefaultUpdateRepository("0.1.8-pr.42.1", "kaku1210/CoByte"));
+      assert.isUndefined(resolveDefaultUpdateRepository("0.1.8-pr.42.1", "imTingFeng/Raylane"));
       assert.isUndefined(
-        resolveDefaultUpdateRepository("0.1.8-preview.20261208.1", "kaku1210/CoByte"),
+        resolveDefaultUpdateRepository("0.1.8-preview.20261208.1", "imTingFeng/Raylane"),
       );
 
       const betaConfig = yield* createBuildConfig(
@@ -2300,14 +2304,14 @@ it.effect(
         undefined,
         false,
         "x64",
-        "kaku1210/CoByte",
+        "imTingFeng/Raylane",
         "beta",
       ).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }))));
       assert.deepStrictEqual(betaConfig.publish, [
         {
           provider: "github",
-          owner: "kaku1210",
-          repo: "CoByte",
+          owner: "imTingFeng",
+          repo: "Raylane",
           releaseType: "prerelease",
           channel: "beta",
         },
@@ -2323,14 +2327,14 @@ it.effect(
         undefined,
         false,
         "x64",
-        "kaku1210/CoByte",
+        "imTingFeng/Raylane",
         "internal",
       ).pipe(
         Effect.provide(
           ConfigProvider.layer(
             ConfigProvider.fromEnv({
               env: {
-                COBYTE_INTERNAL_RELEASE_URL: "https://updates-internal.example.com",
+                RAYLANE_INTERNAL_RELEASE_URL: "https://updates-internal.example.com",
               },
             }),
           ),
@@ -2349,7 +2353,7 @@ it.effect(
           ConfigProvider.layer(
             ConfigProvider.fromEnv({
               env: {
-                COBYTE_DESKTOP_INTERNAL_UPDATE_FEED_URL:
+                RAYLANE_DESKTOP_INTERNAL_UPDATE_FEED_URL:
                   "https://updates-internal.example.com/channels/internal.json",
               },
             }),
@@ -2367,8 +2371,8 @@ it.effect(
           ConfigProvider.layer(
             ConfigProvider.fromEnv({
               env: {
-                COBYTE_DESKTOP_INTERNAL_UPDATE_URL: "https://explicit.example.com/desktop",
-                COBYTE_INTERNAL_RELEASE_URL: "https://fallback.example.com",
+                RAYLANE_DESKTOP_INTERNAL_UPDATE_URL: "https://explicit.example.com/desktop",
+                RAYLANE_INTERNAL_RELEASE_URL: "https://fallback.example.com",
               },
             }),
           ),
@@ -2390,14 +2394,14 @@ it.effect(
         undefined,
         false,
         "x64",
-        "kaku1210/CoByte",
+        "imTingFeng/Raylane",
         "internal",
       ).pipe(
         Effect.provide(
           ConfigProvider.layer(
             ConfigProvider.fromEnv({
               env: {
-                COBYTE_INTERNAL_RELEASE_URL: "https://updates-internal.example.com",
+                RAYLANE_INTERNAL_RELEASE_URL: "https://updates-internal.example.com",
               },
             }),
           ),
@@ -2414,7 +2418,7 @@ it.effect(
           ConfigProvider.layer(
             ConfigProvider.fromEnv({
               env: {
-                COBYTE_INTERNAL_RELEASE_URL: "https://updates-internal.example.com",
+                RAYLANE_INTERNAL_RELEASE_URL: "https://updates-internal.example.com",
               },
             }),
           ),
@@ -2439,7 +2443,7 @@ it.effect(
           ConfigProvider.layer(
             ConfigProvider.fromEnv({
               env: {
-                COBYTE_INTERNAL_RELEASE_URL: "https://updates-internal.example.com",
+                RAYLANE_INTERNAL_RELEASE_URL: "https://updates-internal.example.com",
               },
             }),
           ),
@@ -2451,13 +2455,13 @@ it.effect(
       const validInternalPreflight = yield* preflightDesktopUpdatePublishConfig({
         channel: "internal",
         version: "0.1.8-internal.20261208.1",
-        defaultRepository: "kaku1210/CoByte",
+        defaultRepository: "imTingFeng/Raylane",
       }).pipe(
         Effect.provide(
           ConfigProvider.layer(
             ConfigProvider.fromEnv({
               env: {
-                COBYTE_INTERNAL_RELEASE_URL: "https://updates-internal.example.com",
+                RAYLANE_INTERNAL_RELEASE_URL: "https://updates-internal.example.com",
               },
             }),
           ),
@@ -2468,7 +2472,7 @@ it.effect(
         url: "https://updates-internal.example.com/",
         channel: "internal",
       });
-      assert.equal(validInternalPreflight.feedUrls.stableUpdateRepository, "kaku1210/CoByte");
+      assert.equal(validInternalPreflight.feedUrls.stableUpdateRepository, "imTingFeng/Raylane");
 
       // Non-preview internal build with valid Relay URL but missing/empty stableUpdateRepository fails fast.
       const internalMissingStableRepoExit = yield* Effect.exit(
@@ -2481,7 +2485,7 @@ it.effect(
             ConfigProvider.layer(
               ConfigProvider.fromEnv({
                 env: {
-                  COBYTE_INTERNAL_RELEASE_URL: "https://updates-internal.example.com",
+                  RAYLANE_INTERNAL_RELEASE_URL: "https://updates-internal.example.com",
                 },
               }),
             ),
@@ -2515,7 +2519,7 @@ it.effect(
             ConfigProvider.layer(
               ConfigProvider.fromEnv({
                 env: {
-                  COBYTE_INTERNAL_RELEASE_URL: "https://updates-internal.example.com",
+                  RAYLANE_INTERNAL_RELEASE_URL: "https://updates-internal.example.com",
                 },
               }),
             ),
@@ -2542,7 +2546,7 @@ it.effect(
           undefined,
           false,
           "x64",
-          "kaku1210/CoByte",
+          "imTingFeng/Raylane",
           "internal",
         ).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} })))),
       );
@@ -2598,13 +2602,13 @@ it.effect(
           channel: "internal" as const,
           version: "0.1.8-internal.20261208.1",
           env: {} as Record<string, string>,
-          defaultRepository: "kaku1210/CoByte",
+          defaultRepository: "imTingFeng/Raylane",
         },
         {
           channel: "internal" as const,
           version: "0.1.8-internal.20261208.1",
           env: {
-            COBYTE_INTERNAL_RELEASE_URL: "https://updates-internal.example.com",
+            RAYLANE_INTERNAL_RELEASE_URL: "https://updates-internal.example.com",
           },
           defaultRepository: undefined,
         },
@@ -2709,7 +2713,7 @@ it.effect("injects databaseMigration into generated electron-builder YAML update
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const outputDir = yield* fs.makeTempDirectoryScoped({
-      prefix: "cobyte-inject-manifest-migration-",
+      prefix: "raylane-inject-manifest-migration-",
     });
     const baseYaml = (file: string) =>
       [
@@ -2724,26 +2728,29 @@ it.effect("injects databaseMigration into generated electron-builder YAML update
         "",
       ].join("\n");
 
-    yield* fs.writeFileString(path.join(outputDir, "latest.yml"), baseYaml("CoByte-0.1.9-x64.exe"));
+    yield* fs.writeFileString(
+      path.join(outputDir, "latest.yml"),
+      baseYaml("Raylane-0.1.9-x64.exe"),
+    );
     yield* fs.writeFileString(
       path.join(outputDir, "latest-win-x64.yml"),
-      baseYaml("CoByte-0.1.9-x64.exe"),
+      baseYaml("Raylane-0.1.9-x64.exe"),
     );
     yield* fs.writeFileString(
       path.join(outputDir, "latest-mac.yml"),
-      baseYaml("CoByte-0.1.9-arm64.zip"),
+      baseYaml("Raylane-0.1.9-arm64.zip"),
     );
     yield* fs.writeFileString(
       path.join(outputDir, "latest-linux.yml"),
-      baseYaml("CoByte-0.1.9-x64.AppImage"),
+      baseYaml("Raylane-0.1.9-x64.AppImage"),
     );
     yield* fs.writeFileString(
       path.join(outputDir, "beta-win-x64.yml"),
-      baseYaml("CoByte-0.1.9-beta.1-x64.exe"),
+      baseYaml("Raylane-0.1.9-beta.1-x64.exe"),
     );
     yield* fs.writeFileString(
       path.join(outputDir, "internal-mac.yml"),
-      baseYaml("CoByte-0.1.9-internal.1-arm64.zip"),
+      baseYaml("Raylane-0.1.9-internal.1-arm64.zip"),
     );
     yield* fs.writeFileString(path.join(outputDir, "builder-debug.yml"), "electronVersion: 44\n");
 

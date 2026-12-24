@@ -26,18 +26,18 @@ import {
   injectMcpAppDocumentBootstrap,
   injectMcpAppThemeBootstrap,
   MCP_APP_MAX_HTML_BYTES,
-} from "@cobyte/shared/mcpApp";
+} from "@raylane/shared/mcpApp";
 import {
   EnvironmentHttpApi,
   EnvironmentId,
   ORCHESTRATION_PROTOCOL_HEADER,
   type ExecutionEnvironmentDescriptor,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   DESKTOP_READINESS_PROOF_PATH,
   isValidDesktopReadinessProof,
-} from "@cobyte/shared/desktopReadinessProof";
-import { FILE_PREVIEW_SCROLL_SCRIPT } from "@cobyte/shared/htmlRender";
+} from "@raylane/shared/desktopReadinessProof";
+import { FILE_PREVIEW_SCROLL_SCRIPT } from "@raylane/shared/htmlRender";
 
 import * as ServerConfig from "./config.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
@@ -566,13 +566,13 @@ it.layer(
   );
 
   it.effect(
-    "returns 404 for unknown /.well-known and /api paths in staticDir mode while real layerServerEnvironmentHttpApi serves ExecutionEnvironmentDescriptor on /.well-known/cobyte/environment",
+    "returns 404 for unknown /.well-known and /api paths in staticDir mode while real layerServerEnvironmentHttpApi serves ExecutionEnvironmentDescriptor on /.well-known/raylane/environment",
     () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const config = yield* ServerConfig.ServerConfig;
-        const staticDir = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-static-404-" });
+        const staticDir = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-static-404-" });
         yield* fs.writeFileString(path.join(staticDir, "index.html"), "<html>SPA</html>");
 
         const expectedDescriptor: ExecutionEnvironmentDescriptor = {
@@ -617,7 +617,7 @@ it.layer(
         const client = Context.get(services, HttpClient.HttpClient);
 
         const knownEnv = yield* client.execute(
-          HttpClientRequest.get("/.well-known/cobyte/environment"),
+          HttpClientRequest.get("/.well-known/raylane/environment"),
         );
         expect(knownEnv.status).toBe(200);
         expect(knownEnv.headers["content-type"]).toContain("application/json");

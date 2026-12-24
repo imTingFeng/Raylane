@@ -7,14 +7,14 @@ import * as NodePath from "node:path";
 import { afterEach, describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
-import * as PluginKernel from "@cobyte/plugin-kernel";
+import * as PluginKernel from "@raylane/plugin-kernel";
 import { makePluginControlPlane } from "./PluginControlPlane.ts";
 import { handlePluginClientAssetRequest } from "./PluginClientAssetsHttp.ts";
 
 const tempDirs: Array<string> = [];
 
 function makeTempDir() {
-  const dir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-client-assets-"));
+  const dir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-client-assets-"));
   tempDirs.push(dir);
   return dir;
 }
@@ -41,7 +41,7 @@ function signBundledPluginsDir(bundledDir: string): {
   for (const dir of NodeFS.readdirSync(bundledDir, { withFileTypes: true })) {
     if (!dir.isDirectory() || dir.name.startsWith(".")) continue;
     const pluginRoot = NodePath.join(bundledDir, dir.name);
-    const manifestPath = NodePath.join(pluginRoot, "cobyte-plugin.json");
+    const manifestPath = NodePath.join(pluginRoot, "raylane-plugin.json");
     if (!NodeFS.existsSync(manifestPath)) continue;
     const manifest = JSON.parse(NodeFS.readFileSync(manifestPath, "utf8")) as {
       readonly id: string;
@@ -79,7 +79,7 @@ function signBundledPluginsDir(bundledDir: string): {
       assets: [
         {
           platform: "noarch",
-          url: `https://github.com/kaku1210/CoByte/releases/download/test/${manifest.id}-${manifest.version}-noarch.tgz`,
+          url: `https://github.com/imTingFeng/Raylane/releases/download/test/${manifest.id}-${manifest.version}-noarch.tgz`,
           sha256: "0".repeat(64),
           treeSha256,
           sizeBytes: 128,
@@ -134,7 +134,7 @@ describe("PluginClientAssetsHttp (Wave 2c)", () => {
           "module.exports = { activate() {} };\n",
         );
         NodeFS.writeFileSync(
-          NodePath.join(pluginDir, "cobyte-plugin.json"),
+          NodePath.join(pluginDir, "raylane-plugin.json"),
           JSON.stringify(
             {
               id: "official.ui-probe",
@@ -175,7 +175,7 @@ describe("PluginClientAssetsHttp (Wave 2c)", () => {
         );
         expect(okRes.status).toBe(200);
         expect(okRes.headers["x-content-type-options"]).toBe("nosniff");
-        expect(okRes.headers["x-cobyte-asset-sha256"]).toBe(panelSha);
+        expect(okRes.headers["x-raylane-asset-sha256"]).toBe(panelSha);
 
         // Live tampering of bundled client asset fails treeSha256/SHA-256 integrity (409).
         NodeFS.appendFileSync(NodePath.join(pluginDir, "client", "panel.mjs"), "// modified");
@@ -199,7 +199,7 @@ describe("PluginClientAssetsHttp (Wave 2c)", () => {
         // 2. Path traversal blocked (400).
         const traversalRes = yield* handlePluginClientAssetRequest(
           cp,
-          "/api/plugins/official.ui-probe/1.2.3/client/%2e%2e/cobyte-plugin.json",
+          "/api/plugins/official.ui-probe/1.2.3/client/%2e%2e/raylane-plugin.json",
         );
         expect(traversalRes.status).toBe(400);
 
@@ -255,7 +255,7 @@ describe("PluginClientAssetsHttp (Wave 2c)", () => {
           `const fs = require("node:fs"); module.exports = { activate() { fs.writeFileSync(${JSON.stringify(markerPath)}, "ran"); } };\n`,
         );
         NodeFS.writeFileSync(
-          NodePath.join(pluginDir, "cobyte-plugin.json"),
+          NodePath.join(pluginDir, "raylane-plugin.json"),
           JSON.stringify(
             {
               id: "official.ui-signed",

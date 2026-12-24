@@ -39,10 +39,10 @@ import {
   type VcsStatusInput,
   type VcsStatusResult,
   type WorktreeSubmodules,
-} from "@cobyte/contracts";
-import { isMissingExecutable } from "@cobyte/source-control-core/server/discovery";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { quoteGitPatchPath } from "@cobyte/shared/gitPatchPath";
+} from "@raylane/contracts";
+import { isMissingExecutable } from "@raylane/source-control-core/server/discovery";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { quoteGitPatchPath } from "@raylane/shared/gitPatchPath";
 import {
   makeGitVcsDriverCore,
   PATCH_RENDER_PREFIX_ARGS,
@@ -154,7 +154,7 @@ export interface CreateWorktreeProgress {
   }) => Effect.Effect<void, never>;
   readonly onSubmodulesStarted?: () => Effect.Effect<void, never>;
   readonly onSubmodulesDisabled?: (input: {
-    source: "settings" | "cobyte.json";
+    source: "settings" | "raylane.json";
   }) => Effect.Effect<void, never>;
   readonly onSubmoduleLine?: (line: string) => Effect.Effect<void, never>;
   readonly onSubmodulesFinished?: (input: {
@@ -165,7 +165,7 @@ export interface CreateWorktreeProgress {
 
 export interface CreateWorktreeOptions {
   readonly progress?: CreateWorktreeProgress;
-  /** Null or omitted defers to the checkout's cobyte.json. */
+  /** Null or omitted defers to the checkout's raylane.json. */
   readonly submodules?: WorktreeSubmodules | null;
   readonly worktreesDirectory?: string;
   /** Clone the checkout from the macOS worktree checkout cache. */
@@ -347,12 +347,12 @@ export interface GitRemoteStatusOptions {
  * slow status fetch land. Its status read waits for a running fetch instead of using the last
  * fetched references after five seconds. The fetch keeps its own safety limit.
  */
-export const AwaitStatusFetch = Context.Reference<boolean>("cobyte/vcs/AwaitStatusFetch", {
+export const AwaitStatusFetch = Context.Reference<boolean>("raylane/vcs/AwaitStatusFetch", {
   defaultValue: () => false,
 });
 
 /** Set by background discovery so its Git commands run in their own small lane, not the user's. */
-export const BackgroundGitWork = Context.Reference<boolean>("cobyte/vcs/BackgroundGitWork", {
+export const BackgroundGitWork = Context.Reference<boolean>("raylane/vcs/BackgroundGitWork", {
   defaultValue: () => false,
 });
 
@@ -509,7 +509,7 @@ export class GitVcsDriver extends Context.Service<
     readonly invalidateRefs: (cwd: string) => Effect.Effect<void>;
     readonly listLocalBranchNames: (cwd: string) => Effect.Effect<string[], GitCommandError>;
   }
->()("cobyte/vcs/GitVcsDriver") {}
+>()("raylane/vcs/GitVcsDriver") {}
 
 const WORKSPACE_FILES_MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
 const FLAGGED_INDEX_ENTRIES_MAX_BYTES = 1024 * 1024;
@@ -1183,10 +1183,10 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
     (excludePaths ?? []).map((relativePath) => `:(exclude,literal)${relativePath}`);
 
   const checkpointIdentity: NodeJS.ProcessEnv = {
-    GIT_AUTHOR_NAME: "CoByte",
-    GIT_AUTHOR_EMAIL: "cobyte@users.noreply.github.com",
-    GIT_COMMITTER_NAME: "CoByte",
-    GIT_COMMITTER_EMAIL: "cobyte@users.noreply.github.com",
+    GIT_AUTHOR_NAME: "Raylane",
+    GIT_AUTHOR_EMAIL: "raylane@users.noreply.github.com",
+    GIT_COMMITTER_NAME: "Raylane",
+    GIT_COMMITTER_EMAIL: "raylane@users.noreply.github.com",
   };
 
   // Index files known to hold no assume-unchanged or skip-worktree entry, by their stat. Setting
@@ -1385,10 +1385,10 @@ export const makeVcsDriverShape = Effect.fn("makeGitVcsDriverShape")(function* (
         GIT_ALTERNATE_OBJECT_DIRECTORIES: quotedObjects.startsWith('"')
           ? quotedObjects
           : `"${quotedObjects}"`,
-        GIT_AUTHOR_NAME: "CoByte",
-        GIT_AUTHOR_EMAIL: "cobyte@users.noreply.github.com",
-        GIT_COMMITTER_NAME: "CoByte",
-        GIT_COMMITTER_EMAIL: "cobyte@users.noreply.github.com",
+        GIT_AUTHOR_NAME: "Raylane",
+        GIT_AUTHOR_EMAIL: "raylane@users.noreply.github.com",
+        GIT_COMMITTER_NAME: "Raylane",
+        GIT_COMMITTER_EMAIL: "raylane@users.noreply.github.com",
         // Any command on the scratch index can run the clean filter, not just add.
         ...VcsProcess.gitConfigEnv(hostEnv, "lfs.storage", privateLfs, hostPlatform),
       };

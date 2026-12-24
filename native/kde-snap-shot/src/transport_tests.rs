@@ -126,8 +126,8 @@ impl LoadedScript {
         connection
             .call_method(
                 Some(destination.as_str()),
-                "/dev/cobyte/KdeCapture",
-                Some("dev.cobyte.KdeCapture"),
+                "/dev/raylane/KdeCapture",
+                Some("dev.raylane.KdeCapture"),
                 "Reply",
                 &(value,),
             )

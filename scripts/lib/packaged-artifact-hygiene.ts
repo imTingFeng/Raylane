@@ -4,7 +4,7 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 
 import { getRawHeader, type DirectoryRecord } from "@electron/asar";
-import { readOfficialCatalog } from "@cobyte/plugin-kernel";
+import { readOfficialCatalog } from "@raylane/plugin-kernel";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
@@ -500,14 +500,14 @@ export const assertCleanPackagedArtifacts = Effect.fn(
           input.resourcesDir,
           "bundled-plugins",
           pluginId,
-          "cobyte-plugin.json",
+          "raylane-plugin.json",
         );
         if (NodeFS.existsSync(manifestPath)) {
           bundledPluginsFound.push(pluginId);
         } else {
           violations.push({
             kind: "missing-bundled-plugin",
-            location: `resources/bundled-plugins/${pluginId}/cobyte-plugin.json`,
+            location: `resources/bundled-plugins/${pluginId}/raylane-plugin.json`,
             detail: `Default-bundled official plugin manifest is missing for '${pluginId}'.`,
           });
         }

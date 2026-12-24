@@ -1,5 +1,5 @@
 {
-  "name": "@cobyte/plugin-kernel",
+  "name": "@raylane/plugin-kernel",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -71,8 +71,8 @@
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
-    "@cobyte/plugin-sdk": "workspace:*",
-    "@cobyte/plugin-ui-renderer": "workspace:*",
+    "@raylane/plugin-sdk": "workspace:*",
+    "@raylane/plugin-ui-renderer": "workspace:*",
     "effect": "catalog:",
     "esbuild": "0.28.2",
     "yaml": "catalog:"

@@ -1,4 +1,4 @@
-import { connectionErrorText } from "@cobyte/client-runtime/connection";
+import { connectionErrorText } from "@raylane/client-runtime/connection";
 import { T, useMessages } from "gt-react";
 
 import { savedBackendStatus } from "~/components/settings/SavedEnvironmentRows";

@@ -18,13 +18,13 @@ import {
   type LocalImportPreview,
   type ProviderInstanceConfig,
   type ProviderInstanceId,
-} from "@cobyte/contracts";
-import { findPlaintextSecretViolation } from "@cobyte/plugin-kernel";
+} from "@raylane/contracts";
+import { findPlaintextSecretViolation } from "@raylane/plugin-kernel";
 import {
   sanitizeProviderConfigForExport,
   sanitizePortableValue,
-} from "@cobyte/shared/portableConfigSync";
-import { fromLenientJson } from "@cobyte/shared/schemaJson";
+} from "@raylane/shared/portableConfigSync";
+import { fromLenientJson } from "@raylane/shared/schemaJson";
 import * as Schema from "effect/Schema";
 import { redactServerSettingsForClient } from "../serverSettings.ts";
 

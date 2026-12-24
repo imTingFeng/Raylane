@@ -38,9 +38,9 @@ const DOC_RULES = [
       "Hold remote route, peer link, SSH, and preview tunnel changes to docs/internals/05_remote.md.",
   },
   {
-    files: "docs/internals/06_cobyte-connect.md",
+    files: "docs/internals/06_raylane-connect.md",
     applyTo: "apps/server/src/cloud/**/*.ts",
-    instructions: "Hold relay and CoByte Connect changes to docs/internals/06_cobyte-connect.md.",
+    instructions: "Hold relay and Raylane Connect changes to docs/internals/06_raylane-connect.md.",
   },
   {
     files: "SECURITY.md",

@@ -3,7 +3,7 @@ import { translatableDetail } from "../errors/translatable.ts";
 import type {
   AuthClientPresentationMetadata,
   ExecutionEnvironmentDescriptor,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -71,7 +71,7 @@ export class ConnectionResolver extends Context.Service<
       ConnectionAttemptError
     >;
   }
->()("@cobyte/client-runtime/connection/resolver/ConnectionResolver") {}
+>()("@raylane/client-runtime/connection/resolver/ConnectionResolver") {}
 
 const isBearerProfile = Schema.is(BearerConnectionProfile);
 const isSshProfile = Schema.is(SshConnectionProfile);
@@ -277,7 +277,7 @@ const makeP2pRelayBroker = Effect.fn("clientRuntime.connection.broker.makeP2pRel
       return yield* new ConnectionBlockedError({
         reason: "configuration",
         ...translatableDetail(
-          msg("Connection profile {connectionId} is not a CoByte P2P connection.", {
+          msg("Connection profile {connectionId} is not a Raylane P2P connection.", {
             connectionId: target.connectionId,
           }),
         ),
@@ -346,7 +346,7 @@ export const make = Effect.gen(function* () {
           return Effect.fail(
             new ConnectionBlockedError({
               reason: "configuration",
-              ...translatableDetail(msg("CoByte Connect is not available in this build.")),
+              ...translatableDetail(msg("Raylane Connect is not available in this build.")),
             }),
           );
         case "SshConnectionTarget":

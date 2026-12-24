@@ -2,7 +2,7 @@ name: iOS Native CI
 
 # Validates the native-first hybrid iOS cockpit on macOS runners:
 # 1) Deterministic isolated WebCore workbench bundle generation (`scripts/build-ios-webcore.ts`)
-# 2) SwiftPM build and unit tests (`CoByteCoreTests` + `CoBytePluginUITests`)
+# 2) SwiftPM build and unit tests (`RaylaneCoreTests` + `RaylanePluginUITests`)
 # 3) XcodeGen project generation and unsigned iOS Simulator build covering the main app and all extensions
 
 on:
@@ -63,10 +63,10 @@ jobs:
           node scripts/build-ios-webcore.ts --verify
           node scripts/build-ios-webcore.ts
           node scripts/build-ios-webcore.ts --verify
-          git diff --exit-code ios/Sources/CoBytePluginUI/Resources/WebCore/ ios/Sources/CoBytePluginUI/Resources/RTC/
-          test -s ios/Sources/CoBytePluginUI/Resources/RTC/ios-rtc.js
-          test -s ios/Sources/CoBytePluginUI/Resources/WebCore/ios-embed.html
-          test -s ios/Sources/CoBytePluginUI/Resources/WebCore/manifest.json
+          git diff --exit-code ios/Sources/RaylanePluginUI/Resources/WebCore/ ios/Sources/RaylanePluginUI/Resources/RTC/
+          test -s ios/Sources/RaylanePluginUI/Resources/RTC/ios-rtc.js
+          test -s ios/Sources/RaylanePluginUI/Resources/WebCore/ios-embed.html
+          test -s ios/Sources/RaylanePluginUI/Resources/WebCore/manifest.json
 
       - name: SwiftPM build
         shell: bash
@@ -89,10 +89,10 @@ jobs:
         shell: bash
         run: |
           xcodebuild \
-            -project ios/XcodeApp/CoByte.xcodeproj \
-            -scheme CoByte \
+            -project ios/XcodeApp/Raylane.xcodeproj \
+            -scheme Raylane \
             -destination "generic/platform=iOS Simulator" \
-            -derivedDataPath /tmp/cobyte-ios-derived \
+            -derivedDataPath /tmp/raylane-ios-derived \
             CODE_SIGNING_ALLOWED=NO \
             build
 
@@ -100,13 +100,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APP_BUNDLE="/tmp/cobyte-ios-derived/Build/Products/Debug-iphonesimulator/CoByte.app"
+          APP_BUNDLE="/tmp/raylane-ios-derived/Build/Products/Debug-iphonesimulator/Raylane.app"
           test -n "$(find "$APP_BUNDLE" -name ios-rtc.js -type f -size +0c -print)"
           BUNDLES=(
             "$APP_BUNDLE"
-            "$APP_BUNDLE/PlugIns/CoByteNotificationService.appex"
-            "$APP_BUNDLE/PlugIns/CoByteWidgetExtension.appex"
-            "$APP_BUNDLE/PlugIns/CoByteShareExtension.appex"
+            "$APP_BUNDLE/PlugIns/RaylaneNotificationService.appex"
+            "$APP_BUNDLE/PlugIns/RaylaneWidgetExtension.appex"
+            "$APP_BUNDLE/PlugIns/RaylaneShareExtension.appex"
           )
           for bundle in "${BUNDLES[@]}"; do
             echo "=== Verifying bundle: $(basename "$bundle") ==="
@@ -128,7 +128,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: cobyte-ios-native-ci-logs
+          name: raylane-ios-native-ci-logs
           path: |
             /tmp/*.log
             ~/Library/Logs/DiagnosticReports/*.crash

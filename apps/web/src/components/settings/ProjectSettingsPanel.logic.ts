@@ -1,4 +1,4 @@
-import type { ProjectIconOverride } from "@cobyte/contracts";
+import type { ProjectIconOverride } from "@raylane/contracts";
 
 import type {
   SidebarProjectGroupMember,

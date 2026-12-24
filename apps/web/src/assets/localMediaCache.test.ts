@@ -1,4 +1,4 @@
-import { EnvironmentId, ThreadId } from "@cobyte/contracts";
+import { EnvironmentId, ThreadId } from "@raylane/contracts";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   fetchAndCacheRemoteMedia,
@@ -13,7 +13,7 @@ import {
 } from "./mediaPreviewUrl";
 
 describe("mediaPreviewUrl", () => {
-  it("builds thumbnail and poster URLs only for CoByte /api/assets URLs", () => {
+  it("builds thumbnail and poster URLs only for Raylane /api/assets URLs", () => {
     expect(buildAssetThumbnailUrl("https://t3.didyou.eat/api/assets/tok/photo.png", 480)).toBe(
       "https://t3.didyou.eat/api/assets/tok/photo.png?variant=thumb&w=480",
     );

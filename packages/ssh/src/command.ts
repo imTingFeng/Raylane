@@ -1,5 +1,5 @@
-import type { DesktopSshEnvironmentTarget } from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import type { DesktopSshEnvironmentTarget } from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Digest from "effect/crypto/Digest";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";

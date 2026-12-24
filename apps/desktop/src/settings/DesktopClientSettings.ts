@@ -1,6 +1,6 @@
-import { ClientSettingsSchema, type ClientSettings } from "@cobyte/contracts";
-import { fromLenientJson } from "@cobyte/shared/schemaJson";
-import { resolveSymlinkTarget } from "@cobyte/shared/symlink";
+import { ClientSettingsSchema, type ClientSettings } from "@raylane/contracts";
+import { fromLenientJson } from "@raylane/shared/schemaJson";
+import { resolveSymlinkTarget } from "@raylane/shared/symlink";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -70,7 +70,7 @@ export class DesktopClientSettings extends Context.Service<
       settings: ClientSettings,
     ) => Effect.Effect<void, DesktopClientSettingsWriteError>;
   }
->()("@cobyte/desktop/settings/DesktopClientSettings") {}
+>()("@raylane/desktop/settings/DesktopClientSettings") {}
 
 const readClientSettings = (
   fileSystem: FileSystem.FileSystem,

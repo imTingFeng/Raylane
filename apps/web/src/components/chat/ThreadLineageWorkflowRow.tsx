@@ -2,10 +2,10 @@ import {
   workflowMemberModelSelection,
   type SubagentWorkflowGroup,
   type RuntimeSubagent,
-} from "@cobyte/client-runtime/state/subagentRuntime";
-import type { SideThreadOpenIntent } from "@cobyte/client-runtime/side-thread";
+} from "@raylane/client-runtime/state/subagentRuntime";
+import type { SideThreadOpenIntent } from "@raylane/client-runtime/side-thread";
 import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
-import type { ProviderDriverKind, ProviderInstanceId, ServerProvider } from "@cobyte/contracts";
+import type { ProviderDriverKind, ProviderInstanceId, ServerProvider } from "@raylane/contracts";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, SquareIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";

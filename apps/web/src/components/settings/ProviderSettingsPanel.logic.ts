@@ -1,4 +1,4 @@
-import type { EnvironmentConnectionPhase } from "@cobyte/client-runtime/connection";
+import type { EnvironmentConnectionPhase } from "@raylane/client-runtime/connection";
 import {
   AuthProvidersManageScope,
   type EnvironmentId,
@@ -8,7 +8,7 @@ import {
   sessionGrantsScope,
   type ServerSettings,
   type SessionGrantInput,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 export interface ProviderEnvironmentOptionLike {
   readonly environmentId: EnvironmentId;

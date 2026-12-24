@@ -1,5 +1,5 @@
 /**
- * CoByte V2 Blocks 3/4 — draft isolation strip, 25px task micro-bar, cooldown ribbon,
+ * Raylane V2 Blocks 3/4 — draft isolation strip, 25px task micro-bar, cooldown ribbon,
  * and strictly separated control-plane vs provider approval ribbons.
  */
 import { useGT } from "gt-react";

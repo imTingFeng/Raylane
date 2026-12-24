@@ -3,7 +3,7 @@ import {
   ProjectId,
   ProviderInstanceId,
   type ModelSelection,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
   resolveNewThreadModelSelectionOverride,

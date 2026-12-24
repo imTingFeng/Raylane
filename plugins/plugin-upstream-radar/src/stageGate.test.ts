@@ -240,7 +240,7 @@ describe("Upstream Radar Stage 1 -> Stage 2 explicit gate", () => {
   });
 
   it("persists and reloads StageGateState atomically on disk", () => {
-    const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-radar-gate-"));
+    const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-radar-gate-"));
     try {
       const gatePath = NodePath.join(tmp, "stage-gate.json");
       const fresh = readStageGateState(gatePath, "2026-12-01T00:00:00.000Z");
@@ -265,7 +265,7 @@ describe("Upstream Radar Stage 1 -> Stage 2 explicit gate", () => {
   });
 
   it("rejects imperfect 29999/30000 rounds, duplicate roundIds, blank identities, tampered disk state, and offset expiry bypasses", () => {
-    const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-radar-gate-hard-"));
+    const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-radar-gate-hard-"));
     try {
       let state = createDefaultStageGateState({ nowIso: "2026-12-01T00:00:00.000Z" });
       const blankVerifier = recordCalibrationRound(state, {

@@ -4,11 +4,11 @@ import {
   DOCK_PANEL_DRAG_MIME,
   V2_OBJECT_DRAG_MIME,
   type WorkspaceDockLayoutState,
-} from "@cobyte/client-runtime/state/workspace-layout";
-import { scopedThreadKey, scopeThreadRef } from "@cobyte/client-runtime/environment";
-import { EnvironmentId, ProjectId, ThreadId } from "@cobyte/contracts";
-import { projectComposerContextForProvider } from "@cobyte/shared/composerContextReferences";
-import { compileResolvedKeybindingsConfig } from "@cobyte/shared/keybindings";
+} from "@raylane/client-runtime/state/workspace-layout";
+import { scopedThreadKey, scopeThreadRef } from "@raylane/client-runtime/environment";
+import { EnvironmentId, ProjectId, ThreadId } from "@raylane/contracts";
+import { projectComposerContextForProvider } from "@raylane/shared/composerContextReferences";
+import { compileResolvedKeybindingsConfig } from "@raylane/shared/keybindings";
 import { useEffect } from "react";
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -31,9 +31,9 @@ const mockState = vi.hoisted(() => ({
     {
       environmentId: "env-local",
       id: "proj-1",
-      title: "cobyte",
-      workspaceRoot: "/repo/cobyte",
-      cwd: "/repo/cobyte",
+      title: "raylane",
+      workspaceRoot: "/repo/raylane",
+      cwd: "/repo/raylane",
       archivedAt: null,
       scripts: [],
       trackedFolders: [],

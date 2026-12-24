@@ -2,11 +2,11 @@ import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import type * as AcpSchema from "effect-acp/compat";
 import * as AcpErrors from "effect-acp/errors";
-import type { AcpToolCallState } from "@cobyte/provider-acp/server/runtimeModel";
+import type { AcpToolCallState } from "@raylane/provider-acp/server/runtimeModel";
 import type {
   AcpAdapterV2ExtensionContext,
   AcpAdapterV2SubagentUpdate,
-} from "@cobyte/provider-acp/server/adapter";
+} from "@raylane/provider-acp/server/adapter";
 
 // The opt-in raw feed identifies each chunk by the preceding assistant.*_delta task call id.
 

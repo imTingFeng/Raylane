@@ -11,8 +11,8 @@ import {
   type RunId,
   type ThreadId,
   type TurnItemId,
-} from "@cobyte/contracts";
-import type { SubtaskSummaryGenerationResult } from "@cobyte/provider-core/server/textGeneration";
+} from "@raylane/contracts";
+import type { SubtaskSummaryGenerationResult } from "@raylane/provider-core/server/textGeneration";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -226,7 +226,7 @@ export interface SubtaskSummaryCacheServiceShape {
 export class SubtaskSummaryCacheService extends Context.Service<
   SubtaskSummaryCacheService,
   SubtaskSummaryCacheServiceShape
->()("cobyte/orchestration-v2/SubtaskSummaryCacheService") {}
+>()("raylane/orchestration-v2/SubtaskSummaryCacheService") {}
 
 const make = Effect.gen(function* () {
   const repository = yield* SubtaskSummaryCache.SubtaskSummaryCacheRepository;

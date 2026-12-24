@@ -1,6 +1,6 @@
 import * as NodeModule from "node:module";
 
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -26,7 +26,7 @@ export class CheckoutCloneError extends Schema.TaggedError<CheckoutCloneError>()
  */
 export const CheckoutCloner = Context.Reference<
   ((source: string, destination: string) => Effect.Effect<void, CheckoutCloneError>) | undefined
->("cobyte/vcs/CheckoutCloner", { defaultValue: () => undefined });
+>("raylane/vcs/CheckoutCloner", { defaultValue: () => undefined });
 
 // A single-executable server resolves packages on disk only through `require`.
 const requireForFfi = NodeModule.createRequire(import.meta.url);

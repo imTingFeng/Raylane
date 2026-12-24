@@ -1,4 +1,4 @@
-import type { SnapShotShortcut } from "@cobyte/contracts";
+import type { SnapShotShortcut } from "@raylane/contracts";
 import { snapShotShortcutKeyLabels } from "../../lib/snapShotShortcut";
 import { Kbd, KbdGroup } from "../ui/kbd";
 

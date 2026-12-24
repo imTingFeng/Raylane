@@ -3,9 +3,9 @@
 // chat and settings routes, the sidebar and the right panel, through the same stores and
 // atoms the app reads. See renderScenarios.renders.tsx for the counting rules.
 import { createMemoryHistory } from "@tanstack/react-router";
-import { scopeProjectRef, scopeThreadRef } from "@cobyte/client-runtime/environment";
-import { NodeId, RuntimeRequestId, TurnItemId, type ThreadId } from "@cobyte/contracts";
-import { DEFAULT_CLIENT_SETTINGS } from "@cobyte/contracts/settings";
+import { scopeProjectRef, scopeThreadRef } from "@raylane/client-runtime/environment";
+import { NodeId, RuntimeRequestId, TurnItemId, type ThreadId } from "@raylane/contracts";
+import { DEFAULT_CLIENT_SETTINGS } from "@raylane/contracts/settings";
 import type * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import { AsyncResult } from "effect/reactivity";
@@ -227,7 +227,7 @@ async function report(
 }
 
 // A first mount loads lazy route chunks, fonts and the connection at varying times. The diff
-// panel and settings load more chunks on first open (the CoByte Connect sidebar, the terminal
+// panel and settings load more chunks on first open (the Raylane Connect sidebar, the terminal
 // preview's renderer), which can land after a window has gone quiet, so the warm-up opens
 // each once and lets it settle.
 it("warm up", async () => {

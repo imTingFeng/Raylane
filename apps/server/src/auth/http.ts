@@ -19,10 +19,10 @@ import {
   EnvironmentAuthenticatedAuth,
   EnvironmentAuthenticatedPrincipal,
   mcpClientScopes,
-} from "@cobyte/contracts";
-import type { AuthEnvironmentScope, DpopFailureReason } from "@cobyte/contracts";
-import { parseOAuthScope } from "@cobyte/shared/oauthScope";
-import { causeErrorTag } from "@cobyte/shared/observability";
+} from "@raylane/contracts";
+import type { AuthEnvironmentScope, DpopFailureReason } from "@raylane/contracts";
+import { parseOAuthScope } from "@raylane/shared/oauthScope";
+import { causeErrorTag } from "@raylane/shared/observability";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

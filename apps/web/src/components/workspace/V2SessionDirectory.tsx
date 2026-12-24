@@ -1,29 +1,29 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import {
   parseScopedThreadKey,
   scopedProjectKey,
   scopeProjectRef,
   scopedThreadKey,
   scopeThreadRef,
-} from "@cobyte/client-runtime/environment";
+} from "@raylane/client-runtime/environment";
 import {
   deriveLogicalProjectKeyFromSettings,
   derivePhysicalProjectKey,
   selectProjectGroupingSettings,
-} from "@cobyte/client-runtime/state/project-grouping";
+} from "@raylane/client-runtime/state/project-grouping";
 import {
   isAtomCommandInterrupted,
   settlePromise,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import {
   threadRuntimeCanArchive,
   type EnvironmentThreadShell,
-} from "@cobyte/client-runtime/state/models";
-import { isShownUnderParent } from "@cobyte/client-runtime/state/threads";
-import { threadChipCopyTarget } from "@cobyte/client-runtime/thread-reference";
-import { canSnooze, effectiveSnoozed } from "@cobyte/client-runtime/state/thread-settled";
-import { sortSettledThreads } from "@cobyte/client-runtime/state/thread-sort";
+} from "@raylane/client-runtime/state/models";
+import { isShownUnderParent } from "@raylane/client-runtime/state/threads";
+import { threadChipCopyTarget } from "@raylane/client-runtime/thread-reference";
+import { canSnooze, effectiveSnoozed } from "@raylane/client-runtime/state/thread-settled";
+import { sortSettledThreads } from "@raylane/client-runtime/state/thread-sort";
 import {
   createDraftSessionPanelId,
   createSessionDockPanel,
@@ -38,7 +38,7 @@ import {
   type DockPanelKind,
   type WorkspaceDockLayoutState,
   type WorkspaceLayoutPresetId,
-} from "@cobyte/client-runtime/state/workspace-layout";
+} from "@raylane/client-runtime/state/workspace-layout";
 import {
   AuthOrchestrationOperateScope,
   isListedThreadLineage,
@@ -47,7 +47,7 @@ import {
   type ContextMenuSource,
   type ScopedThreadRef,
   type ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useRouter } from "@tanstack/react-router";
 import { msg, T, useGT, useMessages } from "gt-react";
 import {
@@ -694,7 +694,7 @@ function registerDirectorySearch(input: HTMLInputElement | null) {
 }
 
 /**
- * CoByte V2 Block 1 Session Directory (`220px` default, `tone-1`), rendered
+ * Raylane V2 Block 1 Session Directory (`220px` default, `tone-1`), rendered
  * identically inside both the docked `session-directory` pane and the floating
  * `⌘B` / `8px` `.v2-arc-drawer`.
  */

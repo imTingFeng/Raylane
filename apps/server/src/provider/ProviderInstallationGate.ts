@@ -1,4 +1,4 @@
-import type { ProviderInstanceId } from "@cobyte/contracts";
+import type { ProviderInstanceId } from "@raylane/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -29,7 +29,7 @@ export class ProviderInstallationGate extends Context.Service<
     /** Reports whether an installation update is actively replacing the instance's binaries. */
     readonly isUpdating: (instanceId: ProviderInstanceId) => Effect.Effect<boolean>;
   }
->()("cobyte/provider/ProviderInstallationGate") {}
+>()("raylane/provider/ProviderInstallationGate") {}
 
 export const layer = Layer.sync(ProviderInstallationGate, () => {
   // Instances are few and configured, so their gates are kept for the server's lifetime.

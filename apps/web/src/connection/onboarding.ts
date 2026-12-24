@@ -1,9 +1,9 @@
-import { ConnectionOnboarding } from "@cobyte/client-runtime/connection";
+import { ConnectionOnboarding } from "@raylane/client-runtime/connection";
 import {
   createAtomCommandScheduler,
   createRuntimeCommand,
-} from "@cobyte/client-runtime/state/runtime";
-import type { DesktopSshEnvironmentTarget, EnvironmentId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/state/runtime";
+import type { DesktopSshEnvironmentTarget, EnvironmentId } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 
 import { connectionAtomRuntime } from "./runtime";

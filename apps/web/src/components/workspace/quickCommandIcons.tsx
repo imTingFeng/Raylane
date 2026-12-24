@@ -1,5 +1,5 @@
-import type { PinnedQuickCommandIcon } from "@cobyte/client-runtime/state/pinned-quick-commands";
-import type { DockPanelKind } from "@cobyte/client-runtime/state/workspace-layout";
+import type { PinnedQuickCommandIcon } from "@raylane/client-runtime/state/pinned-quick-commands";
+import type { DockPanelKind } from "@raylane/client-runtime/state/workspace-layout";
 import { msg } from "gt-react";
 import {
   ActivityIcon,

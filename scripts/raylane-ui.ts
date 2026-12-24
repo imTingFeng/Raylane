@@ -11,8 +11,8 @@ import * as Effect from "effect/Effect";
 const root = NodePath.resolve(import.meta.dirname, "..");
 export const localClientVersion = "0.1.0-local.33";
 export function localUiDirectory(version: string) {
-  const defaultHome = NodePath.join(NodeOS.homedir(), ".cobyte");
-  const home = NodeProcess.env.COBYTE_HOME || defaultHome;
+  const defaultHome = NodePath.join(NodeOS.homedir(), ".raylane");
+  const home = NodeProcess.env.RAYLANE_HOME || defaultHome;
   // Commands run by the standalone Server inherit its own profile, one level below Client's parent.
   const inherited = NodePath.relative(NodePath.join(defaultHome, "server"), home) === "";
   return NodePath.join(inherited ? defaultHome : home, "client", "ui", version);

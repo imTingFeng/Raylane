@@ -2,12 +2,12 @@
 import * as NodeHttp from "node:http";
 import * as NodePath from "node:path";
 
-import { ProviderDriverKind, ProviderInstanceId } from "@cobyte/contracts";
+import { ProviderDriverKind, ProviderInstanceId } from "@raylane/contracts";
 import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 
-import { COBYTE_HOME } from "../e2e.config.ts";
-import { rpcClient, runPromise, test, WEB } from "./cobyte.ts";
+import { RAYLANE_HOME } from "../e2e.config.ts";
+import { rpcClient, runPromise, test, WEB } from "./raylane.ts";
 
 const SESSION_TITLE = "Native draft to delete";
 const ACP = `
@@ -86,7 +86,7 @@ test(
       const project = await t3.project("demo", { "session-agent.mjs": ACP });
       await runPromise(
         Effect.gen(function* () {
-          const client = yield* rpcClient(COBYTE_HOME, app.baseUrl ?? "");
+          const client = yield* rpcClient(RAYLANE_HOME, app.baseUrl ?? "");
           yield* client["server.updateSettings"]({
             patch: {},
             providerInstanceMutation: {

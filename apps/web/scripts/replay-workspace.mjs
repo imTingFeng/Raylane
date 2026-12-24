@@ -11,7 +11,7 @@ import * as NodeURL from "node:url";
 import * as NodeUtil from "node:util";
 import { _electron } from "playwright";
 
-// oxlint-disable-next-line cobyte/no-global-process-runtime -- Playwright selects native process behavior before the application runtime starts.
+// oxlint-disable-next-line raylane/no-global-process-runtime -- Playwright selects native process behavior before the application runtime starts.
 export const windows = NodeOS.platform() === "win32";
 export const host = "127.0.0.1";
 export const repo = NodeURL.fileURLToPath(new URL("../../../", import.meta.url));
@@ -28,7 +28,7 @@ export async function allocatePort() {
 
 /** Keep the shell, provider subprocesses, Git repository and both client profiles inside one temporary home. */
 export async function createReplayWorkspace() {
-  const home = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-replay-"));
+  const home = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-replay-"));
   const data = NodePath.join(home, "server");
   const project = NodePath.join(home, "Example workspace");
   const env = {
@@ -47,10 +47,10 @@ export async function createReplayWorkspace() {
     LOCALAPPDATA: NodePath.join(home, "Local"),
     XDG_CONFIG_HOME: NodePath.join(home, "config"),
     XDG_DATA_HOME: NodePath.join(home, "data"),
-    COBYTE_HOME: data,
-    COBYTE_DISABLE_AUTO_UPDATE: "true",
-    COBYTE_NO_BROWSER: "1",
-    COBYTE_ENVIRONMENT_LABEL: "Isolated workspace",
+    RAYLANE_HOME: data,
+    RAYLANE_DISABLE_AUTO_UPDATE: "true",
+    RAYLANE_NO_BROWSER: "1",
+    RAYLANE_ENVIRONMENT_LABEL: "Isolated workspace",
     NODE_NO_WARNINGS: "1",
     NO_PROXY: "localhost,127.0.0.1,::1",
   };
@@ -95,7 +95,7 @@ export async function createReplayWorkspace() {
       ["init", "--quiet", "--initial-branch=main"],
       { cwd: project, env, windowsHide: true, timeout: 60_000 },
     );
-    await NodeFSP.writeFile(NodePath.join(project, "cobyte-replay-fixture"), "");
+    await NodeFSP.writeFile(NodePath.join(project, "raylane-replay-fixture"), "");
     await NodeFSP.writeFile(NodePath.join(project, "README.md"), "# Example workspace\n");
     const providers = Object.fromEntries(
       ["codex", "claudeAgent", "cursor", "grok", "muse", "pi", "opencode", "antigravity"].map(
@@ -155,9 +155,7 @@ export async function submitDraft(root) {
 }
 
 export async function packagedClientExecutable(directory) {
-  const names = (await NodeFSP.readdir(directory)).filter(
-    (file) => file === "Raylane Client.exe" || file === "CoByte Client.exe",
-  );
+  const names = (await NodeFSP.readdir(directory)).filter((file) => file === "Raylane Client.exe");
   NodeAssert.equal(names.length, 1, "Expected one Client application.");
   return NodePath.join(directory, names[0]);
 }
@@ -321,7 +319,7 @@ export async function createReplayHost({ home, data, project, env }, hostBuild) 
           NodeAssert.equal(current.host, host);
           NodeAssert.equal(current.origin, "http://" + host + ":" + port);
           const origin = current.origin;
-          const response = await fetch(origin + "/.well-known/cobyte/environment");
+          const response = await fetch(origin + "/.well-known/raylane/environment");
           NodeAssert.ok(response.ok);
           const descriptor = await response.json();
           NodeAssert.ok(descriptor.environmentId);
@@ -337,7 +335,7 @@ export async function createReplayHost({ home, data, project, env }, hostBuild) 
           console.log("Host", descriptor.serverVersion, "rejected an incompatible protocol.");
           const root = await fetch(origin);
           NodeAssert.equal(root.status, 200);
-          NodeAssert.match(await root.text(), /CoByte API server/);
+          NodeAssert.match(await root.text(), /Raylane API server/);
           for (const path of ["/index.html", "/remote/"]) {
             const client = await fetch(origin + path);
             NodeAssert.equal(client.status, 404, path);

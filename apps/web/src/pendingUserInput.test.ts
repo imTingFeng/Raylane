@@ -1,8 +1,8 @@
-import { EnvironmentId, ThreadId } from "@cobyte/contracts";
+import { EnvironmentId, ThreadId } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import { formatInlineContextReference } from "./lib/composerContextReferences";
 import { threadContextReference } from "./lib/composerContextRecords";
-import { threadContextRecord } from "@cobyte/shared/composerContextReferences";
+import { threadContextRecord } from "@raylane/shared/composerContextReferences";
 
 import {
   answerContextRecords,
@@ -25,7 +25,7 @@ describe("projectPendingUserInputAnswer", () => {
   it("sends thread chips as readable links with the actual thread ID", () => {
     const answer = `Compare ${formatInlineContextReference(threadContextReference(record))}`;
     expect(projectPendingUserInputAnswer(answer, [record])).toBe(
-      "Compare [Reference work](cobyte-thread://v2/env-answer/reference-thread)",
+      "Compare [Reference work](raylane-thread://v2/env-answer/reference-thread)",
     );
   });
 

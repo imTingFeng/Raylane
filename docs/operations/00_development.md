@@ -12,7 +12,7 @@ curl -fsSL https://vite.plus | bash
 On Windows, clone with long paths enabled so `.repos/` checks out cleanly:
 
 ```powershell
-git clone -c core.longpaths=true https://github.com/kaku1210/CoByte.git
+git clone -c core.longpaths=true https://github.com/imTingFeng/Raylane.git
 ```
 
 From the repository root:
@@ -26,11 +26,11 @@ Open the pairing URL printed by the dev runner (the bare origin does not authent
 
 ## Forge mirror (optional)
 
-GitHub is the source of truth; [source.tanstack.com/@kaku1210/CoByte](https://source.tanstack.com/@kaku1210/CoByte) is a two-way mirror for parallel agent work:
+GitHub is the source of truth; [source.tanstack.com/@imTingFeng/Raylane](https://source.tanstack.com/@imTingFeng/Raylane) is a two-way mirror for parallel agent work:
 
 ```sh
-git remote set-url origin https://source.tanstack.com/@kaku1210/CoByte.git
-git remote add github https://github.com/kaku1210/CoByte.git
+git remote set-url origin https://source.tanstack.com/@imTingFeng/Raylane.git
+git remote add github https://github.com/imTingFeng/Raylane.git
 src auth login --web && src auth setup-git
 ```
 
@@ -39,8 +39,8 @@ With `origin` on the mirror, use `src` instead of `gh`. PRs into `main` still me
 ## Running dev servers
 
 - `vp run dev` (server + web), `vp run dev:desktop` (Electron), `vp run dev:server`, `vp run dev:web`. See [apps/mobile/README.md](../../apps/mobile/README.md) for mobile.
-- Pass flags directly after the task name (e.g. `vp run dev --home-dir /tmp/cobyte-dev`, `--browser`).
-- **State and ports:** Linked worktrees default to `<worktree>/.cobyte/userdata` (outranking `COBYTE_HOME`) and seed on first start from a read-only snapshot of `~/.cobyte/userdata/statev2.sqlite` when it is at most 500 MiB (`--no-seed` or `COBYTE_DEV_SEED=0` skips; `vp run migrate-dev-db` refreshes manually). Plain clones and the main checkout default to `~/.cobyte/dev`. Never point a dev server at `~/.cobyte/userdata`. Read actual ports from `[dev-runner]` output (`COBYTE_PORT_OFFSET` / `COBYTE_DEV_INSTANCE` override).
+- Pass flags directly after the task name (e.g. `vp run dev --home-dir /tmp/raylane-dev`, `--browser`).
+- **State and ports:** Linked worktrees default to `<worktree>/.raylane/userdata` (outranking `RAYLANE_HOME`) and seed on first start from a read-only snapshot of `~/.raylane/userdata/statev2.sqlite` when it is at most 500 MiB (`--no-seed` or `RAYLANE_DEV_SEED=0` skips; `vp run migrate-dev-db` refreshes manually). Plain clones and the main checkout default to `~/.raylane/dev`. Never point a dev server at `~/.raylane/userdata`. Read actual ports from `[dev-runner]` output (`RAYLANE_PORT_OFFSET` / `RAYLANE_DEV_INSTANCE` override).
 - **Resource monitor:** First start builds `native/resource-monitor` via Cargo when missing; without Rust, dev starts without process telemetry.
 - **Sharing:** `vp run dev --share` exposes the web port over Tailscale and prints a pairing URL. Add `--built` to serve `apps/web/dist` via `vp build --watch` (no HMR, faster over slow links). Never set `VITE_HTTP_URL` or `VITE_WS_URL` in dev—Vite proxies `/api` and `/ws` single-origin.
 - **Startup profiling:** `vp run profile:startup` captures the first 20 s of Node processes under `.t3/startup-profiles/<timestamp>`.
@@ -48,7 +48,7 @@ With `origin` on the mirror, use `src` instead of `gh`. PRs into `main` still me
 ### Independent Web and Electron clients
 
 For V2 work, use the [independent build and pairing guide](../internals/09_connection-runtime.md#running-the-independent-builds).
-Build the API with `vp run build:server`. Set `COBYTE_HOME` to a dedicated development directory
+Build the API with `vp run build:server`. Set `RAYLANE_HOME` to a dedicated development directory
 before running `vp run start:server`. In a second terminal run `vp run dev:client` and pair from
 the browser. The API port serves a connection hint. The Vite port serves the workspace.
 
@@ -65,11 +65,11 @@ for the independent host and combined desktop scenario.
 
 ### Reusable dev credential
 
-Only use this on a hostname where you trust every service (browsers share cookies across ports on the same hostname). Generate one secret once and put it in the main checkout's gitignored `.env` (which `cobyte.json` links into worktrees):
+Only use this on a hostname where you trust every service (browsers share cookies across ports on the same hostname). Generate one secret once and put it in the main checkout's gitignored `.env` (which `raylane.json` links into worktrees):
 
 ```sh
 openssl rand -hex 32
-# Add to .env: COBYTE_DEV_AUTH_TOKEN=<value>
+# Add to .env: RAYLANE_DEV_AUTH_TOKEN=<value>
 ```
 
 Restart `vp run dev --share` and open its printed pairing URL once per browser profile. Never commit or publish the token or startup URLs. Desktop and non-dev servers ignore it; see [environment auth](../internals/04_environment-auth.md#reusable-dev-credential).

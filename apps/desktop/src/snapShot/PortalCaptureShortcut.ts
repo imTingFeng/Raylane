@@ -12,7 +12,7 @@ import {
   type MessageLike,
 } from "dbus-next";
 import * as Schema from "effect/Schema";
-import type { SnapShotKeyChord } from "@cobyte/contracts";
+import type { SnapShotKeyChord } from "@raylane/contracts";
 import { HYPRLAND_CAPTURE_ACTION, portalShortcutTrigger } from "./linuxCaptureSession.ts";
 export { portalShortcutTrigger } from "./linuxCaptureSession.ts";
 
@@ -162,7 +162,9 @@ export class PortalCaptureShortcut {
     if (this.managedByHyprland)
       throw new Error("Change the capture binding in your Hyprland config, then save it.");
     if (!this.hasSession || this.version < 2)
-      throw new Error("Open your desktop's shortcut settings and allow CoByte's capture shortcut.");
+      throw new Error(
+        "Open your desktop's shortcut settings and allow Raylane's capture shortcut.",
+      );
     await this.call({
       destination: this.owner,
       path: PATH,
@@ -189,7 +191,7 @@ export class PortalCaptureShortcut {
       shortcutPending: false,
       shortcutCanRetry: !this.managedByHyprland,
       shortcutMessage: this.managedByHyprland
-        ? "Couldn't connect to Hyprland shortcuts. Make sure xdg-desktop-portal-hyprland is running, then restart CoByte."
+        ? "Couldn't connect to Hyprland shortcuts. Make sure xdg-desktop-portal-hyprland is running, then restart Raylane."
         : error instanceof Error
           ? error.message
           : "Could not register the capture shortcut.",
@@ -329,7 +331,7 @@ export class PortalCaptureShortcut {
             shortcutMessage:
               this.version >= 2
                 ? "Shortcut permission wasn't granted. Open shortcut permissions to allow it."
-                : "Shortcut permission wasn't granted. Allow CoByte in your desktop's shortcut settings.",
+                : "Shortcut permission wasn't granted. Allow Raylane in your desktop's shortcut settings.",
           });
           return undefined;
         }
@@ -354,7 +356,7 @@ export class PortalCaptureShortcut {
         shortcutPending: false,
         shortcutMessage: shortcut
           ? "Managed by Hyprland. Add the binding to your config and save it."
-          : "Hyprland did not register the capture action. Check that xdg-desktop-portal-hyprland is running, then restart CoByte.",
+          : "Hyprland did not register the capture action. Check that xdg-desktop-portal-hyprland is running, then restart Raylane.",
       });
       return;
     }
@@ -431,7 +433,7 @@ export class PortalCaptureShortcut {
     const created = await this.request("CreateSession", "", [], {
       session_handle_token: new Variant(
         "s",
-        `cobyte_capture_${NodeCrypto.randomUUID().replaceAll("-", "")}`,
+        `raylane_capture_${NodeCrypto.randomUUID().replaceAll("-", "")}`,
       ),
     });
     const session = decodeSession(created).session_handle.value;

@@ -1,5 +1,5 @@
-import { type UserInputAttachmentAnswerPayload } from "@cobyte/contracts";
-import { composerContextProviderTextForDisplay } from "@cobyte/shared/composerContextReferences";
+import { type UserInputAttachmentAnswerPayload } from "@raylane/contracts";
+import { composerContextProviderTextForDisplay } from "@raylane/shared/composerContextReferences";
 
 function record(value: unknown): Record<string, unknown> | undefined {
   return value !== null && typeof value === "object" && !Array.isArray(value)

@@ -17,7 +17,7 @@ export class Scheduler extends Context.Service<
       runDueWork: Effect.Effect<void, E, R>,
     ) => Effect.Effect<void, never, R | Scope.Scope>;
   }
->()("cobyte/scheduling/Scheduler") {}
+>()("raylane/scheduling/Scheduler") {}
 
 const make = Effect.gen(function* () {
   const admission = yield* workAdmission;

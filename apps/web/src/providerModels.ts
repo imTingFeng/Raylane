@@ -7,8 +7,8 @@ import {
   type ProviderInstanceId,
   type ServerProvider,
   type ServerProviderModel,
-} from "@cobyte/contracts";
-import { createModelCapabilities, resolveSelectableModel } from "@cobyte/shared/model";
+} from "@raylane/contracts";
+import { createModelCapabilities, resolveSelectableModel } from "@raylane/shared/model";
 
 const EMPTY_CAPABILITIES: ModelCapabilities = createModelCapabilities({
   optionDescriptors: [],

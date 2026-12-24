@@ -1,6 +1,6 @@
 import {
-  COBYTE_DARK_THEME_COLORS,
-  COBYTE_LIGHT_THEME_COLORS,
+  RAYLANE_DARK_THEME_COLORS,
+  RAYLANE_LIGHT_THEME_COLORS,
   type ThemeAppearance,
   type ThemeColors,
 } from "./themePalettes.ts";
@@ -239,9 +239,9 @@ const HOST_CONTEXT_CHANGED_METHOD = "ui/notifications/host-context-changed";
 const OPEN_LINK_METHOD = "ui/open-link";
 const SIZE_CHANGED_METHOD = "ui/notifications/size-changed";
 // Custom bridge forwards app shortcuts because focused frames otherwise capture them.
-const SHORTCUTS_METHOD = "cobyte/notifications/shortcuts";
-const KEY_DOWN_METHOD = "cobyte/notifications/keydown";
-const OPEN_IMAGE_METHOD = "cobyte/notifications/open-image";
+const SHORTCUTS_METHOD = "raylane/notifications/shortcuts";
+const KEY_DOWN_METHOD = "raylane/notifications/keydown";
+const OPEN_IMAGE_METHOD = "raylane/notifications/open-image";
 
 export function readHtmlRenderContentHeight(data: unknown): number | undefined {
   if (typeof data !== "object" || data === null) return undefined;
@@ -417,8 +417,8 @@ const BOOTSTRAP_SCRIPT = `(function(){var s=document.getElementById("t3-theme"),
 // The tag patterns below stop at the next `<` outside a quoted value, so matching stays linear in
 // the length of the document.
 function bootstrapMarkup(markup: string): string {
-  const dark = htmlRenderTheme(COBYTE_DARK_THEME_COLORS, "dark");
-  const light = htmlRenderTheme(COBYTE_LIGHT_THEME_COLORS, "light");
+  const dark = htmlRenderTheme(RAYLANE_DARK_THEME_COLORS, "dark");
+  const light = htmlRenderTheme(RAYLANE_LIGHT_THEME_COLORS, "light");
   const defaultCss = `${rootRule(dark)}@media (prefers-color-scheme: light){${rootRule(light)}}${BASE_CSS}`;
   return [
     /<meta\s[^<>]*charset/i.test(markup.slice(0, 4096)) ? "" : '<meta charset="utf-8">',
@@ -478,9 +478,9 @@ export function injectHtmlRenderBootstrap(html: string): string {
   return `<!doctype html><head>${markup}</head>${html}`;
 }
 
-const FILE_PREVIEW_SCROLL_METHOD = "cobyte/notifications/file-preview-scroll";
-const FILE_PREVIEW_RESTORE_SCROLL_METHOD = "cobyte/file-preview/restore-scroll";
-const FILE_PREVIEW_SCROLL_RESTORED_METHOD = "cobyte/notifications/file-preview-scroll-restored";
+const FILE_PREVIEW_SCROLL_METHOD = "raylane/notifications/file-preview-scroll";
+const FILE_PREVIEW_RESTORE_SCROLL_METHOD = "raylane/file-preview/restore-scroll";
+const FILE_PREVIEW_SCROLL_RESTORED_METHOD = "raylane/notifications/file-preview-scroll-restored";
 
 export interface FilePreviewScroll {
   readonly x: number;

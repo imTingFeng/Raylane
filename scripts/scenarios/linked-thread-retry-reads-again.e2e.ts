@@ -3,9 +3,9 @@ import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-import { COBYTE_HOME } from "../e2e.config.ts";
+import { RAYLANE_HOME } from "../e2e.config.ts";
 import { SECOND_HOME, startSecondServer } from "./second-server.ts";
-import { environmentId, makeState, rpcClient, runPromise, test, WEB } from "./cobyte.ts";
+import { environmentId, makeState, rpcClient, runPromise, test, WEB } from "./raylane.ts";
 
 const decodePairing = Schema.decodeEffect(
   Schema.fromJsonString(Schema.Struct({ credential: Schema.String })),
@@ -22,7 +22,7 @@ test(
       const { host } = await server.ready;
       await runPromise(
         Effect.gen(function* () {
-          const primary = yield* rpcClient(COBYTE_HOME, origin);
+          const primary = yield* rpcClient(RAYLANE_HOME, origin);
           const remote = yield* rpcClient(SECOND_HOME, host);
           for (const client of [primary, remote]) {
             yield* client["server.updateSettings"]({ patch: { linkedEnvironmentsEnabled: true } });

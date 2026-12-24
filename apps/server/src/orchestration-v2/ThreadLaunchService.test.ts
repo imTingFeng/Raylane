@@ -6,7 +6,7 @@ import * as ProjectCloneTracker from "../project/ProjectCloneTracker.ts";
 import * as TerminalManager from "../terminal/Manager.ts";
 import * as CheckpointStore from "../checkpointing/CheckpointStore.ts";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as ServerConfig from "../config.ts";
@@ -35,7 +35,7 @@ import {
   TextGenerationError,
   ServerSettingsError,
   VcsProcessExitError,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
 import * as DateTime from "effect/DateTime";
@@ -68,7 +68,7 @@ import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
 import * as CommandReceiptStore from "./CommandReceiptStore.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as TaskFolders from "../workspace/TaskFolders.ts";
 import {
@@ -82,7 +82,7 @@ import * as ThreadManagement from "./ThreadManagementService.ts";
 import * as ThreadTitleRegeneration from "./ThreadTitleRegenerationService.ts";
 import * as ProviderReplayHarness from "./testkit/ProviderReplayHarness.ts";
 import * as RemoteDelegation from "../peer/RemoteDelegation.ts";
-import type * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+import type * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 
 const projectId = ProjectId.make("project:launch-test");
 const otherProjectId = ProjectId.make("project:launch-other");
@@ -2788,7 +2788,7 @@ it.effect("shared intake preserves durable attachment bytes after a lost launch 
       ...launchInput({ command: "intake-launch", thread: "intake-thread" }),
       initialMessage: {
         messageId: MessageId.make("intake-first"),
-        text: "First [file](cobyte-context://v1/file/intake-file)",
+        text: "First [file](raylane-context://v1/file/intake-file)",
         context: {
           version: 1 as const,
           records: [
@@ -3076,12 +3076,12 @@ const withLayoutProject = <A, E>(
         'const fs = require("node:fs");',
         'const cp = require("node:child_process");',
         `fs.appendFileSync(${JSON.stringify(ran)}, "create\\n");`,
-        'cp.execFileSync("git", ["worktree", "add", "-q", "-b", process.env.COBYTE_WORKTREE_BRANCH, process.env.COBYTE_WORKTREE_PROJECT_PATH], { stdio: "inherit" });',
+        'cp.execFileSync("git", ["worktree", "add", "-q", "-b", process.env.RAYLANE_WORKTREE_BRANCH, process.env.RAYLANE_WORKTREE_PROJECT_PATH], { stdio: "inherit" });',
       ].join("\n"),
     );
     const onWindows = yield* HostProcess.isWindows;
     yield* fileSystem.writeFileString(
-      path.join(shop, "cobyte.json"),
+      path.join(shop, "raylane.json"),
       JSON.stringify({
         worktreeLayout: {
           create: onWindows ? `node ${layoutScript}` : `node "${layoutScript}"`,
@@ -4101,10 +4101,10 @@ it.effect("leaves uncertain Git detection failures to workspace preparation", ()
 );
 
 it.effect.each([
-  { name: "is missing", baseRef: "cobyte/renamed", startFromOrigin: false, origin: true },
+  { name: "is missing", baseRef: "raylane/renamed", startFromOrigin: false, origin: true },
   {
     name: "has no origin to come from",
-    baseRef: "cobyte/renamed",
+    baseRef: "raylane/renamed",
     startFromOrigin: true,
     origin: false,
   },
@@ -4162,7 +4162,7 @@ it.effect("refuses a new worktree whose explicit branch already exists", () =>
     const git = yield* GitVcsDriver.GitVcsDriver;
     const directory = yield* fs.makeTempDirectoryScoped({ prefix: "launch-branch-exists-" });
     const cwd = `${directory}/repo`;
-    const temporaryBranch = "cobyte/0b5e7a1c-3f2d-4e8a-9b6c-1d2e3f4a5b6c";
+    const temporaryBranch = "raylane/0b5e7a1c-3f2d-4e8a-9b6c-1d2e3f4a5b6c";
     yield* fs.makeDirectory(cwd);
     const command = (args: string[]) => git.execute({ operation: "launch-test", cwd, args });
     yield* command(["init", "-b", "main"]);

@@ -1,4 +1,4 @@
-import { resolveLocale } from "@cobyte/client-runtime/locales";
+import { resolveLocale } from "@raylane/client-runtime/locales";
 
 import gtConfig from "../../gt.config.json";
 

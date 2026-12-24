@@ -34,8 +34,8 @@ const layerEnvironment = (input: {
       Layer.mergeAll(
         NodeServices.layer,
         DesktopConfig.layerTest({
-          COBYTE_HOME: input.baseDir,
-          COBYTE_MODE: "desktop",
+          RAYLANE_HOME: input.baseDir,
+          RAYLANE_MODE: "desktop",
         }),
       ),
     ),
@@ -130,7 +130,7 @@ describe("DesktopWslServerTree", () => {
         const dep = yield* fileSystem.exists(path.join(root, "node_modules/effect/package.json"));
         assert.isTrue(dep);
         const marker = yield* fileSystem.readFileString(
-          path.join(root, "cobyte-wsl-server-tree.json"),
+          path.join(root, "raylane-wsl-server-tree.json"),
         );
         assert.include(marker, '"version":"1.2.3"');
       }),

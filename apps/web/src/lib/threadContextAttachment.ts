@@ -1,6 +1,6 @@
-import type { EnvironmentId, OrchestrationV2ThreadTranscript } from "@cobyte/contracts";
-import { toKindScopedComposerContextId } from "@cobyte/shared/composerContextReferences";
-import { threadTranscriptHeader } from "@cobyte/shared/threadTranscript";
+import type { EnvironmentId, OrchestrationV2ThreadTranscript } from "@raylane/contracts";
+import { toKindScopedComposerContextId } from "@raylane/shared/composerContextReferences";
+import { threadTranscriptHeader } from "@raylane/shared/threadTranscript";
 import * as DateTime from "effect/DateTime";
 
 export function threadContextAttachment(

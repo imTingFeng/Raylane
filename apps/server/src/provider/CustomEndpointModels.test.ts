@@ -1,7 +1,7 @@
 import { assert, it } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { ClaudeSettings, CodexSettings } from "@cobyte/contracts";
-import { createModelCapabilities } from "@cobyte/shared/model";
+import { ClaudeSettings, CodexSettings } from "@raylane/contracts";
+import { createModelCapabilities } from "@raylane/shared/model";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import { HttpClient, HttpClientError, HttpClientResponse } from "effect/http";

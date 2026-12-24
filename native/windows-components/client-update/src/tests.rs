@@ -46,7 +46,7 @@ fn exercise(real: Option<(&Path, &Path)>) -> Result<()> {
         let next = fixture(&stage.join("Client"), "0.1.0-local.29", b"replacement");
         fs::write(stage.join("client.json"), serde_json::to_vec(&next)?)?;
         let app = json!({
-            "schema": 1, "product": "CoByte Components Preview", "client": client,
+            "schema": 1, "product": "Raylane Components", "client": client,
             "id": "a".repeat(32), "version": client["version"],
             "server": {"protocol": 2, "control": 1, "version": "0.1.0-local.26"},
             "previousServer": {"directory": "backup"},

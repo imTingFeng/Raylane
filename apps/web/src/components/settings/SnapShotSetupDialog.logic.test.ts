@@ -1,4 +1,4 @@
-import { DEFAULT_CLIENT_SETTINGS, type DesktopSnapShotState } from "@cobyte/contracts";
+import { DEFAULT_CLIENT_SETTINGS, type DesktopSnapShotState } from "@raylane/contracts";
 import { expect, it } from "vite-plus/test";
 import {
   captureSetupAccessReady,

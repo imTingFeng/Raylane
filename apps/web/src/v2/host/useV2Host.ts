@@ -1,4 +1,4 @@
-import type { DesktopBridge } from "@cobyte/contracts";
+import type { DesktopBridge } from "@raylane/contracts";
 import { isMacPlatform, isWindowsPlatform } from "~/lib/utils";
 import { useNativeTitlebarHeight } from "~/lib/windowControlsOverlay";
 

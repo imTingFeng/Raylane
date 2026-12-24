@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 
 import { withDefaultPrices } from "./usageDefaultPrices.ts";
-import type { UsageSpeed } from "@cobyte/provider-core/server/usage";
+import type { UsageSpeed } from "@raylane/provider-core/server/usage";
 import {
   cacheSavingsUsd,
   createOverrideRateTable,

@@ -1,9 +1,9 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
-import type { ScopedThreadRef } from "@cobyte/contracts";
+} from "@raylane/client-runtime/state/runtime";
+import type { ScopedThreadRef } from "@raylane/contracts";
 import { useGT } from "gt-react";
 
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";

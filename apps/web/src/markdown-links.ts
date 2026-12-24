@@ -1,12 +1,12 @@
-import { isLocalEditorFileUrl } from "@cobyte/contracts";
-import { fileBasename, isAbsolutePath, workspaceRelativeFilePath } from "@cobyte/shared/path";
+import { isLocalEditorFileUrl } from "@raylane/contracts";
+import { fileBasename, isAbsolutePath, workspaceRelativeFilePath } from "@raylane/shared/path";
 import {
   inlineCodeFilePathCandidate,
   isRelativeFilePath,
   normalizeMarkdownLinkDestination,
   resolveMarkdownFileLink,
-} from "@cobyte/shared/markdownLinks";
-import { parseFileUrlHref, splitFilePathPosition } from "@cobyte/shared/fileLinks";
+} from "@raylane/shared/markdownLinks";
+import { parseFileUrlHref, splitFilePathPosition } from "@raylane/shared/fileLinks";
 
 import { formatWorkspaceRelativePath } from "./filePathDisplay";
 import { isTerminalLinkActivation } from "./terminal-links";

@@ -6,7 +6,7 @@ import * as Layer from "effect/Layer";
 import * as DesktopEnvironment from "../../app/DesktopEnvironment.ts";
 
 export const LinuxBrowserSecretPath = Context.Reference<string | undefined>(
-  "@cobyte/desktop/preview/BrowserImport/LinuxBrowserSecretPath",
+  "@raylane/desktop/preview/BrowserImport/LinuxBrowserSecretPath",
   { defaultValue: () => undefined },
 );
 

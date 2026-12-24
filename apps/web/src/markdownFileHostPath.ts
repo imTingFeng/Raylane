@@ -1,6 +1,6 @@
-import { formatFilePathPosition, resolvePathLinkTarget } from "@cobyte/shared/fileLinks";
+import { formatFilePathPosition, resolvePathLinkTarget } from "@raylane/shared/fileLinks";
 
-import { workspaceRelativeFilePath } from "@cobyte/shared/path";
+import { workspaceRelativeFilePath } from "@raylane/shared/path";
 import type { MarkdownFileLinkMeta } from "./markdown-links";
 
 interface MarkdownFileHostPath {

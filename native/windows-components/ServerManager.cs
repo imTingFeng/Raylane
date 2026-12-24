@@ -6,11 +6,11 @@ using System.Management;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using static CoByte.Components.UI;
+using static Raylane.Components.UI;
 
 [assembly: System.Reflection.AssemblyTitle("Raylane Server")]
 
-namespace CoByte.Components
+namespace Raylane.Components
 {
     internal sealed class ServerManager : ApplicationContext
     {
@@ -247,9 +247,9 @@ namespace CoByte.Components
                     "SystemDrive", "SystemRoot", "windir", "COMSPEC", "ProgramFiles", "ProgramFiles(x86)",
                     "ProgramData", "USERNAME", "USERDOMAIN", "USERPROFILE", "HOME", "HOMEDRIVE", "HOMEPATH",
                     "APPDATA", "LOCALAPPDATA", "Path", "PATHEXT", "TEMP", "TMP", "NUMBER_OF_PROCESSORS",
-                    "PROCESSOR_ARCHITECTURE", "LANG", "COBYTE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME",
+                    "PROCESSOR_ARCHITECTURE", "LANG", "RAYLANE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME",
 #if COMPONENT_TEST
-                    "COBYTE_COMPONENT_LAB", "COBYTE_DISABLE_AUTO_UPDATE", "COBYTE_ENVIRONMENT_LABEL",
+                    "RAYLANE_COMPONENT_LAB", "RAYLANE_DISABLE_AUTO_UPDATE", "RAYLANE_ENVIRONMENT_LABEL",
 #endif
                 };
                 startup["EnvironmentVariables"] = names.Where(key => Environment.GetEnvironmentVariable(key) != null)

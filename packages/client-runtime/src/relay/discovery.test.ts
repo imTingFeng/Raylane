@@ -1,8 +1,8 @@
-import { EnvironmentId } from "@cobyte/contracts";
+import { EnvironmentId } from "@raylane/contracts";
 import type {
   RelayClientEnvironmentRecord,
   RelayEnvironmentStatusResponse,
-} from "@cobyte/contracts/relay";
+} from "@raylane/contracts/relay";
 import { describe, expect, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -116,9 +116,9 @@ const makeHarness = Effect.fn("RelayDiscoveryTest.makeHarness")(function* () {
     createEnvironmentLinkChallenge: () => Effect.die("unused"),
     linkEnvironment: () => Effect.die("unused"),
     unlinkEnvironment: () => Effect.die("unused"),
-    getCoByteChatLink: () => Effect.die("unused"),
-    createCoByteChatLinkRequest: () => Effect.die("unused"),
-    unlinkCoByteChat: () => Effect.die("unused"),
+    getRaylaneChatLink: () => Effect.die("unused"),
+    createRaylaneChatLinkRequest: () => Effect.die("unused"),
+    unlinkRaylaneChat: () => Effect.die("unused"),
     connectEnvironment: () => Effect.die("unused"),
     registerDevice: () => Effect.die("unused"),
     unregisterDevice: () => Effect.die("unused"),
@@ -368,9 +368,9 @@ describe("RelayEnvironmentDiscovery", () => {
         createEnvironmentLinkChallenge: () => Effect.die("unused"),
         linkEnvironment: () => Effect.die("unused"),
         unlinkEnvironment: () => Effect.die("unused"),
-        getCoByteChatLink: () => Effect.die("unused"),
-        createCoByteChatLinkRequest: () => Effect.die("unused"),
-        unlinkCoByteChat: () => Effect.die("unused"),
+        getRaylaneChatLink: () => Effect.die("unused"),
+        createRaylaneChatLinkRequest: () => Effect.die("unused"),
+        unlinkRaylaneChat: () => Effect.die("unused"),
         connectEnvironment: () => Effect.die("unused"),
         registerDevice: () => Effect.die("unused"),
         unregisterDevice: () => Effect.die("unused"),

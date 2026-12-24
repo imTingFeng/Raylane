@@ -1,10 +1,10 @@
 import { RegistryContext } from "@effect/atom-react";
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
 import {
   createPresetWorkspaceLayout,
   createSessionDockPanel,
   V2_OBJECT_DRAG_MIME,
-} from "@cobyte/client-runtime/state/workspace-layout";
+} from "@raylane/client-runtime/state/workspace-layout";
 import {
   DEFAULT_CLIENT_SETTINGS,
   EnvironmentId,
@@ -18,7 +18,7 @@ import {
   type ScopedThreadRef,
   type VcsListRefsResult,
   type VcsStatusResult,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { useState } from "react";
@@ -38,8 +38,8 @@ const harnessState = vi.hoisted(() => ({
     {
       environmentId: "env-local" as EnvironmentId,
       id: "proj-1" as ProjectId,
-      title: "cobyte",
-      workspaceRoot: "/repo/cobyte",
+      title: "raylane",
+      workspaceRoot: "/repo/raylane",
       repositoryIdentity: null as { rootPath: string } | null,
       archivedAt: null,
     },
@@ -296,8 +296,8 @@ describe("WorkspaceDockShell real V2DiffAuxPane + DiffPanel spatial drop", () =>
     const itemFileB = TurnItemId.make("item-file-b");
     const itemFileC = TurnItemId.make("item-file-c");
 
-    const cwd1 = "/repo/cobyte/wt-1";
-    const cwd2 = "/repo/cobyte/wt-2";
+    const cwd1 = "/repo/raylane/wt-1";
+    const cwd2 = "/repo/raylane/wt-2";
 
     harnessState.activeRouteThreadRef = thread1Ref;
     harnessState.threadsByKey.set(
@@ -360,7 +360,7 @@ describe("WorkspaceDockShell real V2DiffAuxPane + DiffPanel spatial drop", () =>
         isDefaultRef: false,
         refName: "dev",
         hasWorkingTreeChanges: false,
-        workingTree: { rootPath: "/repo/cobyte", files: [], insertions: 0, deletions: 0 },
+        workingTree: { rootPath: "/repo/raylane", files: [], insertions: 0, deletions: 0 },
         hasUpstream: false,
         aheadCount: 0,
         behindCount: 0,

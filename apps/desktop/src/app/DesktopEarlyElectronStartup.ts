@@ -1,4 +1,4 @@
-import { fromLenientJson } from "@cobyte/shared/schemaJson";
+import { fromLenientJson } from "@raylane/shared/schemaJson";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
@@ -32,7 +32,7 @@ export interface EarlyLinuxElectronOptions {
 }
 
 export const resolveLinuxDesktopEntryName = (isDevelopment: boolean): string =>
-  isDevelopment ? "dev.cobyte.desktop.Development.desktop" : "dev.cobyte.desktop.desktop";
+  isDevelopment ? "dev.raylane.desktop.Development.desktop" : "dev.raylane.desktop.desktop";
 
 const trimNonEmpty = (value: string | undefined): string | null => {
   const trimmed = value?.trim();
@@ -47,7 +47,7 @@ const EarlyDesktopSettingsJson = fromLenientJson(
 const decodeEarlyDesktopSettingsJson = Schema.decodeSync(EarlyDesktopSettingsJson);
 
 const isClientOnlyEnvironment = (env: NodeJS.ProcessEnv): boolean =>
-  clientOnlyBuild || trimNonEmpty(env.COBYTE_DESKTOP_CLIENT_ONLY)?.toLowerCase() === "true";
+  clientOnlyBuild || trimNonEmpty(env.RAYLANE_DESKTOP_CLIENT_ONLY)?.toLowerCase() === "true";
 
 const isDevelopmentEnvironment = (env: NodeJS.ProcessEnv): boolean =>
   !isClientOnlyEnvironment(env) && trimNonEmpty(env.VITE_DEV_SERVER_URL) !== null;
@@ -57,18 +57,18 @@ function resolveEarlyDesktopSettingsPath(input: {
   readonly homeDirectory: string;
   readonly joinPath: JoinPath;
 }): string {
-  const cobyteHome = Option.fromUndefinedOr(input.env.COBYTE_HOME);
+  const raylaneHome = Option.fromUndefinedOr(input.env.RAYLANE_HOME);
   const baseDir = resolveDesktopBaseDir({
     homeDirectory: input.homeDirectory,
     joinPath: input.joinPath,
-    cobyteHome,
+    raylaneHome,
   });
   const stateDir = resolveDesktopStateDir({
     baseDir,
     clientOnly: isClientOnlyEnvironment(input.env),
     isDevelopment: isDevelopmentEnvironment(input.env),
     joinPath: input.joinPath,
-    cobyteHome,
+    raylaneHome,
   });
   return input.joinPath(stateDir, "desktop-settings.json");
 }

@@ -3,7 +3,7 @@ import {
   type ExecutionEnvironmentCapabilities,
   type ThreadId,
   type ThreadPullRequestKey,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import type { EnvironmentThreadShell } from "./state/models.ts";
 import { normalizeThreadPullRequestKey } from "./threadPullRequests.ts";
 

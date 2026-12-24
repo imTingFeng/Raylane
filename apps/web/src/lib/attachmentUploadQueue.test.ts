@@ -1,4 +1,4 @@
-import { EnvironmentId, ProjectId } from "@cobyte/contracts";
+import { EnvironmentId, ProjectId } from "@raylane/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { Atom, AsyncResult } from "effect/reactivity";
 import { appAtomRegistry } from "../rpc/atomRegistry";
@@ -36,7 +36,7 @@ const mocks = vi.hoisted(() => ({
     ),
 }));
 
-vi.mock("@cobyte/client-runtime/state/runtime", async () => {
+vi.mock("@raylane/client-runtime/state/runtime", async () => {
   const Effect = await import("effect/Effect");
   return {
     awaitAtomResult: (...args: ReadonlyArray<unknown>) =>

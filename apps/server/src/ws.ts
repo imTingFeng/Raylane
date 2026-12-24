@@ -1,8 +1,8 @@
-import { GitCommandError, OrchestrationDispatchCommandError } from "@cobyte/contracts";
+import { GitCommandError, OrchestrationDispatchCommandError } from "@raylane/contracts";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- A synchronous digest inside the pure provider mapping.
 import * as NodeCrypto from "node:crypto";
-import * as FeatureFlags from "@cobyte/shared/FeatureFlags";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as FeatureFlags from "@raylane/shared/FeatureFlags";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -106,7 +106,7 @@ import {
   type PullRequestRef,
   WS_METHODS,
   WsRpcGroup,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   HttpRouter,
   HttpServerRequest,
@@ -181,7 +181,7 @@ import {
   projectThreadProjectionForWire,
   threadStreamEventItem,
 } from "./orchestration-v2/WireProjection.ts";
-import { dedupeSnapshotBodies } from "@cobyte/shared/orchestrationV2DedupedBodies";
+import { dedupeSnapshotBodies } from "@raylane/shared/orchestrationV2DedupedBodies";
 import * as ProjectStore from "./orchestration-v2/ProjectStore.ts";
 import * as ThreadSearch from "./orchestration-v2/ThreadSearch.ts";
 import * as OrchestrationEventStore from "./persistence/OrchestrationEventStore.ts";
@@ -189,8 +189,8 @@ import { userFacingDispatchErrorMessage } from "./orchestration-v2/UserFacingErr
 import * as ProviderRegistry from "./provider/ProviderRegistry.ts";
 import * as AcpRegistrySessions from "./provider/AcpRegistrySessions.ts";
 import * as ProviderInstanceRegistry from "./provider/ProviderInstanceRegistry.ts";
-import * as AcpRegistrySupport from "@cobyte/provider-acp-registry/server/AcpRegistrySupport";
-import * as AcpRegistryRuntimeCoordinator from "@cobyte/provider-acp-registry/server/AcpRegistryRuntimeCoordinator";
+import * as AcpRegistrySupport from "@raylane/provider-acp-registry/server/AcpRegistrySupport";
+import * as AcpRegistryRuntimeCoordinator from "@raylane/provider-acp-registry/server/AcpRegistryRuntimeCoordinator";
 import * as ProviderMaintenanceRunner from "./provider/providerMaintenanceRunner.ts";
 import * as ProviderAuthService from "./provider/ProviderAuthService.ts";
 import * as ProviderInstallation from "./provider/providerInstallation.ts";
@@ -199,7 +199,7 @@ import * as ExternalTunnelService from "./tunnel/ExternalTunnelService.ts";
 import * as NpmRelease from "./service/npmRelease.ts";
 import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
 import * as ServerRuntimeStartup from "./serverRuntimeStartup.ts";
-import * as SecretResolver from "@cobyte/secret-provider-core/server/SecretResolver";
+import * as SecretResolver from "@raylane/secret-provider-core/server/SecretResolver";
 // cobyte-idea-sync:prune-t3-legacy -- removed ManagedProviders import
 import * as ServerSettings from "./serverSettings.ts";
 import { invalidateSettingsSecrets } from "./sourceControl/sourceControlHostSecrets.ts";
@@ -297,21 +297,24 @@ import * as VcsProjectConfig from "./vcs/VcsProjectConfig.ts";
 import * as PairingGrantStore from "./auth/PairingGrantStore.ts";
 import * as SessionStore from "./auth/SessionStore.ts";
 import { failEnvironmentAuthInvalid, failEnvironmentInternal } from "./auth/http.ts";
-import * as SourceControlRateLimit from "@cobyte/source-control-core/server/SourceControlRateLimit";
-import { isNetworkPath } from "@cobyte/shared/path";
-import * as RelayClient from "@cobyte/shared/relayClient";
+import * as SourceControlRateLimit from "@raylane/source-control-core/server/SourceControlRateLimit";
+import { isNetworkPath } from "@raylane/shared/path";
+import * as RelayClient from "@raylane/shared/relayClient";
 import {
   SOCKET_FRAME_PARTS_QUERY_PARAM,
   splitLargeSocketFrames,
-} from "@cobyte/shared/socketFrameParts";
+} from "@raylane/shared/socketFrameParts";
 // cobyte-idea-sync:prune-t3-legacy -- removed telemetryId hash import
-import { sameUsageLimitCommandCoverage, withUsageLimitsCommands } from "@cobyte/shared/usageLimits";
+import {
+  sameUsageLimitCommandCoverage,
+  withUsageLimitsCommands,
+} from "@raylane/shared/usageLimits";
 import * as AgentSessionScanner from "./project/AgentSessionScanner.ts";
 import * as AgentSessionImporter from "./project/AgentSessionImporter.ts";
 import * as UsageLimitSources from "./usage/UsageLimitSources.ts";
 import { requestUrl } from "./requestUrl.ts";
-import * as PluginKernel from "@cobyte/plugin-kernel"; // cobyte-seam-import:plugins-rpc-handlers
-import { PluginRpcError } from "@cobyte/contracts"; // cobyte-seam-import:plugins-rpc-handlers
+import * as PluginKernel from "@raylane/plugin-kernel"; // cobyte-seam-import:plugins-rpc-handlers
+import { PluginRpcError } from "@raylane/contracts"; // cobyte-seam-import:plugins-rpc-handlers
 import * as BuiltinPluginRuntime from "./plugins/BuiltinPluginRuntime.ts"; // cobyte-seam-import:plugins-rpc-handlers
 import * as PluginControlPlane from "./plugins/PluginControlPlane.ts"; // cobyte-seam-import:plugins-rpc-handlers
 import * as PluginInstallClient from "./plugins/PluginInstallClient.ts"; // cobyte-seam-import:plugins-rpc-handlers
@@ -1700,7 +1703,7 @@ export const layerWsRpc = (
               return yield* new AcpRegistryOperationError({
                 reason: "session_delete_failed",
                 message:
-                  "Delete the imported CoByte thread before deleting its native ACP session.",
+                  "Delete the imported Raylane thread before deleting its native ACP session.",
               });
             }
             yield* manager.deleteSession({
@@ -3440,19 +3443,19 @@ export const layerWsRpc = (
           Effect.fail(
             new DeviceHostUnavailableError({
               hostId: input.id,
-              reason: "Device simulator support has been removed from CoByte Core.",
+              reason: "Device simulator support has been removed from Raylane Core.",
             }),
           ),
         [WS_METHODS.deviceEasAccount]: () =>
           Effect.fail(
             new DeviceEasAccountError({
-              reason: "Device simulator support has been removed from CoByte Core.",
+              reason: "Device simulator support has been removed from Raylane Core.",
             }),
           ),
         [WS_METHODS.deviceSimlockIdentity]: () =>
           Effect.fail(
             new DeviceSimlockIdentityError({
-              reason: "Device simulator support has been removed from CoByte Core.",
+              reason: "Device simulator support has been removed from Raylane Core.",
             }),
           ),
         [WS_METHODS.deviceList]: () => Effect.succeed(DISABLED_DEVICE_STATE),
@@ -3461,7 +3464,7 @@ export const layerWsRpc = (
             new DeviceOperationError({
               operation: "open",
               reason: "hub_rejected",
-              cause: new Error("Device simulator support has been removed from CoByte Core."),
+              cause: new Error("Device simulator support has been removed from Raylane Core."),
             }),
           ),
         [WS_METHODS.deviceClose]: () => Effect.void,
@@ -3471,7 +3474,7 @@ export const layerWsRpc = (
             new DeviceOperationError({
               operation: "detail",
               reason: "hub_rejected",
-              cause: new Error("Device simulator support has been removed from CoByte Core."),
+              cause: new Error("Device simulator support has been removed from Raylane Core."),
             }),
           ),
         [WS_METHODS.deviceAction]: () =>
@@ -3479,7 +3482,7 @@ export const layerWsRpc = (
             new DeviceOperationError({
               operation: "action",
               reason: "hub_rejected",
-              cause: new Error("Device simulator support has been removed from CoByte Core."),
+              cause: new Error("Device simulator support has been removed from Raylane Core."),
             }),
           ),
         [WS_METHODS.subscribeDeviceState]: (_input) => Stream.make(DISABLED_DEVICE_STATE),
@@ -3808,7 +3811,7 @@ export const layerWsRpc = (
             return yield* new PluginRpcError({
               code: "unauthorized",
               pluginId: input.pluginId,
-              message: "Install plugins from the local CoByte desktop or browser.",
+              message: "Install plugins from the local Raylane desktop or browser.",
             });
           }
           const verdict = yield* pluginKernel.broker.authorize({

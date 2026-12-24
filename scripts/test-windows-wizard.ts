@@ -46,7 +46,7 @@ function wizardSource() {
       'Function .onInit\n  ReadEnvStr $INSTDIR "LAB_Target"\n  StrCmp $INSTDIR "" 0 +2\n  Abort',
     )
     .replace(
-      '!define MUI_FINISHPAGE_RUN "$INSTDIR\\CoByte.exe"',
+      '!define MUI_FINISHPAGE_RUN "$INSTDIR\\Raylane.exe"',
       "!define MUI_FINISHPAGE_RUN\n!define MUI_FINISHPAGE_RUN_FUNCTION RecordLaunch",
     );
   if (
@@ -55,7 +55,7 @@ function wizardSource() {
     script.includes("HKCU") ||
     !script.includes('"LAB_Target"') ||
     !script.includes("MUI_FINISHPAGE_RUN_FUNCTION RecordLaunch") ||
-    script.includes('"$INSTDIR\\CoByte.exe"')
+    script.includes('"$INSTDIR\\Raylane.exe"')
   )
     throw new Error("Unexpected wizard integration. Update the lab adapter before running setup.");
   const compression = values.solid
@@ -79,7 +79,7 @@ function wizardSource() {
 }
 
 const make = windowsInstallerCompiler(values.makensis);
-const workspace = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-wizard-"));
+const workspace = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-wizard-"));
 const stage = NodePath.join(workspace, "stage");
 const runner = NodePath.join(workspace, "WizardTests.exe");
 const setup = NodePath.join(workspace, "TestSetup.exe");
@@ -102,7 +102,7 @@ try {
     runner,
     ["tests/PrivateDesktop", "tests/WizardTests"],
     true,
-    "CoByte.Components.WizardTests",
+    "Raylane.Components.WizardTests",
   );
   NodeChildProcess.execFileSync(
     make,
@@ -131,8 +131,8 @@ try {
         ...NodeProcess.env,
         TEMP: temp,
         TMP: temp,
-        COBYTE_COMPONENT_LAB: lab,
-        COBYTE_HOME: NodePath.join(lab, ".cobyte"),
+        RAYLANE_COMPONENT_LAB: lab,
+        RAYLANE_HOME: NodePath.join(lab, ".raylane"),
         LAB_Target: NodePath.join(lab, "中文 Preview"),
       },
     });

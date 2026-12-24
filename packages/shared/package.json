@@ -1,5 +1,5 @@
 {
-  "name": "@cobyte/shared",
+  "name": "@raylane/shared",
   "private": true,
   "type": "module",
   "exports": {
@@ -254,9 +254,9 @@
       "types": "./src/projectSettings.ts",
       "import": "./src/projectSettings.ts"
     },
-    "./cobyteProjectFile": {
-      "types": "./src/cobyteProjectFile.ts",
-      "import": "./src/cobyteProjectFile.ts"
+    "./raylaneProjectFile": {
+      "types": "./src/raylaneProjectFile.ts",
+      "import": "./src/raylaneProjectFile.ts"
     },
     "./orchestrationTiming": {
       "types": "./src/orchestrationTiming.ts",
@@ -522,13 +522,13 @@
       "types": "./src/orchestrationV2Timeline.ts",
       "import": "./src/orchestrationV2Timeline.ts"
     },
-    "./cobyteMcpToolPresentation": {
-      "types": "./src/cobyteMcpToolPresentation.ts",
-      "import": "./src/cobyteMcpToolPresentation.ts"
+    "./raylaneMcpToolPresentation": {
+      "types": "./src/raylaneMcpToolPresentation.ts",
+      "import": "./src/raylaneMcpToolPresentation.ts"
     },
-    "./cobyteMcpToolPresentationCopy": {
-      "types": "./src/cobyteMcpToolPresentationCopy.ts",
-      "import": "./src/cobyteMcpToolPresentationCopy.ts"
+    "./raylaneMcpToolPresentationCopy": {
+      "types": "./src/raylaneMcpToolPresentationCopy.ts",
+      "import": "./src/raylaneMcpToolPresentationCopy.ts"
     },
     "./Array": {
       "types": "./src/Array.ts",
@@ -738,9 +738,9 @@
       "types": "./src/assistantInsights.ts",
       "import": "./src/assistantInsights.ts"
     },
-    "./cobytePaths": {
-      "types": "./src/cobytePaths.ts",
-      "import": "./src/cobytePaths.ts"
+    "./raylanePaths": {
+      "types": "./src/raylanePaths.ts",
+      "import": "./src/raylanePaths.ts"
     },
     "./externalTunnelLauncher": {
       "types": "./src/externalTunnelLauncher.ts",
@@ -752,9 +752,9 @@
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
-    "@cobyte/contracts": "workspace:*",
     "@noble/curves": "catalog:",
     "@noble/hashes": "catalog:",
+    "@raylane/contracts": "workspace:*",
     "effect": "catalog:",
     "get-east-asian-width": "^1.6.0",
     "gt-i18n": "1.0.40",

@@ -1,5 +1,5 @@
 {
-  "name": "@cobyte/desktop",
+  "name": "@raylane/desktop",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -12,15 +12,15 @@
     "i18n:generate": "node scripts/i18n-generate.mjs"
   },
   "dependencies": {
-    "@cobyte/client-runtime": "workspace:*",
-    "@cobyte/contracts": "workspace:*",
-    "@cobyte/shared": "workspace:*",
-    "@cobyte/ssh": "workspace:*",
-    "@cobyte/surface-bridge": "workspace:*",
-    "@cobyte/tailscale": "workspace:*",
     "@crowecawcaw/xa11y": "0.15.4",
     "@effect/platform-node": "catalog:",
     "@napi-rs/keyring": "^1.3.0",
+    "@raylane/client-runtime": "workspace:*",
+    "@raylane/contracts": "workspace:*",
+    "@raylane/shared": "workspace:*",
+    "@raylane/ssh": "workspace:*",
+    "@raylane/surface-bridge": "workspace:*",
+    "@raylane/tailscale": "workspace:*",
     "dbus-next": "0.10.2",
     "effect": "catalog:",
     "electron": "44.10.1",
@@ -44,7 +44,7 @@
   },
   "clientOnly": {
     "productName": "Raylane Client",
-    "appId": "dev.cobyte.client"
+    "appId": "dev.raylane.client"
   },
-  "productName": "CoByte"
+  "productName": "Raylane"
 }

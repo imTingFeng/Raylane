@@ -3,7 +3,7 @@ import {
   EnvironmentThemeFile,
   EnvironmentThemeId,
   OrchestratorMcpFailure,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Schema from "effect/Schema";
 import { Tool, Toolkit } from "effect/ai";
 import * as EnvironmentTheme from "../../../environmentTheme.ts";
@@ -24,10 +24,10 @@ const shared = {
   ],
 };
 
-const ThemeReadTool = Tool.make("cobyte_theme_read", {
+const ThemeReadTool = Tool.make("raylane_theme_read", {
   ...shared,
   description:
-    "Read CoByte's own themes and the guide to restyle it: color roles and CSS selectors. Call before `cobyte_theme_set`.",
+    "Read Raylane's own themes and the guide to restyle it: color roles and CSS selectors. Call before `raylane_theme_set`.",
   parameters: Schema.Struct({
     themeId: Schema.optionalKey(
       EnvironmentThemeId.annotate({ description: "Also return this published theme's file." }),
@@ -52,10 +52,10 @@ const ThemeReadTool = Tool.make("cobyte_theme_read", {
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false);
 
-const ThemeSetTool = Tool.make("cobyte_theme_set", {
+const ThemeSetTool = Tool.make("raylane_theme_set", {
   ...shared,
   description:
-    "Restyle CoByte itself, only when the user asks. With `theme`, publish it as `themeId` (same id updates it) and switch this server's web app and this machine's desktop app to it, not remote desktop apps. Without `theme`, switch to a built-in or published `themeId`. `appearance` sets light, dark, or system mode. Live full-access or default caller thread only.",
+    "Restyle Raylane itself, only when the user asks. With `theme`, publish it as `themeId` (same id updates it) and switch this server's web app and this machine's desktop app to it, not remote desktop apps. Without `theme`, switch to a built-in or published `themeId`. `appearance` sets light, dark, or system mode. Live full-access or default caller thread only.",
   parameters: Schema.Struct({
     themeId: Schema.optionalKey(EnvironmentThemeId),
     theme: Schema.optionalKey(EnvironmentThemeFile),

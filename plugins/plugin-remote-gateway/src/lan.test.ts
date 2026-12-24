@@ -1,6 +1,6 @@
 // @effect-diagnostics globalDate:off -- Verify 60s LAN candidate exchange, private-IP filtering, and full E2EE+PoP probe validation.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { beginPair, openReply, sealRequest } from "@cobyte/surface-bridge/remote";
+import { beginPair, openReply, sealRequest } from "@raylane/surface-bridge/remote";
 import {
   LAN_CANDIDATE_WINDOW_MS,
   RemoteGateway,

@@ -1,9 +1,9 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { EDITORS, REMOTE_CAPABLE_EDITOR_IDS } from "@cobyte/contracts";
-import { resolveEditorCommand } from "@cobyte/shared/editor";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { makePathDirectoryListings, PathDirectoryListings } from "@cobyte/shared/shell";
+import { EDITORS, REMOTE_CAPABLE_EDITOR_IDS } from "@raylane/contracts";
+import { resolveEditorCommand } from "@raylane/shared/editor";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { makePathDirectoryListings, PathDirectoryListings } from "@raylane/shared/shell";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Effect from "effect/Effect";
@@ -300,7 +300,7 @@ describe("installRelayTelemetryEnabled", () => {
 
   it.effect("always returns false because outbound relay tracing is removed", () =>
     Effect.gen(function* () {
-      assert.deepEqual(yield* relayTelemetryEnabled({ COBYTE_TELEMETRY_ENABLED: "false" }), {
+      assert.deepEqual(yield* relayTelemetryEnabled({ RAYLANE_TELEMETRY_ENABLED: "false" }), {
         beforeDiscovery: false,
         afterDiscovery: false,
       });
@@ -310,9 +310,9 @@ describe("installRelayTelemetryEnabled", () => {
       });
       assert.deepEqual(
         yield* relayTelemetryEnabled(
-          { COBYTE_TELEMETRY_ENABLED: "true" },
+          { RAYLANE_TELEMETRY_ENABLED: "true" },
           {
-            COBYTE_TELEMETRY_ENABLED: "true",
+            RAYLANE_TELEMETRY_ENABLED: "true",
           },
         ),
         { beforeDiscovery: false, afterDiscovery: false },

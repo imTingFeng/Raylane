@@ -31,7 +31,7 @@ describe("check-zero-telemetry", () => {
     );
   });
 
-  it("passes cleanly on the current CoByte repository", () => {
+  it("passes cleanly on the current Raylane repository", () => {
     const violations = runZeroTelemetryScan(repoRoot);
     assert.deepStrictEqual(violations, []);
   });

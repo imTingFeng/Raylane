@@ -1,7 +1,7 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Read immutable HTML attachments from the local store.
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
-import type { RemoteHtmlImage } from "@cobyte/contracts";
+import type { RemoteHtmlImage } from "@raylane/contracts";
 import { resolveAttachmentPathById } from "../attachmentStore.ts";
 
 const MAX_PAGE_BYTES = 25 * 1024 * 1024;

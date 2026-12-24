@@ -155,7 +155,7 @@ export type RelayAgentActivityAggregateState = typeof RelayAgentActivityAggregat
 export const RelayManagedEndpointProviderKind = Schema.Literals([
   "manual",
   "cloudflare_tunnel",
-  "cobyte_relay",
+  "raylane_relay",
 ]);
 export type RelayManagedEndpointProviderKind = typeof RelayManagedEndpointProviderKind.Type;
 
@@ -330,7 +330,7 @@ export const RelayEnvironmentLinkRequest = Schema.Struct({
   notificationsEnabled: Schema.Boolean,
   liveActivitiesEnabled: Schema.Boolean,
   managedTunnelsEnabled: Schema.Boolean,
-}).annotate({ description: "Links an authenticated cloud user to a CoByte environment." });
+}).annotate({ description: "Links an authenticated cloud user to a Raylane environment." });
 export type RelayEnvironmentLinkRequest = typeof RelayEnvironmentLinkRequest.Type;
 
 export const RelayEnvironmentLinkResponse = Schema.Struct({
@@ -382,7 +382,7 @@ export type RelayEnvironmentEndpointUnavailableReason =
 /**
  * Which part of the path from the relay to the environment failed. `tunnel_down`
  * means Cloudflare has no live connector for the tunnel; `origin_unreachable`
- * means the tunnel answered but CoByte behind it did not. Optional on the wire
+ * means the tunnel answered but Raylane behind it did not. Optional on the wire
  * so old relays and old clients keep working.
  */
 export const RelayEnvironmentEndpointFailure = Schema.Literals([
@@ -658,7 +658,7 @@ export class RelayClientPrincipal extends Context.Service<
     readonly proofKeyThumbprint?: string;
     readonly dpopScopes?: ReadonlyArray<RelayDpopAccessTokenScope>;
   }
->()("@cobyte/contracts/relay/RelayClientPrincipal") {}
+>()("@raylane/contracts/relay/RelayClientPrincipal") {}
 
 export class RelayEnvironmentPrincipal extends Context.Service<
   RelayEnvironmentPrincipal,
@@ -666,12 +666,12 @@ export class RelayEnvironmentPrincipal extends Context.Service<
     readonly environmentId: string;
     readonly environmentPublicKey: string;
   }
->()("@cobyte/contracts/relay/RelayEnvironmentPrincipal") {}
+>()("@raylane/contracts/relay/RelayEnvironmentPrincipal") {}
 
 const RelayClientBearerAuthorization = HttpApiSecurity.http({ scheme: "bearer" }).pipe(
   HttpApiSecurity.annotate(
     OpenApi.Description,
-    "Session or OAuth bearer token for the signed-in CoByte Connect user.",
+    "Session or OAuth bearer token for the signed-in Raylane Connect user.",
   ),
 );
 
@@ -758,7 +758,7 @@ export type RelayDpopAccessTokenScope = typeof RelayDpopAccessTokenScope.Type;
 const RelayDpopTokenExchangeGrantType = "urn:ietf:params:oauth:grant-type:token-exchange" as const;
 const RelayJwtSubjectTokenType = "urn:ietf:params:oauth:token-type:jwt" as const;
 const RelayAccessTokenType = "urn:ietf:params:oauth:token-type:access_token" as const;
-export const RelayPublicClientId = Schema.Literals(["cobyte-mobile", "t3-web"]);
+export const RelayPublicClientId = Schema.Literals(["raylane-mobile", "t3-web"]);
 export type RelayPublicClientId = typeof RelayPublicClientId.Type;
 
 export const RelayDpopAccessTokenRequest = Schema.Struct({
@@ -882,7 +882,7 @@ export const RelayCloudEnvironmentHealthProofPayload = Schema.Struct({
 export type RelayCloudEnvironmentHealthProofPayload =
   typeof RelayCloudEnvironmentHealthProofPayload.Type;
 
-/** Verify x-cobyte-relay-delivery with the relay mint key before trusting delivery id, time, or trace context. */
+/** Verify x-raylane-relay-delivery with the relay mint key before trusting delivery id, time, or trace context. */
 export const RelayHookDeliveryProofPayload = Schema.Struct({
   ...RelaySignedJwtRegisteredClaims,
   environmentId: EnvironmentId,
@@ -961,31 +961,31 @@ export const RelayOkResponse = Schema.Struct({
 });
 export type RelayOkResponse = typeof RelayOkResponse.Type;
 
-export const RelayCoByteChatPlan = Schema.Literals(["free", "pro", "premier"]);
-export type RelayCoByteChatPlan = typeof RelayCoByteChatPlan.Type;
+export const RelayRaylaneChatPlan = Schema.Literals(["free", "pro", "premier"]);
+export type RelayRaylaneChatPlan = typeof RelayRaylaneChatPlan.Type;
 
-// A linked paid CoByte Chat plan raises the default managed tunnel cap.
-export const COBYTECHAT_PLAN_TUNNEL_LIMITS = { pro: 10, premier: 100 } as const;
+// A linked paid Raylane Chat plan raises the default managed tunnel cap.
+export const RAYLANECHAT_PLAN_TUNNEL_LIMITS = { pro: 10, premier: 100 } as const;
 
-export const RelayCoByteChatLink = Schema.Struct({
+export const RelayRaylaneChatLink = Schema.Struct({
   email: Schema.String,
-  plan: RelayCoByteChatPlan,
+  plan: RelayRaylaneChatPlan,
 });
-export type RelayCoByteChatLink = typeof RelayCoByteChatLink.Type;
+export type RelayRaylaneChatLink = typeof RelayRaylaneChatLink.Type;
 
-export const RelayCoByteChatLinkResponse = Schema.Struct({
-  // False when this relay has no CoByte Chat secret, so clients hide the feature.
+export const RelayRaylaneChatLinkResponse = Schema.Struct({
+  // False when this relay has no Raylane Chat secret, so clients hide the feature.
   available: Schema.Boolean,
-  link: Schema.NullOr(RelayCoByteChatLink),
-  // A manual cap that replaces the plan's; CoByte Chat upgrades do not raise it.
+  link: Schema.NullOr(RelayRaylaneChatLink),
+  // A manual cap that replaces the plan's; Raylane Chat upgrades do not raise it.
   maxTunnelsOverride: Schema.optionalKey(Schema.Number),
 });
-export type RelayCoByteChatLinkResponse = typeof RelayCoByteChatLinkResponse.Type;
+export type RelayRaylaneChatLinkResponse = typeof RelayRaylaneChatLinkResponse.Type;
 
-export const RelayCoByteChatLinkRequestResponse = Schema.Struct({
+export const RelayRaylaneChatLinkRequestResponse = Schema.Struct({
   url: TrimmedNonEmptyString,
 });
-export type RelayCoByteChatLinkRequestResponse = typeof RelayCoByteChatLinkRequestResponse.Type;
+export type RelayRaylaneChatLinkRequestResponse = typeof RelayRaylaneChatLinkRequestResponse.Type;
 
 export const RelayPublishResponse = Schema.Struct({
   ok: Schema.Boolean,
@@ -1107,21 +1107,21 @@ const RelayClientGroup = HttpApiGroup.make("client")
         OpenApi.Description,
         "Deletes the provisioned Cloudflare tunnel while keeping the environment link and its hostname reservation, so a later link re-provisions the tunnel under the same URL. Environments call this when they shut down; Cloudflare bills per provisioned tunnel, so idle tunnels should not outlive their environment.",
       ),
-    HttpApiEndpoint.get("getCoByteChatLink", "/v1/client/cobytechat-link", {
+    HttpApiEndpoint.get("getRaylaneChatLink", "/v1/client/raylanechat-link", {
       headers: RelayBearerRequestHeaders,
-      success: RelayCoByteChatLinkResponse,
+      success: RelayRaylaneChatLinkResponse,
       error: RelayAuthAndInternalErrors,
-    }).annotate(OpenApi.Summary, "Get the linked CoByte Chat account"),
-    HttpApiEndpoint.post("createCoByteChatLinkRequest", "/v1/client/cobytechat-link-requests", {
+    }).annotate(OpenApi.Summary, "Get the linked Raylane Chat account"),
+    HttpApiEndpoint.post("createRaylaneChatLinkRequest", "/v1/client/raylanechat-link-requests", {
       headers: RelayBearerRequestHeaders,
-      success: RelayCoByteChatLinkRequestResponse,
+      success: RelayRaylaneChatLinkRequestResponse,
       error: RelayAuthAndInternalErrors,
-    }).annotate(OpenApi.Summary, "Start linking a CoByte Chat account"),
-    HttpApiEndpoint.delete("unlinkCoByteChat", "/v1/client/cobytechat-link", {
+    }).annotate(OpenApi.Summary, "Start linking a Raylane Chat account"),
+    HttpApiEndpoint.delete("unlinkRaylaneChat", "/v1/client/raylanechat-link", {
       headers: RelayBearerRequestHeaders,
       success: RelayOkResponse,
       error: RelayAuthAndInternalErrors,
-    }).annotate(OpenApi.Summary, "Unlink the CoByte Chat account"),
+    }).annotate(OpenApi.Summary, "Unlink the Raylane Chat account"),
   )
   .annotate(OpenApi.Description, "Cloud-user environment links and registered devices.")
   .middleware(RelayClientAuth);
@@ -1259,7 +1259,7 @@ const RelayServerGroup = HttpApiGroup.make("server")
   .annotate(OpenApi.Description, "Environment-authenticated activity publication.")
   .middleware(RelayEnvironmentAuth);
 
-/** Typed relay operations called by CoByte client and environment processes. */
+/** Typed relay operations called by Raylane client and environment processes. */
 export const RelayClientApi = HttpApi.make("RelayClientApi").add(
   RelayMobileGroup,
   RelayClientGroup,

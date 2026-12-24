@@ -7,9 +7,9 @@ import {
   ProviderInstanceId,
   type ServerProvider,
   type UnifiedSettings,
-} from "@cobyte/contracts";
-import { DEFAULT_UNIFIED_SETTINGS } from "@cobyte/contracts/settings";
-import { createModelSelection } from "@cobyte/shared/model";
+} from "@raylane/contracts";
+import { DEFAULT_UNIFIED_SETTINGS } from "@raylane/contracts/settings";
+import { createModelSelection } from "@raylane/shared/model";
 import { StrictMode, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -365,7 +365,7 @@ describe("CoordinatorRoleTemplatesSettings", () => {
             {
               id: "r1",
               enabled: true,
-              condition: "[cobyte:visual] UI aesthetics",
+              condition: "[raylane:visual] UI aesthetics",
               target: routeModel,
             },
           ],

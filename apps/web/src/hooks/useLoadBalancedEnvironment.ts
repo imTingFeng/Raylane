@@ -1,7 +1,7 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { chooseLoadBalancedEnvironment } from "@cobyte/client-runtime/load-balancing";
-import { executeAtomQuery } from "@cobyte/client-runtime/state/runtime";
-import type { EnvironmentId } from "@cobyte/contracts";
+import { chooseLoadBalancedEnvironment } from "@raylane/client-runtime/load-balancing";
+import { executeAtomQuery } from "@raylane/client-runtime/state/runtime";
+import type { EnvironmentId } from "@raylane/contracts";
 import { Atom } from "effect/reactivity";
 import { useContext } from "react";
 

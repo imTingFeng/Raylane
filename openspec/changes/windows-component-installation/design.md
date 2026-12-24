@@ -4,7 +4,7 @@
 
 ## Scope and baseline
 
-The design below records the approved baseline. The [operator guide](../../../docs/cobyte/windows-component-preview.md) and [acceptance evidence](acceptance.md) cover the implemented preview. The Windows adapters use x64 C# with .NET Framework 4.8 and WinForms. This keeps the native taskbar, registry, DPAPI and named-pipe integration in one Windows-only build without an Electron dependency in Server.
+The design below records the approved baseline. The [operator guide](../../../docs/raylane/windows-component-preview.md) and [acceptance evidence](acceptance.md) cover the implemented preview. The Windows adapters use x64 C# with .NET Framework 4.8 and WinForms. This keeps the native taskbar, registry, DPAPI and named-pipe integration in one Windows-only build without an Electron dependency in Server.
 
 This change extends the unarchived [independent distribution](../independent-distribution/design.md). Keep one repository and one versioned protocol. The Windows preview consumes independently versioned payloads. Neither the default route nor the setup wizard needs the legacy combined backend. Retain separate artifact commands and keep the combined application available until migration is approved.
 
@@ -25,10 +25,10 @@ Use per-user Windows x64 NSIS setup with a component page, target selection, rev
 
 ```text
 <root>/
-  CoByte.exe
+  Raylane.exe
   components.json
-  Client/<version>/CoByte Client.exe
-  Server/<version>/CoByteServer.exe
+  Client/<version>/Raylane Client.exe
+  Server/<version>/RaylaneServer.exe
   Server/<version>/runtime/node.exe
   Server/<version>/server/bin.mjs
   Maintenance/
@@ -36,17 +36,17 @@ Use per-user Windows x64 NSIS setup with a component page, target selection, rev
 
 The installation manifest owns schema version, installation identity, active role versions, compatible control protocol and checked relative payload roots. Bind each role to fixed entry names. Reject missing, corrupt or escaping paths. Store no user credentials or command strings. Pin a validated manifest generation through a launch. Serialize setup, maintenance and launch activation against it. Publish the new record atomically after verification. Repair a missing payload explicitly. Add or remove only shortcuts and registrations owned by this installation.
 
-Keep mutable state outside the install root. Preserve the independent Client catalog and Chromium profile under `$COBYTE_HOME/client`. The packaged Server uses the existing standalone launcher default `~/.cobyte/server` for its home. Make role-specific overrides explicit. Never pass a Client profile as the Server home. Leave the combined product's data, legacy profiles and unrelated running hosts untouched. Preserve user data on ordinary uninstall. Treat incompatible or occupied homes as conflicts, never as empty profiles to initialize.
+Keep mutable state outside the install root. Preserve the independent Client catalog and Chromium profile under `$RAYLANE_HOME/client`. The packaged Server uses the existing standalone launcher default `~/.raylane/server` for its home. Make role-specific overrides explicit. Never pass a Client profile as the Server home. Leave the combined product's data, legacy profiles and unrelated running hosts untouched. Preserve user data on ordinary uninstall. Treat incompatible or occupied homes as conflicts, never as empty profiles to initialize.
 
 ## Launch and settings
 
 Implement one small Windows GUI launcher and a native tray application, preferably reusing the repository's Rust/Windows toolchain. This keeps Electron out of Server-only installations. Use fixed structured arguments and a per-user single-instance channel. Repeated requests activate the existing Client or open the manager's status. The Server ownership lock remains authoritative across installations and home overrides.
 
-| Entry        | Client alone        | Server alone         | Both                                                                        |
-| ------------ | ------------------- | -------------------- | --------------------------------------------------------------------------- |
-| `CoByte.exe` | Open Client         | Start or show Server | Start both by default, ask or open Client according to the saved preference |
-| `--client`   | Open Client         | Offer to add Client  | Open Client only, leave Server state unchanged                              |
-| `--server`   | Offer to add Server | Start or show Server | Start or show Server only                                                   |
+| Entry         | Client alone        | Server alone         | Both                                                                        |
+| ------------- | ------------------- | -------------------- | --------------------------------------------------------------------------- |
+| `Raylane.exe` | Open Client         | Start or show Server | Start both by default, ask or open Client according to the saved preference |
+| `--client`    | Open Client         | Offer to add Client  | Open Client only, leave Server state unchanged                              |
+| `--server`    | Offer to add Server | Start or show Server | Start or show Server only                                                   |
 
 Resolve the requested role before side effects. Reject contradictory or unknown role arguments. Ask offers **Start both**, **Client only** and **Cancel**. Explicit requests never rewrite defaults. Finish-page launch uses the installed selection on first install. A maintenance finish must not silently restart a deliberately stopped host. Per-role sign-in startup is opt-in, independent of launch preferences, and invokes the explicit entries. Removing a role removes only its own startup registration.
 

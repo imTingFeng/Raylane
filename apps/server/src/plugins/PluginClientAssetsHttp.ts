@@ -110,7 +110,7 @@ export const handlePluginClientAssetRequest = Effect.fn(
     "X-Content-Type-Options": "nosniff",
     "Cache-Control": "private, no-cache",
     ...(ext === ".svg" ? { "Content-Security-Policy": SVG_CSP } : {}),
-    ...(resolved.expectedSha256 ? { "X-CoByte-Asset-Sha256": resolved.expectedSha256 } : {}),
+    ...(resolved.expectedSha256 ? { "X-Raylane-Asset-Sha256": resolved.expectedSha256 } : {}),
   };
 
   return HttpServerResponse.uint8Array(new Uint8Array(bytesResult.success), {

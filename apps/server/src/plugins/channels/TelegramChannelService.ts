@@ -9,7 +9,7 @@ import {
   TELEGRAM_BOT_TOKEN_RE,
   validateTelegramToken,
 } from "./BotChannelSetupConfig.ts";
-import * as PluginKernel from "@cobyte/plugin-kernel";
+import * as PluginKernel from "@raylane/plugin-kernel";
 import {
   BotChannelError,
   encodeJsonPayload,
@@ -26,7 +26,7 @@ import {
 import { createSecretSlot, type OfficialChannelBaseDeps } from "./OfficialChannelCommon.ts";
 
 export const TELEGRAM_PLUGIN_ID = "builtin.channel-telegram";
-const TELEGRAM_NAMESPACE = "cobyte.telegram";
+const TELEGRAM_NAMESPACE = "raylane.telegram";
 const TELEGRAM_API_BASE = "https://api.telegram.org";
 
 const TELEGRAM_GATE_CALLBACK_RE = /^bdgate:(approve|reject):([A-Za-z0-9_-]{4,64})$/;

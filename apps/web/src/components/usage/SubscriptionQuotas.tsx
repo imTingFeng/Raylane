@@ -2,10 +2,10 @@ import {
   type EnvironmentId,
   type ServerProvider,
   type ServerProviderUsageWindow as QuotaWindow,
-} from "@cobyte/contracts";
-import { normalizeProviderAccentColor } from "@cobyte/client-runtime/state/provider-instance-display";
-import { providersWithLimits } from "@cobyte/shared/usageLimits";
-import { formatResetsIn } from "@cobyte/shared/usageLimitsCopy";
+} from "@raylane/contracts";
+import { normalizeProviderAccentColor } from "@raylane/client-runtime/state/provider-instance-display";
+import { providersWithLimits } from "@raylane/shared/usageLimits";
+import { formatResetsIn } from "@raylane/shared/usageLimitsCopy";
 import * as Schema from "effect/Schema";
 import { useGT, useMessages } from "gt-react";
 import { GaugeIcon } from "lucide-react";
@@ -190,7 +190,7 @@ export function SubscriptionQuotas({
   const m = useMessages();
   const now = Date.parse(`${useNowMinute()}:00Z`);
   const [hidden, setHidden] = useLocalStorage(
-    `cobyte:quotas:hidden:${environmentId}`,
+    `raylane:quotas:hidden:${environmentId}`,
     [],
     HiddenQuotas,
   );

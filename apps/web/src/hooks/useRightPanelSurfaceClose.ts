@@ -3,9 +3,9 @@ import {
   AuthPreviewOperateScope,
   AuthTerminalOperateScope,
   type ScopedThreadRef,
-} from "@cobyte/contracts";
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
-import { getTerminalLabel } from "@cobyte/shared/terminalLabelsCopy";
+} from "@raylane/contracts";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import { getTerminalLabel } from "@raylane/shared/terminalLabelsCopy";
 import { agentControlledBrowserCloseConfirmation } from "../components/ChatView.logic";
 import { closePreviewSession } from "../components/preview/closePreviewSession";
 import { useThreadTerminalActions } from "../components/terminal/useThreadTerminalActions";

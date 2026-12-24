@@ -1,5 +1,5 @@
 // @effect-diagnostics globalDate:off extendsNativeError:off -- Standalone WebCrypto gateway uses wall-clock verification and carries HTTP status at its boundary.
-import { validatePushSubscription, type WebPushSubscriptionPayload } from "@cobyte/surface-bridge";
+import { validatePushSubscription, type WebPushSubscriptionPayload } from "@raylane/surface-bridge";
 import {
   base64url,
   exchangeKeys,
@@ -17,7 +17,7 @@ import {
   type RemoteRequest,
   type RemoteSession,
   type SerializedHostRemoteSession,
-} from "@cobyte/surface-bridge/remote";
+} from "@raylane/surface-bridge/remote";
 import { readRemoteMedia, type MediaSource, type ThumbnailCache } from "./media.ts";
 import { listRemoteUiModules, loadSignedRemoteUiModule } from "./modules.ts";
 import { WebRtcSessions, type GatewayWebRtcAdapter } from "./webRtc.ts";
@@ -770,7 +770,7 @@ export class RemoteGateway {
   }
   /**
    * Complete an already-authenticated 1-step pairing (`POST /v1/remote/pair`) using the exact same
-   * `cobyte.pair.v1` ECDH/ECDSA key validation, HKDF-SHA256 derivation, persistence, and audit trail.
+   * `raylane.pair.v1` ECDH/ECDSA key validation, HKDF-SHA256 derivation, persistence, and audit trail.
    */
   async bootstrapAuthenticatedPair(input: {
     readonly clientPublicKey: string;
@@ -1349,7 +1349,7 @@ export class RemoteGateway {
     } else if (op === "host.info") {
       const info = this.options.hostInfo
         ? await this.options.hostInfo()
-        : { environmentId: "local", label: "CoByte Host" };
+        : { environmentId: "local", label: "Raylane Host" };
       result = {
         ...info,
         access: device.access,
@@ -1432,7 +1432,7 @@ export class RemoteGateway {
       const rawBundle =
         typeof params.bundleId === "string" && params.bundleId.trim().length > 0
           ? params.bundleId
-          : (this.options.apns?.defaultBundleId ?? "dev.cobyte.ios");
+          : (this.options.apns?.defaultBundleId ?? "dev.raylane.ios");
       let apnsToken: string;
       let bundleId: string;
       try {
@@ -1536,7 +1536,7 @@ export class RemoteGateway {
       const enabled = (await this.options.lanDirect?.isEnabled()) === true;
       const hostInfo = this.options.hostInfo
         ? await this.options.hostInfo()
-        : { environmentId: "local", label: "CoByte Host" };
+        : { environmentId: "local", label: "Raylane Host" };
       const fingerprint = (await this.hostKeyFingerprint()) ?? "";
       const endpoints = enabled
         ? await (this.options.lanDirect?.listEndpoints() ?? Promise.resolve([]))

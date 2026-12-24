@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
-import type { ScopedThreadRef } from "@cobyte/contracts";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
+import type { ScopedThreadRef } from "@raylane/contracts";
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import { create } from "zustand";
 import { subscribeLocalStorageKey } from "../../hooks/useLocalStorage";
@@ -46,7 +46,7 @@ export function ThreadDetailsNote({ threadRef }: { threadRef: ScopedThreadRef })
   const { text } = useUiLanguage();
   const headingId = useId();
   const [expanded, setExpanded] = useState(false);
-  const key = `cobyte:thread-note:v1:${scopedThreadKey(threadRef)}`;
+  const key = `raylane:thread-note:v1:${scopedThreadKey(threadRef)}`;
   const draft = useNoteDrafts((drafts) => drafts.get(key));
   const subscribe = (onChange: () => void) => subscribeLocalStorageKey(key, onChange);
   const read = () => {
@@ -64,7 +64,7 @@ export function ThreadDetailsNote({ threadRef }: { threadRef: ScopedThreadRef })
     saveNote(key);
   });
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- writes pending text when the page hides or the editor unmounts
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- writes pending text when the page hides or the editor unmounts
   useLayoutEffect(() => {
     const onVisibilityChange = () => {
       if (document.visibilityState === "hidden") flush();

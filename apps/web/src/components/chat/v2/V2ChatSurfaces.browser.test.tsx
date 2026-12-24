@@ -1,10 +1,10 @@
-import { scopedThreadKey, scopeThreadRef } from "@cobyte/client-runtime/environment";
-import { EnvironmentId, ThreadId } from "@cobyte/contracts";
+import { scopedThreadKey, scopeThreadRef } from "@raylane/client-runtime/environment";
+import { EnvironmentId, ThreadId } from "@raylane/contracts";
 import {
   formatComposerContextReference,
   projectComposerContextForProvider,
   toKindScopedComposerContextId,
-} from "@cobyte/shared/composerContextReferences";
+} from "@raylane/shared/composerContextReferences";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -159,7 +159,7 @@ describe("V2ChatSurfaces (Blocks 2-5 Chromium verification)", () => {
       .click({ force: true });
     expect(screen.container.querySelector(`[data-context-id="${contextId}"]`)).toBeNull();
     expect(screen.getByTestId("prompt-value").element().textContent).not.toContain(
-      "cobyte-context://",
+      "raylane-context://",
     );
   });
 

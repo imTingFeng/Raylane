@@ -9,12 +9,12 @@ import {
   resolveReviewOnlyInstanceIds,
   shouldSuppressAutoRoutingAdvisory,
   turnOutputTokens,
-} from "@cobyte/shared/coordinator";
-import { captureInvocationAccountingSnapshot } from "@cobyte/shared/coordinatorAccounting";
+} from "@raylane/shared/coordinator";
+import { captureInvocationAccountingSnapshot } from "@raylane/shared/coordinatorAccounting";
 import { classifyCodexManagedError } from "../provider/CodexManagedErrors.ts";
-import { modelSelectionsEqual } from "@cobyte/shared/model";
-import { projectComposerContextForProvider } from "@cobyte/shared/composerContextReferences";
-import { expandAssistantCitationsForProvider } from "@cobyte/shared/assistantCitations";
+import { modelSelectionsEqual } from "@raylane/shared/model";
+import { projectComposerContextForProvider } from "@raylane/shared/composerContextReferences";
+import { expandAssistantCitationsForProvider } from "@raylane/shared/assistantCitations";
 import {
   CommandId,
   DEFAULT_EXTERNAL_COMPACTION_SUMMARY_MAX_TOKENS,
@@ -41,12 +41,12 @@ import {
   NodeId,
   ThreadId,
   type ThreadCoordinatorMode,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   continuationSummaryDeliveryBudget,
   estimateTurnItemTokensForCompaction,
-} from "@cobyte/provider-core/server/externalCompaction";
-import { resolveExternalCompactionPolicy } from "@cobyte/shared/externalCompaction";
+} from "@raylane/provider-core/server/externalCompaction";
+import { resolveExternalCompactionPolicy } from "@raylane/shared/externalCompaction";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -93,31 +93,31 @@ import {
   contextUsageForHandoff,
   historicalMessage,
   latestNativeContextUsage,
-} from "@cobyte/provider-core/server/handoffBudget";
+} from "@raylane/provider-core/server/handoffBudget";
 import {
   buildAiReviewPolicyInstructions,
   buildCoordinatorInstructions,
   wrapInlineCoordinatorInstructions,
-} from "@cobyte/provider-core/server/orchestrationInstructions";
+} from "@raylane/provider-core/server/orchestrationInstructions";
 import {
   deliverContextHandoffs,
   isSlashCommandMessage,
   withInlineContext,
 } from "./ContextHandoffDelivery.ts";
 import { isProviderCommand, outputInstructions } from "./runOutput.ts";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import { isUserResume, planResumeSplit, RESUME_SPLIT_SKIPPED } from "./autoResumeDelegation.ts";
 import { ThreadManagementService } from "./ThreadManagementService.ts";
-import { unsentManualContinuationSource } from "@cobyte/shared/orchestrationV2ManualContinuation";
+import { unsentManualContinuationSource } from "@raylane/shared/orchestrationV2ManualContinuation";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as ProviderSessionManager from "./ProviderSessionManager.ts";
 import {
   ContextHandoffBackgroundWorkError,
   knownProviderFailureMessage,
   makeProviderFailure,
-} from "@cobyte/provider-core/server/failure";
+} from "@raylane/provider-core/server/failure";
 import * as RunExecutionService from "./RunExecutionService.ts";
 import * as RuntimePolicy from "./RuntimePolicy.ts";
 import * as TurnItemPositionStore from "./TurnItemPositionStore.ts";
@@ -288,7 +288,7 @@ export const isProviderTurnStartRunStateMissingError = Schema.is(
 const RESUME_PROMPT = "Continue where you left off.";
 
 const START_GAVE_UP_MESSAGE =
-  "CoByte could not start this turn. Send the message again; if it keeps failing, check the server logs.";
+  "Raylane could not start this turn. Send the message again; if it keeps failing, check the server logs.";
 
 const startFailureMessage = (error: Error): string => {
   const nestedCause = "cause" in error ? error.cause : undefined;
@@ -319,7 +319,7 @@ export interface ProviderTurnStartServiceV2Shape {
 export class ProviderTurnStartServiceV2 extends Context.Service<
   ProviderTurnStartServiceV2,
   ProviderTurnStartServiceV2Shape
->()("cobyte/orchestration-v2/ProviderTurnStartService/ProviderTurnStartServiceV2") {}
+>()("raylane/orchestration-v2/ProviderTurnStartService/ProviderTurnStartServiceV2") {}
 
 export const layer: Layer.Layer<
   ProviderTurnStartServiceV2,
@@ -2983,7 +2983,7 @@ export const layer: Layer.Layer<
                   return renderInstructions(
                     coordinatorMode,
                     started
-                      ? "- CoByte already dispatched a read-only engineering check for this continuation. Continue primary work, do not duplicate it, and verify its result on completion. This is not a review receipt."
+                      ? "- Raylane already dispatched a read-only engineering check for this continuation. Continue primary work, do not duplicate it, and verify its result on completion. This is not a review receipt."
                       : "- Automatic engineering check unavailable. Continue directly, disclose the missing check and do not silently substitute another model.",
                   );
                 }

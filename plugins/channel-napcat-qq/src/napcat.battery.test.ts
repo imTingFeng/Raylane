@@ -12,21 +12,21 @@ import {
   lintWebhookContributions,
   makePluginKernel,
   openHashChainedAuditLog,
-} from "@cobyte/plugin-kernel";
-import { decodePluginManifest } from "@cobyte/plugin-sdk/manifest";
+} from "@raylane/plugin-kernel";
+import { decodePluginManifest } from "@raylane/plugin-sdk/manifest";
 import {
   buildBotsManagerPanelTree,
   createBotsCoreRuntime,
   type OutboxNotificationPayload,
-} from "@cobyte/plugin-bots-core";
+} from "@raylane/plugin-bots-core";
 
 import { createNapCatChannelRuntime, NAPCAT_QQ_MANIFEST } from "./index.ts";
 
 const BOTS_MANIFEST_PATH = NodePath.resolve(
   import.meta.dirname,
-  "../../plugin-bots-core/cobyte-plugin.json",
+  "../../plugin-bots-core/raylane-plugin.json",
 );
-const NAPCAT_MANIFEST_PATH = NodePath.resolve(import.meta.dirname, "../cobyte-plugin.json");
+const NAPCAT_MANIFEST_PATH = NodePath.resolve(import.meta.dirname, "../raylane-plugin.json");
 
 function removeTempDirBestEffort(dir: string): void {
   try {
@@ -56,7 +56,7 @@ describe("W7-2 Matrix 4 & Matrix 6: NapCatQQ Webhook Security + 10-Extension-Poi
           {
             route: "/api/plugins/bad-hmac/event",
             auth: "token",
-            tokenSecretRef: "cobyte.x.token",
+            tokenSecretRef: "raylane.x.token",
             hmac: { algorithm: "sha1", mode: "onebot-custom", rawBody: false },
           },
         ]);
@@ -72,7 +72,7 @@ describe("W7-2 Matrix 4 & Matrix 6: NapCatQQ Webhook Security + 10-Extension-Poi
 
         const secret = "napcat-super-secret-token";
         const runtime = createNapCatChannelRuntime({
-          resolveSecret: (ref) => (ref === "cobyte.napcat.webhook_token" ? secret : undefined),
+          resolveSecret: (ref) => (ref === "raylane.napcat.webhook_token" ? secret : undefined),
         });
 
         // Raw body with non-canonical whitespace & key order
@@ -167,7 +167,7 @@ describe("W7-2 Matrix 4 & Matrix 6: NapCatQQ Webhook Security + 10-Extension-Poi
     () =>
       Effect.scoped(
         Effect.gen(function* () {
-          const tmpDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-napcat-e2e-"));
+          const tmpDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-napcat-e2e-"));
           const auditPath = NodePath.join(tmpDir, "egress-audit.jsonl");
 
           try {
@@ -217,7 +217,7 @@ describe("W7-2 Matrix 4 & Matrix 6: NapCatQQ Webhook Security + 10-Extension-Poi
             const secret = "loopback-token-xyz";
             const napcat = createNapCatChannelRuntime({
               oneBotBaseUrl: "http://127.0.0.1:3000",
-              resolveSecret: (ref) => (ref === "cobyte.napcat.webhook_token" ? secret : undefined),
+              resolveSecret: (ref) => (ref === "raylane.napcat.webhook_token" ? secret : undefined),
               egressGuard,
               transport: async () => ({ ok: true, messageId: "qq-msg-999" }),
             });

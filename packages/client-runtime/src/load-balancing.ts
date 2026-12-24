@@ -1,4 +1,4 @@
-import type { HostResourcesSnapshot } from "@cobyte/contracts";
+import type { HostResourcesSnapshot } from "@raylane/contracts";
 
 /** Callers supply only connected machines hosting the project and selected provider. */
 export function chooseLoadBalancedEnvironment(

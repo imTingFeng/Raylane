@@ -3,28 +3,28 @@
 import PackageDescription
 
 let package = Package(
-    name: "CoByte",
+    name: "Raylane",
     defaultLocalization: "en",
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
-        .library(name: "CoByteCore", targets: ["CoByteCore"]),
-        .library(name: "CoByteUI", targets: ["CoByteUI"]),
-        .library(name: "CoBytePluginUI", targets: ["CoBytePluginUI"]),
-        .executable(name: "CoByteApp", targets: ["CoByteApp"]),
+        .library(name: "RaylaneCore", targets: ["RaylaneCore"]),
+        .library(name: "RaylaneUI", targets: ["RaylaneUI"]),
+        .library(name: "RaylanePluginUI", targets: ["RaylanePluginUI"]),
+        .executable(name: "RaylaneApp", targets: ["RaylaneApp"]),
     ],
     targets: [
-        .target(name: "CoByteCore"),
+        .target(name: "RaylaneCore"),
         .target(
-            name: "CoBytePluginUI",
-            dependencies: ["CoByteCore"],
+            name: "RaylanePluginUI",
+            dependencies: ["RaylaneCore"],
             resources: [
                 .process("Resources"),
             ]
         ),
-        .target(name: "CoByteUI", dependencies: ["CoByteCore", "CoBytePluginUI"]),
-        .executableTarget(name: "CoByteApp", dependencies: ["CoByteCore", "CoByteUI", "CoBytePluginUI"]),
-        .testTarget(name: "CoByteCoreTests", dependencies: ["CoByteCore"]),
-        .testTarget(name: "CoByteUITests", dependencies: ["CoByteCore", "CoByteUI"]),
-        .testTarget(name: "CoBytePluginUITests", dependencies: ["CoByteCore", "CoBytePluginUI"]),
+        .target(name: "RaylaneUI", dependencies: ["RaylaneCore", "RaylanePluginUI"]),
+        .executableTarget(name: "RaylaneApp", dependencies: ["RaylaneCore", "RaylaneUI", "RaylanePluginUI"]),
+        .testTarget(name: "RaylaneCoreTests", dependencies: ["RaylaneCore"]),
+        .testTarget(name: "RaylaneUITests", dependencies: ["RaylaneCore", "RaylaneUI"]),
+        .testTarget(name: "RaylanePluginUITests", dependencies: ["RaylaneCore", "RaylanePluginUI"]),
     ]
 )

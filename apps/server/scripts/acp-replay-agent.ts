@@ -34,10 +34,10 @@ interface JsonRpcMessage {
   readonly headers?: ReadonlyArray<unknown>;
 }
 
-const encodedTranscript = process.env.COBYTE_ACP_REPLAY_TRANSCRIPT;
-const transcriptPath = process.env.COBYTE_ACP_REPLAY_TRANSCRIPT_PATH;
-const statusPath = process.env.COBYTE_ACP_REPLAY_STATUS_PATH;
-const replayWorkspace = process.env.COBYTE_ACP_REPLAY_WORKSPACE ?? process.cwd();
+const encodedTranscript = process.env.RAYLANE_ACP_REPLAY_TRANSCRIPT;
+const transcriptPath = process.env.RAYLANE_ACP_REPLAY_TRANSCRIPT_PATH;
+const statusPath = process.env.RAYLANE_ACP_REPLAY_STATUS_PATH;
+const replayWorkspace = process.env.RAYLANE_ACP_REPLAY_WORKSPACE ?? process.cwd();
 
 if ((encodedTranscript === undefined && transcriptPath === undefined) || statusPath === undefined) {
   process.stderr.write("ACP replay requires transcript and status environment variables.\n");
@@ -110,8 +110,8 @@ function stableStringify(value: unknown): string {
 function expandExpectedString(value: string): string {
   return value
     .replaceAll("<workspace>", replayWorkspace)
-    .replaceAll("<t3_code_instructions>", "<cobyte_instructions>")
-    .replaceAll("</t3_code_instructions>", "</cobyte_instructions>");
+    .replaceAll("<t3_code_instructions>", "<raylane_instructions>")
+    .replaceAll("</t3_code_instructions>", "</raylane_instructions>");
 }
 
 function matchesExpected(expected: unknown, actual: unknown): boolean {

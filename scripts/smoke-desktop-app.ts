@@ -7,7 +7,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeTimersPromises from "node:timers/promises";
 import * as NodeUtil from "node:util";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import { _electron, type ElectronApplication } from "playwright-core";
 
@@ -34,9 +34,9 @@ if (!executable)
 const artifactsDir = NodePath.resolve(values["artifacts-dir"] ?? "desktop-launch-check");
 
 const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-desktop-launch-"));
-const cobyteHome = NodePath.join(home, "cobyte");
-NodeFS.mkdirSync(NodePath.join(cobyteHome, "userdata"), { recursive: true });
-NodeFS.copyFileSync(FIXTURE_DB, NodePath.join(cobyteHome, "userdata/statev2.sqlite"));
+const raylaneHome = NodePath.join(home, "raylane");
+NodeFS.mkdirSync(NodePath.join(raylaneHome, "userdata"), { recursive: true });
+NodeFS.copyFileSync(FIXTURE_DB, NodePath.join(raylaneHome, "userdata/statev2.sqlite"));
 
 let step = "launching the app";
 let app: ElectronApplication | undefined;
@@ -60,9 +60,9 @@ try {
         : {}),
       XDG_CONFIG_HOME: NodePath.join(home, ".config"),
       XDG_DATA_HOME: NodePath.join(home, ".local/share"),
-      COBYTE_HOME: cobyteHome,
-      COBYTE_TELEMETRY_ENABLED: "false",
-      COBYTE_DISABLE_AUTO_UPDATE: "true",
+      RAYLANE_HOME: raylaneHome,
+      RAYLANE_TELEMETRY_ENABLED: "false",
+      RAYLANE_DISABLE_AUTO_UPDATE: "true",
     },
     timeout: STEP_TIMEOUT_MS,
   });
@@ -147,7 +147,7 @@ try {
   console.error(`Desktop launch check failed while ${step}.`);
   NodeFS.mkdirSync(artifactsDir, { recursive: true });
   console.error(error instanceof Error ? error.message : error);
-  const logs = NodePath.join(cobyteHome, "userdata/logs");
+  const logs = NodePath.join(raylaneHome, "userdata/logs");
   if (NodeFS.existsSync(logs)) {
     NodeFS.cpSync(logs, NodePath.join(artifactsDir, "logs"), { recursive: true });
     const serverLog = NodePath.join(logs, "server-child.log");

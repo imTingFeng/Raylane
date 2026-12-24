@@ -1,6 +1,6 @@
-import type { SideThreadOpenIntent } from "@cobyte/client-runtime/side-thread";
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
-import type { ThreadStructure } from "@cobyte/client-runtime/state/shell";
+import type { SideThreadOpenIntent } from "@raylane/client-runtime/side-thread";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
+import type { ThreadStructure } from "@raylane/client-runtime/state/shell";
 import {
   isOrchestrationV2WorkActive,
   type EnvironmentId,
@@ -9,9 +9,9 @@ import {
   type ScopedThreadRef,
   type ThreadId,
   type TurnItemId,
-} from "@cobyte/contracts";
-import { backgroundWorkHoldsCompletion } from "@cobyte/shared/orchestrationV2PendingBackgroundWork";
-import { formatDuration } from "@cobyte/shared/orchestrationTimingCopy";
+} from "@raylane/contracts";
+import { backgroundWorkHoldsCompletion } from "@raylane/shared/orchestrationV2PendingBackgroundWork";
+import { formatDuration } from "@raylane/shared/orchestrationTimingCopy";
 import { useAtomValue } from "@effect/atom-react";
 import * as DateTime from "effect/DateTime";
 import { T, useGT, useMessages } from "gt-react";

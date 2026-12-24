@@ -1,11 +1,11 @@
-import { DESKTOP_UPDATE_RESTART_MARKER_FILE } from "@cobyte/contracts";
+import { DESKTOP_UPDATE_RESTART_MARKER_FILE } from "@raylane/contracts";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- Cross-process launcher contention uses real filesystem leases and IPC barriers.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeSqlite from "node:sqlite";
 import * as NodePath from "@effect/platform-node/NodePath";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Clock from "effect/Clock";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Duration from "effect/Duration";
@@ -69,25 +69,27 @@ const windowsTaskOptions = {
   conhostPath: "C:\\Windows\\System32\\conhost.exe",
 };
 
-it("reads the served T3 home and log back out of a rendered unit, plist, or task", () => {
+it("reads the served Raylane home and log back out of a rendered unit, plist, or task", () => {
   const plan = (baseDir: string) => ({
-    program: [`${baseDir}/runtime/versions/1.2.3/t3`, "__service-launcher"],
+    program: [`${baseDir}/runtime/versions/1.2.3/raylane`, "__service-launcher"],
     baseDir,
     logPath: `${baseDir}/userdata/logs/boot-service.log`,
-    unitPath: "/home/theo/.config/systemd/user/cobyte.service",
+    unitPath: "/home/theo/.config/systemd/user/raylane.service",
   });
 
   expect(
-    BootService.bootServiceBaseDirOf(BootService.renderBootServiceUnit(plan("/home/theo/.t3"))),
-  ).toBe("/home/theo/.t3");
+    BootService.bootServiceBaseDirOf(
+      BootService.renderBootServiceUnit(plan("/home/theo/.raylane")),
+    ),
+  ).toBe("/home/theo/.raylane");
   expect(
     BootService.bootServiceBaseDirOf(
-      BootService.renderBootServiceUnit(plan("/home/theo/T3 Data/100%")),
+      BootService.renderBootServiceUnit(plan("/home/theo/Raylane Data/100%")),
     ),
-  ).toBe("/home/theo/T3 Data/100%");
+  ).toBe("/home/theo/Raylane Data/100%");
   expect(
-    serviceUnitLogPathOf(BootService.renderBootServiceUnit(plan("/home/theo/T3 Data/100%"))),
-  ).toBe("/home/theo/T3 Data/100%/userdata/logs/boot-service.log");
+    serviceUnitLogPathOf(BootService.renderBootServiceUnit(plan("/home/theo/Raylane Data/100%"))),
+  ).toBe("/home/theo/Raylane Data/100%/userdata/logs/boot-service.log");
   expect(
     serviceUnitLogPathOf(
       BootService.renderBootServicePlist(plan("/Users/theo/a&b"), {
@@ -106,18 +108,18 @@ it("reads the served T3 home and log back out of a rendered unit, plist, or task
   ).toBe("/Users/theo/a&b");
   expect(
     BootService.bootServiceBaseDirOf(
-      BootService.renderBootServiceTask(plan("C:\\Users\\theo\\T3 a&b\\"), windowsTaskOptions),
+      BootService.renderBootServiceTask(plan("C:\\Users\\theo\\Raylane a&b\\"), windowsTaskOptions),
     ),
-  ).toBe("C:\\Users\\theo\\T3 a&b\\");
+  ).toBe("C:\\Users\\theo\\Raylane a&b\\");
   expect(BootService.bootServiceBaseDirOf("[Service]\nExecStart=/x\n")).toBeUndefined();
 });
 
 it("protects the server unit from agents under CPU and memory pressure", () => {
   const unit = BootService.renderBootServiceUnit({
-    program: ["/home/theo/.cobyte/runtime/versions/1.2.3/t3", "__service-launcher"],
-    baseDir: "/home/theo/.t3",
-    logPath: "/home/theo/.cobyte/userdata/logs/boot-service.log",
-    unitPath: "/home/theo/.config/systemd/user/cobyte.service",
+    program: ["/home/theo/.raylane/runtime/versions/1.2.3/raylane", "__service-launcher"],
+    baseDir: "/home/theo/.raylane",
+    logPath: "/home/theo/.raylane/userdata/logs/boot-service.log",
+    unitPath: "/home/theo/.config/systemd/user/raylane.service",
   });
   const service = unit.slice(unit.indexOf("[Service]"), unit.indexOf("[Install]"));
   for (const line of [
@@ -132,7 +134,7 @@ it("protects the server unit from agents under CPU and memory pressure", () => {
 });
 
 it.each([
-  ["a unit", "/home/theo/T3 Data/100%$x", BootService.renderBootServiceUnit],
+  ["a unit", "/home/theo/Raylane Data/100%$x", BootService.renderBootServiceUnit],
   [
     "a plist",
     "/Users/theo/a&b <c>",
@@ -141,12 +143,12 @@ it.each([
   ],
   [
     "a task",
-    "C:\\Users\\theo\\T3 a&b <c>",
+    "C:\\Users\\theo\\Raylane a&b <c>",
     (plan: BootService.BootServicePlan) =>
       BootService.renderBootServiceTask(plan, windowsTaskOptions),
   ],
 ] as const)("reads the launcher back out of %s", (_, baseDir, render) => {
-  const program = `${baseDir}/runtime/versions/1.2.3/t3`;
+  const program = `${baseDir}/runtime/versions/1.2.3/raylane`;
   expect(
     BootService.bootServiceProgramOf(
       render({ program: [program, "__service-launcher"], baseDir, logPath: "/log", unitPath: "" }),
@@ -156,18 +158,18 @@ it.each([
 
 // systemd rejects a unit whose executable has a control character, quote or backslash, even quoted.
 it.each([
-  ["a double quote", '/home/theo/T3 "Data"'],
-  ["a single quote", "/home/theo/Theo's T3"],
-  ["a backslash", "/home/theo/T3\\Data"],
-  ["a newline", "/home/theo/T3\nData"],
-])("renders a loadable unit, or refuses, for a T3 home with %s", (_, baseDir) => {
+  ["a double quote", '/home/theo/Raylane "Data"'],
+  ["a single quote", "/home/theo/Theo's Raylane"],
+  ["a backslash", "/home/theo/Raylane\\Data"],
+  ["a newline", "/home/theo/Raylane\nData"],
+])("renders a loadable unit, or refuses, for a Raylane home with %s", (_, baseDir) => {
   let unit: string;
   try {
     unit = BootService.renderBootServiceUnit({
-      program: [`${baseDir}/runtime/versions/1.2.3/t3`, "__service-launcher"],
+      program: [`${baseDir}/runtime/versions/1.2.3/raylane`, "__service-launcher"],
       baseDir,
       logPath: `${baseDir}/userdata/logs/boot-service.log`,
-      unitPath: "/home/theo/.config/systemd/user/cobyte.service",
+      unitPath: "/home/theo/.config/systemd/user/raylane.service",
     });
   } catch {
     return;
@@ -201,7 +203,7 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const home = yield* posixServiceDirectory(fs, "t3-boot-service-test-");
+  const home = yield* posixServiceDirectory(fs, "raylane-boot-service-test-");
   const managerUnitDir = path.join(
     managerXdgConfigHome !== undefined && path.isAbsolute(managerXdgConfigHome)
       ? managerXdgConfigHome
@@ -209,7 +211,7 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
     "systemd",
     "user",
   );
-  const baseDir = path.join(home, ".cobyte");
+  const baseDir = path.join(home, ".raylane");
   const statePath = path.join(baseDir, "runtime", "service-state.json");
   const runtime = pinnedRuntimePaths(path, baseDir, "1.2.3", platform);
   yield* fs.makeDirectory(path.dirname(runtime.entryPath), { recursive: true });
@@ -257,9 +259,9 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
       commands.push(command);
       const marker = path.join(baseDir, "runtime", DESKTOP_UPDATE_RESTART_MARKER_FILE);
       if (
-        command === "systemctl --user stop cobyte.service" ||
-        command === "systemctl --user disable --now cobyte.service" ||
-        command === "systemctl --user restart --no-block cobyte.service" ||
+        command === "systemctl --user stop raylane.service" ||
+        command === "systemctl --user disable --now raylane.service" ||
+        command === "systemctl --user restart --no-block raylane.service" ||
         command.startsWith("launchctl bootout --wait ") ||
         (input.command === SCHTASKS && input.args[0] === "/End")
       ) {
@@ -274,17 +276,18 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
       if (command === control.interruptCommand) return yield* Effect.interrupt;
       invocations.push(input);
       timeouts.set(command, input.timeout);
-      if (command === "systemctl --user reset-failed cobyte.service") control.startLimitHit = false;
+      if (command === "systemctl --user reset-failed raylane.service")
+        control.startLimitHit = false;
       const refusedStart = control.startLimitHit && command.startsWith("systemctl --user restart ");
       // `--no-block` only queues the job, so systemd reports success even when it refuses it.
       const failed =
         command === control.failCommand ||
-        (refusedStart && command === "systemctl --user restart cobyte.service");
+        (refusedStart && command === "systemctl --user restart raylane.service");
       if (!failed && command.startsWith("loginctl enable-linger --no-ask-password ")) {
         control.linger = "yes";
         control.managerReachable ||= control.lingerStartsManager;
       }
-      if (!failed && command === "systemctl --user enable cobyte.service") control.enabled = true;
+      if (!failed && command === "systemctl --user enable raylane.service") control.enabled = true;
       const taskMissing =
         input.command === SCHTASKS && input.args[0] !== "/Create" && control.task === undefined;
       if (input.command === SCHTASKS && !failed) {
@@ -302,13 +305,13 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
         control.active = true;
       // The manager loads units only from its own unit directory.
       const unitOutsideManager =
-        command === "systemctl --user enable cobyte.service" &&
-        !(yield* fs.exists(path.join(managerUnitDir, "cobyte.service")));
+        command === "systemctl --user enable raylane.service" &&
+        !(yield* fs.exists(path.join(managerUnitDir, "raylane.service")));
       // A timed-out stop may still stop the service.
-      if (command === "systemctl --user stop cobyte.service") control.active = false;
+      if (command === "systemctl --user stop raylane.service") control.active = false;
       if (
         control.stateAfterStop !== undefined &&
-        (command === "systemctl --user stop cobyte.service" ||
+        (command === "systemctl --user stop raylane.service" ||
           command.startsWith("launchctl bootout --wait "))
       ) {
         yield* fs.writeFileString(statePath, control.stateAfterStop);
@@ -327,7 +330,7 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
                 ],
               })
             : input.args[0] === "--version"
-              ? `t3 v${/versions[\\/]([^\\/]+)[\\/]/.exec(input.command)?.[1] ?? "1.2.3"}\n`
+              ? `raylane v${/versions[\\/]([^\\/]+)[\\/]/.exec(input.command)?.[1] ?? "1.2.3"}\n`
               : input.command === SCHTASKS && input.args.includes("/XML")
                 ? control.task?.enabled === false
                   ? disabledServiceTask(control.task.xml)
@@ -370,7 +373,7 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
     cliVersion = "1.2.3",
     serviceBaseDir = baseDir,
     insideService = false,
-    hostExecPath = "/usr/bin/t3",
+    hostExecPath = "/usr/bin/raylane",
     underSudo = false,
     serviceInstallBinDir: string | null | undefined = installBinDir,
   ) =>
@@ -402,7 +405,7 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
                 HOME: home,
                 ...(serviceInstallBinDir === undefined || serviceInstallBinDir === null
                   ? {}
-                  : { COBYTE_INSTALL_BIN_DIR: serviceInstallBinDir }),
+                  : { RAYLANE_INSTALL_BIN_DIR: serviceInstallBinDir }),
                 ...(xdgConfigHome === undefined ? {} : { XDG_CONFIG_HOME: xdgConfigHome }),
                 USERPROFILE: home,
                 LOCALAPPDATA: path.join(home, "AppData", "Local"),
@@ -414,8 +417,8 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
                   : { PATH: environmentPath }),
                 ...(insideService
                   ? {
-                      COBYTE_BOOT_SERVICE_UNIT:
-                        platform === "win32" ? "cobyte-task.xml" : "cobyte.service",
+                      RAYLANE_BOOT_SERVICE_UNIT:
+                        platform === "win32" ? "raylane-task.xml" : "raylane.service",
                     }
                   : {}),
                 ...(underSudo ? { SUDO_USER: "julius" } : {}),
@@ -468,7 +471,7 @@ it.layer(Layer.merge(NodeServices.layer, NodePath.layerPosix))("boot service ins
         expect(markersAtStop).toEqual([true, true]);
         expect(yield* fs.exists(marker)).toBe(false);
 
-        control.failCommand = "systemctl --user stop cobyte.service";
+        control.failCommand = "systemctl --user stop raylane.service";
         const error = yield* next.restart.pipe(Effect.flip);
         expect(error._tag).toBe("BootServiceCommandError");
         expect(markersAtStop).toEqual([true, true, true]);
@@ -532,16 +535,16 @@ it.layer(Layer.merge(NodeServices.layer, NodePath.layerPosix))("boot service ins
         );
         expect(yield* fs.readFileString(statePath)).toBe(before);
         expect(yield* fs.readFileString(plan.unitPath)).toBe(unit);
-        expect(commands).not.toContain("systemctl --user stop cobyte.service");
+        expect(commands).not.toContain("systemctl --user stop raylane.service");
       }),
   );
 
-  it.effect("uses an existing CoByte POSIX runtime for the unit and its status", () =>
+  it.effect("uses an existing Raylane POSIX runtime for the unit and its status", () =>
     Effect.gen(function* () {
       const { service, runtime } = yield* makeHarness("darwin");
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const entry = path.join(runtime.versionDir, "cobyte");
+      const entry = path.join(runtime.versionDir, "raylane");
       yield* fs.rename(runtime.entryPath, entry);
       const plan = yield* service.install();
       expect(plan.program).toEqual([entry, "__service-launcher"]);
@@ -599,7 +602,7 @@ it.layer(Layer.merge(NodeServices.layer, NodePath.layerPosix))("boot service ins
         _tag: "BootServicePrerequisiteError",
         problem: "user-manager-unavailable",
       });
-      expect(commands).not.toContain("systemctl --user enable cobyte.service");
+      expect(commands).not.toContain("systemctl --user enable raylane.service");
     }),
   );
 
@@ -623,7 +626,7 @@ it.layer(Layer.merge(NodeServices.layer, NodePath.layerPosix))("boot service ins
     Effect.gen(function* () {
       const path = yield* Path.Path;
       const fs = yield* FileSystem.FileSystem;
-      const shellConfigHome = yield* posixServiceDirectory(fs, "t3-xdg-config-");
+      const shellConfigHome = yield* posixServiceDirectory(fs, "raylane-xdg-config-");
       const { makeService, home, control } = yield* makeHarness(
         "linux",
         undefined,
@@ -636,7 +639,7 @@ it.layer(Layer.merge(NodeServices.layer, NodePath.layerPosix))("boot service ins
 
       const plan = yield* service.install();
 
-      const unitPath = path.join(home, ".config", "systemd", "user", "cobyte.service");
+      const unitPath = path.join(home, ".config", "systemd", "user", "raylane.service");
       expect(plan.unitPath).toBe(unitPath);
       expect(yield* service.status).toMatchObject({ current: true, unitPath });
     }),
@@ -723,7 +726,7 @@ it.layer(Layer.merge(NodeServices.layer, NodePath.layerPosix))("boot service ins
     "preserves the custom install bin directory in the installed service on %s",
     (platform) =>
       Effect.gen(function* () {
-        const installBinDir = '/custom/T3\t& <100%>/"quoted"\\bin';
+        const installBinDir = '/custom/Raylane\t& <100%>/"quoted"\\bin';
         const { service, makeService, fs } = yield* makeHarness(
           platform,
           "",
@@ -735,8 +738,8 @@ it.layer(Layer.merge(NodeServices.layer, NodePath.layerPosix))("boot service ins
         const unit = yield* fs.readFileString(plan.unitPath);
         expect(unit).toContain(
           platform === "linux"
-            ? 'Environment=COBYTE_INSTALL_BIN_DIR="/custom/T3\t& <100%%>/\\"quoted\\"\\\\bin"'
-            : '<key>COBYTE_INSTALL_BIN_DIR</key>\n    <string>/custom/T3\t&amp; &lt;100%&gt;/"quoted"\\bin</string>',
+            ? 'Environment=RAYLANE_INSTALL_BIN_DIR="/custom/Raylane\t& <100%%>/\\"quoted\\"\\\\bin"'
+            : '<key>RAYLANE_INSTALL_BIN_DIR</key>\n    <string>/custom/Raylane\t&amp; &lt;100%&gt;/"quoted"\\bin</string>',
         );
         expect((yield* service.status).current).toBe(true);
 
@@ -794,7 +797,7 @@ it.layer(Layer.merge(NodeServices.layer, NodePath.layerPosix))("boot service ins
     Effect.gen(function* () {
       const path = yield* Path.Path;
       const fs = yield* FileSystem.FileSystem;
-      const configRoot = yield* posixServiceDirectory(fs, "t3-xdg-config-");
+      const configRoot = yield* posixServiceDirectory(fs, "raylane-xdg-config-");
       const xdgConfigHome = {
         unset: undefined,
         empty: "",
@@ -818,7 +821,7 @@ it.layer(Layer.merge(NodeServices.layer, NodePath.layerPosix))("boot service ins
           : path.join(home, ".config"),
         "systemd",
         "user",
-        "cobyte.service",
+        "raylane.service",
       );
       expect(yield* service.status).toMatchObject({ installed: false, unitPath });
       const plan = yield* service.install();
@@ -834,7 +837,7 @@ it.layer(Layer.merge(NodeServices.layer, NodePath.layerPosix))("boot service ins
         activeVersion: "1.2.3",
       });
       expect(plan.program).toEqual([runtime.entryPath, "__service-launcher"]);
-      expect(yield* fs.readFileString(plan.unitPath)).not.toContain("COBYTE_INSTALL_BIN_DIR");
+      expect(yield* fs.readFileString(plan.unitPath)).not.toContain("RAYLANE_INSTALL_BIN_DIR");
       expect(yield* fs.readFileString(plan.unitPath)).toContain(
         `ExecStart=${runtime.entryPath} __service-launcher`,
       );
@@ -865,7 +868,7 @@ it.layer(Layer.merge(NodeServices.layer, NodePath.layerPosix))("boot service ins
       expect(yield* fs.exists(unitPath)).toBe(false);
       expect((yield* discoveredService.status).installed).toBe(false);
       // systemd can take 90s to stop, exceeding the runner's 60s default.
-      expect(timeouts.get("systemctl --user disable --now cobyte.service")).toEqual(
+      expect(timeouts.get("systemctl --user disable --now raylane.service")).toEqual(
         Duration.seconds(120),
       );
     }),
@@ -944,12 +947,12 @@ it.layer(Layer.merge(NodeServices.layer, NodePath.layerPosix))("boot service ins
         ).toEqual(
           platform === "linux"
             ? [
-                "systemctl --user stop cobyte.service",
-                "systemctl --user reset-failed cobyte.service",
-                "systemctl --user restart cobyte.service",
+                "systemctl --user stop raylane.service",
+                "systemctl --user reset-failed raylane.service",
+                "systemctl --user restart raylane.service",
               ]
             : [
-                "launchctl bootout --wait gui/501/dev.cobyte.desktop.service",
+                "launchctl bootout --wait gui/501/dev.raylane.desktop.service",
                 `launchctl bootstrap gui/501 ${plan.unitPath}`,
               ],
         );
@@ -997,7 +1000,7 @@ it.layer(Layer.merge(NodeServices.layer, NodePath.layerPosix))("boot service ins
         const path = yield* Path.Path;
         const envPath = path.join(baseDir, SERVICE_ENV_FILE);
         const envBytes = new TextEncoder().encode(
-          '# user configuration\r\nCOBYTE_TOKEN="literal $HOME # token"',
+          '# user configuration\r\nRAYLANE_TOKEN="literal $HOME # token"',
         );
         yield* fs.writeFile(envPath, envBytes);
         yield* service.install();
@@ -1014,7 +1017,7 @@ it.layer(Layer.merge(NodeServices.layer, NodePath.layerPosix))("boot service ins
           protocol: SERVICE_LAUNCHER_PROTOCOL,
           activeVersion: "1.2.4",
         });
-        expect(yield* fs.readFileString(plan.unitPath)).toContain("versions/1.2.4/t3");
+        expect(yield* fs.readFileString(plan.unitPath)).toContain("versions/1.2.4/raylane");
         expect(
           commands.filter(
             (command) =>
@@ -1036,7 +1039,7 @@ it.layer(Layer.merge(NodeServices.layer, NodePath.layerPosix))("boot service ins
           protocol: SERVICE_LAUNCHER_PROTOCOL,
           activeVersion: "1.2.5",
         });
-        expect(yield* fs.readFileString(plan.unitPath)).toContain("versions/1.2.5/t3");
+        expect(yield* fs.readFileString(plan.unitPath)).toContain("versions/1.2.5/raylane");
         expect((yield* latest.status).current).toBe(true);
         expect(
           yield* fs.exists(path.join(path.dirname(statePath), SERVICE_RESTART_PENDING_FILE)),
@@ -1054,7 +1057,7 @@ it.layer(Layer.merge(NodeServices.layer, NodePath.layerPosix))("boot service ins
         const unit = yield* fs.readFileString(plan.unitPath);
         yield* fs.writeFileString(
           plan.unitPath,
-          unit.replace("versions/1.2.3/t3", "versions/1.2.2/t3"),
+          unit.replace("versions/1.2.3/raylane", "versions/1.2.2/raylane"),
         );
         yield* fs.writeFileString(
           statePath,
@@ -1111,7 +1114,7 @@ import { syncBuiltinESMExports } from "node:module";
 const server = Promise.withResolvers();
 const originalSpawn = cp.spawn;
 cp.spawn = (command, args, options) => {
-  const child = process.platform === "win32" && command.endsWith("cobyte.exe")
+  const child = process.platform === "win32" && command.endsWith("raylane.exe")
     ? originalSpawn(process.execPath, [${JSON.stringify(serverScript)}, ...args], options)
     : originalSpawn(command, args, options);
   server.resolve(child);
@@ -1199,7 +1202,7 @@ process.disconnect();
           protocol: SERVICE_LAUNCHER_PROTOCOL,
           activeVersion: "1.2.4",
         });
-        expect(yield* fs.readFileString(plan.unitPath)).toContain("versions/1.2.4/t3");
+        expect(yield* fs.readFileString(plan.unitPath)).toContain("versions/1.2.4/raylane");
         expect(
           yield* fs.readFileString(
             path.join(path.dirname(statePath), SERVICE_RESTART_PENDING_FILE),
@@ -1269,7 +1272,7 @@ process.disconnect();
       expect(markersAtStop).toEqual([false]);
       expect(control.active).toBe(true);
 
-      control.failCommand = "systemctl --user stop cobyte.service";
+      control.failCommand = "systemctl --user stop raylane.service";
       let ran = false;
       const stopFailure = yield* service
         .withStopped(
@@ -1290,12 +1293,12 @@ process.disconnect();
       commands.length = 0;
       yield* service.withStopped(Effect.sync(() => commands.push("repair")));
       expect(commands).toEqual([
-        "systemctl --user is-enabled cobyte.service",
-        "systemctl --user is-active cobyte.service",
-        "systemctl --user stop cobyte.service",
+        "systemctl --user is-enabled raylane.service",
+        "systemctl --user is-active raylane.service",
+        "systemctl --user stop raylane.service",
         "repair",
-        "systemctl --user reset-failed cobyte.service",
-        "systemctl --user restart cobyte.service",
+        "systemctl --user reset-failed raylane.service",
+        "systemctl --user restart raylane.service",
       ]);
       expect(control.active).toBe(true);
       control.enabled = false;
@@ -1305,14 +1308,14 @@ process.disconnect();
       control.enabled = false;
       commands.length = 0;
       yield* service.withStopped(Effect.sync(() => commands.push("repair")));
-      expect(commands).toContain("systemctl --user stop cobyte.service");
-      expect(commands).not.toContain("systemctl --user restart cobyte.service");
+      expect(commands).toContain("systemctl --user stop raylane.service");
+      expect(commands).not.toContain("systemctl --user restart raylane.service");
       expect(control.active).toBe(false);
       control.enabled = true;
       control.active = true;
 
       const fs = yield* FileSystem.FileSystem;
-      const otherHome = yield* posixServiceDirectory(fs, "t3-doctor-other-");
+      const otherHome = yield* posixServiceDirectory(fs, "raylane-doctor-other-");
       const other = yield* makeService(undefined, "1.2.3", otherHome);
       commands.length = 0;
       expect(yield* other.withStopped(Effect.sync(() => control.active))).toBe(true);
@@ -1320,15 +1323,15 @@ process.disconnect();
     }),
   );
 
-  it.effect("restart and install leave a service that serves another T3 home alone", () =>
+  it.effect("restart and install leave a service that serves another Raylane home alone", () =>
     Effect.gen(function* () {
       const { service, fs, baseDir, commands, makeService } = yield* makeHarness();
       const plan = yield* service.install();
       const unit = yield* fs.readFileString(plan.unitPath);
       const path = yield* Path.Path;
-      const otherHome = yield* posixServiceDirectory(fs, "t3-other-home-");
+      const otherHome = yield* posixServiceDirectory(fs, "raylane-other-home-");
 
-      const other = yield* makeService(undefined, "1.2.3", path.join(otherHome, ".cobyte"));
+      const other = yield* makeService(undefined, "1.2.3", path.join(otherHome, ".raylane"));
       commands.length = 0;
       expect(yield* other.restart).toBe("skipped");
       const refused = yield* other.install().pipe(Effect.flip);
@@ -1339,7 +1342,7 @@ process.disconnect();
       expect(commands).toEqual([]);
       expect((yield* other.status).otherBaseDir).toBe(baseDir);
 
-      const quoted = yield* makeService(undefined, "1.2.3", path.join(otherHome, "Theo's T3"));
+      const quoted = yield* makeService(undefined, "1.2.3", path.join(otherHome, "Theo's Raylane"));
       commands.length = 0;
       const unloadable = yield* quoted.install().pipe(Effect.flip);
       expect(unloadable._tag).toBe("BootServiceBaseDirUnsupportedError");
@@ -1349,12 +1352,12 @@ process.disconnect();
     }),
   );
 
-  it.effect("treats a symlinked T3 home path as the same home", () =>
+  it.effect("treats a symlinked Raylane home path as the same home", () =>
     Effect.gen(function* () {
       const { service, fs, baseDir, commands, makeService } = yield* makeHarness();
       yield* service.install();
       const path = yield* Path.Path;
-      const linkDir = yield* posixServiceDirectory(fs, "t3-symlink-home-");
+      const linkDir = yield* posixServiceDirectory(fs, "raylane-symlink-home-");
       const aliasDir = path.join(linkDir, "a$$b");
       yield* fs.symlink(baseDir, aliasDir);
 
@@ -1364,7 +1367,7 @@ process.disconnect();
       expect(yield* alias.restart).toBe("restarted");
       commands.length = 0;
       yield* alias.withStopped(Effect.void);
-      expect(commands).toContain("systemctl --user stop cobyte.service");
+      expect(commands).toContain("systemctl --user stop raylane.service");
       expect((yield* alias.install()).baseDir).toBe(aliasDir);
       expect(yield* service.status).toMatchObject({ current: true });
       expect((yield* service.status).otherBaseDir).toBeUndefined();
@@ -1375,8 +1378,8 @@ process.disconnect();
     Effect.gen(function* () {
       const { fs, commands, invocations, control, makeService } = yield* makeHarness();
       const path = yield* Path.Path;
-      const home = yield* posixServiceDirectory(fs, "t3-handoff-");
-      const baseDir = path.join(home, "T3 Data 100%", "${UNSET}", "$literal");
+      const home = yield* posixServiceDirectory(fs, "raylane-handoff-");
+      const baseDir = path.join(home, "Raylane Data 100%", "${UNSET}", "$literal");
       const outside = yield* makeService(undefined, "1.2.3", baseDir);
       const plan = yield* outside.install();
       const statePath = path.join(baseDir, "runtime", "service-state.json");
@@ -1390,7 +1393,7 @@ process.disconnect();
 
       expect(yield* fs.readFileString(statePath)).toBe(state);
       expect(yield* fs.readFileString(plan.unitPath)).toBe(unit);
-      expect(commands).not.toContain("systemctl --user stop cobyte.service");
+      expect(commands).not.toContain("systemctl --user stop raylane.service");
       expect(result).toMatchObject({ handedOff: true, logPath: plan.logPath });
       const handoffs = invocations.filter(({ command }) => command === "systemd-run");
       expect(handoffs).toHaveLength(1);
@@ -1400,12 +1403,12 @@ process.disconnect();
         "--quiet",
         `--property=StandardOutput=append:${plan.logPath}`,
         `--property=StandardError=append:${plan.logPath}`,
-        "--setenv=COBYTE_BOOT_SERVICE_UNIT=",
+        "--setenv=RAYLANE_BOOT_SERVICE_UNIT=",
         pinnedRuntimePaths(path, baseDir, "1.2.4", "linux").entryPath,
         "service",
         "install",
         "--base-dir",
-        path.join(home, "T3 Data 100%", "$${UNSET}", "$$literal"),
+        path.join(home, "Raylane Data 100%", "$${UNSET}", "$$literal"),
         "--allow-downgrade",
       ]);
 
@@ -1416,7 +1419,7 @@ process.disconnect();
       expect(yield* fs.readFileString(statePath)).toBe(state);
       expect(yield* fs.readFileString(plan.unitPath)).toBe(unit);
       expect(control.active).toBe(true);
-      expect(commands).not.toContain("systemctl --user stop cobyte.service");
+      expect(commands).not.toContain("systemctl --user stop raylane.service");
     }),
   );
 
@@ -1451,7 +1454,7 @@ process.disconnect();
         expect(markersAtPreparation.at(-1)).toBe(false);
         expect(markersAtStop).toEqual([]);
 
-        const queueCommand = "systemctl --user restart --no-block cobyte.service";
+        const queueCommand = "systemctl --user restart --no-block raylane.service";
         control.failCommand = queueCommand;
         expect((yield* inside.restart.pipe(Effect.flip))._tag).toBe("BootServiceCommandError");
         expect(markersAtStop).toEqual([true]);
@@ -1471,9 +1474,9 @@ process.disconnect();
         expect(commands).toEqual([
           "systemctl --user daemon-reload",
           `/bin/sh -c ${RESTORE_OOMD_WATCH_SCRIPT}`,
-          "systemctl --user enable cobyte.service",
-          "systemctl --user reset-failed cobyte.service",
-          "systemctl --user restart --no-block cobyte.service",
+          "systemctl --user enable raylane.service",
+          "systemctl --user reset-failed raylane.service",
+          "systemctl --user restart --no-block raylane.service",
         ]);
         expect(outcome).toBe("queued");
         expect(markersAtStop).toEqual([true, true, true]);
@@ -1517,10 +1520,10 @@ process.disconnect();
           (command) => command.startsWith("systemctl ") && !command.includes("show-environment"),
         ),
       ).toEqual([
-        "systemctl --user stop cobyte.service",
+        "systemctl --user stop raylane.service",
         "systemctl --user daemon-reload",
-        "systemctl --user reset-failed cobyte.service",
-        "systemctl --user restart cobyte.service",
+        "systemctl --user reset-failed raylane.service",
+        "systemctl --user restart raylane.service",
       ]);
     }),
   );
@@ -1552,9 +1555,9 @@ process.disconnect();
             (command) => command.startsWith("systemctl ") && !command.includes("show-environment"),
           ),
         ).toEqual([
-          "systemctl --user stop cobyte.service",
-          "systemctl --user reset-failed cobyte.service",
-          "systemctl --user restart cobyte.service",
+          "systemctl --user stop raylane.service",
+          "systemctl --user reset-failed raylane.service",
+          "systemctl --user restart raylane.service",
         ]);
       }
     }),
@@ -1569,7 +1572,7 @@ process.disconnect();
 
       expect(
         plan.unitPath.endsWith(
-          path.join("Library", "LaunchAgents", "dev.cobyte.desktop.service.plist"),
+          path.join("Library", "LaunchAgents", "dev.raylane.desktop.service.plist"),
         ),
       ).toBe(true);
       expect(yield* fs.readFileString(plan.unitPath)).toContain(
@@ -1596,7 +1599,7 @@ process.disconnect();
       expect((yield* service.status).installed).toBe(false);
       expect(commands.some((command) => command.startsWith("systemctl "))).toBe(false);
       // launchd can take 90s to bootout; the runner's 60s default could let bootstrap race it.
-      expect(timeouts.get("launchctl bootout --wait gui/501/dev.cobyte.desktop.service")).toEqual(
+      expect(timeouts.get("launchctl bootout --wait gui/501/dev.raylane.desktop.service")).toEqual(
         Duration.seconds(120),
       );
     }),
@@ -1610,7 +1613,7 @@ process.disconnect();
       const task = decodeServiceUnit(yield* fs.readFile(plan.unitPath));
 
       expect(plan.unitPath).toBe(
-        path.join(path.dirname(plan.baseDir), "AppData", "Local", "cobyte", "cobyte-task.xml"),
+        path.join(path.dirname(plan.baseDir), "AppData", "Local", "raylane", "raylane-task.xml"),
       );
       expect(BootService.bootServiceProgramOf(task)).toBe(runtime.entryPath);
       expect(BootService.bootServiceBaseDirOf(task)).toBe(plan.baseDir);
@@ -1623,8 +1626,8 @@ process.disconnect();
         activeVersion: "1.2.3",
       });
       expect(commands.filter((command) => command.startsWith(`${SCHTASKS} `))).toEqual([
-        `${SCHTASKS} /Create /XML ${plan.unitPath} /TN cobyte-PC-theo /F`,
-        `${SCHTASKS} /Run /TN cobyte-PC-theo`,
+        `${SCHTASKS} /Create /XML ${plan.unitPath} /TN raylane-PC-theo /F`,
+        `${SCHTASKS} /Run /TN raylane-PC-theo`,
       ]);
       // No launcher holds the lock here.
       expect(yield* service.status).toMatchObject({
@@ -1634,7 +1637,7 @@ process.disconnect();
       });
 
       // A task that Task Scheduler refuses to delete stays installed, so a retry finds it.
-      control.failCommand = `${SCHTASKS} /Delete /TN cobyte-PC-theo /F`;
+      control.failCommand = `${SCHTASKS} /Delete /TN raylane-PC-theo /F`;
       expect((yield* service.uninstall.pipe(Effect.flip))._tag).toBe("BootServiceCommandError");
       expect((yield* service.status).installed).toBe(true);
       control.failCommand = undefined;
@@ -1642,9 +1645,9 @@ process.disconnect();
       commands.length = 0;
       expect(yield* service.uninstall).toBe(true);
       expect(commands).toEqual([
-        `${SCHTASKS} /Change /TN cobyte-PC-theo /DISABLE`,
-        `${SCHTASKS} /End /TN cobyte-PC-theo`,
-        `${SCHTASKS} /Delete /TN cobyte-PC-theo /F`,
+        `${SCHTASKS} /Change /TN raylane-PC-theo /DISABLE`,
+        `${SCHTASKS} /End /TN raylane-PC-theo`,
+        `${SCHTASKS} /Delete /TN raylane-PC-theo /F`,
       ]);
       expect(control.task).toBeUndefined();
       expect((yield* service.status).installed).toBe(false);
@@ -1684,11 +1687,11 @@ process.disconnect();
       commands.length = 0;
       yield* service.withStopped(Effect.sync(() => commands.push("repair")));
       expect(commands.filter((command) => !command.includes("/Query"))).toEqual([
-        `${SCHTASKS} /Change /TN cobyte-PC-theo /DISABLE`,
-        `${SCHTASKS} /End /TN cobyte-PC-theo`,
+        `${SCHTASKS} /Change /TN raylane-PC-theo /DISABLE`,
+        `${SCHTASKS} /End /TN raylane-PC-theo`,
         "repair",
-        `${SCHTASKS} /Change /TN cobyte-PC-theo /ENABLE`,
-        `${SCHTASKS} /Run /TN cobyte-PC-theo`,
+        `${SCHTASKS} /Change /TN raylane-PC-theo /ENABLE`,
+        `${SCHTASKS} /Run /TN raylane-PC-theo`,
       ]);
     }),
   );
@@ -1709,9 +1712,9 @@ process.disconnect();
       const inside = yield* makeService(undefined, "1.2.4", undefined, true);
       const relayMarker = `${plan.baseDir}/runtime/${DESKTOP_UPDATE_RESTART_MARKER_FILE}`;
       const handoff = [
-        `${SCHTASKS} /Create /XML ${plan.unitPath} /TN cobyte-PC-theo /F`,
-        `${SCHTASKS} /End /TN cobyte-PC-theo`,
-        `${SCHTASKS} /Run /TN cobyte-PC-theo`,
+        `${SCHTASKS} /Create /XML ${plan.unitPath} /TN raylane-PC-theo /F`,
+        `${SCHTASKS} /End /TN raylane-PC-theo`,
+        `${SCHTASKS} /Run /TN raylane-PC-theo`,
       ];
       commands.length = 0;
 
@@ -1821,7 +1824,7 @@ process.disconnect();
     Effect.gen(function* () {
       const { service, control } = yield* makeHarness("darwin");
       yield* service.install();
-      control.failCommand = "launchctl bootout --wait gui/501/dev.cobyte.desktop.service";
+      control.failCommand = "launchctl bootout --wait gui/501/dev.raylane.desktop.service";
 
       yield* service.install();
       expect((yield* service.status).current).toBe(true);

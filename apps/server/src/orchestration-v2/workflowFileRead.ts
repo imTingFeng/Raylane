@@ -3,9 +3,9 @@ import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 
-import { OrchestrationWorkflowFileError } from "@cobyte/contracts";
+import { OrchestrationWorkflowFileError } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 
 export interface WorkflowFileIdentity {
   readonly dev: number;

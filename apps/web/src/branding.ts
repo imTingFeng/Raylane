@@ -1,9 +1,9 @@
-import type { DesktopAppBranding } from "@cobyte/contracts";
+import type { DesktopAppBranding } from "@raylane/contracts";
 import {
   formatAppDisplayName,
   resolveHostedAppChannelLabel,
   resolveWebAppStageLabel,
-  webProductName,
+  WEB_PRODUCT_NAME,
 } from "./branding.logic";
 
 function readInjectedDesktopAppBranding(): DesktopAppBranding | null {
@@ -20,7 +20,7 @@ const hostedAppChannel = import.meta.env.VITE_HOSTED_APP_CHANNEL?.trim().toLower
 export const HOSTED_APP_CHANNEL =
   hostedAppChannel === "latest" || hostedAppChannel === "beta" ? hostedAppChannel : null;
 export const HOSTED_APP_CHANNEL_LABEL = resolveHostedAppChannelLabel(HOSTED_APP_CHANNEL);
-export const APP_PRODUCT_NAME = webProductName(import.meta.env.MODE);
+export const APP_PRODUCT_NAME = WEB_PRODUCT_NAME;
 export const APP_BASE_NAME = injectedDesktopAppBranding?.baseName ?? APP_PRODUCT_NAME;
 export const APP_STAGE_LABEL =
   injectedDesktopAppBranding?.stageLabel ??

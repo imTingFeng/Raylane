@@ -15,7 +15,7 @@ import type { PasskeyCeremonyContext } from "./PasskeyBackend.ts";
 import type { PasskeyCeremonyResult } from "./PasskeyBridge.ts";
 
 const PasskeyPackageMetadata = Schema.Struct({
-  cobyteWebAuthn: Schema.optional(
+  raylaneWebAuthn: Schema.optional(
     Schema.Struct({
       touchIdKeychainAccessGroup: Schema.optional(Schema.String),
       browserPasskeys: Schema.optional(Schema.Boolean),
@@ -47,7 +47,7 @@ export class PreviewPasskeys extends Context.Service<
     readonly installSessionHandlers: (session: Session) => void;
     readonly attachGuest: (guest: WebContents) => () => void;
   }
->()("@cobyte/desktop/preview/Passkeys/PreviewPasskeys") {}
+>()("@raylane/desktop/preview/Passkeys/PreviewPasskeys") {}
 
 const notAllowed: PasskeyCeremonyResult = { success: false, error: "NotAllowedError" };
 
@@ -111,7 +111,7 @@ const isTrustworthyOrigin = (origin: string) => {
 };
 
 // Windows uses Chromium's native Windows Hello support.
-declare const __COBYTE_MAC_PASSKEYS__: boolean | undefined;
+declare const __RAYLANE_MAC_PASSKEYS__: boolean | undefined;
 
 const make = Effect.gen(function* () {
   const environment = yield* DesktopEnvironment.DesktopEnvironment;
@@ -123,13 +123,13 @@ const make = Effect.gen(function* () {
           .readFileString(environment.path.join(environment.appRoot, "package.json"))
           .pipe(
             Effect.flatMap(decodePasskeyPackageMetadata),
-            Effect.map((parsed) => parsed.cobyteWebAuthn),
+            Effect.map((parsed) => parsed.raylaneWebAuthn),
             Effect.orElseSucceed(() => undefined),
           )
       : undefined;
   const keychainAccessGroup = metadata?.touchIdKeychainAccessGroup;
   const backend =
-    (typeof __COBYTE_MAC_PASSKEYS__ === "undefined" || __COBYTE_MAC_PASSKEYS__) &&
+    (typeof __RAYLANE_MAC_PASSKEYS__ === "undefined" || __RAYLANE_MAC_PASSKEYS__) &&
     metadata?.browserPasskeys === true
       ? (yield* Effect.promise(() => import("./PasskeyBackendMac.ts"))).macPasskeyBackend
       : undefined;

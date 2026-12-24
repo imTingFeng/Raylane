@@ -12,7 +12,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { awaitCliNotarization, signMacArchiveContents } from "./build-cli-archive.ts";
 
 const signedEnv = {
-  COBYTE_CLI_MAC_SIGN_IDENTITY: "Developer ID Application: Test (TEAM)",
+  RAYLANE_CLI_MAC_SIGN_IDENTITY: "Developer ID Application: Test (TEAM)",
   APPLE_API_KEY: "/tmp/AuthKey_TEST.p8",
   APPLE_API_KEY_ID: "TEST",
   APPLE_API_ISSUER: "issuer",
@@ -61,11 +61,11 @@ const withStubs = <A, E, R>(
 const makeContent = Effect.fn("test.makeContent")(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-cli-notary-" });
+  const root = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-cli-notary-" });
   const contentDir = path.join(root, "content");
   yield* fs.makeDirectory(contentDir);
-  const executablePath = path.join(contentDir, "cobyte");
-  yield* fs.writeFileString(executablePath, "cobyte");
+  const executablePath = path.join(contentDir, "raylane");
+  yield* fs.writeFileString(executablePath, "raylane");
   return { root, contentDir, executablePath, submissionFile: path.join(root, "submission") };
 });
 
@@ -78,7 +78,7 @@ it.layer(NodeServices.layer)("build-cli-archive notarization", (it) => {
       const fs = yield* FileSystem.FileSystem;
       // Apple documents id and path for an unwaited submit; a pending status must not fail it.
       for (const submitted of [
-        '{"id":"new-id","message":"Successfully uploaded file","path":"t3.zip"}',
+        '{"id":"new-id","message":"Successfully uploaded file","path":"raylane.zip"}',
         '{"id":"new-id","status":"In Progress"}',
       ]) {
         const content = yield* makeContent();
@@ -166,7 +166,7 @@ it.layer(NodeServices.layer)("build-cli-archive notarization", (it) => {
         {
           name: "submission without credentials",
           wait: { exitCode: 0, stdout: '{"id":"sub","status":"Accepted"}' },
-          env: { COBYTE_CLI_MAC_SIGN_IDENTITY: signedEnv.COBYTE_CLI_MAC_SIGN_IDENTITY },
+          env: { RAYLANE_CLI_MAC_SIGN_IDENTITY: signedEnv.RAYLANE_CLI_MAC_SIGN_IDENTITY },
           error: "CliArchiveInputMissingError",
         },
         {

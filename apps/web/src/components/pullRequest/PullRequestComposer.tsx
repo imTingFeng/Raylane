@@ -1,5 +1,5 @@
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
-import type { EnvironmentId, PullRequestDetailView, PullRequestRef } from "@cobyte/contracts";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
+import type { EnvironmentId, PullRequestDetailView, PullRequestRef } from "@raylane/contracts";
 import { MessageSquareIcon, Trash2Icon, XIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
 import { useRef, useState } from "react";

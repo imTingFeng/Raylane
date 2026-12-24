@@ -1,5 +1,5 @@
-import type { ProviderDriverKind } from "@cobyte/contracts";
-import { resolveModelShortName } from "@cobyte/client-runtime/provider-clients";
+import type { ProviderDriverKind } from "@raylane/contracts";
+import { resolveModelShortName } from "@raylane/client-runtime/provider-clients";
 
 export type ModelEsque = {
   slug: string;

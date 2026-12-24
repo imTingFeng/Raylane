@@ -1,8 +1,8 @@
 name: Release Native iOS (TestFlight)
 
 # Builds, signs, archives, exports, and optionally uploads the native iOS cockpit
-# (`ios/XcodeApp`: `eat.didyou.cobyte` + `CoByteNotificationService` +
-# `CoByteWidgetExtension` + `CoByteShareExtension`) to TestFlight via App Store Connect API Key.
+# (`ios/XcodeApp`: `eat.didyou.raylane` + `RaylaneNotificationService` +
+# `RaylaneWidgetExtension` + `RaylaneShareExtension`) to TestFlight via App Store Connect API Key.
 # Set `unsigned_dry_run: true` on workflow_dispatch to verify archive generation without secrets.
 
 on:
@@ -128,8 +128,8 @@ jobs:
         shell: bash
         run: |
           node scripts/build-ios-webcore.ts
-          test -s ios/Sources/CoBytePluginUI/Resources/WebCore/ios-embed.html
-          test -s ios/Sources/CoBytePluginUI/Resources/WebCore/manifest.json
+          test -s ios/Sources/RaylanePluginUI/Resources/WebCore/ios-embed.html
+          test -s ios/Sources/RaylanePluginUI/Resources/WebCore/manifest.json
 
       - name: Run SwiftPM test suite
         shell: bash
@@ -155,7 +155,7 @@ jobs:
           IOS_PROFILE_SHARE_BASE64: ${{ secrets.IOS_PROFILE_SHARE_BASE64 }}
         run: |
           set -euo pipefail
-          KEYCHAIN="$RUNNER_TEMP/cobyte-native-ios.keychain-db"
+          KEYCHAIN="$RUNNER_TEMP/raylane-native-ios.keychain-db"
           KEYCHAIN_PASSWORD="$(uuidgen)"
           echo "$IOS_CERT_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
           security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
@@ -178,8 +178,8 @@ jobs:
             app_id="$(/usr/libexec/PlistBuddy -c 'Print Entitlements:application-identifier' "$plist")"
             bundle_id="${app_id#*.}"
             cp "$file" "$HOME/Library/MobileDevice/Provisioning Profiles/${uuid}.mobileprovision"
-            echo "COBYTE_PROFILE_${entry}=${name}" >> "$GITHUB_ENV"
-            echo "COBYTE_BUNDLE_${entry}=${bundle_id}" >> "$GITHUB_ENV"
+            echo "RAYLANE_PROFILE_${entry}=${name}" >> "$GITHUB_ENV"
+            echo "RAYLANE_BUNDLE_${entry}=${bundle_id}" >> "$GITHUB_ENV"
           done
 
       - name: Generate Xcode project (unsigned dry run)
@@ -202,16 +202,16 @@ jobs:
             spec["settings"]["base"]["CODE_SIGN_IDENTITY"] = "Apple Distribution"
 
             by_bundle = {
-              ENV.fetch("COBYTE_BUNDLE_APP") => ENV.fetch("COBYTE_PROFILE_APP"),
-              ENV.fetch("COBYTE_BUNDLE_NSE") => ENV.fetch("COBYTE_PROFILE_NSE"),
-              ENV.fetch("COBYTE_BUNDLE_WIDGET") => ENV.fetch("COBYTE_PROFILE_WIDGET"),
-              ENV.fetch("COBYTE_BUNDLE_SHARE") => ENV.fetch("COBYTE_PROFILE_SHARE"),
+              ENV.fetch("RAYLANE_BUNDLE_APP") => ENV.fetch("RAYLANE_PROFILE_APP"),
+              ENV.fetch("RAYLANE_BUNDLE_NSE") => ENV.fetch("RAYLANE_PROFILE_NSE"),
+              ENV.fetch("RAYLANE_BUNDLE_WIDGET") => ENV.fetch("RAYLANE_PROFILE_WIDGET"),
+              ENV.fetch("RAYLANE_BUNDLE_SHARE") => ENV.fetch("RAYLANE_PROFILE_SHARE"),
             }
             by_target = {
-              "CoByte" => ENV.fetch("COBYTE_PROFILE_APP"),
-              "CoByteNotificationService" => ENV.fetch("COBYTE_PROFILE_NSE"),
-              "CoByteWidgetExtension" => ENV.fetch("COBYTE_PROFILE_WIDGET"),
-              "CoByteShareExtension" => ENV.fetch("COBYTE_PROFILE_SHARE"),
+              "Raylane" => ENV.fetch("RAYLANE_PROFILE_APP"),
+              "RaylaneNotificationService" => ENV.fetch("RAYLANE_PROFILE_NSE"),
+              "RaylaneWidgetExtension" => ENV.fetch("RAYLANE_PROFILE_WIDGET"),
+              "RaylaneShareExtension" => ENV.fetch("RAYLANE_PROFILE_SHARE"),
             }
 
             (spec["targets"] || {}).each do |target_name, target|
@@ -235,11 +235,11 @@ jobs:
         shell: bash
         run: |
           xcodebuild archive \
-            -project ios/XcodeApp/CoByte.xcodeproj \
-            -scheme CoByte \
+            -project ios/XcodeApp/Raylane.xcodeproj \
+            -scheme Raylane \
             -configuration Release \
             -destination "generic/platform=iOS" \
-            -archivePath "$RUNNER_TEMP/CoByte.xcarchive" \
+            -archivePath "$RUNNER_TEMP/Raylane.xcarchive" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
@@ -254,11 +254,11 @@ jobs:
         run: |
           set -euo pipefail
           xcodebuild archive \
-            -project ios/XcodeApp/CoByte.xcodeproj \
-            -scheme CoByte \
+            -project ios/XcodeApp/Raylane.xcodeproj \
+            -scheme Raylane \
             -configuration Release \
             -destination "generic/platform=iOS" \
-            -archivePath "$RUNNER_TEMP/CoByte.xcarchive" \
+            -archivePath "$RUNNER_TEMP/Raylane.xcarchive" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
 
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
@@ -270,16 +270,16 @@ jobs:
             <key>signingStyle</key><string>manual</string>
             <key>uploadSymbols</key><true/>
             <key>provisioningProfiles</key><dict>
-              <key>${COBYTE_BUNDLE_APP}</key><string>${COBYTE_PROFILE_APP}</string>
-              <key>${COBYTE_BUNDLE_NSE}</key><string>${COBYTE_PROFILE_NSE}</string>
-              <key>${COBYTE_BUNDLE_WIDGET}</key><string>${COBYTE_PROFILE_WIDGET}</string>
-              <key>${COBYTE_BUNDLE_SHARE}</key><string>${COBYTE_PROFILE_SHARE}</string>
+              <key>${RAYLANE_BUNDLE_APP}</key><string>${RAYLANE_PROFILE_APP}</string>
+              <key>${RAYLANE_BUNDLE_NSE}</key><string>${RAYLANE_PROFILE_NSE}</string>
+              <key>${RAYLANE_BUNDLE_WIDGET}</key><string>${RAYLANE_PROFILE_WIDGET}</string>
+              <key>${RAYLANE_BUNDLE_SHARE}</key><string>${RAYLANE_PROFILE_SHARE}</string>
             </dict>
           </dict></plist>
           EOF
 
           xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/CoByte.xcarchive" \
+            -archivePath "$RUNNER_TEMP/Raylane.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
             -exportPath "$RUNNER_TEMP/ipa"
 
@@ -309,9 +309,9 @@ jobs:
       - name: Upload archive and IPA artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: cobyte-ios-native-release-${{ env.UNSIGNED_DRY_RUN == 'true' && 'dry-run' || 'signed' }}
+          name: raylane-ios-native-release-${{ env.UNSIGNED_DRY_RUN == 'true' && 'dry-run' || 'signed' }}
           path: |
-            ${{ runner.temp }}/CoByte.xcarchive
+            ${{ runner.temp }}/Raylane.xcarchive
             ${{ runner.temp }}/ipa/*.ipa
           retention-days: 14
           if-no-files-found: error
@@ -320,7 +320,7 @@ jobs:
         if: always()
         shell: bash
         run: |
-          security delete-keychain "$RUNNER_TEMP/cobyte-native-ios.keychain-db" 2>/dev/null || true
+          security delete-keychain "$RUNNER_TEMP/raylane-native-ios.keychain-db" 2>/dev/null || true
           rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP"/*.mobileprovision "$RUNNER_TEMP"/*.plist
           rm -f "$HOME/private_keys"/AuthKey_*.p8
           rm -f ios/XcodeApp/project.ci.yml

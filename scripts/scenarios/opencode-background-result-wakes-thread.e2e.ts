@@ -6,8 +6,8 @@ import * as NodePath from "node:path";
 
 import { expect } from "e2e";
 
-import { COBYTE_HOME } from "../e2e.config.ts";
-import { makeState, runPromise, test, WEB } from "./cobyte.ts";
+import { RAYLANE_HOME } from "../e2e.config.ts";
+import { makeState, runPromise, test, WEB } from "./raylane.ts";
 
 // An OpenCode 1.19.5 server with background subagents on (OPENCODE_EXPERIMENTAL_BACKGROUND_SUBAGENTS,
 // which T3 never sets). Frames follow v1.19.5 source: tool/task.ts injects a finished background
@@ -185,7 +185,7 @@ test(
     await new Promise<void>((resolve) => opencode.server.listen(0, "127.0.0.1", resolve));
     try {
       const { port } = opencode.server.address() as NodeNet.AddressInfo;
-      const settingsPath = NodePath.join(COBYTE_HOME, "userdata/settings.json");
+      const settingsPath = NodePath.join(RAYLANE_HOME, "userdata/settings.json");
       const settings = JSON.parse(await NodeFSP.readFile(settingsPath, "utf8"));
       settings.providerInstances.opencode = {
         driver: "opencode",
@@ -195,7 +195,7 @@ test(
       await NodeFSP.writeFile(settingsPath, JSON.stringify(settings));
 
       const project = await t3.project("demo");
-      const { cli } = makeState(COBYTE_HOME);
+      const { cli } = makeState(RAYLANE_HOME);
       const start = [
         "thread",
         "start",

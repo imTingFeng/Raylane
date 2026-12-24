@@ -2,9 +2,9 @@ import { useScopedSettingsWriteAllowed } from "./useScopedSettings";
 import { SettingsIcon } from "lucide-react";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { useState } from "react";
-import { type BackgroundActivityProfile } from "@cobyte/contracts";
-import { DEFAULT_UNIFIED_SETTINGS } from "@cobyte/contracts/settings";
-import { resolveServerBackgroundActivitySettings } from "@cobyte/shared/backgroundActivitySettings";
+import { type BackgroundActivityProfile } from "@raylane/contracts";
+import { DEFAULT_UNIFIED_SETTINGS } from "@raylane/contracts/settings";
+import { resolveServerBackgroundActivitySettings } from "@raylane/shared/backgroundActivitySettings";
 import * as Duration from "effect/Duration";
 import * as Equal from "effect/Equal";
 import {

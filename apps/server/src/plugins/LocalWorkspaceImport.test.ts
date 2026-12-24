@@ -14,8 +14,8 @@ import {
   ServerProvider,
   LocalImportResult,
   LocalImportReview,
-} from "@cobyte/contracts";
-import * as PluginKernel from "@cobyte/plugin-kernel";
+} from "@raylane/contracts";
+import * as PluginKernel from "@raylane/plugin-kernel";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";

@@ -1,11 +1,11 @@
-﻿# Installs a CoByte build after the client exits, showing progress, then reopens the client.
+﻿# Installs a Raylane build after the client exits, showing progress, then reopens the client.
 # Started through WMI so it outlives the client's job object; see WindowsLocalUpdate.ts.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$RequestPath,
     # No window or dialogs, for tests (skips relaunch).
     [switch]$Quiet,
-    # Unattended remote/auto update: no blocking dialogs or window, logs to update.log, still relaunches CoByte.
+    # Unattended remote/auto update: no blocking dialogs or window, logs to update.log, still relaunches Raylane.
     [switch]$Unattended
 )
 $ErrorActionPreference = 'Stop'
@@ -83,7 +83,7 @@ function Test-ComponentTarget([string]$Directory) {
             if ($cursor.Exists -and ($cursor.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $true }
             $cursor = $cursor.Parent
         }
-        $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\CoByte.Components.Preview'
+        $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Raylane.Components'
         $preview = Get-ItemPropertyValue -LiteralPath $key -Name InstallLocation -ErrorAction SilentlyContinue
         if ($preview) {
             $preview = [IO.Path]::GetFullPath($preview).TrimEnd('\') + '\'
@@ -95,7 +95,7 @@ function Test-ComponentTarget([string]$Directory) {
 }
 
 if ((Test-ComponentTarget $installRoot) -or (Test-ComponentTarget $stagedDirectory)) {
-    Write-UpdateLog 'Use the CoByte Preview installer to change components.'
+    Write-UpdateLog 'Use the Raylane installer to change components.'
     exit 42
 }
 $installCandidateNames = Get-DirectoryExeNames $installRoot
@@ -225,8 +225,8 @@ function Update-UninstallRegistry([string]$InstallDir, [string]$TargetVersion) {
             if (-not $matchesInstall) { continue }
             Set-ItemProperty -LiteralPath $key.PSPath -Name 'DisplayVersion' -Value $TargetVersion -ErrorAction SilentlyContinue
             $displayProp = $props.PSObject.Properties['DisplayName']
-            if ($null -ne $displayProp -and ([string]$displayProp.Value) -match '^CoByte \d+\.\d+\.\d+') {
-                Set-ItemProperty -LiteralPath $key.PSPath -Name 'DisplayName' -Value "CoByte $TargetVersion" -ErrorAction SilentlyContinue
+            if ($null -ne $displayProp -and ([string]$displayProp.Value) -match '^Raylane \d+\.\d+\.\d+') {
+                Set-ItemProperty -LiteralPath $key.PSPath -Name 'DisplayName' -Value "Raylane $TargetVersion" -ErrorAction SilentlyContinue
             }
         } catch {}
     }
@@ -254,7 +254,7 @@ function Invoke-FastSwap([string]$StageDir) {
     }
 
     # Ensure the NSIS uninstaller stays in place after directory swap.
-    $uninstallerName = 'Uninstall CoByte.exe'
+    $uninstallerName = 'Uninstall Raylane.exe'
     $currentUninstaller = Join-Path $installDir $uninstallerName
     $stagedUninstaller = Join-Path $StageDir $uninstallerName
     if ((Test-Path -LiteralPath $currentUninstaller) -and -not (Test-Path -LiteralPath $stagedUninstaller)) {
@@ -262,7 +262,7 @@ function Invoke-FastSwap([string]$StageDir) {
     }
 
     $parentDir = Split-Path -Parent $installDir
-    $backup = Join-Path $parentDir ('.cobyte-update-backup-' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())
+    $backup = Join-Path $parentDir ('.raylane-update-backup-' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())
     $movedOld = $false
     for ($attempt = 1; $attempt -le 8; $attempt++) {
         try {
@@ -311,7 +311,7 @@ if (-not $noUi) {
     Add-Type -AssemblyName System.Drawing
     [Windows.Forms.Application]::EnableVisualStyles()
     $form = New-Object Windows.Forms.Form
-    $form.Text = 'CoByte 更新'
+    $form.Text = 'Raylane 更新'
     $form.ClientSize = New-Object Drawing.Size(460, 140)
     $form.Font = New-Object Drawing.Font('Microsoft YaHei UI', 9.5)
     $form.StartPosition = 'CenterScreen'
@@ -341,7 +341,7 @@ if (-not $noUi) {
 $stage = 0
 try {
     $stage = 1
-    Show-Step 1 '等待 CoByte 退出'
+    Show-Step 1 '等待 Raylane 退出'
     $script:exitWatch = [Diagnostics.Stopwatch]::StartNew()
     $script:readySeenWatch = $null
     $script:parentGoneWatch = $null
@@ -361,7 +361,7 @@ try {
         if ($readyExists) {
             if ($null -eq $script:readySeenWatch) { $script:readySeenWatch = [Diagnostics.Stopwatch]::StartNew() }
             if ($script:readySeenWatch.Elapsed.TotalSeconds -ge 5) {
-                Stop-AllInstalledProcesses $procs "CoByte shutdown-ready observed; terminating remaining installed processes after grace period"
+                Stop-AllInstalledProcesses $procs "Raylane shutdown-ready observed; terminating remaining installed processes after grace period"
                 $script:lastReapWatch = [Diagnostics.Stopwatch]::StartNew()
             }
         } elseif (-not [string]::IsNullOrWhiteSpace($shutdownReadyPath)) {
@@ -374,15 +374,15 @@ try {
                 $script:lastReapWatch = [Diagnostics.Stopwatch]::StartNew()
             }
         } elseif ($script:exitWatch.Elapsed.TotalSeconds -ge 25 -and -not $anyWindowed) {
-            Stop-AllInstalledProcesses $procs "No CoByte windows remain after 25s; terminating stuck installed processes"
+            Stop-AllInstalledProcesses $procs "No Raylane windows remain after 25s; terminating stuck installed processes"
             $script:lastReapWatch = [Diagnostics.Stopwatch]::StartNew()
         }
         return $false
     } 90 150
     if (-not $exited) {
         $remainingDiagnostics = Format-InstalledProcessDiagnostics (Get-InstalledProcesses)
-        Write-UpdateLog "Timed out waiting 90s for CoByte processes to exit: $remainingDiagnostics"
-        throw "CoByte did not exit within 90 seconds; installation was not modified. Still running: $remainingDiagnostics"
+        Write-UpdateLog "Timed out waiting 90s for Raylane processes to exit: $remainingDiagnostics"
+        throw "Raylane did not exit within 90 seconds; installation was not modified. Still running: $remainingDiagnostics"
     }
 
     $stage = 2
@@ -406,7 +406,7 @@ try {
     }
 
     $stage = 3
-    Show-Step 3 '正在打开 CoByte'
+    Show-Step 3 '正在打开 Raylane'
     if ($Quiet) { exit 0 }
     # Explorer starts it like the Start menu does, so nothing ties it to this hidden console.
     Start-Process -FilePath (Join-Path $env:SystemRoot 'explorer.exe') -ArgumentList ('"' + $request.executable + '"')
@@ -416,7 +416,7 @@ try {
         }).Count -gt 0
     } 60 200
     if (-not $opened) {
-        Show-Message "已更新到 $($request.targetVersion)，但新版本 60 秒内没有打开。请从开始菜单打开 CoByte。" 'CoByte 更新' 'Information'
+        Show-Message "已更新到 $($request.targetVersion)，但新版本 60 秒内没有打开。请从开始菜单打开 Raylane。" 'Raylane 更新' 'Information'
     }
     Write-UpdateLog 'done'
     exit 0
@@ -425,8 +425,8 @@ try {
     if (-not [string]::IsNullOrWhiteSpace($stagedDirectory) -and (Test-Path -LiteralPath $stagedDirectory)) {
         try { Remove-Item -LiteralPath $stagedDirectory -Recurse -Force -ErrorAction SilentlyContinue } catch {}
     }
-    $hint = if ($stage -eq 2) { "`n`n如果 CoByte 无法正常使用，请手动运行安装包：`n$($request.installer)" } else { '' }
-    Show-Message "更新没有完成：`n$detail$hint`n`n日志：$logPath" 'CoByte 更新失败' 'Error'
+    $hint = if ($stage -eq 2) { "`n`n如果 Raylane 无法正常使用，请手动运行安装包：`n$($request.installer)" } else { '' }
+    Show-Message "更新没有完成：`n$detail$hint`n`n日志：$logPath" 'Raylane 更新失败' 'Error'
     # Reopen what is installed now, unless the client never exited.
     if (-not $Quiet -and $stage -ge 2 -and (Test-Path -LiteralPath $request.executable)) {
         Start-Process -FilePath (Join-Path $env:SystemRoot 'explorer.exe') -ArgumentList ('"' + $request.executable + '"')

@@ -1,8 +1,8 @@
-import { makeThreadPullRequests } from "@cobyte/source-control-core/shared/threadPullRequests";
+import { makeThreadPullRequests } from "@raylane/source-control-core/shared/threadPullRequests";
 
 import { sourceControlDefinitions } from "./sourceControlDefinitions.ts";
 
-export { visibleThreadPullRequests } from "@cobyte/shared/threadPullRequests";
+export { visibleThreadPullRequests } from "@raylane/shared/threadPullRequests";
 
 export const {
   normalizeThreadPullRequestKey,

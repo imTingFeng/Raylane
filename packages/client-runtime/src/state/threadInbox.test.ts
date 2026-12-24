@@ -1,4 +1,4 @@
-import { EnvironmentId, ProviderInstanceId, RunId, ThreadId } from "@cobyte/contracts";
+import { EnvironmentId, ProviderInstanceId, RunId, ThreadId } from "@raylane/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {

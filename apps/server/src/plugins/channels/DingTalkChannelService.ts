@@ -6,7 +6,7 @@ import * as Queue from "effect/Queue";
 import * as Scope from "effect/Scope";
 
 import { normalizeDingTalkConfig, type NormalizedDingTalkConfig } from "./BotChannelSetupConfig.ts";
-import * as PluginKernel from "@cobyte/plugin-kernel";
+import * as PluginKernel from "@raylane/plugin-kernel";
 import {
   auditOfficialOutboundUrl,
   BotChannelError,
@@ -32,7 +32,7 @@ import {
 } from "./OfficialChannelCommon.ts";
 
 export const DINGTALK_PLUGIN_ID = "builtin.channel-dingtalk";
-const DINGTALK_NAMESPACE = "cobyte.dingtalk";
+const DINGTALK_NAMESPACE = "raylane.dingtalk";
 const DINGTALK_API_BASE = "https://api.dingtalk.com";
 const DINGTALK_OAUTH_URL = `${DINGTALK_API_BASE}/v1.0/oauth2/accessToken`;
 const DINGTALK_STREAM_OPEN_URL = `${DINGTALK_API_BASE}/v1.0/gateway/connections/open`;
@@ -235,7 +235,7 @@ export const makeDingTalkChannelService = Effect.fn("DingTalkChannelService.make
         clientId: config.clientId,
         clientSecret,
         subscriptions: [{ type: "CALLBACK", topic: DINGTALK_BOT_TOPIC }],
-        ua: "cobyte-dingtalk-stream/0.1",
+        ua: "raylane-dingtalk-stream/0.1",
       }),
       allowedHostPatterns: ["api.dingtalk.com"],
       requireDefaultPort: true,

@@ -85,7 +85,7 @@ import {
   resolveProjectProviderInstanceEnabled,
   resolveThreadCoordinatorStrategy,
   SECRET_REQUEST_UNSAVED_NOTE,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   buildNonL0FailoverChain,
   buildThreadCoordinatorModeFromConfig,
@@ -99,7 +99,7 @@ import {
   resolveEffectiveCoordinatorChildRuntimeMode,
   resolveHostDefaultLocale,
   resolveReviewOnlyInstanceIds,
-} from "@cobyte/shared/coordinator";
+} from "@raylane/shared/coordinator";
 import {
   allowsSpecialistModel,
   hasVisualBinding,
@@ -109,18 +109,18 @@ import {
   sameSpecialistModel,
   usesSpecialists,
   visualFeedback,
-} from "@cobyte/shared/coordinatorSpecialists";
-import { supportsDeepReviewSandboxEnforcement } from "@cobyte/shared/aiReview";
+} from "@raylane/shared/coordinatorSpecialists";
+import { supportsDeepReviewSandboxEnforcement } from "@raylane/shared/aiReview";
 import { PendingUploads, withDelegatedImages } from "./DelegatedImages.ts";
 import * as ServerConfig from "../config.ts";
-import { collectRunAttemptEvidence } from "@cobyte/shared/coordinatorEvidence";
-import { getProviderOptionCurrentValue, withLegacyUltracodeEffort } from "@cobyte/shared/model";
-import { backgroundWorkHoldsCompletion } from "@cobyte/shared/orchestrationV2PendingBackgroundWork";
-import { latestUnheldRun, runRanAfter } from "@cobyte/shared/orchestrationV2ThreadError";
-import { resolveProjectSettings } from "@cobyte/shared/projectSettings";
-import { formatThreadLink } from "@cobyte/shared/threadLinks";
-import { threadPullRequestUpdatedAtMs } from "@cobyte/shared/threadPullRequests";
-import { exhaustedHttpQuotaWindow } from "@cobyte/shared/usageLimits";
+import { collectRunAttemptEvidence } from "@raylane/shared/coordinatorEvidence";
+import { getProviderOptionCurrentValue, withLegacyUltracodeEffort } from "@raylane/shared/model";
+import { backgroundWorkHoldsCompletion } from "@raylane/shared/orchestrationV2PendingBackgroundWork";
+import { latestUnheldRun, runRanAfter } from "@raylane/shared/orchestrationV2ThreadError";
+import { resolveProjectSettings } from "@raylane/shared/projectSettings";
+import { formatThreadLink } from "@raylane/shared/threadLinks";
+import { threadPullRequestUpdatedAtMs } from "@raylane/shared/threadPullRequests";
+import { exhaustedHttpQuotaWindow } from "@raylane/shared/usageLimits";
 import { RuntimeQuotaDepletionGuard } from "../usage/RuntimeQuotaDepletionGuard.ts";
 import * as UsageLimitSources from "../usage/UsageLimitSources.ts";
 import {
@@ -147,7 +147,7 @@ import {
   subagentStopNotice,
   delegatedTaskProgress,
   delegatedTaskReportRuns,
-} from "@cobyte/provider-core/server/subagentProjection";
+} from "@raylane/provider-core/server/subagentProjection";
 import {
   computeOutboundCausationChain,
   mergeCausationChains,
@@ -315,7 +315,7 @@ export interface OrchestratorMcpServiceShape {
 export class OrchestratorMcpService extends Context.Service<
   OrchestratorMcpService,
   OrchestratorMcpServiceShape
->()("cobyte/mcp/OrchestratorMcpService") {}
+>()("raylane/mcp/OrchestratorMcpService") {}
 
 export const isThreadManagementError = Schema.is(ThreadManagementService.ThreadManagementError);
 
@@ -1362,7 +1362,7 @@ function turnItemText(item: OrchestrationV2TurnItem): string | null {
     case "secret_request":
       return `Asked the user for ${item.label}: ${item.secretStatus}.`;
     case "feedback_request":
-      return `Asked the user to approve a ${item.preview.kind} report about ${item.preview.subject} for the CoByte team: ${item.feedbackStatus}.`;
+      return `Asked the user to approve a ${item.preview.kind} report about ${item.preview.subject} for the Raylane team: ${item.feedbackStatus}.`;
     case "link_request":
       return item.linkStatus === "linked"
         ? `Linked ${item.linkedLabel ?? item.url ?? "an environment"} (${item.linkedAccess}).`
@@ -1707,7 +1707,7 @@ const make = Effect.gen(function* () {
   const resolveProjectTarget = (
     parent: Pick<OrchestrationV2ThreadProjection, "thread"> | undefined,
     projectId: ProjectId | undefined,
-    missingMessage = "Pass projectId: this MCP client is not running inside a CoByte thread.",
+    missingMessage = "Pass projectId: this MCP client is not running inside a Raylane thread.",
   ) =>
     projectId !== undefined
       ? Effect.succeed(projectId)
@@ -3167,7 +3167,7 @@ const make = Effect.gen(function* () {
         return yield* failure(
           "invalid_request",
           parent === undefined
-            ? "bindToCurrentThread needs an agent running inside a CoByte thread."
+            ? "bindToCurrentThread needs an agent running inside a Raylane thread."
             : "bindToCurrentThread binds to this thread, which belongs to a different project.",
         );
       }
@@ -3265,7 +3265,7 @@ const make = Effect.gen(function* () {
           return yield* failure(
             "invalid_request",
             parent === undefined
-              ? "bindToCurrentThread needs an agent running inside a CoByte thread."
+              ? "bindToCurrentThread needs an agent running inside a Raylane thread."
               : "bindToCurrentThread binds to this thread, which belongs to a different project.",
           );
         }
@@ -4286,7 +4286,7 @@ const make = Effect.gen(function* () {
             "Subtask escalation service is not available.",
           );
         }
-        const { scope, parent } = yield* loadThreadCaller(callerScope, "cobyte_subtask_escalate");
+        const { scope, parent } = yield* loadThreadCaller(callerScope, "raylane_subtask_escalate");
         const callerRecords = yield* loadThreadRecords(parent.thread.id, ["runs", "messages"]);
         const callerLatestRun = callerEffectiveRun(callerRecords);
         const callerIncomingChain =
@@ -4375,7 +4375,7 @@ const make = Effect.gen(function* () {
             "Shared worktree coordination service is not available.",
           );
         }
-        const { parent } = yield* loadThreadCaller(callerScope, "cobyte_worktree_coordinate");
+        const { parent } = yield* loadThreadCaller(callerScope, "raylane_worktree_coordinate");
         const activeRun = ThreadManagementService.latestActiveRun(parent);
         const runId = activeRun?.id ?? null;
 
@@ -4462,7 +4462,7 @@ const make = Effect.gen(function* () {
             if (parent.thread.interactionMode === "plan") {
               return yield* failure(
                 "interaction_mode_escalation_denied",
-                "Cannot write files via cobyte_worktree_coordinate while the thread is in plan mode.",
+                "Cannot write files via raylane_worktree_coordinate while the thread is in plan mode.",
               );
             }
             if (input.path === undefined || input.contents === undefined) {
@@ -4991,7 +4991,7 @@ const make = Effect.gen(function* () {
         } else {
           return yield* failure(
             "invalid_request",
-            "Pass parentThreadId when listing children outside a CoByte thread.",
+            "Pass parentThreadId when listing children outside a Raylane thread.",
           );
         }
       } else {
@@ -5000,7 +5000,7 @@ const make = Effect.gen(function* () {
           : yield* resolveProjectTarget(
               parent,
               input.projectId,
-              "Pass projectId, or allProjects: true for every project. This MCP client is not running inside a CoByte thread.",
+              "Pass projectId, or allProjects: true for every project. This MCP client is not running inside a Raylane thread.",
             );
         if (!input.allProjects && input.projectId !== undefined) {
           yield* requireProject(input.projectId);

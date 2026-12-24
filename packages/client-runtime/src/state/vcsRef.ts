@@ -1,4 +1,4 @@
-import type { EnvironmentId, VcsRef as ContractVcsRef } from "@cobyte/contracts";
+import type { EnvironmentId, VcsRef as ContractVcsRef } from "@raylane/contracts";
 
 export interface VcsRefTarget {
   readonly environmentId: EnvironmentId | null;

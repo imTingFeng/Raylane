@@ -1,5 +1,5 @@
 {
-  "name": "@cobyte/plugin-remote-gateway",
+  "name": "@raylane/plugin-remote-gateway",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -14,8 +14,8 @@
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
-    "@cobyte/plugin-ui-renderer": "workspace:*",
-    "@cobyte/surface-bridge": "workspace:*",
+    "@raylane/plugin-ui-renderer": "workspace:*",
+    "@raylane/surface-bridge": "workspace:*",
     "sharp": "0.35.5",
     "ws": "catalog:",
     "yamux-js": "0.2.1"

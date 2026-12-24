@@ -5,7 +5,7 @@ import {
   DesktopBrowserEvent,
   type DesktopBrowserEvent as DesktopBrowserEventType,
   type PreviewAutomationLoadError,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Context from "effect/Context";
 import * as NodePath from "node:path";
 import * as Effect from "effect/Effect";
@@ -194,7 +194,7 @@ export class DesktopBrowserHost extends Context.Service<
       readonly active: boolean;
     }>;
   }
->()("@cobyte/desktop/preview/DesktopBrowserHost") {}
+>()("@raylane/desktop/preview/DesktopBrowserHost") {}
 
 export const make = Effect.gen(function* () {
   const outbox = yield* PubSub.unbounded<DesktopBrowserEventType>();

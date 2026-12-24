@@ -1,9 +1,9 @@
-import type { OrchestrationV2CommandOutputFrame } from "@cobyte/contracts";
+import type { OrchestrationV2CommandOutputFrame } from "@raylane/contracts";
 import {
   appendTerminalOutput,
   EMPTY_TERMINAL_OUTPUT,
   type TerminalOutputState,
-} from "@cobyte/shared/terminalOutput";
+} from "@raylane/shared/terminalOutput";
 
 /** One command row's output as a client holds it. */
 export interface CommandOutputView {

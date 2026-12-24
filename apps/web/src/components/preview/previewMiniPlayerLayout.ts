@@ -1,4 +1,4 @@
-import type { DevicePlatform, PreviewViewportSetting } from "@cobyte/contracts";
+import type { DevicePlatform, PreviewViewportSetting } from "@raylane/contracts";
 
 import type { BrowserSurfaceContentPresentation } from "~/browser/browserSurfaceStore";
 import {

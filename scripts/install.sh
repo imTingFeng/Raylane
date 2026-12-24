@@ -1,36 +1,36 @@
 #!/bin/sh
-# Installs the CoByte CLI from a GitHub Release archive. Needs only sh, tar,
+# Installs the Raylane CLI from a GitHub Release archive. Needs only sh, tar,
 # sha256sum or shasum, and curl or wget; no Node, npm, or compiler.
 #
 #   curl -fsSL https://cobyte.didyou.eat/install.sh | sh
 #
 # Environment:
-#   COBYTE_CHANNEL           release train to follow: stable, nightly, or preview
+#   RAYLANE_CHANNEL           release train to follow: stable, nightly, or preview
 #                            (default: stable; preview is a maintainers' test train)
-#   COBYTE_VERSION           exact version to install (overrides COBYTE_CHANNEL)
-#   COBYTE_HOME              CoByte home directory (default: ~/.cobyte)
-#   COBYTE_INSTALL_BIN_DIR   where the `t3` command goes (default: ~/.local/bin)
-#   COBYTE_RELEASE_BASE_URL  mirror for releases/download (default: GitHub)
+#   RAYLANE_VERSION           exact version to install (overrides RAYLANE_CHANNEL)
+#   RAYLANE_HOME              Raylane home directory (default: ~/.raylane)
+#   RAYLANE_INSTALL_BIN_DIR   where the `raylane` command goes (default: ~/.local/bin)
+#   RAYLANE_RELEASE_BASE_URL  mirror for releases/download (default: GitHub)
 #
-# The archive is unpacked into $COBYTE_HOME/runtime/versions/<version>, the
-# same layout `t3 service install` uses, so the service reuses this download
+# The archive is unpacked into $RAYLANE_HOME/runtime/versions/<version>, the
+# same layout `raylane service install` uses, so the service reuses this download
 # instead of fetching the release again.
 set -eu
 
-repo="kaku1210/CoByte"
-base_url="${COBYTE_RELEASE_BASE_URL:-https://github.com/${repo}/releases/download}"
-cobyte_home="${COBYTE_HOME:-$HOME/.cobyte}"
-case "$cobyte_home" in
+repo="imTingFeng/Raylane"
+base_url="${RAYLANE_RELEASE_BASE_URL:-https://github.com/${repo}/releases/download}"
+raylane_home="${RAYLANE_HOME:-$HOME/.raylane}"
+case "$raylane_home" in
   /*) ;;
   *)
     # Preserve cwd's trailing newlines; trim only pwd's newline and the sentinel.
-    cobyte_cwd="$(pwd -P && printf .)"
-    cobyte_home="${cobyte_cwd%??}/$cobyte_home"
+    raylane_cwd="$(pwd -P && printf .)"
+    raylane_home="${raylane_cwd%??}/$raylane_home"
     ;;
 esac
-bin_dir="${COBYTE_INSTALL_BIN_DIR:-$HOME/.local/bin}"
-# Trailing slashes would put `//` in the paths the t3 command guard compares.
-while [ "${cobyte_home%/}" != "$cobyte_home" ] && [ "$cobyte_home" != / ]; do cobyte_home="${cobyte_home%/}"; done
+bin_dir="${RAYLANE_INSTALL_BIN_DIR:-$HOME/.local/bin}"
+# Trailing slashes would put `//` in the paths the raylane command guard compares.
+while [ "${raylane_home%/}" != "$raylane_home" ] && [ "$raylane_home" != / ]; do raylane_home="${raylane_home%/}"; done
 while [ "${bin_dir%/}" != "$bin_dir" ] && [ "$bin_dir" != / ]; do bin_dir="${bin_dir%/}"; done
 # Absolute, so the PATH hint never adds a folder that changes with the working directory.
 case "$bin_dir" in /*) ;; *) bin_dir="$PWD/$bin_dir" ;; esac
@@ -55,7 +55,7 @@ step() {
 if "$interactive"; then
   printf '\n%s' "$bold" >&2
   printf '  %s\n' '██████████ ████████ ' >&2
-  printf '  %s\n' '    ███       ▄██▀       CoByte' >&2
+  printf '  %s\n' '    ███       ▄██▀       Raylane' >&2
   printf '  %s%s     %sCLI installer%s\n' '    ███       ████▄ ' "$reset" "$muted" "$reset$bold" >&2
   printf '  %s\n' '    ███    ▄     ███' >&2
   printf '  %s\n' '    ███    ███████▀ ' >&2
@@ -171,7 +171,7 @@ case "$(uname -m)" in
   *) fail "unsupported architecture $(uname -m)" ;;
 esac
 if [ "${platform}-${arch}" = darwin-x64 ]; then
-  fail "there is no t3 CLI for Intel Macs. Install the desktop app from https://cobyte.didyou.eat/download, or run a server from source: https://github.com/${repo}/blob/main/docs/user/install.md#intel-macs"
+  fail "there is no raylane CLI for Intel Macs. Install the desktop app from https://cobyte.didyou.eat/download, or run a server from source: https://github.com/${repo}/blob/main/docs/user/install.md#intel-macs"
 fi
 command -v tar >/dev/null 2>&1 || fail "tar is required"
 if command -v sha256sum >/dev/null 2>&1; then
@@ -182,13 +182,13 @@ else
   fail "sha256sum or shasum is required"
 fi
 
-channel="${COBYTE_CHANNEL:-stable}"
-version="${COBYTE_VERSION:-}"
+channel="${RAYLANE_CHANNEL:-stable}"
+version="${RAYLANE_VERSION:-}"
 if [ -z "$version" ]; then
   case "$channel" in
     stable) tag_pattern='v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)' ;;
     nightly | preview) tag_pattern="v\([0-9][^\"]*-${channel}\.[0-9]*\.[0-9]*\)" ;;
-    *) fail "COBYTE_CHANNEL must be stable, nightly, or preview" ;;
+    *) fail "RAYLANE_CHANNEL must be stable, nightly, or preview" ;;
   esac
   tmp_index="$(mktemp)"
   if [ "$channel" = stable ]; then
@@ -206,36 +206,34 @@ if [ -z "$version" ]; then
     done
   fi
   rm -f "$tmp_index"
-  [ -n "$version" ] || fail "could not find a ${channel} release; set COBYTE_VERSION"
+  [ -n "$version" ] || fail "could not find a ${channel} release; set RAYLANE_VERSION"
 fi
 
 # A version names exactly one subdirectory of the runtime store.
 case "$version" in
-  [!0-9]*|*[!A-Za-z0-9.+-]*|*[!A-Za-z0-9]) fail "invalid CoByte version" ;;
+  [!0-9]*|*[!A-Za-z0-9.+-]*|*[!A-Za-z0-9]) fail "invalid Raylane version" ;;
 esac
 case "$version" in
   *-preview.*)
     printf '%s\n' \
-      "t3 ${version} is a preview build." \
+      "raylane ${version} is a preview build." \
       "  Preview builds are cut by maintainers from unreleased branches to exercise the release" \
       "  pipeline. They can be broken, receive no fixes, and are never offered as updates." \
-      "  Set COBYTE_CHANNEL=stable (the default) for a supported build." >&2
-    if [ "$channel" != "preview" ] && [ -z "${COBYTE_VERSION:-}" ]; then
+      "  Set RAYLANE_CHANNEL=stable (the default) for a supported build." >&2
+    if [ "$channel" != "preview" ] && [ -z "${RAYLANE_VERSION:-}" ]; then
       fail "refusing a preview build that was not explicitly requested"
     fi
     ;;
 esac
 
-stem="t3-${version}-${platform}-${arch}"
+stem="raylane-${version}-${platform}-${arch}"
 archive="${stem}.tar.gz"
-versions_dir="${cobyte_home}/runtime/versions"
+versions_dir="${raylane_home}/runtime/versions"
 target_dir="${versions_dir}/${version}"
 
-# Current archives and older cached releases use different executable names.
 runtime_entry() {
-  entry="$1/cobyte"
-  if [ ! -f "$entry" ]; then entry="$1/t3"; fi
-  [ -f "$entry" ] && [ -x "$entry" ] || fail "missing CoByte executable in $1"
+  entry="$1/raylane"
+  [ -f "$entry" ] && [ -x "$entry" ] || fail "missing Raylane executable in $1"
   printf '%s' "$entry"
 }
 
@@ -250,24 +248,24 @@ else
   trap 'printf "\n" >&2; exit 143' TERM
 
   if "$interactive"; then printf '\r\033[2K' >&2; fi
-  printf '  %sInstalling%s CoByte %s%s%s\n\n' "$muted" "$reset" "$bold" "$version" "$reset" >&2
+  printf '  %sInstalling%s Raylane %s%s%s\n\n' "$muted" "$reset" "$bold" "$version" "$reset" >&2
   step "Downloading..."
   fetch_status=0
   fetch "${base_url}/v${version}/SHA256SUMS" "${staging}/SHA256SUMS" || fetch_status=$?
   if [ "$fetch_status" -eq 44 ]; then
-    fail "t3 ${version} has no release archive for ${platform}-${arch}; releases before the self-contained CLI can only be installed with \`npm install -g cobyte@${version}\`"
+    fail "raylane ${version} has no release archive for ${platform}-${arch}; releases before the self-contained CLI can only be installed with \`npm install -g raylane@${version}\`"
   elif [ "$fetch_status" -ne 0 ]; then
     fail "could not download the release checksums"
   fi
   expected="$(grep " \*\{0,1\}${archive}\$" "${staging}/SHA256SUMS" | cut -d' ' -f1)"
-  [ -n "$expected" ] || fail "t3 ${version} has no release archive for ${platform}-${arch}"
+  [ -n "$expected" ] || fail "raylane ${version} has no release archive for ${platform}-${arch}"
   download "${base_url}/v${version}/${archive}" "${staging}/${archive}" || fail "could not download ${archive}"
 
   step "Verifying the download..."
   actual="$(checksum "${staging}/${archive}")"
   [ "$actual" = "$expected" ] || fail "checksum mismatch for ${archive}"
 
-  step "Extracting CoByte..."
+  step "Extracting Raylane..."
   tar -xzf "${staging}/${archive}" -C "$staging" --strip-components=1
   rm -f "${staging}/${archive}" "${staging}/SHA256SUMS"
   downloaded="$(runtime_entry "$staging")"
@@ -282,10 +280,10 @@ else
 fi
 
 executable="$(runtime_entry "$target_dir")"
-step "Setting up the t3 command..."
+step "Setting up the raylane command..."
 mkdir -p "$bin_dir"
 # Exec by absolute path: through a symlink, argv0 is the link, and the Cursor SDK looks for its
-# helpers beside it. t3 update and t3 install write the same script.
+# helpers beside it. raylane update and raylane install write the same script.
 nl='
 '
 launcher_head="#!/bin/sh${nl}exec '"
@@ -307,42 +305,42 @@ script_t3() {
   [ -n "$unquoted" ] && [ "$(launcher_script "$unquoted"; printf x)" = "${contents}x" ] && printf '%s' "$unquoted"
   return 0
 }
-# Replace only this home's own t3 launchers: into its versions, or the desktop app's launcher.
+# Replace only this home's own raylane launchers: into its versions, or the desktop app's launcher.
 # Anything else (a user's script, a copied binary) belongs to someone else.
-# Exactly <versions>/<version>/{cobyte,t3} ($1 under $2), never another program inside a version.
+# Exactly <versions>/<version>/{raylane,raylane} ($1 under $2), never another program inside a version.
 version_t3() {
   case "$1" in "$2"/*) ;; *) return 1 ;; esac
-  case "${1#"$2"/}" in */*/*) return 1 ;; */cobyte | */t3) return 0 ;; *) return 1 ;; esac
+  case "${1#"$2"/}" in */*/*) return 1 ;; */raylane) return 0 ;; *) return 1 ;; esac
 }
 slot_empty=true
-if [ -e "${bin_dir}/t3" ] || [ -L "${bin_dir}/t3" ]; then
+if [ -e "${bin_dir}/raylane" ] || [ -L "${bin_dir}/raylane" ]; then
   slot_empty=false
   owned=false
   real_versions_dir="$(CDPATH='' cd -P -- "$versions_dir" && pwd)"
-  if [ -L "${bin_dir}/t3" ]; then
-    existing="$(readlink "${bin_dir}/t3" 2>/dev/null || true)"
+  if [ -L "${bin_dir}/raylane" ]; then
+    existing="$(readlink "${bin_dir}/raylane" 2>/dev/null || true)"
     case "$existing" in /*) ;; *) existing="${bin_dir}/${existing}" ;; esac
   else
-    existing="$(script_t3 "${bin_dir}/t3")"
+    existing="$(script_t3 "${bin_dir}/raylane")"
   fi
   if [ -n "$existing" ]; then
-    # Through a symlinked CoByte home the path names the alias; resolve its folder to compare.
+    # Through a symlinked Raylane home the path names the alias; resolve its folder to compare.
     existing_dir="$(CDPATH='' cd -P -- "$(dirname -- "$existing")" 2>/dev/null && pwd || true)"
     # The text alone counts only without . or .. segments (a pruned version leaves a dangling path).
     case "$existing" in
       */./* | */../* | */. | */..) ;;
       *)
         if version_t3 "$existing" "$versions_dir" || version_t3 "$existing" "$real_versions_dir" ||
-          [ "$existing" = "${cobyte_home}/bin/t3" ]; then owned=true; fi
+          [ "$existing" = "${raylane_home}/bin/raylane" ]; then owned=true; fi
         ;;
     esac
     if [ -n "$existing_dir" ] && version_t3 "${existing_dir}/${existing##*/}" "$real_versions_dir"; then
       owned=true
     fi
   fi
-  "$owned" || fail "another t3 is already at ${bin_dir}/t3. Remove it and run this again, or run ${executable} directly."
+  "$owned" || fail "another raylane is already at ${bin_dir}/raylane. Remove it and run this again, or run ${executable} directly."
 fi
-launcher_tmp="$(mktemp "${bin_dir}/.t3.XXXXXX")"
+launcher_tmp="$(mktemp "${bin_dir}/.raylane.XXXXXX")"
 trap 'rm -f "$launcher_tmp"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
@@ -350,20 +348,20 @@ launcher_script "$executable" > "$launcher_tmp"
 chmod 755 "$launcher_tmp"
 # An empty spot is hard-linked without -f, so a file that appears after the check above is kept.
 if "$slot_empty"; then
-  ln "$launcher_tmp" "${bin_dir}/t3" || fail "could not write ${bin_dir}/t3; something else was created there."
+  ln "$launcher_tmp" "${bin_dir}/raylane" || fail "could not write ${bin_dir}/raylane; something else was created there."
 else
   # Known race, accepted: a file written here after the ownership check above is overwritten.
   # mv replaces a legacy symlink rather than writing through it.
-  mv -f "$launcher_tmp" "${bin_dir}/t3"
+  mv -f "$launcher_tmp" "${bin_dir}/raylane"
 fi
 rm -f "$launcher_tmp"
 trap - EXIT
 # Pruning keeps what this launcher points at; a background service cannot see bin_dir otherwise.
-launcher="$(CDPATH='' cd -P -- "$bin_dir" && pwd)/t3"
-launchers="${cobyte_home}/runtime/launchers"
+launcher="$(CDPATH='' cd -P -- "$bin_dir" && pwd)/raylane"
+launchers="${raylane_home}/runtime/launchers"
 grep -qxF "$launcher" "$launchers" 2>/dev/null || printf '%s\n' "$launcher" >> "$launchers"
 if "$interactive"; then printf '\r\033[2K' >&2; fi
-printf '  %sInstalled CoByte %s%s\n\n' "$green" "$version" "$reset" >&2
+printf '  %sInstalled Raylane %s%s\n\n' "$green" "$version" "$reset" >&2
 # The folder a shell reads its startup file from: $1 when set and safe to paste, else $2 when
 # unset. A set but unsafe folder prints nothing, since the default would never be read.
 read_from() {
@@ -372,7 +370,7 @@ read_from() {
     /*) case "$1" in *[!A-Za-z0-9_./-]*) ;; *) printf '%s' "$1" ;; esac ;;
   esac
 }
-# A command to paste for zsh, Linux bash, or fish, like `t3 install` prints. macOS bash reads only
+# A command to paste for zsh, Linux bash, or fish, like `raylane install` prints. macOS bash reads only
 # one of several startup files, so no single file is safe to change there.
 path_command=
 path_rest="$bin_dir"
@@ -380,7 +378,7 @@ path_prefix=
 case "$bin_dir" in "$HOME"/*) path_rest="${bin_dir#"$HOME"}" path_prefix='$HOME' ;; esac
 case "$path_rest" in *[!A-Za-z0-9_./-]*) path_rest= ;; esac
 if [ -n "$path_rest" ]; then
-  # Last on PATH, so it never shadows another t3.
+  # Last on PATH, so it never shadows another raylane.
   path_line="export PATH=\"\$PATH:${path_prefix}${path_rest}\""
   shell_name="${SHELL:-}"
   case "${shell_name##*/}" in
@@ -396,15 +394,15 @@ if [ -n "$path_rest" ]; then
       [ -z "$config_dir" ] || path_command="mkdir -p ${fish_dir} && printf '\\n%s\\n' 'fish_add_path --append --path ${path_prefix}${path_rest}' >> ${fish_dir}/config.fish" ;;
   esac
 fi
-# A t3 earlier on PATH runs instead; the PATH command adds this folder last.
-# A PATH entry with a trailing slash gives `dir//t3`.
-first_t3="$(command -v t3 2>/dev/null | tr -s / || true)"
-case "$first_t3" in "" | "${bin_dir}/t3") first_t3= ;; esac
+# A raylane earlier on PATH runs instead; the PATH command adds this folder last.
+# A PATH entry with a trailing slash gives `dir//raylane`.
+first_t3="$(command -v raylane 2>/dev/null | tr -s / || true)"
+case "$first_t3" in "" | "${bin_dir}/raylane") first_t3= ;; esac
 if [ -n "$first_t3" ]; then
-  printf '  Another t3 at %s runs first, so run %s%s/t3%s to use this one.\n\n' "$first_t3" "$bold" "$bin_dir" "$reset"
+  printf '  Another raylane at %s runs first, so run %s%s/raylane%s to use this one.\n\n' "$first_t3" "$bold" "$bin_dir" "$reset"
 else
   case ":${PATH}:" in
-    *":${bin_dir}:"* | *":${bin_dir}/:"*) printf '  Run %st3%s to use CoByte here, or %st3 up%s to use it from your other devices.\n\n' "$bold" "$reset" "$bold" "$reset" ;;
+    *":${bin_dir}:"* | *":${bin_dir}/:"*) printf '  Run %st3%s to use Raylane here, or %st3 up%s to use it from your other devices.\n\n' "$bold" "$reset" "$bold" "$reset" ;;
     *)
       if [ -n "$path_command" ]; then
         printf '  %s is not on your PATH yet. Add it with:\n\n    %s\n\n  Then open a new terminal and run %st3%s.\n\n' "$bin_dir" "$path_command" "$bold" "$reset"

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
-import { EnvironmentId, MessageId, ThreadId } from "@cobyte/contracts";
-import { serializeAssistantCitation } from "@cobyte/shared/assistantCitations";
+import { EnvironmentId, MessageId, ThreadId } from "@raylane/contracts";
+import { serializeAssistantCitation } from "@raylane/shared/assistantCitations";
 import {
   ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
   formatComposerContextReference,
   toComposerContextId,
-} from "@cobyte/shared/composerContextReferences";
+} from "@raylane/shared/composerContextReferences";
 
 import { deriveTimelineMinimapItems, resolveTimelineMinimapPreview } from "./timelineMinimapItems";
 
@@ -46,7 +46,7 @@ describe("resolveTimelineMinimapPreview", () => {
       rowIndex: 0,
       userText: null,
       assistantText:
-        "Started <cobyte-thread://v2/env-1/thread-1> and [Fix CI](cobyte-thread://v2/env-1/t2).",
+        "Started <raylane-thread://v2/env-1/thread-1> and [Fix CI](raylane-thread://v2/env-1/t2).",
     });
     expect(preview?.assistantText).toBe("Started a thread and Fix CI.");
   });

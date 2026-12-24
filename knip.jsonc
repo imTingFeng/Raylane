@@ -30,7 +30,7 @@
     },
     "scripts": {
       // Knip loads its preprocessor through a CLI option; native verification and
-      // worktree setup (from cobyte.json) run directly. release-desktop.yml bundles the
+      // worktree setup (from raylane.json) run directly. release-desktop.yml bundles the
       // Windows verify script with esbuild through a path knip does not trace,
       // electron-builder loads the macOS signer and the Linux afterPack hook by path, and mobile-e2e.ts runs
       // agent-device's CLI by path, and mobile-behavior.ts spawns its runner by path.
@@ -103,7 +103,7 @@
       // CLI archive and desktop sidecar stage them from this manifest.
       "ignoreDependencies": [
         "@effect/platform-node-shared",
-        "@cobyte/web",
+        "@raylane/web",
         "@napi-rs/keyring",
         "esbuild",
         "ffi-rs",
@@ -172,7 +172,7 @@
         "src/preload.mjs",
       ],
     },
-    "infra/cobyte-relay-cf": {
+    "infra/raylane-relay-cf": {
       // Wrangler loads src/index.ts as the Worker entry and consumes @cloudflare/workers-types via tsconfig.
       "entry": ["src/index.ts!", "test/*.test.ts"],
       "ignoreDependencies": ["@cloudflare/workers-types"],

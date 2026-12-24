@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="80" viewBox="0 0 320 80" fill="none">
+  <!-- Raylane horizontal brand wordmark lockup (dark background variant) -->
+  <defs>
+    <linearGradient id="cb-tile" x1="8" y1="8" x2="8" y2="72" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#182534"/>
+      <stop offset="52%" stop-color="#0E1621"/>
+      <stop offset="100%" stop-color="#070B12"/>
+    </linearGradient>
+    <radialGradient id="cb-glow" cx="62%" cy="56%" r="54%">
+      <stop offset="0%" stop-color="#06B6D4" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#06B6D4" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cb-l" x1="24" y1="23" x2="77" y2="82" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="60%" stop-color="#E2F2FA"/>
+      <stop offset="100%" stop-color="#94B3C8"/>
+    </linearGradient>
+    <linearGradient id="cb-r" x1="51" y1="46" x2="104" y2="105" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A5F3FC"/>
+      <stop offset="45%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#0891B2"/>
+    </linearGradient>
+    <linearGradient id="cb-c" x1="54" y1="53" x2="74" y2="75" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ECFEFF"/>
+      <stop offset="48%" stop-color="#67E8F9"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="64" height="64" rx="15" fill="url(#cb-tile)" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>
+  <rect x="8" y="8" width="64" height="64" rx="15" fill="url(#cb-glow)"/>
+  <g transform="translate(8,8) scale(0.5)">
+    <path d="M 59.35 25.72 Q 62.00 23.00 65.80 23.00 L 73.20 23.00 Q 77.00 23.00 74.50 25.86 L 45.50 59.14 Q 43.00 62.00 45.46 64.90 L 57.54 79.10 Q 60.00 82.00 56.20 82.00 L 48.80 82.00 Q 45.00 82.00 42.25 79.38 L 26.75 64.62 Q 24.00 62.00 26.65 59.28 Z" fill="url(#cb-l)"/>
+    <path d="M 68.65 102.28 Q 66.00 105.00 62.20 105.00 L 54.80 105.00 Q 51.00 105.00 53.50 102.14 L 82.50 68.86 Q 85.00 66.00 82.54 63.10 L 70.46 48.90 Q 68.00 46.00 71.80 46.00 L 79.20 46.00 Q 83.00 46.00 85.75 48.62 L 101.25 63.38 Q 104.00 66.00 101.35 68.72 Z" fill="url(#cb-r)"/>
+    <path d="M 62.39 54.78 Q 64.00 53.00 65.61 54.78 L 72.39 62.22 Q 74.00 64.00 72.39 65.78 L 65.61 73.22 Q 64.00 75.00 62.39 73.22 L 55.61 65.78 Q 54.00 64.00 55.61 62.22 Z" fill="url(#cb-c)"/>
+  </g>
+  <text x="88" y="53" fill="#22D3EE" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="38" font-weight="700" letter-spacing="-0.03em">Co<tspan fill="#FFFFFF">Byte</tspan></text>
+</svg>

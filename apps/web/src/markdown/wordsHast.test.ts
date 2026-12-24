@@ -108,8 +108,8 @@ const CASES: ReadonlyArray<readonly [markdown: string, html: string]> = [
     '<div data-codex-artifact-template="true" data-artifact-kind="document" data-display-name="Doc" data-skill-directory="/s" data-skill-name="artifact-template-doc"></div>\n<p dir="ltr">::artifact-template{bad="x"}</p>',
   ],
   [
-    "[file](C:\\work\\a.ts) and C:\\Users\\me\\.cobyte\\shot.png and \\*kept\\*",
-    '<p dir="ltr"><a href="file:///C:/work/a.ts">file</a> and C:\\Users\\me\\.cobyte\\shot.png and *kept*</p>',
+    "[file](C:\\work\\a.ts) and C:\\Users\\me\\.raylane\\shot.png and \\*kept\\*",
+    '<p dir="ltr"><a href="file:///C:/work/a.ts">file</a> and C:\\Users\\me\\.raylane\\shot.png and *kept*</p>',
   ],
   [
     '```ts title="a.ts"\nconst a = 1;\n```',
@@ -416,11 +416,11 @@ describe("wordsHast", () => {
     expect(html).toContain('aria-label="y"');
   });
 
-  it("preserves cobyte-citation and cobyte-context protocols after sanitization", () => {
+  it("preserves raylane-citation and raylane-context protocols after sanitization", () => {
     const citationHref =
-      "cobyte-citation://v1/env/thread/msg?text=hello&start=0&end=5&prefix=&suffix=";
-    const contextHref = "cobyte-context://v1/preview-annotation/ann_1";
-    const imageContextSrc = "cobyte-context://v1/image/img_1";
+      "raylane-citation://v1/env/thread/msg?text=hello&start=0&end=5&prefix=&suffix=";
+    const contextHref = "raylane-context://v1/preview-annotation/ann_1";
+    const imageContextSrc = "raylane-context://v1/image/img_1";
     const html = toHtml(
       wordsHast(
         `[Assistant quote](${citationHref}) [Annotation](${contextHref}) ![Shot](${imageContextSrc})`,

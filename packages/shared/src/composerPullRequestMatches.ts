@@ -1,4 +1,4 @@
-import type { ThreadPullRequestKey, ThreadPullRequestLink } from "@cobyte/contracts";
+import type { ThreadPullRequestKey, ThreadPullRequestLink } from "@raylane/contracts";
 
 import { visibleThreadPullRequests } from "./threadPullRequests.ts";
 

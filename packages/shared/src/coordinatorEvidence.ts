@@ -8,7 +8,7 @@ import {
   type OrchestrationV2Run,
   type OrchestrationV2RunAttempt,
   type ServerProvider,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 
 export interface ObservedModelResolution {

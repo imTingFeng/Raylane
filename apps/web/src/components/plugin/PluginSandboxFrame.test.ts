@@ -79,7 +79,7 @@ describe("W7-2 Matrix 4: PluginSandboxFrame 4-condition nonce & static sandbox s
 
     // srcDoc contains pending-queue bootstrap and NEVER embeds any nonce token in URL/HTML
     const srcDoc = buildSandboxedPluginSrcDoc("<div>Canvas</div>");
-    assert.include(srcDoc, "CoByteSandbox");
+    assert.include(srcDoc, "RaylaneSandbox");
     assert.include(srcDoc, "pending.push");
     assert.notInclude(srcDoc, "location.search");
     assert.notInclude(srcDoc, "document.referrer");

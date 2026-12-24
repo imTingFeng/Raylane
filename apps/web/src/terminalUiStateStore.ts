@@ -1,5 +1,5 @@
-import { parseScopedThreadKey, scopedThreadKey } from "@cobyte/client-runtime/environment";
-import { type ScopedThreadRef } from "@cobyte/contracts";
+import { parseScopedThreadKey, scopedThreadKey } from "@raylane/client-runtime/environment";
+import { type ScopedThreadRef } from "@raylane/contracts";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { resolveStorage } from "./lib/storage";
@@ -19,7 +19,7 @@ interface ThreadTerminalUiState {
   activeTerminalGroupId: string;
 }
 
-const TERMINAL_UI_STATE_STORAGE_KEY = "cobyte:terminal-state:v1";
+const TERMINAL_UI_STATE_STORAGE_KEY = "raylane:terminal-state:v1";
 
 interface PersistedTerminalUiStateStoreState {
   terminalUiStateByThreadKey?: Record<string, ThreadTerminalUiState>;

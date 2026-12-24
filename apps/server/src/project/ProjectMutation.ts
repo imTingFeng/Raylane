@@ -1,4 +1,4 @@
-import { type ProjectMutation } from "@cobyte/contracts";
+import { type ProjectMutation } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 
 import { type ProjectCloneTracker } from "./ProjectCloneTracker.ts";

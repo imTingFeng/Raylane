@@ -10,10 +10,10 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Web.Script.Serialization;
 
-[assembly: System.Reflection.AssemblyProduct("Raylane Preview")]
+[assembly: System.Reflection.AssemblyProduct("Raylane")]
 [assembly: System.Reflection.AssemblyCompany("Raylane")]
 
-namespace CoByte.Components
+namespace Raylane.Components
 {
     internal static class Files
     {
@@ -100,7 +100,7 @@ namespace CoByte.Components
         public static string Name(string path)
         {
             var user = WindowsIdentity.GetCurrent().User.Value;
-            return "CoByte-Components-" + Digest(Utf8.GetBytes(user + "|" + path.ToUpperInvariant()));
+            return "Raylane-Components-" + Digest(Utf8.GetBytes(user + "|" + path.ToUpperInvariant()));
         }
 
         public static string Canonical(string path) =>
@@ -208,15 +208,7 @@ namespace CoByte.Components
         {
             var path = Resolve(root, role);
             var entries = Files.Index(path, digest);
-            var entry = "CoByteServer.exe";
-            if (role == "Client")
-            {
-                // A Server-only repair may retain the previous preview's Client.
-                bool current = entries.ContainsKey("Raylane Client.exe");
-                if (current == entries.ContainsKey("CoByte Client.exe"))
-                    throw new InvalidDataException("Expected one Client executable in the file index.");
-                entry = current ? "Raylane Client.exe" : "CoByte Client.exe";
-            }
+            var entry = role == "Client" ? "Raylane Client.exe" : "RaylaneServer.exe";
             if (!entries.ContainsKey(entry)) throw new InvalidDataException("Missing entry in the file index.");
             var executable = Files.Check(path, entry, entries[entry]);
             if (role == "Server")
@@ -236,10 +228,9 @@ namespace CoByte.Components
         public const int Protocol = 2;
         public const string Record = "components.json";
         public const string Journal = ".components-transaction.json";
-        // Preserve the product identifier used in installed records and protected recovery journals.
-        public const string Product = "CoByte Components Preview";
-        public const string DisplayName = "Raylane Preview";
-        public const string Launcher = "CoByte.exe";
+        public const string Product = "Raylane Components";
+        public const string DisplayName = "Raylane";
+        public const string Launcher = "Raylane.exe";
         public const string LauncherWorker = "Raylane.Launcher.exe";
         public const string ManagerWorker = "Raylane.Server.exe";
         public int schema { get; set; }
@@ -260,8 +251,8 @@ namespace CoByte.Components
         [ScriptIgnore] public string ClientPath => client.Entry(Root, "Client");
         [ScriptIgnore] public string Start => Files.Required(Root, Launcher);
 
-        public static string Home => Files.Canonical(Environment.GetEnvironmentVariable("COBYTE_HOME") ??
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cobyte"));
+        public static string Home => Files.Canonical(Environment.GetEnvironmentVariable("RAYLANE_HOME") ??
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".raylane"));
 
         public void Check(string root)
         {

@@ -1,5 +1,5 @@
-import type { JsonNode } from "@cobyte/plugin-ui-renderer/protocol";
-import { isValidSandboxEnvelope } from "@cobyte/plugin-ui-renderer/sandboxBridge";
+import type { JsonNode } from "@raylane/plugin-ui-renderer/protocol";
+import { isValidSandboxEnvelope } from "@raylane/plugin-ui-renderer/sandboxBridge";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Card, LoadedModule } from "./model";
 

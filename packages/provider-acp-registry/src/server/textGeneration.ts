@@ -1,5 +1,5 @@
-import { TextGenerationError } from "@cobyte/contracts";
-import { readCustomModelEntries } from "@cobyte/shared/model";
+import { TextGenerationError } from "@raylane/contracts";
+import { readCustomModelEntries } from "@raylane/shared/model";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as FileSystem from "effect/FileSystem";
 import * as Effect from "effect/Effect";
@@ -7,10 +7,10 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
-import type { ProviderTextGeneration } from "@cobyte/provider-core/server/textGeneration";
-import * as TextGenerationOperations from "@cobyte/provider-core/server/textGenerationOperations";
-import { findModelConfigOption } from "@cobyte/provider-acp/server/runtimeModel";
-import { flattenSelectChoices } from "@cobyte/provider-acp/server/sessionConfig";
+import type { ProviderTextGeneration } from "@raylane/provider-core/server/textGeneration";
+import * as TextGenerationOperations from "@raylane/provider-core/server/textGenerationOperations";
+import { findModelConfigOption } from "@raylane/provider-acp/server/runtimeModel";
+import { flattenSelectChoices } from "@raylane/provider-acp/server/sessionConfig";
 
 import * as AcpRegistrySupport from "./AcpRegistrySupport.ts";
 import {

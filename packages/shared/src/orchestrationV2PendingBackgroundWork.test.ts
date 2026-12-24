@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { ProviderInstanceId, ProviderThreadId } from "@cobyte/contracts";
+import { ProviderInstanceId, ProviderThreadId } from "@raylane/contracts";
 import {
   backgroundWorkHoldsCompletion,
   derivePendingBackgroundWork,

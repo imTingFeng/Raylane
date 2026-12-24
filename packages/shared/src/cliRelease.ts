@@ -1,13 +1,13 @@
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import { COBYTE_GITHUB_REPOSITORY } from "./cobytePaths.ts";
+import { RAYLANE_GITHUB_REPOSITORY } from "./raylanePaths.ts";
 import { compareSemverVersions } from "./semver.ts";
 
-const CLI_RELEASE_REPOSITORY = COBYTE_GITHUB_REPOSITORY;
+const CLI_RELEASE_REPOSITORY = RAYLANE_GITHUB_REPOSITORY;
 export const CLI_RELEASES_PAGE_URL = `https://github.com/${CLI_RELEASE_REPOSITORY}/releases`;
 export const CLI_RELEASE_CHECKSUMS_FILE = "SHA256SUMS";
-export const CLI_RELEASE_BASE_URL_ENV = "COBYTE_RELEASE_BASE_URL";
+export const CLI_RELEASE_BASE_URL_ENV = "RAYLANE_RELEASE_BASE_URL";
 // WSL and SSH select a compatible Node before invoking the host's development CLI.
 export const CLI_NODE_ENGINE_RANGE = "^22.16 || ^23.11 || >=24.10";
 
@@ -42,7 +42,7 @@ export function cliArchiveTarCommand(
 }
 
 export function cliArchiveFileName(version: string, platformKey: CliArchivePlatformKey): string {
-  return `t3-${version}-${platformKey}.${platformKey.startsWith("win32") ? "zip" : "tar.gz"}`;
+  return `raylane-${version}-${platformKey}.${platformKey.startsWith("win32") ? "zip" : "tar.gz"}`;
 }
 
 const CLI_RELEASE_DEFAULT_BASE_URL = `https://github.com/${CLI_RELEASE_REPOSITORY}/releases/download`;
@@ -162,12 +162,12 @@ export function newestCliReleaseVersion(
 }
 
 const NpmReleaseMigrationManifest = Schema.Struct({
-  cobyte: Schema.Struct({ databaseMigration: Schema.Int }),
+  raylane: Schema.Struct({ databaseMigration: Schema.Int }),
 });
 const decodeNpmReleaseMigrationManifest = Schema.decodeUnknownOption(NpmReleaseMigrationManifest);
 
-/** Highest database migration a release's server knows, from its npm `t3` manifest. */
+/** Highest database migration a release's server knows, from its npm `raylane` manifest. */
 export function npmReleaseDatabaseMigration(manifest: unknown): number | undefined {
-  return Option.getOrUndefined(decodeNpmReleaseMigrationManifest(manifest))?.cobyte
+  return Option.getOrUndefined(decodeNpmReleaseMigrationManifest(manifest))?.raylane
     .databaseMigration;
 }

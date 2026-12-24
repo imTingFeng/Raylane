@@ -1,6 +1,6 @@
 # Prompt links
 
-A prompt link opens CoByte with a prompt ready to send. Use one to share a prompt on social
+A prompt link opens Raylane with a prompt ready to send. Use one to share a prompt on social
 media, or to put a one-click fix in a pull request comment.
 
 A link never runs anything. It opens a draft. You read the prompt, then press Send. A link cannot
@@ -41,24 +41,24 @@ this step next time.
   counts only for its own owner. When you do not have the repository, choose **Clone** or **Use
   without project**.
 - **`provider` and `model`**: used when you have that provider set up. Otherwise your default
-  model is used, and CoByte tells you.
+  model is used, and Raylane tells you.
 - **`pr`**: opens the thread linked to that pull request on any connected machine, with the prompt
   in its composer. When no thread is linked, the draft goes on the pull request branch in a new
-  worktree. CoByte checks the code out only after you confirm, because the checkout runs your
+  worktree. Raylane checks the code out only after you confirm, because the checkout runs your
   setup script on it.
 
 A thread link with a prompt, such as `https://app.cobyte.didyou.eat/<environment>/<thread>?prompt=…`,
-puts the prompt in that thread's composer. If you already typed a draft there, CoByte asks
+puts the prompt in that thread's composer. If you already typed a draft there, Raylane asks
 before it replaces it.
 
-CoByte removes characters you cannot see, such as zero-width and hidden tag characters, because
-they can hide instructions for the agent. When a prompt had them, CoByte warns you that it may be
+Raylane removes characters you cannot see, such as zero-width and hidden tag characters, because
+they can hide instructions for the agent. When a prompt had them, Raylane warns you that it may be
 malicious.
 
 ## Share a thread
 
 **Copy thread** copies a link such as `https://app.cobyte.didyou.eat/threads/<environment>/<thread>`. Paste
-it anywhere, such as Slack, a GitHub comment, or your notes. On a phone with CoByte installed, it
+it anywhere, such as Slack, a GitHub comment, or your notes. On a phone with Raylane installed, it
 opens the thread in the app. Elsewhere, opening it asks where to open it, like a prompt link, then
-opens the thread. Only someone connected to the machine that runs the thread can see it. In CoByte,
+opens the thread. Only someone connected to the machine that runs the thread can see it. In Raylane,
 a thread link in a message opens the thread in the app.

@@ -1,10 +1,10 @@
-import { scopedThreadKey, scopeThreadRef } from "@cobyte/client-runtime/environment";
+import { scopedThreadKey, scopeThreadRef } from "@raylane/client-runtime/environment";
 import {
   type EnvironmentId,
   type PreviewEvent,
   type PreviewSessionSnapshot,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import {

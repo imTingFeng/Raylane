@@ -7,7 +7,7 @@ import {
   AuthTerminalOperateScope,
   DEFAULT_SERVER_SETTINGS,
   type ServerSettings,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as NodeNet from "node:net";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
@@ -91,7 +91,7 @@ const serveTunnel = (
         Layer.provide(PreviewTunnel.layer.pipe(Layer.provide(settingsLayer))),
         Layer.provide(
           Layer.mock(SessionStore.SessionStore, {
-            cookieName: "cobyte_session",
+            cookieName: "raylane_session",
             legacyCookieName: undefined,
             awaitInvalidation: () => sessionInvalidated,
           }),

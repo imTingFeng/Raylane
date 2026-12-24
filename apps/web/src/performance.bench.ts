@@ -1,11 +1,11 @@
-import { ProjectId } from "@cobyte/contracts";
+import { ProjectId } from "@raylane/contracts";
 import {
   getLatestThreadForProject,
   sortActiveThreadsByOrderKey,
   sortPinnedThreadsByOrderKey,
   sortThreads,
-} from "@cobyte/client-runtime/state/thread-sort";
-import { formatHourShort, formatRelativeHourShort } from "@cobyte/shared/usageFormat";
+} from "@raylane/client-runtime/state/thread-sort";
+import { formatHourShort, formatRelativeHourShort } from "@raylane/shared/usageFormat";
 import { describe, test } from "vite-plus/test";
 
 const projectId = ProjectId.make("benchmark-project");

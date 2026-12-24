@@ -3,9 +3,9 @@ import type {
   OrchestrationV2ProviderThread,
   OrchestrationV2Run,
   OrchestrationV2TurnItem,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import type * as DateTime from "effect/DateTime";
-import type * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
+import type * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
 
 export function makeInterruptResultTurnItem(input: {
   readonly idAllocator: IdAllocator.IdAllocatorV2["Service"];

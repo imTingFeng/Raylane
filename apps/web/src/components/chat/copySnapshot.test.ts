@@ -1,9 +1,9 @@
-import { ComposerContextId, EnvironmentId } from "@cobyte/contracts";
+import { ComposerContextId, EnvironmentId } from "@raylane/contracts";
 import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
   decodeComposerContextClipboardHtml,
   encodeComposerContextFragment,
-} from "@cobyte/shared/composerContextClipboard";
+} from "@raylane/shared/composerContextClipboard";
 import { expect, it } from "vite-plus/test";
 
 import { copySnapshot } from "./copySnapshot";

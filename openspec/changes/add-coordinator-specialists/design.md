@@ -2,7 +2,7 @@
 
 ## Opt-in and ownership
 
-The editor uses reserved condition prefixes `[cobyte:visual]`, `[cobyte:engineering]` and `[cobyte:reasoning]` so older servers still display the complete condition. Preserve route IDs and order. No product code knows a personal template ID, account or model name. Template updates use a single keyed patch. User overrides take precedence for normal tier selection. A specialist binding includes options and is resolved against the provider catalog at dispatch.
+The editor uses reserved condition prefixes `[raylane:visual]`, `[raylane:engineering]` and `[raylane:reasoning]` so older servers still display the complete condition. Preserve route IDs and order. No product code knows a personal template ID, account or model name. Template updates use a single keyed patch. User overrides take precedence for normal tier selection. A specialist binding includes options and is resolved against the provider catalog at dispatch.
 
 ## Decisions
 

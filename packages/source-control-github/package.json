@@ -1,5 +1,5 @@
 {
-  "name": "@cobyte/source-control-github",
+  "name": "@raylane/source-control-github",
   "private": true,
   "type": "module",
   "exports": {
@@ -18,18 +18,18 @@
     "generate": "graphqlgen"
   },
   "dependencies": {
-    "@cobyte/contracts": "workspace:*",
-    "@cobyte/provider-core": "workspace:*",
-    "@cobyte/shared": "workspace:*",
-    "@cobyte/source-control-core": "workspace:*",
     "@effect/platform-node": "catalog:",
+    "@raylane/contracts": "workspace:*",
+    "@raylane/provider-core": "workspace:*",
+    "@raylane/shared": "workspace:*",
+    "@raylane/source-control-core": "workspace:*",
     "effect": "catalog:",
     "yaml": "catalog:"
   },
   "devDependencies": {
-    "@cobyte/source-control-testing": "workspace:*",
     "@effect/graphql-generator": "catalog:",
     "@effect/vitest": "catalog:",
+    "@raylane/source-control-testing": "workspace:*",
     "@types/node": "catalog:",
     "vite-plus": "catalog:"
   }

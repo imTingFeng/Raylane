@@ -7,9 +7,9 @@ import {
   TextGeneratorError,
   type TextGeneratorModel,
   textGeneratorForSelection,
-} from "@cobyte/contracts";
-import * as TextGenerationOperations from "@cobyte/provider-core/server/textGenerationOperations";
-import * as SecretResolver from "@cobyte/secret-provider-core/server/SecretResolver";
+} from "@raylane/contracts";
+import * as TextGenerationOperations from "@raylane/provider-core/server/textGenerationOperations";
+import * as SecretResolver from "@raylane/secret-provider-core/server/SecretResolver";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
@@ -49,7 +49,7 @@ export class TextGenerators extends Context.Service<
       input: ListTextGeneratorModelsInput,
     ) => Effect.Effect<ListTextGeneratorModelsResult, TextGeneratorError>;
   }
->()("cobyte/textGeneration/TextGenerators") {}
+>()("raylane/textGeneration/TextGenerators") {}
 
 interface CachedModels {
   readonly config: TextGeneratorConfig;

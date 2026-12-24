@@ -1,6 +1,6 @@
-import { Persistence } from "@cobyte/client-runtime/platform";
-import { EnvironmentQueryStore } from "@cobyte/client-runtime/state/query-persistence";
-import { EnvironmentId } from "@cobyte/contracts";
+import { Persistence } from "@raylane/client-runtime/platform";
+import { EnvironmentQueryStore } from "@raylane/client-runtime/state/query-persistence";
+import { EnvironmentId } from "@raylane/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

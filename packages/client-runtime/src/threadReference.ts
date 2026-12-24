@@ -2,9 +2,9 @@ import type {
   ComposerContextClipboardFragment,
   ScopedThreadRef,
   ThreadPullRequestLink,
-} from "@cobyte/contracts";
-import { threadContextRecord } from "@cobyte/shared/composerContextReferences";
-import { hostedThreadLink } from "@cobyte/shared/threadLinks";
+} from "@raylane/contracts";
+import { threadContextRecord } from "@raylane/shared/composerContextReferences";
+import { hostedThreadLink } from "@raylane/shared/threadLinks";
 
 import { resolveThreadCurrentPullRequestLink } from "./threadPullRequests.ts";
 import { mFallback, msg } from "gt-i18n";

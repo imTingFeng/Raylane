@@ -3,7 +3,7 @@ import type {
   TokenOptimizerHostOverview,
   TokenOptimizerThreadHostSummary,
   TokenOptimizerHostEvent,
-} from "@cobyte/plugin-sdk/cacheGuard";
+} from "@raylane/plugin-sdk/cacheGuard";
 
 interface MutableThreadRecord {
   pinnedRevision: number | null;

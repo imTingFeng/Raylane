@@ -1,5 +1,5 @@
 /**
- * CoByte V2 Block 6 — 34px trough-free auxiliary panel headers for Terminal, Diff, and Preview.
+ * Raylane V2 Block 6 — 34px trough-free auxiliary panel headers for Terminal, Diff, and Preview.
  * Parking keeps PTY processes and scrollback buffers alive.
  */
 import { useGT } from "gt-react";
@@ -83,7 +83,7 @@ export const V2AuxPanelHeader = memo(function V2AuxPanelHeader({
   const [viewportOpen, setViewportOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- dismisses viewport menu when pointer clicks outside the header
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- dismisses viewport menu when pointer clicks outside the header
   useEffect(() => {
     if (!viewportOpen) return;
     const onPointer = (event: PointerEvent) => {

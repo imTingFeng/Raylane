@@ -18,7 +18,7 @@ export class DesktopShutdown extends Context.Service<
     readonly setReadyMarkerPath: (markerPath: string | null) => Effect.Effect<void>;
     readonly getReadyMarkerPath: Effect.Effect<string | null>;
   }
->()("@cobyte/desktop/app/DesktopShutdown") {}
+>()("@raylane/desktop/app/DesktopShutdown") {}
 
 const make = Effect.gen(function* () {
   const requested = yield* Deferred.make<void>();

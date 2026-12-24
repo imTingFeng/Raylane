@@ -64,7 +64,7 @@ const makeGuest = (origin = "https://accounts.example.com") => {
   return { guest: guest as unknown as Electron.WebContents, mainFrame, handlers, state, call };
 };
 
-const bridgeLayer = layerFor({ cobyteWebAuthn: { browserPasskeys: true } });
+const bridgeLayer = layerFor({ raylaneWebAuthn: { browserPasskeys: true } });
 
 const attestationObject = (authData: ReadonlyArray<number>) => {
   const text = (value: string) => [0x60 + value.length, ...Buffer.from(value)];
@@ -274,8 +274,8 @@ describe("PreviewPasskeys", () => {
       const entitled = yield* PreviewPasskeys.PreviewPasskeys.pipe(
         Effect.provide(
           layerFor({
-            cobyteWebAuthn: {
-              touchIdKeychainAccessGroup: "ABC1234567.dev.cobyte.desktop.webauthn",
+            raylaneWebAuthn: {
+              touchIdKeychainAccessGroup: "ABC1234567.dev.raylane.desktop.webauthn",
               browserPasskeys: false,
             },
           }),
@@ -283,7 +283,7 @@ describe("PreviewPasskeys", () => {
       );
       yield* entitled.configure;
       assert.deepStrictEqual(electron.configureWebAuthn.mock.calls, [
-        [{ touchID: { keychainAccessGroup: "ABC1234567.dev.cobyte.desktop.webauthn" } }],
+        [{ touchID: { keychainAccessGroup: "ABC1234567.dev.raylane.desktop.webauthn" } }],
       ]);
       assert.isFalse(entitled.bridgeEnabled);
       const { guest, handlers } = makeGuest();
@@ -293,7 +293,7 @@ describe("PreviewPasskeys", () => {
       const unpackaged = yield* PreviewPasskeys.PreviewPasskeys.pipe(
         Effect.provide(
           layerFor(
-            { cobyteWebAuthn: { touchIdKeychainAccessGroup: "X", browserPasskeys: true } },
+            { raylaneWebAuthn: { touchIdKeychainAccessGroup: "X", browserPasskeys: true } },
             false,
           ),
         ),

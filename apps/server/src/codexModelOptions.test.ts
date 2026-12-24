@@ -1,7 +1,7 @@
 import { assert, it } from "@effect/vitest";
 
-import { ProviderInstanceId } from "@cobyte/contracts";
-import { createModelSelection } from "@cobyte/shared/model";
+import { ProviderInstanceId } from "@raylane/contracts";
+import { createModelSelection } from "@raylane/shared/model";
 
 import { getCodexServiceTierOptionValue } from "./codexModelOptions.ts";
 

@@ -15,9 +15,9 @@ import {
   ProviderInstanceId,
   type ServerSettings as ContractServerSettings,
   ThreadId,
-} from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { symlinksSupported } from "@cobyte/shared/testing/symlinks";
+} from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { symlinksSupported } from "@raylane/shared/testing/symlinks";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -131,7 +131,7 @@ const layerScannerTest = (input: ScannerTestInput) =>
         }),
         ServerConfig.layerTest(
           input.claudeHomePath,
-          input.configBaseDir ?? { prefix: "cobyte-scanner-config-" },
+          input.configBaseDir ?? { prefix: "raylane-scanner-config-" },
         ),
         layerProjectStore(input.importedWorkspaceRoots ?? []),
         layerRuntimeRepository(input.importedTranscripts),
@@ -208,8 +208,8 @@ it.effect.skipIf(!symlinksSupported)(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const base = yield* fs.realPath(yield* makeTempDir("cobyte-portable-history-base-"));
-      const links = yield* makeTempDir("cobyte-portable-history-links-");
+      const base = yield* fs.realPath(yield* makeTempDir("raylane-portable-history-base-"));
+      const links = yield* makeTempDir("raylane-portable-history-links-");
       const alias = path.join(links, "legacy-home");
       const workspace = path.join(base, "imported-history", "workspaces", "antigravity-no-project");
       const privateDirectory = path.join(base, "state-repo");
@@ -222,8 +222,8 @@ it.effect.skipIf(!symlinksSupported)(
         "workspaces",
         "antigravity-no-project",
       );
-      const claudeHomePath = yield* makeTempDir("cobyte-portable-history-claude-");
-      const codexHomePath = yield* makeTempDir("cobyte-portable-history-codex-");
+      const claudeHomePath = yield* makeTempDir("raylane-portable-history-claude-");
+      const codexHomePath = yield* makeTempDir("raylane-portable-history-codex-");
       const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
       yield* TestClock.setTime(nowMs);
       for (const [id, cwd] of [
@@ -308,9 +308,9 @@ const makeFileIdentityFixture = Effect.fn("AgentSessionScanner.test.makeFileIden
     const fileSystem = yield* FileSystem.FileSystem;
     const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
     yield* TestClock.setTime(nowMs);
-    const claudeHomePath = yield* makeTempDir("cobyte-large-id-claude-");
-    const codexHomePath = yield* makeTempDir("cobyte-large-id-codex-");
-    const workspace = yield* makeTempDir("cobyte-large-id-workspace-");
+    const claudeHomePath = yield* makeTempDir("raylane-large-id-claude-");
+    const codexHomePath = yield* makeTempDir("raylane-large-id-codex-");
+    const workspace = yield* makeTempDir("raylane-large-id-workspace-");
     const filePath = path.join(
       codexHomePath,
       "sessions",
@@ -448,10 +448,10 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("reads Claude project cwds from transcripts, newest first", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const olderWorkspace = yield* makeTempDir("cobyte-workspace-older-");
-        const newerWorkspace = yield* makeTempDir("cobyte-workspace-newer-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const olderWorkspace = yield* makeTempDir("raylane-workspace-older-");
+        const newerWorkspace = yield* makeTempDir("raylane-workspace-newer-");
 
         yield* writeTranscript({
           filePath: path.join(claudeHomePath, "projects", "-slug-older", "a.jsonl"),
@@ -497,9 +497,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("merges the same cwd seen by both agents and flags imported projects", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const workspace = yield* makeTempDir("cobyte-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const workspace = yield* makeTempDir("raylane-workspace-");
 
         yield* writeTranscript({
           filePath: path.join(claudeHomePath, "projects", "-slug", "a.jsonl"),
@@ -544,10 +544,10 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
       Effect.gen(function* () {
         const path = yield* Path.Path;
         const fileSystem = yield* FileSystem.FileSystem;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const workspace = yield* makeTempDir("cobyte-workspace-");
-        const linkParent = yield* makeTempDir("cobyte-scanner-links-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const workspace = yield* makeTempDir("raylane-workspace-");
+        const linkParent = yield* makeTempDir("raylane-scanner-links-");
         const workspaceAlias = path.join(linkParent, "workspace-alias");
         yield* fileSystem.symlink(workspace, workspaceAlias);
 
@@ -576,9 +576,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
       Effect.gen(function* () {
         const path = yield* Path.Path;
         const fileSystem = yield* FileSystem.FileSystem;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const workspace = yield* makeTempDir("cobyte-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const workspace = yield* makeTempDir("raylane-workspace-");
         const workspaceAlias = path.join(
           path.dirname(workspace),
           path.basename(workspace).toUpperCase(),
@@ -624,11 +624,11 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
       Effect.gen(function* () {
         const path = yield* Path.Path;
         const fileSystem = yield* FileSystem.FileSystem;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const backingUpper = yield* makeTempDir("cobyte-backing-upper-");
-        const backingLower = yield* makeTempDir("cobyte-backing-lower-");
-        const aliasParent = yield* makeTempDir("cobyte-case-aliases-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const backingUpper = yield* makeTempDir("raylane-backing-upper-");
+        const backingLower = yield* makeTempDir("raylane-backing-lower-");
+        const aliasParent = yield* makeTempDir("raylane-case-aliases-");
         const upperWorkspace = path.join(aliasParent, "Repo");
         const lowerWorkspace = path.join(aliasParent, "repo");
 
@@ -668,13 +668,13 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("uses explicit default-slot homes instead of the fixture homes", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-legacy-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-legacy-");
-        const claudeInstanceHome = yield* makeTempDir("cobyte-claude-instance-");
-        const codexInstanceHome = yield* makeTempDir("cobyte-codex-instance-");
-        const legacyWorkspace = yield* makeTempDir("cobyte-workspace-legacy-");
-        const claudeWorkspace = yield* makeTempDir("cobyte-workspace-claude-");
-        const codexWorkspace = yield* makeTempDir("cobyte-workspace-codex-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-legacy-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-legacy-");
+        const claudeInstanceHome = yield* makeTempDir("raylane-claude-instance-");
+        const codexInstanceHome = yield* makeTempDir("raylane-codex-instance-");
+        const legacyWorkspace = yield* makeTempDir("raylane-workspace-legacy-");
+        const claudeWorkspace = yield* makeTempDir("raylane-workspace-claude-");
+        const codexWorkspace = yield* makeTempDir("raylane-workspace-codex-");
 
         yield* writeTranscript({
           filePath: path.join(claudeHomePath, "projects", "-legacy", "session.jsonl"),
@@ -724,11 +724,11 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("scans each distinct home across multiple instances once", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const otherCodexHome = yield* makeTempDir("cobyte-codex-other-");
-        const workspace = yield* makeTempDir("cobyte-workspace-");
-        const otherWorkspace = yield* makeTempDir("cobyte-workspace-other-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const otherCodexHome = yield* makeTempDir("raylane-codex-other-");
+        const workspace = yield* makeTempDir("raylane-workspace-");
+        const otherWorkspace = yield* makeTempDir("raylane-workspace-other-");
 
         for (const [home, cwd] of [
           [codexHomePath, workspace],
@@ -767,10 +767,10 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("finds the newest Claude sessions in a large home beside empty ones", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-large-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const recentWorkspace = yield* makeTempDir("cobyte-workspace-recent-");
-        const olderWorkspace = yield* makeTempDir("cobyte-workspace-older-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-large-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const recentWorkspace = yield* makeTempDir("raylane-workspace-recent-");
+        const olderWorkspace = yield* makeTempDir("raylane-workspace-older-");
         // More project folders than the discovery budget reads, in an order unrelated to age.
         const folderCount = 12_000;
         const recentCount = 40;
@@ -796,7 +796,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
             ProviderInstanceId.make(`claude-empty-${index}`),
             {
               driver: ProviderDriverKind.make("claudeAgent"),
-              config: { homePath: yield* makeTempDir(`cobyte-claude-empty-${index}-`) },
+              config: { homePath: yield* makeTempDir(`raylane-claude-empty-${index}-`) },
             },
           ] as const);
         }
@@ -816,12 +816,12 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("passes budget a home frees while rescanning to the homes still short", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-empty-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const mediumHomePath = yield* makeTempDir("cobyte-claude-medium-home-");
-        const largeHomePath = yield* makeTempDir("cobyte-claude-large-home-");
-        const olderWorkspace = yield* makeTempDir("cobyte-workspace-older-");
-        const lastWorkspace = yield* makeTempDir("cobyte-workspace-last-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-empty-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const mediumHomePath = yield* makeTempDir("raylane-claude-medium-home-");
+        const largeHomePath = yield* makeTempDir("raylane-claude-large-home-");
+        const olderWorkspace = yield* makeTempDir("raylane-workspace-older-");
+        const lastWorkspace = yield* makeTempDir("raylane-workspace-last-");
         const newestMs = Date.parse("2026-03-01T00:00:00.000Z");
         // Both homes outgrow their first share; together they fit the source's budget, but only
         // when what the medium home leaves over on its rescan reaches the large one, which is
@@ -879,18 +879,18 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("honors provider instance home directory environment variables", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-legacy-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-legacy-");
-        const claudeEnvironmentHome = yield* makeTempDir("cobyte-claude-env-");
-        const codexEnvironmentHome = yield* makeTempDir("cobyte-codex-env-");
-        const piAgentDir = yield* makeTempDir("cobyte-pi-agent-");
-        const piSessionDir = yield* makeTempDir("cobyte-pi-sessions-");
-        const claudeWorkspace = yield* makeTempDir("cobyte-workspace-claude-");
-        const codexWorkspace = yield* makeTempDir("cobyte-workspace-codex-");
-        const piWorkspace = yield* makeTempDir("cobyte-workspace-pi-");
-        const piFlatWorkspace = yield* makeTempDir("cobyte-workspace-pi-flat-");
-        const piInstanceHome = yield* makeTempDir("cobyte-pi-instance-home-");
-        const piHomeWorkspace = yield* makeTempDir("cobyte-workspace-pi-home-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-legacy-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-legacy-");
+        const claudeEnvironmentHome = yield* makeTempDir("raylane-claude-env-");
+        const codexEnvironmentHome = yield* makeTempDir("raylane-codex-env-");
+        const piAgentDir = yield* makeTempDir("raylane-pi-agent-");
+        const piSessionDir = yield* makeTempDir("raylane-pi-sessions-");
+        const claudeWorkspace = yield* makeTempDir("raylane-workspace-claude-");
+        const codexWorkspace = yield* makeTempDir("raylane-workspace-codex-");
+        const piWorkspace = yield* makeTempDir("raylane-workspace-pi-");
+        const piFlatWorkspace = yield* makeTempDir("raylane-workspace-pi-flat-");
+        const piInstanceHome = yield* makeTempDir("raylane-pi-instance-home-");
+        const piHomeWorkspace = yield* makeTempDir("raylane-workspace-pi-home-");
 
         // Pi nests sessions per cwd by default and keeps a custom session directory flat.
         for (const [filePath, cwd, mtime] of [
@@ -994,12 +994,12 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("does not scan provider instances disabled by the envelope or config", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const envelopeDisabledHome = yield* makeTempDir("cobyte-codex-disabled-envelope-");
-        const configDisabledHome = yield* makeTempDir("cobyte-codex-disabled-config-");
-        const envelopeWorkspace = yield* makeTempDir("cobyte-workspace-disabled-envelope-");
-        const configWorkspace = yield* makeTempDir("cobyte-workspace-disabled-config-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const envelopeDisabledHome = yield* makeTempDir("raylane-codex-disabled-envelope-");
+        const configDisabledHome = yield* makeTempDir("raylane-codex-disabled-config-");
+        const envelopeWorkspace = yield* makeTempDir("raylane-workspace-disabled-envelope-");
+        const configWorkspace = yield* makeTempDir("raylane-workspace-disabled-config-");
 
         for (const [home, workspace, session] of [
           [envelopeDisabledHome, envelopeWorkspace, "envelope-disabled"],
@@ -1035,8 +1035,8 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("drops candidates whose directory no longer exists", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
 
         yield* writeTranscript({
           filePath: path.join(claudeHomePath, "projects", "-slug", "a.jsonl"),
@@ -1053,10 +1053,10 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("excludes the home directory, temporary root, and T3 data directory", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const configBaseDir = yield* makeTempDir("cobyte-scanner-base-");
-        const workspace = yield* makeTempDir("cobyte-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const configBaseDir = yield* makeTempDir("raylane-scanner-base-");
+        const workspace = yield* makeTempDir("raylane-workspace-");
 
         for (const [index, cwd] of [
           NodeOS.homedir(),
@@ -1080,11 +1080,11 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("excludes T3-managed worktree sandboxes", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
         const fileSystem = yield* FileSystem.FileSystem;
 
-        const worktreeCwd = path.join(claudeHomePath, ".cobyte", "worktrees", "cobyte", "wt-1");
+        const worktreeCwd = path.join(claudeHomePath, ".raylane", "worktrees", "raylane", "wt-1");
         yield* fileSystem.makeDirectory(worktreeCwd, { recursive: true });
         yield* writeTranscript({
           filePath: path.join(claudeHomePath, "projects", "-slug", "a.jsonl"),
@@ -1102,18 +1102,18 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
       Effect.gen(function* () {
         const path = yield* Path.Path;
         const fileSystem = yield* FileSystem.FileSystem;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const repo = yield* makeTempDir("cobyte-workspace-repo-");
-        const worktree = yield* makeTempDir("cobyte-workspace-worktree-");
-        const plain = yield* makeTempDir("cobyte-workspace-plain-");
-        const noRemote = yield* makeTempDir("cobyte-workspace-noremote-");
-        const submodule = yield* makeTempDir("cobyte-workspace-submodule-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const repo = yield* makeTempDir("raylane-workspace-repo-");
+        const worktree = yield* makeTempDir("raylane-workspace-worktree-");
+        const plain = yield* makeTempDir("raylane-workspace-plain-");
+        const noRemote = yield* makeTempDir("raylane-workspace-noremote-");
+        const submodule = yield* makeTempDir("raylane-workspace-submodule-");
 
         yield* fileSystem.makeDirectory(path.join(repo, ".git"));
         yield* fileSystem.writeFileString(
           path.join(repo, ".git", "config"),
-          '[core]\n\tbare = false\n[remote "origin"]\n\turl = git@github.com:kaku1210/CoByte.git\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n',
+          '[core]\n\tbare = false\n[remote "origin"]\n\turl = git@github.com:imTingFeng/Raylane.git\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n',
         );
         const worktreeGitDir = path.join(repo, ".git", "worktrees", "wt");
         yield* fileSystem.makeDirectory(worktreeGitDir, { recursive: true });
@@ -1135,8 +1135,8 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
           `gitdir: ${submoduleGitDir}\n`,
         );
         // A repository whose sessions all ran in a linked worktree is still offered.
-        const worktreeOnly = yield* makeTempDir("cobyte-workspace-worktree-only-");
-        const worktreeOnlyCheckout = yield* makeTempDir("cobyte-workspace-worktree-only-wt-");
+        const worktreeOnly = yield* makeTempDir("raylane-workspace-worktree-only-");
+        const worktreeOnlyCheckout = yield* makeTempDir("raylane-workspace-worktree-only-wt-");
         const worktreeOnlyGitDir = path.join(worktreeOnly, ".git", "worktrees", "wt");
         yield* fileSystem.makeDirectory(worktreeOnlyGitDir, { recursive: true });
         yield* fileSystem.writeFileString(
@@ -1152,10 +1152,10 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         // Not offered: the config is unreadable, so the repository could be bare; and
         // the main checkout is reached through a symlink into T3's own state.
         const configBaseDir = yield* fileSystem.realPath(
-          yield* makeTempDir("cobyte-scanner-base-"),
+          yield* makeTempDir("raylane-scanner-base-"),
         );
-        const links = yield* makeTempDir("cobyte-workspace-links-");
-        const unknown = yield* makeTempDir("cobyte-workspace-unknown-");
+        const links = yield* makeTempDir("raylane-workspace-links-");
+        const unknown = yield* makeTempDir("raylane-workspace-unknown-");
         yield* fileSystem.makeDirectory(path.join(configBaseDir, "state-repo"));
         yield* fileSystem.symlink(path.join(configBaseDir, "state-repo"), path.join(links, "repo"));
         const hiddenCheckouts: Array<string> = [];
@@ -1169,7 +1169,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
             yield* fileSystem.writeFileString(path.join(main, ".git", "config"), config);
           }
           yield* fileSystem.writeFileString(path.join(gitDir, "commondir"), "../..\n");
-          const checkout = yield* makeTempDir("cobyte-workspace-hidden-wt-");
+          const checkout = yield* makeTempDir("raylane-workspace-hidden-wt-");
           yield* fileSystem.writeFileString(path.join(checkout, ".git"), `gitdir: ${gitDir}\n`);
           hiddenCheckouts.push(checkout);
         }
@@ -1217,7 +1217,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
           { path: plain, git: null, threadCount: 1 },
           {
             path: repo,
-            git: { remoteKey: "github.com/kaku1210/cobyte", repository: "kaku1210/CoByte" },
+            git: { remoteKey: "github.com/imTingFeng/Raylane", repository: "imTingFeng/Raylane" },
             threadCount: 2,
           },
         ]);
@@ -1232,19 +1232,19 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
           const fileSystem = yield* FileSystem.FileSystem;
           const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
           yield* TestClock.setTime(nowMs);
-          const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-          const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-          const configBaseDir = yield* makeTempDir("cobyte-scanner-base-");
-          const bare = yield* makeTempDir("cobyte-workspace-bare-");
+          const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+          const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+          const configBaseDir = yield* makeTempDir("raylane-scanner-base-");
+          const bare = yield* makeTempDir("raylane-workspace-bare-");
           const bareGitDir = path.join(bare, ".git");
           yield* fileSystem.makeDirectory(bareGitDir);
           yield* fileSystem.writeFileString(
             path.join(bareGitDir, "config"),
-            '[core] bare = "true" ; bare repository\n[remote "origin"]\nurl = git@github.com:kaku1210/CoByte.git\n',
+            '[core] bare = "true" ; bare repository\n[remote "origin"]\nurl = git@github.com:imTingFeng/Raylane.git\n',
           );
           const dev = path.join(bare, "dev");
           const prod = path.join(bare, "prod");
-          const managed = path.join(configBaseDir, "worktrees", "cobyte", "sandbox");
+          const managed = path.join(configBaseDir, "worktrees", "raylane", "sandbox");
           for (const [index, cwd] of [bare, dev, prod, managed].entries()) {
             if (cwd !== bare) {
               const gitDir = path.join(bareGitDir, "worktrees", path.basename(cwd));
@@ -1278,7 +1278,10 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
 
           const input = { claudeHomePath, codexHomePath, configBaseDir };
           const result = yield* runScan(input);
-          const git = { remoteKey: "github.com/kaku1210/cobyte", repository: "kaku1210/CoByte" };
+          const git = {
+            remoteKey: "github.com/imTingFeng/Raylane",
+            repository: "imTingFeng/Raylane",
+          };
           expect(
             result.candidates.map((candidate) => ({ path: candidate.path, git: candidate.git })),
           ).toEqual([
@@ -1299,9 +1302,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const fileSystem = yield* FileSystem.FileSystem;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const repo = yield* makeTempDir("cobyte-workspace-repo-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const repo = yield* makeTempDir("raylane-workspace-repo-");
         yield* fileSystem.makeDirectory(path.join(repo, ".git"));
         yield* fileSystem.writeFileString(path.join(repo, ".git", "config"), "[core]\n");
         const worktreeGitDir = path.join(repo, ".git", "worktrees", "feature");
@@ -1360,12 +1363,12 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("excludes sandboxes under the configured worktrees dir without .t3 in the path", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const configBaseDir = yield* makeTempDir("cobyte-scanner-base-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const configBaseDir = yield* makeTempDir("raylane-scanner-base-");
         const fileSystem = yield* FileSystem.FileSystem;
 
-        const worktreeCwd = path.join(configBaseDir, "worktrees", "cobyte", "wt-2");
+        const worktreeCwd = path.join(configBaseDir, "worktrees", "raylane", "wt-2");
         yield* fileSystem.makeDirectory(worktreeCwd, { recursive: true });
         yield* writeTranscript({
           filePath: path.join(claudeHomePath, "projects", "-slug", "a.jsonl"),
@@ -1382,13 +1385,13 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("excludes sandboxes reached through a symlink into the worktrees dir", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const configBaseDir = yield* makeTempDir("cobyte-scanner-base-");
-        const linkParent = yield* makeTempDir("cobyte-scanner-links-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const configBaseDir = yield* makeTempDir("raylane-scanner-base-");
+        const linkParent = yield* makeTempDir("raylane-scanner-links-");
         const fileSystem = yield* FileSystem.FileSystem;
 
-        const worktreeCwd = path.join(configBaseDir, "worktrees", "cobyte", "wt-3");
+        const worktreeCwd = path.join(configBaseDir, "worktrees", "raylane", "wt-3");
         yield* fileSystem.makeDirectory(worktreeCwd, { recursive: true });
         const symlinkCwd = path.join(linkParent, "innocent-project");
         yield* fileSystem.symlink(worktreeCwd, symlinkCwd);
@@ -1408,14 +1411,14 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
       Effect.gen(function* () {
         const path = yield* Path.Path;
         const fileSystem = yield* FileSystem.FileSystem;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const realBaseDir = yield* fileSystem.realPath(yield* makeTempDir("cobyte-scanner-base-"));
-        const linkParent = yield* makeTempDir("cobyte-scanner-links-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const realBaseDir = yield* fileSystem.realPath(yield* makeTempDir("raylane-scanner-base-"));
+        const linkParent = yield* makeTempDir("raylane-scanner-links-");
         const configBaseDir = path.join(linkParent, "t3-home");
         yield* fileSystem.symlink(realBaseDir, configBaseDir);
 
-        const worktreeCwd = path.join(realBaseDir, "worktrees", "cobyte", "wt-4");
+        const worktreeCwd = path.join(realBaseDir, "worktrees", "raylane", "wt-4");
         yield* fileSystem.makeDirectory(worktreeCwd, { recursive: true });
         yield* writeTranscript({
           filePath: path.join(claudeHomePath, "projects", "-slug", "a.jsonl"),
@@ -1433,13 +1436,13 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
       Effect.gen(function* () {
         const path = yield* Path.Path;
         const fileSystem = yield* FileSystem.FileSystem;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
         const projectDir = yield* fileSystem.realPath(
-          yield* makeTempDir("cobyte-scanner-project-"),
+          yield* makeTempDir("raylane-scanner-project-"),
         );
-        const realBaseDir = yield* fileSystem.realPath(yield* makeTempDir("cobyte-scanner-base-"));
-        const linkParent = yield* makeTempDir("cobyte-scanner-links-");
+        const realBaseDir = yield* fileSystem.realPath(yield* makeTempDir("raylane-scanner-base-"));
+        const linkParent = yield* makeTempDir("raylane-scanner-links-");
         const configBaseDir = path.join(linkParent, "t3-home");
         yield* fileSystem.symlink(realBaseDir, configBaseDir);
         const projectLink = path.join(realBaseDir, "project-link");
@@ -1461,9 +1464,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("finds the cwd on a later line when the first records carry none", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const workspace = yield* makeTempDir("cobyte-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const workspace = yield* makeTempDir("raylane-workspace-");
 
         const contents = `{"type":"file-history-snapshot","messageId":"m1"}\n{"type":"queue-operation","operation":"enqueue"}\n${claudeSessionLine(workspace)}`;
         yield* writeTranscript({
@@ -1484,10 +1487,10 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-01-01T00:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const piAgentDir = yield* makeTempDir("cobyte-pi-agent-");
-        const projects = yield* makeTempDir("cobyte-projects-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const piAgentDir = yield* makeTempDir("raylane-pi-agent-");
+        const projects = yield* makeTempDir("raylane-projects-");
         const workspace = path.join(projects, "session-workspace");
         const otherWorkspace = path.join(projects, "other-workspace");
         yield* fileSystem.makeDirectory(workspace);
@@ -1530,9 +1533,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("reads a complete transcript record at the exact chunk boundary", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const workspace = yield* makeTempDir("cobyte-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const workspace = yield* makeTempDir("raylane-workspace-");
         const record = claudeSessionLine(workspace).split("\n")[0]!;
         const prefix = '{"padding":"';
         const suffix = `",${record.slice(1)}`;
@@ -1554,9 +1557,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("skips malformed transcripts without failing the scan", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const workspace = yield* makeTempDir("cobyte-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const workspace = yield* makeTempDir("raylane-workspace-");
 
         yield* writeTranscript({
           filePath: path.join(claudeHomePath, "projects", "-broken", "a.jsonl"),
@@ -1594,9 +1597,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const workspace = yield* makeTempDir("cobyte-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const workspace = yield* makeTempDir("raylane-workspace-");
         yield* writeTranscript({
           filePath: path.join(
             codexHomePath,
@@ -1624,9 +1627,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
     it.effect("discovers projects whose Codex rollouts are zstd-compressed", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const workspace = yield* makeTempDir("cobyte-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const workspace = yield* makeTempDir("raylane-workspace-");
         yield* writeCompressedTranscript({
           filePath: path.join(
             codexHomePath,
@@ -1655,9 +1658,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const workspace = yield* makeTempDir("cobyte-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const workspace = yield* makeTempDir("raylane-workspace-");
         yield* writeCompressedTranscript({
           filePath: path.join(
             codexHomePath,
@@ -1715,11 +1718,11 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const piAgentDir = yield* makeTempDir("cobyte-pi-agent-");
-        const workspace = yield* makeTempDir("cobyte-workspace-");
-        const otherWorkspace = yield* makeTempDir("cobyte-workspace-other-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const piAgentDir = yield* makeTempDir("raylane-pi-agent-");
+        const workspace = yield* makeTempDir("raylane-workspace-");
+        const otherWorkspace = yield* makeTempDir("raylane-workspace-other-");
 
         const claudeTranscript = (cwd: string, sessionId: string) =>
           `${JSON.stringify({
@@ -1879,9 +1882,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const workspace = yield* makeTempDir("cobyte-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const workspace = yield* makeTempDir("raylane-workspace-");
         const sessions = path.join(claudeHomePath, "pi-agent", "sessions", "--workspace--");
         // Nesting past the JSON reader's depth limit makes a transcript unreadable.
         const tooDeep = "[".repeat(130) + "]".repeat(130);
@@ -1936,10 +1939,10 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const customHome = yield* makeTempDir("cobyte-codex-custom-");
-        const workspace = yield* makeTempDir("cobyte-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const customHome = yield* makeTempDir("raylane-codex-custom-");
+        const workspace = yield* makeTempDir("raylane-workspace-");
 
         yield* writeTranscript({
           filePath: path.join(customHome, "sessions", "2026", "08", "24", "rollout-custom.jsonl"),
@@ -1978,9 +1981,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const workspace = yield* makeTempDir("cobyte-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const workspace = yield* makeTempDir("raylane-workspace-");
 
         yield* writeTranscript({
           filePath: path.join(codexHomePath, "sessions", "2026", "08", "24", "rollout-named.jsonl"),
@@ -2028,9 +2031,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-11-08T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const homeDir = yield* makeTempDir("cobyte-home-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const homeDir = yield* makeTempDir("raylane-home-");
         const projectDir = path.join(homeDir, "code", "my-project");
         const scratchDir = path.join(homeDir, "Documents", "Codex", "2026-11-08", "new-chat");
         const otherDir = path.join(homeDir, "code", "other-project");
@@ -2164,10 +2167,10 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
           const path = yield* Path.Path;
           const nowMs = Date.parse("2026-11-08T12:00:00.000Z");
           yield* TestClock.setTime(nowMs);
-          const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-          const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-          const homeDir = yield* makeTempDir("cobyte-home-");
-          let configBaseDir = yield* makeTempDir("cobyte-scanner-base-");
+          const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+          const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+          const homeDir = yield* makeTempDir("raylane-home-");
+          let configBaseDir = yield* makeTempDir("raylane-scanner-base-");
           let realBaseDir = configBaseDir;
           if (layout === "symlinked into Downloads") {
             // A Downloads folder is scratch, so only the base's real spelling tells the sandbox apart.
@@ -2284,9 +2287,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const workspace = yield* makeTempDir("cobyte-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const workspace = yield* makeTempDir("raylane-workspace-");
         const threadId = "019a0000-0000-7000-8000-000000000001";
         const rolloutId = "019a0000-0000-7000-8000-000000000002";
         const sessionsDir = path.join(codexHomePath, "sessions", "2026", "08", "24");
@@ -2369,9 +2372,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const workspace = yield* makeTempDir("cobyte-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const workspace = yield* makeTempDir("raylane-workspace-");
         const subagentSources = [
           { subagent: { thread_spawn: { parent_thread_id: "session-100", depth: 1 } } },
           { subagent: "review" },
@@ -2457,9 +2460,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const workspace = yield* makeTempDir("cobyte-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const workspace = yield* makeTempDir("raylane-workspace-");
         const contents = [
           encodeTranscriptRecord({
             type: "session_meta",
@@ -2501,9 +2504,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const workspace = yield* makeTempDir("cobyte-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const workspace = yield* makeTempDir("raylane-workspace-");
         const codexRollout = (name: string) =>
           path.join(codexHomePath, "sessions", "2026", "08", "24", `rollout-${name}.jsonl`);
         // Newer empty sessions would exhaust the 100-transcript import budget before any real one.
@@ -2597,9 +2600,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const workspace = yield* makeTempDir("cobyte-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const workspace = yield* makeTempDir("raylane-workspace-");
         const threadId = "019a0000-0000-7000-8000-000000000001";
         const rolloutId = "019a0000-0000-7000-8000-000000000002";
         // The ancestor rollout is missing, and this rollout added no messages of its own.
@@ -2639,9 +2642,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("cobyte-record-budget-claude-");
-        const codexHomePath = yield* makeTempDir("cobyte-record-budget-codex-");
-        const workspace = yield* makeTempDir("cobyte-record-budget-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-record-budget-claude-");
+        const codexHomePath = yield* makeTempDir("raylane-record-budget-codex-");
+        const workspace = yield* makeTempDir("raylane-record-budget-workspace-");
         // The newer transcript retains 100,001 records; the older one exactly 100,000.
         for (const [sessionId, recordCount, mtimeMs] of [
           ["excessive", 100_001, nowMs],
@@ -2674,9 +2677,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("cobyte-large-image-claude-");
-        const codexHomePath = yield* makeTempDir("cobyte-large-image-codex-");
-        const workspace = yield* makeTempDir("cobyte-large-image-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-large-image-claude-");
+        const codexHomePath = yield* makeTempDir("raylane-large-image-codex-");
+        const workspace = yield* makeTempDir("raylane-large-image-workspace-");
         const sessionId = "large-image-session";
         const contents = [
           { type: "queue-operation", operation: "enqueue", sessionId },
@@ -2731,9 +2734,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("cobyte-shared-records-claude-");
-        const codexHomePath = yield* makeTempDir("cobyte-shared-records-codex-");
-        const workspace = yield* makeTempDir("cobyte-shared-records-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-shared-records-claude-");
+        const codexHomePath = yield* makeTempDir("raylane-shared-records-codex-");
+        const workspace = yield* makeTempDir("raylane-shared-records-workspace-");
         // Together these exceed 100,000 records, but each one is individually valid.
         const recordCounts = [20_000, 20_000, 20_000, 58_000];
         for (const [index, recordCount] of recordCounts.entries()) {
@@ -2767,9 +2770,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("cobyte-repeat-import-claude-");
-        const codexHomePath = yield* makeTempDir("cobyte-repeat-import-codex-");
-        const workspace = yield* makeTempDir("cobyte-repeat-import-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-repeat-import-claude-");
+        const codexHomePath = yield* makeTempDir("raylane-repeat-import-codex-");
+        const workspace = yield* makeTempDir("raylane-repeat-import-workspace-");
         const sessionIds = Array.from(
           { length: 102 },
           (_, index) => `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
@@ -2824,10 +2827,10 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("cobyte-hidden-project-claude-");
-        const codexHomePath = yield* makeTempDir("cobyte-hidden-project-codex-");
-        const imported = yield* makeTempDir("cobyte-hidden-project-imported-");
-        const hidden = yield* makeTempDir("cobyte-hidden-project-hidden-");
+        const claudeHomePath = yield* makeTempDir("raylane-hidden-project-claude-");
+        const codexHomePath = yield* makeTempDir("raylane-hidden-project-codex-");
+        const imported = yield* makeTempDir("raylane-hidden-project-imported-");
+        const hidden = yield* makeTempDir("raylane-hidden-project-hidden-");
         const hiddenSessionId = "00000000-0000-4000-8000-000000000100";
         for (const index of Array.from({ length: 101 }, (_, value) => value)) {
           const sessionId = `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`;
@@ -2894,7 +2897,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
               const fileSystem = yield* FileSystem.FileSystem;
               const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
               yield* TestClock.setTime(nowMs);
-              const fixture = yield* makeTempDir("cobyte-replaced-cwd-");
+              const fixture = yield* makeTempDir("raylane-replaced-cwd-");
               const workspace = path.join(fixture, "original");
               const otherWorkspace = path.join(fixture, "other");
               const alias = path.join(fixture, "alias");
@@ -3062,9 +3065,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("cobyte-long-claude-");
-        const codexHomePath = yield* makeTempDir("cobyte-long-codex-");
-        const workspace = yield* makeTempDir("cobyte-long-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-long-claude-");
+        const codexHomePath = yield* makeTempDir("raylane-long-codex-");
+        const workspace = yield* makeTempDir("raylane-long-workspace-");
         const record = (fields: Record<string, unknown>) =>
           encodeTranscriptRecord({ sessionId: "first-session", ...fields });
         const toolResult = record({
@@ -3138,9 +3141,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("cobyte-long-conversation-claude-");
-        const codexHomePath = yield* makeTempDir("cobyte-long-conversation-codex-");
-        const workspace = yield* makeTempDir("cobyte-long-conversation-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-long-conversation-claude-");
+        const codexHomePath = yield* makeTempDir("raylane-long-conversation-codex-");
+        const workspace = yield* makeTempDir("raylane-long-conversation-workspace-");
         const record = (fields: Record<string, unknown>) =>
           encodeTranscriptRecord({ sessionId: "claude-long", ...fields });
         const longText = "x".repeat(64 * 1024);
@@ -3185,9 +3188,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("cobyte-late-prompt-claude-");
-        const codexHomePath = yield* makeTempDir("cobyte-late-prompt-codex-");
-        const workspace = yield* makeTempDir("cobyte-late-prompt-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-late-prompt-claude-");
+        const codexHomePath = yield* makeTempDir("raylane-late-prompt-codex-");
+        const workspace = yield* makeTempDir("raylane-late-prompt-workspace-");
         const contents = [
           encodeTranscriptRecord({ type: "attachment", sessionId: "late-prompt", cwd: workspace }),
           // The first prompt is still among the latest 200 messages after older replies drop out.
@@ -3228,9 +3231,9 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const fileSystem = yield* FileSystem.FileSystem;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const workspace = yield* makeTempDir("cobyte-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const workspace = yield* makeTempDir("raylane-workspace-");
         const transcriptPath = path.join(
           codexHomePath,
           "sessions",
@@ -3298,10 +3301,10 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
         const path = yield* Path.Path;
         const nowMs = Date.parse("2026-08-24T12:00:00.000Z");
         yield* TestClock.setTime(nowMs);
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const sharedHome = yield* makeTempDir("cobyte-codex-shared-");
-        const workspace = yield* makeTempDir("cobyte-workspace-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const sharedHome = yield* makeTempDir("raylane-codex-shared-");
+        const workspace = yield* makeTempDir("raylane-workspace-");
 
         yield* writeTranscript({
           filePath: path.join(sharedHome, "sessions", "2026", "08", "24", "rollout-shared.jsonl"),
@@ -3349,9 +3352,9 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")(
         Effect.gen(function* () {
           const path = yield* Path.Path;
           const fileSystem = yield* FileSystem.FileSystem;
-          const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-          const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-          const repo = yield* makeTempDir("cobyte-workspace-fifo-config-");
+          const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+          const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+          const repo = yield* makeTempDir("raylane-workspace-fifo-config-");
           yield* fileSystem.makeDirectory(path.join(repo, ".git"));
           yield* makeOpenGate(path.join(repo, ".git", "config"));
           const transcriptPath = path.join(claudeHomePath, "projects", "-fifo", "a.jsonl");
@@ -3384,12 +3387,12 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")(
       Effect.gen(function* () {
         const path = yield* Path.Path;
         const fileSystem = yield* FileSystem.FileSystem;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
         const repos = [
-          yield* makeTempDir("cobyte-workspace-before-"),
-          yield* makeTempDir("cobyte-workspace-blocked-"),
-          yield* makeTempDir("cobyte-workspace-after-"),
+          yield* makeTempDir("raylane-workspace-before-"),
+          yield* makeTempDir("raylane-workspace-blocked-"),
+          yield* makeTempDir("raylane-workspace-after-"),
         ] as const;
         for (const [index, repo] of repos.entries()) {
           yield* fileSystem.makeDirectory(path.join(repo, ".git"));
@@ -3448,9 +3451,9 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")(
       Effect.gen(function* () {
         const path = yield* Path.Path;
         const fileSystem = yield* FileSystem.FileSystem;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const root = yield* makeTempDir("cobyte-workspace-blocked-configs-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const root = yield* makeTempDir("raylane-workspace-blocked-configs-");
         const repos = [path.join(root, "repo-a"), path.join(root, "repo-b")];
         for (const repo of repos) {
           yield* fileSystem.makeDirectory(path.join(repo, ".git"), { recursive: true });
@@ -3497,9 +3500,9 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")(
       Effect.gen(function* () {
         const path = yield* Path.Path;
         const fileSystem = yield* FileSystem.FileSystem;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const root = yield* makeTempDir("cobyte-workspace-blocked-pointers-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const root = yield* makeTempDir("raylane-workspace-blocked-pointers-");
         const pointerCheckout = path.join(root, "pointer");
         yield* fileSystem.makeDirectory(pointerCheckout);
         yield* makeOpenGate(path.join(pointerCheckout, ".git"));
@@ -3561,9 +3564,9 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")(
       Effect.gen(function* () {
         const path = yield* Path.Path;
         const fileSystem = yield* FileSystem.FileSystem;
-        const claudeHomePath = yield* makeTempDir("cobyte-claude-home-");
-        const codexHomePath = yield* makeTempDir("cobyte-codex-home-");
-        const repo = yield* makeTempDir("cobyte-workspace-unblocked-config-");
+        const claudeHomePath = yield* makeTempDir("raylane-claude-home-");
+        const codexHomePath = yield* makeTempDir("raylane-codex-home-");
+        const repo = yield* makeTempDir("raylane-workspace-unblocked-config-");
         yield* fileSystem.makeDirectory(path.join(repo, ".git"));
         const configPath = path.join(repo, ".git", "config");
         yield* makeOpenGate(configPath);

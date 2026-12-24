@@ -26,7 +26,7 @@ import {
   V2_OBJECT_DRAG_MIME,
   WORKSPACE_MAIN_PANEL_ID,
   type WorkspaceDockLayoutState,
-} from "@cobyte/client-runtime/state/workspace-layout";
+} from "@raylane/client-runtime/state/workspace-layout";
 import { StrictMode, useEffect, useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { render } from "../../../test/render";
@@ -301,7 +301,7 @@ describe("DockviewAdapter V2 optical portal engine and pane-body events", () => 
     await expect
       .poll(() =>
         screen.container
-          .querySelector("[data-cobyte-dockview]")
+          .querySelector("[data-raylane-dockview]")
           ?.getAttribute("data-dock-group-count"),
       )
       .toBe("1");
@@ -529,7 +529,7 @@ describe("DockviewAdapter V2 optical portal engine and pane-body events", () => 
     expect(unsupportedDrop.defaultPrevented).toBe(false);
     expect(
       screen.container
-        .querySelector("[data-cobyte-dockview]")
+        .querySelector("[data-raylane-dockview]")
         ?.getAttribute("data-dock-group-count"),
     ).toBe("1");
     clearActiveV2ObjectDragPayload();
@@ -583,7 +583,7 @@ describe("DockviewAdapter V2 optical portal engine and pane-body events", () => 
       .not.toBeNull();
     expect(
       screen.container
-        .querySelector("[data-cobyte-dockview]")
+        .querySelector("[data-raylane-dockview]")
         ?.getAttribute("data-dock-group-count"),
     ).toBe("2");
 

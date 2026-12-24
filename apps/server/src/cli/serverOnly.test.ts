@@ -1,5 +1,5 @@
-import { CLI_NODE_ENGINE_RANGE } from "@cobyte/shared/cliRelease";
-import * as NetService from "@cobyte/shared/Net";
+import { CLI_NODE_ENGINE_RANGE } from "@raylane/shared/cliRelease";
+import * as NetService from "@raylane/shared/Net";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
@@ -16,7 +16,7 @@ import { makeCli } from "../binCli.ts";
 import { ServerConfig } from "../config.ts";
 
 // The packer replaces this constant before the CLI module graph is evaluated.
-vi.hoisted(() => vi.stubGlobal("__COBYTE_SERVER_ONLY__", true));
+vi.hoisted(() => vi.stubGlobal("__RAYLANE_SERVER_ONLY__", true));
 const start = vi.fn<(config: ServerConfig["Service"]) => void>();
 vi.mock("../server.ts", () => ({
   runServer: Effect.map(ServerConfig, start),
@@ -30,9 +30,9 @@ const runtime = Layer.mergeAll(
     ConfigProvider.fromEnv({
       env: {
         VITE_DEV_SERVER_URL: "http://127.0.0.1:5173",
-        COBYTE_DEV_AUTH_TOKEN: "a-development-token-that-must-not-be-used",
-        COBYTE_AUTO_BOOTSTRAP_PROJECT_FROM_CWD: "true",
-        COBYTE_NO_BROWSER: "false",
+        RAYLANE_DEV_AUTH_TOKEN: "a-development-token-that-must-not-be-used",
+        RAYLANE_AUTO_BOOTSTRAP_PROJECT_FROM_CWD: "true",
+        RAYLANE_NO_BROWSER: "false",
       },
     }),
   ),
@@ -47,7 +47,7 @@ it.layer(runtime)("API-only CLI", (it) => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const home = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-api-host-" });
+      const home = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-api-host-" });
       const args = [home, "--base-dir", home, "--port", "4773"];
       start.mockClear();
       yield* Command.runWith(makeCli(), { version: "0.0.0" })(
@@ -72,7 +72,7 @@ it.layer(runtime)("API-only CLI", (it) => {
   it.effect("rejects an explicit Web proxy before starting a host", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const home = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-api-host-" });
+      const home = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-api-host-" });
       const result = yield* Command.runWith(makeCli(), { version: "0.0.0" })([
         "serve",
         "--base-dir",

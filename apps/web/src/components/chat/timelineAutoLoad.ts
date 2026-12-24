@@ -76,7 +76,7 @@ export function useTimelineAutoLoadEarlier(input: {
   } = input;
   const lastAutoLoadCursorKeyRef = useRef<string | null>(null);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- subscribes to DOM scroll events on the timeline scroller to auto-load earlier turns
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- subscribes to DOM scroll events on the timeline scroller to auto-load earlier turns
   useEffect(() => {
     if (!viewportElement) return;
     const scrollNode = listRef.current?.getScrollableNode() ?? null;

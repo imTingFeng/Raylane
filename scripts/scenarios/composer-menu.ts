@@ -3,7 +3,7 @@
 import type { Browser } from "@e2e-dev/web";
 import { expect, type Screen } from "e2e";
 
-import type { T3 } from "./cobyte.ts";
+import type { T3 } from "./raylane.ts";
 
 const FILE_NAMES = Array.from(
   { length: 40 },

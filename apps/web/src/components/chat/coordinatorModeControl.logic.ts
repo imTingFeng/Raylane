@@ -1,11 +1,11 @@
 import {
   isReasoningSelect,
   selectableProviderOptionChoices,
-} from "@cobyte/client-runtime/model-traits";
+} from "@raylane/client-runtime/model-traits";
 import {
   REASONING_EFFORT_OPTION_IDS,
   readSelectedEffortValue,
-} from "@cobyte/client-runtime/state/thread-execution";
+} from "@raylane/client-runtime/state/thread-execution";
 import {
   isCoordinatorEligibleThread,
   isLegacyThreadCoordinatorMode,
@@ -42,7 +42,7 @@ import {
   type ServerProvider,
   type ServerProviderModel,
   type ThreadCoordinatorMode,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   hasCoordinatorSessionTemplateModifications,
   listSelectableCoordinatorProviderModels,
@@ -54,12 +54,12 @@ import {
   resolveEffectiveCoordinatorReviewSettings,
   type CoordinatorResolutionSettingsSlice,
   type CoordinatorSelectableProviderGroup,
-} from "@cobyte/shared/coordinator";
+} from "@raylane/shared/coordinator";
 import {
   createModelSelection,
   getProviderOptionCurrentValue,
   getProviderOptionDescriptors,
-} from "@cobyte/shared/model";
+} from "@raylane/shared/model";
 
 export const COORDINATOR_TIERS: ReadonlyArray<CoordinatorTier> = ["L0", "L1", "L2"];
 
@@ -989,7 +989,7 @@ export function resolveCoordinatorControlState(input: {
   };
 }
 
-/* oxlint-disable cobyte/no-untranslated-copy -- returns interfaceCopy keys translated via uiText() at call sites */
+/* oxlint-disable raylane/no-untranslated-copy -- returns interfaceCopy keys translated via uiText() at call sites */
 export function formatCoordinatorModelSelectionLabel(
   selection: ModelSelection | null,
   providers: ReadonlyArray<ServerProvider>,
@@ -1108,4 +1108,4 @@ export function coordinatorDelegationStrategyShortLabel(
       return "Inherit main model";
   }
 }
-/* oxlint-enable cobyte/no-untranslated-copy */
+/* oxlint-enable raylane/no-untranslated-copy */

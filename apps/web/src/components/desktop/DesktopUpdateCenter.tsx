@@ -1,4 +1,4 @@
-import { isReleaseBuild, type DesktopUpdateSource } from "@cobyte/contracts";
+import { isReleaseBuild, type DesktopUpdateSource } from "@raylane/contracts";
 import { DownloadIcon, RefreshCwIcon, BotIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import {

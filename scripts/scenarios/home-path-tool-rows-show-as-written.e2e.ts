@@ -4,8 +4,8 @@ import * as NodePath from "node:path";
 
 import { expect } from "e2e";
 
-import { COBYTE_HOME } from "../e2e.config.ts";
-import { makeState, runPromise, test, WEB } from "./cobyte.ts";
+import { RAYLANE_HOME } from "../e2e.config.ts";
+import { makeState, runPromise, test, WEB } from "./raylane.ts";
 
 const HOME_PATH = "~/.claude/CLAUDE.md";
 const REPLY = "Updated your global instructions.";
@@ -59,7 +59,7 @@ test(
   async ({ t3, app, screen }) => {
     const project = await t3.project("demo");
     const script = NodePath.join(project, "home-path-acp.mjs");
-    const settingsPath = NodePath.join(COBYTE_HOME, "userdata/settings.json");
+    const settingsPath = NodePath.join(RAYLANE_HOME, "userdata/settings.json");
     const originalSettings = await NodeFSP.readFile(settingsPath, "utf8");
     const settings = JSON.parse(originalSettings);
     await NodeFSP.writeFile(script, ACP);
@@ -71,7 +71,7 @@ test(
     };
     try {
       await NodeFSP.writeFile(settingsPath, JSON.stringify(settings));
-      const { cli } = makeState(COBYTE_HOME);
+      const { cli } = makeState(RAYLANE_HOME);
       // The watcher reloads settings asynchronously. Retry only before a thread was created.
       let threadId: string | undefined;
       for (let attempt = 0; attempt < 8 && threadId === undefined; attempt++) {

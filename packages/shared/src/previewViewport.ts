@@ -2,8 +2,8 @@ import type {
   PreviewAutomationResizeInput,
   PreviewViewportPresetId,
   PreviewViewportSetting,
-} from "@cobyte/contracts";
-import { PREVIEW_VIEWPORT_PRESET_IDS } from "@cobyte/contracts";
+} from "@raylane/contracts";
+import { PREVIEW_VIEWPORT_PRESET_IDS } from "@raylane/contracts";
 
 export interface PreviewViewportPreset {
   readonly id: PreviewViewportPresetId;

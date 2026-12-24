@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -79,7 +79,7 @@ describe("DesktopPreReadyPlatform", () => {
   });
 
   it.effect("persists Linux scaling synchronously across relaunches and settings rewrites", () => {
-    vi.stubEnv("COBYTE_HOME", "/isolated");
+    vi.stubEnv("RAYLANE_HOME", "/isolated");
     vi.stubEnv("VITE_DEV_SERVER_URL", "");
     const settingsPath = "/isolated/userdata/desktop-settings.json";
     const files = new Map([[settingsPath, "{}"]]);
@@ -130,11 +130,11 @@ describe("DesktopPreReadyPlatform", () => {
   ])("prepares a $label Linux desktop entry before startup yields", ({ previousEntry }) => {
     vi.stubEnv("VITE_DEV_SERVER_URL", "");
     getSwitchValueMock.mockReturnValue("");
-    let desktopName = "cobyte.desktop";
+    let desktopName = "raylane.desktop";
     let desktopEntry = previousEntry;
     let iconInstalled = false;
     const iconSource = "/tmp/.mount_T3/resources/app.asar/apps/desktop/prod-resources/icon.png";
-    const iconPath = "/xdg/icons/dev.cobyte.desktop.desktop.png";
+    const iconPath = "/xdg/icons/dev.raylane.desktop.desktop.png";
     const iconBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
     readFileSyncMock.mockImplementation((path: string) => {
       if (path === iconSource) return iconBytes;
@@ -144,7 +144,7 @@ describe("DesktopPreReadyPlatform", () => {
       desktopName = name;
     });
     writeFileSyncMock.mockImplementation((path: string, contents: string | Buffer) => {
-      if (path === "/xdg/applications/dev.cobyte.desktop.desktop") desktopEntry = String(contents);
+      if (path === "/xdg/applications/dev.raylane.desktop.desktop") desktopEntry = String(contents);
       if (path === iconPath) iconInstalled = Buffer.compare(Buffer.from(contents), iconBytes) === 0;
     });
 
@@ -167,13 +167,13 @@ describe("DesktopPreReadyPlatform", () => {
           ),
         );
         const identity = yield* Effect.promise(() => portalIdentity);
-        assert.equal(identity.desktopName, "dev.cobyte.desktop.desktop");
+        assert.equal(identity.desktopName, "dev.raylane.desktop.desktop");
         assert.include(identity.desktopEntry ?? "", "Exec=/Applications/current.AppImage %U");
-        assert.include(identity.desktopEntry ?? "", "Name=CoByte");
-        assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/cobyte;");
+        assert.include(identity.desktopEntry ?? "", "Name=Raylane");
+        assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/raylane;");
         assert.include(
           identity.desktopEntry ?? "",
-          "Icon=/xdg/icons/dev.cobyte.desktop.desktop.png",
+          "Icon=/xdg/icons/dev.raylane.desktop.desktop.png",
         );
         assert.equal(
           copyFileSyncMock.mock.calls.length,
@@ -193,8 +193,8 @@ describe("DesktopPreReadyPlatform", () => {
     ({ relaunchedByUpdater, restored }) => {
       vi.stubEnv("VITE_DEV_SERVER_URL", "");
       getSwitchValueMock.mockReturnValue("");
-      const entryPath = "/xdg/applications/dev.cobyte.desktop.desktop";
-      const files = new Map([[entryPath, "Exec=/Applications/CoByte-0.1.8-x86_64.AppImage %U\n"]]);
+      const entryPath = "/xdg/applications/dev.raylane.desktop.desktop";
+      const files = new Map([[entryPath, "Exec=/Applications/Raylane-0.1.8-x86_64.AppImage %U\n"]]);
       readFileSyncMock.mockImplementation((path: string) => files.get(path) ?? "{}");
       writeFileSyncMock.mockImplementation((path: string, contents: string | Buffer) => {
         files.set(path, String(contents));
@@ -208,7 +208,7 @@ describe("DesktopPreReadyPlatform", () => {
               Layer.provide(
                 DesktopConfig.layerTest({
                   XDG_DATA_HOME: "/xdg",
-                  APPIMAGE: "/Applications/CoByte-x86_64.AppImage",
+                  APPIMAGE: "/Applications/Raylane-x86_64.AppImage",
                   APPIMAGE_SILENT_INSTALL: relaunchedByUpdater,
                 }),
               ),
@@ -217,10 +217,10 @@ describe("DesktopPreReadyPlatform", () => {
           assert.deepEqual(
             symlinkSyncMock.mock.calls,
             restored
-              ? [["CoByte-x86_64.AppImage", "/Applications/CoByte-0.1.8-x86_64.AppImage"]]
+              ? [["Raylane-x86_64.AppImage", "/Applications/Raylane-0.1.8-x86_64.AppImage"]]
               : [],
           );
-          assert.include(files.get(entryPath), "Exec=/Applications/CoByte-x86_64.AppImage %U");
+          assert.include(files.get(entryPath), "Exec=/Applications/Raylane-x86_64.AppImage %U");
         }),
       ).pipe(Effect.ensuring(Effect.sync(() => vi.unstubAllEnvs())));
     },
@@ -239,15 +239,15 @@ describe("DesktopPreReadyPlatform", () => {
               DesktopConfig.layerTest({
                 XDG_DATA_HOME: "/xdg",
                 APPIMAGE: "/Applications/current.AppImage",
-                COBYTE_DESKTOP_LAUNCHER_PATH: " /opt/CoByte/cobyte ",
+                RAYLANE_DESKTOP_LAUNCHER_PATH: " /opt/Raylane/raylane ",
               }),
             ),
           ),
         );
         const entry = writeFileSyncMock.mock.calls.find(
-          ([path]) => path === "/xdg/applications/dev.cobyte.desktop.desktop",
+          ([path]) => path === "/xdg/applications/dev.raylane.desktop.desktop",
         )?.[1];
-        assert.include(entry, "Exec=/opt/CoByte/cobyte %U");
+        assert.include(entry, "Exec=/opt/Raylane/raylane %U");
       }),
     ).pipe(Effect.ensuring(Effect.sync(() => vi.unstubAllEnvs())));
   });
@@ -259,7 +259,7 @@ describe("DesktopPreReadyPlatform", () => {
         class ManagedIdentitySession extends Context.Service<
           ManagedIdentitySession,
           { readonly ready: true }
-        >()("@cobyte/desktop/app/DesktopPreReadyPlatform.test/ManagedIdentitySession") {}
+        >()("@raylane/desktop/app/DesktopPreReadyPlatform.test/ManagedIdentitySession") {}
 
         const events: Array<string> = [];
         registerSchemesMock.mockImplementation(() => {

@@ -11,7 +11,7 @@ The project folder does not have to be a Git repository itself.
 
 ## Which repositories a project covers
 
-There is no list to keep. A project covers every repository inside its folder: CoByte looks one
+There is no list to keep. A project covers every repository inside its folder: Raylane looks one
 level down, and one level further inside folders that are not repositories themselves, such as
 `src` or `packages`. It reads the disk each time, so a repository you clone there is part of the
 project straight away, and one you delete is gone from it. Worktrees of another repository are left
@@ -35,7 +35,7 @@ paths on one machine, so the same project on another machine has its own. A proj
 
 ### Leave a repository out
 
-To keep a repository inside the project folder out of the project, name it in the `cobyte.json` in the
+To keep a repository inside the project folder out of the project, name it in the `raylane.json` in the
 project folder, relative to that folder:
 
 ```json
@@ -101,7 +101,7 @@ copies. Editing one changes it for every thread.
 
 If the default layout does not suit your project, for example because build output must be per
 thread, workspace metadata has to be generated, or submodules need preparing, the project can
-create the folder with its own command. Add this to the `cobyte.json` in the project folder:
+create the folder with its own command. Add this to the `raylane.json` in the project folder:
 
 ```json
 {
@@ -115,22 +115,22 @@ create the folder with its own command. Add this to the `cobyte.json` in the pro
 `create` runs in the project folder and must leave the thread's copy of the project folder in
 place. It receives these environment variables:
 
-| Variable                       | Value                                                      |
-| ------------------------------ | ---------------------------------------------------------- |
-| `COBYTE_PROJECT_ROOT`          | The project folder.                                        |
-| `COBYTE_WORKTREE_ROOT`         | The empty folder to fill for this thread.                  |
-| `COBYTE_WORKTREE_PROJECT_PATH` | Where the project folder goes inside it.                   |
-| `COBYTE_WORKTREE_BRANCH`       | The thread's branch name.                                  |
-| `COBYTE_WORKTREE_BASE`         | The base branch, or empty when the thread has none.        |
-| `COBYTE_WORKTREE_REPOSITORIES` | The repositories chosen for the thread, one path per line. |
+| Variable                        | Value                                                      |
+| ------------------------------- | ---------------------------------------------------------- |
+| `RAYLANE_PROJECT_ROOT`          | The project folder.                                        |
+| `RAYLANE_WORKTREE_ROOT`         | The empty folder to fill for this thread.                  |
+| `RAYLANE_WORKTREE_PROJECT_PATH` | Where the project folder goes inside it.                   |
+| `RAYLANE_WORKTREE_BRANCH`       | The thread's branch name.                                  |
+| `RAYLANE_WORKTREE_BASE`         | The base branch, or empty when the thread has none.        |
+| `RAYLANE_WORKTREE_REPOSITORIES` | The repositories chosen for the thread, one path per line. |
 
 Every repository of the project that the command checks out at the same relative place becomes the
-thread's checkout of it. `remove` is optional and runs before CoByte removes whatever is left.
+thread's checkout of it. `remove` is optional and runs before Raylane removes whatever is left.
 
 What the commands can rely on, and what they must do:
 
 - **Checkouts are linked worktrees on the thread's branch.** Make each one with
-  `git worktree add` from the repository it belongs to, on `COBYTE_WORKTREE_BRANCH`. CoByte later
+  `git worktree add` from the repository it belongs to, on `RAYLANE_WORKTREE_BRANCH`. Raylane later
   removes, restores, and renames these through Git, so it refuses a clone or a checkout on another
   branch and the thread does not start.
 - **`create` can run more than once.** It runs again when a thread's folder has gone missing, by
@@ -150,14 +150,14 @@ What the commands can rely on, and what they must do:
 
 #### Approve the commands
 
-CoByte runs `create` and `remove` only after you have approved them. The first time you start a
+Raylane runs `create` and `remove` only after you have approved them. The first time you start a
 worktree thread in the project from the web or desktop app, it shows both commands in full and asks.
 **Approve and continue** records the approval and starts the thread; **Cancel** leaves your draft as
 it was. You can also review, approve, and revoke each command under **Worktree layout** in the
 project's settings. Approving needs a client that can use the terminal (`terminal:operate`).
 
 An approval is kept on the environment, not in the repository, and covers the exact text of one
-command for one project. When the text in `cobyte.json` changes, for example after a pull, the command
+command for one project. When the text in `raylane.json` changes, for example after a pull, the command
 stops running until you approve the new text. An approval covers the command text only: when the
 command runs a script file, later changes to that file do not ask again.
 
@@ -188,7 +188,7 @@ so write it for the shell of the machine the project is on; this one is for `sh`
 ```json
 {
   "worktreeLayout": {
-    "create": "(git worktree add \"$COBYTE_WORKTREE_PROJECT_PATH\" \"$COBYTE_WORKTREE_BRANCH\" 2>/dev/null || git worktree add -b \"$COBYTE_WORKTREE_BRANCH\" \"$COBYTE_WORKTREE_PROJECT_PATH\" ${COBYTE_WORKTREE_BASE:-HEAD}) && git -C \"$COBYTE_WORKTREE_PROJECT_PATH\" submodule update --init"
+    "create": "(git worktree add \"$RAYLANE_WORKTREE_PROJECT_PATH\" \"$RAYLANE_WORKTREE_BRANCH\" 2>/dev/null || git worktree add -b \"$RAYLANE_WORKTREE_BRANCH\" \"$RAYLANE_WORKTREE_PROJECT_PATH\" ${RAYLANE_WORKTREE_BASE:-HEAD}) && git -C \"$RAYLANE_WORKTREE_PROJECT_PATH\" submodule update --init"
   }
 }
 ```
@@ -207,7 +207,7 @@ restored:
 ## Limits
 
 - One Git action runs in one repository. There is no commit or push across several at once.
-- Only the project folder's `cobyte.json` is read. Setup scripts and actions inside one of its
+- Only the project folder's `raylane.json` is read. Setup scripts and actions inside one of its
   repositories are not picked up.
 - The Diff pane's repository picker and the base branch field for a plain folder are on web and
   desktop only.

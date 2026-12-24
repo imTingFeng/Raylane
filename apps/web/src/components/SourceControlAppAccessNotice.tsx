@@ -1,8 +1,8 @@
-import type { EnvironmentId } from "@cobyte/contracts";
+import type { EnvironmentId } from "@raylane/contracts";
 import {
   readHostCredentialSettings,
   sourceControlClients,
-} from "@cobyte/client-runtime/source-control-clients";
+} from "@raylane/client-runtime/source-control-clients";
 import { ExternalLinkIcon } from "lucide-react";
 import { T, Var } from "gt-react";
 
@@ -10,7 +10,7 @@ import { useEnvironmentSettings } from "../hooks/useSettings";
 import { cn } from "../lib/utils";
 import { useEnvironmentQuery } from "../state/query";
 import { sourceControlEnvironment } from "../state/sourceControl";
-import { CoByteAppIcon } from "./CoByteAppIcon";
+import { RaylaneAppIcon } from "./RaylaneAppIcon";
 import { InlineButton } from "./ui/button";
 
 /**
@@ -52,7 +52,7 @@ export function SourceControlAppAccessNotice(props: {
         props.className,
       )}
     >
-      <CoByteAppIcon className="size-4 shrink-0" />
+      <RaylaneAppIcon className="size-4 shrink-0" />
       <p className="min-w-0 flex-1">
         <T>
           <Var>{appSignIn.appName}</Var> isn't installed on{" "}

@@ -6,7 +6,7 @@ import {
   createSessionPanelId,
   type DockPanelDescriptor,
   type WorkspaceDockLayoutState,
-} from "@cobyte/client-runtime/state/workspace-layout";
+} from "@raylane/client-runtime/state/workspace-layout";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { executeV2SideChatClose, resolveV2SideChatClosePlan } from "./v2SideChatLifecycle";

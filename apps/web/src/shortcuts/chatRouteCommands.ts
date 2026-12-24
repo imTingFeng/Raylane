@@ -1,4 +1,4 @@
-import { AuthPreviewOperateScope, type EnvironmentId } from "@cobyte/contracts";
+import { AuthPreviewOperateScope, type EnvironmentId } from "@raylane/contracts";
 import type { AnyRouter } from "@tanstack/react-router";
 import { msg } from "gt-react";
 
@@ -19,7 +19,7 @@ import {
 import { createScratchProjectActions } from "../hooks/useScratchProject";
 import { getClientSettings } from "../hooks/useSettings";
 import { startNewThreadFromContext } from "../lib/chatThreadActions";
-import { selectProjectGroupingSettings } from "@cobyte/client-runtime/state/project-grouping";
+import { selectProjectGroupingSettings } from "@raylane/client-runtime/state/project-grouping";
 import { readThreadDockContext } from "../components/workspace/workspaceLayoutStore";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import {
@@ -169,7 +169,7 @@ export function installChatRouteCommands(router: AnyRouter): () => void {
             stackedThreadToast({
               type: "info",
               title: m(msg("Preview is desktop-only")),
-              description: m(msg("Open CoByte in the desktop app to use the in-app preview.")),
+              description: m(msg("Open Raylane in the desktop app to use the in-app preview.")),
             }),
           );
           return;

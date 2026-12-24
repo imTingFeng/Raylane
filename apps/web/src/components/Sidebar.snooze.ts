@@ -1,11 +1,11 @@
-import type { EnvironmentId } from "@cobyte/contracts";
-import type { TimestampFormat } from "@cobyte/contracts/settings";
+import type { EnvironmentId } from "@raylane/contracts";
+import type { TimestampFormat } from "@raylane/contracts/settings";
 import { msg } from "gt-react";
 import {
   pickSnoozePreset as pickSharedSnoozePreset,
   resolveSnoozePresets as resolveSharedSnoozePresets,
   type SnoozePreset,
-} from "@cobyte/client-runtime/state/thread-settled";
+} from "@raylane/client-runtime/state/thread-settled";
 
 import { m, type MessageResolver } from "../i18n/messages";
 import { getFormattingLocale } from "../i18n/runtime";

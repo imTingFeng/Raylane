@@ -8,7 +8,7 @@ import * as Ref from "effect/Ref";
 import * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
 
-import type { CoBytePluginManifest, PluginEntryMode } from "@cobyte/plugin-sdk/manifest";
+import type { RaylanePluginManifest, PluginEntryMode } from "@raylane/plugin-sdk/manifest";
 import {
   compilePluginServer,
   type EsmTlaRejectedError,
@@ -26,7 +26,7 @@ import {
 import type { RevisionManagerService } from "./revision.ts";
 
 export interface HotReloadPluginSource {
-  readonly manifest: CoBytePluginManifest;
+  readonly manifest: RaylanePluginManifest;
   readonly entryPath: string;
   readonly inlineSource?: string | undefined;
   readonly entryMode?: PluginEntryMode | undefined;
@@ -64,7 +64,7 @@ export interface HotReloadController {
     sources: ReadonlyArray<HotReloadPluginSource>,
     options?: {
       readonly nowMs?: number | undefined;
-      readonly extraManifests?: ReadonlyArray<CoBytePluginManifest> | undefined;
+      readonly extraManifests?: ReadonlyArray<RaylanePluginManifest> | undefined;
       readonly force?: boolean | undefined;
     },
   ) => Effect.Effect<HotReloadOutcome>;
@@ -245,7 +245,7 @@ export const makeHotReloadController = Effect.fn("pluginKernel.makeHotReloadCont
           const prevPluginDigests = yield* Ref.get(lastPluginDigestsRef);
           const restartRequiredPlugins: string[] = [];
           const compiledModules: Array<LoadedPluginModule> = [];
-          const manifests: Array<CoBytePluginManifest> = [];
+          const manifests: Array<RaylanePluginManifest> = [];
           const nextRevHint = current.rev + 1;
           let prebuiltCount = 0;
           let compiledCount = 0;

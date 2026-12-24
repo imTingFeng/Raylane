@@ -6,11 +6,11 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as SqlClient from "effect/sql/SqlClient";
-import { IssueTrackerKind, type ProjectId } from "@cobyte/contracts";
+import { IssueTrackerKind, type ProjectId } from "@raylane/contracts";
 import {
   IssueTrackerError,
   type StandaloneIssueTrackerApi,
-} from "@cobyte/source-control-core/server/IssueTracker";
+} from "@raylane/source-control-core/server/IssueTracker";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as IssueTrackerBindings from "../persistence/IssueTrackerBindings.ts";

@@ -1,5 +1,5 @@
-import { revalidateOnMount } from "@cobyte/client-runtime/state/runtime";
-import type { DesktopBridge, DesktopWslState } from "@cobyte/contracts";
+import { revalidateOnMount } from "@raylane/client-runtime/state/runtime";
+import type { DesktopBridge, DesktopWslState } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { Atom } from "effect/reactivity";

@@ -28,21 +28,21 @@ const buildVersion =
 const cliBuildChannel = /^[^-+]+-(?:nightly|preview)\./.test(buildVersion) ? "nightly" : "latest";
 // Official release workflows set the telemetry channel; local builds and forks use "dev".
 const TELEMETRY_CHANNELS = ["stable", "nightly", "preview", "dev"];
-const telemetryChannel = process.env.COBYTE_TELEMETRY_CHANNEL?.trim() || "dev";
+const telemetryChannel = process.env.RAYLANE_TELEMETRY_CHANNEL?.trim() || "dev";
 if (!TELEMETRY_CHANNELS.includes(telemetryChannel)) {
   throw new Error(
-    `COBYTE_TELEMETRY_CHANNEL must be one of ${TELEMETRY_CHANNELS.join(", ")}, got "${telemetryChannel}".`,
+    `RAYLANE_TELEMETRY_CHANNEL must be one of ${TELEMETRY_CHANNELS.join(", ")}, got "${telemetryChannel}".`,
   );
 }
 
 // tsdown SEA needs one chunk (sourcemaps count) and Node >=25.7, so package separately.
-// "bundle" emits the embedded CLI. "1" builds dist-exe/t3 from the bootstrap.
+// "bundle" emits the embedded CLI. "1" builds dist-exe/raylane from the bootstrap.
 // TEMPORARY one-time Node fix. Remove when fixed: https://github.com/nodejs/node/issues/67048
 // "bootstrap" stops at bin.mjs for scripts/cli.ts to inject (linux-arm64).
-const packMode = process.env.COBYTE_PACK_EXE;
+const packMode = process.env.RAYLANE_PACK_EXE;
 const packBootstrap = packMode === "1" || packMode === "bootstrap";
 const packExecutable = packBootstrap || packMode === "bundle";
-const cliAssetDir = process.env.COBYTE_CLI_ASSET_DIR ?? "";
+const cliAssetDir = process.env.RAYLANE_CLI_ASSET_DIR ?? "";
 if (packExecutable && !cliAssetDir) throw new Error("Build the executable with build:exe.");
 // TEMPORARY one-time Node fix. Remove when fixed: https://github.com/nodejs/node/issues/67048
 // No linux-arm64: --build-sea output cannot load on 16/64 KiB page kernels, so it builds natively.
@@ -53,7 +53,7 @@ const SEA_TARGETS = {
   "win-arm64": { platform: "win", arch: "arm64" },
   "win-x64": { platform: "win", arch: "x64" },
 } as const;
-const packExecutableTarget = process.env.COBYTE_PACK_EXE_TARGET?.trim();
+const packExecutableTarget = process.env.RAYLANE_PACK_EXE_TARGET?.trim();
 const cliNodeVersion = rootPackageJson.engines.node;
 if (packExecutable && !packExecutableTarget && process.versions.node !== cliNodeVersion) {
   throw new Error(
@@ -62,7 +62,7 @@ if (packExecutable && !packExecutableTarget && process.versions.node !== cliNode
 }
 if (packExecutableTarget && !Object.hasOwn(SEA_TARGETS, packExecutableTarget)) {
   throw new Error(
-    `COBYTE_PACK_EXE_TARGET must be one of ${Object.keys(SEA_TARGETS).join(", ")}, got "${packExecutableTarget}".`,
+    `RAYLANE_PACK_EXE_TARGET must be one of ${Object.keys(SEA_TARGETS).join(", ")}, got "${packExecutableTarget}".`,
   );
 }
 const packExecutableTargets = packExecutableTarget
@@ -74,7 +74,7 @@ const packExecutableTargets = packExecutableTarget
     ]
   : undefined;
 
-const serverOnlyBuild = process.env.COBYTE_SERVER_ONLY_BUILD === "true";
+const serverOnlyBuild = process.env.RAYLANE_SERVER_ONLY_BUILD === "true";
 
 // The root config's `projects` route repo-root runs to package configs,
 // including this one. Inheriting them would make this config a container.
@@ -93,7 +93,7 @@ export default mergeConfig(
         },
         build: {
           command: "node scripts/cli.ts build",
-          dependsOn: ["@cobyte/web#build", "@cobyte/remote#build"],
+          dependsOn: ["@raylane/web#build", "@raylane/remote#build"],
           cache: false,
         },
         // A local tsbuildinfo is leftover build state, not a typecheck input.
@@ -117,7 +117,7 @@ export default mergeConfig(
           : []),
         {
           // Every server module reads its version from this manifest import.
-          name: "cobyte:build-version",
+          name: "raylane:build-version",
           load(id) {
             if (NodePath.resolve(id) !== serverManifestPath) return;
             return {
@@ -147,7 +147,7 @@ export default mergeConfig(
       ...(packMode === "1"
         ? {
             exe: {
-              fileName: "cobyte",
+              fileName: "raylane",
               outDir: "dist-exe",
               ...(packExecutableTargets ? { targets: packExecutableTargets } : {}),
               // Node SEA useCodeCache breaks import(), which the server needs.
@@ -173,24 +173,24 @@ export default mergeConfig(
         js: "#!/usr/bin/env node\n",
       },
       define: {
-        __COBYTE_SERVER_ONLY__: JSON.stringify(serverOnlyBuild),
+        __RAYLANE_SERVER_ONLY__: JSON.stringify(serverOnlyBuild),
         __RAYLANE_SERVER_HOT_KEY__: JSON.stringify(
           serverOnlyBuild ? (process.env.RAYLANE_SERVER_HOT_KEY ?? "") : "",
         ),
         __RAYLANE_SERVER_HOT_VERSION__: JSON.stringify(
           serverOnlyBuild ? (process.env.RAYLANE_SERVER_HOT_VERSION ?? "") : "",
         ),
-        __COBYTE_BUILD_CHANNEL__: JSON.stringify(cliBuildChannel),
-        __COBYTE_TELEMETRY_CHANNEL__: JSON.stringify(telemetryChannel),
-        __COBYTE_BUILD_RELAY_URL__: JSON.stringify(repoEnv.COBYTE_RELAY_URL?.trim() ?? ""),
-        __COBYTE_DESKTOP_DISTRIBUTION__: JSON.stringify(
-          process.env.COBYTE_DESKTOP_DISTRIBUTION === "true",
+        __RAYLANE_BUILD_CHANNEL__: JSON.stringify(cliBuildChannel),
+        __RAYLANE_TELEMETRY_CHANNEL__: JSON.stringify(telemetryChannel),
+        __RAYLANE_BUILD_RELAY_URL__: JSON.stringify(repoEnv.RAYLANE_RELAY_URL?.trim() ?? ""),
+        __RAYLANE_DESKTOP_DISTRIBUTION__: JSON.stringify(
+          process.env.RAYLANE_DESKTOP_DISTRIBUTION === "true",
         ),
-        __COBYTE_BUILD_IDENTITY_PUBLISHABLE_KEY__: JSON.stringify(
-          repoEnv.COBYTE_IDENTITY_PUBLISHABLE_KEY?.trim() ?? "",
+        __RAYLANE_BUILD_IDENTITY_PUBLISHABLE_KEY__: JSON.stringify(
+          repoEnv.RAYLANE_IDENTITY_PUBLISHABLE_KEY?.trim() ?? "",
         ),
-        __COBYTE_BUILD_IDENTITY_CLI_OAUTH_CLIENT_ID__: JSON.stringify(
-          repoEnv.COBYTE_IDENTITY_CLI_OAUTH_CLIENT_ID?.trim() ?? "",
+        __RAYLANE_BUILD_IDENTITY_CLI_OAUTH_CLIENT_ID__: JSON.stringify(
+          repoEnv.RAYLANE_IDENTITY_CLI_OAUTH_CLIENT_ID?.trim() ?? "",
         ),
       },
     },

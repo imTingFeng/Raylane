@@ -5,7 +5,7 @@ import {
   retainedTerminalHistory,
   TerminalSessionSnapshot,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import {
   applyTerminalAttachStreamEvent,

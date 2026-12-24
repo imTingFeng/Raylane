@@ -1,6 +1,6 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
-import { parsePullRequestAnchor } from "@cobyte/shared/pullRequestAnchor";
-import type { EnvironmentId, ScopedThreadRef } from "@cobyte/contracts";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
+import { parsePullRequestAnchor } from "@raylane/shared/pullRequestAnchor";
+import type { EnvironmentId, ScopedThreadRef } from "@raylane/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate } from "@tanstack/react-router";
 import { type MouseEvent } from "react";
@@ -9,9 +9,9 @@ import { msg } from "gt-react";
 import {
   resolveChangeRequestLinkTarget,
   resolvePullRequestPreviewTarget,
-} from "@cobyte/client-runtime/change-request-links";
+} from "@raylane/client-runtime/change-request-links";
 
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
 
 import { canOpenLinksInApp } from "../browser/browserLinkTarget";
 import { useOpenLink } from "../browser/useOpenLink";

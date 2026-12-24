@@ -1,15 +1,15 @@
-import { EnvironmentRegistry } from "@cobyte/client-runtime/connection";
+import { EnvironmentRegistry } from "@raylane/client-runtime/connection";
 import {
   EnvironmentRpcSubscriptionObserver,
   request,
   type EnvironmentRpcSubscriptionObservation,
-} from "@cobyte/client-runtime/rpc";
+} from "@raylane/client-runtime/rpc";
 import {
   type BackgroundScope,
   type ClientActivityReportInput,
   type EnvironmentId,
   WS_METHODS,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

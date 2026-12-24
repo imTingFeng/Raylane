@@ -4,10 +4,10 @@ import {
   ProviderDriverKind,
   ProviderInstanceId,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import type { ProviderAdapterV2 } from "@cobyte/provider-core/server/ProviderAdapter";
+import type { ProviderAdapterV2 } from "@raylane/provider-core/server/ProviderAdapter";
 import { CodexProviderCapabilitiesV2 } from "../../orchestration-v2/Adapters/CodexAdapterV2.ts";
 import * as CommandReceiptStore from "../../orchestration-v2/CommandReceiptStore.ts";
 import * as Orchestrator from "../../orchestration-v2/Orchestrator.ts";

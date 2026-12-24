@@ -1,4 +1,4 @@
-import { ProjectId, ThreadId, type ThreadPullRequestLink } from "@cobyte/contracts";
+import { ProjectId, ThreadId, type ThreadPullRequestLink } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { v2Project, v2ShellSnapshot, v2ThreadShell } from "./orchestrationV2TestFixtures.ts";
@@ -290,9 +290,9 @@ describe("applyShellStreamEvent", () => {
 describe("reuseUnchangedThreadShells", () => {
   const link: ThreadPullRequestLink = {
     host: "github.com",
-    repository: "kaku1210/CoByte",
+    repository: "imTingFeng/Raylane",
     number: 3,
-    url: "https://github.com/kaku1210/CoByte/pull/3",
+    url: "https://github.com/imTingFeng/Raylane/pull/3",
     source: "agent",
     linkedAt: "2026-06-20T00:00:00.000Z",
     snapshot: null,

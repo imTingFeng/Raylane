@@ -1,4 +1,4 @@
-import { createAuthEnvironmentAtoms } from "@cobyte/client-runtime/state/auth";
+import { createAuthEnvironmentAtoms } from "@raylane/client-runtime/state/auth";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 

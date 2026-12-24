@@ -21,8 +21,8 @@ if (!/^\d+\.\d+\.\d+-local\.\d+$/.test(version))
   throw new Error("Expected a local preview version.");
 const home =
   values["base-dir"] ??
-  NodeProcess.env.COBYTE_HOME ??
-  NodePath.join(NodeOS.homedir(), ".cobyte", "server");
+  NodeProcess.env.RAYLANE_HOME ??
+  NodePath.join(NodeOS.homedir(), ".raylane", "server");
 const dir = NodePath.resolve(home, "hot", version);
 const target = NodePath.join(dir, "current.server");
 const build: Esbuild.BuildOptions = {

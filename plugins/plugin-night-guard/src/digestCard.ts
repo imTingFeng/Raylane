@@ -3,7 +3,7 @@ import {
   type CardKpiItem,
   type JsonNode,
   type PrimitiveName,
-} from "@cobyte/plugin-ui-renderer/protocol";
+} from "@raylane/plugin-ui-renderer/protocol";
 
 import { NIGHT_GUARD_PLUGIN_ID } from "./config.ts";
 import type { DockPanelUiCommand, MorningDigest, NightGuardStatusSnapshot } from "./types.ts";
@@ -433,7 +433,7 @@ export function buildDockPanelUiCommand(node: JsonNode): DockPanelUiCommand {
 /** Formats a Morning Digest into a concise plain-text summary for surface notifications and enabled bot channels. */
 export function formatDigestPlainText(digest: MorningDigest): string {
   const lines: Array<string> = [
-    `CoByte Morning Digest (${digest.windowId})`,
+    `Raylane Morning Digest (${digest.windowId})`,
     `Completed: ${digest.completedCount} | Failed: ${digest.failedCount} | Pending Approvals: ${digest.pendingApprovalCount} | Scheduled Runs: ${digest.scheduledRunCount}`,
   ];
 

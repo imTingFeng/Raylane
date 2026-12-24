@@ -1,8 +1,8 @@
-import type { ContextMenuItem, ContextMenuSource } from "@cobyte/contracts";
+import type { ContextMenuItem, ContextMenuSource } from "@raylane/contracts";
 import {
   type SourceControlDefinition,
   UNKNOWN_SOURCE_CONTROL_CLIENT,
-} from "@cobyte/client-runtime/source-control-clients";
+} from "@raylane/client-runtime/source-control-clients";
 
 import { msg } from "gt-react";
 

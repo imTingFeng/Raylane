@@ -6,8 +6,8 @@ import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 
-import { COBYTE_HOME } from "../e2e.config.ts";
-import { makeState, rpcClient, runPromise, test, WEB } from "./cobyte.ts";
+import { RAYLANE_HOME } from "../e2e.config.ts";
+import { makeState, rpcClient, runPromise, test, WEB } from "./raylane.ts";
 
 // The agent drops "model-a" from its model list after its first reply, as an agent that lost its
 // network can, and offers it again once the scenario creates the online flag. Each agent process
@@ -69,7 +69,7 @@ test(
     const project = await t3.project("demo");
     const script = NodePath.join(project, "refusing-acp.mjs");
     const onlineFlag = NodePath.join(project, "online.flag");
-    const settingsPath = NodePath.join(COBYTE_HOME, "userdata/settings.json");
+    const settingsPath = NodePath.join(RAYLANE_HOME, "userdata/settings.json");
     const originalSettings = await NodeFSP.readFile(settingsPath, "utf8");
     const settings = JSON.parse(originalSettings);
     await NodeFSP.writeFile(script, ACP);
@@ -84,7 +84,7 @@ test(
       // The settings watcher registers the agent asynchronously; start once the server lists it.
       await runPromise(
         Effect.gen(function* () {
-          const client = yield* rpcClient(COBYTE_HOME, app.baseUrl ?? "");
+          const client = yield* rpcClient(RAYLANE_HOME, app.baseUrl ?? "");
           yield* client.subscribeServerConfig({}).pipe(
             Stream.filter((event) =>
               (event.type === "snapshot"
@@ -98,7 +98,7 @@ test(
           );
         }).pipe(Effect.scoped),
       );
-      const { cli } = makeState(COBYTE_HOME);
+      const { cli } = makeState(RAYLANE_HOME);
       type Run = { threadId: string; status: string; reply: string | null; error: string | null };
       const refusedModel = (run: Run) =>
         run.status === "failed" && (run.error ?? "").includes('did not accept the model "model-a"');

@@ -7,8 +7,8 @@ import {
   type SharedWorktreePathOverlapParticipant,
   type SharedWorktreePathOverlapParticipantLayer,
   type ThreadId,
-} from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import type * as FileSystem from "effect/FileSystem";
 import type * as Path from "effect/Path";
@@ -443,7 +443,7 @@ export function computePathOverlaps(
           ? "Coordinate rename source and destination paths via write reservations before editing either endpoint."
           : kind === "directory_containment"
             ? "Reserve overlapping directory/file scopes or enable checkout write serialization to avoid conflicting edits."
-            : "Coordinate via cobyte_worktree_coordinate write reservations or enable checkout write serialization so the second writer reads the latest version.";
+            : "Coordinate via raylane_worktree_coordinate write reservations or enable checkout write serialization so the second writer reads the latest version.";
 
     overlaps.push({
       normalizedPath: representativePath,

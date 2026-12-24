@@ -1,8 +1,8 @@
 /// <reference lib="dom" />
-import type { GitResolvePullRequestResult } from "@cobyte/contracts";
+import type { GitResolvePullRequestResult } from "@raylane/contracts";
 import { expect } from "e2e";
 
-import { test, WEB } from "./cobyte.ts";
+import { test, WEB } from "./raylane.ts";
 
 test(
   "A failed local checkout does not show its error on another pull request",

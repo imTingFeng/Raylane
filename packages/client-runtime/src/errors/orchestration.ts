@@ -1,4 +1,4 @@
-import { OrchestrationDispatchCommandError } from "@cobyte/contracts";
+import { OrchestrationDispatchCommandError } from "@raylane/contracts";
 import * as Schema from "effect/Schema";
 
 const isOrchestrationDispatchCommandError = Schema.is(OrchestrationDispatchCommandError);

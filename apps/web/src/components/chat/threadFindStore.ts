@@ -2,13 +2,13 @@ import type {
   OrchestrationThreadSearchMatch,
   OrchestrationV2SearchThreadResult,
   ScopedThreadRef,
-} from "@cobyte/contracts";
-import { parseScopedThreadKey, scopedThreadKey } from "@cobyte/client-runtime/environment";
+} from "@raylane/contracts";
+import { parseScopedThreadKey, scopedThreadKey } from "@raylane/client-runtime/environment";
 import {
   findSearchTokenRanges,
   messagePhrase,
   messageSearchTokens,
-} from "@cobyte/shared/paletteSearch";
+} from "@raylane/shared/paletteSearch";
 import { create } from "zustand";
 import type { ThemeAppearance } from "~/themePalette";
 import { rightPanelHostRef } from "../../rightPanelStore";

@@ -6,7 +6,7 @@ import {
   PullRequestInvolvement,
   PullRequestListFilters,
   PullRequestListState,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 export const PullRequestListSort = Schema.Literals([
   "ready",

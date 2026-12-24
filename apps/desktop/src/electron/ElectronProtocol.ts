@@ -1,4 +1,4 @@
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -15,8 +15,8 @@ import * as Electron from "electron";
 import { watchLocalUi } from "./LocalUi.ts";
 
 export const DESKTOP_HOST = "app";
-const DESKTOP_PRODUCTION_SCHEME = "cobyte";
-const DESKTOP_DEVELOPMENT_SCHEME = "cobyte-dev";
+const DESKTOP_PRODUCTION_SCHEME = "raylane";
+const DESKTOP_DEVELOPMENT_SCHEME = "raylane-dev";
 
 export function getDesktopScheme(isDevelopment: boolean): string {
   return isDevelopment ? DESKTOP_DEVELOPMENT_SCHEME : DESKTOP_PRODUCTION_SCHEME;
@@ -69,7 +69,7 @@ export class ElectronProtocol extends Context.Service<
       input: DesktopProtocolRegistrationInput,
     ) => Effect.Effect<void, ElectronProtocolRegistrationError, Scope.Scope>;
   }
->()("@cobyte/desktop/electron/ElectronProtocol") {}
+>()("@raylane/desktop/electron/ElectronProtocol") {}
 
 function makeDesktopContentSecurityPolicy(input: DesktopProtocolRegistrationInput): string {
   const identityOrigin = input.identityFrontendApiHostname

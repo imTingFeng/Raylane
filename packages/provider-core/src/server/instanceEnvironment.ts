@@ -1,6 +1,6 @@
-import type { ProviderInstanceEnvironment } from "@cobyte/contracts";
-import { stripAppImageRuntimeEnv } from "@cobyte/shared/appImageRuntimeEnv";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import type { ProviderInstanceEnvironment } from "@raylane/contracts";
+import { stripAppImageRuntimeEnv } from "@raylane/shared/appImageRuntimeEnv";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Effect from "effect/Effect";
 
 import { expandHomeVariable } from "./pathExpansion.ts";

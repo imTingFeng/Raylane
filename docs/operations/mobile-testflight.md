@@ -1,4 +1,4 @@
-# CoByte：Devin 云 Mac TestFlight 出包
+# Raylane：Devin 云 Mac TestFlight 出包
 
 本流程用于这个 fork 的 iOS 内测包。身份与版本以
 [`apps/mobile/ios-release.json`](../../apps/mobile/ios-release.json) 为准；目标是已有的
@@ -8,7 +8,7 @@
 
 可以直接给执行者这段指令：
 
-> 按 `docs/operations/mobile-testflight.md`，用 Devin 云 Mac 给 CoByte 最新的已选定源码
+> 按 `docs/operations/mobile-testflight.md`，用 Devin 云 Mac 给 Raylane 最新的已选定源码
 > 出 TestFlight Self 内测包。先查 Apple 的 builds 和 buildUploads，选择未使用的新 build；
 > 复用现有原生工程、Pods、DerivedData 和签名资料，按阶段续跑。沿用已授权的云端历史包清理
 > 范围，保留最新出包所需内容。完成 VALID、IN_BETA_TESTING 和 Self 关系回读，下载 IPA、
@@ -53,11 +53,11 @@
 
 ```sh
 xcodebuild \
-  -workspace CoBytePlus.xcworkspace \
-  -scheme CoBytePlus \
+  -workspace RaylanePlus.xcworkspace \
+  -scheme RaylanePlus \
   -configuration Release \
   -destination 'generic/platform=iOS' \
-  -archivePath "$JOB_ROOT/Archives/CoByte-Plus-$VERSION-$BUILD.xcarchive" \
+  -archivePath "$JOB_ROOT/Archives/Raylane-Plus-$VERSION-$BUILD.xcarchive" \
   -derivedDataPath "$JOB_ROOT/DerivedData" \
   -clonedSourcePackagesDirPath "$JOB_ROOT/SourcePackages" \
   -disableAutomaticPackageResolution -skipPackageUpdates \
@@ -106,7 +106,7 @@ workspace、scheme、最低系统版本与并发数来自 1.0.0（3）的实际�
 
 ## 下载、完成条件和保留内容
 
-本机使用 `CoByte/iOS/<version>-<build>/` 存放 IPA、dSYM、artifact manifest、provenance、
+本机使用 `Raylane/iOS/<version>-<build>/` 存放 IPA、dSYM、artifact manifest、provenance、
 脱敏证据和 `release.json`。固定记录来源源码与本次验证，避免为每个阶段重复复制完整日志。
 
 传输摘要核对一次并复用收据。主 App 和两扩展的 dSYM UUID 必须匹配实际可执行文件；提供的框架
@@ -130,14 +130,14 @@ workspace、scheme、最低系统版本与并发数来自 1.0.0（3）的实际�
   这是历史阶段记录，阶段之间还包含核验与调度时间，不是下一版的耗时承诺。
 - 工具：Node 26.12.1、pnpm 12.14.0、CocoaPods 1.17.0、Xcode 27.0（27A266a）；后续与当前项目
   要求及 Mac 实际环境重新对照，避免为了复用这条记录而固定过时版本。
-- 云端 job 根：`/Users/devin/Library/Developer/CoBytePlusBuilds/source-only-1.0.0-1-20261108T234600Z`。
+- 云端 job 根：`/Users/devin/Library/Developer/RaylanePlusBuilds/source-only-1.0.0-1-20261108T234600Z`。
   原生目录为其下 `source/apps/mobile/ios`，工具环境为 `local-tool-env.sh`。
 - 原 Devin [出包会话](https://app.devin.ai/sessions/393c791da95d4e349eae14f05cb91e5d) 复用于此工程；
   标题可能仍是旧项目名称。下次先核对会话、Mac 和上述 job 是否仍可用，再恢复任务。
 - 可定位的历史 helper：`native_archive_build_3.py`、`sign_build_3_archive.py`、
   `export_build_3_archive.py`、`verify_build_3_ipa.py`、`upload_build_3_once.py`、`complete_build_3_self.py`。
   这些名称指向本次版本专用工具，不是通用发布命令。
-- 本机完成记录：`D:\Project\AgentLearn\CoByte\iOS\1.0.0-3\release.json`；该目录的
-  `CoByte-Plus-1.0.0-3-sanitized-evidence.zip` 含本页耗时与阶段结论的原始记录。
-- 本机旧归档备份：`D:\Project\AgentLearn\CoByte\iOS\archive-backups-20261110`，四份归档
+- 本机完成记录：`D:\Project\AgentLearn\Raylane\iOS\1.0.0-3\release.json`；该目录的
+  `Raylane-Plus-1.0.0-3-sanitized-evidence.zip` 含本页耗时与阶段结论的原始记录。
+- 本机旧归档备份：`D:\Project\AgentLearn\Raylane\iOS\archive-backups-20261110`，四份归档
   共 2,666 个成员的校验通过后才移除云端副本。1.0.0（3）真机功能验收尚未执行。

@@ -8,7 +8,7 @@ import * as Fiber from "effect/Fiber";
 import * as Queue from "effect/Queue";
 import * as Scope from "effect/Scope";
 
-import * as PluginKernel from "@cobyte/plugin-kernel";
+import * as PluginKernel from "@raylane/plugin-kernel";
 import {
   auditOfficialOutboundUrl,
   BotChannelError,
@@ -39,7 +39,7 @@ import {
 import { normalizeFeishuConfig, type NormalizedFeishuConfig } from "./QqFeishuNapcatSetupConfig.ts";
 import { FEISHU_PLUGIN_ID } from "./BotTransportPlugins.ts";
 export { FEISHU_PLUGIN_ID };
-const FEISHU_NAMESPACE = "cobyte.feishu";
+const FEISHU_NAMESPACE = "raylane.feishu";
 const MAX_PBBP2_FRAME_BYTES = 2 * 1024 * 1024;
 const REPLAY_CLOCK_SKEW_SEC = 300;
 const RECONNECT_DELAYS_MS = [1_000, 2_000, 5_000, 15_000, 30_000] as const;

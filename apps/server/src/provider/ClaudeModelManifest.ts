@@ -1,5 +1,5 @@
-import { TrimmedNonEmptyString } from "@cobyte/contracts";
-import { compareSemverVersions, parseSemver } from "@cobyte/shared/semver";
+import { TrimmedNonEmptyString } from "@raylane/contracts";
+import { compareSemverVersions, parseSemver } from "@raylane/shared/semver";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 

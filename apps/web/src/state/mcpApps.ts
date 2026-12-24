@@ -1,4 +1,4 @@
-import { createMcpAppEnvironmentAtoms } from "@cobyte/client-runtime/state/mcp-apps";
+import { createMcpAppEnvironmentAtoms } from "@raylane/client-runtime/state/mcp-apps";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 

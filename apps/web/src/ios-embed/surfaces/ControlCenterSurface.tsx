@@ -1,7 +1,7 @@
-/* oxlint-disable cobyte/no-untranslated-copy -- Standalone iOS WebCore embed bundle ships self-contained en/zh-Hans localization without mutating desktop GT catalogs. */
+/* oxlint-disable raylane/no-untranslated-copy -- Standalone iOS WebCore embed bundle ships self-contained en/zh-Hans localization without mutating desktop GT catalogs. */
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { Check, Clock, Cpu, Play, RefreshCw, Shield, Sliders, X } from "lucide-react";
-import type { CobyteIosBridge } from "../bridge";
+import type { RaylaneIosBridge } from "../bridge";
 import type { WorkbenchPeekSummary } from "../components/PeekStrip";
 import {
   l10nError,
@@ -190,7 +190,7 @@ export function ControlCenterSurface({
   context,
   onUpdatePeek,
 }: {
-  readonly bridge: CobyteIosBridge;
+  readonly bridge: RaylaneIosBridge;
   readonly context: WorkbenchContextState;
   readonly onUpdatePeek: Dispatch<SetStateAction<WorkbenchPeekSummary>>;
 }) {
@@ -297,7 +297,7 @@ export function ControlCenterSurface({
     }
   };
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Loads initial plugin control plane and approval queue from host gateway over the iOS bridge.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Loads initial plugin control plane and approval queue from host gateway over the iOS bridge.
   useEffect(() => {
     if (!context.isOnline) return;
     let cancelled = false;

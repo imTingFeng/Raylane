@@ -1,7 +1,7 @@
-import { SourceControlProviderKind } from "@cobyte/contracts";
-import { normalizeGitRemoteUrl } from "@cobyte/shared/git";
-import { refineUnknownRemoteProvider } from "@cobyte/source-control-core/server/discovery";
-import { processOutput } from "@cobyte/source-control-testing/TestSourceControlHost";
+import { SourceControlProviderKind } from "@raylane/contracts";
+import { normalizeGitRemoteUrl } from "@raylane/shared/git";
+import { refineUnknownRemoteProvider } from "@raylane/source-control-core/server/discovery";
+import { processOutput } from "@raylane/source-control-testing/TestSourceControlHost";
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -9,7 +9,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import { ChildProcessSpawner } from "effect/process";
 
-import * as TestSourceControlHost from "@cobyte/source-control-testing/TestSourceControlHost";
+import * as TestSourceControlHost from "@raylane/source-control-testing/TestSourceControlHost";
 import * as GitLabCli from "./GitLabCli.ts";
 import { parseGitLabAuthStatusHosts } from "./gitLabAuthStatus.ts";
 import * as GitLabSourceControlProvider from "./GitLabSourceControlProvider.ts";
@@ -306,11 +306,11 @@ it.effect.each(["read", "decode"] as const)(
 );
 
 it.effect.each([
-  { headSelector: "octocat:feature/fix", source: undefined, sourceProject: "octocat/cobyte" },
+  { headSelector: "octocat:feature/fix", source: undefined, sourceProject: "octocat/raylane" },
   {
     headSelector: "feature/fix",
     source: { owner: "team/subgroup", refName: "feature/fix" },
-    sourceProject: "team/subgroup/cobyte",
+    sourceProject: "team/subgroup/raylane",
   },
   {
     headSelector: "feature/fix",
@@ -325,7 +325,7 @@ it.effect.each([
         run: (input) => {
           requests.push(input.args);
           if (input.args[1] === "projects/:fullpath") {
-            return Effect.succeed(processOutput(JSON.stringify({ id: 100, path: "cobyte" })));
+            return Effect.succeed(processOutput(JSON.stringify({ id: 100, path: "raylane" })));
           }
           assert.deepStrictEqual(input.args, [
             "api",

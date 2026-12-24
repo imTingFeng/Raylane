@@ -1,4 +1,4 @@
-import "@cobyte/client-runtime/assembly-highlighting";
+import "@raylane/client-runtime/assembly-highlighting";
 import {
   getSharedHighlighter,
   setCustomExtension,

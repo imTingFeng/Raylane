@@ -1,4 +1,4 @@
-import { ModelSelection, ProviderSetupError, TextGenerationError } from "@cobyte/contracts";
+import { ModelSelection, ProviderSetupError, TextGenerationError } from "@raylane/contracts";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -22,10 +22,10 @@ import {
   ANTIGRAVITY_SIGN_IN_REQUIRED_MESSAGE,
   isAntigravitySignInRequiredError,
 } from "../provider/antigravityAuthSupport.ts";
-import type * as AcpSessionRuntime from "@cobyte/provider-acp/server/AcpSessionRuntime";
-import { collectSessionConfigOptionValues } from "@cobyte/provider-acp/server/runtimeModel";
-import * as TextGenerationOperations from "@cobyte/provider-core/server/textGenerationOperations";
-import { toJsonSchemaObject } from "@cobyte/provider-core/server/textGenerationUtils";
+import type * as AcpSessionRuntime from "@raylane/provider-acp/server/AcpSessionRuntime";
+import { collectSessionConfigOptionValues } from "@raylane/provider-acp/server/runtimeModel";
+import * as TextGenerationOperations from "@raylane/provider-core/server/textGenerationOperations";
+import { toJsonSchemaObject } from "@raylane/provider-core/server/textGenerationUtils";
 
 const ANTIGRAVITY_TIMEOUT_MS = 180_000;
 const MAX_OUTPUT_CHARS = 128_000;

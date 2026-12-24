@@ -1,4 +1,4 @@
-import type { PullRequestFileViewedState, PullRequestFilesViewedResult } from "@cobyte/contracts";
+import type { PullRequestFileViewedState, PullRequestFilesViewedResult } from "@raylane/contracts";
 
 export type FileViewedStates = ReadonlyMap<string, PullRequestFileViewedState>;
 

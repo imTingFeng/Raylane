@@ -1,4 +1,4 @@
-import { isZipError } from "@cobyte/client-runtime/zip/error";
+import { isZipError } from "@raylane/client-runtime/zip/error";
 import * as Schema from "effect/Schema";
 import type { PreviewFailureCode } from "./previewFailureMessages";
 

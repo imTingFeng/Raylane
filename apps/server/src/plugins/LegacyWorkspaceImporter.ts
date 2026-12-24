@@ -1,7 +1,7 @@
 // @effect-diagnostics nodeBuiltinImport:off -- The installed module is outside both the CLI bundle and Node SEA.
 import * as NodeModule from "node:module";
 import * as NodePath from "node:path";
-import type { LegacyImporterRuntime } from "@cobyte/plugin-sdk/legacyImporter";
+import type { LegacyImporterRuntime } from "@raylane/plugin-sdk/legacyImporter";
 import * as Effect from "effect/Effect";
 import { ControlPlaneError, type PluginControlPlaneService } from "./PluginControlPlane.ts";
 
@@ -19,7 +19,7 @@ export const loadLegacyImporter = Effect.fn("LegacyImporter.load")(function* (
     });
   return yield* Effect.try({
     try: () =>
-      NodeModule.createRequire(NodePath.join(root, "cobyte-plugin.json"))(
+      NodeModule.createRequire(NodePath.join(root, "raylane-plugin.json"))(
         "./dist/importer.cjs",
       ) as LegacyImporterRuntime,
     catch: (cause) =>

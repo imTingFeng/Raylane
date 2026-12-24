@@ -9,7 +9,7 @@ import type {
   SourceControlProviderDiscoveryItem,
   VcsDriverKind,
   VcsDiscoveryItem,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { ProjectDefaultsSettings } from "./ProjectDefaultsSettings";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
@@ -51,9 +51,9 @@ import {
 } from "./settingsLayout";
 import { useSearchableSetting, sourceControlHostSettingsSearchId } from "./settingsSearch";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
-import { sourceControlInstallHintText } from "@cobyte/client-runtime/contract-labels";
-import { isSourceControlProviderOffered } from "@cobyte/client-runtime/operations/projects";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
+import { sourceControlInstallHintText } from "@raylane/client-runtime/contract-labels";
+import { isSourceControlProviderOffered } from "@raylane/client-runtime/operations/projects";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
 import { sourceControlIcon } from "~/sourceControlPresentation";
 
 const EMPTY_DISCOVERY_RESULT: SourceControlDiscoveryResult = {

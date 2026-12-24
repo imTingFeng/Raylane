@@ -6,17 +6,17 @@ import {
   type OrchestrationV2TurnItem,
   ThreadId,
   TurnItemId,
-} from "@cobyte/contracts";
-import { searchableMessageSegments, searchablePlanSegments } from "@cobyte/shared/threadFindText";
-import { countThreadSearchOccurrences } from "@cobyte/shared/threadSearch";
-import { htmlRenderFromToolItem, mcpAppFromToolItem } from "@cobyte/shared/toolOutput";
+} from "@raylane/contracts";
+import { searchableMessageSegments, searchablePlanSegments } from "@raylane/shared/threadFindText";
+import { countThreadSearchOccurrences } from "@raylane/shared/threadSearch";
+import { htmlRenderFromToolItem, mcpAppFromToolItem } from "@raylane/shared/toolOutput";
 import * as Cache from "effect/Cache";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as RcRef from "effect/RcRef";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
-import * as NodeSqliteClient from "@cobyte/shared/nodeSqliteClient";
+import * as NodeSqliteClient from "@raylane/shared/nodeSqliteClient";
 import * as SqlClient from "effect/sql/SqlClient";
 import {
   ProjectionStoreReadError,

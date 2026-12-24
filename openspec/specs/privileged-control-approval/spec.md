@@ -2,7 +2,7 @@
 
 ## Purpose
 
-定义 CoByte 对防火墙规则修改的主会话独占限制，以及针对高风险权限变更的分类识别、异步人工审核门禁、不可自审批约束与全链路审计行为，防止子代理、外部链接或提示词注入在未经人类明确同意的情况下削弱安全防线。
+定义 Raylane 对防火墙规则修改的主会话独占限制，以及针对高风险权限变更的分类识别、异步人工审核门禁、不可自审批约束与全链路审计行为，防止子代理、外部链接或提示词注入在未经人类明确同意的情况下削弱安全防线。
 
 ## Requirements
 
@@ -12,7 +12,7 @@
 
 #### Scenario: 委托子代理尝试修改防火墙规则
 
-- **WHEN** 委托子线程（`subagent: true` 或具有父任务谱系的子线程）调用 `cobyte_plugin_config_patch` 或 `cobyte_plugin_set_enabled` 修改 `builtin.egress-guard`
+- **WHEN** 委托子线程（`subagent: true` 或具有父任务谱系的子线程）调用 `raylane_plugin_config_patch` 或 `raylane_plugin_set_enabled` 修改 `builtin.egress-guard`
 - **THEN** 系统直接拒绝请求并返回明确错误码（`main_session_required` / `capability_denied`），不创建审批单、不修改 `plugins.yml`，并在审计日志中记录该次被拒尝试
 
 #### Scenario: 外部无线程或跨链接客户端尝试修改防火墙规则
@@ -26,18 +26,18 @@
 
 1. 任何 `builtin.egress-guard` 的停用请求或规则放宽/模式变更（包括切换为 `audit-only`、放宽 `allowedHosts`、变更 `allowLoopbackHosts`、开启 `allowUdp: true`、尝试移除内置遥测拒绝域）；
 2. 任何插件扩大敏感权限边界的配置或清单变更（包括新增或放宽 `networkHosts`、`secretNamespaces`、更高权限的 `rpcScopes`）；
-3. 首次启用位于默认目录 `~/.cobyte/plugins/` 中尚未获人类批准的 `local-dev` 或 `community` 插件。
+3. 首次启用位于默认目录 `~/.raylane/plugins/` 中尚未获人类批准的 `local-dev` 或 `community` 插件。
 
 当本机活跃主会话发起上述重要权限变更时，系统 MUST 挂起该变更并生成待审核审批单，立即向 AI 返回 `{ status: "approval_required", requestId, riskLevel, summary, diffPreview, expiresAt }`，提示 AI 等待人工审核而不得阻塞长连接。
 
 #### Scenario: 主会话申请放宽防火墙白名单进入人工审核
 
-- **WHEN** 本机活跃主会话调用 `cobyte_plugin_config_patch` 向 `builtin.egress-guard` 的 `allowedHosts` 添加新外网域名（例如 `api.example.com`）
+- **WHEN** 本机活跃主会话调用 `raylane_plugin_config_patch` 向 `builtin.egress-guard` 的 `allowedHosts` 添加新外网域名（例如 `api.example.com`）
 - **THEN** 系统不直接修改 `plugins.yml` 或内存 `EgressPolicy`，而是创建一条 `pending` 状态审批单并推送到宿主 Control Center 审批队列，同时向 AI 返回 `status: "approval_required"`、唯一 `requestId`、变更前后 diff 摘要与过期时间
 
 #### Scenario: 首次启用默认目录中未审批的本地插件
 
-- **WHEN** 主会话调用 `cobyte_plugin_set_enabled` 首次启用 `~/.cobyte/plugins/` 下的某个新写入的本地插件
+- **WHEN** 主会话调用 `raylane_plugin_set_enabled` 首次启用 `~/.raylane/plugins/` 下的某个新写入的本地插件
 - **THEN** 系统检测到该插件尚未获得人工权限批准，生成包含其声明权限清单（`networkHosts`、`secretNamespaces`、`rpcScopes`、`storage`、`hooks`）的审批单并返回 `approval_required`
 
 ### Requirement: 内置遥测拒绝域基线保护
@@ -55,7 +55,7 @@
 
 #### Scenario: 用户在控制中心批准审批单后原子落盘并热更
 
-- **WHEN** 用户在 CoByte Control Center 查看审批单的完整变更 diff 后点击批准
+- **WHEN** 用户在 Raylane Control Center 查看审批单的完整变更 diff 后点击批准
 - **THEN** 服务端校验审批单仍为 `pending` 且未过期，核对 `plugins.yml` CAS 版本后原子写入配置并立即应用到运行态（例如调用 `egress.updatePolicy`），将审批单标记为 `approved`，写入哈希链审计日志，并向已订阅客户端广播结果
 
 #### Scenario: 用户拒绝审批单或审批单过期

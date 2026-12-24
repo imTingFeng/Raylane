@@ -1,4 +1,4 @@
-import { ChatFileAttachment, ChatImageAttachment } from "@cobyte/contracts";
+import { ChatFileAttachment, ChatImageAttachment } from "@raylane/contracts";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 

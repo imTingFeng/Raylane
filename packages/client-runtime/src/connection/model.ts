@@ -1,5 +1,5 @@
-import { EnvironmentId, type ExecutionEnvironmentDescriptor } from "@cobyte/contracts";
-import { RelayEnvironmentEndpointFailure } from "@cobyte/contracts/relay/client";
+import { EnvironmentId, type ExecutionEnvironmentDescriptor } from "@raylane/contracts";
+import { RelayEnvironmentEndpointFailure } from "@raylane/contracts/relay/client";
 import * as Schema from "effect/Schema";
 
 import { MarkedText } from "../errors/translatable.ts";
@@ -88,7 +88,7 @@ export const ConnectionBlockedReason = Schema.Literals([
 ]);
 export type ConnectionBlockedReason = typeof ConnectionBlockedReason.Type;
 
-/** A part of the path to an environment: this device, CoByte Connect, the host's tunnel, or CoByte on the host. */
+/** A part of the path to an environment: this device, Raylane Connect, the host's tunnel, or Raylane on the host. */
 export const ConnectionHop = Schema.Literals(["device", "relay", "tunnel", "server"]);
 export type ConnectionHop = typeof ConnectionHop.Type;
 
@@ -107,7 +107,7 @@ export type ConnectionFailureCause = typeof ConnectionFailureCause.Type;
 /**
  * Where and why a failure happened, when the code that saw it knows. See
  * `presentConnectionDiagnosis`. `via` names the route when the hop alone does
- * not: CoByte on the host can fail behind the tunnel or on a direct route.
+ * not: Raylane on the host can fail behind the tunnel or on a direct route.
  */
 const ConnectionFailureFields = {
   hop: Schema.optionalKey(ConnectionHop),
@@ -163,7 +163,7 @@ export type PreparedHttpAuthorization =
       readonly _tag: "Dpop";
       readonly accessToken: string;
       readonly expiresAtEpochMs: number;
-      /** Set when the token renews directly with the host instead of through CoByte Connect. */
+      /** Set when the token renews directly with the host instead of through Raylane Connect. */
       readonly directConnection?: DirectDpopConnection;
     };
 

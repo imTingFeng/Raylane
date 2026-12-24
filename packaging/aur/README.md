@@ -1,7 +1,7 @@
 # AUR packaging
 
-This directory maintains the [`cobyte-bin`](https://aur.archlinux.org/packages/cobyte-bin) and
-[`cobyte-nightly-bin`](https://aur.archlinux.org/packages/cobyte-nightly-bin) packages. Both
+This directory maintains the [`raylane-bin`](https://aur.archlinux.org/packages/raylane-bin) and
+[`raylane-nightly-bin`](https://aur.archlinux.org/packages/raylane-nightly-bin) packages. Both
 repackage the official x86_64 and ARM64 AppImages from GitHub Releases.
 
 ## Publishing

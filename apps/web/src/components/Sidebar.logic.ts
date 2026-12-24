@@ -1,48 +1,48 @@
-import type { EnvironmentServerConfig } from "@cobyte/client-runtime/connection";
-import { scopeThreadRef, scopedThreadKey } from "@cobyte/client-runtime/environment";
-import { resolveThreadWorkingStartedAt } from "@cobyte/client-runtime/state/models";
-import { isShownUnderParent } from "@cobyte/client-runtime/state/threads";
-import { backgroundWorkHoldsCompletion } from "@cobyte/shared/orchestrationV2PendingBackgroundWork";
-import { threadPullRequestSearchTerms } from "@cobyte/shared/threadPullRequests";
+import type { EnvironmentServerConfig } from "@raylane/client-runtime/connection";
+import { scopeThreadRef, scopedThreadKey } from "@raylane/client-runtime/environment";
+import { resolveThreadWorkingStartedAt } from "@raylane/client-runtime/state/models";
+import { isShownUnderParent } from "@raylane/client-runtime/state/threads";
+import { backgroundWorkHoldsCompletion } from "@raylane/shared/orchestrationV2PendingBackgroundWork";
+import { threadPullRequestSearchTerms } from "@raylane/shared/threadPullRequests";
 import * as React from "react";
 import { msg } from "gt-react";
 import { m, type MessageResolver } from "../i18n/messages";
 import {
   isAtomCommandInterrupted,
   type AtomCommandResult,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import {
   threadSearchMatchKey,
   threadSearchSubject,
   type ThreadSearchShell,
-} from "@cobyte/client-runtime/state/thread-search";
-import { foldSearchQuery, rankSearchItems, scoreThreadSearch } from "@cobyte/shared/paletteSearch";
+} from "@raylane/client-runtime/state/thread-search";
+import { foldSearchQuery, rankSearchItems, scoreThreadSearch } from "@raylane/shared/paletteSearch";
 import {
   type EnvironmentId,
   type ResolvedKeybindingsConfig,
   type ScopedThreadRef,
   type ThreadId,
-} from "@cobyte/contracts";
-import type { SidebarProjectSortOrder, SidebarThreadSortOrder } from "@cobyte/contracts/settings";
+} from "@raylane/contracts";
+import type { SidebarProjectSortOrder, SidebarThreadSortOrder } from "@raylane/contracts/settings";
 import type { AsyncResult } from "effect/reactivity";
 import {
   effectiveSnoozed,
   hasUnseenRunFailure,
   type ThreadSnoozeShell,
-} from "@cobyte/client-runtime/state/thread-settled";
+} from "@raylane/client-runtime/state/thread-settled";
 import {
   getThreadSortTimestamp,
   planPinnedReorder,
   sortThreads,
   toSortableTimestamp,
   type ThreadSortInput,
-} from "@cobyte/client-runtime/state/thread-sort";
+} from "@raylane/client-runtime/state/thread-sort";
 import type { SidebarThreadSummary, Thread } from "../types";
 import { normalizeSearchText } from "../lib/utils";
 import { isLatestRunSettled } from "../session-logic";
-import { THREAD_STATUS_TEXT } from "@cobyte/client-runtime/state/thread-activity-announcement";
+import { THREAD_STATUS_TEXT } from "@raylane/client-runtime/state/thread-activity-announcement";
 import { observeIntersection } from "../lib/observeIntersection";
-import { deadlineAfter, deadlineStore, type ClockStore } from "@cobyte/client-runtime/clock";
+import { deadlineAfter, deadlineStore, type ClockStore } from "@raylane/client-runtime/clock";
 import { useDeadlinePassed } from "../hooks/useDeadline";
 import { legacyProjectCwdPreferenceKey } from "../uiStateStore";
 import { isElectron } from "../env";
@@ -1009,11 +1009,11 @@ export type SidebarV2TopStatusKind =
   | "woke"
   | "working";
 
-export { sortActiveThreadsByOrderKey as sortThreadsForSidebar } from "@cobyte/client-runtime/state/thread-sort";
-export { sortInboxThreadsByReturn } from "@cobyte/client-runtime/state/thread-inbox";
+export { sortActiveThreadsByOrderKey as sortThreadsForSidebar } from "@raylane/client-runtime/state/thread-sort";
+export { sortInboxThreadsByReturn } from "@raylane/client-runtime/state/thread-inbox";
 
-export { pinOrderKeyBetween } from "@cobyte/client-runtime/state/thread-sort";
-export { sortPinnedThreadsByOrderKey as sortPinnedThreadsForSidebar } from "@cobyte/client-runtime/state/thread-sort";
+export { pinOrderKeyBetween } from "@raylane/client-runtime/state/thread-sort";
+export { sortPinnedThreadsByOrderKey as sortPinnedThreadsForSidebar } from "@raylane/client-runtime/state/thread-sort";
 
 const EMPTY_CONTENT_MATCH_KEYS: ReadonlySet<string> = new Set<string>();
 

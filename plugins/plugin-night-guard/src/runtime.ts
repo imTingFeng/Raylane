@@ -4,9 +4,9 @@ import * as NodeCrypto from "node:crypto";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import type { PluginConfigServiceHandle } from "@cobyte/plugin-kernel/configService";
-import { isValidRpcNamespace } from "@cobyte/plugin-sdk/bridge";
-import type { JsonNode } from "@cobyte/plugin-ui-renderer/protocol";
+import type { PluginConfigServiceHandle } from "@raylane/plugin-kernel/configService";
+import { isValidRpcNamespace } from "@raylane/plugin-sdk/bridge";
+import type { JsonNode } from "@raylane/plugin-ui-renderer/protocol";
 
 import {
   DEFAULT_NIGHT_GUARD_CONFIG,

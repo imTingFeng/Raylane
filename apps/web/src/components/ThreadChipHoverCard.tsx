@@ -1,5 +1,5 @@
-import type { EnvironmentThreadShell } from "@cobyte/client-runtime/state/models";
-import { resolveProviderInstanceDisplayName } from "@cobyte/client-runtime/state/provider-instance-display";
+import type { EnvironmentThreadShell } from "@raylane/client-runtime/state/models";
+import { resolveProviderInstanceDisplayName } from "@raylane/client-runtime/state/provider-instance-display";
 import { CircleAlertIcon, GitBranchIcon } from "lucide-react";
 import { useGT } from "gt-react";
 

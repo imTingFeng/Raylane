@@ -18,10 +18,10 @@ import {
   type RemoteWorkspaceImagePreview,
   type ServerProvider,
   type ServerSettings,
-} from "@cobyte/contracts";
-import * as PluginKernel from "@cobyte/plugin-kernel";
-import { RemoteError } from "@cobyte/plugin-remote-gateway";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/contracts";
+import * as PluginKernel from "@raylane/plugin-kernel";
+import { RemoteError } from "@raylane/plugin-remote-gateway";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -959,7 +959,8 @@ export async function handleGitOps(input: {
       rawRepoSlug && rawRepoSlug !== "." && rawRepoSlug !== ".." ? rawRepoSlug : "repo";
     const rawBranchSlug = branch.replace(/[^A-Za-z0-9._-]+/gu, "-").replace(/^-+|-+$/gu, "");
     const branchSlug = `${rawBranchSlug && rawBranchSlug !== "." && rawBranchSlug !== ".." ? rawBranchSlug : "wt"}-${NodeCrypto.randomBytes(4).toString("hex")}`;
-    const baseDir = input.worktreesDir ?? NodePath.join(NodePath.dirname(cwd), ".cobyte-worktrees");
+    const baseDir =
+      input.worktreesDir ?? NodePath.join(NodePath.dirname(cwd), ".raylane-worktrees");
     const targetDir = await prepareManagedWorktreeTarget(baseDir, [repoSlug, branchSlug]);
     const branchExists = await execGit(cwd, [
       "show-ref",
@@ -2047,7 +2048,7 @@ export async function handleRpcCall(
   if (method === "server.probe") {
     const info = deps.hostInfo
       ? await deps.hostInfo()
-      : { environmentId: "local", label: "CoByte Host" };
+      : { environmentId: "local", label: "Raylane Host" };
     return { ok: true, ...info };
   }
   if (method === "server.getSettings") {
@@ -2090,7 +2091,7 @@ export async function handleRpcCall(
     const [info, providers] = await Promise.all([
       deps.hostInfo
         ? deps.hostInfo()
-        : Promise.resolve({ environmentId: "local", label: "CoByte Host" }),
+        : Promise.resolve({ environmentId: "local", label: "Raylane Host" }),
       deps.getProviders ? deps.getProviders().catch(() => []) : Promise.resolve([]),
     ]);
     return { host: info, providers };

@@ -35,7 +35,7 @@ interface WorkspacePackageJson {
     readonly types?: string;
     readonly exports?: Readonly<Record<string, ExportEntry>>;
   };
-  readonly cobytePublish?: {
+  readonly raylanePublish?: {
     readonly publicName: string;
     readonly peerDependencies?: Readonly<Record<string, string>>;
   };
@@ -70,14 +70,14 @@ interface VerifiedPackageSummary {
 const TARGET_PACKAGES = [
   {
     workspaceDir: "packages/plugin-sdk",
-    workspaceFilter: "@cobyte/plugin-sdk",
-    expectedPublicName: "@cobyte-dev/plugin-sdk",
+    workspaceFilter: "@raylane/plugin-sdk",
+    expectedPublicName: "@raylane/plugin-sdk",
     forbidEffect: false,
   },
   {
     workspaceDir: "packages/plugin-ui-renderer",
-    workspaceFilter: "@cobyte/plugin-ui-renderer",
-    expectedPublicName: "@cobyte-dev/plugin-ui-renderer",
+    workspaceFilter: "@raylane/plugin-ui-renderer",
+    expectedPublicName: "@raylane/plugin-ui-renderer",
     forbidEffect: true,
   },
 ] as const;
@@ -120,7 +120,7 @@ function withRepoBinPath(repoRoot: string): NodeJS.ProcessEnv {
   };
 }
 
-// oxlint-disable-next-line cobyte/no-global-process-runtime -- Standalone CLI script runs outside Effect HostProcess runtime.
+// oxlint-disable-next-line raylane/no-global-process-runtime -- Standalone CLI script runs outside Effect HostProcess runtime.
 const IS_WINDOWS = NodeOS.platform() === "win32";
 
 function runSyncOrThrow(
@@ -204,10 +204,10 @@ function buildPublicManifest(
   expectedPublicName: string,
   versionOverride?: string,
 ): Record<string, unknown> {
-  const publicName = pkg.cobytePublish?.publicName;
+  const publicName = pkg.raylanePublish?.publicName;
   if (publicName !== expectedPublicName) {
     throw new Error(
-      `Expected cobytePublish.publicName="${expectedPublicName}" in ${pkg.name}, got "${String(publicName)}".`,
+      `Expected raylanePublish.publicName="${expectedPublicName}" in ${pkg.name}, got "${String(publicName)}".`,
     );
   }
   if (!pkg.publishConfig?.exports || !pkg.publishConfig.main || !pkg.publishConfig.types) {
@@ -234,8 +234,8 @@ function buildPublicManifest(
       access: pkg.publishConfig.access ?? "public",
       provenance: pkg.publishConfig.provenance ?? true,
     },
-    ...(pkg.cobytePublish?.peerDependencies
-      ? { peerDependencies: pkg.cobytePublish.peerDependencies }
+    ...(pkg.raylanePublish?.peerDependencies
+      ? { peerDependencies: pkg.raylanePublish.peerDependencies }
       : {}),
     ...(pkg.engines ? { engines: pkg.engines } : {}),
   };
@@ -416,7 +416,7 @@ function verifyExternalConsumerProject(input: {
 
   NodeFS.writeFileSync(
     NodePath.join(consumerDir, "package.json"),
-    `${JSON.stringify({ name: "external-cobyte-sdk-consumer", private: true, type: "module" }, null, 2)}\n`,
+    `${JSON.stringify({ name: "external-raylane-sdk-consumer", private: true, type: "module" }, null, 2)}\n`,
     "utf8",
   );
   NodeFS.writeFileSync(
@@ -442,17 +442,17 @@ function verifyExternalConsumerProject(input: {
 
   const smokeTs = [
     'import * as Effect from "effect/Effect";',
-    'import * as SdkRoot from "@cobyte-dev/plugin-sdk";',
-    'import { decodePluginManifest, type CoBytePluginManifest } from "@cobyte-dev/plugin-sdk/manifest";',
-    'import { isApiVersionCompatible, resolveHostPlatform } from "@cobyte-dev/plugin-sdk/registry";',
-    'import { isValidRpcNamespace } from "@cobyte-dev/plugin-sdk/bridge";',
-    'import { computeProfileKey } from "@cobyte-dev/plugin-sdk/cacheGuard";',
-    'import { defineServerPlugin } from "@cobyte-dev/plugin-sdk/server";',
-    'import type { LegacyImporterRuntime } from "@cobyte-dev/plugin-sdk/legacyImporter";',
-    'import * as UiRoot from "@cobyte-dev/plugin-ui-renderer";',
-    'import { FROZEN_PRIMITIVE_NAMES, type JsonNode } from "@cobyte-dev/plugin-ui-renderer/protocol";',
-    'import { isValidSandboxEnvelope } from "@cobyte-dev/plugin-ui-renderer/sandboxBridge";',
-    'import { buildPluginClientAssetUrl, computeSha256HexWeb, verifyUiModuleAssetSha256 } from "@cobyte-dev/plugin-ui-renderer/moduleProtocol";',
+    'import * as SdkRoot from "@raylane/plugin-sdk";',
+    'import { decodePluginManifest, type RaylanePluginManifest } from "@raylane/plugin-sdk/manifest";',
+    'import { isApiVersionCompatible, resolveHostPlatform } from "@raylane/plugin-sdk/registry";',
+    'import { isValidRpcNamespace } from "@raylane/plugin-sdk/bridge";',
+    'import { computeProfileKey } from "@raylane/plugin-sdk/cacheGuard";',
+    'import { defineServerPlugin } from "@raylane/plugin-sdk/server";',
+    'import type { LegacyImporterRuntime } from "@raylane/plugin-sdk/legacyImporter";',
+    'import * as UiRoot from "@raylane/plugin-ui-renderer";',
+    'import { FROZEN_PRIMITIVE_NAMES, type JsonNode } from "@raylane/plugin-ui-renderer/protocol";',
+    'import { isValidSandboxEnvelope } from "@raylane/plugin-ui-renderer/sandboxBridge";',
+    'import { buildPluginClientAssetUrl, computeSha256HexWeb, verifyUiModuleAssetSha256 } from "@raylane/plugin-ui-renderer/moduleProtocol";',
     "",
     "const manifestInput = {",
     '  id: "community.smoke",',
@@ -464,7 +464,7 @@ function verifyExternalConsumerProject(input: {
     '  permissions: { storage: "none" as const },',
     "};",
     "",
-    "const manifest: CoBytePluginManifest = await Effect.runPromise(decodePluginManifest(manifestInput));",
+    "const manifest: RaylanePluginManifest = await Effect.runPromise(decodePluginManifest(manifestInput));",
     "const plugin = defineServerPlugin({ manifest, activate: () => Effect.void });",
     "const _legacyTypeRef: LegacyImporterRuntime | null = null;",
     "const node: JsonNode = {",
@@ -516,12 +516,12 @@ function verifyHelloExampleTemplate(input: {
   readonly scratchRoot: string;
   readonly packages: ReadonlyArray<VerifiedPackageSummary>;
 }): void {
-  const sourceExample = NodePath.join(input.repoRoot, "examples", "plugins", "hello-cobyte");
+  const sourceExample = NodePath.join(input.repoRoot, "examples", "plugins", "hello-raylane");
   if (!NodeFS.existsSync(sourceExample)) {
     throw new Error(`Missing community example template at ${sourceExample}.`);
   }
 
-  const exampleWorkDir = NodePath.join(input.scratchRoot, "hello-cobyte-example");
+  const exampleWorkDir = NodePath.join(input.scratchRoot, "hello-raylane-example");
   NodeFS.cpSync(sourceExample, exampleWorkDir, { recursive: true });
   const nodeModulesDir = NodePath.join(exampleWorkDir, "node_modules");
 
@@ -570,16 +570,25 @@ function main(): void {
 
   if (!args.skipBuild) {
     console.log(
-      "[verify-public-sdk-pack] Building @cobyte/plugin-sdk and @cobyte/plugin-ui-renderer...",
+      "[verify-public-sdk-pack] Building @raylane/plugin-sdk and @raylane/plugin-ui-renderer...",
     );
     runSyncOrThrow(
       vp.command,
-      ["run", "--filter", "@cobyte/plugin-sdk", "--filter", "@cobyte/plugin-ui-renderer", "build"],
+      [
+        "run",
+        "--filter",
+        "@raylane/plugin-sdk",
+        "--filter",
+        "@raylane/plugin-ui-renderer",
+        "build",
+      ],
       { cwd: repoRoot, env, viaCmdOnWin: vp.viaCmdOnWin },
     );
   }
 
-  const scratchRoot = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-public-sdk-pack-"));
+  const scratchRoot = NodeFS.mkdtempSync(
+    NodePath.join(NodeOS.tmpdir(), "raylane-public-sdk-pack-"),
+  );
   try {
     const verifiedSummaries: Array<VerifiedPackageSummary> = [];
 
@@ -683,7 +692,7 @@ function main(): void {
     });
 
     console.log(
-      "[verify-public-sdk-pack] Verifying examples/plugins/hello-cobyte against packed tarballs...",
+      "[verify-public-sdk-pack] Verifying examples/plugins/hello-raylane against packed tarballs...",
     );
     verifyHelloExampleTemplate({
       repoRoot,

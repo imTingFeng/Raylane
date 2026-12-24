@@ -6,7 +6,7 @@ import {
   selectRunningSubprocessTerminalIds,
   type KnownTerminalSession,
   type TerminalSessionState,
-} from "@cobyte/client-runtime/state/terminal";
+} from "@raylane/client-runtime/state/terminal";
 import {
   EnvironmentId,
   ThreadId,
@@ -14,7 +14,7 @@ import {
   AuthTerminalOperateScope,
   TerminalAttachInput,
   type TerminalSummary,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";

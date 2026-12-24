@@ -1,4 +1,4 @@
-import type { OrchestrationV2PlanArtifact, OrchestrationV2TurnItem } from "@cobyte/contracts";
+import type { OrchestrationV2PlanArtifact, OrchestrationV2TurnItem } from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 
 export type TodoListPlan = Extract<OrchestrationV2PlanArtifact, { readonly kind: "todo_list" }>;

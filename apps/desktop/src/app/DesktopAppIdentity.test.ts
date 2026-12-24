@@ -21,9 +21,9 @@ const defaultEnvironmentInput = {
   platform: "darwin",
   processArch: "arm64",
   appVersion: "1.2.3",
-  appPath: "/Applications/CoByte.app/Contents/Resources/app.asar",
+  appPath: "/Applications/Raylane.app/Contents/Resources/app.asar",
   isPackaged: true,
-  resourcesPath: "/Applications/CoByte.app/Contents/Resources",
+  resourcesPath: "/Applications/Raylane.app/Contents/Resources",
   runningUnderArm64Translation: false,
 } satisfies DesktopEnvironment.MakeDesktopEnvironmentInput;
 
@@ -40,7 +40,7 @@ interface ElectronAppCalls {
 const layerElectronApp = (calls: ElectronAppCalls) =>
   Layer.succeed(ElectronApp.ElectronApp, {
     metadata: Effect.die("unexpected metadata read"),
-    name: Effect.succeed("CoByte"),
+    name: Effect.succeed("Raylane"),
     systemLocale: Effect.succeed("en-US"),
     preferredSystemLanguages: Effect.succeed(["en-US"]),
     whenReady: Effect.void,
@@ -136,7 +136,7 @@ const withIdentity = <A, E, R>(
                     input.legacyPathExists === true && /T3 Code \((Alpha|Dev)\)/.test(path),
                   ),
             readFileString: () =>
-              Effect.succeed(input.packageJson ?? '{"cobyteCommitHash":"abcdef1234567890"}'),
+              Effect.succeed(input.packageJson ?? '{"raylaneCommitHash":"abcdef1234567890"}'),
           }),
         ),
         Layer.provideMerge(layerAssets(input.pngIconPath ?? Option.none())),
@@ -154,7 +154,7 @@ describe("DesktopAppIdentity", () => {
         const identity = yield* DesktopAppIdentity.DesktopAppIdentity;
         const userDataPath = yield* identity.resolveUserDataPath;
 
-        assert.equal(userDataPath, "/Users/alice/Library/Application Support/cobyte");
+        assert.equal(userDataPath, "/Users/alice/Library/Application Support/raylane");
       }),
       { legacyPathExists: true },
     ),
@@ -171,8 +171,8 @@ describe("DesktopAppIdentity", () => {
         environment: {
           platform: "win32",
           env: {
-            COBYTE_DESKTOP_CLIENT_ONLY: "true",
-            COBYTE_HOME: "/workspace/client-home",
+            RAYLANE_DESKTOP_CLIENT_ONLY: "true",
+            RAYLANE_HOME: "/workspace/client-home",
             VITE_DEV_SERVER_URL: "http://localhost:5173",
           },
         },
@@ -199,20 +199,20 @@ describe("DesktopAppIdentity", () => {
   it.effect.each([
     {
       stage: "Beta",
-      displayName: "CoByte",
-      runtimeName: "CoByte",
+      displayName: "Raylane",
+      runtimeName: "Raylane",
       environment: {},
     },
     {
       stage: "Nightly",
-      displayName: "CoByte (Nightly)",
-      runtimeName: "CoByte Nightly",
+      displayName: "Raylane (Nightly)",
+      runtimeName: "Raylane Nightly",
       environment: { appVersion: "0.0.43-nightly.20260929.2428" },
     },
     {
       stage: "Dev",
-      displayName: "CoByte (Dev)",
-      runtimeName: "CoByte Dev",
+      displayName: "Raylane (Dev)",
+      runtimeName: "Raylane Dev",
       environment: { env: { VITE_DEV_SERVER_URL: "http://localhost:5173" } },
     },
   ])(

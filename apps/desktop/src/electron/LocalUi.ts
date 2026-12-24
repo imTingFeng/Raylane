@@ -59,7 +59,7 @@ export function watchLocalUi({ stateDir, version }: { stateDir: string; version:
   let closed = false;
   let awaitingReady = false;
   let deadline: ReturnType<typeof NodeTimers.setTimeout> | undefined;
-  const origin = "cobyte://app/";
+  const origin = "raylane://app/";
   const reload = () => {
     for (const win of Electron.BrowserWindow.getAllWindows()) {
       if (!win.isDestroyed() && win.webContents.getURL().startsWith(origin))

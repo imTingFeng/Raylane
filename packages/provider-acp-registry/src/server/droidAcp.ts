@@ -1,5 +1,5 @@
-import { type OrchestrationV2UserInputQuestion, TrimmedNonEmptyString } from "@cobyte/contracts";
-import type { AcpAdapterV2Flavor } from "@cobyte/provider-acp/server/adapter";
+import { type OrchestrationV2UserInputQuestion, TrimmedNonEmptyString } from "@raylane/contracts";
+import type { AcpAdapterV2Flavor } from "@raylane/provider-acp/server/adapter";
 import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 

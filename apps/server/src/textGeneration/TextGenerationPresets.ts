@@ -1,9 +1,9 @@
-import type { ModelSelection, ProviderOptionSelection } from "@cobyte/contracts";
-import type { TextGenerationPolicy } from "@cobyte/provider-core/server/textGenerationPolicy";
+import type { ModelSelection, ProviderOptionSelection } from "@raylane/contracts";
+import type { TextGenerationPolicy } from "@raylane/provider-core/server/textGenerationPolicy";
 import {
   EXTERNAL_COMPACTION_REASONING_OPTION_IDS,
   withDefaultExternalCompactionReasoningOption,
-} from "@cobyte/shared/externalCompaction";
+} from "@raylane/shared/externalCompaction";
 
 export { withDefaultExternalCompactionReasoningOption };
 

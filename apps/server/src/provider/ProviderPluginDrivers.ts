@@ -6,7 +6,7 @@ import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
 import * as Scope from "effect/Scope";
 
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as ServerConfig from "../config.ts";
 import { PluginControlPlane } from "../plugins/PluginControlPlane.ts"; // cobyte-seam-import:kernel-mount
 import { ProviderProcesses } from "../process/providerProcesses.ts";

@@ -7,9 +7,9 @@ import {
   EMPTY_ASSET_URL_ATOM,
   makeRevisionedAssetUrlFamily,
   resolveAssetUrl,
-} from "@cobyte/client-runtime/state/assets";
-import { squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
-import { AssetResource, EnvironmentId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/state/assets";
+import { squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
+import { AssetResource, EnvironmentId } from "@raylane/contracts";
 import { AsyncResult } from "effect/reactivity";
 
 import { assetEnvironment } from "~/state/assets";
@@ -17,7 +17,7 @@ import { useFilesystemReadAccess } from "~/state/filesystem";
 import { usePreparedConnection } from "~/state/session";
 import { useAtomQueryRunner } from "~/state/use-atom-query-runner";
 
-export { resolveAssetUrl } from "@cobyte/client-runtime/state/assets";
+export { resolveAssetUrl } from "@raylane/client-runtime/state/assets";
 
 export type AssetUrlState = RuntimeAssetUrlState & { readonly waiting?: boolean };
 

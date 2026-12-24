@@ -1,6 +1,6 @@
 import { pipe } from "effect/Function";
-import type { DesktopBridge } from "@cobyte/contracts";
-import { safeErrorLogAttributes } from "@cobyte/client-runtime/errors";
+import type { DesktopBridge } from "@raylane/contracts";
+import { safeErrorLogAttributes } from "@raylane/client-runtime/errors";
 import * as Schema from "effect/Schema";
 import { useSyncExternalStore } from "react";
 import {
@@ -39,7 +39,7 @@ type ThemeSnapshot = {
 
 type DesktopThemeBridge = Pick<DesktopBridge, "setTheme">;
 
-const STORAGE_KEY = "cobyte:theme";
+const STORAGE_KEY = "raylane:theme";
 const MEDIA_QUERY = "(prefers-color-scheme: dark)";
 const DEFAULT_THEME_SNAPSHOT: ThemeSnapshot = {
   theme: "system",

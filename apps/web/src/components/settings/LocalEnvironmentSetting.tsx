@@ -1,4 +1,4 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import { T, useGT } from "gt-react";
 import { useState } from "react";
@@ -38,7 +38,7 @@ export function LocalEnvironmentSetting() {
       <SettingsRow
         {...searchableSetting("local-environment")}
         description={gt(
-          "A separate server is running on this computer. Pair it with `cobyte pair` if needed. Quitting CoByte leaves it running.",
+          "A separate server is running on this computer. Pair it with `raylane pair` if needed. Quitting Raylane leaves it running.",
         )}
       />
     );
@@ -70,7 +70,7 @@ export function LocalEnvironmentSetting() {
         description={
           enabled
             ? gt(
-                "Run agents on this computer. Turn off to use CoByte only with remote environments.",
+                "Run agents on this computer. Turn off to use Raylane only with remote environments.",
               )
             : gt("Turned off. Agents only run in remote environments.")
         }
@@ -90,7 +90,7 @@ export function LocalEnvironmentSetting() {
         <SettingsRow
           title={gt("Keep server running on exit")}
           description={gt(
-            "Keep local agents and terminals running when you quit CoByte. Reopen the app to reconnect.",
+            "Keep local agents and terminals running when you quit Raylane. Reopen the app to reconnect.",
           )}
           control={
             <Switch
@@ -127,13 +127,13 @@ export function LocalEnvironmentSetting() {
             <AlertDialogDescription>
               {changeBackground
                 ? gt(
-                    "CoByte will restart the local server now. Running agents and terminals will stop. Finish active work first.",
+                    "Raylane will restart the local server now. Running agents and terminals will stop. Finish active work first.",
                   )
                 : enabled
                   ? gt(
-                      "CoByte will restart without running a server on this computer. Any agents and terminals running here will stop, and other devices will no longer be able to connect to this computer. Your projects, history, and remote environments are unaffected.",
+                      "Raylane will restart without running a server on this computer. Any agents and terminals running here will stop, and other devices will no longer be able to connect to this computer. Your projects, history, and remote environments are unaffected.",
                     )
-                  : gt("CoByte will restart and start running a server on this computer again.")}
+                  : gt("Raylane will restart and start running a server on this computer again.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {error ? <p className="px-6 pb-4 text-sm text-destructive">{error}</p> : null}

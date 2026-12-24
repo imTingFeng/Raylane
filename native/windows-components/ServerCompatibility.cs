@@ -2,7 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 
-namespace CoByte.Components
+namespace Raylane.Components
 {
     internal static class ServerCompatibility
     {
@@ -12,7 +12,7 @@ namespace CoByte.Components
             info.RedirectStandardOutput = true;
             info.RedirectStandardError = true;
             info.StandardOutputEncoding = Files.Utf8;
-            foreach (var name in new[] { "NODE_OPTIONS", "NODE_PATH", "ELECTRON_RUN_AS_NODE", "COBYTE_COMPONENT_MANAGER" })
+            foreach (var name in new[] { "NODE_OPTIONS", "NODE_PATH", "ELECTRON_RUN_AS_NODE", "RAYLANE_COMPONENT_MANAGER" })
                 info.EnvironmentVariables.Remove(name);
             using (var child = Process.Start(info))
             {

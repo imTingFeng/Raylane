@@ -11,8 +11,8 @@ import {
   UsageLimitSourceConfig,
   isSecretReference,
   secretSettingsFields,
-} from "@cobyte/contracts";
-import { acpRegistryClient } from "@cobyte/provider-acp-registry/client";
+} from "@raylane/contracts";
+import { acpRegistryClient } from "@raylane/provider-acp-registry/client";
 import {
   readSecretFieldValues,
   SOURCE_CONTROL_HOST_SECRET_FIELDS,

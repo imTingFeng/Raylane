@@ -42,7 +42,7 @@ export const useThreadDetailsPreferences = create<{
         }),
     }),
     {
-      name: "cobyte:thread-details-preferences",
+      name: "raylane:thread-details-preferences",
       storage: createJSONStorage(() =>
         resolveStorage(typeof window !== "undefined" ? window.localStorage : undefined),
       ),

@@ -1,6 +1,6 @@
-import { normalizeGitRemoteUrl } from "@cobyte/shared/git";
-import { isSshRemoteUrl } from "@cobyte/shared/sourceControl";
-import { parseGitRemoteHost } from "@cobyte/source-control-core/shared/definition";
+import { normalizeGitRemoteUrl } from "@raylane/shared/git";
+import { isSshRemoteUrl } from "@raylane/shared/sourceControl";
+import { parseGitRemoteHost } from "@raylane/source-control-core/shared/definition";
 import { definition } from "../shared/definition.ts";
 import { isGitHubHost } from "./GitHubCredentials.ts";
 

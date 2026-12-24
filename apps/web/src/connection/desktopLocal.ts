@@ -1,9 +1,9 @@
-import type { ConnectionTarget } from "@cobyte/client-runtime/connection";
+import type { ConnectionTarget } from "@raylane/client-runtime/connection";
 import {
   PRIMARY_LOCAL_ENVIRONMENT_ID,
   type DesktopBridge,
   type DesktopEnvironmentBootstrap,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 const DESKTOP_LOCAL_CONNECTION_ID_PREFIX = "local:";
 

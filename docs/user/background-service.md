@@ -1,6 +1,6 @@
-# Running CoByte in the background
+# Running Raylane in the background
 
-On Linux, macOS, and Windows, CoByte can run as a service for your user so you
+On Linux, macOS, and Windows, Raylane can run as a service for your user so you
 do not need to keep a terminal open.
 
 ## Keep a Windows desktop session running
@@ -9,7 +9,7 @@ The standard Windows desktop normally stops its own local server when you quit.
 To leave local agents and terminals running, open Settings and turn on **Keep server
 running on exit** under **Local environment**. Finish active work before confirming.
 Changing the setting restarts the local server and interrupts running tasks.
-Reopen CoByte with the same Windows account and profile to reconnect. Turn the
+Reopen Raylane with the same Windows account and profile to reconnect. Turn the
 setting off and confirm the restart to restore the default behavior.
 
 Background hosting applies to an ordinary quit. Finish any running tasks before
@@ -17,28 +17,28 @@ changing network access or Tailscale Serve settings, or installing a desktop
 update. These operations stop the desktop-managed server.
 
 This option applies to the native Windows backend. It does not install a service
-or start CoByte at sign-in. The host needs to stay awake. A separately started
+or start Raylane at sign-in. The host needs to stay awake. A separately started
 server keeps running when the desktop quits, regardless of this setting. Web,
 client-only desktop and remote connections do not own that server. Use the
 instructions below if the host should start independently of the desktop.
 
 ## Manage the service
 
-Install the `t3` CLI first ([Install CoByte](./install.md#command-line)), then
-run these commands on the machine that will host CoByte:
+Install the `t3` CLI first ([Install Raylane](./install.md#command-line)), then
+run these commands on the machine that will host Raylane:
 
-| Task                                  | Command                 |
-| ------------------------------------- | ----------------------- |
-| Set up access from your other devices | `t3 up`                 |
-| See how your other devices reach it   | `t3 status`             |
-| Install and start                     | `t3 service install`    |
-| Inspect status and log location       | `cobyte service status` |
-| Move to a newer release               | `t3 update`             |
-| Restart                               | `t3 service restart`    |
-| Stop and remove from startup          | `t3 service uninstall`  |
+| Task                                  | Command                  |
+| ------------------------------------- | ------------------------ |
+| Set up access from your other devices | `t3 up`                  |
+| See how your other devices reach it   | `t3 status`              |
+| Install and start                     | `t3 service install`     |
+| Inspect status and log location       | `raylane service status` |
+| Move to a newer release               | `t3 update`              |
+| Restart                               | `t3 service restart`     |
+| Stop and remove from startup          | `t3 service uninstall`   |
 
 Uninstalling the service leaves your projects, threads, and settings intact.
-Running `t3 service install` again repairs a service that `cobyte service status`
+Running `t3 service install` again repairs a service that `raylane service status`
 reports as broken.
 
 `t3 update` downloads the newest release on your channel and switches `t3`
@@ -48,7 +48,7 @@ the old version until you run `t3 service restart`. Pass `--yes` from a
 script. A server you started by hand is left running; stop and start it again
 to pick up the new version. Wait for any remote update already in progress
 before updating; to match a remote client's version, follow
-[Updating CoByte](./updating.md).
+[Updating Raylane](./updating.md).
 
 Pass an exact version (`t3 update 0.0.42`) to pin one, `--channel nightly` to
 switch trains, or `--allow-downgrade` to move backwards. `preview` is a
@@ -58,39 +58,39 @@ installing one.
 
 `t3 uninstall` removes the background service, the `t3` launcher, and the
 downloaded versions after showing you the list and asking once. Your projects,
-threads, and settings under `~/.cobyte/userdata` are kept, along with `service.env`
+threads, and settings under `~/.raylane/userdata` are kept, along with `service.env`
 under T3 home. Pass `--yes` from a script.
 
 ## Local network access
 
 A new service answers only on this machine. Other devices reach it through
-CoByte Connect, or directly once you choose the local network in `t3 up` (or run
-`t3 up --lan`, which sets `COBYTE_LAN=true` in `service.env`). It then listens on
+Raylane Connect, or directly once you choose the local network in `t3 up` (or run
+`t3 up --lan`, which sets `RAYLANE_LAN=true` in `service.env`). It then listens on
 your local network and Tailscale addresses, so the desktop and mobile apps on
-the same network connect directly instead of through CoByte Connect. It still does
+the same network connect directly instead of through Raylane Connect. It still does
 not answer on public addresses. Anyone on the same network can reach the port,
 so a pairing code is all that keeps them out. The hosted web app at app.cobyte.didyou.eat
-stays on CoByte Connect, because browsers block plain HTTP from an HTTPS page.
+stays on Raylane Connect, because browsers block plain HTTP from an HTTPS page.
 
-A service installed before `COBYTE_LAN` existed keeps listening on the local
+A service installed before `RAYLANE_LAN` existed keeps listening on the local
 network. `t3 status` says so, and `t3 up --no-lan` turns it off. Any
-`COBYTE_HOST` value replaces this setting.
+`RAYLANE_HOST` value replaces this setting.
 
 ## Configure the service environment
 
 Put custom environment variables in `service.env` under the service's T3 home
-directory, normally `~/.cobyte/service.env`. This file survives service installation
+directory, normally `~/.raylane/service.env`. This file survives service installation
 and updates. For example:
 
 ```dotenv
-COBYTE_PORT=3773
-COBYTE_HOST=127.0.0.1
+RAYLANE_PORT=3773
+RAYLANE_HOST=127.0.0.1
 ```
 
 Use `KEY=VALUE` entries, quoting values that contain spaces or `#`. Values are
 literal: shell commands and variable expansion are not evaluated. Entries
-override the inherited service environment, except for `PATH`, `COBYTE_HOME`,
-`COBYTE_BOOT_SERVICE_UNIT`, and `COBYTE_SERVICE_LAUNCHER_CONTEXT` (including case variants).
+override the inherited service environment, except for `PATH`, `RAYLANE_HOME`,
+`RAYLANE_BOOT_SERVICE_UNIT`, and `RAYLANE_SERVICE_LAUNCHER_CONTEXT` (including case variants).
 
 Run `t3 service restart` after changing the file. Changes apply when the service
 starts again; switching the server version alone keeps the current values.
@@ -98,11 +98,11 @@ For a service installed before env-file support, run `t3 service install` once
 with an up-to-date CLI.
 A missing file is ignored; other read failures stop service startup.
 If the file contains credentials, restrict access to that file with `chmod 600`
-(for the default T3 home, `chmod 600 ~/.cobyte/service.env`).
+(for the default T3 home, `chmod 600 ~/.raylane/service.env`).
 
 ## Platform support
 
-Linux needs systemd user services. Setup enables lingering so CoByte starts at
+Linux needs systemd user services. Setup enables lingering so Raylane starts at
 boot and keeps running after logout. If this needs administrator permission,
 setup prints a recovery command before changing the service.
 
@@ -112,14 +112,14 @@ nobody is logged in at the Mac's screen can fail at the final start step; the
 service is still installed and will start at the next login.
 
 Windows starts the service when you log in and stops it when you sign out. It
-runs without a window as the `cobyte-<domain>-<user name>` task in Task Scheduler, and Task
+runs without a window as the `raylane-<domain>-<user name>` task in Task Scheduler, and Task
 Scheduler starts it again within a minute if it exits. Lock the screen instead
 of signing out, and keep the PC awake, for unattended remote access. Installing
 over SSH while nobody is signed in at the PC can fail at the final start step;
 the service is still installed and will start at the next sign-in.
 
-`t3 up` installs the service when you set up CoByte Connect, but the two are managed
-separately. Signing out of CoByte Connect does not stop or uninstall the service.
+`t3 up` installs the service when you set up Raylane Connect, but the two are managed
+separately. Signing out of Raylane Connect does not stop or uninstall the service.
 
 ## Keep the server responsive when agents use all memory
 
@@ -136,12 +136,12 @@ It shows the system settings it will change, asks before applying them, and
 then asks for your sudo password. If the machine runs Tailscale or SSH, it
 also offers to protect them, so you can still reach the machine. Memory
 protection takes effect at once. The server's protection from the kernel's
-out-of-memory killer takes effect after `t3 service restart`. `cobyte service status` reports whether
+out-of-memory killer takes effect after `t3 service restart`. `raylane service status` reports whether
 the protection is in place, and `t3 service protect --undo` removes it.
 
 ## Troubleshooting
 
-Start with `cobyte service status` on the host. It prints the log path and, on Linux,
+Start with `raylane service status` on the host. It prints the log path and, on Linux,
 checks whether the installed service is running, enabled, and allowed to survive
 logout.
 
@@ -159,7 +159,7 @@ ssh -t your-server 'sudo loginctl enable-linger "$(id -un)"'
 ```
 
 Then retry service setup as your normal user. Run only the `loginctl` command
-with sudo; running CoByte as root creates a separate installation and Connect
+with sudo; running Raylane as root creates a separate installation and Connect
 identity. Without administrator access, run `t3 serve` in a terminal and keep
 that session open.
 
@@ -167,29 +167,29 @@ that session open.
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `linger-unavailable`                    | Run `loginctl show-user "$(id -un)" --property=Linger` and check that systemd-logind is available.                             |
 | `user-manager-unavailable`              | Run `systemctl --user status` in a login session for the service user; check your distribution's systemd user-session support. |
-| `service-disabled` or `service-stopped` | Read the log and, on Linux, `systemctl --user status cobyte.service`, then use the repair command printed by CoByte.           |
+| `service-disabled` or `service-stopped` | Read the log and, on Linux, `systemctl --user status raylane.service`, then use the repair command printed by Raylane.         |
 | `restart-pending`                       | A newer version is installed but the service still runs the previous one. Run `t3 service restart`.                            |
 
 On macOS, check **System Settings → General → Login Items** if the service no
 longer starts at login. If agent work cannot access Desktop, Documents, or
 Downloads, it may need Full Disk Access for the `t3` executable listed in
 `ProgramArguments` in
-`~/Library/LaunchAgents/dev.cobyte.desktop.service.plist`.
+`~/Library/LaunchAgents/dev.raylane.desktop.service.plist`.
 
-For failures after signing in to CoByte Connect, see
-[connection troubleshooting](./cobyte-connect-troubleshooting.md).
+For failures after signing in to Raylane Connect, see
+[connection troubleshooting](./raylane-connect-troubleshooting.md).
 
 ## Reclaim database space
 
-CoByte removes internal history older than a day on its own while it runs;
+Raylane removes internal history older than a day on its own while it runs;
 your conversations are kept. Databases created before this shrank automatically
 still hold the freed space on disk until a one-time offline repair returns it
 and turns on automatic shrinking. Settings > Maintenance (web and desktop) or
 Settings > Maintenance (mobile) suggests the repair when at least 1 GiB can be
 reclaimed.
 
-When the desktop app or the background service runs CoByte on that machine,
-select **Reclaim** in Settings on web or desktop. CoByte checks for free disk
+When the desktop app or the background service runs Raylane on that machine,
+select **Reclaim** in Settings on web or desktop. Raylane checks for free disk
 space, then stops, repairs the database, and starts again. It is offline while
 the repair runs, and running agents stop. If the repair fails, Settings shows
 why.

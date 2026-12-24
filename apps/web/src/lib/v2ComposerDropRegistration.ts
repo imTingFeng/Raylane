@@ -1,9 +1,9 @@
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
-import { EnvironmentId, ThreadId, type ScopedThreadRef } from "@cobyte/contracts";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import { EnvironmentId, ThreadId, type ScopedThreadRef } from "@raylane/contracts";
 import {
   threadContextRecord,
   toKindScopedComposerContextId,
-} from "@cobyte/shared/composerContextReferences";
+} from "@raylane/shared/composerContextReferences";
 
 import { composerImageDedupKey } from "~/components/chat/composerAttachmentFiles";
 import {
@@ -151,12 +151,12 @@ function buildEditFileReviewComment(filePath: string, commentId: string): Review
   return {
     id: commentId,
     sectionId: `file:${normalizedPath}`,
-    // oxlint-disable-next-line cobyte/no-untranslated-copy -- stored in the review comment record sent to the agent
+    // oxlint-disable-next-line raylane/no-untranslated-copy -- stored in the review comment record sent to the agent
     sectionTitle: "File comment",
     filePath: normalizedPath,
     startIndex: 0,
     endIndex: 0,
-    // oxlint-disable-next-line cobyte/no-untranslated-copy -- stored in the review comment record sent to the agent
+    // oxlint-disable-next-line raylane/no-untranslated-copy -- stored in the review comment record sent to the agent
     rangeLabel: "File",
     text: "",
     diff: "",
@@ -338,7 +338,7 @@ function importDraftSourceMatch(
 
 /**
  * Registers or deduplicates the backing Layer-1 draft record/attachment before returning the
- * matching Layer-2 `cobyte-context://` inline reference so provider projection never emits
+ * matching Layer-2 `raylane-context://` inline reference so provider projection never emits
  * `unavailable="true"` markers.
  */
 export function registerV2ObjectDropInComposerDraft(

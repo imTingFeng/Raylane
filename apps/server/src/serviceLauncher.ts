@@ -10,7 +10,7 @@ import * as NodeTimersPromises from "node:timers/promises";
 import * as NodeUtil from "node:util";
 import { acquireServiceSelectionLock } from "./service/serviceSelectionLock.ts";
 import { RESTORE_OOMD_WATCH_SCRIPT } from "./service/userManagerOom.ts";
-import { windowsSystem32Path } from "@cobyte/shared/windowsSystem";
+import { windowsSystem32Path } from "@raylane/shared/windowsSystem";
 import { isNoCopyOnWrite, markNoCopyOnWrite } from "./noCopyOnWrite.ts";
 
 import type {
@@ -77,14 +77,15 @@ interface ManagedChild {
 
 const runtimePaths = (baseDir: string, version: string) => {
   const versionDir = NodePath.join(baseDir, "runtime", "versions", version);
-  // Existing POSIX releases still unpack a t3 executable. Prefer the CoByte name when present.
-  // oxlint-disable-next-line cobyte/no-global-process-runtime -- Standalone launcher has no Effect runtime.
+  // Existing POSIX releases still unpack a t3 executable. Prefer the Raylane name when present.
+  // oxlint-disable-next-line raylane/no-global-process-runtime -- Standalone launcher has no Effect runtime.
   const windows = process.platform === "win32";
-  const name = windows || NodeFS.existsSync(NodePath.join(versionDir, "cobyte")) ? "cobyte" : "t3";
+  const name =
+    windows || NodeFS.existsSync(NodePath.join(versionDir, "raylane")) ? "raylane" : "t3";
   return {
     versionDir,
     name,
-    entryPath: NodePath.join(versionDir, windows ? "cobyte.exe" : name),
+    entryPath: NodePath.join(versionDir, windows ? "raylane.exe" : name),
     sentinelPath: NodePath.join(versionDir, ".install-complete"),
   } as const;
 };
@@ -208,7 +209,7 @@ async function serviceUnitFromEnvironment(
   if (unitName.endsWith(".xml")) {
     const localAppData = env.LOCALAPPDATA?.trim();
     if (!localAppData) return undefined;
-    const path = NodePath.win32.join(localAppData, "cobyte", unitName);
+    const path = NodePath.win32.join(localAppData, "raylane", unitName);
     const taskName = serviceTaskName(env.USERDOMAIN ?? "", env.USERNAME ?? "");
     return { path, reload: () => registerServiceTask(path, taskName) };
   }
@@ -261,9 +262,9 @@ async function serviceUnitFromEnvironment(
 // Preserve quoting and escaping outside the version and executable name.
 // The launch agent's PATH names a versions directory without the executable; leave it.
 const SERVICE_UNIT_PROGRAMS = [
-  /^(ExecStart=.*?[\\/]runtime[\\/]versions[\\/])([^\\/\s"]+)([\\/])(?:cobyte|t3)(?=["\s])/m,
-  /(<string>[^<]*?[\\/]runtime[\\/]versions[\\/])([^\\/<]+)([\\/])(?:cobyte|t3)(?=<\/string>\s*<string>__service-launcher<\/string>)/,
-  /(<Arguments>--headless "[^"<]*?[\\/]runtime[\\/]versions[\\/])([^\\/"<]+)([\\/])(?:cobyte|t3)(?=\.exe" "__service-launcher")/,
+  /^(ExecStart=.*?[\\/]runtime[\\/]versions[\\/])([^\\/\s"]+)([\\/])(?:raylane|t3)(?=["\s])/m,
+  /(<string>[^<]*?[\\/]runtime[\\/]versions[\\/])([^\\/<]+)([\\/])(?:raylane|t3)(?=<\/string>\s*<string>__service-launcher<\/string>)/,
+  /(<Arguments>--headless "[^"<]*?[\\/]runtime[\\/]versions[\\/])([^\\/"<]+)([\\/])(?:raylane|t3)(?=\.exe" "__service-launcher")/,
 ] as const;
 
 /**
@@ -274,7 +275,7 @@ const SERVICE_UNIT_PROGRAMS = [
 export function repointServiceUnit(
   contents: string,
   version: string,
-  name: "cobyte" | "t3",
+  name: "raylane" | "t3",
 ): string {
   for (const program of SERVICE_UNIT_PROGRAMS) {
     const match = program.exec(contents);
@@ -342,8 +343,8 @@ async function pathExists(target: string): Promise<boolean> {
 
 const MANAGED_SERVICE_ENV_NAMES = new Set([
   "PATH",
-  "COBYTE_HOME",
-  "COBYTE_BOOT_SERVICE_UNIT",
+  "RAYLANE_HOME",
+  "RAYLANE_BOOT_SERVICE_UNIT",
   SERVICE_LAUNCHER_CONTEXT_ENV,
 ]);
 
@@ -404,7 +405,7 @@ async function copyDatabaseFile(
   destination: string,
   signal?: AbortSignal,
 ): Promise<void> {
-  // oxlint-disable-next-line cobyte/no-global-process-runtime -- Standalone launcher has no Effect runtime.
+  // oxlint-disable-next-line raylane/no-global-process-runtime -- Standalone launcher has no Effect runtime.
   const platform = process.platform;
   // cp -c replaces files and breaks hard links; copy into hard-linked destinations instead.
   const hardLinked =
@@ -431,7 +432,7 @@ const ONLINE_BACKUP_WAL_HEADROOM_BYTES = 2 * 128 * 1024 ** 2;
 // SQLite's Windows VFS keeps the WAL and shared memory beside the opened path.
 // On POSIX they follow the symlink target, including when a failed trial removed it.
 async function sqliteDatabasePath(path: string): Promise<string> {
-  // oxlint-disable-next-line cobyte/no-global-process-runtime -- Standalone launcher has no Effect runtime.
+  // oxlint-disable-next-line raylane/no-global-process-runtime -- Standalone launcher has no Effect runtime.
   return process.platform === "win32" ? path : restoreTarget(path);
 }
 
@@ -450,7 +451,7 @@ async function statDatabaseFiles(path: string): Promise<ReadonlyArray<NodeFS.Sta
 
 // cp -c silently copies across volumes; require one device matching the APFS system volume's filesystem type.
 async function backupCanClone(dbPath: string, backupRoot: string): Promise<boolean> {
-  // oxlint-disable-next-line cobyte/no-global-process-runtime -- Standalone launcher has no Effect runtime.
+  // oxlint-disable-next-line raylane/no-global-process-runtime -- Standalone launcher has no Effect runtime.
   const platform = process.platform;
   if (platform === "darwin") {
     const [backupDirectory, backupFs, systemFs] = await Promise.all([
@@ -539,7 +540,7 @@ async function renameStagedPath(source: string, target: string, signal?: AbortSi
     } catch (cause) {
       const code = (cause as NodeJS.ErrnoException).code;
       const busy = code === "EPERM" || code === "EACCES" || code === "EBUSY";
-      // oxlint-disable-next-line cobyte/no-global-process-runtime -- Standalone launcher has no Effect runtime.
+      // oxlint-disable-next-line raylane/no-global-process-runtime -- Standalone launcher has no Effect runtime.
       if (process.platform !== "win32" || !busy || attempt >= 4) throw cause;
       await NodeTimersPromises.setTimeout(25 * 2 ** attempt, undefined, { signal });
     }
@@ -548,7 +549,7 @@ async function renameStagedPath(source: string, target: string, signal?: AbortSi
 
 // A child-process copy: closing any descriptor this process opens on the database drops the snapshot's POSIX locks.
 async function copyWithoutOpening(source: string, destination: string): Promise<void> {
-  // oxlint-disable-next-line cobyte/no-global-process-runtime -- Standalone launcher has no Effect runtime.
+  // oxlint-disable-next-line raylane/no-global-process-runtime -- Standalone launcher has no Effect runtime.
   if (process.platform === "win32") return NodeFSP.copyFile(source, destination);
   if (!(await runCp([source, destination]))) throw new Error(`cp ${source} failed.`);
 }
@@ -837,7 +838,8 @@ async function terminateChild(
 }
 
 /** Task Scheduler names are machine-wide, so each Windows account runs its own task. */
-export const serviceTaskName = (domain: string, userName: string) => `cobyte-${domain}-${userName}`;
+export const serviceTaskName = (domain: string, userName: string) =>
+  `raylane-${domain}-${userName}`;
 
 export const serviceLauncherLockPath = (baseDir: string) =>
   NodePath.join(baseDir, "runtime", SERVICE_LAUNCHER_LOCK_FILE);
@@ -914,7 +916,7 @@ export async function stateDirOwned(baseDir: string): Promise<boolean> {
     "startedAt" in record && typeof record.startedAt === "string" ? record.startedAt : "",
   );
   if (!Number.isFinite(recordedAt)) return true;
-  // oxlint-disable-next-line cobyte/no-global-process-runtime -- Standalone launcher has no Effect runtime.
+  // oxlint-disable-next-line raylane/no-global-process-runtime -- Standalone launcher has no Effect runtime.
   const platform = process.platform;
   const { command, args, env } = legacyOwnerStartTimeCommand(pid, platform, process.env);
   const output = await new Promise<string | undefined>((resolve) =>
@@ -978,7 +980,7 @@ export class Launcher {
     this.#environment = { ...(options.environment ?? process.env) };
     this.#output = options.output;
     this.#lockPath = options.lockPath;
-    // oxlint-disable-next-line cobyte/no-global-process-runtime -- Standalone launcher has no Effect runtime.
+    // oxlint-disable-next-line raylane/no-global-process-runtime -- Standalone launcher has no Effect runtime.
     this.#stopChildOverIpc = options.stopChildOverIpc ?? process.platform === "win32";
     this.#statePath = NodePath.join(baseDir, "runtime", SERVICE_STATE_FILE);
     this.#state = state;
@@ -1017,7 +1019,7 @@ export class Launcher {
       const lock = await tryAcquireSqliteLock(lockPath);
       if (lock !== undefined) return lock;
       if (attempt >= LOCK_ATTEMPTS) {
-        throw new Error("Another CoByte service launcher still runs for this T3 home.");
+        throw new Error("Another Raylane service launcher still runs for this T3 home.");
       }
       await new Promise((resolve) => setTimeout(resolve, LOCK_RETRY_MS));
     }
@@ -1122,7 +1124,7 @@ export class Launcher {
     ]);
     const free = Math.min(...available);
     return free < MIN_SERVICE_START_FREE_BYTES
-      ? `CoByte needs at least ${MIN_SERVICE_START_FREE_BYTES} bytes free before starting the server; ${free} bytes available.`
+      ? `Raylane needs at least ${MIN_SERVICE_START_FREE_BYTES} bytes free before starting the server; ${free} bytes available.`
       : undefined;
   }
 
@@ -1555,7 +1557,7 @@ export class Launcher {
     }
     this.#releaseServing();
     this.#log(
-      "[service-launcher] Another CoByte server owns this T3 home. This service starts again once it stops.\n",
+      "[service-launcher] Another Raylane server owns this T3 home. This service starts again once it stops.\n",
     );
     this.#stateDirFreeProbes = 0;
     // The interval also keeps Node alive: signal listeners alone do not.
@@ -1622,13 +1624,13 @@ export interface LauncherOptions {
 }
 
 export async function main(options: LauncherOptions = {}): Promise<void> {
-  const baseDir = options.baseDir ?? process.env.COBYTE_HOME;
+  const baseDir = options.baseDir ?? process.env.RAYLANE_HOME;
   if (baseDir === undefined || baseDir.trim() === "") {
-    throw new Error("COBYTE_HOME is required by the CoByte service launcher.");
+    throw new Error("RAYLANE_HOME is required by the Raylane service launcher.");
   }
   const output =
     options.logFile === undefined ? undefined : NodeFS.openSync(options.logFile, "a", 0o600);
-  // oxlint-disable-next-line cobyte/no-global-process-runtime -- Standalone launcher has no Effect runtime.
+  // oxlint-disable-next-line raylane/no-global-process-runtime -- Standalone launcher has no Effect runtime.
   const windows = process.platform === "win32";
   let logTimer: NodeJS.Timeout | undefined;
   // A failed stderr write (ENOSPC on a redirected log) is emitted asynchronously; without a listener it is fatal.
@@ -1638,7 +1640,7 @@ export async function main(options: LauncherOptions = {}): Promise<void> {
     // changes only what the server gets.
     const managerEnvironment = {
       ...process.env,
-      COBYTE_HOME: baseDir,
+      RAYLANE_HOME: baseDir,
       ...(options.serviceUnit === undefined ? {} : { [SERVICE_UNIT_ENV]: options.serviceUnit }),
     };
     const environment = await readServiceEnvironment(baseDir, managerEnvironment);

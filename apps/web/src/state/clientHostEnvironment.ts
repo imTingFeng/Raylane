@@ -1,5 +1,5 @@
-import type { ConnectionTarget } from "@cobyte/client-runtime/connection";
-import type { EnvironmentId } from "@cobyte/contracts";
+import type { ConnectionTarget } from "@raylane/client-runtime/connection";
+import type { EnvironmentId } from "@raylane/contracts";
 import { Atom } from "effect/reactivity";
 import { isLoopbackHostname } from "../environments/primary/target";
 import { environmentPresentations } from "./presentation";

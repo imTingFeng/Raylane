@@ -1,9 +1,9 @@
 import {
   ConnectionTransientError,
   PrimaryConnectionTarget,
-} from "@cobyte/client-runtime/connection";
-import { EnvironmentId, ThreadId } from "@cobyte/contracts";
-import { ConnectionCatalogDocument, Persistence } from "@cobyte/client-runtime/platform";
+} from "@raylane/client-runtime/connection";
+import { EnvironmentId, ThreadId } from "@raylane/contracts";
+import { ConnectionCatalogDocument, Persistence } from "@raylane/client-runtime/platform";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Deferred from "effect/Deferred";

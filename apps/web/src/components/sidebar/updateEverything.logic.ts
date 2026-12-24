@@ -1,13 +1,13 @@
-import type { ServerUpdateState } from "@cobyte/client-runtime/state/server";
+import type { ServerUpdateState } from "@raylane/client-runtime/state/server";
 import {
   type DesktopUpdateChannel,
   desktopUpdaterChannel,
   type EnvironmentId,
   type ServerConfig,
   type ServerSelfUpdateCapability,
-} from "@cobyte/contracts";
-import { cliReleaseChannelOf, desktopUpdateChannelOf } from "@cobyte/shared/cliRelease";
-import { compareSemverVersions } from "@cobyte/shared/semver";
+} from "@raylane/contracts";
+import { cliReleaseChannelOf, desktopUpdateChannelOf } from "@raylane/shared/cliRelease";
+import { compareSemverVersions } from "@raylane/shared/semver";
 import { msg } from "gt-react";
 
 import { m, type MessageResolver } from "~/i18n/messages";
@@ -72,7 +72,7 @@ export interface SkippedMachine {
 
 // Desktop servers without the desktop control fd (older apps, WSL backends: wsl.exe cannot pass
 // fds) cannot be updated from here, and their desktop app is not necessarily the stale part.
-const UPDATE_ON_THAT_MACHINE = msg("update CoByte on that machine");
+const UPDATE_ON_THAT_MACHINE = msg("update Raylane on that machine");
 
 /** Skip current and app-hosted servers; the latter update with the app and would relaunch mid-run.
  * Desktop-managed servers use their own feed. Each server's updater checks that it can install the

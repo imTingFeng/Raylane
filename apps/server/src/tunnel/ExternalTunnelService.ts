@@ -33,8 +33,8 @@ import {
   type ExternalTunnelSettings,
   type ExternalTunnelStatus,
   type ExternalTunnelToolName,
-} from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import {
   DEFAULT_TUNNEL_SUPERVISOR_STATE,
   EMPTY_RUNTIME_CHILDREN_RECORD,
@@ -46,7 +46,7 @@ import {
   TUNNEL_SUPERVISOR_INITIALIZED_FILENAME,
   TUNNEL_SUPERVISOR_STATE_FILENAME,
   computeTunnelConfigFingerprint,
-  downgradeCobyteToLegacyT3HealthUrl,
+  downgradeRaylaneToLegacyT3HealthUrl,
   encodePowerShellSingleQuotedLiteral,
   fsyncParentDirPosix,
   generatePosixLauncherScript,
@@ -73,7 +73,7 @@ import {
   type TunnelRuntimeChildrenRecord,
   type VerifiedProcessTarget,
   type VerifiedTerminationOutcome,
-} from "@cobyte/shared/externalTunnelLauncher";
+} from "@raylane/shared/externalTunnelLauncher";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
@@ -190,7 +190,7 @@ $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $taskArg
 $triggerLogon = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
 $triggerRep = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 5)
 $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
-Register-ScheduledTask -TaskName 'CoByteExternalTunnel' -Action $action -Trigger @($triggerLogon, $triggerRep) -Settings $settings -Force | Out-Null
+Register-ScheduledTask -TaskName 'RaylaneExternalTunnel' -Action $action -Trigger @($triggerLogon, $triggerRep) -Settings $settings -Force | Out-Null
 `;
   await execSimple("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], 15_000);
 }
@@ -219,7 +219,7 @@ export class ExternalTunnelService extends Context.Service<
       input: ExternalTunnelBundleImportInput,
     ) => Stream.Stream<ExternalTunnelInstallEvent, ExternalTunnelOperationError>;
   }
->()("cobyte/tunnel/ExternalTunnelService") {}
+>()("raylane/tunnel/ExternalTunnelService") {}
 
 const HYSTERIA_DEFAULT_VERSION = "2.14.0";
 const FRP_DEFAULT_VERSION = "0.72.0";
@@ -275,7 +275,7 @@ function expandUserPath(inputPath: string, homeDir: string = NodeOS.homedir()): 
 }
 
 function defaultTunnelDir(homeDir: string = NodeOS.homedir()): string {
-  return NodePath.join(homeDir, ".cobyte", "tunnel");
+  return NodePath.join(homeDir, ".raylane", "tunnel");
 }
 
 function resolveLongestExistingRealpath(inputPath: string): string {
@@ -362,7 +362,7 @@ function isForbiddenLegacyPath(candidatePath: string, homeDir: string = NodeOS.h
 function makeLegacyPathError(field: string, value: string): ExternalTunnelOperationError {
   return new ExternalTunnelOperationError({
     code: "legacy_path_forbidden",
-    message: `Refusing to access legacy directory or reparse point (${field}: ${value}). CoByte must never read or mutate ~/.t3, ~/.t3-plus, or ~/.bytedock directly; use Legacy Importer instead.`,
+    message: `Refusing to access legacy directory or reparse point (${field}: ${value}). Raylane must never read or mutate ~/.t3, ~/.t3-plus, or ~/.bytedock directly; use Legacy Importer instead.`,
   });
 }
 
@@ -375,7 +375,7 @@ function isSymbolicLinkOrJunction(targetPath: string): boolean {
 }
 
 function isMacOsSystemTopLevelSymlink(cursor: string): boolean {
-  // oxlint-disable-next-line cobyte/no-global-process-runtime -- pure platform check matching NodeFS.lstatSync behavior
+  // oxlint-disable-next-line raylane/no-global-process-runtime -- pure platform check matching NodeFS.lstatSync behavior
   if (NodeOS.platform() !== "darwin") return false;
   return cursor === "/var" || cursor === "/tmp" || cursor === "/etc";
 }
@@ -485,10 +485,10 @@ function assertSafeTunnelWorkspace(rootDir: string, homeDir: string, field: stri
     NodePath.join(rootDir, TUNNEL_SUPERVISOR_INITIALIZED_FILENAME),
     NodePath.join(rootDir, `${TUNNEL_SUPERVISOR_INITIALIZED_FILENAME}.tmp`),
     NodePath.join(rootDir, TUNNEL_ALIVE_LOCK_FILENAME),
-    NodePath.join(rootDir, "cobyte-tunnel.ps1"),
-    NodePath.join(rootDir, "cobyte-tunnel.cmd"),
-    NodePath.join(rootDir, "cobyte-tunnel.sh"),
-    NodePath.join(rootDir, "logs", "cobyte-tunnel.log"),
+    NodePath.join(rootDir, "raylane-tunnel.ps1"),
+    NodePath.join(rootDir, "raylane-tunnel.cmd"),
+    NodePath.join(rootDir, "raylane-tunnel.sh"),
+    NodePath.join(rootDir, "logs", "raylane-tunnel.log"),
     NodePath.join(rootDir, "logs", "t3-tunnel.log"),
     NodePath.join(rootDir, "logs", "hysteria.log"),
     NodePath.join(rootDir, "logs", "hysteria.err.log"),
@@ -598,14 +598,14 @@ export function classifyTunnelCandidate(filePath: string): {
   const isExe = ext === ".exe" || ext === "";
 
   if (
-    base === "cobyte-tunnel.ps1" ||
-    base === "cobyte-tunnel.cmd" ||
-    base === "cobyte-tunnel.sh" ||
-    base === "cobyte-tunnel.bat"
+    base === "raylane-tunnel.ps1" ||
+    base === "raylane-tunnel.cmd" ||
+    base === "raylane-tunnel.sh" ||
+    base === "raylane-tunnel.bat"
   ) {
     return {
       kind: "launcher",
-      label: `CoByte Tunnel Launcher (${rawBase})`,
+      label: `Raylane Tunnel Launcher (${rawBase})`,
       confidence: "high",
     };
   }
@@ -650,7 +650,7 @@ export function classifyTunnelCandidate(filePath: string): {
   }
   if (
     isScript &&
-    /cobyte.*tunnel|tunnel.*cobyte|t3.*tunnel|tunnel.*t3|hy2.*tunnel|frp.*tunnel/.test(base)
+    /raylane.*tunnel|tunnel.*raylane|t3.*tunnel|tunnel.*t3|hy2.*tunnel|frp.*tunnel/.test(base)
   ) {
     return {
       kind: "launcher",
@@ -811,7 +811,7 @@ function resolveTunnelRootDir(
 function defaultLogPathForEntry(entryPath: string, homeDir: string = NodeOS.homedir()): string {
   const expanded = expandUserPath(entryPath, homeDir);
   if (!expanded) {
-    return NodePath.join(defaultTunnelDir(homeDir), "logs", "cobyte-tunnel.log");
+    return NodePath.join(defaultTunnelDir(homeDir), "logs", "raylane-tunnel.log");
   }
   if (isForbiddenLegacyPath(expanded, homeDir)) {
     return "";
@@ -819,12 +819,12 @@ function defaultLogPathForEntry(entryPath: string, homeDir: string = NodeOS.home
   const base = NodePath.basename(expanded.replaceAll("\\", "/")).toLowerCase();
   const rootDir = resolveTunnelRootDir(expanded, homeDir) ?? NodePath.dirname(expanded);
   const candidateLogsDir = NodePath.join(rootDir, "logs");
-  const cobyteLog = NodePath.join(candidateLogsDir, "cobyte-tunnel.log");
+  const raylaneLog = NodePath.join(candidateLogsDir, "raylane-tunnel.log");
   const legacyLog = NodePath.join(candidateLogsDir, "t3-tunnel.log");
   if (base.startsWith("t3-tunnel")) {
-    return NodeFS.existsSync(cobyteLog) ? cobyteLog : legacyLog;
+    return NodeFS.existsSync(raylaneLog) ? raylaneLog : legacyLog;
   }
-  return NodeFS.existsSync(cobyteLog) || !NodeFS.existsSync(legacyLog) ? cobyteLog : legacyLog;
+  return NodeFS.existsSync(raylaneLog) || !NodeFS.existsSync(legacyLog) ? raylaneLog : legacyLog;
 }
 
 function resolveLaunchCommand(
@@ -1370,7 +1370,7 @@ export async function probeHealthUrl(
   const upgraded = upgradeLegacyTunnelHealthUrl(trimmed);
   if (isLegacyInput || (options?.allowLegacyEnvironmentFallback === true && envEndpoint)) {
     const primaryUrl = upgraded;
-    const fallbackUrl = isLegacyInput ? trimmed : downgradeCobyteToLegacyT3HealthUrl(primaryUrl);
+    const fallbackUrl = isLegacyInput ? trimmed : downgradeRaylaneToLegacyT3HealthUrl(primaryUrl);
     const primary = await probeSingleHealthUrl(primaryUrl, true, {
       expectedEnvironmentId: options?.expectedEnvironmentId,
       isLegacyEndpoint: false,
@@ -1838,7 +1838,7 @@ function buildCaddySnippet(domain: string, remotePort: number): string {
   return `${domain} {
 \treverse_proxy 127.0.0.1:${remotePort} {
 \t\tflush_interval -1
-\t\thealth_uri /.well-known/cobyte/environment
+\t\thealth_uri /.well-known/raylane/environment
 \t\thealth_interval 30s
 \t\thealth_timeout 8s
 \t\thealth_fails 3
@@ -2234,7 +2234,7 @@ const make = Effect.fn("ExternalTunnelService.make")(function* (
             severity: "error",
             title: "Legacy tunnel path is forbidden",
             detail: `Configured tunnel path or subpath resolves to a symlink/junction or legacy profile (~/.t3, ~/.t3-plus, or ~/.bytedock): ${legacyEntryBlocked || subpathBlocked ? entryPath : settings.logPath}`,
-            hint: "Migrate your tunnel configuration into ~/.cobyte/tunnel using Legacy Importer or One-Click Install.",
+            hint: "Migrate your tunnel configuration into ~/.raylane/tunnel using Legacy Importer or One-Click Install.",
           })
         : null;
       const blockedStatus: ExternalTunnelStatus = {
@@ -2453,7 +2453,7 @@ const make = Effect.fn("ExternalTunnelService.make")(function* (
         detail:
           healthErrorMessage ??
           `Health probe to ${healthUrl} returned a foreign environment (environment_mismatch).`,
-        hint: "Verify the tunnel remote port and reverse proxy route to this CoByte server instance.",
+        hint: "Verify the tunnel remote port and reverse proxy route to this Raylane server instance.",
       });
     } else if (autoStartPaused && !alive && healthState === "unknown") {
       if (nextAlert?.code === "health_check_failed" || nextAlert?.code === "process_exited") {
@@ -2735,7 +2735,7 @@ const make = Effect.fn("ExternalTunnelService.make")(function* (
         const outFd = NodeFS.openSync(effectiveLogPath, "a");
         try {
           const spawnEnv = expectedEnvironmentId
-            ? { ...process.env, COBYTE_EXPECTED_ENVIRONMENT_ID: expectedEnvironmentId }
+            ? { ...process.env, RAYLANE_EXPECTED_ENVIRONMENT_ID: expectedEnvironmentId }
             : process.env;
           const child = NodeChildProcess.spawn(command, args, {
             cwd: NodePath.dirname(entryPath),
@@ -3667,7 +3667,7 @@ const make = Effect.fn("ExternalTunnelService.make")(function* (
             const binDir = NodePath.join(installDir, "bin");
             const configDir = NodePath.join(installDir, "config");
             const logDir = NodePath.join(installDir, "logs");
-            const logPath = NodePath.join(logDir, "cobyte-tunnel.log");
+            const logPath = NodePath.join(logDir, "raylane-tunnel.log");
             assertSafeTunnelSubpath(installDir, logPath, homeDir, "installDir");
             const tools: ReadonlyArray<ExternalTunnelToolName> =
               input.tools !== undefined ? input.tools : ["hysteria", "frpc"];
@@ -3877,7 +3877,7 @@ const make = Effect.fn("ExternalTunnelService.make")(function* (
 
             let entryPath: string;
             if (hostPlatform === "win32") {
-              entryPath = NodePath.join(installDir, "cobyte-tunnel.ps1");
+              entryPath = NodePath.join(installDir, "raylane-tunnel.ps1");
               assertSafeTunnelSubpath(installDir, entryPath, homeDir, "installDir");
               await NodeFSP.writeFile(
                 entryPath,
@@ -3890,15 +3890,15 @@ const make = Effect.fn("ExternalTunnelService.make")(function* (
                 }),
                 "utf8",
               );
-              const cmdPath = NodePath.join(installDir, "cobyte-tunnel.cmd");
+              const cmdPath = NodePath.join(installDir, "raylane-tunnel.cmd");
               assertSafeTunnelSubpath(installDir, cmdPath, homeDir, "installDir");
               await NodeFSP.writeFile(
                 cmdPath,
-                `@echo off\r\npowershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0cobyte-tunnel.ps1" %*\r\n`,
+                `@echo off\r\npowershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0raylane-tunnel.ps1" %*\r\n`,
                 "utf8",
               );
             } else {
-              entryPath = NodePath.join(installDir, "cobyte-tunnel.sh");
+              entryPath = NodePath.join(installDir, "raylane-tunnel.sh");
               assertSafeTunnelSubpath(installDir, entryPath, homeDir, "installDir");
               await NodeFSP.writeFile(
                 entryPath,
@@ -3967,7 +3967,7 @@ const make = Effect.fn("ExternalTunnelService.make")(function* (
         emit({
           type: "progress",
           stage: "save_settings",
-          message: "Updating CoByte external tunnel settings...",
+          message: "Updating Raylane external tunnel settings...",
           percent: 92,
         });
 
@@ -4076,7 +4076,7 @@ const make = Effect.fn("ExternalTunnelService.make")(function* (
       ...(includeCreds && frpToken ? { frpToken } : { frpToken: "<REPLACE_WITH_FRP_TOKEN>" }),
       remotePort,
       localPort: 3773,
-      healthUrl: `https://${subdomain}/.well-known/cobyte/environment`,
+      healthUrl: `https://${subdomain}/.well-known/raylane/environment`,
       mode: "auto",
     };
 

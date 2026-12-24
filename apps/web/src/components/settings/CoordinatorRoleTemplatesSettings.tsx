@@ -13,15 +13,15 @@ import {
   type ProviderInstanceId,
   type ServerProvider,
   type UnifiedSettings,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   resolveCoordinatorModels,
   resolveCoordinatorRoleTemplates,
-} from "@cobyte/shared/coordinator";
+} from "@raylane/shared/coordinator";
 import {
   coordinatorReviewModeLabel,
   coordinatorReviewStageLabel,
-} from "@cobyte/shared/coordinatorCopy";
+} from "@raylane/shared/coordinatorCopy";
 import { useNavigate } from "@tanstack/react-router";
 import { EyeIcon, LayersIcon, PencilIcon, PlusIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
@@ -33,7 +33,7 @@ import { providerInstanceEntriesFor } from "../../providerInstances";
 import { useEnvironmentProviders } from "../../state/environments";
 import { EMPTY_SERVER_PROVIDERS } from "../../state/server";
 import { cn, randomUUID } from "~/lib/utils";
-import { previewCoordinatorBudget } from "@cobyte/provider-core/server/orchestrationInstructions";
+import { previewCoordinatorBudget } from "@raylane/provider-core/server/orchestrationInstructions";
 import { CoordinatorRouteCondition } from "../chat/CoordinatorRouteCondition";
 import { CoordinatorTierPreviewList } from "../chat/CoordinatorModeControl";
 import {

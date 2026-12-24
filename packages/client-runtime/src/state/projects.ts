@@ -5,7 +5,7 @@ import {
   isWindowsDrivePath,
   normalizeProjectPathForComparison,
   normalizeProjectPathForDispatch,
-} from "@cobyte/shared/path";
+} from "@raylane/shared/path";
 
 export { normalizeProjectPathForComparison };
 

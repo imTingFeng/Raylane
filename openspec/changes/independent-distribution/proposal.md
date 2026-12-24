@@ -1,8 +1,8 @@
-# Ship standalone CoByte clients and servers independently
+# Ship standalone Raylane clients and servers independently
 
 ## Why
 
-The standalone builds already run separately. A user still needs a checkout to assemble them, and the existing desktop installer also carries the host. This change supersedes the single-installer limit in [the original client/server proposal](../cobyte-v2-client-server-decoupling/proposal.md). The combined edition stays available.
+The standalone builds already run separately. A user still needs a checkout to assemble them, and the existing desktop installer also carries the host. This change supersedes the single-installer limit in [the original client/server proposal](../raylane-v2-client-server-decoupling/proposal.md). The combined edition stays available.
 
 ## What Changes
 

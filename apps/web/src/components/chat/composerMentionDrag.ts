@@ -1,10 +1,10 @@
-import { PullRequestContextMetadata } from "@cobyte/contracts";
-import { serializeComposerFileLink } from "@cobyte/shared/composerTrigger";
+import { PullRequestContextMetadata } from "@raylane/contracts";
+import { serializeComposerFileLink } from "@raylane/shared/composerTrigger";
 import { Option, Schema } from "effect";
 
-export const COMPOSER_MENTION_DRAG_TYPE = "application/x-cobyte-composer-mention";
+export const COMPOSER_MENTION_DRAG_TYPE = "application/x-raylane-composer-mention";
 
-const COMPOSER_PULL_REQUEST_DRAG_TYPE = "application/x-cobyte-pull-request";
+const COMPOSER_PULL_REQUEST_DRAG_TYPE = "application/x-raylane-pull-request";
 
 const PullRequestDragPayload = Schema.fromJsonString(PullRequestContextMetadata);
 const decodePullRequestPayload = Schema.decodeUnknownOption(PullRequestDragPayload);

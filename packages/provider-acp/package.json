@@ -1,5 +1,5 @@
 {
-  "name": "@cobyte/provider-acp",
+  "name": "@raylane/provider-acp",
   "private": true,
   "type": "module",
   "exports": {
@@ -45,9 +45,9 @@
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
-    "@cobyte/contracts": "workspace:*",
-    "@cobyte/provider-core": "workspace:*",
-    "@cobyte/shared": "workspace:*",
+    "@raylane/contracts": "workspace:*",
+    "@raylane/provider-core": "workspace:*",
+    "@raylane/shared": "workspace:*",
     "diff": "8.0.3",
     "effect": "catalog:"
   },

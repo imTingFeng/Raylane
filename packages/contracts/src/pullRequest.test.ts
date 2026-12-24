@@ -46,11 +46,11 @@ const LIST_RESULT: PullRequestListResult = {
       provider: SourceControlProviderKind.make("github"),
       host: "github.com",
       projectId: "project-1" as PullRequestListResult["entries"][number]["projectId"],
-      projectTitle: "cobyte",
-      repository: "kaku1210/CoByte",
+      projectTitle: "raylane",
+      repository: "imTingFeng/Raylane",
       number: 1,
       title: "Add a pull requests page",
-      url: "https://github.com/kaku1210/CoByte/pull/1",
+      url: "https://github.com/imTingFeng/Raylane/pull/1",
       author: { login: "octocat", name: null, avatarUrl: null },
       headBranch: "feat/page",
       baseBranch: "main",
@@ -67,7 +67,7 @@ const LIST_RESULT: PullRequestListResult = {
   ],
   errors: [],
   truncated: false,
-  nextCursors: { "github.com kaku1210/CoByte": "2026-07-02T00:00:00Z|1|1" },
+  nextCursors: { "github.com imTingFeng/Raylane": "2026-07-02T00:00:00Z|1|1" },
 };
 
 describe("PullRequestListResult", () => {
@@ -104,7 +104,7 @@ describe("PullRequestCapabilities", () => {
     };
     const detail = {
       ...LIST_RESULT.entries[0],
-      workspaceRoot: "/workspace/cobyte",
+      workspaceRoot: "/workspace/raylane",
       body: "",
       changedFiles: 1,
       mergedAt: null,

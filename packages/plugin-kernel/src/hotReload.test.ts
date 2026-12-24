@@ -5,12 +5,12 @@ import * as NodePath from "node:path";
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
-import type { CoBytePluginManifest } from "@cobyte/plugin-sdk/manifest";
+import type { RaylanePluginManifest } from "@raylane/plugin-sdk/manifest";
 import { makeHostModuleRegistry } from "./hostModules.ts";
 import { makeHotReloadController } from "./hotReload.ts";
 import { makeRevisionManager } from "./revision.ts";
 
-const SAMPLE_MANIFEST: CoBytePluginManifest = {
+const SAMPLE_MANIFEST: RaylanePluginManifest = {
   id: "local.reload-sample",
   name: "Reload Sample",
   version: "0.1.0",
@@ -33,7 +33,7 @@ describe("W3-3 Scheme alpha leak-free hot-reload controller", () => {
         const hostModules = makeHostModuleRegistry();
         const revisions = yield* makeRevisionManager({ graceMs: 1_000, forceReapMs: 60_000 });
         const controller = yield* makeHotReloadController({ hostModules, revisions });
-        const entryPath = NodePath.join(NodeOS.tmpdir(), "cobyte-hotreload", "index.ts");
+        const entryPath = NodePath.join(NodeOS.tmpdir(), "raylane-hotreload", "index.ts");
 
         // 1. Initial valid load -> rev 2 becomes active.
         const first = yield* controller.reloadFromSources(

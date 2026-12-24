@@ -1,4 +1,4 @@
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Deferred from "effect/Deferred";
 import { bootstrapManager, management } from "../localHost/management.ts";
 import { workAdmission } from "../localHost/workAdmission.ts";
@@ -81,7 +81,7 @@ export const runDefaultServerCommand = Effect.fn("server.runDefaultServerCommand
     if (!explicitPath && (!(yield* fs.exists(cwd)) || (yield* fs.stat(cwd)).type !== "Directory")) {
       return yield* new CliError.UserError({
         cause: cwd,
-        userMessage: `Unknown command ${yield* encodeCommand(cwd)}. Use "t3 --help" for commands or an explicit path such as "t3 ./my-project" for a new directory.`,
+        userMessage: `Unknown command ${yield* encodeCommand(cwd)}. Use "raylane --help" for commands or an explicit path such as "raylane ./my-project" for a new directory.`,
       });
     }
   }
@@ -89,7 +89,7 @@ export const runDefaultServerCommand = Effect.fn("server.runDefaultServerCommand
 });
 
 export const startCommand = Command.make("start", { ...sharedServerCommandFlags }).pipe(
-  Command.withDescription("Same as `t3`."),
+  Command.withDescription("Same as `raylane`."),
   Command.unlisted,
   Command.withHandler((flags) => runServerCommand(flags, { rejectRunningServer: true })),
 );
@@ -98,11 +98,11 @@ export const startCommand = Command.make("start", { ...sharedServerCommandFlags 
 const { autoBootstrapProjectFromCwd: _, ...serveCommandFlags } = sharedServerCommandFlags;
 
 export const serveCommand = Command.make("serve", serveCommandFlags).pipe(
-  Command.withShortDescription("Run CoByte in this terminal, with no browser."),
+  Command.withShortDescription("Run Raylane in this terminal, with no browser."),
   Command.withDescription(
     ServerConfig.serverOnlyBuild
-      ? "Run the CoByte API server without hosting the Web app. Use the pairing details in a separate Web or desktop client."
-      : "Run CoByte in this terminal without opening a browser, and print pairing details. The background service runs this. To set up access from your other devices, run `t3 up`.",
+      ? "Run the Raylane API server without hosting the Web app. Use the pairing details in a separate Web or desktop client."
+      : "Run Raylane in this terminal without opening a browser, and print pairing details. The background service runs this. To set up access from your other devices, run `raylane up`.",
   ),
   Command.withHandler((flags) =>
     runServerCommand(

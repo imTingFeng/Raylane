@@ -11,7 +11,7 @@ import * as ServerConfig from "../config.ts";
 import { forkParked } from "../serverActivation.ts";
 import { DPOP_REPLAY_MARKER_PREFIX } from "./dpop.ts";
 
-// Retain retired cloud prefixes so upgrades still prune aged marker files from ~/.cobyte/userdata/secrets.
+// Retain retired cloud prefixes so upgrades still prune aged marker files from ~/.raylane/userdata/secrets.
 const REPLAY_MARKER_PREFIXES = [
   DPOP_REPLAY_MARKER_PREFIX,
   "cloud-mint-nonce-",

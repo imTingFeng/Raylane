@@ -18,9 +18,9 @@ import {
   type ModelSelection,
   type ServerProvider,
   type ServerSettings,
-} from "@cobyte/contracts";
-import type { CoordinatorResolutionSettingsSlice } from "@cobyte/shared/coordinator";
-import { createModelSelection } from "@cobyte/shared/model";
+} from "@raylane/contracts";
+import type { CoordinatorResolutionSettingsSlice } from "@raylane/shared/coordinator";
+import { createModelSelection } from "@raylane/shared/model";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { msg } from "gt-react";
@@ -163,18 +163,18 @@ export function validateCoordinatorTemplateDraft(
 ): CoordinatorTemplateValidationResult {
   const trimmedName = draft.name.trim();
   if (trimmedName.length === 0) {
-    // oxlint-disable-next-line cobyte/no-untranslated-copy -- interfaceCopy key translated via uiText() at call site
+    // oxlint-disable-next-line raylane/no-untranslated-copy -- interfaceCopy key translated via uiText() at call site
     return { ok: false, error: "Template name is required." };
   }
   const decodedId = decodeTemplateId(draft.id.trim());
   if (Option.isNone(decodedId)) {
-    // oxlint-disable-next-line cobyte/no-untranslated-copy -- interfaceCopy key translated via uiText() at call site
+    // oxlint-disable-next-line raylane/no-untranslated-copy -- interfaceCopy key translated via uiText() at call site
     return { ok: false, error: "Template ID must be a non-empty identifier (max 64 characters)." };
   }
   const id = decodedId.value;
   if (draft.mode === "create") {
     if (isBuiltInCoordinatorRoleTemplateId(id) || existingIds.has(id)) {
-      // oxlint-disable-next-line cobyte/no-untranslated-copy -- interfaceCopy key translated via uiText() at call site
+      // oxlint-disable-next-line raylane/no-untranslated-copy -- interfaceCopy key translated via uiText() at call site
       return { ok: false, error: `Template ID "${id}" already exists.` };
     }
   }
@@ -224,7 +224,7 @@ export function validateCoordinatorTemplateDraft(
   if (Option.isNone(decodedConfig)) {
     return {
       ok: false,
-      // oxlint-disable-next-line cobyte/no-untranslated-copy -- interfaceCopy key translated via uiText() at call site
+      // oxlint-disable-next-line raylane/no-untranslated-copy -- interfaceCopy key translated via uiText() at call site
       error: "Check template field lengths (name <= 80, description <= 240, instructions <= 2000).",
     };
   }
@@ -312,9 +312,9 @@ export function summarizeTierOverrides(tierModels: CoordinatorTierModelSelection
   if (tierModels.L1 !== null) configuredTiers.push("L1");
   if (tierModels.L2 !== null) configuredTiers.push("L2");
   if (configuredTiers.length === 0) {
-    // oxlint-disable-next-line cobyte/no-untranslated-copy -- interfaceCopy key translated via uiText() at call site
+    // oxlint-disable-next-line raylane/no-untranslated-copy -- interfaceCopy key translated via uiText() at call site
     return "All tiers follow current";
   }
-  // oxlint-disable-next-line cobyte/no-untranslated-copy -- tier summary key translated via uiText() at call site
+  // oxlint-disable-next-line raylane/no-untranslated-copy -- tier summary key translated via uiText() at call site
   return `Custom ${configuredTiers.join(" / ")}`;
 }

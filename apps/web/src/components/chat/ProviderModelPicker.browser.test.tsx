@@ -3,8 +3,8 @@ import {
   ProviderDriverKind,
   ProviderInstanceId,
   type ModelSelection,
-} from "@cobyte/contracts";
-import { compileResolvedKeybindingsConfig } from "@cobyte/shared/keybindings";
+} from "@raylane/contracts";
+import { compileResolvedKeybindingsConfig } from "@raylane/shared/keybindings";
 import { useState } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";

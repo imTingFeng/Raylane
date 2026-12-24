@@ -1,21 +1,21 @@
-// cobyte-idea-sync:cobyte-web-ui-v2
+// cobyte-idea-sync:raylane-web-ui-v2
 import {
   createEnvironmentRpcCommand,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import {
   createDockPanelDescriptor,
   findGroupContainingPanel,
   workspaceLayoutPresetLabel,
   type WorkspaceLayoutPresetId,
-} from "@cobyte/client-runtime/state/workspace-layout";
+} from "@raylane/client-runtime/state/workspace-layout";
 import {
   WS_METHODS,
   type EnvironmentId,
   type ProviderInstanceId,
   type ScheduledTaskId,
-} from "@cobyte/contracts";
-import { resolveEventKeys } from "@cobyte/shared/keybindings";
+} from "@raylane/contracts";
+import { resolveEventKeys } from "@raylane/shared/keybindings";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate } from "@tanstack/react-router";
 import { AsyncResult } from "effect/reactivity";
@@ -55,9 +55,9 @@ import {
   type ControlPlaneRegistryCatalogView,
 } from "../../plugin/PluginManagementSections";
 import { setPendingApprovalCount, usePluginSlotState } from "../../plugin/PluginSlotStore";
-// end-cobyte-idea-sync:cobyte-web-ui-v2
+// end-cobyte-idea-sync:raylane-web-ui-v2
 import { PluginSettingsSidebarGroup } from "../../plugin/PluginUiSlots"; // cobyte-seam-import:ui-slots-v01
-// cobyte-idea-sync:cobyte-web-ui-v2
+// cobyte-idea-sync:raylane-web-ui-v2
 import { PortableConfigSyncPanel } from "../../plugin/PortableConfigSyncPanel";
 import { LocalWorkspaceImport } from "../../plugin/LocalWorkspaceImport";
 import { RemoteControlPanel } from "../../plugin/RemoteControlPanel";
@@ -156,17 +156,17 @@ const V2_LAYOUT_PRESET_IDS: readonly WorkspaceLayoutPresetId[] = [
 ];
 
 const pluginsListCommand = createEnvironmentRpcCommand(connectionAtomRuntime, {
-  label: "cobyte:v2-settings:plugins:list",
+  label: "raylane:v2-settings:plugins:list",
   tag: WS_METHODS.pluginsList,
 });
 
 const pluginsReloadCommand = createEnvironmentRpcCommand(connectionAtomRuntime, {
-  label: "cobyte:v2-settings:plugins:reload",
+  label: "raylane:v2-settings:plugins:reload",
   tag: WS_METHODS.pluginsReload,
 });
 
 const pluginsInvokeCommand = createEnvironmentRpcCommand(connectionAtomRuntime, {
-  label: "cobyte:v2-settings:plugins:invoke",
+  label: "raylane:v2-settings:plugins:invoke",
   tag: WS_METHODS.pluginsInvoke,
 });
 
@@ -308,8 +308,8 @@ const COPY = {
     "Context X-Ray is installed but unavailable. Inspect its status in Plugins & Signed Catalog.",
   ),
   xrayNoRelease: msg("No verified compatible release of Context X-Ray is available."),
-  noEnvironmentError: msg("No connected CoByte server environment."),
-  loadRegistryError: msg("Failed to load CoByte plugin registry."),
+  noEnvironmentError: msg("No connected Raylane server environment."),
+  loadRegistryError: msg("Failed to load Raylane plugin registry."),
   reloadPluginsError: msg("Plugin reload failed."),
   togglePluginError: msg("Failed to update plugin enabled state."),
   invalidJsonError: msg("Invalid JSON in plugin config editor."),
@@ -318,7 +318,7 @@ const COPY = {
   installPluginError: msg("Failed to install plugin."),
   revertBundledError: msg("Failed to revert plugin to its bundled version."),
   uninstallPluginError: msg("Failed to uninstall plugin."),
-  restartHint: msg("Restart the CoByte server or desktop app to apply pending plugin changes."),
+  restartHint: msg("Restart the Raylane server or desktop app to apply pending plugin changes."),
 } as const;
 
 const V2_EXTRA_SEARCH_ITEMS: ReadonlyArray<V2ExtraSearchDefinition> = [
@@ -364,7 +364,7 @@ const V2_EXTRA_SEARCH_ITEMS: ReadonlyArray<V2ExtraSearchDefinition> = [
     category: "bots-remote",
     anchor: "config-sync",
     searchTerms:
-      "git portable config sync push pull export import backup local CoByte migration projects providers 同机 迁移 导入 供应商 项目",
+      "git portable config sync push pull export import backup local Raylane migration projects providers 同机 迁移 导入 供应商 项目",
   },
   {
     id: "v2-remote-control",
@@ -911,7 +911,7 @@ function useV2ControlPlaneController({
     },
   );
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- fetches live control-plane plugin & catalog state when Plugins or Bots categories are active
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- fetches live control-plane plugin & catalog state when Plugins or Bots categories are active
   useEffect(() => {
     if (!active || !environmentId) return;
     void refreshControlPlane(
@@ -1328,12 +1328,12 @@ function V2SettingsSurfaceInner({
     },
   );
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- scrolls the paper content sheet smoothly to the active anchor when category or anchor changes
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- scrolls the paper content sheet smoothly to the active anchor when category or anchor changes
   useEffect(() => {
     scrollToAnchor(activeAnchor, activeCategory);
   }, [activeCategory, activeAnchor, scrollToAnchor]);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- keyboard shortcuts: Esc returns/closes, / or Cmd+F focuses cross-category search
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- keyboard shortcuts: Esc returns/closes, / or Cmd+F focuses cross-category search
   useEffect(() => {
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
@@ -1937,11 +1937,11 @@ function V2SettingsSurfaceInner({
                   <h2 className="text-xs font-semibold tracking-wide text-(--ink-2) uppercase">
                     {m(COPY.sectionPluginSettingsSlot)}
                   </h2>
-                  {/* end-cobyte-idea-sync:cobyte-web-ui-v2 */}
+                  {/* end-cobyte-idea-sync:raylane-web-ui-v2 */}
                   {/* cobyte-seam:ui-slots-v01 */}
                   {pluginSettingsSlot ?? <PluginSettingsSidebarGroup compactSearchOpen />}
                   {/* end-cobyte-seam:ui-slots-v01 */}
-                  {/* cobyte-idea-sync:cobyte-web-ui-v2 */}
+                  {/* cobyte-idea-sync:raylane-web-ui-v2 */}
                 </section>
               </div>
             ) : null}
@@ -2111,4 +2111,4 @@ export function V2SettingsSurface(props: V2SettingsSurfaceProps) {
     </SettingsScopeProvider>
   );
 }
-// end-cobyte-idea-sync:cobyte-web-ui-v2
+// end-cobyte-idea-sync:raylane-web-ui-v2

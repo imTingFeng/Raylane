@@ -59,7 +59,7 @@ export const DesktopUpdateCenterPreferences = Schema.Struct({
   autoInstallQuickUpdate: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   /** Allow authorized remote sessions/AI to trigger unattended Quick Local Update on this host. */
   allowRemoteQuickUpdate: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
-  /** Local CoByte checkout whose `release/` directory holds the installer to apply. */
+  /** Local Raylane checkout whose `release/` directory holds the installer to apply. */
   sourcePath: Schema.NullOr(Schema.String).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
 });
 export type DesktopUpdateCenterPreferences = typeof DesktopUpdateCenterPreferences.Type;
@@ -166,7 +166,7 @@ export const DesktopUpdateCenterState = Schema.Struct({
   build: DesktopBuildInfo,
   upstream: DesktopUpdateSource,
   repository: DesktopUpdateSource,
-  /** Latest published CoByte release, which the built-in updater installs. */
+  /** Latest published Raylane release, which the built-in updater installs. */
   release: DesktopUpdateSource,
   local: DesktopUpdateSource,
   installing: Schema.Boolean,

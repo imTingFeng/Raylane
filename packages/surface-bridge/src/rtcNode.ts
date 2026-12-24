@@ -197,7 +197,7 @@ export async function createNodeRtcPeer(
       ),
     ...(loopbackOnly ? { iceInterfaceAddresses: { udp4: "127.0.0.1" }, iceUseIpv6: false } : {}),
   });
-  const channel = pc.createDataChannel("cobyte.remote.v1", {
+  const channel = pc.createDataChannel("raylane.remote.v1", {
     negotiated: true,
     id: 0,
     ordered: true,

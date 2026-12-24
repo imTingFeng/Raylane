@@ -30,7 +30,7 @@ import {
   type ThreadId,
   type UsageBucket,
   type UsageProviderKind,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   buildBillingPeriodActualLedger,
   buildTaskAccountingLedger,
@@ -40,12 +40,12 @@ import {
   type SubscriptionShareObservationInput,
   type TaskUsageObservationInput,
   type TimelinePhaseSpanInput,
-} from "@cobyte/shared/coordinatorAccounting";
+} from "@raylane/shared/coordinatorAccounting";
 import {
   canonicalizeObservedModel,
   collectRunAttemptEvidence,
-} from "@cobyte/shared/coordinatorEvidence";
-import type { UsageRecord } from "@cobyte/provider-core/server/usage";
+} from "@raylane/shared/coordinatorEvidence";
+import type { UsageRecord } from "@raylane/provider-core/server/usage";
 import * as DateTime from "effect/DateTime";
 import {
   mergeUsageCopies,

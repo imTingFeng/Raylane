@@ -3,8 +3,8 @@ import {
   PrimaryConnectionTarget,
   SshConnectionTarget,
   RelayConnectionTarget,
-} from "@cobyte/client-runtime/connection";
-import { EnvironmentId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/connection";
+import { EnvironmentId } from "@raylane/contracts";
 import { Atom, AtomRegistry } from "effect/reactivity";
 import { describe, expect, it } from "vite-plus/test";
 

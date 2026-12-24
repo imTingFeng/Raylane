@@ -3,7 +3,7 @@ import type {
   RtcFactory,
   RtcPeer,
   RtcPeerOptions,
-} from "@cobyte/surface-bridge/rtc";
+} from "@raylane/surface-bridge/rtc";
 
 export interface GatewayWebRtcAdapter {
   readonly isEnabled: () => boolean | Promise<boolean>;

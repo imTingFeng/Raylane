@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as PluginKernel from "@cobyte/plugin-kernel";
-import { WS_METHODS } from "@cobyte/contracts";
-import * as NodeSqliteClient from "@cobyte/shared/nodeSqliteClient";
+import * as PluginKernel from "@raylane/plugin-kernel";
+import { WS_METHODS } from "@raylane/contracts";
+import * as NodeSqliteClient from "@raylane/shared/nodeSqliteClient";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
@@ -18,7 +18,7 @@ import { registerPluginScheduledJob } from "./scheduledTasks/ScheduledTaskServic
 import { Scheduler } from "./scheduling/Scheduler.ts";
 import { assertPluginSecretRefAllowed } from "./secrets/SecretResolver.ts";
 
-describe("CoByte Phase 0 server seam integration", () => {
+describe("Raylane Phase 0 server seam integration", () => {
   it.effect(
     "keeps Migration #124 (PluginKv) as the final migration and enforces SQLite 64KB CHECK constraint",
     () =>

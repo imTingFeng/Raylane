@@ -1,5 +1,5 @@
 import { useMessages } from "gt-react";
-import { AuthEnvironmentMaintainScope } from "@cobyte/contracts";
+import { AuthEnvironmentMaintainScope } from "@raylane/contracts";
 
 import { isElectron } from "~/env";
 import { isLocalEnvironmentDisabled } from "~/localEnvironment";

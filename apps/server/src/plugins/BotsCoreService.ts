@@ -9,7 +9,7 @@ import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 
-import type * as PluginKernel from "@cobyte/plugin-kernel";
+import type * as PluginKernel from "@raylane/plugin-kernel";
 
 class BotsCoreError extends Schema.TaggedError<BotsCoreError>()("BotsCoreError", {
   message: Schema.String,
@@ -31,10 +31,10 @@ const MAX_HANDOFF_CHARS = 2_000;
 const MAX_SOUL_CHARS = 32_000;
 const MAX_MEMORY_ENTRY_CHARS = 4_000;
 
-const DEFAULT_SOUL_MARKDOWN = `# CoByte Assistant Soul
+const DEFAULT_SOUL_MARKDOWN = `# Raylane Assistant Soul
 
-- Act as a careful, truthful engineering assistant running inside CoByte.
-- Respect CoByte security boundaries: never echo plaintext secrets and never bypass host approvals.
+- Act as a careful, truthful engineering assistant running inside Raylane.
+- Respect Raylane security boundaries: never echo plaintext secrets and never bypass host approvals.
 - Keep responses concise, structured, and grounded in observed tool output.
 `;
 
@@ -196,7 +196,7 @@ function extractMemoryTail(raw: string): { readonly tail: string; readonly lineC
 }
 
 function buildDeterministicSoulBlock(bot: BotProfileRecord, soulMarkdown: string): string {
-  return `[CoByte Bot Soul | bot=${bot.id} | sha256=${bot.soulPrefixHash}]\n${soulMarkdown.trimEnd()}`;
+  return `[Raylane Bot Soul | bot=${bot.id} | sha256=${bot.soulPrefixHash}]\n${soulMarkdown.trimEnd()}`;
 }
 
 /**
@@ -315,7 +315,7 @@ export function makeBotsCoreService(options: {
       loadedProfiles = [
         {
           id: "default",
-          name: "CoByte Default Bot",
+          name: "Raylane Default Bot",
           enabled: true,
           boundProjectId: null,
           boundThreadId: null,
@@ -775,7 +775,7 @@ export function makeBotsCoreService(options: {
 
           const { tail } = extractMemoryTail(memoryByBotId.get(botId) ?? "");
           const handoffSummary = [
-            `[CoByte Bot Compaction Handoff | bot=${bot.id} | soulSha256=${bot.soulPrefixHash}]`,
+            `[Raylane Bot Compaction Handoff | bot=${bot.id} | soulSha256=${bot.soulPrefixHash}]`,
             tail ? `Recent MEMORY.md:\n${tail}` : "Recent MEMORY.md: (empty)",
           ].join("\n");
           // Arm one-shot handoff for the immediately following regular turn so adapters

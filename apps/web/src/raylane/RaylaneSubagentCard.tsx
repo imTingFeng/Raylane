@@ -1,15 +1,15 @@
-import type { SideThreadOpenIntent } from "@cobyte/client-runtime/side-thread";
+import type { SideThreadOpenIntent } from "@raylane/client-runtime/side-thread";
 import { useSideThreadTrigger } from "~/hooks/useSideThreadTrigger";
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import {
   formatSubagentDisplayTitle,
   subagentCardDetail,
-} from "@cobyte/client-runtime/state/subagent-display";
-import type { ChildThreadApproval } from "@cobyte/client-runtime/state/thread-requests";
+} from "@raylane/client-runtime/state/subagent-display";
+import type { ChildThreadApproval } from "@raylane/client-runtime/state/thread-requests";
 import {
   AuthOrchestrationOperateScope,
   isOrchestrationV2WorkActive,
@@ -18,7 +18,7 @@ import {
   type ProviderDriverKind,
   type ProviderInstanceId,
   type ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import { useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, ChevronRightIcon, Columns2Icon } from "lucide-react";

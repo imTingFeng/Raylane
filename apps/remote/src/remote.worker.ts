@@ -1,4 +1,4 @@
-import type { RemoteUiModuleDescriptor, RemoteUiModuleId } from "@cobyte/surface-bridge";
+import type { RemoteUiModuleDescriptor, RemoteUiModuleId } from "@raylane/surface-bridge";
 import {
   beginPair,
   parseRemoteInvitation,
@@ -8,8 +8,8 @@ import {
   base64url,
   fromBase64url,
   type SignedModule,
-} from "@cobyte/surface-bridge/remote";
-import { decodeRemoteReply, encodeRemoteRequest } from "@cobyte/surface-bridge/transport";
+} from "@raylane/surface-bridge/remote";
+import { decodeRemoteReply, encodeRemoteRequest } from "@raylane/surface-bridge/transport";
 import {
   activeVaultScope,
   cacheValue,
@@ -43,10 +43,10 @@ import {
   type Thread,
 } from "./model";
 
-declare const __COBYTE_REMOTE_API_ORIGIN__: string;
+declare const __RAYLANE_REMOTE_API_ORIGIN__: string;
 
 const apiOrigin =
-  typeof __COBYTE_REMOTE_API_ORIGIN__ === "string" ? __COBYTE_REMOTE_API_ORIGIN__ : "";
+  typeof __RAYLANE_REMOTE_API_ORIGIN__ === "string" ? __RAYLANE_REMOTE_API_ORIGIN__ : "";
 const worker = self as unknown as DedicatedWorkerGlobalScope;
 const post = (notice: Notice) => worker.postMessage(notice);
 

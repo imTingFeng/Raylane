@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
-import { runAtomCommand } from "@cobyte/client-runtime/state/runtime";
-import { sentMessageFromToolItem } from "@cobyte/shared/toolOutput";
+import { runAtomCommand } from "@raylane/client-runtime/state/runtime";
+import { sentMessageFromToolItem } from "@raylane/shared/toolOutput";
 import type * as Effect from "effect/Effect";
 import { Atom, type AtomRegistry } from "effect/reactivity";
 import { msg } from "gt-react";

@@ -1,7 +1,7 @@
-import type { DiscoveredLocalServer } from "@cobyte/contracts";
-import { isLoopbackHost } from "@cobyte/shared/preview";
+import type { DiscoveredLocalServer } from "@raylane/contracts";
+import { isLoopbackHost } from "@raylane/shared/preview";
 
-import type { EnvironmentId } from "@cobyte/contracts";
+import type { EnvironmentId } from "@raylane/contracts";
 import { resolveDiscoveredServerUrl } from "~/browser/browserTargetResolver";
 import { useDiscoveredPortsState } from "~/portDiscoveryState";
 

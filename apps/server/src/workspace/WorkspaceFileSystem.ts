@@ -10,10 +10,10 @@ import type {
   ProjectReadFileResult,
   ProjectWriteFileInput,
   ProjectWriteFileResult,
-} from "@cobyte/contracts";
-import { expandHomePath } from "@cobyte/provider-core/server/pathExpansion";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { isNetworkPath } from "@cobyte/shared/path";
+} from "@raylane/contracts";
+import { expandHomePath } from "@raylane/provider-core/server/pathExpansion";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { isNetworkPath } from "@raylane/shared/path";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -133,7 +133,7 @@ export class WorkspaceFileSystem extends Context.Service<
       | KnownWorkspaces.UnknownWorkspaceError
     >;
   }
->()("cobyte/workspace/WorkspaceFileSystem") {}
+>()("raylane/workspace/WorkspaceFileSystem") {}
 
 const UTF8_BOM = "\uFEFF";
 

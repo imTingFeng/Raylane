@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
-# Build, install, and manage CoByte from source on headless Linux servers
+# Build, install, and manage Raylane from source on headless Linux servers
 # (Ubuntu 24.04 LTS x86_64 / arm64, Debian, etc.).
 #
 # Usage:
 #   bash scripts/install-linux-server.sh [--with-swap] [--no-service]
 #
 # Environment overrides:
-#   COBYTE_REPO_URL         Git repository URL (default: https://github.com/kaku1210/CoByte.git)
-#   COBYTE_BRANCH           Git branch to track (default: develop)
-#   COBYTE_SRC_DIR          Local source checkout directory (default: $HOME/cobyte-plus)
-#   COBYTE_HOME             CoByte data directory (default: $HOME/.t3)
-#   COBYTE_INSTALL_BIN_DIR  Where the `t3` wrapper goes (default: $HOME/.local/bin)
-#   COBYTE_HOST             Server bind host (default: 127.0.0.1)
-#   COBYTE_PORT             Server bind port (default: 3773)
-#   COBYTE_BUILD_HEAP_MB    Node max-old-space-size during build (default: 3072)
-#   COBYTE_RUNTIME_HEAP_MB  Node max-old-space-size at runtime (default: 1024)
-#   COBYTE_SWAP_SIZE_GB     Swap size in GB when --with-swap is passed (default: 4)
-#   COBYTE_SERVICE_NAME     systemd user unit name (default: cobyte-plus.service)
+#   RAYLANE_REPO_URL         Git repository URL (default: https://github.com/imTingFeng/Raylane.git)
+#   RAYLANE_BRANCH           Git branch to track (default: develop)
+#   RAYLANE_SRC_DIR          Local source checkout directory (default: $HOME/raylane-plus)
+#   RAYLANE_HOME             Raylane data directory (default: $HOME/.raylane)
+#   RAYLANE_INSTALL_BIN_DIR  Where the `raylane` wrapper goes (default: $HOME/.local/bin)
+#   RAYLANE_HOST             Server bind host (default: 127.0.0.1)
+#   RAYLANE_PORT             Server bind port (default: 3773)
+#   RAYLANE_BUILD_HEAP_MB    Node max-old-space-size during build (default: 3072)
+#   RAYLANE_RUNTIME_HEAP_MB  Node max-old-space-size at runtime (default: 1024)
+#   RAYLANE_SWAP_SIZE_GB     Swap size in GB when --with-swap is passed (default: 4)
+#   RAYLANE_SERVICE_NAME     systemd user unit name (default: raylane-plus.service)
 
 set -euo pipefail
 
@@ -48,17 +48,17 @@ if [ "$(id -u)" -eq 0 ]; then
   exit 1
 fi
 
-REPO_URL="${COBYTE_REPO_URL:-https://github.com/kaku1210/CoByte.git}"
-BRANCH="${COBYTE_BRANCH:-develop}"
-SRC_DIR="${COBYTE_SRC_DIR:-$HOME/cobyte-plus}"
-COBYTE_HOME="${COBYTE_HOME:-$HOME/.t3}"
-BIN_DIR="${COBYTE_INSTALL_BIN_DIR:-$HOME/.local/bin}"
-BIND_HOST="${COBYTE_HOST:-127.0.0.1}"
-BIND_PORT="${COBYTE_PORT:-3773}"
-BUILD_HEAP_MB="${COBYTE_BUILD_HEAP_MB:-3072}"
-RUNTIME_HEAP_MB="${COBYTE_RUNTIME_HEAP_MB:-1024}"
-SWAP_SIZE_GB="${COBYTE_SWAP_SIZE_GB:-4}"
-SERVICE_NAME="${COBYTE_SERVICE_NAME:-cobyte-plus.service}"
+REPO_URL="${RAYLANE_REPO_URL:-https://github.com/imTingFeng/Raylane.git}"
+BRANCH="${RAYLANE_BRANCH:-develop}"
+SRC_DIR="${RAYLANE_SRC_DIR:-$HOME/raylane-plus}"
+RAYLANE_HOME="${RAYLANE_HOME:-$HOME/.raylane}"
+BIN_DIR="${RAYLANE_INSTALL_BIN_DIR:-$HOME/.local/bin}"
+BIND_HOST="${RAYLANE_HOST:-127.0.0.1}"
+BIND_PORT="${RAYLANE_PORT:-3773}"
+BUILD_HEAP_MB="${RAYLANE_BUILD_HEAP_MB:-3072}"
+RUNTIME_HEAP_MB="${RAYLANE_RUNTIME_HEAP_MB:-1024}"
+SWAP_SIZE_GB="${RAYLANE_SWAP_SIZE_GB:-4}"
+SERVICE_NAME="${RAYLANE_SERVICE_NAME:-raylane-plus.service}"
 
 info() { printf '\n==> %s\n' "$1"; }
 warn() { printf '[warn] %s\n' "$1" >&2; }
@@ -123,7 +123,7 @@ if ! command -v vp >/dev/null 2>&1; then
 fi
 printf '  vp: %s (%s)\n' "$(command -v vp)" "$(vp --version 2>/dev/null || echo unknown)"
 
-info "Syncing CoByte source (${REPO_URL} @ ${BRANCH})"
+info "Syncing Raylane source (${REPO_URL} @ ${BRANCH})"
 if [ -d "$SRC_DIR/.git" ]; then
   git -C "$SRC_DIR" fetch origin "$BRANCH"
   git -C "$SRC_DIR" checkout "$BRANCH"
@@ -133,10 +133,10 @@ else
   git clone --branch "$BRANCH" --single-branch "$REPO_URL" "$SRC_DIR"
 fi
 
-info "Installing dependencies and building @cobyte/web + t3 server"
+info "Installing dependencies and building @raylane/web + raylane server"
 cd "$SRC_DIR"
 NODE_OPTIONS="--max-old-space-size=${BUILD_HEAP_MB}" vp install
-NODE_OPTIONS="--max-old-space-size=${BUILD_HEAP_MB}" vp run --filter cobyte build
+NODE_OPTIONS="--max-old-space-size=${BUILD_HEAP_MB}" vp run --filter raylane build
 
 NODE_BIN="$(vp exec which node)"
 SERVER_ENTRY="$SRC_DIR/apps/server/dist/bin.mjs"
@@ -145,16 +145,16 @@ if [ ! -f "$SERVER_ENTRY" ]; then
   exit 1
 fi
 
-info "Installing t3 CLI wrapper to ${BIN_DIR}/t3"
-mkdir -p "$BIN_DIR" "$COBYTE_HOME"
-cat > "$BIN_DIR/t3" <<EOF
+info "Installing raylane CLI wrapper to ${BIN_DIR}/raylane"
+mkdir -p "$BIN_DIR" "$RAYLANE_HOME"
+cat > "$BIN_DIR/raylane" <<EOF
 #!/usr/bin/env sh
 set -eu
-export COBYTE_HOME="\${COBYTE_HOME:-$COBYTE_HOME}"
+export RAYLANE_HOME="\${RAYLANE_HOME:-$RAYLANE_HOME}"
 exec "$NODE_BIN" "$SERVER_ENTRY" "\$@"
 EOF
-chmod 755 "$BIN_DIR/t3"
-printf '  Installed: %s (%s)\n' "$BIN_DIR/t3" "$("$BIN_DIR/t3" --version)"
+chmod 755 "$BIN_DIR/raylane"
+printf '  Installed: %s (%s)\n' "$BIN_DIR/raylane" "$("$BIN_DIR/raylane" --version)"
 
 case ":$PATH:" in
   *":$BIN_DIR:"*) ;;
@@ -168,26 +168,26 @@ if [ "$INSTALL_SERVICE" -eq 1 ]; then
   info "Configuring systemd user service (${SERVICE_NAME})"
   if ! command -v systemctl >/dev/null 2>&1; then
     warn "systemctl not found; skipping systemd service setup."
-    printf 'Start manually with: %s serve --host %s --port %s\n' "$BIN_DIR/t3" "$BIND_HOST" "$BIND_PORT"
+    printf 'Start manually with: %s serve --host %s --port %s\n' "$BIN_DIR/raylane" "$BIND_HOST" "$BIND_PORT"
     exit 0
   fi
 
   SERVICE_DIR="$HOME/.config/systemd/user"
   mkdir -p "$SERVICE_DIR"
-  SERVICE_ENV_FILE="$COBYTE_HOME/service.env"
+  SERVICE_ENV_FILE="$RAYLANE_HOME/service.env"
   if [ ! -f "$SERVICE_ENV_FILE" ]; then
     cat > "$SERVICE_ENV_FILE" <<EOF
-COBYTE_HOST=$BIND_HOST
-COBYTE_PORT=$BIND_PORT
+RAYLANE_HOST=$BIND_HOST
+RAYLANE_PORT=$BIND_PORT
 # Uncomment if running headless Chrome previews where AppArmor blocks Chrome's sandbox:
-# COBYTE_SERVER_BROWSER_SANDBOX=0
+# RAYLANE_SERVER_BROWSER_SANDBOX=0
 EOF
     chmod 600 "$SERVICE_ENV_FILE"
   fi
 
   cat > "$SERVICE_DIR/$SERVICE_NAME" <<EOF
 [Unit]
-Description=CoByte Server (from source)
+Description=Raylane Server (from source)
 After=network-online.target
 Wants=network-online.target
 
@@ -195,9 +195,9 @@ Wants=network-online.target
 Type=simple
 WorkingDirectory=$SRC_DIR
 Environment=NODE_ENV=production
-Environment=COBYTE_HOME=$COBYTE_HOME
-Environment=COBYTE_HOST=$BIND_HOST
-Environment=COBYTE_PORT=$BIND_PORT
+Environment=RAYLANE_HOME=$RAYLANE_HOME
+Environment=RAYLANE_HOST=$BIND_HOST
+Environment=RAYLANE_PORT=$BIND_PORT
 Environment=NODE_OPTIONS=--max-old-space-size=$RUNTIME_HEAP_MB
 EnvironmentFile=-$SERVICE_ENV_FILE
 ExecStart=$NODE_BIN $SERVER_ENTRY serve
@@ -220,10 +220,10 @@ EOF
     fi
   fi
 
-  info "Waiting for server health check (http://${BIND_HOST}:${BIND_PORT}/.well-known/cobyte/environment)"
+  info "Waiting for server health check (http://${BIND_HOST}:${BIND_PORT}/.well-known/raylane/environment)"
   READY=0
   for _ in $(seq 1 30); do
-    if curl -fsS --max-time 2 "http://${BIND_HOST}:${BIND_PORT}/.well-known/cobyte/environment" >/tmp/t3-env-probe.json 2>/dev/null; then
+    if curl -fsS --max-time 2 "http://${BIND_HOST}:${BIND_PORT}/.well-known/raylane/environment" >/tmp/raylane-env-probe.json 2>/dev/null; then
       READY=1
       break
     fi
@@ -232,8 +232,8 @@ EOF
 
   if [ "$READY" -eq 1 ]; then
     printf '  Server is healthy!\n'
-    printf '  Descriptor: %s\n' "$(cat /tmp/t3-env-probe.json)"
-    rm -f /tmp/t3-env-probe.json
+    printf '  Descriptor: %s\n' "$(cat /tmp/raylane-env-probe.json)"
+    rm -f /tmp/raylane-env-probe.json
   else
     warn "Server did not answer within 30s. Check logs with:"
     printf '  journalctl --user -u %s -n 50 --no-pager\n' "$SERVICE_NAME"
@@ -243,6 +243,6 @@ fi
 info "Done!"
 printf 'Next steps:\n'
 printf '  1. Desktop SSH connect (zero public ports): Settings -> Environments -> Add environment -> SSH\n'
-printf '     (Your desktop client will detect and reuse this running CoByte server automatically.)\n'
-printf '  2. Direct pairing (for Caddy HTTPS or Tailscale): %s pair\n' "$BIN_DIR/t3"
+printf '     (Your desktop client will detect and reuse this running Raylane server automatically.)\n'
+printf '  2. Direct pairing (for Caddy HTTPS or Tailscale): %s pair\n' "$BIN_DIR/raylane"
 printf '  3. Future updates: re-run this script anytime to git pull, rebuild, and restart.\n'

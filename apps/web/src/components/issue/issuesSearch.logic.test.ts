@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import type { EnvironmentProject } from "@cobyte/client-runtime/state/models";
-import { EnvironmentId, ProjectId } from "@cobyte/contracts";
+import type { EnvironmentProject } from "@raylane/client-runtime/state/models";
+import { EnvironmentId, ProjectId } from "@raylane/contracts";
 
 import { issueFilterProjects, issueListTargets, issuesSearchFromUrl } from "./issuesSearch.logic";
 
@@ -70,9 +70,9 @@ describe("issueFilterProjects", () => {
       ({
         id: ProjectId.make(id),
         environmentId,
-        title: "cobyte",
+        title: "raylane",
         workspaceRoot: `/work/${id}`,
-        repositoryIdentity: { canonicalKey: "github.com/kaku1210/CoByte" },
+        repositoryIdentity: { canonicalKey: "github.com/imTingFeng/Raylane" },
         isScratch,
       }) as unknown as EnvironmentProject;
     const choices = issueFilterProjects(
@@ -80,9 +80,9 @@ describe("issueFilterProjects", () => {
       new Map([[environmentId, "laptop"]]),
     );
     expect(choices.map((choice) => [choice.id, choice.title])).toEqual([
-      ["main", "cobyte · laptop · /work/main"],
-      ["scratch", "cobyte · laptop · /work/scratch"],
-      ["worktree", "cobyte · laptop · /work/worktree"],
+      ["main", "raylane · laptop · /work/main"],
+      ["scratch", "raylane · laptop · /work/scratch"],
+      ["worktree", "raylane · laptop · /work/worktree"],
     ]);
   });
 });

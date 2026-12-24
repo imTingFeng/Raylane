@@ -1,19 +1,19 @@
 import { msg } from "gt-react";
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import type {
   AssistantCitation,
   ModelSelection,
   RuntimeMode,
   ScopedThreadRef,
-} from "@cobyte/contracts";
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
-import type { StartThreadTurnInput } from "@cobyte/client-runtime/operations";
+} from "@raylane/contracts";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import type { StartThreadTurnInput } from "@raylane/client-runtime/operations";
 import {
   type AtomCommandResult,
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import { useRef } from "react";
 
 import { newMessageId, newThreadId } from "~/lib/utils";
@@ -116,7 +116,7 @@ export async function startSideChatFlow(input: {
   const targetRef = scopeThreadRef(threadRef.environmentId, targetThreadId);
   const fork = await deps.forkSideChat({
     environmentId: threadRef.environmentId,
-    // oxlint-disable-next-line cobyte/no-untranslated-copy -- stored on the server as the thread title, shared by every viewer
+    // oxlint-disable-next-line raylane/no-untranslated-copy -- stored on the server as the thread title, shared by every viewer
     input: { sourceThreadId: threadRef.threadId, targetThreadId, title: "Side chat" },
   });
   if (fork._tag === "Failure") {

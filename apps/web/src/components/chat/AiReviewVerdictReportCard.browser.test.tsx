@@ -8,8 +8,8 @@ import {
   ThreadId,
   TurnItemId,
   type OrchestrationV2TurnItem,
-} from "@cobyte/contracts";
-import { parseStandaloneStructuredReviewVerdict } from "@cobyte/shared/aiReview";
+} from "@raylane/contracts";
+import { parseStandaloneStructuredReviewVerdict } from "@raylane/shared/aiReview";
 import { type LegendListRef } from "@legendapp/list/react";
 import * as DateTime from "effect/DateTime";
 import { GTProvider } from "gt-react";

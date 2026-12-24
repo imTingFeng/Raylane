@@ -1,4 +1,4 @@
-import { recognizeRemoteWith } from "@cobyte/source-control-core/shared/definition";
+import { recognizeRemoteWith } from "@raylane/source-control-core/shared/definition";
 import { describe, expect, it } from "vite-plus/test";
 
 import { definition } from "./definition.ts";
@@ -7,11 +7,11 @@ const parse = (url: string) => definition.parseChangeRequestUrl(new URL(url));
 
 describe("GitHub change request URLs", () => {
   it("reads a pull request on any host, lower-casing host and repository", () => {
-    expect(parse("https://github.com/CoByteTools/CoByte/pull/123/files?w=1#diff")).toEqual({
+    expect(parse("https://github.com/RaylaneTools/Raylane/pull/123/files?w=1#diff")).toEqual({
       host: "github.com",
-      repository: "cobytetools/cobyte",
+      repository: "raylanetools/raylane",
       number: 123,
-      repositoryUrl: "https://github.com/CoByteTools/CoByte",
+      repositoryUrl: "https://github.com/RaylaneTools/Raylane",
     });
     expect(parse("https://GHE.Example.com:8443/acme/web/pull/42/")).toEqual({
       host: "ghe.example.com",
@@ -23,12 +23,12 @@ describe("GitHub change request URLs", () => {
 
   it("claims only the two-segment pull route", () => {
     for (const url of [
-      "https://github.com/cobyte/cobyte/issues/123",
-      "https://github.com/cobyte/cobyte/pulls/123",
-      "https://github.com/cobyte/cobyte/pull/abc",
-      "https://github.com/cobyte/cobyte/pull/0",
+      "https://github.com/raylane/raylane/issues/123",
+      "https://github.com/raylane/raylane/pulls/123",
+      "https://github.com/raylane/raylane/pull/abc",
+      "https://github.com/raylane/raylane/pull/0",
       "https://github.com/group/sub/repo/pull/1",
-      "ftp://github.com/cobyte/cobyte/pull/1",
+      "ftp://github.com/raylane/raylane/pull/1",
     ]) {
       expect(parse(url), url).toBeNull();
     }
@@ -85,13 +85,13 @@ describe("GitHub change request URLs", () => {
   it("turns GitHub's shared issue route into a pull request candidate", () => {
     const candidate = (url: string) =>
       definition.changeRequestUrlFromReferenceAutolink(new URL(url));
-    expect(candidate("https://github.com/kaku1210/CoByte/issues/8600#issuecomment-1")).toBe(
-      "https://github.com/kaku1210/CoByte/pull/8600#issuecomment-1",
+    expect(candidate("https://github.com/imTingFeng/Raylane/issues/8600#issuecomment-1")).toBe(
+      "https://github.com/imTingFeng/Raylane/pull/8600#issuecomment-1",
     );
     expect(candidate("https://code.github.example.com/acme/web/issues/42")).toBe(
       "https://code.github.example.com/acme/web/pull/42",
     );
-    expect(candidate("https://github.com/kaku1210/CoByte/issues/not-a-number")).toBeNull();
+    expect(candidate("https://github.com/imTingFeng/Raylane/issues/not-a-number")).toBeNull();
     expect(candidate("https://code.example.test/acme/web/issues/42")).toBeNull();
   });
 });

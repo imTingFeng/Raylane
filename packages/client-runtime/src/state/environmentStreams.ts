@@ -1,4 +1,4 @@
-import type { EnvironmentId as EnvironmentIdType } from "@cobyte/contracts";
+import type { EnvironmentId as EnvironmentIdType } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import * as EnvironmentRegistry from "../connection/registry.ts";

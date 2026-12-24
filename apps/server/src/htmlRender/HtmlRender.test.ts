@@ -1,10 +1,10 @@
 // @effect-diagnostics nodeBuiltinImport:off - plain local servers stand in for LAN services.
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, expect, it } from "@effect/vitest";
-import { EnvironmentId, ProviderInstanceId, ThreadId } from "@cobyte/contracts";
-import * as McpProviderSessions from "@cobyte/provider-core/server/McpProviderSessions";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { symlinksSupported } from "@cobyte/shared/testing/symlinks";
+import { EnvironmentId, ProviderInstanceId, ThreadId } from "@raylane/contracts";
+import * as McpProviderSessions from "@raylane/provider-core/server/McpProviderSessions";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { symlinksSupported } from "@raylane/shared/testing/symlinks";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -26,7 +26,7 @@ import { HtmlRenderBrowserError, makeBrowserRunner } from "./headlessChrome.ts";
 import * as PreviewBrowser from "../preview/PreviewBrowser.ts";
 import * as PreviewBrowserHost from "../preview/PreviewBrowserHost.ts";
 
-const TEST_BROWSER_ENV = "COBYTE_TEST_HEADLESS_SHELL";
+const TEST_BROWSER_ENV = "RAYLANE_TEST_HEADLESS_SHELL";
 
 const layerHtmlRender = (
   executable?: string,

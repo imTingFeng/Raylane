@@ -1,4 +1,4 @@
-import { EnvironmentId, type AssetResource } from "@cobyte/contracts";
+import { EnvironmentId, type AssetResource } from "@raylane/contracts";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { describe, expect, it } from "vite-plus/test";
 

@@ -1,7 +1,7 @@
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- the SDK's spawn hook returns a Node child process.
 import * as NodeChildProcess from "node:child_process";
 
-import { resolveProviderProbeTimeoutMs } from "@cobyte/provider-core/server/snapshotProbe";
+import { resolveProviderProbeTimeoutMs } from "@raylane/provider-core/server/snapshotProbe";
 import {
   type ClaudeSettings,
   type ModelCapabilities,
@@ -9,7 +9,7 @@ import {
   type ServerProviderModel,
   type ServerProviderSlashCommand,
   type ServerProviderResetCredits,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -20,11 +20,11 @@ import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import { createModelCapabilities } from "@cobyte/shared/model";
-import { envTrampoline, supportsEnvChdir } from "@cobyte/shared/envTrampoline";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import { createModelCapabilities } from "@raylane/shared/model";
+import { envTrampoline, supportsEnvChdir } from "@raylane/shared/envTrampoline";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as SpawnWorker from "../process/SpawnWorker.ts";
-import { resolveSpawnCommand } from "@cobyte/shared/shell";
+import { resolveSpawnCommand } from "@raylane/shared/shell";
 import {
   query as claudeQuery,
   type ModelInfo as ClaudeModelInfo,
@@ -46,7 +46,7 @@ import {
   providerProbeEnvironment,
   spawnAndCollect,
   type ServerProviderDraft,
-} from "@cobyte/provider-core/server/snapshotProbe";
+} from "@raylane/provider-core/server/snapshotProbe";
 import {
   inspectClaudeExecutableResolution,
   resolveClaudeSdkExecutablePath,
@@ -61,8 +61,8 @@ import {
   discoverClaudeSkills,
   readClaudeSettingsEnv,
 } from "./Drivers/ClaudeSkills.ts";
-import type { ProviderWorkspaceSnapshot } from "@cobyte/provider-core/server/driver";
-import { makeUnavailableUsageLimits } from "@cobyte/provider-core/server/usageLimits";
+import type { ProviderWorkspaceSnapshot } from "@raylane/provider-core/server/driver";
+import { makeUnavailableUsageLimits } from "@raylane/provider-core/server/usageLimits";
 import {
   type ClaudeScopedLimitNames,
   claudeUsageResponseToLimits,
@@ -712,7 +712,7 @@ export const checkClaudeProviderStatus = Effect.fn("checkClaudeProviderStatus")(
         version: null,
         status: "warning",
         auth: { status: "unknown" },
-        message: "Claude is disabled in CoByte settings.",
+        message: "Claude is disabled in Raylane settings.",
       },
     });
   }
@@ -1014,7 +1014,7 @@ export const makePendingClaudeProvider = Effect.fn("ClaudeProvider.makePendingCl
           version: null,
           status: "warning",
           auth: { status: "unknown" },
-          message: "Claude is disabled in CoByte settings.",
+          message: "Claude is disabled in Raylane settings.",
         },
       });
     }

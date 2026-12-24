@@ -1,4 +1,4 @@
-import type { RuntimeMode } from "@cobyte/contracts";
+import type { RuntimeMode } from "@raylane/contracts";
 import { useGT } from "gt-react";
 import { memo, useRef } from "react";
 import { EllipsisIcon } from "lucide-react";

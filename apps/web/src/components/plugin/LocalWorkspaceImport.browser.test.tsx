@@ -1,6 +1,6 @@
 import "~/index.css";
 
-import { EnvironmentId, type LocalImportRequest } from "@cobyte/contracts";
+import { EnvironmentId, type LocalImportRequest } from "@raylane/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
@@ -16,8 +16,8 @@ const button = (name: string) => page.getByRole("button", { name, exact: true })
 const success = (result: unknown) => AsyncResult.success({ result });
 const empty = {
   revision: "f".repeat(64),
-  source: "C:\\demo\\.cobyte\\userdata",
-  destination: "C:\\demo\\.cobyte\\server\\userdata",
+  source: "C:\\demo\\.raylane\\userdata",
+  destination: "C:\\demo\\.raylane\\server\\userdata",
   providerIssue: false,
   projectIssue: false,
   projects: [],
@@ -72,7 +72,7 @@ describe("Local workspace import", () => {
     await using screen = await render(<LocalWorkspaceImport environmentId={env} />);
     await expect.element(screen.getByTestId("local-workspace-import")).toBeVisible();
     expect(actions).toEqual([]);
-    await button("Import from CoByte").click();
+    await button("Import from Raylane").click();
     await expect.element(page.getByText("Nothing to import")).toBeVisible();
     await expect.element(button("Review selection")).toBeDisabled();
     await button("Cancel").click();
@@ -93,7 +93,7 @@ describe("Local workspace import", () => {
     const actions = setup({ ...empty, projects });
     await using screen = await render(<LocalWorkspaceImport environmentId={env} />);
     await expect.element(screen.getByTestId("local-workspace-import")).toBeVisible();
-    await button("Import from CoByte").click();
+    await button("Import from Raylane").click();
     await page.getByRole("searchbox", { name: "Search projects" }).fill("中文0");
     await page.getByRole("checkbox", { name: "Example 0" }).click();
     await button("Review selection").click();
@@ -139,7 +139,7 @@ describe("Local workspace import", () => {
       <LocalWorkspaceImport environmentId={env} onProviders={open} />,
     );
     await expect.element(screen.getByTestId("local-workspace-import")).toBeVisible();
-    await button("Import from CoByte").click();
+    await button("Import from Raylane").click();
     await button("Review selection").click();
     await button("Confirm import").click();
     await expect

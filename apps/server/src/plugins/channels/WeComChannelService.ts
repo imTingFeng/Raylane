@@ -11,7 +11,7 @@ import {
   validateWeComEncodingKey,
   WECOM_ENCODING_AES_KEY_RE,
 } from "./BotChannelSetupConfig.ts";
-import * as PluginKernel from "@cobyte/plugin-kernel";
+import * as PluginKernel from "@raylane/plugin-kernel";
 import {
   BotChannelError,
   encodeJsonPayload,
@@ -35,7 +35,7 @@ import {
 } from "./OfficialChannelCommon.ts";
 
 export const WECOM_PLUGIN_ID = "builtin.channel-wecom";
-const WECOM_NAMESPACE = "cobyte.wecom";
+const WECOM_NAMESPACE = "raylane.wecom";
 const WECOM_API_BASE = "https://qyapi.weixin.qq.com";
 
 const REPLAY_CLOCK_SKEW_SEC = 300;

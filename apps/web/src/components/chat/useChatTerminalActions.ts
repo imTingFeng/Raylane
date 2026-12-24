@@ -1,16 +1,16 @@
 import { msg } from "gt-react";
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
-} from "@cobyte/client-runtime/state/shell";
+} from "@raylane/client-runtime/state/shell";
 import { type Dispatch, type SetStateAction, useEffect } from "react";
 import type { ComposerHandleRef } from "../../composerHandleContext";
 import type { selectThreadTerminalUiState } from "../../terminalUiStateStore";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { useThreadTerminalActions } from "../terminal/useThreadTerminalActions";
-import { getTerminalLabel } from "@cobyte/shared/terminalLabelsCopy";
+import { getTerminalLabel } from "@raylane/shared/terminalLabelsCopy";
 import {
   AuthTerminalReadScope,
   AuthTerminalOperateScope,
@@ -18,12 +18,12 @@ import {
   type ProjectScript,
   type ScopedThreadRef,
   type ThreadId,
-} from "@cobyte/contracts";
-import { projectScriptTerminalInput } from "@cobyte/shared/projectScripts";
+} from "@raylane/contracts";
+import { projectScriptTerminalInput } from "@raylane/shared/projectScripts";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import { MAX_TERMINALS_PER_GROUP } from "../../types";
 import {
   selectThreadRightPanelState,
@@ -200,7 +200,7 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
     return true;
   });
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- registers the active chat's terminal toggle so pinned quick commands reuse server setup terminals, permissions, and focus handoff
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- registers the active chat's terminal toggle so pinned quick commands reuse server setup terminals, permissions, and focus handoff
   useEffect(() => {
     if (!activeThreadRef) return undefined;
     return registerActiveChatTerminalActions(activeThreadRef, {

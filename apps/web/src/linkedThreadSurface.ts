@@ -1,5 +1,5 @@
-import type { LinkedThreadTarget } from "@cobyte/client-runtime/linked-thread";
-import { EnvironmentId, ThreadId } from "@cobyte/contracts";
+import type { LinkedThreadTarget } from "@raylane/client-runtime/linked-thread";
+import { EnvironmentId, ThreadId } from "@raylane/contracts";
 
 /** A linked environment's thread as a right panel tab, read through `viaEnvironmentId`. */
 export type LinkedThreadSurface = {

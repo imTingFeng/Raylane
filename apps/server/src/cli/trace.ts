@@ -1,4 +1,4 @@
-import { PositiveInt } from "@cobyte/contracts";
+import { PositiveInt } from "@raylane/contracts";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
 import * as Console from "effect/Console";
@@ -187,7 +187,7 @@ const traceSummaryCommand = Command.make("summary", {
   Command.withHandler(
     Effect.fn("cli.trace.summary")(function* (flags) {
       const fs = yield* FileSystem.FileSystem;
-      const envHome = yield* Config.String("COBYTE_HOME").pipe(Config.option);
+      const envHome = yield* Config.String("RAYLANE_HOME").pipe(Config.option);
       const baseDir = yield* resolveBaseDir(
         Option.getOrUndefined(Option.orElse(flags.baseDir, () => envHome)),
       );

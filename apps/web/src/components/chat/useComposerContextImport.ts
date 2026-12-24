@@ -3,8 +3,8 @@ import { m } from "~/i18n/messages";
 import {
   ConnectionBlockedError,
   ConnectionTransientError,
-} from "@cobyte/client-runtime/connection";
-import { EnvironmentRpcUnavailableError } from "@cobyte/client-runtime/rpc";
+} from "@raylane/client-runtime/connection";
+import { EnvironmentRpcUnavailableError } from "@raylane/client-runtime/rpc";
 import * as Cause from "effect/Cause";
 import * as Schema from "effect/Schema";
 import type { RefObject } from "react";
@@ -15,7 +15,7 @@ import {
   type ComposerContextRecord,
   type EnvironmentId,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   type ComposerFileAttachment,
   type ComposerImageAttachment,
@@ -50,7 +50,7 @@ import { readComposerImageBytes } from "./composerAttachmentFiles";
 import { randomUUID } from "~/lib/utils";
 import { readPreparedConnection } from "~/state/session";
 import { resolveAssetUrl } from "~/assets/assetUrls";
-import { toKindScopedComposerContextId } from "@cobyte/shared/composerContextReferences";
+import { toKindScopedComposerContextId } from "@raylane/shared/composerContextReferences";
 import { toastManager } from "../ui/toast";
 import {
   type ComposerDraftContextRecords,

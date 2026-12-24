@@ -16,6 +16,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import * as TestClock from "effect/testing/TestClock";
 
 import {
+  batchPaths,
   comparisonBase,
   defaultConcurrency,
   docReaderTests,
@@ -43,7 +44,7 @@ describe("check:changed", () => {
     const driver = "packages/source-control-github/src/server/driver.ts";
     const server = "apps/server/src/ws.ts";
     for (const files of [[server], [driver], [server, driver]]) {
-      assert.strictEqual(graphqlCheckTarget(files), "@cobyte/source-control-github");
+      assert.strictEqual(graphqlCheckTarget(files), "@raylane/source-control-github");
     }
     assert.isUndefined(graphqlCheckTarget(["apps/web/src/main.tsx", "apps/server-tools/a.ts"]));
   });
@@ -51,9 +52,9 @@ describe("check:changed", () => {
   it("runs the server tests for the one guide they read and leaves other docs inert", () => {
     const packages = readWorkspace();
     assert.isTrue(
-      decide(["docs/user/cobyte-connect-troubleshooting.md"], packages, false).outputs.test_server,
+      decide(["docs/user/raylane-connect-troubleshooting.md"], packages, false).outputs.test_server,
     );
-    assert.deepStrictEqual(docReaderTests(["docs/user/cobyte-connect-troubleshooting.md"]), [
+    assert.deepStrictEqual(docReaderTests(["docs/user/raylane-connect-troubleshooting.md"]), [
       "apps/server/src/cloud/ConnectReachability.test.ts",
     ]);
     assert.deepStrictEqual(decide(["docs/user/install.md"], packages, false).affected, []);
@@ -433,7 +434,7 @@ function launcherFixture() {
       'vitePlusCommand(args, "win32")',
     ),
   );
-  for (const name of ["effect", "@effect/platform-node", "@cobyte/shared"]) {
+  for (const name of ["effect", "@effect/platform-node", "@raylane/shared"]) {
     const dest = NodePath.join(root, "node_modules", name);
     NodeFS.mkdirSync(NodePath.dirname(dest), { recursive: true });
     NodeFS.symlinkSync(
@@ -541,4 +542,17 @@ it.each(["install", "lint"])("reports a failing %s step with its output", (step)
   expect(
     NodeFS.existsSync(NodePath.join(project.root, "node_modules/.cache/check-changed.json")),
   ).toBe(false);
+});
+
+it("keeps every Windows path in order across command line batches", () => {
+  const paths = Array.from(
+    { length: 1200 },
+    (_, i) => "packages/example/file with spaces " + i + ".test.ts",
+  );
+  const batches = batchPaths(paths, "win32");
+  expect(batches.length).toBeGreaterThan(1);
+  expect(batches.flat()).toEqual(paths);
+  expect(batches.every((batch) => batch.join(" ").length <= 24000)).toBe(true);
+  expect(batchPaths(paths, "linux")).toEqual([paths]);
+  expect(batchPaths([], "win32")).toEqual([]);
 });

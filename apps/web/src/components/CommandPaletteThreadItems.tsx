@@ -1,18 +1,18 @@
-import { scopedThreadKey, scopeThreadRef } from "@cobyte/client-runtime/environment";
+import { scopedThreadKey, scopeThreadRef } from "@raylane/client-runtime/environment";
 import { findForMessageMatch, openThreadFindOnQuery } from "./chat/threadFindStore";
 import {
   claimThreadOpen,
   nextShownOrder,
   type EnvironmentThreadSearchMatch,
   type ShownOrder,
-} from "@cobyte/client-runtime/state/thread-search";
+} from "@raylane/client-runtime/state/thread-search";
 import {
   foldSearchQuery,
   PALETTE_MESSAGE_LIMIT,
   pickedQuery,
   rankMessageMatches,
-} from "@cobyte/shared/paletteSearch";
-import type { EnvironmentId, ThreadId } from "@cobyte/contracts";
+} from "@raylane/shared/paletteSearch";
+import type { EnvironmentId, ThreadId } from "@raylane/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate } from "@tanstack/react-router";
 import { MessageSquareIcon } from "lucide-react";

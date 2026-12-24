@@ -1,4 +1,4 @@
-import { DEFAULT_UNIFIED_SETTINGS } from "@cobyte/contracts/settings";
+import { DEFAULT_UNIFIED_SETTINGS } from "@raylane/contracts/settings";
 import * as Schema from "effect/Schema";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";

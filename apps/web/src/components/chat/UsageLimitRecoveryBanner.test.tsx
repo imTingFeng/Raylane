@@ -1,5 +1,5 @@
-import { RunId } from "@cobyte/contracts";
-import type { TimestampFormat } from "@cobyte/contracts/settings";
+import { RunId } from "@raylane/contracts";
+import type { TimestampFormat } from "@raylane/contracts/settings";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { usageLimitRecoveryBannerItem } from "./UsageLimitRecoveryBanner";

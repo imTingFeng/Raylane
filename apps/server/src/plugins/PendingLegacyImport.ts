@@ -34,7 +34,7 @@ function promotePendingSqliteFile(
 
 /**
  * Promotes staged `statev2.sqlite.pending-import` and `usage-estimates.sqlite.pending-import`
- * snapshots before CoByte opens its SQLite databases.
+ * snapshots before Raylane opens its SQLite databases.
  */
 export function applyPendingStateDbImportIfPresent(stateDir: string): boolean {
   const promotedState = promotePendingSqliteFile(

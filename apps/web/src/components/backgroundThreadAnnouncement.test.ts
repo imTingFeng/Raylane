@@ -1,4 +1,4 @@
-import { RunId, RuntimeRequestId } from "@cobyte/contracts";
+import { RunId, RuntimeRequestId } from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 

@@ -15,18 +15,18 @@ import {
   type SourceControlRepositoryVisibility,
   type VcsError,
   type VcsProcessExitFailureKind,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { parseGitRemoteHost } from "@cobyte/source-control-core/shared/definition";
-import * as SourceControlHost from "@cobyte/source-control-core/server/SourceControlHost";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { parseGitRemoteHost } from "@raylane/source-control-core/shared/definition";
+import * as SourceControlHost from "@raylane/source-control-core/server/SourceControlHost";
 import {
   decodeGitLabMergeRequestJson,
   decodeGitLabMergeRequestListJson,
   type NormalizedGitLabMergeRequestRecord,
   withSourceProjectPath,
 } from "./gitLabMergeRequests.ts";
-import * as SourceControlProvider from "@cobyte/source-control-core/server/SourceControlProvider";
+import * as SourceControlProvider from "@raylane/source-control-core/server/SourceControlProvider";
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 const isVcsProcessExitError = Schema.is(VcsProcessExitError);
@@ -360,7 +360,7 @@ export class GitLabCli extends Context.Service<
       readonly force?: boolean;
     }) => Effect.Effect<void, GitLabCliError>;
   }
->()("@cobyte/source-control-gitlab/server/GitLabCli") {}
+>()("@raylane/source-control-gitlab/server/GitLabCli") {}
 
 // The create-MR endpoint has no draft attribute; GitLab reads the draft marker from the title.
 // Same markers and case rule as glab's `EnsureTitlePrefix`.

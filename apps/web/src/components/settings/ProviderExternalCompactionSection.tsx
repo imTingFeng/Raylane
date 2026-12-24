@@ -10,9 +10,9 @@ import {
   type ProviderInstanceId,
   type ServerProvider,
   type UnifiedSettings,
-} from "@cobyte/contracts";
-import { readProviderExternalCompactionSettings } from "@cobyte/shared/externalCompaction";
-import { createModelSelection } from "@cobyte/shared/model";
+} from "@raylane/contracts";
+import { readProviderExternalCompactionSettings } from "@raylane/shared/externalCompaction";
+import { createModelSelection } from "@raylane/shared/model";
 import { AlertTriangleIcon, XIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { useGT } from "gt-react";

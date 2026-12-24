@@ -1,5 +1,5 @@
-import type { ProjectEntry } from "@cobyte/contracts";
-import { isWindowsAbsolutePath, isHostPath } from "@cobyte/shared/path";
+import type { ProjectEntry } from "@raylane/contracts";
+import { isWindowsAbsolutePath, isHostPath } from "@raylane/shared/path";
 
 export interface FileBreadcrumb {
   label: string;

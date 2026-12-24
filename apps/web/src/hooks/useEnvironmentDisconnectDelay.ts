@@ -1,5 +1,5 @@
-import { deadlineAfter } from "@cobyte/client-runtime/clock";
-import type { EnvironmentId } from "@cobyte/contracts";
+import { deadlineAfter } from "@raylane/client-runtime/clock";
+import type { EnvironmentId } from "@raylane/contracts";
 import { useState } from "react";
 
 import { useDeadlinePassed } from "./useDeadline";

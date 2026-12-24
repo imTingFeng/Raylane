@@ -1,6 +1,6 @@
 import { useState } from "react";
 import * as DateTime from "effect/DateTime";
-import type { OrchestrationV2ConversationMessage } from "@cobyte/contracts";
+import type { OrchestrationV2ConversationMessage } from "@raylane/contracts";
 import { useUiLanguage } from "../../i18n/useUiLanguage";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";

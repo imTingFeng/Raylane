@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import type { ServerProviderSkill } from "@cobyte/contracts";
+import type { ServerProviderSkill } from "@raylane/contracts";
 
 import { searchProviderSkills } from "./providerSkillSearch";
 

@@ -1,6 +1,6 @@
 import "~/index.css";
 
-import type { DesktopBridge, DesktopUpdateState } from "@cobyte/contracts";
+import type { DesktopBridge, DesktopUpdateState } from "@raylane/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 

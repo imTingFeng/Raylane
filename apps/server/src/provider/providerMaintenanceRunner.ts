@@ -6,9 +6,9 @@ import {
   type ServerProvider,
   type ServerProviderUpdatedPayload,
   type ServerProviderUpdateState,
-} from "@cobyte/contracts";
-import { resolveSpawnCommand } from "@cobyte/shared/shell";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/contracts";
+import { resolveSpawnCommand } from "@raylane/shared/shell";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -38,10 +38,10 @@ import {
   resolveLatestProviderUpdateAction,
   resolveLatestProviderVersion,
   type ProviderMaintenanceCommandAction,
-} from "@cobyte/provider-core/server/maintenanceResolver";
-import * as ProviderLatestVersions from "@cobyte/provider-core/server/ProviderLatestVersions";
-import type { ProviderMaintenanceCapabilities } from "@cobyte/provider-core/server/maintenanceResolver";
-import { collectUint8StreamText } from "@cobyte/provider-core/server/collectStreamText";
+} from "@raylane/provider-core/server/maintenanceResolver";
+import * as ProviderLatestVersions from "@raylane/provider-core/server/ProviderLatestVersions";
+import type { ProviderMaintenanceCapabilities } from "@raylane/provider-core/server/maintenanceResolver";
+import { collectUint8StreamText } from "@raylane/provider-core/server/collectStreamText";
 const isServerProviderUpdateError = Schema.is(ServerProviderUpdateError);
 
 const UPDATE_OUTPUT_MAX_BYTES = 10_000;
@@ -325,7 +325,7 @@ export interface ProviderMaintenanceRunnerShape {
 export class ProviderMaintenanceRunner extends Context.Service<
   ProviderMaintenanceRunner,
   ProviderMaintenanceRunnerShape
->()("cobyte/provider/providerMaintenanceRunner") {}
+>()("raylane/provider/providerMaintenanceRunner") {}
 
 class ProviderMaintenanceCommandError extends Schema.TaggedError<ProviderMaintenanceCommandError>()(
   "ProviderMaintenanceCommandError",
@@ -788,7 +788,7 @@ export const make = Effect.fn("ProviderMaintenanceRunner.make")(function* (optio
                   message:
                     targetVersion !== undefined
                       ? "This version is no longer recommended or this installer cannot install a specific version. Refresh provider settings."
-                      : "The latest provider version is incompatible with this CoByte release. Review provider settings.",
+                      : "The latest provider version is incompatible with this Raylane release. Review provider settings.",
                 }),
               );
             }
@@ -952,9 +952,9 @@ export const make = Effect.fn("ProviderMaintenanceRunner.make")(function* (optio
                 startedAt,
                 finishedAt,
                 message: couldNotVerify
-                  ? "Update command completed, but CoByte could not verify the provider version."
+                  ? "Update command completed, but Raylane could not verify the provider version."
                   : stillOutdated
-                    ? "Update command completed, but CoByte still detects an outdated provider version."
+                    ? "Update command completed, but Raylane still detects an outdated provider version."
                     : needsOpenCodeServerRestart(verifiedProviders)
                       ? OPENCODE_SERVER_RESTART_MESSAGE
                       : "Provider updated.",

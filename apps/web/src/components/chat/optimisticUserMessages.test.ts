@@ -1,4 +1,4 @@
-import { MessageId, ThreadId } from "@cobyte/contracts";
+import { MessageId, ThreadId } from "@raylane/contracts";
 import { AtomRegistry } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";
 

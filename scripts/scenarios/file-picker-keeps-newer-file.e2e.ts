@@ -1,9 +1,9 @@
 /// <reference lib="dom" />
-import type { EnvironmentId, ProjectSearchEntriesInput } from "@cobyte/contracts";
+import type { EnvironmentId, ProjectSearchEntriesInput } from "@raylane/contracts";
 import { expect } from "e2e";
 import type { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 
-import { test, WEB } from "./cobyte.ts";
+import { test, WEB } from "./raylane.ts";
 
 const CITED = "cited-note.txt";
 const PICKED = "picker-note.txt";

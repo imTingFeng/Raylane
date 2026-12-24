@@ -11,7 +11,7 @@ import {
   type BrokerAuthResult,
   type CallerRef,
   type PluginScopeBrokerService,
-} from "@cobyte/plugin-sdk/bridge";
+} from "@raylane/plugin-sdk/bridge";
 
 export interface RegisteredPluginMethod {
   readonly pluginId: string;
@@ -39,7 +39,7 @@ export interface PluginScopeBrokerAdmin extends PluginScopeBrokerService {
 }
 
 export class PluginScopeBroker extends Context.Service<PluginScopeBroker, PluginScopeBrokerAdmin>()(
-  "@cobyte/plugin-kernel/broker/PluginScopeBroker",
+  "@raylane/plugin-kernel/broker/PluginScopeBroker",
 ) {}
 
 export const makePluginScopeBroker = Effect.fn("pluginKernel.makePluginScopeBroker")(function* (

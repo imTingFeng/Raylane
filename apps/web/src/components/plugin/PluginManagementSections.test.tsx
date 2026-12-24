@@ -48,7 +48,7 @@ const SAMPLE_PLUGINS: ReadonlyArray<ControlPlanePluginListItem> = [
   },
   {
     id: "builtin.egress-guard",
-    name: "CoByte Egress Guard",
+    name: "Raylane Egress Guard",
     version: "0.1.0",
     revision: 4,
     execution: "trusted-worker",
@@ -74,7 +74,7 @@ const SAMPLE_PLUGINS: ReadonlyArray<ControlPlanePluginListItem> = [
 const SAMPLE_CATALOG: ControlPlaneRegistryCatalogView = {
   hostPlatform: "win32-x64",
   signatureVerified: true,
-  keyId: "cobyte-official-2026",
+  keyId: "raylane-official-2026",
   entries: [
     {
       id: "official.provider-cursor",
@@ -126,15 +126,15 @@ describe("PluginManagementSections (Wave 2c)", () => {
       </GTProvider>,
     );
 
-    expect(html).toContain('data-cobyte-restart-banner="true"');
-    expect(html).toContain("Restart CoByte");
-    expect(html).toContain('data-cobyte-plugins-section="bundled"');
-    expect(html).toContain('data-cobyte-plugins-section="installed"');
-    expect(html).toContain('data-cobyte-plugins-section="registry"');
-    expect(html).toContain('data-cobyte-plugin-overridden="official.scm-github"');
+    expect(html).toContain('data-raylane-restart-banner="true"');
+    expect(html).toContain("Restart Raylane");
+    expect(html).toContain('data-raylane-plugins-section="bundled"');
+    expect(html).toContain('data-raylane-plugins-section="installed"');
+    expect(html).toContain('data-raylane-plugins-section="registry"');
+    expect(html).toContain('data-raylane-plugin-overridden="official.scm-github"');
     expect(html).toContain("Revert to bundled");
     expect(html).toContain("Uninstall");
     expect(html).toContain("Ed25519 verified");
-    expect(html).toContain('data-cobyte-catalog-item="official.provider-cursor"');
+    expect(html).toContain('data-raylane-catalog-item="official.provider-cursor"');
   });
 });

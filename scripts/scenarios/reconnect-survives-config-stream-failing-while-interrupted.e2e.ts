@@ -1,7 +1,7 @@
 import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 
-import { runPromise, test, WEB } from "./cobyte.ts";
+import { runPromise, test, WEB } from "./raylane.ts";
 
 interface Fault {
   readonly failConfigStreamWhileInterrupted: () => boolean;

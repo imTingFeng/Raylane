@@ -16,9 +16,9 @@ import {
   MCP_PEER_LINK_SOFTWARE_ID,
   mcpClientScopes,
   parseMcpApprovalCode,
-} from "@cobyte/contracts";
-import { DEFAULT_HOSTED_APP_URL } from "@cobyte/shared/connectAuth";
-import { encodeOAuthScope } from "@cobyte/shared/oauthScope";
+} from "@raylane/contracts";
+import { DEFAULT_HOSTED_APP_URL } from "@raylane/shared/connectAuth";
+import { encodeOAuthScope } from "@raylane/shared/oauthScope";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
@@ -87,7 +87,7 @@ export const protectedResourceMetadata = (
   authorization_servers: [urls.issuer],
   scopes_supported: MCP_OAUTH_SCOPES,
   bearer_methods_supported: ["header"],
-  resource_name: "CoByte",
+  resource_name: "Raylane",
 });
 
 export const authorizationServerMetadata = (
@@ -149,7 +149,7 @@ const ClientIdPayload = Schema.Struct({
   v: Schema.Literal(1),
   n: Schema.String,
   r: Schema.Array(Schema.String),
-  /** Registered as another CoByte environment's peer link. */
+  /** Registered as another Raylane environment's peer link. */
   p: Schema.optionalKey(Schema.Literal(1)),
 });
 const decodeClientIdPayload = Schema.decodeUnknownOption(Schema.fromJsonString(ClientIdPayload));
@@ -214,7 +214,7 @@ export class McpOAuth extends Context.Service<
       readonly urls: McpOAuthUrls;
       readonly request: AuthMcpAuthorizationRequest;
     }) => Effect.Effect<AuthorizationRequest, McpOAuthPageError | McpOAuthRedirectError>;
-    /** A browser cookie session, or a CoByte Connect session from the hosted app, that may approve. */
+    /** A browser cookie session, or a Raylane Connect session from the hosted app, that may approve. */
     readonly approvingSession: (
       request: HttpServerRequest.HttpServerRequest,
       authorization: AuthorizationRequest,
@@ -234,7 +234,7 @@ export class McpOAuth extends Context.Service<
       readonly token: AuthMcpTokenRequest;
     }) => Effect.Effect<AuthMcpTokenResult, AuthMcpTokenError>;
   }
->()("cobyte/auth/McpOAuth") {}
+>()("raylane/auth/McpOAuth") {}
 
 const redirectWith = (
   redirectUri: string,
@@ -349,7 +349,7 @@ const make = Effect.gen(function* () {
         return yield* new AuthMcpRegistrationError({
           error: "invalid_client_metadata",
           error_description:
-            'Linked environments is off on that machine. Turn it on in its Settings → Labs, or without a desktop, set "linkedEnvironmentsEnabled": true in userdata/settings.json in its T3 home (~/.cobyte by default).',
+            'Linked environments is off on that machine. Turn it on in its Settings → Labs, or without a desktop, set "linkedEnvironmentsEnabled": true in userdata/settings.json in its T3 home (~/.raylane by default).',
         });
       }
       const clientId = yield* signClientId(name, redirectUris, peerLink);
@@ -603,7 +603,7 @@ const make = Effect.gen(function* () {
 
 export const layer = Layer.effect(McpOAuth, make);
 
-const hostedAppUrlConfig = Config.NonEmptyString("COBYTE_HOSTED_APP_URL").pipe(
+const hostedAppUrlConfig = Config.NonEmptyString("RAYLANE_HOSTED_APP_URL").pipe(
   Config.withDefault(DEFAULT_HOSTED_APP_URL),
   Config.map((value) => value.trim()),
   Config.mapEffect((value) => {

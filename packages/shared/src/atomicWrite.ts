@@ -4,8 +4,8 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import type * as PlatformError from "effect/PlatformError";
 import * as Result from "effect/Result";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { resolveSymlinkTarget } from "@cobyte/shared/symlink";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { resolveSymlinkTarget } from "@raylane/shared/symlink";
 
 /** Windows open-file locks block renames; the same codes can mean permanent denial, so bound retries. */
 export const isWindowsRenameLock = (error: PlatformError.PlatformError) => {

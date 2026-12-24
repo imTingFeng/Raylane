@@ -1,5 +1,5 @@
 import JSZip from "jszip";
-import { checkZipDirectory } from "@cobyte/client-runtime/zip/directory";
+import { checkZipDirectory } from "@raylane/client-runtime/zip/directory";
 import { SaxesParser } from "saxes";
 import { externalUrl } from "./office/links";
 

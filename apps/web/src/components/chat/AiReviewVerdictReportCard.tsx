@@ -1,8 +1,8 @@
-import type { CoordinatorReviewFinding, CoordinatorReviewVerdict } from "@cobyte/contracts";
+import type { CoordinatorReviewFinding, CoordinatorReviewVerdict } from "@raylane/contracts";
 import {
   parseStandaloneStructuredReviewVerdict,
   type ParsedStructuredReviewVerdict,
-} from "@cobyte/shared/aiReview";
+} from "@raylane/shared/aiReview";
 import { msg, useGT, useMessages } from "gt-react";
 import { AlertTriangleIcon, CheckCircle2Icon, ChevronDownIcon, HelpCircleIcon } from "lucide-react";
 import { Fragment, use, useState } from "react";

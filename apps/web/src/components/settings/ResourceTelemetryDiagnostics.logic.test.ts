@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import type { ResourceTelemetryProcess } from "@cobyte/contracts";
+import type { ResourceTelemetryProcess } from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 
 import {

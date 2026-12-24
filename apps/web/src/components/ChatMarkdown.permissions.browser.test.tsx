@@ -6,7 +6,7 @@ import {
   type AuthEnvironmentScope,
   type EditorId,
   type ThreadPullRequestLink,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
@@ -97,7 +97,7 @@ vi.mock(import("../localApi"), async (original) => ({
     }) as never,
 }));
 vi.mock(import("../env"), async (original) => ({ ...(await original()), isElectron: true }));
-vi.mock(import("@cobyte/client-runtime/change-request-links"), async (original) => ({
+vi.mock(import("@raylane/client-runtime/change-request-links"), async (original) => ({
   ...(await original()),
   resolvePullRequestPreviewTarget: () => null,
   findProjectForChangeRequest: ((projects: readonly { id: ProjectId }[]) => projects[0]) as never,

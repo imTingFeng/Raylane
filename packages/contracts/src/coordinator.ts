@@ -754,7 +754,7 @@ export const ThreadCoordinatorModeJson = ThreadCoordinatorMode.mapFields((fields
 
 /**
  * Ergonomic per-thread coordinator and AI Review configuration input for MCP tools
- * (`cobyte_thread_configure`, `cobyte_thread_launch`, `create_threads`).
+ * (`raylane_thread_configure`, `raylane_thread_launch`, `create_threads`).
  */
 export const CoordinatorThreadConfigInput = Schema.Struct({
   enabled: Schema.optional(Schema.Boolean),

@@ -1,4 +1,4 @@
-import type { ModelPreferences } from "@cobyte/contracts/settings";
+import type { ModelPreferences } from "@raylane/contracts/settings";
 import {
   DEFAULT_COORDINATOR_ROLE_TEMPLATE_ID,
   DEFAULT_MODEL_BY_PROVIDER,
@@ -25,7 +25,7 @@ import {
   ServerSettings,
   type ServerSettingsPatch,
   withIdleCompaction,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
@@ -500,12 +500,12 @@ export function applyServerSettingsPatch(
     if (!trimmed) return false;
     try {
       const parsed = new URL(trimmed);
-      return /\/\.well-known\/(?:cobyte|t3)\/environment$/i.test(
+      return /\/\.well-known\/(?:raylane|t3)\/environment$/i.test(
         parsed.pathname.replace(/\/+$/, ""),
       );
     } catch {
       const withoutQuery = trimmed.split(/[?#]/, 1)[0] ?? "";
-      return /\/\.well-known\/(?:cobyte|t3)\/environment$/i.test(withoutQuery.replace(/\/+$/, ""));
+      return /\/\.well-known\/(?:raylane|t3)\/environment$/i.test(withoutQuery.replace(/\/+$/, ""));
     }
   };
   const nextExternalTunnel =

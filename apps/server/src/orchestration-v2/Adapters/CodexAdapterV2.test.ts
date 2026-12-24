@@ -1,5 +1,5 @@
-import { historyResponseItems } from "@cobyte/provider-core/server/handoffBudget";
-import { makeProviderFailure } from "@cobyte/provider-core/server/failure";
+import { historyResponseItems } from "@raylane/provider-core/server/handoffBudget";
+import { makeProviderFailure } from "@raylane/provider-core/server/failure";
 import {
   makeProviderTextDeltaCoalescer,
   type ProviderTextDeltaUpdate,
@@ -35,7 +35,7 @@ import {
   ThreadId,
   TurnItemId,
   type ServerProviderModel,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { assert, describe, it } from "@effect/vitest";
 import * as CodexClient from "effect-codex-app-server/client";
 import * as CodexReplay from "effect-codex-app-server/replay";
@@ -47,8 +47,8 @@ import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Predicate from "effect/Predicate";
 import * as FileSystem from "effect/FileSystem";
-import { MCP_APP_OUTPUT_KEY, readMcpAppReference } from "@cobyte/shared/mcpApp";
-import { toolOutputImages } from "@cobyte/shared/toolOutput";
+import { MCP_APP_OUTPUT_KEY, readMcpAppReference } from "@raylane/shared/mcpApp";
+import { toolOutputImages } from "@raylane/shared/toolOutput";
 import { resolveAttachmentPath, resolveAttachmentPathById } from "../../attachmentStore.ts";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
@@ -66,17 +66,17 @@ import * as PlatformError from "effect/PlatformError";
 import { TestClock } from "effect/testing";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import * as Scope from "effect/Scope";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 
 import packageJson from "../../../package.json" with { type: "json" };
-import * as McpProviderSessions from "@cobyte/provider-core/server/McpProviderSessions";
-import * as ProviderEventLoggers from "@cobyte/provider-core/server/ProviderEventLoggers";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
+import * as McpProviderSessions from "@raylane/provider-core/server/McpProviderSessions";
+import * as ProviderEventLoggers from "@raylane/provider-core/server/ProviderEventLoggers";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
 import * as EffectWorker from "../EffectWorker.ts";
 import * as Orchestrator from "../Orchestrator.ts";
 import * as ProviderReplayHarness from "../testkit/ProviderReplayHarness.ts";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
-import type * as ProviderContinuationRequests from "@cobyte/provider-core/server/ProviderContinuationRequests";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
+import type * as ProviderContinuationRequests from "@raylane/provider-core/server/ProviderContinuationRequests";
 import * as ModelManifest from "../../provider/ModelManifest.ts";
 import * as PortScanner from "../../preview/PortScanner.ts";
 import { resolveProviderCompatibility } from "../../provider/providerCompatibility.ts";
@@ -160,8 +160,8 @@ describe("CodexAdapterV2 assistant message streaming", () => {
 
 describe("CodexAdapterV2 runtime policy", () => {
   it.effect.each([undefined, false, true])(
-    "selects native collaboration modes without prompt overrides with hasCoByteMcp=%s",
-    (hasCoByteMcp) =>
+    "selects native collaboration modes without prompt overrides with hasRaylaneMcp=%s",
+    (hasRaylaneMcp) =>
       Effect.gen(function* () {
         for (const interactionMode of ["plan", "default"] as const) {
           for (const reasoningEffort of [undefined, "high"] as const) {
@@ -176,7 +176,7 @@ describe("CodexAdapterV2 runtime policy", () => {
                   ? {}
                   : { options: [{ id: "reasoningEffort", value: reasoningEffort }] }),
               },
-              ...(hasCoByteMcp === undefined ? {} : { hasCoByteMcp }),
+              ...(hasRaylaneMcp === undefined ? {} : { hasRaylaneMcp }),
             });
 
             assert.deepEqual(params.collaborationMode, {
@@ -189,7 +189,7 @@ describe("CodexAdapterV2 runtime policy", () => {
             assert.equal(params.effort, reasoningEffort);
             // Some Responses providers reject `detailed`; `auto` is the most detailed a model supports.
             assert.equal(params.summary, "auto");
-            assert.equal(params.additionalContext !== undefined, hasCoByteMcp === true);
+            assert.equal(params.additionalContext !== undefined, hasRaylaneMcp === true);
           }
         }
       }),
@@ -254,7 +254,7 @@ describe("CodexAdapterV2 runtime policy", () => {
           codexInput: [{ type: "text", text: "test" }],
           runtimePolicy: { runtimeMode, interactionMode: "default", cwd: "/work/app", workspace },
           modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.4" },
-          hasCoByteMcp: false,
+          hasRaylaneMcp: false,
         });
 
       const autoAcceptEdits = yield* build("auto-accept-edits");
@@ -264,10 +264,10 @@ describe("CodexAdapterV2 runtime policy", () => {
       });
       assert.deepEqual((yield* build("approval-required")).sandboxPolicy, { type: "readOnly" });
       assert.deepEqual((yield* build("full-access")).sandboxPolicy, { type: "dangerFullAccess" });
-      // The folder list reaches the model without CoByte's MCP tools.
-      assert.deepEqual(Object.keys(autoAcceptEdits.additionalContext ?? {}), ["cobyte_workspace"]);
+      // The folder list reaches the model without Raylane's MCP tools.
+      assert.deepEqual(Object.keys(autoAcceptEdits.additionalContext ?? {}), ["raylane_workspace"]);
       assert.include(
-        autoAcceptEdits.additionalContext?.["cobyte_workspace"]?.value,
+        autoAcceptEdits.additionalContext?.["raylane_workspace"]?.value,
         "- api (Git repository): /work/api",
       );
     }),
@@ -321,14 +321,14 @@ describe("CodexAdapterV2 runtime policy", () => {
         codexInput: [{ type: "text", text: "what's on my list?" }],
         runtimePolicy: policy,
         modelSelection,
-        hasCoByteMcp: true,
+        hasRaylaneMcp: true,
         appContext,
       });
       assert.deepEqual(withT3.additionalContext?.["mcp_app_todos_list_todos_item-1"], {
         kind: "untrusted",
         value: "Filtered to overdue",
       });
-      assert.isDefined(withT3.additionalContext?.["cobyte_runtime"]);
+      assert.isDefined(withT3.additionalContext?.["raylane_runtime"]);
     }),
   );
 });
@@ -368,7 +368,7 @@ describe("CodexAdapterV2 native protocol logging", () => {
             payload: {
               id: requestId,
               method: "thread/start",
-              params: { config: { "shell_environment_policy.set.COBYTE_THREAD_ID": appThreadId } },
+              params: { config: { "shell_environment_policy.set.RAYLANE_THREAD_ID": appThreadId } },
             },
           });
           yield* protocolLogger({
@@ -607,11 +607,11 @@ const CODEX_TEST_RUNTIME_POLICY = ProviderAdapter.ProviderAdapterV2RuntimePolicy
   interactionMode: "default",
   cwd: "/workspace",
 });
-const COBYTE_THREAD_ENV_KEY = "shell_environment_policy.set.COBYTE_THREAD_ID";
+const RAYLANE_THREAD_ENV_KEY = "shell_environment_policy.set.RAYLANE_THREAD_ID";
 const threadEnvOf = (params: unknown) =>
   Predicate.hasProperty(params, "config") &&
-  Predicate.hasProperty(params.config, COBYTE_THREAD_ENV_KEY)
-    ? params.config[COBYTE_THREAD_ENV_KEY]
+  Predicate.hasProperty(params.config, RAYLANE_THREAD_ENV_KEY)
+    ? params.config[RAYLANE_THREAD_ENV_KEY]
     : undefined;
 
 const CODEX_TEST_THREAD_TITLE = "Codex continuation test";
@@ -716,7 +716,7 @@ function codexReplayPreamble(input: {
         id: 1,
         method: "initialize",
         params: {
-          clientInfo: { name: "CoByte", title: "CoByte", version: packageJson.version },
+          clientInfo: { name: "Raylane", title: "Raylane", version: packageJson.version },
           capabilities: {
             experimentalApi: true,
             optOutNotificationMethods: ["turn/diff/updated"],
@@ -733,7 +733,7 @@ function codexReplayPreamble(input: {
       frame: {
         id: 1,
         result: {
-          userAgent: "CoByte/0.156.1",
+          userAgent: "Raylane/0.156.1",
           codexHome: "/tmp/codex-home",
           platformFamily: "unix",
           platformOs: "macos",
@@ -1365,7 +1365,7 @@ describe("CodexAdapterV2 session initialize", () => {
               frame: {
                 id: 1,
                 result: {
-                  userAgent: "CoByte/0.144.3 (Mac OS 15.5.0; x86_64) unknown (CoByte; 0.1.5)",
+                  userAgent: "Raylane/0.144.3 (Mac OS 15.5.0; x86_64) unknown (Raylane; 0.1.5)",
                   codexHome: "/tmp/codex-home",
                   platformFamily: "unix",
                   platformOs: "macos",
@@ -1389,7 +1389,7 @@ describe("CodexAdapterV2 session initialize", () => {
       assert.instanceOf(failure.cause, ProviderSetupError);
       assert.equal(
         failure.cause.message,
-        "Codex 0.144.3 does not work with this CoByte release. Update Codex to >=0.159.0, then retry.",
+        "Codex 0.144.3 does not work with this Raylane release. Update Codex to >=0.159.0, then retry.",
       );
     }).pipe(
       Effect.scoped,
@@ -1543,7 +1543,7 @@ describe("CodexAdapterV2 session initialize", () => {
   const requestWritten: CodexReplay.CodexAppServerReplayEntry = {
     type: "emit_inbound",
     label: "request-written",
-    frame: { method: "cobyte/test/requestWritten", params: {} },
+    frame: { method: "raylane/test/requestWritten", params: {} },
   };
   const awaitRequestWritten =
     (written: Deferred.Deferred<void>) =>
@@ -3001,19 +3001,19 @@ describe("CodexAdapterV2 post-settle continuation", () => {
             "tools.update_plan.enabled": true,
             mcp_optional_startup_grace_ms: 10_000,
             "features.concurrent_reasoning_summaries": true,
-            "shell_environment_policy.set.COBYTE_THREAD_ID": `thread-${scenario}`,
-            "mcp_servers.envprobe.env.COBYTE_THREAD_ID": `thread-${scenario}`,
-            "mcp_servers.cobyte": {
+            "shell_environment_policy.set.RAYLANE_THREAD_ID": `thread-${scenario}`,
+            "mcp_servers.envprobe.env.RAYLANE_THREAD_ID": `thread-${scenario}`,
+            "mcp_servers.raylane": {
               url: "http://127.0.0.1:43123/mcp",
               tool_timeout_sec: 3_900,
               http_headers: { Authorization: "Bearer secret-codex-token" },
-              disabled_tools: ["cobyte_thread_wait", "delegate_task"],
+              disabled_tools: ["raylane_thread_wait", "delegate_task"],
             },
-            "mcp_servers.cobyte-direct": {
+            "mcp_servers.raylane-direct": {
               url: "http://127.0.0.1:43123/mcp",
               tool_timeout_sec: 3_900,
               http_headers: { Authorization: "Bearer secret-codex-token" },
-              enabled_tools: ["cobyte_thread_wait", "delegate_task"],
+              enabled_tools: ["raylane_thread_wait", "delegate_task"],
               omit_tools_from: ["code_mode", "deferred"],
             },
           },
@@ -3094,7 +3094,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
     ),
   );
 
-  // regression: #15839 launch-arg MCP servers survive the thread's cobyte server
+  // regression: #15839 launch-arg MCP servers survive the thread's raylane server
   it.effect("replays historical and dotted MCP config while enforcing other thread config", () =>
     Effect.gen(function* () {
       const recordedServer = {
@@ -3103,15 +3103,15 @@ describe("CodexAdapterV2 post-settle continuation", () => {
       };
       const currentConfig = {
         "tools.update_plan.enabled": true,
-        "mcp_servers.cobyte": {
+        "mcp_servers.raylane": {
           url: "http://127.0.0.1:42000/mcp",
           http_headers: { Authorization: "Bearer current-token" },
         },
         "mcp_servers.extra.command": "cat",
       };
       for (const recordedMcp of [
-        { mcp_servers: { cobyte: recordedServer } },
-        { "mcp_servers.cobyte": recordedServer, "mcp_servers.extra.command": "echo" },
+        { mcp_servers: { raylane: recordedServer } },
+        { "mcp_servers.raylane": recordedServer, "mcp_servers.extra.command": "echo" },
       ]) {
         const entries = codexReplayPreamble({
           nativeThreadId: "replayed-mcp-thread",
@@ -4633,11 +4633,11 @@ describe("CodexAdapterV2 post-settle continuation", () => {
         codexInput: [{ type: "text", text: "work" }],
         runtimePolicy: CODEX_TEST_RUNTIME_POLICY,
         modelSelection,
-        hasCoByteMcp: true,
+        hasRaylaneMcp: true,
         cyberAccess: { defaultProgram: "daybreakBlue" },
       });
       assert.include(
-        params.additionalContext?.cobyte_orchestration_01?.value ?? "",
+        params.additionalContext?.raylane_orchestration_01?.value ?? "",
         "delegate_task",
       );
       const entries = codexReplayPreamble({ nativeThreadId, nativeTurnId, prompt: "work" });
@@ -4897,7 +4897,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
                   item: {
                     type: itemType,
                     id,
-                    ...(itemType === "webSearch" ? { query: "CoByte", action: null } : {}),
+                    ...(itemType === "webSearch" ? { query: "Raylane", action: null } : {}),
                   },
                   ...timestamps,
                 },
@@ -4984,7 +4984,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
         assert.equal(unfinished[0]?.id, unfinished[1]?.id);
         assert.deepEqual(unfinished[1]?.startedAt, DateTime.makeUnsafe(1782622443000));
         if (unfinished[1]?.type === "web_search") {
-          assert.deepEqual(unfinished[1].patterns, ["CoByte"]);
+          assert.deepEqual(unfinished[1].patterns, ["Raylane"]);
           assert.deepEqual(
             harness.events.flatMap((event) =>
               event.type === "node.updated" &&
@@ -10387,8 +10387,8 @@ describe("CodexAdapterV2 post-settle continuation", () => {
             item: {
               type: "mcpToolCall",
               id: COMPLETED_WAIT_ITEM,
-              server: "cobyte",
-              tool: "cobyte_thread_wait",
+              server: "raylane",
+              tool: "raylane_thread_wait",
               status: "inProgress",
               arguments: { threadId: "thread:completed-wait", timeoutMs: 30000 },
             },
@@ -10407,8 +10407,8 @@ describe("CodexAdapterV2 post-settle continuation", () => {
             item: {
               type: "mcpToolCall",
               id: COMPLETED_WAIT_ITEM,
-              server: "cobyte",
-              tool: "cobyte_thread_wait",
+              server: "raylane",
+              tool: "raylane_thread_wait",
               status: "completed",
               arguments: { threadId: "thread:completed-wait", timeoutMs: 30000 },
               result: { content: [{ type: "text", text: "idle" }] },
@@ -10428,8 +10428,8 @@ describe("CodexAdapterV2 post-settle continuation", () => {
             item: {
               type: "mcpToolCall",
               id: ORPHAN_WAIT_ITEM,
-              server: "cobyte",
-              tool: "cobyte_thread_wait",
+              server: "raylane",
+              tool: "raylane_thread_wait",
               status: "inProgress",
               arguments: {
                 threadId:
@@ -13008,7 +13008,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
               codexInput: [{ type: "text", text }],
               runtimePolicy: CODEX_TEST_RUNTIME_POLICY,
               modelSelection: CODEX_TEST_MODEL_SELECTION,
-              hasCoByteMcp: true,
+              hasRaylaneMcp: true,
             }),
             (params): CodexReplay.CodexAppServerReplayEntry => ({
               type: "expect_outbound",
@@ -14101,7 +14101,7 @@ describe("CodexAdapterV2 app-server process", () => {
         // Scope.close cannot be interrupted, so a regression is ended by this rescue instead of
         // hanging the test; the deadline under test must make it unnecessary.
         let rescued = false;
-        // oxlint-disable-next-line cobyte/no-real-time-wait-in-tests -- a watchdog for a hung child, not a wait for a milestone; it must never fire.
+        // oxlint-disable-next-line raylane/no-real-time-wait-in-tests -- a watchdog for a hung child, not a wait for a milestone; it must never fire.
         const rescue = yield* Effect.sleep("10 seconds").pipe(
           Effect.andThen(
             Effect.sync(() => {

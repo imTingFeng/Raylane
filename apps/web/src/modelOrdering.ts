@@ -1,4 +1,4 @@
-import type { ProviderInstanceId } from "@cobyte/contracts";
+import type { ProviderInstanceId } from "@raylane/contracts";
 import * as Arr from "effect/Array";
 import * as Order from "effect/Order";
 

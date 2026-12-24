@@ -34,13 +34,13 @@ The common executable SHALL support automatic, explicit Client and explicit Serv
 
 #### Scenario: Automatic entry
 
-- **WHEN** the user launches `CoByte.exe`
+- **WHEN** the user launches `Raylane.exe`
 - **THEN** a single installed component starts alone
 - **AND** when both are installed the default starts both, the ask preference offers a choice, and the Client-only preference starts only the UI.
 
 #### Scenario: Explicit entry
 
-- **WHEN** the user launches `CoByte.exe --client` or `CoByte.exe --server`
+- **WHEN** the user launches `Raylane.exe --client` or `Raylane.exe --server`
 - **THEN** only the requested component is launched or activated, with no implicit start or stop of the other component
 - **AND** a missing component gives an actionable maintenance message, while conflicting arguments return a usage error without starting either component.
 

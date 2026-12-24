@@ -1,8 +1,8 @@
 import { msg, useGT, useMessages } from "gt-react";
-import { errorDisplayMessage, thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { errorDisplayMessage, thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m } from "~/i18n/messages";
-import type { EnvironmentServerConfig } from "@cobyte/client-runtime/connection";
-import type { EnvironmentThreadShell } from "@cobyte/client-runtime/state/shell";
+import type { EnvironmentServerConfig } from "@raylane/client-runtime/connection";
+import type { EnvironmentThreadShell } from "@raylane/client-runtime/state/shell";
 import type { Dispatch } from "react";
 import type { ComposerThreadTarget } from "../../composerDraftStore";
 import type { ComposerHandleRef } from "../../composerHandleContext";
@@ -25,29 +25,29 @@ import {
   type ThreadId,
   ProviderInteractionMode,
   RuntimeMode,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   effectiveSnoozed,
   snoozeWakeLabel,
   threadWokeAt,
-} from "@cobyte/client-runtime/state/thread-settled";
+} from "@raylane/client-runtime/state/thread-settled";
 import {
   BACKGROUND_WORK_STOP_RETRY_AFTER_MS,
   type BackgroundWorkStopRequest,
   isBackgroundWorkStopPending,
-} from "@cobyte/client-runtime/state/thread-execution";
+} from "@raylane/client-runtime/state/thread-execution";
 import { useAcknowledgeThreadWoke, useThreadActions } from "../../hooks/useThreadActions";
 import { settleAndAdvance } from "../../settleAndAdvance";
 import type { ChatShortcutCommands } from "./useChatShortcuts";
 import { resolveThreadLastVisitedAt } from "../Sidebar.logic";
-import { scopedThreadKey, scopeThreadRef } from "@cobyte/client-runtime/environment";
+import { scopedThreadKey, scopeThreadRef } from "@raylane/client-runtime/environment";
 import { type SetStateAction, useRef, useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
   type AtomCommandResult,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import { useUiStateStore } from "../../uiStateStore";
 import { type ChatMessage, DEFAULT_INTERACTION_MODE } from "../../types";
 import { AlarmClockIcon, CheckCircle2Icon } from "lucide-react";
@@ -79,10 +79,10 @@ import {
 } from "./ThreadActivityBanners";
 import { useForceStopThread } from "./useForceStopThread";
 import { useAtomValue } from "@effect/atom-react";
-import type { RunStopPresentation } from "@cobyte/client-runtime/state/thread-execution";
+import type { RunStopPresentation } from "@raylane/client-runtime/state/thread-execution";
 import { Atom } from "effect/reactivity";
 import { environmentThreadDetails } from "../../state/threads";
-import { type SideThreadOpenIntent, sideThreadKindOf } from "@cobyte/client-runtime/side-thread";
+import { type SideThreadOpenIntent, sideThreadKindOf } from "@raylane/client-runtime/side-thread";
 import { openSideThread, resolveThreadOpenRoute } from "../../lib/sideChatPane";
 import type { useLocalDispatchState } from "./useLocalDispatchState";
 const RELATED_THREAD_SHELL_WAIT_MS = 1_000;

@@ -1,6 +1,6 @@
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- Authenticate synchronously before enqueuing untrusted pipe input.
 import * as NodeCrypto from "node:crypto";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Clock from "effect/Clock";
 import * as Schema from "effect/Schema";
 import * as NodeNet from "node:net";
@@ -30,16 +30,19 @@ type Management = {
   readonly admission: WorkAdmission;
 };
 
-export const management = Context.Reference<Management | undefined>("cobyte/localHost/Management", {
-  defaultValue: () => undefined,
-});
+export const management = Context.Reference<Management | undefined>(
+  "raylane/localHost/Management",
+  {
+    defaultValue: () => undefined,
+  },
+);
 
 // The launcher only sets a non-secret marker in the environment. A new bootstrap
 // key arrives once over redirected stdin, never in argv or the discovery record.
 export const bootstrapManager = Effect.gen(function* () {
-  if ((yield* Config.String("COBYTE_COMPONENT_MANAGER").pipe(Config.withDefault(""))) !== "1")
+  if ((yield* Config.String("RAYLANE_COMPONENT_MANAGER").pipe(Config.withDefault(""))) !== "1")
     return;
-  delete (yield* HostProcess.Environment).COBYTE_COMPONENT_MANAGER;
+  delete (yield* HostProcess.Environment).RAYLANE_COMPONENT_MANAGER;
   const key = yield* Effect.callback<Buffer, ManagementError>((resume) => {
     let input = "";
     const fail = () =>
@@ -114,7 +117,7 @@ export const listenForManager = Effect.fn("localHost.listen")(function* (
   const auth = yield* EnvironmentAuth;
   const { key, admission } = owner;
   const address =
-    "\\\\.\\pipe\\CoByte-Host-" + NodeCrypto.createHash("sha256").update(key).digest("hex");
+    "\\\\.\\pipe\\Raylane-Host-" + NodeCrypto.createHash("sha256").update(key).digest("hex");
   const requests = yield* Queue.bounded<Request>(16);
   const sockets = new Set<NodeNet.Socket>();
   const server = NodeNet.createServer((socket) => {

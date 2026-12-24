@@ -2,8 +2,8 @@
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import type { LocalComponentAction, LocalComponentStatus } from "@cobyte/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import type { LocalComponentAction, LocalComponentStatus } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as DesktopEnvironment from "../../app/DesktopEnvironment.ts";
@@ -63,7 +63,7 @@ const Directory = Schema.Struct({
 const Record = Schema.fromJsonString(
   Schema.Struct({
     schema: Schema.Literal(1),
-    product: Schema.Literal("CoByte Components Preview"),
+    product: Schema.Literal("Raylane Components"),
     client: Directory,
     server: Schema.NullOr(Directory),
   }),
@@ -111,7 +111,7 @@ export function findInstallation(executable: string) {
     NodeFS.existsSync(NodePath.join(root, ".components-transaction.json"))
   )
     throw unavailable();
-  // oxlint-disable-next-line cobyte/no-rpc-permission-bypass -- This is a local package manifest, not an RPC client.
+  // oxlint-disable-next-line raylane/no-rpc-permission-bypass -- This is a local package manifest, not an RPC client.
   const { client: installedClient, server: installedServer } = decodeRecord(
     NodeFS.readFileSync(name, "utf8"),
   );
@@ -124,9 +124,9 @@ export function findInstallation(executable: string) {
   )
     throw unavailable();
   return {
-    launcher: validatePath(NodePath.join(root, "CoByte.exe")),
+    launcher: validatePath(NodePath.join(root, "Raylane.exe")),
     server: installedServer
-      ? NodePath.join(root, "Server", installedServer.directory, "CoByteServer.exe")
+      ? NodePath.join(root, "Server", installedServer.directory, "RaylaneServer.exe")
       : null,
   };
 }
@@ -135,7 +135,7 @@ export function isComponentPage(frame: unknown) {
   if (!frame || typeof frame !== "object" || !("url" in frame) || typeof frame.url !== "string")
     return false;
   const url = URL.parse(frame.url);
-  return url?.protocol === "cobyte:" && url.host === "app" && !url.username && !url.password;
+  return url?.protocol === "raylane:" && url.host === "app" && !url.username && !url.password;
 }
 
 const installation = Effect.gen(function* () {

@@ -1,4 +1,4 @@
-import { MessageId, RunId } from "@cobyte/contracts";
+import { MessageId, RunId } from "@raylane/contracts";
 import { type ComponentProps } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -129,9 +129,9 @@ describe("ThreadActivityAnnouncer", () => {
 
     expect(heard).toEqual([
       ["Working", ""],
-      ["Working", "CoByte: Checking the repo"],
-      ["Needs approval", "CoByte: Checking the repo"],
-      ["Needs approval", "CoByte: Checking the repo"],
+      ["Working", "Raylane: Checking the repo"],
+      ["Needs approval", "Raylane: Checking the repo"],
+      ["Needs approval", "Raylane: Checking the repo"],
       ["Needs approval", "Running rg"],
     ]);
   });
@@ -151,7 +151,7 @@ describe("ThreadActivityAnnouncer", () => {
       }),
     );
 
-    await expect.element(detail).toHaveTextContent("CoByte: Checking the repo. Needs approval");
+    await expect.element(detail).toHaveTextContent("Raylane: Checking the repo. Needs approval");
     await expect.element(status).toHaveTextContent("Working");
   });
 });

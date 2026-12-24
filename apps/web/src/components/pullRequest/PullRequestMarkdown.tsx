@@ -1,13 +1,13 @@
 import { T, useGT, Var } from "gt-react";
 import { ExternalLinkIcon, PaperclipIcon } from "lucide-react";
-import { markdownImageSourceFragment } from "@cobyte/client-runtime/markdown-images";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
+import { markdownImageSourceFragment } from "@raylane/client-runtime/markdown-images";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
 import {
   SOURCE_CONTROL_MEDIA_ASSET,
   type AssetResource,
   type EnvironmentId,
   type ScopedThreadRef,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { createContext, useContext } from "react";
 import type { MarkdownExtensions } from "~/markdown/wordsHast";
 

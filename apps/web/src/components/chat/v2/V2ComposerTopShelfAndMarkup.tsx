@@ -1,4 +1,4 @@
-import { PROVIDER_SEND_TURN_MAX_IMAGE_BYTES, type ComposerContextKind } from "@cobyte/contracts";
+import { PROVIDER_SEND_TURN_MAX_IMAGE_BYTES, type ComposerContextKind } from "@raylane/contracts";
 import { Dialog, DialogPopup } from "~/components/ui/dialog";
 import { prepareImageForAttachment } from "~/lib/imageCompression";
 import { useGT } from "gt-react";
@@ -80,7 +80,7 @@ export interface V2ComposerTopShelfProps {
   readonly sourceEnvironmentId?: string | undefined;
   /** Deletes the Layer-1 source and atomically strips all linked Layer-2 inline links. */
   readonly onRemoveSource: (contextId: string) => void;
-  /** Inserts a Layer-2 `cobyte-context://` inline node at the composer caret. */
+  /** Inserts a Layer-2 `raylane-context://` inline node at the composer caret. */
   readonly onInsertAtCaret: (contextId: string) => void;
   readonly onSaveNote: (contextId: string, note: string) => void;
   readonly onSaveMarkup?: ((contextId: string, file: File) => void) | undefined;
@@ -327,7 +327,7 @@ function V2NoteEditor({
   const gt = useGT();
   const [value, setValue] = useState(initialNote);
   const ref = useRef<HTMLTextAreaElement>(null);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- focuses the inline note textarea on mount
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- focuses the inline note textarea on mount
   useEffect(() => {
     ref.current?.focus();
   }, []);

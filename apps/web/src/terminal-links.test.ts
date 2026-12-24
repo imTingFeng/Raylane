@@ -1,4 +1,4 @@
-import { resolvePathLinkTarget } from "@cobyte/shared/fileLinks";
+import { resolvePathLinkTarget } from "@raylane/shared/fileLinks";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

@@ -38,16 +38,16 @@ import {
   ClaudeSettings,
   CodexSettings,
   ProviderInstanceId,
-} from "@cobyte/contracts";
-import { makeKeyedCoalescingWorker } from "@cobyte/shared/KeyedCoalescingWorker";
-import * as KeyedLock from "@cobyte/shared/KeyedLock";
-import { AgentScope } from "@cobyte/shared/AgentScope";
-import { stripAppImageRuntimeEnv } from "@cobyte/shared/appImageRuntimeEnv";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { SpawnExecutableResolution, mergePathEntries } from "@cobyte/shared/shell";
+} from "@raylane/contracts";
+import { makeKeyedCoalescingWorker } from "@raylane/shared/KeyedCoalescingWorker";
+import * as KeyedLock from "@raylane/shared/KeyedLock";
+import { AgentScope } from "@raylane/shared/AgentScope";
+import { stripAppImageRuntimeEnv } from "@raylane/shared/appImageRuntimeEnv";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { SpawnExecutableResolution, mergePathEntries } from "@raylane/shared/shell";
 
-import { acpRegistryManagedBinaryDirectories } from "@cobyte/provider-acp-registry/server";
-import { getTerminalLabel } from "@cobyte/shared/terminalLabels";
+import { acpRegistryManagedBinaryDirectories } from "@raylane/provider-acp-registry/server";
+import { getTerminalLabel } from "@raylane/shared/terminalLabels";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Context from "effect/Context";
@@ -70,18 +70,18 @@ import * as SynchronizedRef from "effect/SynchronizedRef";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as ServerConfig from "../config.ts";
-import { mergeProviderInstanceEnvironment } from "@cobyte/provider-core/server/instanceEnvironment";
+import { mergeProviderInstanceEnvironment } from "@raylane/provider-core/server/instanceEnvironment";
 import { resolveCodexHomeLayout } from "../provider/Drivers/CodexHomeLayout.ts";
 import { makeClaudeEnvironment } from "../provider/Drivers/ClaudeHome.ts";
 import type { deriveProviderInstanceConfigMap } from "../provider/ProviderInstanceRegistryHydration.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { increment, terminalSessionsTotal } from "../observability/Metrics.ts";
-import { expandHomeVariable } from "@cobyte/provider-core/server/pathExpansion";
+import { expandHomeVariable } from "@raylane/provider-core/server/pathExpansion";
 import * as ProcessRunner from "../processRunner.ts";
 import * as PortScanner from "../preview/PortScanner.ts";
 import * as NativeTelemetryClient from "../resourceTelemetry/NativeTelemetryClient.ts";
 import { terminalOutputStream } from "./OutputProtocol.ts";
-import * as PtyAdapter from "@cobyte/shared/PtyAdapter";
+import * as PtyAdapter from "@raylane/shared/PtyAdapter";
 
 export {
   TerminalCwdError,
@@ -176,7 +176,7 @@ class TerminalProcessSignalError extends Schema.TaggedError<TerminalProcessSigna
 
 export class TerminalCwdRecovery extends Context.Reference<
   (error: TerminalCwdNotFoundError) => Effect.Effect<void, TerminalCwdNotFoundError>
->("cobyte/terminal/TerminalCwdRecovery", { defaultValue: () => (error) => Effect.fail(error) }) {}
+>("raylane/terminal/TerminalCwdRecovery", { defaultValue: () => (error) => Effect.fail(error) }) {}
 
 export class TerminalManager extends Context.Service<
   TerminalManager,
@@ -257,7 +257,7 @@ export class TerminalManager extends Context.Service<
       listener: (event: TerminalMetadataStreamEvent) => Effect.Effect<void>,
     ) => Effect.Effect<() => void>;
   }
->()("cobyte/terminal/Manager/TerminalManager") {}
+>()("raylane/terminal/Manager/TerminalManager") {}
 
 interface TerminalSubprocessInspectResult {
   readonly hasRunningSubprocess: boolean;
@@ -1637,7 +1637,7 @@ function toSessionKey(threadId: string, terminalId: string): string {
 
 function shouldExcludeTerminalEnvKey(key: string): boolean {
   const normalizedKey = key.toUpperCase();
-  if (normalizedKey.startsWith("COBYTE_")) {
+  if (normalizedKey.startsWith("RAYLANE_")) {
     return true;
   }
   if (normalizedKey.startsWith("VITE_")) {
@@ -1664,8 +1664,8 @@ function createTerminalSpawnEnv(
     spawnEnv[key] = value;
   }
   // The server inherits its launcher's identity (e.g. Apple_Terminal); shells
-  // and tools inside the integrated terminal should see CoByte instead.
-  spawnEnv.TERM_PROGRAM = "cobyte";
+  // and tools inside the integrated terminal should see Raylane instead.
+  spawnEnv.TERM_PROGRAM = "raylane";
   spawnEnv.TERM_PROGRAM_VERSION = packageJson.version;
   if (runtimeEnv) {
     for (const [key, value] of Object.entries(runtimeEnv)) {
@@ -2916,7 +2916,7 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
               shellResolver,
               platform,
               baseEnv,
-              session.runtimeEnv?.COBYTE_TERMINAL_SHELL ?? baseEnv.COBYTE_TERMINAL_SHELL,
+              session.runtimeEnv?.RAYLANE_TERMINAL_SHELL ?? baseEnv.RAYLANE_TERMINAL_SHELL,
             ).pipe(Effect.provideService(FileSystem.FileSystem, fileSystem));
             const terminalEnv = createTerminalSpawnEnv(
               baseEnv,

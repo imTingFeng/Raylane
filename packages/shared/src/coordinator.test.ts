@@ -13,7 +13,7 @@ import {
   type ServerProvider,
   type ServerProviderModel,
   type ServerSettings,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
@@ -640,7 +640,7 @@ describe("legacy coordinator mode compatibility & panel-aligned delegation targe
             {
               id: "expert",
               enabled: true,
-              condition: "[cobyte:reasoning] Analyze",
+              condition: "[raylane:reasoning] Analyze",
               target: rootPremium,
             },
           ],
@@ -1148,7 +1148,7 @@ describe("auto routing guardrail (advisory auto-route nudge)", () => {
         { type: "file_search" },
         { type: "web_search" },
         { type: "dynamic_tool", toolName: "read" },
-        { type: "dynamic_tool", toolName: "mcp__cobyte__cobyte_thread_read" },
+        { type: "dynamic_tool", toolName: "mcp__raylane__raylane_thread_read" },
         { type: "dynamic_tool", toolName: "Bash" },
         { type: "dynamic_tool", toolName: "task_status" },
         { type: "file_change" },

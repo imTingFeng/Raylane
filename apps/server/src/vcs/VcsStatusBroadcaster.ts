@@ -27,11 +27,11 @@ import type {
   VcsStatusResult,
   VcsStatusStreamEvent,
   VcsStatusSubscriptionInput,
-} from "@cobyte/contracts";
-import { DEFAULT_AUTOMATIC_GIT_FETCH_INTERVAL } from "@cobyte/contracts";
-import { mergeGitStatusParts } from "@cobyte/shared/git";
-import * as KeyedLock from "@cobyte/shared/KeyedLock";
-import { resolveProjectSettings } from "@cobyte/shared/projectSettings";
+} from "@raylane/contracts";
+import { DEFAULT_AUTOMATIC_GIT_FETCH_INTERVAL } from "@raylane/contracts";
+import { mergeGitStatusParts } from "@raylane/shared/git";
+import * as KeyedLock from "@raylane/shared/KeyedLock";
+import { resolveProjectSettings } from "@raylane/shared/projectSettings";
 
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
 import * as GitWorkflowService from "../git/GitWorkflowService.ts";
@@ -172,7 +172,7 @@ interface ActiveRemotePoller {
 
 export class VcsAutoPullPolicy extends Context.Reference<{
   readonly isEnabled: (cwd: string) => Effect.Effect<boolean, never>;
-}>("cobyte/vcs/VcsAutoPullPolicy", {
+}>("raylane/vcs/VcsAutoPullPolicy", {
   defaultValue: () => ({ isEnabled: () => Effect.succeed(false) }),
 }) {}
 
@@ -244,7 +244,7 @@ export class VcsStatusBroadcaster extends Context.Service<
       input: VcsStatusSubscriptionInput,
     ) => Stream.Stream<VcsStatusStreamEvent, GitManagerServiceError>;
   }
->()("cobyte/vcs/VcsStatusBroadcaster") {}
+>()("raylane/vcs/VcsStatusBroadcaster") {}
 
 function fingerprintStatusPart(status: unknown): string {
   return JSON.stringify(status);
@@ -1099,7 +1099,7 @@ export const make = Effect.gen(function* () {
       ),
   );
 
-  // A checkout outside CoByte, such as `git switch` in the terminal, calls no refresh RPC.
+  // A checkout outside Raylane, such as `git switch` in the terminal, calls no refresh RPC.
   // Rereading remote too, without a fetch, sends the new branch with its own PR and counts.
   const publishCheckedOutRef = Effect.fn("VcsStatusBroadcaster.publishCheckedOutRef")(function* (
     cwd: string,

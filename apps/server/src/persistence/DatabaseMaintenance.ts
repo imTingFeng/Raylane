@@ -1,5 +1,5 @@
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import * as NodeSqliteClient from "@cobyte/shared/nodeSqliteClient";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import * as NodeSqliteClient from "@raylane/shared/nodeSqliteClient";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -23,7 +23,7 @@ export class DatabaseMissingError extends Schema.TaggedError<DatabaseMissingErro
   { path: Schema.String },
 ) {
   override get message() {
-    return "No existing CoByte database was found in this data directory.";
+    return "No existing Raylane database was found in this data directory.";
   }
 }
 
@@ -38,9 +38,9 @@ export class DatabaseInUseError extends Schema.TaggedError<DatabaseInUseError>()
 ) {
   override get message() {
     if (this.pid !== undefined) {
-      return `Stop CoByte server process ${this.pid}${this.serviceManaged ? "" : ", which the background service did not start,"} before repairing the database.`;
+      return `Stop Raylane server process ${this.pid}${this.serviceManaged ? "" : ", which the background service did not start,"} before repairing the database.`;
     }
-    return "Stop the CoByte server and desktop app, including any version before 0.1.0, before repairing the database.";
+    return "Stop the Raylane server and desktop app, including any version before 0.1.0, before repairing the database.";
   }
 }
 
@@ -131,7 +131,7 @@ export class DatabaseMaintenance extends Context.Service<
       DatabaseInUseError | LegacyDatabaseRemoveError | LegacyDatabaseHasUnmigratedRecordsError
     >;
   }
->()("cobyte/persistence/DatabaseMaintenance") {}
+>()("raylane/persistence/DatabaseMaintenance") {}
 
 const isDomainError = Schema.is(Schema.Union([DatabaseMissingError, DatabaseInUseError]));
 
@@ -353,7 +353,7 @@ export const runRequestedReclaim = Effect.fn("DatabaseMaintenance.runRequestedRe
             .writeFileString(
               files.failure,
               error._tag === "DatabaseInUseError"
-                ? "Another program kept the database open. Close other CoByte apps and t3 commands on this machine, then try again."
+                ? "Another program kept the database open. Close other Raylane apps and t3 commands on this machine, then try again."
                 : error.message,
             )
             .pipe(

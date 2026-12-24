@@ -80,7 +80,7 @@ describe("extractWorkEntryReadIntentSummary", () => {
       "Read file",
       "ok",
       "apps/web/src/components/chat/TimelineWorkGroupRows.tsx",
-      "D:\\Project\\AgentLearn\\cobyte\\package.json",
+      "D:\\Project\\AgentLearn\\raylane\\package.json",
       "[Earlier output truncated] Read file",
       "x".repeat(121),
     ]) {

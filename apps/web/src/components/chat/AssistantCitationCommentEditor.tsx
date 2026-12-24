@@ -1,4 +1,4 @@
-import { ASSISTANT_CITATION_MAX_COMMENT_LENGTH, type AssistantCitation } from "@cobyte/contracts";
+import { ASSISTANT_CITATION_MAX_COMMENT_LENGTH, type AssistantCitation } from "@raylane/contracts";
 import { T, useGT, Var } from "gt-react";
 import { useRef, useState, type RefObject } from "react";
 

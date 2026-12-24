@@ -1,4 +1,4 @@
-import type { EnvironmentId, ThreadId } from "@cobyte/contracts";
+import type { EnvironmentId, ThreadId } from "@raylane/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 

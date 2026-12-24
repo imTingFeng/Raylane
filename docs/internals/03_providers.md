@@ -21,7 +21,7 @@ clients read declared capabilities, never provider names.
   `ProviderAdapterV2` adapters are only for non-ACP protocols.
 - **Package boundaries.** Providers live in `packages/provider-<name>` (see
   [Pi](../../packages/provider-pi) as reference). Server code imports only
-  `@cobyte/provider-core/server/*`, contracts, and shared, reaching host capabilities through
+  `@raylane/provider-core/server/*`, contracts, and shared, reaching host capabilities through
   `ProviderHost` rather than `apps/server`. Client definitions (`./client`) must stay browser- and
   React Native-safe.
 
@@ -69,7 +69,7 @@ and permission claims match what the protocol can enforce.
   read-only installs (such as Nix) manual-only.
 - **Attachments stay outside the project workspace.** Never copy uploads into the project tree to
   bypass a provider's sandbox or approval rules.
-- **CoByte MCP tools.** Inject the thread's authenticated MCP server so agents can reach CoByte tools, and
+- **Raylane MCP tools.** Inject the thread's authenticated MCP server so agents can reach Raylane tools, and
   keep turns working if that server is unreachable.
 
 ## Model manifest

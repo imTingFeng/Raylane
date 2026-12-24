@@ -35,12 +35,12 @@ if (!version || !/^\d+\.\d+\.\d+(?:-[0-9a-zA-Z.-]+)?$/.test(version))
 if (NodeProcess.platform !== "win32" || NodeProcess.arch !== "x64")
   throw new Error("Build on Windows x64.");
 const out = NodePath.resolve(values["output-dir"]);
-const name = "Raylane-Preview-" + version + "-win-x64";
+const name = "Raylane-" + version + "-win-x64";
 const destination = NodePath.join(out, name + ".exe");
 if (NodeFS.existsSync(destination) || NodeFS.existsSync(NodePath.join(out, name)))
   throw new Error("Choose a new version or directory.");
 const make = windowsInstallerCompiler(values.makensis);
-const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-components-"));
+const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-components-"));
 const stage = NodePath.join(tmp, "stage");
 const build = (kind: "desktop" | "server") => {
   const dir = kind === "desktop" ? values["client-dir"] : values["server-dir"];

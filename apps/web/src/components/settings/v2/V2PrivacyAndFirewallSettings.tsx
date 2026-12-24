@@ -1,9 +1,9 @@
 import {
   createEnvironmentRpcCommand,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
-import { WS_METHODS, type ClientSettingsPatch, type EnvironmentId } from "@cobyte/contracts";
-import type { JsonNode } from "@cobyte/plugin-ui-renderer/protocol";
+} from "@raylane/client-runtime/state/runtime";
+import { WS_METHODS, type ClientSettingsPatch, type EnvironmentId } from "@raylane/contracts";
+import type { JsonNode } from "@raylane/plugin-ui-renderer/protocol";
 import { AsyncResult } from "effect/reactivity";
 import { msg, useMessages } from "gt-react";
 import {
@@ -41,7 +41,7 @@ import { Button } from "../../ui/button";
 import { toastManager } from "../../ui/toast";
 
 const pluginsInvokeCommand = createEnvironmentRpcCommand(connectionAtomRuntime, {
-  label: "cobyte:v2-privacy:plugins:invoke",
+  label: "raylane:v2-privacy:plugins:invoke",
   tag: WS_METHODS.pluginsInvoke,
 });
 
@@ -102,11 +102,11 @@ const COPY = {
   zeroTelemetryTitle: msg("Zero-Telemetry Architecture Guarantee"),
   zeroTelemetryBadge: msg("Locked · Always On"),
   zeroTelemetryBody: msg(
-    "CoByte ships with zero commercial analytics SDKs, zero crash-reporting telemetry, and zero external CLI credential harvesting. All runtime state remains strictly isolated under ~/.cobyte/ and cannot be toggled off.",
+    "Raylane ships with zero commercial analytics SDKs, zero crash-reporting telemetry, and zero external CLI credential harvesting. All runtime state remains strictly isolated under ~/.raylane/ and cannot be toggled off.",
   ),
   zeroTelemetryGuaranteeAnalytics: msg("No commercial analytics or crash SDKs"),
   zeroTelemetryGuaranteeCredentials: msg("Zero plaintext secret storage (secretRef only)"),
-  zeroTelemetryGuaranteeIsolation: msg("Isolated ~/.cobyte/ local runtime state"),
+  zeroTelemetryGuaranteeIsolation: msg("Isolated ~/.raylane/ local runtime state"),
   firewallSectionTitle: msg("Egress Guard L1 Firewall"),
   firewallSectionDesc: msg(
     "Audits and guards outbound plugin network requests with verifiable dual-segment EgressProof checks.",
@@ -140,14 +140,14 @@ const COPY = {
   auditSectionDesc: msg(
     "Every privileged approval resolution and control-plane mutation is recorded in an append-only hash-chained ledger.",
   ),
-  auditFilePathHint: msg("~/.cobyte/userdata/logs/control-plane-audit.jsonl"),
+  auditFilePathHint: msg("~/.raylane/userdata/logs/control-plane-audit.jsonl"),
   auditEmpty: msg("No recent resolved or expired control-plane audit entries."),
   resolvedBy: msg("Resolved by {actor}"),
   statusApproved: msg("Approved"),
   statusRejected: msg("Rejected"),
   statusExpired: msg("Expired"),
   statusPending: msg("Pending"),
-  noEnvironmentError: msg("No connected CoByte server environment."),
+  noEnvironmentError: msg("No connected Raylane server environment."),
   loadError: msg("Failed to load privacy and firewall control-plane state."),
   resolveApprovalError: msg("Failed to resolve approval request."),
   egressProofError: msg("Failed to execute dual-segment EgressProof."),
@@ -270,8 +270,8 @@ function PendingControlPlaneApprovalCard({
 
   return (
     <div
-      data-cobyte-approval-id={view.requestId}
-      data-cobyte-approval-status={record.status}
+      data-raylane-approval-id={view.requestId}
+      data-raylane-approval-status={record.status}
       data-v2-approval-contract="plugin-control-plane"
       className="flex flex-col gap-2 rounded-lg border border-warning/40 bg-(--v2-pg-bg) p-3 text-xs"
     >
@@ -284,8 +284,8 @@ function PendingControlPlaneApprovalCard({
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           <span
-            data-cobyte-approval-countdown="true"
-            data-cobyte-approval-expired={view.isExpired ? "true" : "false"}
+            data-raylane-approval-countdown="true"
+            data-raylane-approval-expired={view.isExpired ? "true" : "false"}
             className={
               view.isExpired
                 ? "inline-flex items-center gap-1 rounded bg-error-surface px-1.5 py-0.5 font-mono text-3xs font-medium text-error"
@@ -356,8 +356,8 @@ function AuditLogEntryCard({ item }: { readonly item: V2ControlPlaneApprovalReco
 
   return (
     <div
-      data-cobyte-approval-id={item.requestId}
-      data-cobyte-approval-status={item.status}
+      data-raylane-approval-id={item.requestId}
+      data-raylane-approval-status={item.status}
       className="flex flex-col gap-1 rounded-md border border-border/70 bg-(--v2-pg-bg) p-2.5 text-xs"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -389,7 +389,7 @@ function AuditLogEntryCard({ item }: { readonly item: V2ControlPlaneApprovalReco
 
       {item.resolutionNote ? (
         <div
-          data-cobyte-approval-note="true"
+          data-raylane-approval-note="true"
           className="rounded bg-(--code-bg) px-2 py-1 font-mono text-2xs text-(--ink-2)"
         >
           {item.resolutionNote}
@@ -475,7 +475,7 @@ export function V2PrivacyAndFirewallSettings({
     },
   );
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- loads live approvals and egress status when environment or control-plane revisions change
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- loads live approvals and egress status when environment or control-plane revisions change
   useEffect(() => {
     if (!environmentId) return;
     const rev = slotState.configRevision;
@@ -743,7 +743,7 @@ export function V2PrivacyAndFirewallSettings({
       {/* 10-Minute TTL Privileged PluginApprovalStore Queue */}
       <section
         id="approvals"
-        data-cobyte-approvals-section="true"
+        data-raylane-approvals-section="true"
         className={
           totalPendingCount > 0
             ? "flex flex-col gap-3 rounded-xl border border-warning/45 bg-(--v2-pg-bg-1) p-4"
@@ -774,7 +774,7 @@ export function V2PrivacyAndFirewallSettings({
         </div>
 
         {surfaceSnapshot.settingsCategory6.length > 0 ? (
-          <div data-cobyte-pending-approvals-list="true" className="flex flex-col gap-2">
+          <div data-raylane-pending-approvals-list="true" className="flex flex-col gap-2">
             {surfaceSnapshot.settingsCategory6.map((view) => {
               const record = pendingRecordsById.get(view.requestId);
               if (!record) return null;
@@ -796,7 +796,7 @@ export function V2PrivacyAndFirewallSettings({
         ) : null}
 
         {slotState.relayPendingApprovals.length > 0 ? (
-          <div data-cobyte-relay-approvals-list="true" className="flex flex-col gap-2 pt-1">
+          <div data-raylane-relay-approvals-list="true" className="flex flex-col gap-2 pt-1">
             <div className="text-2xs font-medium text-(--ink-2)">
               {m(COPY.relayApprovalsHeading)}
             </div>
@@ -805,7 +805,7 @@ export function V2PrivacyAndFirewallSettings({
               return (
                 <div
                   key={`${entry.connectionId}:${entry.approval.requestId}`}
-                  data-cobyte-relay-approval-alert={entry.approval.requestId}
+                  data-raylane-relay-approval-alert={entry.approval.requestId}
                   data-v2-approval-contract="plugin-control-plane"
                   className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-(--v2-pg-bg) p-3 text-xs"
                 >
@@ -884,7 +884,7 @@ export function V2PrivacyAndFirewallSettings({
         </div>
 
         {auditHistory.length > 0 ? (
-          <div data-cobyte-resolved-approvals-list="true" className="flex flex-col gap-2">
+          <div data-raylane-resolved-approvals-list="true" className="flex flex-col gap-2">
             {auditHistory.map((item) => (
               <AuditLogEntryCard key={item.requestId} item={item} />
             ))}

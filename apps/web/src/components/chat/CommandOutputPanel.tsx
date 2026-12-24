@@ -1,6 +1,6 @@
-import type { CommandOutputView } from "@cobyte/client-runtime/state/command-output";
-import type { EnvironmentId, ThreadId, TurnItemId } from "@cobyte/contracts";
-import { TERMINAL_PALETTES, terminalOutputSpans } from "@cobyte/shared/terminalOutput";
+import type { CommandOutputView } from "@raylane/client-runtime/state/command-output";
+import type { EnvironmentId, ThreadId, TurnItemId } from "@raylane/contracts";
+import { TERMINAL_PALETTES, terminalOutputSpans } from "@raylane/shared/terminalOutput";
 import { T, Var } from "gt-react";
 import { useLayoutEffect, useRef } from "react";
 
@@ -43,7 +43,7 @@ export function CommandOutputPanel(props: {
   const text = data?.output.text ?? "";
   const { resolvedTheme } = useTheme();
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- pins the output scroller's scrollTop to the bottom after each commit while the user follows
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- pins the output scroller's scrollTop to the bottom after each commit while the user follows
   useLayoutEffect(() => {
     const element = scrollRef.current;
     if (element && followRef.current) element.scrollTop = element.scrollHeight;

@@ -10,15 +10,15 @@ import {
   type ProviderTurnId,
   type RuntimeRequestId,
   type TurnItemId,
-} from "@cobyte/contracts";
-import type * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
-import type * as ProviderContinuationRequests from "@cobyte/provider-core/server/ProviderContinuationRequests";
-import type { ContinuationSummaryReason } from "@cobyte/provider-core/server/textGeneration";
+} from "@raylane/contracts";
+import type * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
+import type * as ProviderContinuationRequests from "@raylane/provider-core/server/ProviderContinuationRequests";
+import type { ContinuationSummaryReason } from "@raylane/provider-core/server/textGeneration";
 import {
   resolveExternalCompactionPolicy,
   type ExternalCompactionSettingsSlice,
   type ResolvedExternalCompactionPolicy,
-} from "@cobyte/shared/externalCompaction";
+} from "@raylane/shared/externalCompaction";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 
@@ -146,7 +146,7 @@ export type MidTurnExternalCompactionBreakDecision =
     };
 
 /**
- * Evaluates whether a running root turn should pause mid-turn so CoByte can externally compact
+ * Evaluates whether a running root turn should pause mid-turn so Raylane can externally compact
  * the session and continue in a fresh compact native session.
  */
 export function evaluateMidTurnExternalCompactionBreak(input: {
@@ -251,7 +251,7 @@ export function buildMidTurnCompactionContinuationPrompt(
     decision.trigger === "context_tokens"
       ? `context reached ${decision.usedTokens.toLocaleString("en-US")} tokens (${decision.completedToolCalls} tool calls)`
       : `completed ${decision.completedToolCalls} tool calls (${decision.usedTokens.toLocaleString("en-US")} tokens)`;
-  return `The prior turn paused automatically due to CoByte's mid-turn compaction guard (${decision.trigger}: ${triggerDetail}) and was compacted into a fresh session. Continue from the handoff summary, and delegate any remaining heavy Bash, git merge, build, or CI loops to L2/L1 where appropriate.`;
+  return `The prior turn paused automatically due to Raylane's mid-turn compaction guard (${decision.trigger}: ${triggerDetail}) and was compacted into a fresh session. Continue from the handoff summary, and delegate any remaining heavy Bash, git merge, build, or CI loops to L2/L1 where appropriate.`;
 }
 
 export function midTurnCompactionMessageId(sourceRunId: OrchestrationV2Run["id"]): MessageId {

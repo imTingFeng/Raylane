@@ -44,7 +44,7 @@ describe("Self invocation", () => {
 describe("Node runtime selection", () => {
   it.effect("keeps the current Node or Electron runtime without requiring Node on PATH", () =>
     Effect.gen(function* () {
-      for (const executable of ["/runtime/node", "/Applications/CoByte.app/Electron"]) {
+      for (const executable of ["/runtime/node", "/Applications/Raylane.app/Electron"]) {
         expect(
           yield* resolveNodeExecutable("Local device support", { PATH: "" }).pipe(
             Effect.provideService(HostProcess.ExecutablePath, executable),
@@ -112,7 +112,7 @@ describe("Node runtime selection", () => {
       for (const feature of ["Antigravity", "Antigravity sign-in"] as const) {
         expect(
           yield* resolveNodeExecutable(feature, env).pipe(
-            Effect.provideService(HostProcess.ExecutablePath, path.join(directory, "CoByte.exe")),
+            Effect.provideService(HostProcess.ExecutablePath, path.join(directory, "Raylane.exe")),
             Effect.provideService(HostProcess.IsExecutable, false),
           ),
         ).toBe(node);
@@ -134,7 +134,7 @@ describe("Node runtime selection", () => {
       yield* fs.writeFileString(path.join(directory, "node.cmd"), "@echo off");
       yield* fs.writeFileString(path.join(directory, "node.bat"), "@echo off");
       const env = { PATH: directory, PATHEXT: ".CMD;.BAT;.EXE" };
-      const electron = path.join(directory, "CoByte.exe");
+      const electron = path.join(directory, "Raylane.exe");
       for (const feature of ["Antigravity", "Antigravity sign-in"] as const) {
         expect(
           yield* resolveNodeExecutable(feature, env).pipe(
@@ -160,7 +160,7 @@ describe("Node runtime selection", () => {
       const path = yield* Path.Path;
       const directory = yield* fs.makeTempDirectoryScoped();
       const platform = yield* HostProcess.Platform;
-      const executable = path.join(directory, platform === "win32" ? "cobyte.exe" : "t3");
+      const executable = path.join(directory, platform === "win32" ? "raylane.exe" : "t3");
       const node = path.join(directory, platform === "win32" ? "node.exe" : "node");
       yield* fs.writeFileString(executable, "standalone executable fixture");
       yield* fs.chmod(executable, 0o755);

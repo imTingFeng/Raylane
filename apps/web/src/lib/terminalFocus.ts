@@ -1,5 +1,5 @@
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
-import type { ScopedThreadRef } from "@cobyte/contracts";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
+import type { ScopedThreadRef } from "@raylane/contracts";
 
 import { selectThreadRightPanelState, useRightPanelStore } from "../rightPanelStore";
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";

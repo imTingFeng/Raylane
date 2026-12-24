@@ -1,22 +1,22 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentProject } from "@cobyte/client-runtime/state/shell";
-import { PrimaryConnectionTarget } from "@cobyte/client-runtime/connection";
+import type { EnvironmentProject } from "@raylane/client-runtime/state/shell";
+import { PrimaryConnectionTarget } from "@raylane/client-runtime/connection";
 import * as Option from "effect/Option";
 import type { EnvironmentPresentation } from "../../state/environments";
-import type { ServerProvider } from "@cobyte/contracts";
+import type { ServerProvider } from "@raylane/contracts";
 import {
   scopedThreadKey,
   scopeProjectRef,
   scopeThreadRef,
-} from "@cobyte/client-runtime/environment";
-import { createModelSelection } from "@cobyte/shared/model";
-import { DEFAULT_UNIFIED_SETTINGS } from "@cobyte/contracts/settings";
+} from "@raylane/client-runtime/environment";
+import { createModelSelection } from "@raylane/shared/model";
+import { DEFAULT_UNIFIED_SETTINGS } from "@raylane/contracts/settings";
 import {
   EnvironmentId,
   ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { expect, it, vi } from "vite-plus/test";
 
 import { act, render } from "../../../test/render";

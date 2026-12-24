@@ -1,4 +1,4 @@
-# Closes running CoByte processes locking the target or previously registered
+# Closes running Raylane processes locking the target or previously registered
 # install directories before NSIS install/uninstall file operations.
 # Also stops external provider daemons (such as agy.exe) currently parenting a
 # target-directory acp-mcp-bridge process so they do not respawn it mid-upgrade.
@@ -21,7 +21,7 @@ function Test-ComponentTarget([string]$Directory) {
             if ($cursor.Exists -and ($cursor.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $true }
             $cursor = $cursor.Parent
         }
-        $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\CoByte.Components.Preview'
+        $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Raylane.Components'
         $preview = Get-ItemPropertyValue -LiteralPath $key -Name InstallLocation -ErrorAction SilentlyContinue
         if ($preview) {
             $preview = [IO.Path]::GetFullPath($preview).TrimEnd('\') + '\'
@@ -67,15 +67,15 @@ function Get-OptionalStringProperty($Object, [string]$Name) {
     return [string]$prop.Value
 }
 
-Add-TargetDirectory $env:COBYTE_NSIS_INSTDIR
+Add-TargetDirectory $env:RAYLANE_NSIS_INSTDIR
 
-$appGuid = if ($null -ne $env:COBYTE_NSIS_APP_GUID) { $env:COBYTE_NSIS_APP_GUID } else { '' }
-$appId = if ($null -ne $env:COBYTE_NSIS_APP_ID) { $env:COBYTE_NSIS_APP_ID } else { '' }
-$uninstallKey = if ($null -ne $env:COBYTE_NSIS_UNINSTALL_KEY) { $env:COBYTE_NSIS_UNINSTALL_KEY } else { '' }
-$uninstallExe = if ($null -ne $env:COBYTE_NSIS_UNINSTALL_EXE) { $env:COBYTE_NSIS_UNINSTALL_EXE } else { '' }
-$appExe = if ($null -ne $env:COBYTE_NSIS_APP_EXE) { $env:COBYTE_NSIS_APP_EXE } else { '' }
+$appGuid = if ($null -ne $env:RAYLANE_NSIS_APP_GUID) { $env:RAYLANE_NSIS_APP_GUID } else { '' }
+$appId = if ($null -ne $env:RAYLANE_NSIS_APP_ID) { $env:RAYLANE_NSIS_APP_ID } else { '' }
+$uninstallKey = if ($null -ne $env:RAYLANE_NSIS_UNINSTALL_KEY) { $env:RAYLANE_NSIS_UNINSTALL_KEY } else { '' }
+$uninstallExe = if ($null -ne $env:RAYLANE_NSIS_UNINSTALL_EXE) { $env:RAYLANE_NSIS_UNINSTALL_EXE } else { '' }
+$appExe = if ($null -ne $env:RAYLANE_NSIS_APP_EXE) { $env:RAYLANE_NSIS_APP_EXE } else { '' }
 
-if ($env:COBYTE_NSIS_SKIP_REGISTRY -ne '1') {
+if ($env:RAYLANE_NSIS_SKIP_REGISTRY -ne '1') {
     $uninstallSubkeys = @(
         '\Software\Microsoft\Windows\CurrentVersion\Uninstall',
         '\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
@@ -386,7 +386,7 @@ if ($found.InDir.Count -eq 0) {
     exit 0
 }
 
-# Request a graceful window close first so CoByte can flush state cleanly.
+# Request a graceful window close first so Raylane can flush state cleanly.
 $sentClose = $false
 foreach ($proc in $found.InDir) {
     if ($appExe -and $proc.Name -ine $appExe) {

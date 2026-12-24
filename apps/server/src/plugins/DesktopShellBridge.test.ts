@@ -8,7 +8,7 @@ import {
   DESKTOP_SHELL_BRIDGE_REQUEST_FILE,
   DESKTOP_SHELL_BRIDGE_STATUS_FILE,
   type DesktopShellBridgeStatus,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import { afterEach, describe, expect } from "vite-plus/test";
@@ -56,7 +56,7 @@ afterEach(() => {
 describe("DesktopShellBridge", () => {
   it.effect("reads live desktop shell status and writes atomic configure/relaunch requests", () =>
     Effect.gen(function* () {
-      const stateDir = mkTempDir("cobyte-shell-bridge-srv-");
+      const stateDir = mkTempDir("raylane-shell-bridge-srv-");
       const empty = yield* getDesktopShellStatus(stateDir);
       expect(empty.desktopRunning).toBe(false);
       expect(empty.bridge).toBeNull();

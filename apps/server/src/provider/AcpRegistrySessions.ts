@@ -8,10 +8,10 @@ import {
   type ProjectId,
   type ProviderDriverKind,
   type ProviderInstanceId,
-} from "@cobyte/contracts";
-import * as AcpRegistryRuntimeCoordinator from "@cobyte/provider-acp-registry/server/AcpRegistryRuntimeCoordinator";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
-import type { ProviderInstance } from "@cobyte/provider-core/server/driver";
+} from "@raylane/contracts";
+import * as AcpRegistryRuntimeCoordinator from "@raylane/provider-acp-registry/server/AcpRegistryRuntimeCoordinator";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
+import type { ProviderInstance } from "@raylane/provider-core/server/driver";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -55,14 +55,14 @@ export class AcpRegistrySessions extends Context.Service<
       readonly sessionId: string;
     }) => Effect.Effect<ThreadId | null, AcpRegistryOperationError>;
     /**
-     * Binds a native ACP session to a CoByte thread and copies its history in. Importing a
+     * Binds a native ACP session to a Raylane thread and copies its history in. Importing a
      * session whose thread still lacks its history repairs that thread instead.
      */
     readonly importSession: (
       input: AcpRegistryImportSessionInput,
     ) => Effect.Effect<AcpRegistryImportSessionResult, AcpRegistryOperationError>;
   }
->()("cobyte/provider/AcpRegistrySessions") {}
+>()("raylane/provider/AcpRegistrySessions") {}
 
 const make = Effect.gen(function* () {
   const projectService = yield* ProjectService.ProjectService;
@@ -248,7 +248,7 @@ const make = Effect.gen(function* () {
       if (racedImport !== null) return { threadId, imported: false } as const;
       return yield* new AcpRegistryOperationError({
         reason: "session_import_failed",
-        message: "Could not create a CoByte thread for the ACP session.",
+        message: "Could not create a Raylane thread for the ACP session.",
         cause: launched.failure,
       });
     }

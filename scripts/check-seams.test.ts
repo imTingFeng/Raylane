@@ -3,7 +3,12 @@ import * as NodePath from "node:path";
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { checkSeams, loadSeamLedger, parseUnifiedDiff } from "./check-seams.ts";
+import {
+  checkSeams,
+  loadSeamLedger,
+  projectRaylaneNamespace,
+  parseUnifiedDiff,
+} from "./check-seams.ts";
 
 const LEDGER = loadSeamLedger(NodePath.resolve(import.meta.dirname, "../seam-ledger.json"));
 
@@ -51,8 +56,8 @@ diff --git a/apps/server/src/auth/RpcAuthorization.ts b/apps/server/src/auth/Rpc
 --- a/apps/server/src/auth/RpcAuthorization.ts
 +++ b/apps/server/src/auth/RpcAuthorization.ts
 @@ -36,0 +37,2 @@
-+import { PLUGIN_RPC_METHODS } from "@cobyte/contracts"; // cobyte-seam-import:rpc-auth
-+import type { PluginScopeBrokerService } from "@cobyte/plugin-sdk/bridge"; // cobyte-seam-import:rpc-auth
++import { PLUGIN_RPC_METHODS } from "@raylane/contracts"; // cobyte-seam-import:rpc-auth
++import type { PluginScopeBrokerService } from "@raylane/plugin-sdk/bridge"; // cobyte-seam-import:rpc-auth
 `;
     const result = checkSeams(parseUnifiedDiff(diff), LEDGER);
     expect(result.ok).toBe(true);
@@ -67,7 +72,7 @@ diff --git a/apps/server/src/orchestration-v2/RunExecutionService.ts b/apps/serv
 @@ -2310,2 +2310,4 @@
 -const oldBehavior = computeLegacyInput(input);
 +// cobyte-idea-sync:upstream#4812
-+const newBehavior = computeNativeCoByteInput(input);
++const newBehavior = computeNativeRaylaneInput(input);
 +// end-cobyte-idea-sync:upstream#4812
 `;
     const r1 = checkSeams(parseUnifiedDiff(ideaSyncDiff), LEDGER);
@@ -210,4 +215,28 @@ diff --git a/packages/plugin-ui-renderer/src/protocol.ts b/packages/plugin-ui-re
     expect(result.ok).toBe(false);
     expect(result.violations.filter((v) => v.rule === "R4_FORBIDDEN_CORE_IMPORT")).toHaveLength(3);
   });
+});
+
+it("renames only the base namespace and preserves seam markers and other edits", () => {
+  const old = 'import * as Api from "@cobyte/contracts"; // cobyte-seam-import:rpc-plugins';
+  expect(projectRaylaneNamespace(old)).toBe(
+    'import * as Api from "@raylane/contracts"; // cobyte-seam-import:rpc-plugins',
+  );
+  const diff = parseUnifiedDiff(
+    [
+      "diff --git a/packages/contracts/src/rpc.ts b/packages/contracts/src/rpc.ts",
+      "@@ -1 +1 @@",
+      '-const name = "CoByte";',
+      '+const name = "Raylane" + extra;',
+    ].join("\n"),
+  );
+  const result = checkSeams(diff, LEDGER, {
+    readFileLines: () => ['const name = "Raylane" + extra;'],
+    readOldFileLines: () => ['const name = "CoByte";'],
+    compareProjectedSource: (_, lines) => {
+      expect(lines).toEqual(['const name = "Raylane";']);
+      return diff[0]!.changes;
+    },
+  });
+  expect(result.violations.map((v) => v.rule)).toContain("R1_UNTAGGED_ADDITION");
 });

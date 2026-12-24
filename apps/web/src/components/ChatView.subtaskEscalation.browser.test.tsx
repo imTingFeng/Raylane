@@ -1,9 +1,9 @@
 import "~/index.css";
 import { createMemoryHistory } from "@tanstack/react-router";
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
-import { collectAssistantCitations } from "@cobyte/shared/assistantCitations";
-import { RunId } from "@cobyte/contracts";
-import { DEFAULT_CLIENT_SETTINGS } from "@cobyte/contracts/settings";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import { collectAssistantCitations } from "@raylane/shared/assistantCitations";
+import { RunId } from "@raylane/contracts";
+import { DEFAULT_CLIENT_SETTINGS } from "@raylane/contracts/settings";
 import type * as Context from "effect/Context";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -42,7 +42,7 @@ vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
 
 vi.mock(import("~/i18n/runtime"), async () => {
   const { getClientSettings, subscribeClientSettings } = await import("~/hooks/useSettings");
-  const { resolveLanguagePreference } = await import("@cobyte/shared/uiLanguage");
+  const { resolveLanguagePreference } = await import("@raylane/shared/uiLanguage");
   const zh = (await import("~/i18n/translations/zh.json")).default;
   const english = {
     locale: "en",

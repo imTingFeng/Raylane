@@ -1,4 +1,4 @@
-import type { ServerProviderSubProvider } from "@cobyte/contracts";
+import type { ServerProviderSubProvider } from "@raylane/contracts";
 
 export interface SubProviderGroup<Model> {
   readonly subProvider: ServerProviderSubProvider;

@@ -12,7 +12,7 @@ import * as Scope from "effect/Scope";
 
 import type * as Electron from "electron";
 
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import { stopChildProcessesBeforeExit, stopZygotesBeforeExit } from "./DesktopExitChildren.ts";
@@ -65,7 +65,7 @@ export class DesktopLifecycle extends Context.Service<
       Scope.Scope | DesktopLifecycleRegistrationServices
     >;
   }
->()("@cobyte/desktop/app/DesktopLifecycle") {}
+>()("@raylane/desktop/app/DesktopLifecycle") {}
 
 const { logInfo: logLifecycleInfo, logError: logLifecycleError } =
   makeComponentLogger("desktop-lifecycle");
@@ -130,7 +130,7 @@ export interface PostQuitWatchdog {
 }
 
 export class PostQuitWatchdogRef extends Context.Reference<PostQuitWatchdog>(
-  "@cobyte/desktop/app/DesktopLifecycle/PostQuitWatchdog",
+  "@raylane/desktop/app/DesktopLifecycle/PostQuitWatchdog",
   {
     defaultValue: () => ({
       schedule: (callback, delayMs) => {

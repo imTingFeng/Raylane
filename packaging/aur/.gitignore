@@ -3,7 +3,7 @@ pkg/
 *.AppImage
 *.pkg.tar.zst
 .SRCINFO
-cobyte-bin-*.png
-cobyte-bin-*-LICENSE
-cobyte-nightly-bin-*.png
-cobyte-nightly-bin-*-LICENSE
+raylane-bin-*.png
+raylane-bin-*-LICENSE
+raylane-nightly-bin-*.png
+raylane-nightly-bin-*-LICENSE

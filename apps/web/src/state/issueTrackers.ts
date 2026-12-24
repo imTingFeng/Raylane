@@ -1,4 +1,4 @@
-import { createIssueTrackerEnvironmentAtoms } from "@cobyte/client-runtime/state/issue-trackers";
+import { createIssueTrackerEnvironmentAtoms } from "@raylane/client-runtime/state/issue-trackers";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 

@@ -37,17 +37,17 @@ import {
   type ServerProvider,
   type ServerSettings,
   type ThreadCoordinatorMode,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   resolveCoordinatorRoleTemplate,
   resolveEffectiveCoordinatorReviewSettings,
   type CoordinatorResolutionSettingsSlice,
-} from "@cobyte/shared/coordinator";
-import { captureInvocationAccountingSnapshot } from "@cobyte/shared/coordinatorAccounting";
+} from "@raylane/shared/coordinator";
+import { captureInvocationAccountingSnapshot } from "@raylane/shared/coordinatorAccounting";
 import {
   resolveAiReviewPolicySwitchInstruction,
   resolveCoordinatorSwitchPresetInstruction,
-} from "@cobyte/shared/coordinatorSwitchInstructions";
+} from "@raylane/shared/coordinatorSwitchInstructions";
 import * as DateTime from "effect/DateTime";
 import { recordFullIdentityReviewOutcome } from "../review/AiReviewRuntimeService.ts";
 

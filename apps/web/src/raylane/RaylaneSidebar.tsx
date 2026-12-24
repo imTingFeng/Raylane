@@ -1,14 +1,14 @@
-import { AuthOrchestrationOperateScope, type ContextMenuItem } from "@cobyte/contracts";
+import { AuthOrchestrationOperateScope, type ContextMenuItem } from "@raylane/contracts";
 import {
   threadRuntimeCanArchive,
   type EnvironmentThreadShell,
-} from "@cobyte/client-runtime/state/models";
+} from "@raylane/client-runtime/state/models";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
-import { selectProjectGroupingSettings } from "@cobyte/client-runtime/state/project-grouping";
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+} from "@raylane/client-runtime/state/runtime";
+import { selectProjectGroupingSettings } from "@raylane/client-runtime/state/project-grouping";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import { toastManager } from "~/components/ui/toast";
 import { SessionTitleInput } from "~/components/chat/v2/SessionTitleInput";
@@ -30,7 +30,7 @@ import {
   scopeProjectRef,
   scopeThreadRef,
   scopedThreadKey,
-} from "@cobyte/client-runtime/environment";
+} from "@raylane/client-runtime/environment";
 import {
   createSessionDockPanel,
   createSessionPanelId,
@@ -38,7 +38,7 @@ import {
   findGroupContainingPanel,
   V2_OBJECT_DRAG_MIME,
   WORKSPACE_MAIN_PANEL_ID,
-} from "@cobyte/client-runtime/state/workspace-layout";
+} from "@raylane/client-runtime/state/workspace-layout";
 import { useRouter } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { ChevronRightIcon, PlusIcon, SearchIcon, Settings2Icon, XIcon } from "lucide-react";

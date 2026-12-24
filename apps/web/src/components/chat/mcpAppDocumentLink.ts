@@ -1,4 +1,4 @@
-import { MCP_APP_DOCUMENT_MESSAGE } from "@cobyte/shared/mcpApp";
+import { MCP_APP_DOCUMENT_MESSAGE } from "@raylane/shared/mcpApp";
 
 const MAX_UNCONFIRMED_MESSAGES = 256;
 

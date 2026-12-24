@@ -1,14 +1,14 @@
 import type { ElementType } from "react";
-import type { SourceControlProviderInfo } from "@cobyte/contracts";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
+import type { SourceControlProviderInfo } from "@raylane/contracts";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
 import type {
   ChangeRequestTerminology,
   SourceControlDefinition,
-} from "@cobyte/client-runtime/source-control-clients";
+} from "@raylane/client-runtime/source-control-clients";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { SourceControlIconArtwork } from "./components/SourceControlIconArtwork";
 
-export type { ChangeRequestTerminology } from "@cobyte/client-runtime/source-control-clients";
+export type { ChangeRequestTerminology } from "@raylane/client-runtime/source-control-clients";
 
 type SourceControlIcon = ElementType<{ className?: string }>;
 

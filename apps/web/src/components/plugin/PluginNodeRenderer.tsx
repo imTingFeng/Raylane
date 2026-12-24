@@ -5,7 +5,7 @@ import type {
   JsonNode,
   SemanticSize,
   SemanticTone,
-} from "@cobyte/plugin-ui-renderer/protocol";
+} from "@raylane/plugin-ui-renderer/protocol";
 
 import type { StreamLogHost, StreamLogSnapshot } from "./StreamLogHost";
 
@@ -295,7 +295,7 @@ function childNodeKey(child: JsonNode): string {
 }
 
 /**
- * Host-owned declarative UI renderer for CoByte plugins (ADR-09).
+ * Host-owned declarative UI renderer for Raylane plugins (ADR-09).
  * Closed 12-branch switch with static V2 optical material tokens and zero className passthrough.
  */
 export function PluginNodeRenderer({

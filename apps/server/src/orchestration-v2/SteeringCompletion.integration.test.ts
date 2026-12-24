@@ -21,12 +21,12 @@ import {
   TurnItemId,
   type ModelSelection,
   type OrchestrationV2DomainEvent,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   expandAssistantCitationsForProvider,
   serializeAssistantCitation,
-} from "@cobyte/shared/assistantCitations";
-import { projectComposerContextForProvider } from "@cobyte/shared/composerContextReferences";
+} from "@raylane/shared/assistantCitations";
+import { projectComposerContextForProvider } from "@raylane/shared/composerContextReferences";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -48,9 +48,9 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as CommandReceiptStore from "./CommandReceiptStore.ts";
 import { userFacingDispatchErrorMessage } from "./UserFacingErrors.ts";
-import { checkpointWorkspace } from "@cobyte/provider-testing/replayWorkspace";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
-import * as ProviderContinuationRequests from "@cobyte/provider-core/server/ProviderContinuationRequests";
+import { checkpointWorkspace } from "@raylane/provider-testing/replayWorkspace";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
+import * as ProviderContinuationRequests from "@raylane/provider-core/server/ProviderContinuationRequests";
 
 const driver = ProviderDriverKind.make("codex");
 const instanceId = ProviderInstanceId.make("codex");
@@ -2848,7 +2848,7 @@ it.effect.each(["auto", "deferred", "promote-edited"] as const)(
           const text = `${"x".repeat(80_000)}${citation}`;
           // Context excerpts are not part of the limit, matching the web composer's check.
           const largeContextText =
-            "Read [one](cobyte-context://v1/terminal/one) and [two](cobyte-context://v1/terminal/two)";
+            "Read [one](raylane-context://v1/terminal/one) and [two](raylane-context://v1/terminal/two)";
           const context = {
             version: 1 as const,
             records: (["one", "two"] as const).map((id) => ({
@@ -3050,7 +3050,7 @@ it.effect("steers a promoted scheduled delivery with the thread's current select
 
         const projection = yield* orchestrator.getThreadProjection(threadId);
         assert.deepEqual(steered, [
-          '[CoByte: scheduled task "task:scheduled" sent this prompt, not the user typing in this chat.]\n\nscheduled',
+          '[Raylane: scheduled task "task:scheduled" sent this prompt, not the user typing in this chat.]\n\nscheduled',
         ]);
         assert.deepEqual(projection.thread.modelSelection, composerSelection);
       }).pipe(Effect.provide(layer));
@@ -3948,7 +3948,7 @@ it.effect("starts a restart that stops the running turn ahead of an older held q
             "first",
             ...["second", "do this instead"].map(
               (text) =>
-                `[CoByte: this message came through CoByte's tools, not from the user typing in this chat.]\n\n${text}`,
+                `[Raylane: this message came through Raylane's tools, not from the user typing in this chat.]\n\n${text}`,
             ),
           ],
         },
@@ -4072,7 +4072,7 @@ it.effect("replays an accepted steer after its target turn completes", () =>
       assert.equal(fresh._tag, "ThreadManagementNoSteerableRunError");
       yield* worker.drain();
       assert.deepEqual(steered, [
-        `[CoByte: this message came through CoByte's tools, not from the user typing in this chat.]\n\n${input.text}`,
+        `[Raylane: this message came through Raylane's tools, not from the user typing in this chat.]\n\n${input.text}`,
       ]);
       assert.lengthOf(started, 1);
     }).pipe(

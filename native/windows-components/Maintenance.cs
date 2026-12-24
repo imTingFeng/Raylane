@@ -4,11 +4,11 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Windows.Forms;
-using static CoByte.Components.UI;
+using static Raylane.Components.UI;
 
 [assembly: System.Reflection.AssemblyTitle("Raylane Setup")]
 
-namespace CoByte.Components
+namespace Raylane.Components
 {
     internal sealed class Transaction
     {
@@ -48,7 +48,7 @@ namespace CoByte.Components
             for (string parent = Path.GetDirectoryName(root); parent != null; parent = Path.GetDirectoryName(parent))
             {
                 if (File.Exists(Path.Combine(parent, Installation.Record)) || File.Exists(Path.Combine(parent, Installation.Launcher)) ||
-                    File.Exists(Path.Combine(parent, "CoByte Client.exe")) || File.Exists(Path.Combine(parent, "Raylane Client.exe")) ||
+                    File.Exists(Path.Combine(parent, "Raylane Client.exe")) ||
                     File.Exists(Path.Combine(parent, @"resources\app.asar")))
                     throw new InvalidDataException("Do not install inside another application.");
             }
@@ -173,7 +173,6 @@ namespace CoByte.Components
                 {
                     var directory = previous.client.Resolve(root, "Client");
                     PayloadFiles.CheckUnlocked(Path.Combine(directory, "Raylane Client.exe"));
-                    PayloadFiles.CheckUnlocked(Path.Combine(directory, "CoByte Client.exe"));
                 }
                 if (changeServer)
                 {
@@ -209,7 +208,7 @@ namespace CoByte.Components
 #if COMPONENT_TEST
             using (new Lease(TestShell.SetupLock))
 #else
-            using (new Lease("CoByte.Components.Preview.Setup"))
+            using (new Lease("Raylane.Components.Setup"))
 #endif
             using (new Lease(root))
             {
@@ -236,7 +235,7 @@ namespace CoByte.Components
                 }
                 if (selection == "client-only")
                 {
-                    if (previous?.client == null) throw new InvalidDataException("Install Raylane Preview Client first.");
+                    if (previous?.client == null) throw new InvalidDataException("Install Raylane Client first.");
                     var offered = Files.Read<Payload>(Files.Required(stage, "client.json"));
                     var updated = Files.Decode<Installation>(Files.Json(previous));
                     updated.client = Choose(previous.client, offered, true, true);
@@ -279,7 +278,7 @@ namespace CoByte.Components
             {
                 if (args.Length == 4 && args[0] == "apply") Apply(args[1], args[2], args[3]);
                 else if (args.Length == 2 && args[0] == "remove") Apply(args[1], null, null);
-                else throw new InvalidOperationException("Run the Raylane Preview installer to change components.");
+                else throw new InvalidOperationException("Run the Raylane installer to change components.");
                 return 0;
             }
             catch (OperationCanceledException) { return 2; }

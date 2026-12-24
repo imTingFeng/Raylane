@@ -37,7 +37,7 @@ it.live("loads the CLI with its cache settings only when the command needs it", 
           {
             env: {
               XDG_CACHE_HOME: `${root}/cache`,
-              COBYTE_HOME: `${root}/home`,
+              RAYLANE_HOME: `${root}/home`,
               NODE_COMPILE_CACHE: undefined,
               NODE_DISABLE_COMPILE_CACHE: undefined,
               APPIMAGE: "",
@@ -59,29 +59,29 @@ it.live("loads the CLI with its cache settings only when the command needs it", 
     expect(normal.exitCode).toBe(0);
     expect(normal.stderr).toContain("LOADED_CLI_MAIN");
     expect(normal.stderr.replaceAll("\\", "/")).toContain(
-      `CACHE=${root}/cache/cobyte/compile-cache`.replaceAll("\\", "/"),
+      `CACHE=${root}/cache/raylane/compile-cache`.replaceAll("\\", "/"),
     );
-    const launcher = yield* run({ COBYTE_HOME: "" }, ["__service-launcher"]);
+    const launcher = yield* run({ RAYLANE_HOME: "" }, ["__service-launcher"]);
     expect(launcher.exitCode).toBe(1);
-    expect(launcher.stderr).toContain("[service-launcher] COBYTE_HOME is required");
+    expect(launcher.stderr).toContain("[service-launcher] RAYLANE_HOME is required");
     expect(launcher.stderr).not.toMatch(/LOADED_CLI_MAIN|CACHE=/);
-    const launcherHelp = yield* run({ COBYTE_HOME: "" }, ["__service-launcher", "--help"]);
+    const launcherHelp = yield* run({ RAYLANE_HOME: "" }, ["__service-launcher", "--help"]);
     expect(launcherHelp.exitCode).toBe(0);
     expect(launcherHelp.stderr).toContain("LOADED_CLI_MAIN");
-    expect(launcherHelp.stdout).toContain("cobyte __service-launcher [flags]");
-    const launcherFlags = yield* run({ COBYTE_HOME: "" }, [
+    expect(launcherHelp.stdout).toContain("raylane __service-launcher [flags]");
+    const launcherFlags = yield* run({ RAYLANE_HOME: "" }, [
       "__service-launcher",
       "--log-level",
       "debug",
     ]);
     expect(launcherFlags.exitCode).toBe(1);
     expect(launcherFlags.stderr).toContain("LOADED_CLI_MAIN");
-    expect(launcherFlags.stderr).toContain("[service-launcher] COBYTE_HOME is required");
-    const cacheDir = `${root}/cache/cobyte/compile-cache`;
+    expect(launcherFlags.stderr).toContain("[service-launcher] RAYLANE_HOME is required");
+    const cacheDir = `${root}/cache/raylane/compile-cache`;
     yield* fs.makeDirectory(`${cacheDir}/v24.0.0-x64-legacy-1000`, { recursive: true });
     yield* fs.writeFileString(`${cacheDir}/v24.0.0-x64-legacy-1000/0123abcd`, "stale");
     yield* fs.makeDirectory(`${cacheDir}/server`, { recursive: true });
-    const appImage = yield* run({ APPIMAGE: `${root}/CoByte.AppImage` });
+    const appImage = yield* run({ APPIMAGE: `${root}/Raylane.AppImage` });
     expect(appImage.exitCode).toBe(0);
     expect(appImage.stderr).toContain("CACHE=disabled");
     expect((yield* fs.readDirectory(cacheDir)).toSorted()).toEqual(["server"]);

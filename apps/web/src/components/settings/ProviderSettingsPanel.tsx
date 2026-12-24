@@ -4,20 +4,20 @@ import {
   AuthSettingsWriteScope,
   AuthProvidersManageScope,
   AuthOrchestrationReadScope,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useEnvironmentScope, readEnvironmentScope } from "../../state/session";
 import { useAtomValue } from "@effect/atom-react";
-import { connectionErrorText, connectionStatusTitle } from "@cobyte/client-runtime/connection";
+import { connectionErrorText, connectionStatusTitle } from "@raylane/client-runtime/connection";
 import {
   errorDisplayMessage,
   safeErrorLogAttributes,
   thrownErrorMessage,
-} from "@cobyte/client-runtime/errors";
+} from "@raylane/client-runtime/errors";
 import {
   isAtomCommandInterrupted,
   settlePromise,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import {
   defaultInstanceIdForDriver,
   type EnvironmentId,
@@ -31,12 +31,12 @@ import {
   resolveEnvironmentMachineKind,
   resolveProjectProviderInstanceEnabled,
   resolveProviderInstanceEnabled,
-} from "@cobyte/contracts";
-import { DEFAULT_UNIFIED_SETTINGS, type UnifiedSettings } from "@cobyte/contracts/settings";
+} from "@raylane/contracts";
+import { DEFAULT_UNIFIED_SETTINGS, type UnifiedSettings } from "@raylane/contracts/settings";
 import {
   getBackgroundActivityPresetSettings,
   resolveServerBackgroundActivitySettings,
-} from "@cobyte/shared/backgroundActivitySettings";
+} from "@raylane/shared/backgroundActivitySettings";
 import * as Arr from "effect/Array";
 import * as Duration from "effect/Duration";
 import * as Result from "effect/Result";
@@ -222,7 +222,7 @@ function ProviderLastChecked({ environmentId }: { environmentId: EnvironmentId }
   );
 }
 
-const COBYTE_CONNECT_NAME = "CoByte Connect";
+const RAYLANE_CONNECT_NAME = "Raylane Connect";
 
 function providerEnvironmentDetail(
   environment: EnvironmentPresentation,
@@ -230,9 +230,9 @@ function providerEnvironmentDetail(
 ): string {
   if (environment.entry.target._tag === "PrimaryConnectionTarget")
     return resolve(msg("Primary device"));
-  if (environment.relayManaged) return COBYTE_CONNECT_NAME;
+  if (environment.relayManaged) return RAYLANE_CONNECT_NAME;
   if (environment.entry.target._tag === "SshConnectionTarget") return "SSH";
-  if (environment.entry.target._tag === "P2pRelayConnectionTarget") return "CoByte P2P";
+  if (environment.entry.target._tag === "P2pRelayConnectionTarget") return "Raylane P2P";
   if (isDesktopLocalConnectionTarget(environment.entry.target)) return resolve(msg("Local device"));
   return environment.displayUrl ?? resolve(msg("Remote device"));
 }

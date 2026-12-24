@@ -1,11 +1,11 @@
-import { scopedThreadKey, scopeThreadRef } from "@cobyte/client-runtime/environment";
-import { EnvironmentId, ThreadId, type ComposerContextId } from "@cobyte/contracts";
+import { scopedThreadKey, scopeThreadRef } from "@raylane/client-runtime/environment";
+import { EnvironmentId, ThreadId, type ComposerContextId } from "@raylane/contracts";
 import {
   collectComposerContextReferences,
   formatComposerContextReference,
   projectComposerContextForProvider,
   toKindScopedComposerContextId,
-} from "@cobyte/shared/composerContextReferences";
+} from "@raylane/shared/composerContextReferences";
 import { describe, expect, it } from "vite-plus/test";
 
 import { useComposerDraftStore } from "~/composerDraftStore";
@@ -120,7 +120,7 @@ describe("v2ComposerTwoLayerRefs", () => {
   });
 
   it("encodes and decodes V2_OBJECT_DRAG_MIME payloads while rejecting plain text and malformed inputs", () => {
-    expect(V2_OBJECT_DRAG_MIME).toBe("application/x-cobyte-v2-object");
+    expect(V2_OBJECT_DRAG_MIME).toBe("application/x-raylane-v2-object");
 
     const encoded = encodeV2ObjectDragPayload({
       objectKind: "edit-file",
@@ -186,7 +186,7 @@ describe("v2ComposerTwoLayerRefs", () => {
     ).toBeNull();
   });
 
-  it("builds exact cobyte-context:// Markdown links matching shared reference format", () => {
+  it("builds exact raylane-context:// Markdown links matching shared reference format", () => {
     const fileDrop = buildInlineReferenceMarkdownForObjectDrop({
       objectKind: "edit-file",
       label: "ChatComposer.tsx",
@@ -205,7 +205,7 @@ describe("v2ComposerTwoLayerRefs", () => {
         label: expectedFileRef.label,
       }),
     );
-    expect(fileDrop).toContain("](cobyte-context://v1/file/");
+    expect(fileDrop).toContain("](raylane-context://v1/file/");
 
     const imageDrop = buildInlineReferenceMarkdownForObjectDrop({
       objectKind: "composer-source",
@@ -213,7 +213,7 @@ describe("v2ComposerTwoLayerRefs", () => {
       inlineKind: "image",
       label: "screenshot.png",
     });
-    expect(imageDrop).toBe("![screenshot.png](cobyte-context://v1/image/image_shot1)");
+    expect(imageDrop).toBe("![screenshot.png](raylane-context://v1/image/image_shot1)");
 
     const threadDrop = buildInlineReferenceMarkdownForObjectDrop({
       objectKind: "thread",
@@ -234,21 +234,21 @@ describe("v2ComposerTwoLayerRefs", () => {
       filePath: "apps/web/src/lib/utils.ts",
       label: "utils.ts L10-L24",
     });
-    expect(diffDrop).toContain("](cobyte-context://v1/review-comment/");
+    expect(diffDrop).toContain("](raylane-context://v1/review-comment/");
 
     const subagentDrop = buildInlineReferenceMarkdownForObjectDrop({
       objectKind: "subagent",
       threadId: "sub_9",
       label: "Researcher",
     });
-    expect(subagentDrop).toContain("](cobyte-context://v1/thread/");
+    expect(subagentDrop).toContain("](raylane-context://v1/thread/");
 
     const annotationDrop = buildInlineReferenceMarkdownForObjectDrop({
       objectKind: "preview-annotation",
       contextId: "ann_7",
       label: "Checkout CTA",
     });
-    expect(annotationDrop).toBe("[Checkout CTA](cobyte-context://v1/preview-annotation/ann_7)");
+    expect(annotationDrop).toBe("[Checkout CTA](raylane-context://v1/preview-annotation/ann_7)");
   });
 
   it("resolves spatial dock panels only for thread and edit-file V2 object drags", () => {

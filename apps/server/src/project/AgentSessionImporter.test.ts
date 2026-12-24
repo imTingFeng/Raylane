@@ -14,10 +14,10 @@ import {
   type OrchestrationV2AppThread,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2ProviderThread,
-} from "@cobyte/contracts";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
-import * as AcpRegistryRuntimeCoordinator from "@cobyte/provider-acp-registry/server/AcpRegistryRuntimeCoordinator";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+} from "@raylane/contracts";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
+import * as AcpRegistryRuntimeCoordinator from "@raylane/provider-acp-registry/server/AcpRegistryRuntimeCoordinator";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";

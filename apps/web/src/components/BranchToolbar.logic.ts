@@ -5,17 +5,17 @@ import {
   type VcsRef,
   type ProjectId,
   type WorktreeSubmodules,
-} from "@cobyte/contracts";
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
-import type { ThreadStructureRuntime } from "@cobyte/client-runtime/state/shell";
+} from "@raylane/contracts";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
+import type { ThreadStructureRuntime } from "@raylane/client-runtime/state/shell";
 import * as Schema from "effect/Schema";
 import { msg } from "gt-react";
-import { sanitizeNewRefName } from "@cobyte/shared/git";
-import { workspaceRelativeFilePath } from "@cobyte/shared/path";
-import { toSortableTimestamp } from "@cobyte/client-runtime/state/thread-sort";
+import { sanitizeNewRefName } from "@raylane/shared/git";
+import { workspaceRelativeFilePath } from "@raylane/shared/path";
+import { toSortableTimestamp } from "@raylane/client-runtime/state/thread-sort";
 import { m, type MessageResolver } from "../i18n/messages";
 import { deriveCanInterruptRunningThread } from "../session-logic";
-export { deriveLocalBranchNameFromRemoteRef, sanitizeNewRefName } from "@cobyte/shared/git";
+export { deriveLocalBranchNameFromRemoteRef, sanitizeNewRefName } from "@raylane/shared/git";
 
 const isGitCommandError = Schema.is(GitCommandError);
 

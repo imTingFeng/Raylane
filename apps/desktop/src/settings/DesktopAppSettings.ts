@@ -8,9 +8,9 @@ import {
   type DesktopBuildChannel,
   type DesktopServerExposureMode,
   type DesktopUpdateChannel,
-} from "@cobyte/contracts";
-import { fromLenientJson } from "@cobyte/shared/schemaJson";
-import { resolveSymlinkTarget } from "@cobyte/shared/symlink";
+} from "@raylane/contracts";
+import { fromLenientJson } from "@raylane/shared/schemaJson";
+import { resolveSymlinkTarget } from "@raylane/shared/symlink";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -30,7 +30,7 @@ import {
   normalizeLinuxPasswordStorePreference,
   type LinuxPasswordStorePreference,
 } from "../linuxSecretStorage.ts";
-import { desktopUpdateChannelOf } from "@cobyte/shared/cliRelease";
+import { desktopUpdateChannelOf } from "@raylane/shared/cliRelease";
 import { isValidDistroName } from "../wsl/wslPathParsing.ts";
 
 export interface DesktopSettings {
@@ -231,7 +231,7 @@ export class DesktopAppSettings extends Context.Service<
     >;
     readonly applyWslWindowsFallbackInMemory: Effect.Effect<DesktopSettingsChange>;
   }
->()("@cobyte/desktop/settings/DesktopAppSettings") {}
+>()("@raylane/desktop/settings/DesktopAppSettings") {}
 
 export function resolveDefaultDesktopSettings(appVersion: string): DesktopSettings {
   return {
@@ -241,7 +241,7 @@ export function resolveDefaultDesktopSettings(appVersion: string): DesktopSettin
 }
 
 const decodePackagedBuildInfo = Schema.decodeUnknownEffect(
-  Schema.fromJsonString(Schema.Struct({ cobyteBuildInfo: DesktopBuildInfo })),
+  Schema.fromJsonString(Schema.Struct({ raylaneBuildInfo: DesktopBuildInfo })),
 );
 
 export const readPackagedBuildInfo = (
@@ -251,7 +251,7 @@ export const readPackagedBuildInfo = (
   environment.isPackaged
     ? fileSystem.readFileString(environment.path.join(environment.appPath, "package.json")).pipe(
         Effect.flatMap(decodePackagedBuildInfo),
-        Effect.map((pkg) => Option.some(pkg.cobyteBuildInfo)),
+        Effect.map((pkg) => Option.some(pkg.raylaneBuildInfo)),
         Effect.orElseSucceed(() => Option.none<DesktopBuildInfo>()),
       )
     : Effect.succeed(Option.none<DesktopBuildInfo>());

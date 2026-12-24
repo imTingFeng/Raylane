@@ -18,7 +18,7 @@ export function useTaskJump(input: {
   const stepId = jump?.destination === "source" ? jump.stepId : undefined;
   const pending = jump?.status === "pending";
   const located = jump?.status === "located";
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- removes the temporary navigation highlight after the user has seen the destination
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- removes the temporary navigation highlight after the user has seen the destination
   useEffect(() => {
     if (!located) return;
     const timer = setTimeout(
@@ -30,7 +30,7 @@ export function useTaskJump(input: {
     );
     return () => clearTimeout(timer);
   }, [located, requestId]);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- materializes a requested virtual row and observes its mounted target before reporting navigation success
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- materializes a requested virtual row and observes its mounted target before reporting navigation success
   useEffect(() => {
     if (!pending || requestId === undefined || !entryId || !ready || !container) return;
     if (rowIndex < 0) {

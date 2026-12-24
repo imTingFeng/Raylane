@@ -202,8 +202,8 @@ const PROJECT_SCRIPTS_COMPACT: JsonObject = {
 
 const COMPACT_ADVERTISED_SCHEMAS: Readonly<Record<string, JsonObject>> = {
   // The full 46-field flat schema exceeds ACP clients' eager per-tool size cap; runtime still
-  // validates every flat and `payload` field against CoByteCoordinatorRouteFlatParams.
-  cobyte_coordinator_route: {
+  // validates every flat and `payload` field against RaylaneCoordinatorRouteFlatParams.
+  raylane_coordinator_route: {
     type: "object",
     properties: {
       action: {
@@ -254,7 +254,7 @@ const COMPACT_ADVERTISED_PROPERTIES: Readonly<
     bindToCurrentThread: { type: "boolean", description: "Post here vs new thread (def true)." },
     freshSession: { type: "boolean", description: "Fresh session per run." },
   },
-  cobyte_thread_launch: {
+  raylane_thread_launch: {
     delegatedFrom: { type: "object" },
     workflowRun: { type: "object" },
     scratch: { type: "boolean" },
@@ -272,7 +272,7 @@ const COMPACT_ADVERTISED_PROPERTIES: Readonly<
     attachments: { type: "array", items: { type: "object" } },
     outputSchema: { type: "object" },
   },
-  cobyte_thread_configure: {
+  raylane_thread_configure: {
     modelSelection: MODEL_SELECTION_COMPACT,
     coordinator: {
       type: "object",
@@ -285,7 +285,7 @@ const COMPACT_ADVERTISED_PROPERTIES: Readonly<
       description: `{enabled?,strategy?,templateId?,tierModelOverrides?,planReview?${REVIEW_MODE_HINT},deliveryReview?${REVIEW_MODE_HINT},reviewScope?}`,
     },
   },
-  cobyte_project_update: {
+  raylane_project_update: {
     defaultModelSelection: MODEL_SELECTION_COMPACT,
     projectIcon: {
       type: "object",
@@ -298,7 +298,7 @@ const COMPACT_ADVERTISED_PROPERTIES: Readonly<
       description: "[{path,name}] (replaces list).",
     },
   },
-  cobyte_project_create: {
+  raylane_project_create: {
     defaultModelSelection: MODEL_SELECTION_COMPACT,
     scripts: PROJECT_SCRIPTS_COMPACT,
     trackedFolders: {
@@ -341,13 +341,13 @@ const COMPACT_ADVERTISED_PROPERTIES: Readonly<
     },
     timeoutMs: { type: "integer" },
   },
-  cobyte_worktree_coordinate: {
+  raylane_worktree_coordinate: {
     action: {
       type: "string",
       enum: ["inspect", "declare_plan", "reserve_paths", "release_paths", "write_file"],
     },
   },
-  cobyte_thread_send: {
+  raylane_thread_send: {
     reportKind: {
       type: "string",
       enum: ["interim", "final"],
@@ -357,7 +357,7 @@ const COMPACT_ADVERTISED_PROPERTIES: Readonly<
     outputSchema: {
       type: "object",
       description:
-        "JSON Schema for structured `output` (read via `cobyte_thread_wait`). Never steers.",
+        "JSON Schema for structured `output` (read via `raylane_thread_wait`). Never steers.",
     },
   },
 };

@@ -1,10 +1,10 @@
 import type {
   OrchestrationV2ThreadProjection,
   OrchestrationV2ThreadStreamItem,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
-import { omitLocalVisibleTurnItems } from "@cobyte/shared/orchestrationV2BoundedSnapshot";
-import { dedupeSnapshotBodies } from "@cobyte/shared/orchestrationV2DedupedBodies";
+import { omitLocalVisibleTurnItems } from "@raylane/shared/orchestrationV2BoundedSnapshot";
+import { dedupeSnapshotBodies } from "@raylane/shared/orchestrationV2DedupedBodies";
 
 import {
   buildBoundedThreadProjection,

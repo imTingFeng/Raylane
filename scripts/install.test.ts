@@ -1,5 +1,5 @@
 // @effect-diagnostics nodeBuiltinImport:off - Drives the real shell installer against a local GitHub fixture.
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
@@ -8,7 +8,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 
-/** The launcher install.sh, `t3 install`, and `t3 update` write; exec by absolute path. */
+/** The launcher install.sh, `raylane install`, and `raylane update` write; exec by absolute path. */
 const launcherScript = (executable: string) =>
   `#!/bin/sh\nexec '${executable.replaceAll("'", "'\\''")}' "$@"\n`;
 
@@ -19,30 +19,34 @@ const nightlies = Array.from({ length: 100 }, (_, index) => ({
 describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer home", () => {
   it("installs a relative home from a directory ending in a newline", async () => {
     const temporaryRoot = await NodeFSP.realpath(
-      await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-install-home-")),
+      await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-install-home-")),
     );
     const root = NodePath.join(temporaryRoot, "cwd\n");
     const homeName = "-custom home\\home\n";
     const home = NodePath.join(root, homeName);
     const version = "1.2.3";
     const target = NodePath.join(home, "runtime/versions", version);
-    const launcher = NodePath.join(root, "bin/t3");
+    const launcher = NodePath.join(root, "bin/raylane");
     try {
       await NodeFSP.mkdir(target, { recursive: true });
       await NodeFSP.writeFile(NodePath.join(target, ".install-complete"), `${version}\n`);
-      await NodeFSP.writeFile(NodePath.join(target, "t3"), "#!/bin/sh\necho 't3 v1.2.3'\n", {
-        mode: 0o755,
-      });
+      await NodeFSP.writeFile(
+        NodePath.join(target, "raylane"),
+        "#!/bin/sh\necho 'raylane v1.2.3'\n",
+        {
+          mode: 0o755,
+        },
+      );
       const install = () =>
         NodeChildProcess.spawnSync("sh", [NodePath.resolve(import.meta.dirname, "install.sh")], {
           cwd: root,
           env: {
             ...process.env,
             HOME: root,
-            COBYTE_HOME: homeName,
-            COBYTE_VERSION: version,
-            COBYTE_INSTALL_BIN_DIR: NodePath.dirname(launcher),
-            COBYTE_RELEASE_BASE_URL: "http://127.0.0.1:1",
+            RAYLANE_HOME: homeName,
+            RAYLANE_VERSION: version,
+            RAYLANE_INSTALL_BIN_DIR: NodePath.dirname(launcher),
+            RAYLANE_RELEASE_BASE_URL: "http://127.0.0.1:1",
           },
           encoding: "utf8",
         });
@@ -51,16 +55,16 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer home
       expect(first.status, first.stdout + first.stderr).toBe(0);
       const { status, stdout, stderr } = install();
       expect(status, stdout + stderr).toBe(0);
-      expect(stderr).toContain(`Installed CoByte ${version}`);
+      expect(stderr).toContain(`Installed Raylane ${version}`);
       expect(await NodeFSP.readFile(launcher, "utf8")).toBe(
-        launcherScript(NodePath.join(target, "t3")),
+        launcherScript(NodePath.join(target, "raylane")),
       );
       expect(
         NodeChildProcess.execFileSync(launcher, ["--version"], {
           cwd: NodeOS.tmpdir(),
           encoding: "utf8",
         }).trim(),
-      ).toBe("t3 v1.2.3");
+      ).toBe("raylane v1.2.3");
     } finally {
       await NodeFSP.rm(temporaryRoot, { recursive: true, force: true });
     }
@@ -74,16 +78,16 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chan
     ["stable", "1.2.3", 1],
     ["preview", "1.2.4-preview.20261019.50", 0],
   ])("finds %s %s behind nightlies and %i HTTP 504s", async (channel, version, failures) => {
-    const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-install-index-"));
+    const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-install-index-"));
     const target = NodePath.join(root, "home/runtime/versions", version);
     const server = NodeHttp.createServer((request, response) => {
       if (failures-- > 0) return response.writeHead(504).end();
       const url = new URL(request.url ?? "/", "http://fixture");
       const body =
-        url.pathname === "/kaku1210/CoByte/releases/latest" &&
+        url.pathname === "/imTingFeng/Raylane/releases/latest" &&
         request.headers.accept === "application/json"
           ? { tag_name: "v1.2.3" }
-          : url.pathname === "/repos/kaku1210/CoByte/releases"
+          : url.pathname === "/repos/imTingFeng/Raylane/releases"
             ? { "1": nightlies, "2": [{ tag_name: `v${version}` }, { tag_name: "v1.2.3" }] }[
                 url.searchParams.get("page") ?? ""
               ]
@@ -95,7 +99,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chan
     try {
       // An existing completed install isolates release resolution from archive downloads.
       await NodeFSP.mkdir(target, { recursive: true });
-      await NodeFSP.writeFile(NodePath.join(target, "cobyte"), "#!/bin/sh\nexit 0\n", {
+      await NodeFSP.writeFile(NodePath.join(target, "raylane"), "#!/bin/sh\nexit 0\n", {
         mode: 0o755,
       });
       await NodeFSP.writeFile(NodePath.join(target, ".install-complete"), `${version}\n`);
@@ -114,12 +118,12 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chan
           const child = NodeChildProcess.spawn("sh", [installer], {
             env: {
               ...process.env,
-              COBYTE_VERSION: "",
-              COBYTE_CHANNEL: channel,
-              COBYTE_HOME: NodePath.join(root, "home"),
-              COBYTE_INSTALL_BIN_DIR: NodePath.join(root, "bin"),
+              RAYLANE_VERSION: "",
+              RAYLANE_CHANNEL: channel,
+              RAYLANE_HOME: NodePath.join(root, "home"),
+              RAYLANE_INSTALL_BIN_DIR: NodePath.join(root, "bin"),
               // A wrong version must fail here instead of downloading a real release.
-              COBYTE_RELEASE_BASE_URL: origin,
+              RAYLANE_RELEASE_BASE_URL: origin,
             },
             stdio: ["ignore", "pipe", "pipe"],
           });
@@ -131,7 +135,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chan
         },
       );
       expect(code, output).toBe(0);
-      expect(output).toContain(`Installed CoByte ${version}`);
+      expect(output).toContain(`Installed Raylane ${version}`);
     } finally {
       server.closeAllConnections();
       await new Promise<void>((resolve) => server.close(() => resolve()));
@@ -145,9 +149,11 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")(
   "installer archive download",
   () => {
     it("names the archive when it returns 404", async () => {
-      const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-install-archive-"));
+      const root = await NodeFSP.mkdtemp(
+        NodePath.join(NodeOS.tmpdir(), "raylane-install-archive-"),
+      );
       const arch = HostProcess.Architecture.defaultValue() === "arm64" ? "arm64" : "x64";
-      const archive = `t3-1.2.3-linux-${arch}.tar.gz`;
+      const archive = `raylane-1.2.3-linux-${arch}.tar.gz`;
       const server = NodeHttp.createServer((request, response) => {
         if (request.url === "/v1.2.3/SHA256SUMS")
           return response.end(`${"0".repeat(64)}  ${archive}\n`);
@@ -165,11 +171,11 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")(
               {
                 env: {
                   ...process.env,
-                  COBYTE_CHANNEL: "",
-                  COBYTE_VERSION: "1.2.3",
-                  COBYTE_HOME: NodePath.join(root, "home"),
-                  COBYTE_INSTALL_BIN_DIR: NodePath.join(root, "bin"),
-                  COBYTE_RELEASE_BASE_URL: `http://127.0.0.1:${address.port}`,
+                  RAYLANE_CHANNEL: "",
+                  RAYLANE_VERSION: "1.2.3",
+                  RAYLANE_HOME: NodePath.join(root, "home"),
+                  RAYLANE_INSTALL_BIN_DIR: NodePath.join(root, "bin"),
+                  RAYLANE_RELEASE_BASE_URL: `http://127.0.0.1:${address.port}`,
                 },
                 stdio: ["ignore", "pipe", "pipe"],
               },
@@ -182,7 +188,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")(
           },
         );
         expect(code, output).not.toBe(0);
-        expect(output).toMatch(new RegExp(`t3 install: .*${archive.replaceAll(".", "\\.")}`));
+        expect(output).toMatch(new RegExp(`raylane install: .*${archive.replaceAll(".", "\\.")}`));
       } finally {
         server.closeAllConnections();
         await new Promise<void>((resolve) => server.close(() => resolve()));
@@ -192,7 +198,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")(
   },
 );
 
-/** Runs an installer for a version that is already unpacked, so only the cobyte command step runs. */
+/** Runs an installer for a version that is already unpacked, so only the raylane command step runs. */
 async function installOver(input: {
   readonly script: "install.sh" | "install.ps1";
   readonly home: string;
@@ -204,9 +210,11 @@ async function installOver(input: {
   await NodeFSP.mkdir(target, { recursive: true });
   await NodeFSP.writeFile(NodePath.join(target, ".install-complete"), "1.2.3\n");
   if (input.script === "install.sh") {
-    await NodeFSP.writeFile(NodePath.join(target, "t3"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+    await NodeFSP.writeFile(NodePath.join(target, "raylane"), "#!/bin/sh\nexit 0\n", {
+      mode: 0o755,
+    });
   } else {
-    await NodeFSP.writeFile(NodePath.join(target, "cobyte.exe"), "");
+    await NodeFSP.writeFile(NodePath.join(target, "raylane.exe"), "");
   }
   const installer = NodePath.resolve(import.meta.dirname, input.script);
   const [command, args] =
@@ -218,250 +226,250 @@ async function installOver(input: {
     ...(input.cwd === undefined ? {} : { cwd: input.cwd }),
     env: {
       ...process.env,
-      COBYTE_CHANNEL: "",
-      COBYTE_VERSION: "1.2.3",
-      COBYTE_HOME: input.home,
-      COBYTE_INSTALL_BIN_DIR: input.binDir,
-      COBYTE_RELEASE_BASE_URL: "http://127.0.0.1:9",
+      RAYLANE_CHANNEL: "",
+      RAYLANE_VERSION: "1.2.3",
+      RAYLANE_HOME: input.home,
+      RAYLANE_INSTALL_BIN_DIR: input.binDir,
+      RAYLANE_RELEASE_BASE_URL: "http://127.0.0.1:9",
       ...input.env,
     },
   });
   return { code: result.status, output: `${result.stdout}${result.stderr}`, target };
 }
 
-describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("install.sh t3 command", () => {
-  it("uses the CoByte home by default and prefers the current executable on reinstall", async () => {
-    const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-default-home-"));
-    try {
-      const home = NodePath.join(root, ".cobyte");
-      const binDir = NodePath.join(root, "bin");
-      const target = NodePath.join(home, "runtime/versions/1.2.3/cobyte");
-      await NodeFSP.mkdir(NodePath.dirname(target), { recursive: true });
-      await NodeFSP.writeFile(target, "#!/bin/sh\necho 'cobyte v1.2.3'\n", { mode: 0o755 });
-      for (let attempt = 0; attempt < 2; attempt++) {
-        const result = await installOver({
+describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")(
+  "install.sh raylane command",
+  () => {
+    it("uses the Raylane home by default and prefers the current executable on reinstall", async () => {
+      const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-default-home-"));
+      try {
+        const home = NodePath.join(root, ".raylane");
+        const binDir = NodePath.join(root, "bin");
+        const target = NodePath.join(home, "runtime/versions/1.2.3/raylane");
+        await NodeFSP.mkdir(NodePath.dirname(target), { recursive: true });
+        await NodeFSP.writeFile(target, "#!/bin/sh\necho 'raylane v1.2.3'\n", { mode: 0o755 });
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const result = await installOver({
+            script: "install.sh",
+            home,
+            binDir,
+            env: { HOME: root, RAYLANE_HOME: "" },
+          });
+          expect(result.code, result.output).toBe(0);
+          const launcher = NodePath.join(binDir, "raylane");
+          expect(await NodeFSP.readFile(launcher, "utf8")).toBe(launcherScript(target));
+          expect(
+            NodeChildProcess.execFileSync(launcher, ["--version"], { encoding: "utf8" }).trim(),
+          ).toBe("raylane v1.2.3");
+        }
+        expect((await NodeFSP.readdir(root)).sort()).toEqual([".raylane", "bin"]);
+      } finally {
+        await NodeFSP.rm(root, { recursive: true, force: true });
+      }
+    });
+    it("replaces only this home's own launchers and prints a PATH command", async () => {
+      const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-install-link-"));
+      try {
+        const home = NodePath.join(root, "home");
+        const binDir = NodePath.join(root, "bin");
+        const link = NodePath.join(binDir, "raylane");
+        await NodeFSP.mkdir(binDir, { recursive: true });
+
+        await NodeFSP.writeFile(link, "#!/bin/sh\necho mine\n");
+        const foreign = await installOver({ script: "install.sh", home, binDir });
+        expect(foreign.code).not.toBe(0);
+        expect(foreign.output).toContain(`another raylane is already at ${link}`);
+        expect(await NodeFSP.readFile(link, "utf8")).toBe("#!/bin/sh\necho mine\n");
+        // Not even from inside the versions folder, where `.` would resolve into it.
+        const fromVersions = await installOver({
           script: "install.sh",
           home,
           binDir,
-          env: { HOME: root, COBYTE_HOME: "" },
+          cwd: foreign.target,
         });
-        expect(result.code, result.output).toBe(0);
-        const launcher = NodePath.join(binDir, "t3");
-        expect(await NodeFSP.readFile(launcher, "utf8")).toBe(launcherScript(target));
-        expect(
-          NodeChildProcess.execFileSync(launcher, ["--version"], { encoding: "utf8" }).trim(),
-        ).toBe("cobyte v1.2.3");
+        expect(fromVersions.code).not.toBe(0);
+        expect(await NodeFSP.readFile(link, "utf8")).toBe("#!/bin/sh\necho mine\n");
+
+        // A link that only looks like it points into versions (join() would normalize the ..).
+        await NodeFSP.rm(link);
+        await NodeFSP.mkdir(NodePath.join(home, "other"), { recursive: true });
+        await NodeFSP.writeFile(NodePath.join(home, "other/raylane"), "#!/bin/sh\n");
+        await NodeFSP.symlink(`${home}/runtime/versions/../../other/raylane`, link);
+        const climbing = await installOver({ script: "install.sh", home, binDir });
+        expect(climbing.code).not.toBe(0);
+        expect(await NodeFSP.readlink(link)).toBe(`${home}/runtime/versions/../../other/raylane`);
+
+        // Only `<version>/raylane` counts, not another program inside a version.
+        await NodeFSP.rm(link);
+        await NodeFSP.symlink(NodePath.join(home, "runtime/versions/1.0.0/helper"), link);
+        const sibling = await installOver({ script: "install.sh", home, binDir });
+        expect(sibling.code).not.toBe(0);
+        expect(await NodeFSP.readlink(link)).toBe(
+          NodePath.join(home, "runtime/versions/1.0.0/helper"),
+        );
+
+        // An upgrade over an older version's link, written through a symlinked Raylane home.
+        await NodeFSP.rm(link);
+        await NodeFSP.symlink(NodePath.join(home, "runtime/versions/1.0.0/raylane"), link);
+        await NodeFSP.symlink(home, NodePath.join(root, "alias"));
+        const upgrade = await installOver({
+          script: "install.sh",
+          home: NodePath.join(root, "alias"),
+          binDir,
+          env: { HOME: root, SHELL: "/bin/zsh", PATH: "/usr/bin:/bin" },
+        });
+        expect(upgrade.code, upgrade.output).toBe(0);
+        expect(await NodeFSP.readFile(link, "utf8")).toBe(
+          launcherScript(NodePath.join(root, "alias/runtime/versions/1.2.3/raylane")),
+        );
+        expect(upgrade.output).toContain(
+          `printf '\\n%s\\n' 'export PATH="$PATH:$HOME/bin"' >> ~/.zshrc`,
+        );
+
+        // Containers and CI often have no SHELL; `set -u` must not stop the installer there.
+        const noShell = await installOver({
+          script: "install.sh",
+          home,
+          binDir,
+          env: { HOME: root, SHELL: undefined, PATH: "/usr/bin:/bin" },
+        });
+        expect(noShell.code, noShell.output).toBe(0);
+        expect(noShell.output).toContain(`Add ${binDir} to your PATH`);
+
+        // Its folder on PATH with a trailing slash is still this raylane, not another one.
+        const slashed = await installOver({
+          script: "install.sh",
+          home,
+          binDir,
+          env: { HOME: root, PATH: `${binDir}/:/usr/bin:/bin` },
+        });
+        expect(slashed.code, slashed.output).toBe(0);
+        expect(slashed.output).toContain("Run raylane to use Raylane here");
+
+        // A relative folder is made absolute, so the PATH command never follows the working directory.
+        const relative = await installOver({
+          script: "install.sh",
+          home,
+          binDir: "bin",
+          cwd: root,
+          env: { HOME: root, SHELL: "/bin/zsh", PATH: "/usr/bin:/bin" },
+        });
+        expect(relative.code, relative.output).toBe(0);
+        expect(relative.output).toContain(`'export PATH="$PATH:$HOME/bin"'`);
+
+        // A launcher script someone edited is theirs now.
+        const edited = `${launcherScript(NodePath.join(home, "runtime/versions/1.2.3/raylane"))}# mine\n`;
+        await NodeFSP.writeFile(link, edited);
+        const overEdited = await installOver({ script: "install.sh", home, binDir });
+        expect(overEdited.code).not.toBe(0);
+        expect(await NodeFSP.readFile(link, "utf8")).toBe(edited);
+
+        await NodeFSP.rm(link);
+        await NodeFSP.symlink(NodePath.join(home, "bin/raylane"), link);
+        const overDesktop = await installOver({
+          script: "install.sh",
+          home: `${home}//`,
+          binDir: `${binDir}/`,
+        });
+        expect(overDesktop.code, overDesktop.output).toBe(0);
+        expect(await NodeFSP.readFile(link, "utf8")).toBe(
+          launcherScript(NodePath.join(home, "runtime/versions/1.2.3/raylane")),
+        );
+      } finally {
+        await NodeFSP.rm(root, { recursive: true, force: true });
       }
-      expect((await NodeFSP.readdir(root)).sort()).toEqual([".cobyte", "bin"]);
-    } finally {
-      await NodeFSP.rm(root, { recursive: true, force: true });
-    }
-  });
-  it("replaces only this home's own launchers and prints a PATH command", async () => {
-    const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-install-link-"));
-    try {
-      const home = NodePath.join(root, "home");
-      const binDir = NodePath.join(root, "bin");
-      const link = NodePath.join(binDir, "t3");
-      await NodeFSP.mkdir(binDir, { recursive: true });
+    });
+  },
+);
 
-      await NodeFSP.writeFile(link, "#!/bin/sh\necho mine\n");
-      const foreign = await installOver({ script: "install.sh", home, binDir });
-      expect(foreign.code).not.toBe(0);
-      expect(foreign.output).toContain(`another t3 is already at ${link}`);
-      expect(await NodeFSP.readFile(link, "utf8")).toBe("#!/bin/sh\necho mine\n");
-      // Not even from inside the versions folder, where `.` would resolve into it.
-      const fromVersions = await installOver({
-        script: "install.sh",
-        home,
-        binDir,
-        cwd: foreign.target,
-      });
-      expect(fromVersions.code).not.toBe(0);
-      expect(await NodeFSP.readFile(link, "utf8")).toBe("#!/bin/sh\necho mine\n");
+describe.skipIf(HostProcess.Platform.defaultValue() !== "win32")(
+  "install.ps1 raylane command",
+  () => {
+    it("replaces only its own raylane.cmd, also in non-ASCII and bracketed paths", async () => {
+      const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-install-ps1-"));
+      try {
+        // Windows PowerShell 5.1 reads files as ANSI by default and expands wildcards in paths.
+        const home = NodePath.join(root, "José", ".raylane");
+        const binDir = NodePath.join(root, "bin[raylane]");
+        const shim = NodePath.join(binDir, "raylane.cmd");
+        await NodeFSP.mkdir(binDir, { recursive: true });
 
-      // A link that only looks like it points into versions (join() would normalize the ..).
-      await NodeFSP.rm(link);
-      await NodeFSP.mkdir(NodePath.join(home, "other"), { recursive: true });
-      await NodeFSP.writeFile(NodePath.join(home, "other/t3"), "#!/bin/sh\n");
-      await NodeFSP.symlink(`${home}/runtime/versions/../../other/t3`, link);
-      const climbing = await installOver({ script: "install.sh", home, binDir });
-      expect(climbing.code).not.toBe(0);
-      expect(await NodeFSP.readlink(link)).toBe(`${home}/runtime/versions/../../other/t3`);
+        const desktopShim = '@echo off\r\n"C:\\Program Files\\Raylane\\Raylane.exe" "x" %*\r\n';
+        await NodeFSP.writeFile(shim, desktopShim);
+        const foreign = await installOver({ script: "install.ps1", home, binDir });
+        expect(foreign.code).not.toBe(0);
+        expect(foreign.output).toContain("another raylane is already at");
+        expect(await NodeFSP.readFile(shim, "utf8")).toBe(desktopShim);
 
-      // Only `<version>/t3` counts, not another program inside a version.
-      await NodeFSP.rm(link);
-      await NodeFSP.symlink(NodePath.join(home, "runtime/versions/1.0.0/helper"), link);
-      const sibling = await installOver({ script: "install.sh", home, binDir });
-      expect(sibling.code).not.toBe(0);
-      expect(await NodeFSP.readlink(link)).toBe(
-        NodePath.join(home, "runtime/versions/1.0.0/helper"),
-      );
+        // A hand-edited wrapper may set its own environment; replacing it would drop that.
+        const edited = `@echo off\r\nset "RAYLANE_HOME=D:\\other"\r\n"${NodePath.join(home, "runtime", "versions", "1.0.0", "raylane.exe")}" %*`;
+        await NodeFSP.writeFile(shim, edited, "utf8");
+        const wrapper = await installOver({ script: "install.ps1", home, binDir });
+        expect(wrapper.code).not.toBe(0);
+        expect(await NodeFSP.readFile(shim, "utf8")).toBe(edited);
 
-      // An upgrade over an older version's link, written through a symlinked T3 home.
-      await NodeFSP.rm(link);
-      await NodeFSP.symlink(NodePath.join(home, "runtime/versions/1.0.0/t3"), link);
-      await NodeFSP.symlink(home, NodePath.join(root, "alias"));
-      const upgrade = await installOver({
-        script: "install.sh",
-        home: NodePath.join(root, "alias"),
-        binDir,
-        env: { HOME: root, SHELL: "/bin/zsh", PATH: "/usr/bin:/bin" },
-      });
-      expect(upgrade.code, upgrade.output).toBe(0);
-      expect(await NodeFSP.readFile(link, "utf8")).toBe(
-        launcherScript(NodePath.join(root, "alias/runtime/versions/1.2.3/t3")),
-      );
-      expect(upgrade.output).toContain(
-        `printf '\\n%s\\n' 'export PATH="$PATH:$HOME/bin"' >> ~/.zshrc`,
-      );
+        const climbing = `@echo off\r\n"${NodePath.join(home, "runtime", "versions")}\\..\\other\\raylane.exe" %*`;
+        await NodeFSP.writeFile(shim, climbing, "utf8");
+        const outside = await installOver({ script: "install.ps1", home, binDir });
+        expect(outside.code).not.toBe(0);
+        expect(await NodeFSP.readFile(shim, "utf8")).toBe(climbing);
 
-      // Containers and CI often have no SHELL; `set -u` must not stop the installer there.
-      const noShell = await installOver({
-        script: "install.sh",
-        home,
-        binDir,
-        env: { HOME: root, SHELL: undefined, PATH: "/usr/bin:/bin" },
-      });
-      expect(noShell.code, noShell.output).toBe(0);
-      expect(noShell.output).toContain(`Add ${binDir} to your PATH`);
+        const older = NodePath.join(home, "runtime", "versions", "1.0.0", "raylane.exe");
+        await NodeFSP.writeFile(shim, `@echo off\r\n"${older}" %*`, "utf8");
+        const upgrade = await installOver({ script: "install.ps1", home, binDir });
+        expect(upgrade.code, upgrade.output).toBe(0);
+        expect(await NodeFSP.readFile(shim, "utf8")).toContain(
+          NodePath.join(upgrade.target, "raylane.exe"),
+        );
 
-      // Its folder on PATH with a trailing slash is still this t3, not another one.
-      const slashed = await installOver({
-        script: "install.sh",
-        home,
-        binDir,
-        env: { HOME: root, PATH: `${binDir}/:/usr/bin:/bin` },
-      });
-      expect(slashed.code, slashed.output).toBe(0);
-      expect(slashed.output).toContain("Run t3 to use CoByte here");
+        const again = await installOver({ script: "install.ps1", home, binDir });
+        expect(again.code, again.output).toBe(0);
+        expect(await NodeFSP.readFile(shim, "utf8")).toContain(
+          NodePath.join(again.target, "raylane.exe"),
+        );
 
-      // A relative folder is made absolute, so the PATH command never follows the working directory.
-      const relative = await installOver({
-        script: "install.sh",
-        home,
-        binDir: "bin",
-        cwd: root,
-        env: { HOME: root, SHELL: "/bin/zsh", PATH: "/usr/bin:/bin" },
-      });
-      expect(relative.code, relative.output).toBe(0);
-      expect(relative.output).toContain(`'export PATH="$PATH:$HOME/bin"'`);
+        // Another raylane first on PATH still runs, so the installer names this one in full.
+        const otherBin = NodePath.join(root, "other");
+        await NodeFSP.mkdir(otherBin);
+        await NodeFSP.writeFile(NodePath.join(otherBin, "raylane.cmd"), "@echo off\r\n");
+        // Windows spells it Path; a second PATH key would be ambiguous.
+        const pathKey =
+          Object.keys(process.env).find((key) => key.toUpperCase() === "PATH") ?? "PATH";
+        const shadowed = await installOver({
+          script: "install.ps1",
+          home,
+          binDir,
+          env: { [pathKey]: `${otherBin};${process.env[pathKey] ?? ""}` },
+        });
+        expect(shadowed.code, shadowed.output).toBe(0);
+        expect(shadowed.output).toContain(
+          `Another raylane at ${NodePath.join(otherBin, "raylane.cmd")} runs first`,
+        );
 
-      // A launcher script someone edited is theirs now.
-      const edited = `${launcherScript(NodePath.join(home, "runtime/versions/1.2.3/t3"))}# mine\n`;
-      await NodeFSP.writeFile(link, edited);
-      const overEdited = await installOver({ script: "install.sh", home, binDir });
-      expect(overEdited.code).not.toBe(0);
-      expect(await NodeFSP.readFile(link, "utf8")).toBe(edited);
-
-      await NodeFSP.rm(link);
-      await NodeFSP.symlink(NodePath.join(home, "bin/t3"), link);
-      const overDesktop = await installOver({
-        script: "install.sh",
-        home: `${home}//`,
-        binDir: `${binDir}/`,
-      });
-      expect(overDesktop.code, overDesktop.output).toBe(0);
-      expect(await NodeFSP.readFile(link, "utf8")).toBe(
-        launcherScript(NodePath.join(home, "runtime/versions/1.2.3/t3")),
-      );
-    } finally {
-      await NodeFSP.rm(root, { recursive: true, force: true });
-    }
-  });
-});
-
-describe.skipIf(HostProcess.Platform.defaultValue() !== "win32")("install.ps1 t3 command", () => {
-  it("replaces only its own t3.cmd, also in non-ASCII and bracketed paths", async () => {
-    const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-install-ps1-"));
-    try {
-      // Windows PowerShell 5.1 reads files as ANSI by default and expands wildcards in paths.
-      const home = NodePath.join(root, "José", ".cobyte");
-      const binDir = NodePath.join(root, "bin[t3]");
-      const shim = NodePath.join(binDir, "t3.cmd");
-      await NodeFSP.mkdir(binDir, { recursive: true });
-
-      const desktopShim = '@echo off\r\n"C:\\Program Files\\CoByte\\CoByte.exe" "x" %*\r\n';
-      await NodeFSP.writeFile(shim, desktopShim);
-      const foreign = await installOver({ script: "install.ps1", home, binDir });
-      expect(foreign.code).not.toBe(0);
-      expect(foreign.output).toContain("another t3 is already at");
-      expect(await NodeFSP.readFile(shim, "utf8")).toBe(desktopShim);
-
-      // A hand-edited wrapper may set its own environment; replacing it would drop that.
-      const edited = `@echo off\r\nset "COBYTE_HOME=D:\\other"\r\n"${NodePath.join(home, "runtime", "versions", "1.0.0", "cobyte.exe")}" %*`;
-      await NodeFSP.writeFile(shim, edited, "utf8");
-      const wrapper = await installOver({ script: "install.ps1", home, binDir });
-      expect(wrapper.code).not.toBe(0);
-      expect(await NodeFSP.readFile(shim, "utf8")).toBe(edited);
-
-      const climbing = `@echo off\r\n"${NodePath.join(home, "runtime", "versions")}\\..\\other\\cobyte.exe" %*`;
-      await NodeFSP.writeFile(shim, climbing, "utf8");
-      const outside = await installOver({ script: "install.ps1", home, binDir });
-      expect(outside.code).not.toBe(0);
-      expect(await NodeFSP.readFile(shim, "utf8")).toBe(climbing);
-
-      const older = NodePath.join(home, "runtime", "versions", "1.0.0", "cobyte.exe");
-      await NodeFSP.writeFile(shim, `@echo off\r\n"${older}" %*`, "utf8");
-      const upgrade = await installOver({ script: "install.ps1", home, binDir });
-      expect(upgrade.code, upgrade.output).toBe(0);
-      expect(await NodeFSP.readFile(shim, "utf8")).toContain(
-        NodePath.join(upgrade.target, "cobyte.exe"),
-      );
-
-      const again = await installOver({ script: "install.ps1", home, binDir });
-      expect(again.code, again.output).toBe(0);
-      await NodeFSP.writeFile(
-        shim,
-        (await NodeFSP.readFile(shim, "utf8")).replace("cobyte.exe", "t3.exe"),
-      );
-      const legacy = await installOver({ script: "install.ps1", home, binDir });
-      expect(legacy.code, legacy.output).toBe(0);
-      expect(await NodeFSP.readFile(shim, "utf8")).toContain(
-        NodePath.join(legacy.target, "cobyte.exe"),
-      );
-
-      // Another t3 first on PATH still runs, so the installer names this one in full.
-      const otherBin = NodePath.join(root, "other");
-      await NodeFSP.mkdir(otherBin);
-      await NodeFSP.writeFile(NodePath.join(otherBin, "t3.cmd"), "@echo off\r\n");
-      // Windows spells it Path; a second PATH key would be ambiguous.
-      const pathKey =
-        Object.keys(process.env).find((key) => key.toUpperCase() === "PATH") ?? "PATH";
-      const shadowed = await installOver({
-        script: "install.ps1",
-        home,
-        binDir,
-        env: { [pathKey]: `${otherBin};${process.env[pathKey] ?? ""}` },
-      });
-      expect(shadowed.code, shadowed.output).toBe(0);
-      expect(shadowed.output).toContain(
-        `Another t3 at ${NodePath.join(otherBin, "t3.cmd")} runs first`,
-      );
-
-      // Its own folder on PATH with a trailing separator is already on PATH.
-      const slashed = await installOver({
-        script: "install.ps1",
-        home,
-        binDir,
-        env: { [pathKey]: `${binDir}\\;${process.env[pathKey] ?? ""}` },
-      });
-      expect(slashed.code, slashed.output).toBe(0);
-      expect(slashed.output).toContain("to use CoByte here");
-      // The same when the install folder itself is given with a trailing separator.
-      const bothSlashed = await installOver({
-        script: "install.ps1",
-        home,
-        binDir: `${binDir}\\`,
-        env: { [pathKey]: `${binDir}\\;${process.env[pathKey] ?? ""}` },
-      });
-      expect(bothSlashed.code, bothSlashed.output).toBe(0);
-      expect(bothSlashed.output).toContain("to use CoByte here");
-    } finally {
-      await NodeFSP.rm(root, { recursive: true, force: true });
-    }
-  });
-});
+        // Its own folder on PATH with a trailing separator is already on PATH.
+        const slashed = await installOver({
+          script: "install.ps1",
+          home,
+          binDir,
+          env: { [pathKey]: `${binDir}\\;${process.env[pathKey] ?? ""}` },
+        });
+        expect(slashed.code, slashed.output).toBe(0);
+        expect(slashed.output).toContain("to use Raylane here");
+        // The same when the install folder itself is given with a trailing separator.
+        const bothSlashed = await installOver({
+          script: "install.ps1",
+          home,
+          binDir: `${binDir}\\`,
+          env: { [pathKey]: `${binDir}\\;${process.env[pathKey] ?? ""}` },
+        });
+        expect(bothSlashed.code, bothSlashed.output).toBe(0);
+        expect(bothSlashed.output).toContain("to use Raylane here");
+      } finally {
+        await NodeFSP.rm(root, { recursive: true, force: true });
+      }
+    });
+  },
+);
 
 describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer checksum", () => {
   it.each(
@@ -477,10 +485,12 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chec
       );
       expect(availableTools.length).toBeGreaterThan(0);
       for (const checksumTool of availableTools) {
-        const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-install-checksum-"));
+        const root = await NodeFSP.mkdtemp(
+          NodePath.join(NodeOS.tmpdir(), "raylane-install-checksum-"),
+        );
         const home = NodePath.join(root, homeName);
         const version = "1.2.3";
-        const stem = `t3-${version}-linux-${HostProcess.Architecture.defaultValue()}`;
+        const stem = `raylane-${version}-linux-${HostProcess.Architecture.defaultValue()}`;
         const archiveName = `${stem}.tar.gz`;
         const server = NodeHttp.createServer();
         try {
@@ -512,8 +522,8 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chec
           }
           await NodeFSP.mkdir(NodePath.join(root, stem));
           await NodeFSP.writeFile(
-            NodePath.join(root, stem, "cobyte"),
-            "#!/bin/sh\necho 'cobyte v1.2.3'\n",
+            NodePath.join(root, stem, "raylane"),
+            "#!/bin/sh\necho 'raylane v1.2.3'\n",
             { mode: 0o755 },
           );
           const archivePath = NodePath.join(root, archiveName);
@@ -539,10 +549,10 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chec
                   env: {
                     ...process.env,
                     PATH: tools,
-                    COBYTE_VERSION: version,
-                    COBYTE_HOME: home,
-                    COBYTE_INSTALL_BIN_DIR: NodePath.join(root, "bin"),
-                    COBYTE_RELEASE_BASE_URL: `http://127.0.0.1:${address.port}`,
+                    RAYLANE_VERSION: version,
+                    RAYLANE_HOME: home,
+                    RAYLANE_INSTALL_BIN_DIR: NodePath.join(root, "bin"),
+                    RAYLANE_RELEASE_BASE_URL: `http://127.0.0.1:${address.port}`,
                   },
                   stdio: ["ignore", "pipe", "pipe"],
                 },
@@ -561,14 +571,14 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chec
               await NodeFSP.readFile(NodePath.join(versions, version, ".install-complete"), "utf8"),
             ).toBe("1.2.3\n");
             expect(
-              NodeChildProcess.execFileSync(NodePath.join(root, "bin/t3"), ["--version"], {
+              NodeChildProcess.execFileSync(NodePath.join(root, "bin/raylane"), ["--version"], {
                 encoding: "utf8",
               }).trim(),
-            ).toBe("cobyte v1.2.3");
+            ).toBe("raylane v1.2.3");
           } else {
             expect(code).not.toBe(0);
             expect(output).toContain("checksum mismatch");
-            expect(output).not.toContain("Installed CoByte");
+            expect(output).not.toContain("Installed Raylane");
             expect(await NodeFSP.readdir(versions)).toEqual([]);
           }
         } finally {
@@ -584,9 +594,11 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chec
 // regression: #38234
 describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("concurrent installers", () => {
   it("publishes one runtime without nesting the other install's staging directory", async () => {
-    const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-install-concurrent-"));
+    const root = await NodeFSP.mkdtemp(
+      NodePath.join(NodeOS.tmpdir(), "raylane-install-concurrent-"),
+    );
     const version = "1.2.3";
-    const stem = `t3-${version}-linux-${HostProcess.Architecture.defaultValue()}`;
+    const stem = `raylane-${version}-linux-${HostProcess.Architecture.defaultValue()}`;
     const archiveName = `${stem}.tar.gz`;
     const target = NodePath.join(root, "home/runtime/versions", version);
     const waiting = new Map<string, NodeHttp.ServerResponse>();
@@ -595,9 +607,13 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("concurrent ins
       const tools = NodePath.join(root, "tools");
       await NodeFSP.mkdir(tools);
       await NodeFSP.mkdir(NodePath.join(root, stem));
-      await NodeFSP.writeFile(NodePath.join(root, stem, "t3"), "#!/bin/sh\necho 't3 v1.2.3'\n", {
-        mode: 0o755,
-      });
+      await NodeFSP.writeFile(
+        NodePath.join(root, stem, "raylane"),
+        "#!/bin/sh\necho 'raylane v1.2.3'\n",
+        {
+          mode: 0o755,
+        },
+      );
       const archivePath = NodePath.join(root, archiveName);
       NodeChildProcess.execFileSync("tar", ["-czf", archivePath, "-C", root, stem]);
       const archive = await NodeFSP.readFile(archivePath);
@@ -628,9 +644,9 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("concurrent ins
         wrapper,
         `
 import { execFileSync } from 'node:child_process';
-await fetch(process.env.COBYTE_TEST_ORIGIN + '/ready/' + process.env.COBYTE_TEST_INSTALLER);
+await fetch(process.env.RAYLANE_TEST_ORIGIN + '/ready/' + process.env.RAYLANE_TEST_INSTALLER);
 execFileSync(${JSON.stringify(realMv)}, process.argv.slice(2));
-if (process.env.COBYTE_TEST_INSTALLER === 'first') await fetch(process.env.COBYTE_TEST_ORIGIN + '/published');
+if (process.env.RAYLANE_TEST_INSTALLER === 'first') await fetch(process.env.RAYLANE_TEST_ORIGIN + '/published');
 `,
       );
       await NodeFSP.writeFile(
@@ -647,12 +663,12 @@ if (process.env.COBYTE_TEST_INSTALLER === 'first') await fetch(process.env.COBYT
               env: {
                 ...process.env,
                 PATH: `${tools}:${process.env.PATH}`,
-                COBYTE_VERSION: version,
-                COBYTE_HOME: NodePath.join(root, "home"),
-                COBYTE_INSTALL_BIN_DIR: NodePath.join(root, "bin", id),
-                COBYTE_RELEASE_BASE_URL: origin,
-                COBYTE_TEST_ORIGIN: origin,
-                COBYTE_TEST_INSTALLER: id,
+                RAYLANE_VERSION: version,
+                RAYLANE_HOME: NodePath.join(root, "home"),
+                RAYLANE_INSTALL_BIN_DIR: NodePath.join(root, "bin", id),
+                RAYLANE_RELEASE_BASE_URL: origin,
+                RAYLANE_TEST_ORIGIN: origin,
+                RAYLANE_TEST_INSTALLER: id,
               },
               stdio: ["ignore", "pipe", "pipe"],
             },

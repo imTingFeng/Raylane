@@ -22,7 +22,7 @@ import {
   buildWslRuntimePruneScript,
   buildWslRuntimeProbeScript,
   parseResolvedPath,
-  parseCoByteHome,
+  parseRaylaneHome,
   parseWslRuntimeRoot,
   windowsToWslPathImpl,
 } from "./DesktopWslEnvironment.ts";
@@ -87,7 +87,7 @@ const readField = (stdout: string, field: string) => {
   return line.slice(field.length + 1).trim();
 };
 
-const SERVER_ENTRY_SOURCE = '#!/bin/sh\necho "cobyte wsl runtime test server 0.0.0"\n';
+const SERVER_ENTRY_SOURCE = '#!/bin/sh\necho "raylane wsl runtime test server 0.0.0"\n';
 
 describe("WSL runtime cache", () => {
   it.each([
@@ -138,24 +138,24 @@ describe.skipIf(posixShellRunner === null)("WSL runtime install script (executed
     const installScript = (
       archive = archivePath,
       sha = archiveSha,
-      cobyteHome: string | null = null,
+      raylaneHome: string | null = null,
     ) =>
       [
         `HOME=${sh(`${work}/home`)}`,
         "export HOME",
-        buildWslRuntimeInstallScript(archive, runtimeId, sha, cobyteHome),
+        buildWslRuntimeInstallScript(archive, runtimeId, sha, raylaneHome),
       ].join("\n");
     return {
       work,
       archivePath,
       archiveSha,
       runtimeId,
-      runtimeParent: `${work}/home/.cobyte/wsl-runtime`,
-      runtimeRoot: `${work}/home/.cobyte/wsl-runtime/${runtimeId}`,
-      serverEntry: `${work}/home/.cobyte/wsl-runtime/${runtimeId}/t3`,
+      runtimeParent: `${work}/home/.raylane/wsl-runtime`,
+      runtimeRoot: `${work}/home/.raylane/wsl-runtime/${runtimeId}`,
+      serverEntry: `${work}/home/.raylane/wsl-runtime/${runtimeId}/t3`,
       installScript,
-      install: (archive?: string, sha?: string, cobyteHome?: string | null) =>
-        runShell(installScript(archive, sha, cobyteHome)),
+      install: (archive?: string, sha?: string, raylaneHome?: string | null) =>
+        runShell(installScript(archive, sha, raylaneHome)),
     };
   };
 
@@ -201,24 +201,24 @@ describe.skipIf(posixShellRunner === null)("WSL runtime install script (executed
     expect(provider.stdout).toBe("linux-node-provider\n");
   });
 
-  it("stages the runtime under the login shell's COBYTE_HOME and reports it to the launcher", () => {
+  it("stages the runtime under the login shell's RAYLANE_HOME and reports it to the launcher", () => {
     const fixture = createFixture();
-    const cobyteHome = `${fixture.work}/home/.config/t3 home`;
-    const install = fixture.install(undefined, undefined, cobyteHome);
+    const raylaneHome = `${fixture.work}/home/.config/t3 home`;
+    const install = fixture.install(undefined, undefined, raylaneHome);
     expect(install.status, install.stderr).toBe(0);
     expect(parseWslRuntimeRoot(install.stdout)).toBe(
-      `${cobyteHome}/wsl-runtime/${fixture.runtimeId}`,
+      `${raylaneHome}/wsl-runtime/${fixture.runtimeId}`,
     );
     expect(runShell(`test ! -e ${sh(`${fixture.work}/home/.t3`)}`).status).toBe(0);
 
     const probe = runShell(
       [
-        `bash() { ( export COBYTE_HOME=${sh(cobyteHome)}; eval "$2" ); }`,
+        `bash() { ( export RAYLANE_HOME=${sh(raylaneHome)}; eval "$2" ); }`,
         buildWslRuntimeProbeScript(),
       ].join("\n"),
     );
     expect(probe.status, probe.stderr).toBe(0);
-    expect(parseCoByteHome(probe.stdout)).toBe(cobyteHome);
+    expect(parseRaylaneHome(probe.stdout)).toBe(raylaneHome);
   });
 
   it("keeps the inherited PATH when bash is unavailable", () => {
@@ -281,7 +281,7 @@ describe.skipIf(posixShellRunner === null)("WSL runtime install script (executed
         "set -eu",
         `printf '%s' ${sh(brokenEntry)} > ${sh(fixture.serverEntry)}`,
         `chmod +x ${sh(fixture.serverEntry)}`,
-        `sha256sum ${sh(fixture.serverEntry)} | cut -d ' ' -f 1 > ${sh(`${fixture.runtimeRoot}/.cobyte-wsl-runtime-ready`)}`,
+        `sha256sum ${sh(fixture.serverEntry)} | cut -d ' ' -f 1 > ${sh(`${fixture.runtimeRoot}/.raylane-wsl-runtime-ready`)}`,
       ].join("\n"),
     );
     expect(corrupt.status, corrupt.stderr).toBe(0);
@@ -319,9 +319,9 @@ describe.skipIf(posixShellRunner === null)("WSL runtime install script (executed
         ': > "$work/tar-calls"',
         'PATH="$work/bin:$PATH"',
         "export PATH",
-        `cat > "$work/install.sh" <<'COBYTE_INSTALL_SCRIPT'`,
+        `cat > "$work/install.sh" <<'RAYLANE_INSTALL_SCRIPT'`,
         fixture.installScript(),
-        "COBYTE_INSTALL_SCRIPT",
+        "RAYLANE_INSTALL_SCRIPT",
         // Keep runtime roots out of both racers' argv so their /proc scans cannot match themselves.
         'sh "$work/install.sh" > "$work/first.out" 2>&1 &',
         "first=$!",
@@ -393,13 +393,13 @@ describe.skipIf(posixShellRunner === null)("WSL runtime install script (executed
         "set -eu",
         `runtime_parent=${sh(fixture.runtimeParent)}`,
         'mkdir -p "$runtime_parent/sha256-current" "$runtime_parent/sha256-previous"',
-        'printf ready > "$runtime_parent/sha256-current/.cobyte-wsl-runtime-ready"',
-        'printf ready > "$runtime_parent/sha256-previous/.cobyte-wsl-runtime-ready"',
+        'printf ready > "$runtime_parent/sha256-current/.raylane-wsl-runtime-ready"',
+        'printf ready > "$runtime_parent/sha256-previous/.raylane-wsl-runtime-ready"',
         `touch -d "10 minutes ago" ${sh(fixture.runtimeRoot)}`,
         'touch -d "1 minute ago" "$runtime_parent/sha256-previous"',
-        `cat > ${sh(`${fixture.work}/select.sh`)} <<'COBYTE_SELECT_SCRIPT'`,
+        `cat > ${sh(`${fixture.work}/select.sh`)} <<'RAYLANE_SELECT_SCRIPT'`,
         fixture.installScript(),
-        "COBYTE_SELECT_SCRIPT",
+        "RAYLANE_SELECT_SCRIPT",
         `sh ${sh(`${fixture.work}/select.sh`)}`,
         `HOME=${sh(`${fixture.work}/home`)}`,
         "export HOME",
@@ -496,7 +496,7 @@ describe.skipIf(posixShellRunner === null)("WSL runtime install script (executed
         expect(prepared).toEqual({ ok: true, linuxAppRoot: fixture.runtimeRoot });
         const version = runShell(`${sh(fixture.serverEntry)} --version`);
         expect(version.status, version.stderr).toBe(0);
-        expect(version.stdout).toBe("cobyte wsl runtime test server 0.0.0\n");
+        expect(version.stdout).toBe("raylane wsl runtime test server 0.0.0\n");
       }).pipe(Effect.provide(layerWslEnvironment(`${fixture.work}/home`)));
     });
   });
@@ -507,9 +507,9 @@ describe.skipIf(posixShellRunner === null)("WSL runtime install script (executed
         "set -eu",
         "work=$(mktemp -d)",
         'home="$work/home"',
-        'runtime_parent="$home/.cobyte/wsl-runtime"',
+        'runtime_parent="$home/.raylane/wsl-runtime"',
         'mkdir -p "$runtime_parent"',
-        'make_ready() { mkdir -p "$runtime_parent/$1"; printf ready > "$runtime_parent/$1/.cobyte-wsl-runtime-ready"; }',
+        'make_ready() { mkdir -p "$runtime_parent/$1"; printf ready > "$runtime_parent/$1/.raylane-wsl-runtime-ready"; }',
         "make_ready sha256-current",
         "make_ready sha256-previous",
         "make_ready sha256-active",

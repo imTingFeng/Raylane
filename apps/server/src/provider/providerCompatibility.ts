@@ -6,9 +6,9 @@ import {
   type ProviderInstanceId,
   type ServerProvider,
   type ServerProviderCompatibilityAdvisory,
-} from "@cobyte/contracts";
-import { brokenVersionDetail } from "@cobyte/provider-core/server/compatibility";
-import { satisfiesSemverRange } from "@cobyte/shared/semver";
+} from "@raylane/contracts";
+import { brokenVersionDetail } from "@raylane/provider-core/server/compatibility";
+import { satisfiesSemverRange } from "@raylane/shared/semver";
 import * as Schema from "effect/Schema";
 import packageJson from "../../package.json" with { type: "json" };
 
@@ -34,7 +34,7 @@ const compilePattern = (pattern: string) => {
 };
 const Policy = Schema.Struct({
   driver: TrimmedNonEmptyString,
-  coByteRange: VersionRange,
+  raylaneRange: VersionRange,
   /** Matches a reported version that is not plain `X.Y.Z`; its first group is the version to rate. */
   versionPattern: Schema.optionalKey(
     TrimmedNonEmptyString.pipe(
@@ -74,10 +74,10 @@ export function resolveProviderCompatibility(
   policies: ReadonlyArray<ProviderCompatibilityPolicy> | undefined,
   driver: ProviderDriverKind,
   version: string | null,
-  coByteVersion = packageJson.version,
+  raylaneVersion = packageJson.version,
 ): ServerProviderCompatibilityAdvisory | undefined {
   const policy = policies?.find(
-    (entry) => entry.driver === driver && satisfiesSemverRange(coByteVersion, entry.coByteRange),
+    (entry) => entry.driver === driver && satisfiesSemverRange(raylaneVersion, entry.raylaneRange),
   );
   if (!policy) return undefined;
   const unprefixed = version?.replace(/^v/, "");
@@ -91,11 +91,11 @@ export function resolveProviderCompatibility(
       : "unknown";
   const message =
     status === "broken"
-      ? "This provider version is known to be incompatible with this CoByte release."
+      ? "This provider version is known to be incompatible with this Raylane release."
       : status === "unsupported"
-        ? "This provider version is outside the supported range for this CoByte release."
+        ? "This provider version is outside the supported range for this Raylane release."
         : status === "graceful"
-          ? "This provider version has limited compatibility with this CoByte release."
+          ? "This provider version has limited compatibility with this Raylane release."
           : null;
   const recommendedVersion = policy.recommendedVersion ?? null;
   const recommendedRange = policy.recommendedRange ?? null;

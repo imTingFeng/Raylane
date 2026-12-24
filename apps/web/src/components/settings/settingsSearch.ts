@@ -1,14 +1,14 @@
 import { HOSTED_APP_CHANNEL } from "~/branding";
 import { isElectron } from "~/env";
 import { isMacPlatform, isWindowsPlatform, normalizeSearchText } from "~/lib/utils";
-import { STATIC_KEYBINDING_COMMANDS, type KeybindingCommand } from "@cobyte/contracts";
-import type { EnvironmentId } from "@cobyte/contracts";
-import type { EnvironmentConnectionPhase } from "@cobyte/client-runtime/connection";
+import { STATIC_KEYBINDING_COMMANDS, type KeybindingCommand } from "@raylane/contracts";
+import type { EnvironmentId } from "@raylane/contracts";
+import type { EnvironmentConnectionPhase } from "@raylane/client-runtime/connection";
 import {
   sourceControlClients,
   type SourceControlDefinition,
-} from "@cobyte/client-runtime/source-control-clients";
-import { DEFAULT_KEYBINDINGS } from "@cobyte/shared/keybindings";
+} from "@raylane/client-runtime/source-control-clients";
+import { DEFAULT_KEYBINDINGS } from "@raylane/shared/keybindings";
 import * as Schema from "effect/Schema";
 import { decodeMsg, msg, useMessages } from "gt-react";
 import { TYPOGRAPHY_ADVANCED_STORAGE_KEY } from "../../appearanceFonts";
@@ -737,7 +737,7 @@ export const SETTINGS_SEARCH_ITEMS = [
     title: msg("Submodules"),
     to: "/settings/worktrees",
     scope: "project-defaults",
-    searchTerms: [msg("git submodule init recursive top-level none worktree cobyte.json")],
+    searchTerms: [msg("git submodule init recursive top-level none worktree raylane.json")],
   },
   {
     id: "start-from-origin",
@@ -1057,7 +1057,7 @@ export const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "pull-request-links-open-in-app",
-    title: msg("Open pull requests in CoByte"),
+    title: msg("Open pull requests in Raylane"),
     to: "/settings/diffs",
     searchTerms: [
       `pr commit links ${SOURCE_CONTROL_HOST_LABELS} browser external click default pull request view panel`,
@@ -1189,7 +1189,7 @@ export const SETTINGS_SEARCH_ITEMS = [
     title: msg("Actions"),
     to: "/settings/projects",
     searchTerms: [
-      msg("commands scripts setup run dev server checkout worktree cobyte.json import"),
+      msg("commands scripts setup run dev server checkout worktree raylane.json import"),
     ],
   },
   {

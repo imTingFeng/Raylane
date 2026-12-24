@@ -1,6 +1,6 @@
-export const BUILT_IN_THEME_IDS = ["cobyte-chat", "grove", "ocean", "ember", "iris"] as const;
+export const BUILT_IN_THEME_IDS = ["raylane-chat", "grove", "ocean", "ember", "iris"] as const;
 
-export const MOBILE_DEFAULT_THEME_ID = "cobyte";
+export const MOBILE_DEFAULT_THEME_ID = "raylane";
 
 export const MOBILE_THEME_IDS = [MOBILE_DEFAULT_THEME_ID, ...BUILT_IN_THEME_IDS] as const;
 
@@ -10,7 +10,7 @@ export const RESERVED_THEME_IDS: ReadonlySet<string> = new Set([
   "light",
   "dark",
   ...BUILT_IN_THEME_IDS,
-  "cobyte-chat-dark",
+  "raylane-chat-dark",
   "t3-grove",
   "t3-ocean",
   "t3-ember",
@@ -107,7 +107,7 @@ export type ThemeDefinition = Readonly<{
   css?: string;
 }>;
 
-export const COBYTE_LIGHT_THEME_COLORS: ThemeColors = {
+export const RAYLANE_LIGHT_THEME_COLORS: ThemeColors = {
   searchMatchBackground: "#ffde8b",
   searchMatchForeground: "#21180a",
   searchMatchActiveBackground: "#eea52b",
@@ -171,7 +171,7 @@ export const COBYTE_LIGHT_THEME_COLORS: ThemeColors = {
   terminalScrollbarHover: "#bdbdbd",
 };
 
-export const COBYTE_DARK_THEME_COLORS: ThemeColors = {
+export const RAYLANE_DARK_THEME_COLORS: ThemeColors = {
   searchMatchBackground: "#8c6c1f",
   searchMatchForeground: "#f5f5f5",
   searchMatchActiveBackground: "#eea52b",
@@ -235,9 +235,9 @@ export const COBYTE_DARK_THEME_COLORS: ThemeColors = {
   terminalScrollbarHover: "#363636",
 };
 
-export const COBYTE_CHAT_THEME: ThemeDefinition = {
-  id: "cobyte-chat",
-  label: "CoByte Chat",
+export const RAYLANE_CHAT_THEME: ThemeDefinition = {
+  id: "raylane-chat",
+  label: "Raylane Chat",
   appearance: "light",
   colors: {
     canvas: "oklch(0.982446 0.010114 325.653)",
@@ -911,7 +911,7 @@ export const IRIS_THEME: ThemeDefinition = {
 };
 
 export const BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [
-  COBYTE_CHAT_THEME,
+  RAYLANE_CHAT_THEME,
   GROVE_THEME,
   OCEAN_THEME,
   EMBER_THEME,

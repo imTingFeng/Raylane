@@ -11,13 +11,13 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 import { ChildProcessSpawner } from "effect/process";
 import * as TestClock from "effect/testing/TestClock";
 
-import { DEFAULT_SERVER_SETTINGS, ServerSettingsError } from "@cobyte/contracts";
-import * as SourceControlHost from "@cobyte/source-control-core/server/SourceControlHost";
-import * as SourceControlRateLimit from "@cobyte/source-control-core/server/SourceControlRateLimit";
-import { readSourceControlHostSettings } from "@cobyte/source-control-core/shared/definition";
-import * as FeatureFlags from "@cobyte/shared/FeatureFlags";
-import { applyServerSettingsPatch } from "@cobyte/shared/serverSettings";
-import * as TestSourceControlHost from "@cobyte/source-control-testing/TestSourceControlHost";
+import { DEFAULT_SERVER_SETTINGS, ServerSettingsError } from "@raylane/contracts";
+import * as SourceControlHost from "@raylane/source-control-core/server/SourceControlHost";
+import * as SourceControlRateLimit from "@raylane/source-control-core/server/SourceControlRateLimit";
+import { readSourceControlHostSettings } from "@raylane/source-control-core/shared/definition";
+import * as FeatureFlags from "@raylane/shared/FeatureFlags";
+import { applyServerSettingsPatch } from "@raylane/shared/serverSettings";
+import * as TestSourceControlHost from "@raylane/source-control-testing/TestSourceControlHost";
 
 import * as GitHubClient from "../shared/definition.ts";
 import * as GitHubAppAccess from "./GitHubAppAccess.ts";
@@ -156,7 +156,7 @@ const installedOn = (sent: Sent): Reply =>
     ? {
         body: {
           installations: [
-            { id: 1, repository_selection: "all", account: { login: "kaku1210" } },
+            { id: 1, repository_selection: "all", account: { login: "imTingFeng" } },
             { id: 2, repository_selection: "selected", account: { login: "acme" } },
           ],
         },
@@ -537,7 +537,7 @@ describe("GitHubAppAccess", () => {
     });
     return Effect.gen(function* () {
       const access = yield* GitHubAppAccess.GitHubAppAccess;
-      expect(yield* access.reach("github.com", "kaku1210/CoByte")).toBe("covered");
+      expect(yield* access.reach("github.com", "imTingFeng/Raylane")).toBe("covered");
       expect(yield* access.reach("github.com", "acme/one")).toBe("covered");
       expect(yield* access.reach("github.com", "acme/two")).toBe("not-covered");
       expect(yield* access.reach("github.com", "https://github.com/Acme/One.git")).toBe("covered");
@@ -580,7 +580,7 @@ describe("GitHubAppAccess", () => {
         access
           .credentialFor("github.com", repository)
           .pipe(Effect.map((held) => Redacted.value(held.token)));
-      expect(yield* tokenFor("kaku1210/CoByte")).toBe("ghu_current");
+      expect(yield* tokenFor("imTingFeng/Raylane")).toBe("ghu_current");
       expect(yield* tokenFor("someone/else")).toBe("gh-token");
     }).pipe(Effect.provide(layer));
   });
@@ -596,7 +596,7 @@ describe("GitHubAppAccess", () => {
     });
     const tokenFor = Effect.flatMap(Effect.service(GitHubAppAccess.GitHubAppAccess), (access) =>
       access
-        .credentialFor("github.com", "kaku1210/CoByte")
+        .credentialFor("github.com", "imTingFeng/Raylane")
         .pipe(Effect.map((held) => Redacted.value(held.token))),
     );
     return Effect.gen(function* () {

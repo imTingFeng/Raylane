@@ -4,11 +4,11 @@ import { resolveDesktopAppControlAddress } from "./desktopAppControl.ts";
 
 describe("resolveDesktopAppControlAddress", () => {
   it.each([
-    ["linux", "/tmp", "/tmp/cobyte-1000", 107],
-    ["linux", "/var/tmp/custom", "/var/tmp/custom/cobyte-1000", 107],
-    ["linux", `/tmp/${"x".repeat(120)}`, "/tmp/cobyte-1000", 107],
-    ["darwin", `/tmp/${"é".repeat(30)}`, "/tmp/cobyte-1000", 103],
-    ["darwin", `/tmp/${"x".repeat(56)}`, `/tmp/${"x".repeat(56)}/cobyte-1000`, 103],
+    ["linux", "/tmp", "/tmp/raylane-1000", 107],
+    ["linux", "/var/tmp/custom", "/var/tmp/custom/raylane-1000", 107],
+    ["linux", `/tmp/${"x".repeat(120)}`, "/tmp/raylane-1000", 107],
+    ["darwin", `/tmp/${"é".repeat(30)}`, "/tmp/raylane-1000", 103],
+    ["darwin", `/tmp/${"x".repeat(56)}`, `/tmp/${"x".repeat(56)}/raylane-1000`, 103],
   ] as const)("keeps %s sockets short under %s", (platform, tempDir, directory, maxBytes) => {
     const first = resolveDesktopAppControlAddress({
       stateDir: `/home/user/${"long/".repeat(40)}userdata`,
@@ -18,7 +18,7 @@ describe("resolveDesktopAppControlAddress", () => {
       joinPath: (...segments) => segments.join("/"),
     });
     const second = resolveDesktopAppControlAddress({
-      stateDir: "/home/user/.cobyte/other/userdata",
+      stateDir: "/home/user/.raylane/other/userdata",
       platform,
       tempDir,
       userId: 1000,
@@ -32,7 +32,7 @@ describe("resolveDesktopAppControlAddress", () => {
 
   it("uses a Windows named pipe", () => {
     const result = resolveDesktopAppControlAddress({
-      stateDir: "C:\\Users\\user\\.cobyte\\userdata",
+      stateDir: "C:\\Users\\user\\.raylane\\userdata",
       platform: "win32",
       tempDir: "C:\\Temp",
       userId: undefined,
@@ -40,6 +40,6 @@ describe("resolveDesktopAppControlAddress", () => {
     });
 
     expect(result.directory).toBeNull();
-    expect(result.address).toMatch(/^\\\\\.\\pipe\\cobyte-app-[a-f0-9]{24}$/);
+    expect(result.address).toMatch(/^\\\\\.\\pipe\\raylane-app-[a-f0-9]{24}$/);
   });
 });

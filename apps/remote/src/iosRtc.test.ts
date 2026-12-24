@@ -1,4 +1,4 @@
-import { encodeRemoteReply } from "@cobyte/surface-bridge/transport";
+import { encodeRemoteReply } from "@raylane/surface-bridge/transport";
 import { describe, expect, it } from "vite-plus/test";
 import { installIosRtc } from "./iosRtc";
 

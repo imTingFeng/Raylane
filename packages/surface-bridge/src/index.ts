@@ -1,4 +1,4 @@
-import type { UiModuleHostCapabilities } from "@cobyte/plugin-ui-renderer/moduleProtocol";
+import type { UiModuleHostCapabilities } from "@raylane/plugin-ui-renderer/moduleProtocol";
 
 export const REMOTE_UI_MODULE_IDS = [
   "ui.diff-viewer",

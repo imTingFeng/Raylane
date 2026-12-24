@@ -6,9 +6,9 @@ import {
   type ServerSettingsPatch,
   VcsProcessExitError,
   VcsProcessSpawnError,
-} from "@cobyte/contracts";
-import { applyServerSettingsPatch } from "@cobyte/shared/serverSettings";
-import * as SourceControlHost from "@cobyte/source-control-core/server/SourceControlHost";
+} from "@raylane/contracts";
+import { applyServerSettingsPatch } from "@raylane/shared/serverSettings";
+import * as SourceControlHost from "@raylane/source-control-core/server/SourceControlHost";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -26,7 +26,7 @@ export interface TestSourceControlHostOptions {
 export class TestSourceControlHostSettings extends Context.Service<
   TestSourceControlHostSettings,
   { readonly update: (patch: ServerSettingsPatch) => Effect.Effect<void> }
->()("@cobyte/source-control-testing/TestSourceControlHost/TestSourceControlHostSettings") {}
+>()("@raylane/source-control-testing/TestSourceControlHost/TestSourceControlHostSettings") {}
 
 type Git = SourceControlHost.SourceControlHost["Service"]["git"];
 

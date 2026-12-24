@@ -14,8 +14,8 @@ describe("AntigravityClientFiles", () => {
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const workspace = yield* fileSystem.makeTempDirectoryScoped({ prefix: "cobyte-ag-ws-" });
-        const outside = yield* fileSystem.makeTempDirectoryScoped({ prefix: "cobyte-ag-out-" });
+        const workspace = yield* fileSystem.makeTempDirectoryScoped({ prefix: "raylane-ag-ws-" });
+        const outside = yield* fileSystem.makeTempDirectoryScoped({ prefix: "raylane-ag-out-" });
         const outsideFile = path.join(outside, "notes.txt");
         yield* fileSystem.writeFileString(outsideFile, "outside-content");
 

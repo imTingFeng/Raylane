@@ -1,4 +1,4 @@
-import type { ProviderOptionDescriptor } from "@cobyte/contracts";
+import type { ProviderOptionDescriptor } from "@raylane/contracts";
 import { ZapIcon } from "lucide-react";
 
 import type { ComposerControlSize } from "./ComposerControl";

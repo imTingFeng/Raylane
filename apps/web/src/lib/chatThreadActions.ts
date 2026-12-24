@@ -1,6 +1,11 @@
-import { scopedProjectKey, scopeProjectRef } from "@cobyte/client-runtime/environment";
-import type { EnvironmentThreadShell } from "@cobyte/client-runtime/state/shell";
-import type { EnvironmentId, ModelSelection, ProjectId, ScopedProjectRef } from "@cobyte/contracts";
+import { scopedProjectKey, scopeProjectRef } from "@raylane/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@raylane/client-runtime/state/shell";
+import type {
+  EnvironmentId,
+  ModelSelection,
+  ProjectId,
+  ScopedProjectRef,
+} from "@raylane/contracts";
 import type { ComposerThreadDraftState, DraftThreadEnvMode } from "../composerDraftStore";
 
 type ComposerModelSelectionState = Pick<

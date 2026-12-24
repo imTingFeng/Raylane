@@ -3,17 +3,17 @@
 Report vulnerabilities to [security@cobyte.didyou.eat](mailto:security@cobyte.didyou.eat). The
 [security policy](.github/SECURITY.md) covers disclosure and safe harbor.
 
-The rest of this file is for agents and maintainers auditing CoByte or triaging
+The rest of this file is for agents and maintainers auditing Raylane or triaging
 reports. It defines who is trusted with what, which boundaries a real finding
 crosses, and what is intended. The reasoning behind each boundary lives in
 [environment auth](docs/internals/04_environment-auth.md),
-[Remote transports](docs/internals/06_cobyte-connect.md), and
+[Remote transports](docs/internals/06_raylane-connect.md), and
 [remote environments](docs/internals/05_remote.md); read those before reporting
 in their area.
 
 ## The model in one paragraph
 
-An environment is a CoByte server running as an OS user. It is not a sandbox: it
+An environment is a Raylane server running as an OS user. It is not a sandbox: it
 intentionally runs agents and terminals with that user's privileges. Clients
 gain authority by pairing, which issues a scoped session. A full-scope session
 equals a shell as the server's OS user, because `terminal:operate` opens a PTY
@@ -29,7 +29,7 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
 | Full-scope client (desktop, paired browser or phone, `t3 auth session issue`) | Pairing or token exchange                                                | Everything the server's OS user can do. This is the default grant.                                                    |
 | Narrow client                                                                 | Pairing link with explicit scopes                                        | Only the RPCs and routes its scopes allow. Can never widen its own grant.                                             |
 | MCP client (outside agent, subject `mcp-client`)                              | OAuth on `/mcp`                                                          | Only `/mcp`, within a read-only grant or a runtime-mode ceiling. Every other route rejects it.                        |
-| Linked environment (peer link)                                                | OAuth client `cobyte-peer-link`                                          | Work it starts carries an immutable `linkOrigin` and never exceeds the access it was paired with.                     |
+| Linked environment (peer link)                                                | OAuth client `raylane-peer-link`                                         | Work it starts carries an immutable `linkOrigin` and never exceeds the access it was paired with.                     |
 | Agent run by T3                                                               | Thread's runtime mode and thread credential                              | Within its runtime mode, managed policy, and the MCP access declared per tool.                                        |
 | Guest link                                                                    | HMAC token for one share                                                 | Read one thread and propose messages. Never a session; no RPC, WebSocket, or MCP path accepts it.                     |
 | Signed asset URL                                                              | Minted with `filesystem:read`                                            | One file, by device and inode identity, until it expires.                                                             |
@@ -98,7 +98,7 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
 - A full-access agent can do whatever the user can. Prompt injection that stays
   within the agent's mode is the provider's concern; one that lets it act above
   that mode is in scope (see 3).
-- `COBYTE_DEV_AUTH_TOKEN` and dev startup URLs are administrative by design and
+- `RAYLANE_DEV_AUTH_TOKEN` and dev startup URLs are administrative by design and
   ignored outside development servers.
 - A webhook URL is a credential for one task. Unless the task requires a
   signature, whoever holds the URL can start that task's run, and the request's
@@ -107,7 +107,7 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
   requires, or has its values treated as anything but untrusted data. Tokens in
   or around the request remain covered by 6.
 - The machine owner's own configuration. Whoever sets a provider's launch
-  arguments, an environment variable, a binary path, or the endpoint or file CoByte points at already holds the OS account, so a value weakening their own
+  arguments, an environment variable, a binary path, or the endpoint or file Raylane points at already holds the OS account, so a value weakening their own
   setup is their choice. It is a finding when a narrower principal can set it
   for them (a narrow client, an MCP client, an agent below full access,
   repository content), when [managed policy](docs/user/managed-policy.md) locks
@@ -115,7 +115,7 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
   Choosing a host does not make it trusted: what a configured endpoint can do
   to the server or its clients stays in scope.
 - An attacker already running code as the same OS user. That includes one whose
-  only move is to rewrite files that user owns outside a workspace: CoByte's
+  only move is to rewrite files that user owns outside a workspace: Raylane's
   data directory, its installed helpers, the user's own config. Another OS
   account on the same machine is not this attacker; neither is repository
   content or an agent below full access, which write inside a workspace without
@@ -129,7 +129,7 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
 - Guest links: [`guest/GuestShareService.ts`](apps/server/src/guest/GuestShareService.ts)
 - Files and assets: [`workspace/WorkspaceFileSystem.ts`](apps/server/src/workspace/WorkspaceFileSystem.ts), [`assets/AssetAccess.ts`](apps/server/src/assets/AssetAccess.ts)
 - Managed policy: [`apps/server/src/policy`](apps/server/src/policy)
-- Remote gateway and relay trust model: [Go relay](infra/cobyte-relay/README.md) and [Cloudflare relay](infra/cobyte-relay-cf/README.md).
+- Remote gateway and relay trust model: [Go relay](infra/raylane-relay/README.md) and [Cloudflare relay](infra/raylane-relay-cf/README.md).
 - Desktop preview isolation: [`preview/WebviewPreferences.ts`](apps/desktop/src/preview/WebviewPreferences.ts)
 
 ## How to audit and triage
@@ -160,7 +160,7 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
 - Check the reported commit against `main`. Reports often trail fixes.
 - Prove a finding with a failing test at the lowest layer that shows it, as
   [Verifying](AGENTS.md#verifying) describes. Do not run a PoC against
-  `~/.cobyte/userdata` or any live environment; use a dev server on seeded data.
+  `~/.raylane/userdata` or any live environment; use a dev server on seeded data.
 - Treat report attachments as untrusted. Extract them into an empty directory
   outside the worktree and read PoCs before running anything.
 - Fix confirmed findings rather than filing them. Keep advisory details out of

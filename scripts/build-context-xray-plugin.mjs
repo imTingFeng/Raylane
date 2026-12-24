@@ -39,7 +39,7 @@ const archive = NodePath.join(output, manifest.id + "-" + manifest.version + "-n
 await NodeFSP.writeFile(
   archive,
   createTarGzArchive([
-    { path: "cobyte-plugin.json", content: JSON.stringify(manifest) },
+    { path: "raylane-plugin.json", content: JSON.stringify(manifest) },
     { path: "dist/server.cjs", content: "exports.pluginId = 'official.context-xray';\n" },
     { path: "dist/observer.cjs", content: compiled.outputFiles[0].contents },
     { path: "LICENSE", content: await NodeFSP.readFile(NodePath.join(root, "LICENSE")) },

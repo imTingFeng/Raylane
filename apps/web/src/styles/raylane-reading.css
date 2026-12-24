@@ -36,10 +36,10 @@ html.dark .v2-dock-shell[data-reading-mode] {
 [data-reading-mode]:has([data-v2-session-header]) {
   & [data-single-kind="workspace-main"] [data-dock-group-header],
   & [data-single-kind="session-directory"] [data-dock-group-header],
-  & [data-cobyte-quick-commands-bar],
+  & [data-raylane-quick-commands-bar],
   & [data-plugin-summary="idle"] [data-plugin-shortcuts],
   & [data-plugin-shortcuts] > button:not([data-approval-entry], [data-decision-entry]),
-  & [data-plugin-summary="idle"]:not(:has([data-cobyte-token-metrics], [data-subscription-quota])),
+  & [data-plugin-summary="idle"]:not(:has([data-raylane-token-metrics], [data-subscription-quota])),
   & [data-plan-control][aria-pressed="false"],
   & [data-testid="composer-side-chat-control"],
   &
@@ -50,16 +50,20 @@ html.dark .v2-dock-shell[data-reading-mode] {
     display: none;
   }
   &
-    [data-cobyte-slot="statusBarItem"]:not(
+    [data-raylane-slot="statusBarItem"]:not(
       :has(
-        [data-cobyte-token-metrics],
+        [data-raylane-token-metrics],
         [data-subscription-quota],
         > :not([data-plugin-summary="idle"])
       )
     ) {
     margin: 0;
   }
-  & [data-cobyte-slot="statusBarItem"]:has([data-cobyte-token-metrics], [data-subscription-quota]) {
+  &
+    [data-raylane-slot="statusBarItem"]:has(
+      [data-raylane-token-metrics],
+      [data-subscription-quota]
+    ) {
     margin-top: 5px;
     padding-inline: 3px;
   }

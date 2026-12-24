@@ -9,7 +9,7 @@ export async function clearOfflineShell() {
   )
     await reg.unregister();
   for (const name of await caches.keys())
-    if (name.startsWith("cobyte-remote-shell-" + scope.pathname + "-")) await caches.delete(name);
+    if (name.startsWith("raylane-remote-shell-" + scope.pathname + "-")) await caches.delete(name);
 }
 export async function enableOfflineShell() {
   if ("serviceWorker" in navigator)

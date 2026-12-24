@@ -2,7 +2,7 @@
 // @effect-diagnostics globalDate:off -- Synchronous webhook replay and rate-limit windows read wall-clock timestamps.
 import * as NodeCrypto from "node:crypto";
 
-import type { PluginWebhookContribution } from "@cobyte/plugin-sdk/manifest";
+import type { PluginWebhookContribution } from "@raylane/plugin-sdk/manifest";
 
 export const DEFAULT_WEBHOOK_RATE_LIMIT_PER_MIN = 50;
 export const DEFAULT_REPLAY_WINDOW_SECONDS = 300;

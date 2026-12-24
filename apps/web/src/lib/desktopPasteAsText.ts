@@ -1,6 +1,6 @@
-import type { DesktopBridge } from "@cobyte/contracts";
+import type { DesktopBridge } from "@raylane/contracts";
 
-export const DESKTOP_PASTE_AS_TEXT_EVENT = "cobyte:paste-as-text";
+export const DESKTOP_PASTE_AS_TEXT_EVENT = "raylane:paste-as-text";
 
 /**
  * Arm composer paste handling before Electron delivers the native clipboard event. The event

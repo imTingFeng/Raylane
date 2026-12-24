@@ -1,9 +1,9 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
-import { type DesktopBridge, type DesktopUpdateState } from "@cobyte/contracts";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
+import { type DesktopBridge, type DesktopUpdateState } from "@raylane/contracts";
 import { msg, useGT, useMessages } from "gt-react";
 import { type ComponentProps, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { settlePromise, squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
+import { settlePromise, squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
 import { isElectron } from "../../env";
 import { m } from "../../i18n/messages";
 import { useMediaQuery } from "../../hooks/useMediaQuery";

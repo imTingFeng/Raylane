@@ -5,10 +5,10 @@ import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
 import * as Effect from "effect/Effect";
-import { openIsolatedPluginSqlite } from "@cobyte/plugin-kernel";
-import type { CoBytePluginManifest } from "@cobyte/plugin-sdk/manifest";
-import { defineServerPlugin, type PluginServerContext } from "@cobyte/plugin-sdk/server";
-import type { JsonNode } from "@cobyte/plugin-ui-renderer/protocol";
+import { openIsolatedPluginSqlite } from "@raylane/plugin-kernel";
+import type { RaylanePluginManifest } from "@raylane/plugin-sdk/manifest";
+import { defineServerPlugin, type PluginServerContext } from "@raylane/plugin-sdk/server";
+import type { JsonNode } from "@raylane/plugin-ui-renderer/protocol";
 
 export interface BotProfile {
   readonly botId: string;
@@ -111,9 +111,9 @@ export interface BotsCoreRuntime {
   readonly close: () => void;
 }
 
-export const BOTS_CORE_MANIFEST: CoBytePluginManifest = {
+export const BOTS_CORE_MANIFEST: RaylanePluginManifest = {
   id: "builtin.bots-core",
-  name: "CoByte Bots Core",
+  name: "Raylane Bots Core",
   version: "0.1.0",
   apiVersion: "0.1",
   execution: "trusted-worker",
@@ -264,8 +264,8 @@ export function createBotsCoreRuntime(options: { readonly dataDir: string }): Bo
       bots.get(boundBotId) ??
       ensureBot({
         botId: boundBotId,
-        name: `CoByte Assistant (${msg.channelId})`,
-        soulMarkdown: "# SOUL\nYou are a CoByte engineering assistant connected via local IM.",
+        name: `Raylane Assistant (${msg.channelId})`,
+        soulMarkdown: "# SOUL\nYou are a Raylane engineering assistant connected via local IM.",
         conversationKey: msg.conversationKey,
       });
 

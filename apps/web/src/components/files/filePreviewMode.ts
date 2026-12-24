@@ -1,6 +1,6 @@
-import type { AssetResource, ProjectReadFileError, ScopedThreadRef } from "@cobyte/contracts";
-import { mediaFileReference } from "@cobyte/client-runtime/media-reference";
-import { isHostPath, workspaceRelativeFilePath } from "@cobyte/shared/path";
+import type { AssetResource, ProjectReadFileError, ScopedThreadRef } from "@raylane/contracts";
+import { mediaFileReference } from "@raylane/client-runtime/media-reference";
+import { isHostPath, workspaceRelativeFilePath } from "@raylane/shared/path";
 import { msg } from "gt-react";
 
 import { m, type MessageResolver } from "~/i18n/messages";

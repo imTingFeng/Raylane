@@ -9,7 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32.SafeHandles;
 
-namespace CoByte.Components
+namespace Raylane.Components
 {
     // Second launches and the Client send verbs to the tray in this Windows session.
     // Pairing credentials never travel through this pipe.
@@ -38,7 +38,7 @@ namespace CoByte.Components
         {
             get
             {
-                string id = Environment.GetEnvironmentVariable("COBYTE_CLIENT_SESSION");
+                string id = Environment.GetEnvironmentVariable("RAYLANE_CLIENT_SESSION");
                 return Guid.TryParseExact(id, "N", out _) ? id : null;
             }
         }

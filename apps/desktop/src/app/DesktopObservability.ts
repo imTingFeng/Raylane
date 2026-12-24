@@ -1,19 +1,19 @@
-import { PRIMARY_LOCAL_ENVIRONMENT_ID } from "@cobyte/contracts";
+import { PRIMARY_LOCAL_ENVIRONMENT_ID } from "@raylane/contracts";
 import {
   makeLocalFileTracer,
   makeTraceSink,
   nodeProcessRuntimeAttributes,
   processServiceInstanceId,
   type SignalExport,
-} from "@cobyte/shared/observability";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import * as SharedObservability from "@cobyte/shared/observability";
-import * as OtelEnvironment from "@cobyte/shared/otelEnvironment";
-import { releaseChannelOf, releaseResourceAttributes } from "@cobyte/shared/releaseResource";
+} from "@raylane/shared/observability";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import * as SharedObservability from "@raylane/shared/observability";
+import * as OtelEnvironment from "@raylane/shared/otelEnvironment";
+import { releaseChannelOf, releaseResourceAttributes } from "@raylane/shared/releaseResource";
 import {
   parsePersistedServerObservabilitySettings,
   type PersistedServerObservabilitySettings,
-} from "@cobyte/shared/serverSettings";
+} from "@raylane/shared/serverSettings";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -64,7 +64,7 @@ export class DesktopBackendOutputLogFactory extends Context.Service<
   {
     readonly forInstance: (id: string) => Effect.Effect<DesktopBackendOutputLogShape>;
   }
->()("@cobyte/desktop/app/DesktopObservability/DesktopBackendOutputLogFactory") {}
+>()("@raylane/desktop/app/DesktopObservability/DesktopBackendOutputLogFactory") {}
 
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
@@ -608,12 +608,12 @@ const layerTelemetry = Layer.unwrap(
       ? environment.appVersion
       : desktopPackageJson.version;
     const resource = {
-      serviceName: "cobyte-desktop",
+      serviceName: "raylane-desktop",
       serviceVersion,
       attributes: {
-        "service.namespace": "cobyte",
+        "service.namespace": "raylane",
         "service.runtime": "desktop",
-        "cobyte.desktop.mode": environment.isDevelopment ? "development" : "packaged",
+        "raylane.desktop.mode": environment.isDevelopment ? "development" : "packaged",
         "service.instance.id": processServiceInstanceId(endpoints.resourceAttributes),
         ...releaseResourceAttributes(
           environment.isDevelopment ? "dev" : releaseChannelOf(serviceVersion),

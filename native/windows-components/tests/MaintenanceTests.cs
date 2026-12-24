@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace CoByte.Components
+namespace Raylane.Components
 {
     internal static class MaintenanceTests
     {
@@ -19,7 +19,7 @@ namespace CoByte.Components
             var stage = args[1];
             var file = app.ClientPath;
             var before = File.ReadAllText(Path.Combine(app.Root, Installation.Record));
-            var links = Path.Combine(TestShell.Folder(Environment.SpecialFolder.Programs), "Raylane Preview");
+            var links = Path.Combine(TestShell.Folder(Environment.SpecialFolder.Programs), "Raylane");
             var shortcuts = Directory.GetFiles(links).OrderBy(path => path).Select(Files.Digest).ToArray();
             Check(Registration.Registered == app.Root && shortcuts.Length == 3, "Unexpected initial registration.");
             using (File.Open(file, FileMode.Open, FileAccess.Read, FileShare.Read))

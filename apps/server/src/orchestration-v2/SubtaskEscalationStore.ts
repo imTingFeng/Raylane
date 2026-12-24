@@ -11,7 +11,7 @@ import {
   type OrchestrationV2Actor,
   type SubtaskEscalationStatus,
   type SubtaskEscalationTrigger,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -150,7 +150,7 @@ export interface SubtaskEscalationStoreShape {
 export class SubtaskEscalationStore extends Context.Service<
   SubtaskEscalationStore,
   SubtaskEscalationStoreShape
->()("cobyte/orchestration-v2/SubtaskEscalationStore") {}
+>()("raylane/orchestration-v2/SubtaskEscalationStore") {}
 
 export const layer: Layer.Layer<SubtaskEscalationStore, never, SqlClient.SqlClient> = Layer.effect(
   SubtaskEscalationStore,

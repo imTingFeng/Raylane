@@ -1,4 +1,4 @@
-import type { ProviderDriverKind } from "@cobyte/contracts";
+import type { ProviderDriverKind } from "@raylane/contracts";
 import type * as Schema from "effect/Schema";
 
 export type ProviderSettingsSchema = {

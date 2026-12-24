@@ -1,4 +1,4 @@
-import type { CodexSettings } from "@cobyte/contracts";
+import type { CodexSettings } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
@@ -9,8 +9,8 @@ import {
   type TranscriptUsageFormat,
   type UsageRecord,
   type UsageSpeed,
-} from "@cobyte/provider-core/server/usage";
-import type { UsageTokenTotals } from "@cobyte/contracts";
+} from "@raylane/provider-core/server/usage";
+import type { UsageTokenTotals } from "@raylane/contracts";
 
 import * as CodexUsageHistory from "../../usage/CodexUsageHistory.ts";
 import { resolveCodexHomeLayout } from "./CodexHomeLayout.ts";

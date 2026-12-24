@@ -11,12 +11,12 @@ import {
   TextGenerationError,
   ThreadId,
   TurnItemId,
-} from "@cobyte/contracts";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+} from "@raylane/contracts";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 import type {
   SubtaskSummaryGenerationInput,
   SubtaskSummaryGenerationResult,
-} from "@cobyte/provider-core/server/textGeneration";
+} from "@raylane/provider-core/server/textGeneration";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -368,7 +368,7 @@ describe("Subtask execution lifecycle (Acceptance Scenario 1)", () => {
         assert.include(deliveredPrompt, "Selected excerpt: migrate index to parentThreadId");
         assert.include(deliveredPrompt, "TURN_1_CUTOFF_DECISION: migrate index to parentThreadId");
         assert.notInclude(deliveredPrompt, "TURN_2_LATER_DRIFT_SHOULD_NOT_APPEAR");
-        assert.include(deliveredPrompt, `cobyte_thread_read({ threadId: "${rootId}"`);
+        assert.include(deliveredPrompt, `raylane_thread_read({ threadId: "${rootId}"`);
         assert.include(deliveredPrompt, "Implement the SQLite parent index migration");
 
         assert.equal(l1AfterSend.contextTransfers[0]?.status, "consumed");
@@ -751,7 +751,7 @@ describe("Subtask cached semantic summary end-to-end & deletion cleanup (P3-A3)"
           promptA,
           "Decisions:\n- Composite PK with content_digest for subtask_summary_cache",
         );
-        assert.include(promptA, `cobyte_thread_read({ threadId: "${rootId}", view: "activity" })`);
+        assert.include(promptA, `raylane_thread_read({ threadId: "${rootId}", view: "activity" })`);
         assert.include(promptA, `item=${item1Id}`);
         assert.include(promptA, "Write migration 099");
 
@@ -840,7 +840,7 @@ describe("Subtask cached semantic summary end-to-end & deletion cleanup (P3-A3)"
         assert.include(promptB, "Context summary mode: semantic (llm-summary-v1, cache_hit");
         assert.include(promptB, "Goal: Migrate SQLite parent index safely");
         assert.notInclude(promptB, "TURN_2_LATER_DRIFT_MUST_NOT_LEAK");
-        assert.include(promptB, `cobyte_thread_read({ threadId: "${rootId}", view: "activity" })`);
+        assert.include(promptB, `raylane_thread_read({ threadId: "${rootId}", view: "activity" })`);
 
         // Deleting parent thread invalidates cached summaries for the parent (and cascaded descendants).
         yield* orchestrator.dispatch({
@@ -854,7 +854,7 @@ describe("Subtask cached semantic summary end-to-end & deletion cleanup (P3-A3)"
   );
 
   it.effect(
-    "degrades end-to-end to MVP skeleton with explicit fallback reason and cobyte_thread_read anchor when summary model fails",
+    "degrades end-to-end to MVP skeleton with explicit fallback reason and raylane_thread_read anchor when summary model fails",
     () => {
       const driver = ProviderDriverKind.make("codex");
       const instanceId = ProviderInstanceId.make(driver);
@@ -1031,7 +1031,7 @@ describe("Subtask cached semantic summary end-to-end & deletion cleanup (P3-A3)"
         assert.include(delivered, "TURN_1_SKELETON_PRESERVED_ON_FAILURE");
         assert.include(
           delivered,
-          `cobyte_thread_read({ threadId: "${rootId}", view: "activity" })`,
+          `raylane_thread_read({ threadId: "${rootId}", view: "activity" })`,
         );
         assert.include(delivered, `item=${item1Id}`);
         assert.include(delivered, "Proceed even if summary model is offline");

@@ -1,12 +1,12 @@
 ; Capture this file's directory at include time; inside a macro, ${__FILEDIR__}
 ; resolves to the caller's directory (app-builder-lib/templates/nsis/include).
-!ifndef COBYTE_INSTALLER_RESOURCES_DIR
-  !define COBYTE_INSTALLER_RESOURCES_DIR "${__FILEDIR__}"
+!ifndef RAYLANE_INSTALLER_RESOURCES_DIR
+  !define RAYLANE_INSTALLER_RESOURCES_DIR "${__FILEDIR__}"
 !endif
 
 ; Declare a compile-time InstallDir without a trailing backslash so NSIS's native
 ; Browse dialog immediately appends \${APP_FILENAME} in the directory input box
-; when the user picks a parent folder (e.g. E:\Program -> E:\Program\CoByte).
+; when the user picks a parent folder (e.g. E:\Program -> E:\Program\Raylane).
 ; Runtime .onInit (multiUser.nsh) still overrides $INSTDIR with registry/UserProgramFiles/D=.
 !macro customHeader
   !ifndef BUILD_UNINSTALLER
@@ -19,38 +19,38 @@
 ; $INSTDIR and any previously registered install directory, plus external provider
 ; daemons (such as agy.exe) currently parenting a target-dir acp-mcp-bridge process.
 !macro customCheckAppRunning
-  !define _COBYTE_CHK_ID ${__LINE__}
+  !define _RAYLANE_CHK_ID ${__LINE__}
   Push $0
   InitPluginsDir
-  File "/oname=$PLUGINSDIR\close-running-app.ps1" "${COBYTE_INSTALLER_RESOURCES_DIR}\close-running-app.ps1"
-  cobyte_chk_retry_${_COBYTE_CHK_ID}:
-  System::Call 'kernel32::SetEnvironmentVariable(t "COBYTE_NSIS_INSTDIR", t "$INSTDIR")'
-  System::Call 'kernel32::SetEnvironmentVariable(t "COBYTE_NSIS_APP_GUID", t "${APP_GUID}")'
-  System::Call 'kernel32::SetEnvironmentVariable(t "COBYTE_NSIS_APP_ID", t "${APP_ID}")'
-  System::Call 'kernel32::SetEnvironmentVariable(t "COBYTE_NSIS_UNINSTALL_KEY", t "${UNINSTALL_APP_KEY}")'
-  System::Call 'kernel32::SetEnvironmentVariable(t "COBYTE_NSIS_UNINSTALL_EXE", t "${UNINSTALL_FILENAME}")'
-  System::Call 'kernel32::SetEnvironmentVariable(t "COBYTE_NSIS_APP_EXE", t "${APP_EXECUTABLE_FILENAME}")'
+  File "/oname=$PLUGINSDIR\close-running-app.ps1" "${RAYLANE_INSTALLER_RESOURCES_DIR}\close-running-app.ps1"
+  raylane_chk_retry_${_RAYLANE_CHK_ID}:
+  System::Call 'kernel32::SetEnvironmentVariable(t "RAYLANE_NSIS_INSTDIR", t "$INSTDIR")'
+  System::Call 'kernel32::SetEnvironmentVariable(t "RAYLANE_NSIS_APP_GUID", t "${APP_GUID}")'
+  System::Call 'kernel32::SetEnvironmentVariable(t "RAYLANE_NSIS_APP_ID", t "${APP_ID}")'
+  System::Call 'kernel32::SetEnvironmentVariable(t "RAYLANE_NSIS_UNINSTALL_KEY", t "${UNINSTALL_APP_KEY}")'
+  System::Call 'kernel32::SetEnvironmentVariable(t "RAYLANE_NSIS_UNINSTALL_EXE", t "${UNINSTALL_FILENAME}")'
+  System::Call 'kernel32::SetEnvironmentVariable(t "RAYLANE_NSIS_APP_EXE", t "${APP_EXECUTABLE_FILENAME}")'
   nsExec::Exec '"$PowerShellPath" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\close-running-app.ps1"'
   Pop $0
-  System::Call 'kernel32::SetEnvironmentVariable(t "COBYTE_NSIS_INSTDIR", p 0)'
-  System::Call 'kernel32::SetEnvironmentVariable(t "COBYTE_NSIS_APP_GUID", p 0)'
-  System::Call 'kernel32::SetEnvironmentVariable(t "COBYTE_NSIS_APP_ID", p 0)'
-  System::Call 'kernel32::SetEnvironmentVariable(t "COBYTE_NSIS_UNINSTALL_KEY", p 0)'
-  System::Call 'kernel32::SetEnvironmentVariable(t "COBYTE_NSIS_UNINSTALL_EXE", p 0)'
-  System::Call 'kernel32::SetEnvironmentVariable(t "COBYTE_NSIS_APP_EXE", p 0)'
+  System::Call 'kernel32::SetEnvironmentVariable(t "RAYLANE_NSIS_INSTDIR", p 0)'
+  System::Call 'kernel32::SetEnvironmentVariable(t "RAYLANE_NSIS_APP_GUID", p 0)'
+  System::Call 'kernel32::SetEnvironmentVariable(t "RAYLANE_NSIS_APP_ID", p 0)'
+  System::Call 'kernel32::SetEnvironmentVariable(t "RAYLANE_NSIS_UNINSTALL_KEY", p 0)'
+  System::Call 'kernel32::SetEnvironmentVariable(t "RAYLANE_NSIS_UNINSTALL_EXE", p 0)'
+  System::Call 'kernel32::SetEnvironmentVariable(t "RAYLANE_NSIS_APP_EXE", p 0)'
   ${If} $0 != "0"
     ${If} $0 == "42"
-      MessageBox MB_OK|MB_ICONEXCLAMATION "Use the CoByte Preview installer to change components." /SD IDOK
+      MessageBox MB_OK|MB_ICONEXCLAMATION "Use the Raylane installer to change components." /SD IDOK
       Abort
     ${EndIf}
     ${IfNot} ${Silent}
-      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(appCannotBeClosed)" /SD IDCANCEL IDRETRY cobyte_chk_retry_${_COBYTE_CHK_ID}
+      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(appCannotBeClosed)" /SD IDCANCEL IDRETRY raylane_chk_retry_${_RAYLANE_CHK_ID}
     ${EndIf}
     Pop $0
     Abort
   ${EndIf}
   Pop $0
-  !undef _COBYTE_CHK_ID
+  !undef _RAYLANE_CHK_ID
 !macroend
 
 !macro customInstall

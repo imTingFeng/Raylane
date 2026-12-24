@@ -6,19 +6,22 @@ import {
   evaluateHostPolicy,
   type EgressGuardController,
   type WebhookGuardOutcome,
-} from "@cobyte/plugin-kernel";
+} from "@raylane/plugin-kernel";
 import type {
   BotChannelAdapter,
   InboundBotMessage,
   OutboundBotReply,
-} from "@cobyte/plugin-bots-core";
-import type { CoBytePluginManifest, PluginWebhookContribution } from "@cobyte/plugin-sdk/manifest";
-import { defineServerPlugin, type PluginServerContext } from "@cobyte/plugin-sdk/server";
+} from "@raylane/plugin-bots-core";
+import type {
+  RaylanePluginManifest,
+  PluginWebhookContribution,
+} from "@raylane/plugin-sdk/manifest";
+import { defineServerPlugin, type PluginServerContext } from "@raylane/plugin-sdk/server";
 
 export const NAPCAT_WEBHOOK_CONTRIBUTION: PluginWebhookContribution = {
   route: "/api/plugins/community.napcat-qq/onebot/event",
   auth: "token",
-  tokenSecretRef: "cobyte.napcat.webhook_token",
+  tokenSecretRef: "raylane.napcat.webhook_token",
   hmac: {
     algorithm: "sha1",
     mode: "onebot-custom",
@@ -36,7 +39,7 @@ export const NAPCAT_WEBHOOK_CONTRIBUTION: PluginWebhookContribution = {
  * Security template manifest for local IM channel plugins (Blueprint §8.3).
  * Exposing NapCat to the public internet requires opting into L3 OS firewall mode.
  */
-export const NAPCAT_QQ_MANIFEST: CoBytePluginManifest = {
+export const NAPCAT_QQ_MANIFEST: RaylanePluginManifest = {
   id: "community.napcat-qq",
   name: "NapCatQQ OneBot v11 Channel",
   version: "0.1.0",
@@ -46,7 +49,7 @@ export const NAPCAT_QQ_MANIFEST: CoBytePluginManifest = {
   entry: { server: "./src/index.ts" },
   permissions: {
     rpcScopes: ["plugins:napcat:read", "plugins:napcat:write"],
-    secretNamespaces: ["cobyte.napcat"],
+    secretNamespaces: ["raylane.napcat"],
     networkHosts: ["127.0.0.1", "localhost"],
     storage: "kv",
     hooks: [{ name: "egress.request.before", onError: "deny", timeoutMs: 2_000 }],
@@ -187,7 +190,7 @@ export function createNapCatChannelRuntime(options: {
         }
       }
 
-      const token = options.resolveSecret("cobyte.napcat.webhook_token");
+      const token = options.resolveSecret("raylane.napcat.webhook_token");
       const headers: Record<string, string> = {
         "content-type": "application/json",
         ...(token ? { authorization: `Bearer ${token}` } : {}),

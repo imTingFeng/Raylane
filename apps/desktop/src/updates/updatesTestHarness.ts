@@ -4,7 +4,7 @@ import {
   DESKTOP_UPDATE_IN_PROGRESS_MARKER_FILE,
   DESKTOP_UPDATE_RESTART_MARKER_FILE,
   type DesktopUpdateState,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as PlatformError from "effect/PlatformError";
@@ -230,9 +230,9 @@ export function makeHarness(options: UpdatesHarnessOptions = {}) {
       Layer.mergeAll(
         NodeServices.layer,
         DesktopConfig.layerTest({
-          COBYTE_HOME: `/tmp/t3-desktop-updates-test-${process.pid}`,
-          COBYTE_DESKTOP_MOCK_UPDATES: "true",
-          COBYTE_DESKTOP_MOCK_UPDATE_SERVER_PORT: "4141",
+          RAYLANE_HOME: `/tmp/t3-desktop-updates-test-${process.pid}`,
+          RAYLANE_DESKTOP_MOCK_UPDATES: "true",
+          RAYLANE_DESKTOP_MOCK_UPDATE_SERVER_PORT: "4141",
           ...options.env,
         }),
       ),
@@ -478,9 +478,9 @@ export function makeHarness(options: UpdatesHarnessOptions = {}) {
     Layer.provideMerge(layerSettings),
     Layer.provideMerge(
       DesktopConfig.layerTest({
-        COBYTE_HOME: `/tmp/t3-desktop-updates-test-${process.pid}`,
-        COBYTE_DESKTOP_MOCK_UPDATES: "true",
-        COBYTE_DESKTOP_MOCK_UPDATE_SERVER_PORT: "4141",
+        RAYLANE_HOME: `/tmp/t3-desktop-updates-test-${process.pid}`,
+        RAYLANE_DESKTOP_MOCK_UPDATES: "true",
+        RAYLANE_DESKTOP_MOCK_UPDATE_SERVER_PORT: "4141",
         ...options.env,
       }),
     ),

@@ -1,6 +1,6 @@
-import { runAtomCommand } from "@cobyte/client-runtime/state/runtime";
+import { runAtomCommand } from "@raylane/client-runtime/state/runtime";
 import { useAtomValue } from "@effect/atom-react";
-import { providerClients } from "@cobyte/client-runtime/provider-clients";
+import { providerClients } from "@raylane/client-runtime/provider-clients";
 import {
   type EnvironmentId,
   type ModelSelection,
@@ -13,7 +13,7 @@ import {
   type TextGeneratorConfig,
   type TextGeneratorKind,
   type TextGeneratorModel,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import { msg, useMessages } from "gt-react";
 import * as Option from "effect/Option";

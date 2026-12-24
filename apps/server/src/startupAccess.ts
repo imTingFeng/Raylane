@@ -8,10 +8,10 @@ import {
   isPrivateNetworkHost,
   isSharedAddressSpaceHost,
   isWildcardHost,
-} from "@cobyte/shared/hostClassification";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { QrCode } from "@cobyte/shared/qrCode";
-import { buildPairingAppLink } from "@cobyte/shared/remote";
+} from "@raylane/shared/hostClassification";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { QrCode } from "@raylane/shared/qrCode";
+import { buildPairingAppLink } from "@raylane/shared/remote";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import { HttpServer } from "effect/http";
@@ -250,12 +250,12 @@ export const renderTerminalQrCode = (value: string, margin = 2): string => {
 };
 
 export const pairingClientInstructions = ServerConfig.serverOnlyBuild
-  ? ["Paste the full pairing URL into the CoByte Web or desktop client."]
+  ? ["Paste the full pairing URL into the Raylane Web or desktop client."]
   : [];
 
 export const formatHeadlessServeOutput = (accessInfo: HeadlessServeAccessInfo): string =>
   [
-    "CoByte server is ready.",
+    "Raylane server is ready.",
     `Connection string: ${accessInfo.connectionString}`,
     `Token: ${accessInfo.token}`,
     `Pairing URL: ${accessInfo.pairingUrl}`,

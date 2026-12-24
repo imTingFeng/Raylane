@@ -9,7 +9,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as HttpClient from "effect/http/HttpClient";
 import { ChildProcessSpawner } from "effect/process";
-import * as NetService from "@cobyte/shared/Net";
+import * as NetService from "@raylane/shared/Net";
 import * as Fiber from "effect/Fiber";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
@@ -411,15 +411,15 @@ it.effect.each(["client-only", "disabled", "service", "standalone", "starting"] 
         baseDir,
         platform: "linux",
       } as DesktopEnvironment.DesktopEnvironment["Service"]);
-      const removedAppImage = path.join(baseDir, "CoByte-0.1.6-x86_64.AppImage");
-      const updatedAppImage = path.join(baseDir, "CoByte-0.1.7-x86_64.AppImage");
+      const removedAppImage = path.join(baseDir, "Raylane-0.1.6-x86_64.AppImage");
+      const updatedAppImage = path.join(baseDir, "Raylane-0.1.7-x86_64.AppImage");
       yield* fs.makeDirectory(path.dirname(launcher), { recursive: true });
       yield* fs.writeFileString(
         launcher,
         DesktopCliShim.renderCliShim({
-          target: { kind: "appimage", appImage: removedAppImage, executableName: "cobyte" },
+          target: { kind: "appimage", appImage: removedAppImage, executableName: "raylane" },
           shimPath: launcher,
-          cobyteHome: baseDir,
+          raylaneHome: baseDir,
         }),
       );
       yield* fs.writeFileString(updatedAppImage, "", { mode: 0o755 });
@@ -499,7 +499,7 @@ it.effect.each(["exit", "exposure", "update", "stalled update"] as const)(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const directory = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-background-stop-" });
+      const directory = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-background-stop-" });
       const markerPath = path.join(directory, "shutdown-ready");
       const windowStarted = yield* Deferred.make<void>();
       const stops: boolean[] = [];
@@ -537,7 +537,7 @@ it.effect(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-shutdown-marker-" });
+      const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-shutdown-marker-" });
       const markerPath = path.join(tempDir, "shutdown-ready");
       const windowStarted = yield* Deferred.make<void>();
       const stopStarted = yield* Deferred.make<void>();

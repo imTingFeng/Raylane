@@ -114,7 +114,7 @@ function createWindow(
     resizable: false,
     show: false,
     skipTaskbar: true,
-    title: "CoByte Snapshot Animation",
+    title: "Raylane Snapshot Animation",
     transparent: true,
     webPreferences: {
       backgroundThrottling: false,

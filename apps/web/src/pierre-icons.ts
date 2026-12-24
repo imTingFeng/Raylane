@@ -3,8 +3,8 @@ import {
   getBuiltInSpriteSheet,
   type FileTreeIcons,
 } from "@pierre/trees";
-import { VIDEO_FILE_EXTENSIONS } from "@cobyte/shared/video";
-import { fileIconPathForMimeType } from "@cobyte/shared/mediaPreview";
+import { VIDEO_FILE_EXTENSIONS } from "@raylane/shared/video";
+import { fileIconPathForMimeType } from "@raylane/shared/mediaPreview";
 
 import type { ContextChipAccentKind } from "~/lib/contextChipAccents";
 
@@ -13,7 +13,7 @@ export interface PierreIconResolution {
   token?: string;
 }
 
-const PIERRE_ICON_SPRITE_ID = "cobyte-pierre-file-icon-sprite";
+const PIERRE_ICON_SPRITE_ID = "raylane-pierre-file-icon-sprite";
 
 const DOCUMENT_ICON_COLORS: Readonly<Record<string, string>> = {
   "t3-file-icon-pdf": "light-dark(#d52c36, #ff6762)",
@@ -23,7 +23,7 @@ const DOCUMENT_ICON_COLORS: Readonly<Record<string, string>> = {
   "t3-file-icon-epub": "light-dark(#693acf, #9d6afb)",
 };
 
-const COBYTE_FILE_ICON_SPRITE = `
+const RAYLANE_FILE_ICON_SPRITE = `
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">
   <!-- Lucide Film icon, ISC license. -->
   <symbol id="t3-file-icon-video" viewBox="0 0 24 24">
@@ -147,10 +147,10 @@ const COBYTE_FILE_ICON_SPRITE = `
   </symbol>
 </svg>`;
 
-export const COBYTE_PIERRE_ICONS = {
+export const RAYLANE_PIERRE_ICONS = {
   set: "complete",
   colored: true,
-  spriteSheet: COBYTE_FILE_ICON_SPRITE,
+  spriteSheet: RAYLANE_FILE_ICON_SPRITE,
   byFileName: {
     "package.json": "file-tree-builtin-npm",
     "tsconfig.json": "file-tree-builtin-typescript",
@@ -244,7 +244,7 @@ export const COBYTE_PIERRE_ICONS = {
   },
 } satisfies FileTreeIcons;
 
-const completeIconResolver = createFileTreeIconResolver(COBYTE_PIERRE_ICONS);
+const completeIconResolver = createFileTreeIconResolver(RAYLANE_PIERRE_ICONS);
 
 const LANGUAGE_EXTENSION_ALIASES: Record<string, string> = {
   bash: "sh",
@@ -335,6 +335,6 @@ export function ensurePierreIconSprite(): void {
   container.style.height = "0";
   container.style.overflow = "hidden";
   container.style.pointerEvents = "none";
-  container.innerHTML = `${getBuiltInSpriteSheet("complete")}${COBYTE_FILE_ICON_SPRITE}`;
+  container.innerHTML = `${getBuiltInSpriteSheet("complete")}${RAYLANE_FILE_ICON_SPRITE}`;
   document.body.prepend(container);
 }

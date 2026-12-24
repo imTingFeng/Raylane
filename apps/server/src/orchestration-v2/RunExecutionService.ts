@@ -1,5 +1,5 @@
 import { makeAssistantStreamingFilter } from "./assistantStreaming.ts";
-import { resolveProjectSettings } from "@cobyte/shared/projectSettings";
+import { resolveProjectSettings } from "@raylane/shared/projectSettings";
 import {
   isDelegatedAppThread,
   isOrchestrationV2WorkActive,
@@ -25,7 +25,7 @@ import {
   type RunAttemptId,
   type ThreadId,
   type TurnItemId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Context from "effect/Context";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
@@ -43,8 +43,8 @@ import * as Stream from "effect/Stream";
 
 import * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
 import * as McpAppModelContext from "../mcpApps/McpAppModelContext.ts";
-import * as PluginKernel from "@cobyte/plugin-kernel"; // cobyte-seam-import:run-turn-contrib
-import * as ProviderContinuationRequests from "@cobyte/provider-core/server/ProviderContinuationRequests"; // cobyte-seam-import:run-turn-contrib
+import * as PluginKernel from "@raylane/plugin-kernel"; // cobyte-seam-import:run-turn-contrib
+import * as ProviderContinuationRequests from "@raylane/provider-core/server/ProviderContinuationRequests"; // cobyte-seam-import:run-turn-contrib
 import {
   makeMidTurnCompactionGuard,
   type MidTurnCompactionGuardHandle,
@@ -53,9 +53,9 @@ import * as PreviewAgentActivity from "../preview/PreviewAgentActivity.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as CheckpointService from "./CheckpointService.ts";
 import * as EventSink from "./EventSink.ts";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
-import { PROVIDER_STOP_REASON_SIGNAL } from "@cobyte/provider-core/server/subagentProjection";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
+import { PROVIDER_STOP_REASON_SIGNAL } from "@raylane/provider-core/server/subagentProjection";
 import * as ProviderEventIngestor from "./ProviderEventIngestor.ts";
 // cobyte-idea-sync:prune-t3-legacy -- removed no-op ProviderUsageAnalytics
 import type { ProjectionStoreV2Error } from "./ProjectionStore.ts";
@@ -63,7 +63,7 @@ import {
   knownProviderFailureMessage,
   makeProviderFailure,
   makeProviderFailureTurnItem,
-} from "@cobyte/provider-core/server/failure";
+} from "@raylane/provider-core/server/failure";
 import { makeInterruptResultTurnItem } from "./runInterruptResult.ts";
 import * as RunFinalizationService from "./RunFinalizationService.ts";
 import * as SharedWorktreeCoordinationService from "./SharedWorktreeCoordinationService.ts";
@@ -707,7 +707,7 @@ export interface RunExecutionServiceV2Shape {
 export class RunExecutionServiceV2 extends Context.Service<
   RunExecutionServiceV2,
   RunExecutionServiceV2Shape
->()("cobyte/orchestration-v2/RunExecutionService/RunExecutionServiceV2") {}
+>()("raylane/orchestration-v2/RunExecutionService/RunExecutionServiceV2") {}
 
 export const layer: Layer.Layer<
   RunExecutionServiceV2,

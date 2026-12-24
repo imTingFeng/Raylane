@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
-namespace CoByte.Components
+namespace Raylane.Components
 {
     // The installer gets a desktop that is never made visible. All window searches
     // are rooted in that desktop. No global input or foreground changes are needed.
@@ -54,7 +54,7 @@ namespace CoByte.Components
         [DllImport("kernel32")] private static extern bool CloseHandle(IntPtr handle);
         [DllImport("kernel32")] private static extern bool GetExitCodeProcess(IntPtr process, out int code);
 
-        private readonly string name = "CoByteWizard" + Guid.NewGuid().ToString("N");
+        private readonly string name = "RaylaneWizard" + Guid.NewGuid().ToString("N");
         private readonly IntPtr previous = GetThreadDesktop(GetCurrentThreadId());
         private readonly IntPtr desktop;
         private IntPtr handle;

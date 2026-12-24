@@ -1,6 +1,6 @@
-import { scopeThreadRef, scopedThreadKey } from "@cobyte/client-runtime/environment";
-import { effectiveSnoozed } from "@cobyte/client-runtime/state/thread-settled";
-import { isListedThreadLineage } from "@cobyte/contracts";
+import { scopeThreadRef, scopedThreadKey } from "@raylane/client-runtime/environment";
+import { effectiveSnoozed } from "@raylane/client-runtime/state/thread-settled";
+import { isListedThreadLineage } from "@raylane/contracts";
 import type { AnyRouter } from "@tanstack/react-router";
 import type { AtomRegistry } from "effect/reactivity";
 

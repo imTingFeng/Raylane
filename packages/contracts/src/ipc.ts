@@ -1233,7 +1233,7 @@ export interface DesktopBridge {
     | null;
   setKeepAliveOnClientExit?: (enabled: boolean) => Promise<void>;
   manageLocalComponent?: (action: LocalComponentAction) => Promise<LocalComponentStatus>;
-  /** The environment ID recorded in this app's CoByte home, such as its own machine's background service. */
+  /** The environment ID recorded in this app's Raylane home, such as its own machine's background service. */
   getHostEnvironmentId?: () => Promise<string | null>;
   getLocalEnvironmentBearerToken: () => Promise<string>;
   getClientSettings: () => Promise<ClientSettings | null>;
@@ -1338,7 +1338,7 @@ export interface DesktopBridge {
     uninstall: () => Promise<DesktopCliCommandState>;
     addToPath: () => Promise<DesktopCliCommandState>;
   };
-  /** Windows-only helper to add Antigravity and CoByte folders to Windows Defender exclusions. */
+  /** Windows-only helper to add Antigravity and Raylane folders to Windows Defender exclusions. */
   windowsDefenderExclusions?: {
     getState: () => Promise<DesktopWindowsDefenderExclusionsState>;
     apply: (
@@ -1356,7 +1356,7 @@ export interface DesktopBridge {
     onRequest: (listener: (request: DesktopAppActivationRequest) => void) => () => void;
   };
   preview: DesktopPreviewBridge;
-  /** Bidirectional E2EE/PoP connector for remote CoByte hosts over `cobyte-relay`. */
+  /** Bidirectional E2EE/PoP connector for remote Raylane hosts over `raylane-relay`. */
   readonly relayConnector?: DesktopRelayBridge;
 }
 

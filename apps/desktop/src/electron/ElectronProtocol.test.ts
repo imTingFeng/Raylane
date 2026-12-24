@@ -1,6 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Sign a temporary UI bundle for the cold-start protocol test.
 import * as NodeCrypto from "node:crypto";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -66,14 +66,14 @@ describe("ElectronProtocol", () => {
       });
       const protocol = yield* ElectronProtocol.ElectronProtocol;
       yield* protocol.registerDesktopProtocol({
-        scheme: "cobyte",
+        scheme: "raylane",
         assetDirectory: stateDir,
         identityFrontendApiHostname: undefined,
         localUi: { stateDir, version },
       });
       const request = (path: string) =>
         Effect.promise(() =>
-          handler!(new Request("cobyte://app/" + path)).then((response) => response.text()),
+          handler!(new Request("raylane://app/" + path)).then((response) => response.text()),
         );
       const page = yield* request("workspace");
       assert.include(page, signature.toString("base64"));
@@ -99,12 +99,12 @@ describe("ElectronProtocol", () => {
       });
       const protocol = yield* ElectronProtocol.ElectronProtocol;
       yield* protocol.registerDesktopProtocol({
-        scheme: "cobyte",
+        scheme: "raylane",
         assetDirectory: directory,
         identityFrontendApiHostname: undefined,
       });
       const request = (pathname: string, init?: RequestInit) =>
-        Effect.promise(() => handler!(new Request(`cobyte://app${pathname}`, init)));
+        Effect.promise(() => handler!(new Request(`raylane://app${pathname}`, init)));
 
       const page = yield* request("/settings/connections");
       assert.equal(cacheSizeMock.mock.calls.length, 1);
@@ -143,7 +143,7 @@ describe("ElectronProtocol", () => {
         Effect.gen(function* () {
           const protocol = yield* ElectronProtocol.ElectronProtocol;
           yield* protocol.registerDesktopProtocol({
-            scheme: "cobyte-dev",
+            scheme: "raylane-dev",
             targetOrigin: new URL("http://127.0.0.1:3773/"),
             identityFrontendApiHostname: "clerk.cobyte.didyou.eat",
           });
@@ -151,11 +151,11 @@ describe("ElectronProtocol", () => {
 
           const response = yield* Effect.promise(() =>
             handler!(
-              new Request("cobyte-dev://app/api/health?verbose=1", {
+              new Request("raylane-dev://app/api/health?verbose=1", {
                 headers: {
                   accept: "application/json",
-                  origin: "cobyte-dev://app",
-                  referer: "cobyte-dev://app/",
+                  origin: "raylane-dev://app",
+                  referer: "raylane-dev://app/",
                   "sec-fetch-site": "same-origin",
                 },
               }),
@@ -172,18 +172,18 @@ describe("ElectronProtocol", () => {
           );
           assert.include(
             response.headers.get("content-security-policy") ?? "",
-            "img-src 'self' cobyte-dev: blob: data: http: https:",
+            "img-src 'self' raylane-dev: blob: data: http: https:",
           );
           assert.include(
             response.headers.get("content-security-policy") ?? "",
-            "font-src 'self' cobyte-dev: data:",
+            "font-src 'self' raylane-dev: data:",
           );
         }),
       );
 
       assert.deepEqual(
         handleMock.mock.calls.map((call) => call[0]),
-        ["cobyte-dev"],
+        ["raylane-dev"],
       );
       assert.equal(netFetchMock.mock.calls[0]?.[0], "http://127.0.0.1:3773/api/health?verbose=1");
       const forwardedHeaders = new Headers(netFetchMock.mock.calls[0]?.[1]?.headers);
@@ -191,7 +191,7 @@ describe("ElectronProtocol", () => {
       assert.isNull(forwardedHeaders.get("origin"));
       assert.isNull(forwardedHeaders.get("referer"));
       assert.isNull(forwardedHeaders.get("sec-fetch-site"));
-      assert.deepEqual(unhandleMock.mock.calls, [["cobyte-dev"]]);
+      assert.deepEqual(unhandleMock.mock.calls, [["raylane-dev"]]);
     }).pipe(Effect.provide(layerProtocol)),
   );
 
@@ -207,14 +207,14 @@ describe("ElectronProtocol", () => {
         Effect.gen(function* () {
           const protocol = yield* ElectronProtocol.ElectronProtocol;
           yield* protocol.registerDesktopProtocol({
-            scheme: "cobyte-dev",
+            scheme: "raylane-dev",
             targetOrigin: new URL("http://127.0.0.1:5733/"),
             identityFrontendApiHostname: undefined,
           });
           yield* Effect.promise(() =>
-            handler!(new Request("cobyte-dev://app//example.com/src/main.tsx?t=1")),
+            handler!(new Request("raylane-dev://app//example.com/src/main.tsx?t=1")),
           );
-          yield* Effect.promise(() => handler!(new Request("cobyte-dev://app/\\example.com/")));
+          yield* Effect.promise(() => handler!(new Request("raylane-dev://app/\\example.com/")));
         }),
       );
 
@@ -239,11 +239,11 @@ describe("ElectronProtocol", () => {
         Effect.gen(function* () {
           const protocol = yield* ElectronProtocol.ElectronProtocol;
           yield* protocol.registerDesktopProtocol({
-            scheme: "cobyte",
+            scheme: "raylane",
             targetOrigin: new URL("http://127.0.0.1:3773/"),
             identityFrontendApiHostname: undefined,
           });
-          return yield* Effect.promise(() => handler!(new Request("cobyte://other/")));
+          return yield* Effect.promise(() => handler!(new Request("raylane://other/")));
         }),
       );
 

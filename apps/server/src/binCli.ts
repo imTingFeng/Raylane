@@ -7,7 +7,7 @@ import * as Layer from "effect/Layer";
 import { Command } from "effect/cli";
 import * as CliError from "effect/cli/CliError";
 
-import * as NetService from "@cobyte/shared/Net";
+import * as NetService from "@raylane/shared/Net";
 import packageJson from "../package.json" with { type: "json" };
 import { acpMcpBridgeCommand, acpMcpCallCommand } from "./cli/acpMcpBridge.ts";
 import { authCommand } from "./cli/auth.ts";
@@ -41,18 +41,18 @@ import { statusCommand, upCommand } from "./cli/up.ts";
 const layerCliRuntime = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer);
 
 export const makeCli = () =>
-  Command.make("cobyte", { ...sharedServerCommandFlags }).pipe(
+  Command.make("raylane", { ...sharedServerCommandFlags }).pipe(
     Command.withDescription(
       serverOnlyBuild
-        ? "Run the CoByte API server in this terminal and print pairing details for a separate client."
-        : "Run CoByte in this terminal and open it in your browser. To use it from your other devices, run `cobyte up`.",
+        ? "Run the Raylane API server in this terminal and print pairing details for a separate client."
+        : "Run Raylane in this terminal and open it in your browser. To use it from your other devices, run `raylane up`.",
     ),
     Command.withHandler(runDefaultServerCommand),
     Command.withSubcommands([
       Command.make("help").pipe(
         Command.withDescription("Show command help."),
         Command.withHandler(() =>
-          Effect.fail(new CliError.ShowHelp({ commandPath: ["cobyte"], errors: [] })),
+          Effect.fail(new CliError.ShowHelp({ commandPath: ["raylane"], errors: [] })),
         ),
       ),
       acpMcpBridgeCommand,

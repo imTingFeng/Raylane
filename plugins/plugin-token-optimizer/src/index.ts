@@ -4,7 +4,7 @@ import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
 import * as Effect from "effect/Effect";
-import { openIsolatedPluginSqlite } from "@cobyte/plugin-kernel/storage";
+import { openIsolatedPluginSqlite } from "@raylane/plugin-kernel/storage";
 import {
   computeProfileKey,
   type AdapterCacheProfile,
@@ -13,12 +13,12 @@ import {
   type OutboundTurnPayload,
   type ProfileShiftEvent,
   type ToolCompactionStrategy,
-} from "@cobyte/plugin-sdk/cacheGuard";
-import type { CoBytePluginManifest } from "@cobyte/plugin-sdk/manifest";
-import { defineServerPlugin, type PluginServerContext } from "@cobyte/plugin-sdk/server";
-import type { JsonNode } from "@cobyte/plugin-ui-renderer/protocol";
+} from "@raylane/plugin-sdk/cacheGuard";
+import type { RaylanePluginManifest } from "@raylane/plugin-sdk/manifest";
+import { defineServerPlugin, type PluginServerContext } from "@raylane/plugin-sdk/server";
+import type { JsonNode } from "@raylane/plugin-ui-renderer/protocol";
 
-export const TOKEN_OPTIMIZER_MANIFEST: CoBytePluginManifest = {
+export const TOKEN_OPTIMIZER_MANIFEST: RaylanePluginManifest = {
   id: "builtin.token-optimizer",
   name: "Token Optimizer & CacheGuard",
   version: "0.1.0",
@@ -233,7 +233,7 @@ export class CacheGuardEngine {
 }
 
 /**
- * Law #5 spill helper: writes oversized tool output to ~/.cobyte/artifacts/<threadId>/
+ * Law #5 spill helper: writes oversized tool output to ~/.raylane/artifacts/<threadId>/
  * and returns a compact reference marker for turn-boundary replacement.
  */
 export function spillOversizedToolOutput(input: {

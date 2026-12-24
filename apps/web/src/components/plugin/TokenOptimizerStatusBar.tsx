@@ -1,6 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
-import { createEnvironmentRpcCommand } from "@cobyte/client-runtime/state/runtime";
-import { AuthOrchestrationOperateScope, WS_METHODS, type ScopedThreadRef } from "@cobyte/contracts";
+import { createEnvironmentRpcCommand } from "@raylane/client-runtime/state/runtime";
+import {
+  AuthOrchestrationOperateScope,
+  WS_METHODS,
+  type ScopedThreadRef,
+} from "@raylane/contracts";
 import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
 import { T, useGT, Var } from "gt-react";
@@ -17,7 +21,7 @@ import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import {
   clearActiveObservabilityThread,
   DEFAULT_TOKEN_OPTIMIZER_RUNTIME_CONFIG,
-  openCoByteModal,
+  openRaylaneModal,
   setActiveObservabilityThread,
   setTokenOptimizerRuntimeConfig,
   usePluginSlotState,
@@ -32,7 +36,7 @@ import {
 } from "./tokenOptimizerMetrics";
 
 const tokenOptimizerStatusCommand = createEnvironmentRpcCommand(connectionAtomRuntime, {
-  label: "cobyte:token-optimizer:status",
+  label: "raylane:token-optimizer:status",
   tag: WS_METHODS.pluginsInvoke,
 });
 
@@ -77,7 +81,7 @@ export function useTokenOptimizerObservability(threadRef: ScopedThreadRef | null
   const threadState = useEnvironmentThread(threadEnvironmentId, threadId);
   const projection = Option.getOrNull(threadState.data);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- tracks active chat thread so Control Center X-Ray targets the live thread and releases it on unmount
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- tracks active chat thread so Control Center X-Ray targets the live thread and releases it on unmount
   useEffect(() => {
     if (threadEnvironmentId === null || threadId === null) return;
     const scopedRef: ScopedThreadRef = { environmentId: threadEnvironmentId, threadId };
@@ -87,7 +91,7 @@ export function useTokenOptimizerObservability(threadRef: ScopedThreadRef | null
     };
   }, [threadEnvironmentId, threadId]);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- fetches builtin.token-optimizer config on connect and control-plane hot reload
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- fetches builtin.token-optimizer config on connect and control-plane hot reload
   useEffect(() => {
     if (!environmentId) return;
     let cancelled = false;
@@ -121,7 +125,7 @@ export function useTokenOptimizerObservability(threadRef: ScopedThreadRef | null
   const isLiveRunning = hasActiveThreadRun(projection);
   const [tickNowMs, setTickNowMs] = useState<number>(() => Date.now());
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- runs a 1s clock strictly while a turn is actively streaming so TTFT/elapsed/Watchdog tick live
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- runs a 1s clock strictly while a turn is actively streaming so TTFT/elapsed/Watchdog tick live
   useEffect(() => {
     if (!isLiveRunning) return;
     const timer = window.setInterval(() => {
@@ -196,8 +200,8 @@ export function TokenOptimizerWatchdogBanner({
 
   return (
     <div
-      data-cobyte-watchdog-banner="true"
-      data-cobyte-watchdog-level={watchdog.level}
+      data-raylane-watchdog-banner="true"
+      data-raylane-watchdog-level={watchdog.level}
       className={cn(
         "flex flex-wrap items-center justify-between gap-2 rounded-md border px-2 py-1 text-2xs",
         watchdog.level === "critical"
@@ -217,7 +221,7 @@ export function TokenOptimizerWatchdogBanner({
       <div className="flex shrink-0 items-center gap-1.5">
         <button
           type="button"
-          onClick={() => openCoByteModal("xray", "chat", threadRef)}
+          onClick={() => openRaylaneModal("xray", "chat", threadRef)}
           className="rounded border border-current/25 px-1.5 py-0.5 font-medium hover:bg-background/60"
         >
           <T>X-Ray</T>
@@ -290,9 +294,9 @@ export function TokenOptimizerMetricsPill({
   return (
     <button
       type="button"
-      data-cobyte-token-metrics="true"
-      data-cobyte-cache-status={cacheStatus}
-      onClick={() => openCoByteModal("xray", "chat", threadRef)}
+      data-raylane-token-metrics="true"
+      data-raylane-cache-status={cacheStatus}
+      onClick={() => openRaylaneModal("xray", "chat", threadRef)}
       aria-label={gt("Open Context X-Ray performance breakdown")}
       className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded px-1.5 py-0.5 font-mono text-2xs tabular-nums text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
     >

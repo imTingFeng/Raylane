@@ -2,8 +2,8 @@ import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Schedule from "effect/Schedule";
-import { isDesktopBackendShuttingDown } from "@cobyte/shared/desktopShutdown";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import { isDesktopBackendShuttingDown } from "@raylane/shared/desktopShutdown";
+import * as HostProcess from "@raylane/shared/HostProcess";
 
 const DEFAULT_POLL_INTERVAL = Duration.seconds(2);
 // The desktop's SIGTERM grace before it escalates to SIGKILL; a lost launcher cannot escalate.

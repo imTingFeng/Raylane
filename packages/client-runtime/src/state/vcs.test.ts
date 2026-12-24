@@ -12,7 +12,7 @@ import {
   SharedWorktreeReservationId,
   ThreadId,
   RunId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";

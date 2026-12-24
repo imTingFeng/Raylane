@@ -1,4 +1,4 @@
-import { resolveLanguagePreference } from "@cobyte/shared/uiLanguage";
+import { resolveLanguagePreference } from "@raylane/shared/uiLanguage";
 import { getTranslationsSnapshot } from "gt-react";
 
 import {

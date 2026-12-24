@@ -9,9 +9,9 @@ import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 
-import { openHashChainedAuditLog, type HashChainedAuditWriter } from "@cobyte/plugin-kernel";
+import { openHashChainedAuditLog, type HashChainedAuditWriter } from "@raylane/plugin-kernel";
 
-import type { LegacySourceBrand } from "@cobyte/plugin-sdk/legacyImporter";
+import type { LegacySourceBrand } from "@raylane/plugin-sdk/legacyImporter";
 
 const DEFAULT_APPROVAL_TTL_MS = 10 * 60_000;
 

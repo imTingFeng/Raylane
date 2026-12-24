@@ -1,4 +1,4 @@
-import type { PreviewAnnotationPoint } from "@cobyte/contracts";
+import type { PreviewAnnotationPoint } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

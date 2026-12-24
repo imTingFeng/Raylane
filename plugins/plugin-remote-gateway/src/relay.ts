@@ -7,7 +7,7 @@ import * as NodeTimersPromises from "node:timers/promises";
 import type * as NodeTls from "node:tls";
 import WebSocket, { createWebSocketStream } from "ws";
 import { Server, type Stream } from "yamux-js";
-import { decodeRemoteBody, encodeRemoteReply } from "@cobyte/surface-bridge/transport";
+import { decodeRemoteBody, encodeRemoteReply } from "@raylane/surface-bridge/transport";
 import { RemoteError, type RemoteGateway } from "./index.ts";
 import {
   createTunneledTlsConnector,
@@ -291,7 +291,7 @@ async function dial(options: RelayOptions, gateway: RemoteGateway, signal: Abort
           : {}),
       headers: {
         Authorization: "Bearer " + options.hostToken,
-        "X-CoByte-Route": NodeCrypto.createHash("sha256")
+        "X-Raylane-Route": NodeCrypto.createHash("sha256")
           .update(options.routeToken)
           .digest("base64url"),
       },

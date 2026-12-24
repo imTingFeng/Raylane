@@ -1,5 +1,5 @@
 // @effect-diagnostics globalTimers:off -- A plain Node child; the poll runs outside any Effect fiber.
-import { SNAP_SHOT_MODIFIERS, type SnapShotModifier } from "@cobyte/contracts";
+import { SNAP_SHOT_MODIFIERS, type SnapShotModifier } from "@raylane/contracts";
 
 import { loadWindowsForegroundApi } from "../electron/WindowsForeground.ts";
 import { WINDOWS_MODIFIER_PAIR_VIRTUAL_KEYS } from "./snapShot.ts";

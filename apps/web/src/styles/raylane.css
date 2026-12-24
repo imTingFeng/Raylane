@@ -225,7 +225,7 @@ html.raylane-ui.dark {
 
 /* Hide duplicate quotas in composer strip (shown once in bottom RaylaneStatusBar) */
 .rl-shell:has([data-raylane-status-bar])
-  [data-cobyte-slot="statusBarItem"]
+  [data-raylane-slot="statusBarItem"]
   [data-subscription-quota] {
   display: none;
 }

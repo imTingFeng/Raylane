@@ -2,7 +2,7 @@ import type {
   PullRequestInvolvement,
   PullRequestListFilters,
   PullRequestListResult,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import type { PullRequestTabStatusSeed } from "./pullRequestTabTypes";
 import { pullRequestSurfaceId } from "~/rightPanelStore";

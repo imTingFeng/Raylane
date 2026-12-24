@@ -7,7 +7,7 @@ import {
   type PullRequestLinkedThreadsResult,
   type RepositoryIdentity,
   type ThreadPullRequestLink,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -29,27 +29,27 @@ describe("findPromptLinkProjects", () => {
     const projects = [
       {
         id: "fork",
-        repositoryIdentity: identity("github.com/kaku1210/CoByte", "github.com/me/cobyte"),
+        repositoryIdentity: identity("github.com/imTingFeng/Raylane", "github.com/me/raylane"),
       },
       { id: "none", repositoryIdentity: null },
-      { id: "recent", repositoryIdentity: identity("github.com/Kaku1210/CoByte") },
-      { id: "older", repositoryIdentity: identity("github.com/kaku1210/cobyte") },
+      { id: "recent", repositoryIdentity: identity("github.com/imTingFeng/Raylane") },
+      { id: "older", repositoryIdentity: identity("github.com/imTingFeng/Raylane") },
     ];
     const ids = (owner: string, name: string) =>
       findPromptLinkProjects(projects, { owner, name }).map((project) => project.id);
-    expect(ids("kaku1210", "cobyte")).toEqual(["recent", "older"]);
-    expect(ids("me", "cobyte")).toEqual(["fork"]);
+    expect(ids("imTingFeng", "raylane")).toEqual(["recent", "older"]);
+    expect(ids("me", "raylane")).toEqual(["fork"]);
     expect(ids("gitlab", "x")).toEqual([]);
   });
 
   it("matches a checkout of the repository's GitCafe mirror", () => {
     const projects = [
-      { id: "gitcafe", repositoryIdentity: identity("git.cafe/kaku1210/CoByte") },
-      { id: "staging", repositoryIdentity: identity("staging.git.cafe/kaku1210/CoByte") },
-      { id: "gitlab", repositoryIdentity: identity("gitlab.com/kaku1210/CoByte") },
+      { id: "gitcafe", repositoryIdentity: identity("git.cafe/imTingFeng/Raylane") },
+      { id: "staging", repositoryIdentity: identity("staging.git.cafe/imTingFeng/Raylane") },
+      { id: "gitlab", repositoryIdentity: identity("gitlab.com/imTingFeng/Raylane") },
     ];
     expect(
-      findPromptLinkProjects(projects, { owner: "kaku1210", name: "cobyte" }).map(
+      findPromptLinkProjects(projects, { owner: "imTingFeng", name: "raylane" }).map(
         (project) => project.id,
       ),
     ).toEqual(["gitcafe", "staging"]);

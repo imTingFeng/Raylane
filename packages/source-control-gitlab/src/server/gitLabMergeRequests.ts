@@ -1,12 +1,12 @@
-import { trimOptionalString } from "@cobyte/source-control-core/server/pullRequestUtils";
+import { trimOptionalString } from "@raylane/source-control-core/server/pullRequestUtils";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import { PositiveInt, TrimmedNonEmptyString } from "@cobyte/contracts";
-import { decodeJsonResult } from "@cobyte/shared/schemaJson";
+import { PositiveInt, TrimmedNonEmptyString } from "@raylane/contracts";
+import { decodeJsonResult } from "@raylane/shared/schemaJson";
 
 export interface NormalizedGitLabMergeRequestRecord {
   readonly number: number;

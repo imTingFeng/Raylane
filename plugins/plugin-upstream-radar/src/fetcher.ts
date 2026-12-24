@@ -279,7 +279,7 @@ export function createGitHubUpstreamSource(
   const manifestHosts = options.manifestAllowedHosts ?? DEFAULT_RADAR_ALLOWED_HOSTS;
   const allowedHosts = intersectAllowedHosts(options.allowedHosts ?? manifestHosts, manifestHosts);
   const telemetryPolicy = options.telemetryPolicy ?? DEFAULT_DENIED_TELEMETRY_POLICY;
-  const userAgent = options.userAgent ?? "CoByte-Upstream-Radar/0.2";
+  const userAgent = options.userAgent ?? "Raylane-Upstream-Radar/0.2";
   const maxDiffBytes = options.maxDiffBytes ?? DEFAULT_MAX_DIFF_BYTES;
   const requestTimeoutMs = options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
 

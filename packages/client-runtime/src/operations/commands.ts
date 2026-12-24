@@ -1,6 +1,6 @@
 import { msg } from "gt-i18n";
 import { translatableMessage } from "../errors/translatable.ts";
-import { remapComposerContextAttachments } from "@cobyte/shared/composerContextReferences";
+import { remapComposerContextAttachments } from "@raylane/shared/composerContextReferences";
 import {
   type ThreadLinkedPullRequest,
   CommandId,
@@ -34,9 +34,9 @@ import {
   type ThreadId,
   type ThreadEnvMode,
   type UploadChatAttachment,
-} from "@cobyte/contracts";
-import { derivePendingBackgroundWork } from "@cobyte/shared/orchestrationV2PendingBackgroundWork";
-import { visibleThreadPullRequests } from "@cobyte/shared/threadPullRequests";
+} from "@raylane/contracts";
+import { derivePendingBackgroundWork } from "@raylane/shared/orchestrationV2PendingBackgroundWork";
+import { visibleThreadPullRequests } from "@raylane/shared/threadPullRequests";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
@@ -156,7 +156,7 @@ export interface VisitThreadInput extends ThreadCommandInput {
 export type MarkThreadUnreadInput = ThreadCommandInput;
 
 export interface UpdateThreadMetadataInput extends ThreadCommandInput {
-  readonly limitRecovery?: import("@cobyte/contracts").OrchestrationV2LimitRecoveryUpdate | null;
+  readonly limitRecovery?: import("@raylane/contracts").OrchestrationV2LimitRecoveryUpdate | null;
   readonly title?: string;
   readonly modelSelection?: ModelSelection;
   readonly branch?: string | null;
@@ -211,8 +211,8 @@ export interface StartThreadTurnInput extends ThreadCommandInput {
     readonly role: "user";
     readonly text: string;
     readonly attachments: ReadonlyArray<ChatAttachment | UploadChatAttachment>;
-    readonly context?: import("@cobyte/contracts").OrchestrationMessageContext;
-    readonly idleCompaction?: import("@cobyte/contracts").OrchestrationV2IdleCompaction;
+    readonly context?: import("@raylane/contracts").OrchestrationMessageContext;
+    readonly idleCompaction?: import("@raylane/contracts").OrchestrationV2IdleCompaction;
   };
   readonly modelSelection?: ModelSelection;
   readonly titleSeed?: string;
@@ -243,7 +243,7 @@ export interface RespondToThreadApprovalInput extends ThreadCommandInput {
 export interface RespondToThreadUserInputInput extends ThreadCommandInput {
   readonly requestId: RuntimeRequestId;
   readonly answers: ProviderUserInputAnswers;
-  readonly attachmentsByQuestionId?: import("@cobyte/contracts").UserInputAttachments;
+  readonly attachmentsByQuestionId?: import("@raylane/contracts").UserInputAttachments;
 }
 
 export interface DismissThreadUserInputInput extends ThreadCommandInput {
@@ -329,7 +329,7 @@ export interface EditQueuedRunInput extends ThreadCommandInput {
   readonly edit?: {
     readonly messageId: MessageId;
     readonly attachments: ReadonlyArray<ChatAttachment | UploadChatAttachment>;
-    readonly context?: import("@cobyte/contracts").OrchestrationMessageContext;
+    readonly context?: import("@raylane/contracts").OrchestrationMessageContext;
   };
 }
 

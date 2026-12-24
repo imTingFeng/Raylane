@@ -2,8 +2,8 @@ import {
   RelayAuthInvalidError,
   RelayEnvironmentConnectNotAuthorizedError,
   RelayEnvironmentEndpointTimedOutError,
-} from "@cobyte/contracts/relay";
-import { EnvironmentAuthInvalidError } from "@cobyte/contracts";
+} from "@raylane/contracts/relay";
+import { EnvironmentAuthInvalidError } from "@raylane/contracts";
 import { describe, expect, it } from "@effect/vitest";
 
 import {
@@ -55,13 +55,13 @@ describe("mapManagedRelayError", () => {
     expect(mapConnectRefusal("managed_endpoint_allocation_not_ready")).toMatchObject({
       _tag: "ConnectionTransientError",
       reason: "endpoint-unavailable",
-      detail: "The environment's CoByte Connect tunnel is still being set up.",
+      detail: "The environment's Raylane Connect tunnel is still being set up.",
       traceId: "trace-connect-refused",
     });
     expect(mapConnectRefusal("endpoint_provider_not_managed")).toMatchObject({
       _tag: "ConnectionBlockedError",
       reason: "permission",
-      detail: expect.stringContaining("turn CoByte Connect on"),
+      detail: expect.stringContaining("turn Raylane Connect on"),
     });
     expect(mapConnectRefusal(undefined)).toMatchObject({
       _tag: "ConnectionBlockedError",

@@ -1,16 +1,16 @@
 // @effect-diagnostics nodeBuiltinImport:off - Effect has no incremental digest or free-space query.
-import { expandHomePath } from "@cobyte/provider-core/server/pathExpansion";
+import { expandHomePath } from "@raylane/provider-core/server/pathExpansion";
 import * as ModelManifest from "./ModelManifest.ts";
-import { cliArchiveTarCommand } from "@cobyte/shared/cliRelease";
-import { compareSemverVersions } from "@cobyte/shared/semver";
+import { cliArchiveTarCommand } from "@raylane/shared/cliRelease";
+import { compareSemverVersions } from "@raylane/shared/semver";
 import {
   ProviderDriverKind,
   type ProviderInstallState,
   type ServerProviderCompatibilityAdvisory,
-} from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { resolveNodeExecutable, nodeRuntimeUnavailableMessage } from "@cobyte/shared/nodeRuntime";
-import { resolveCommandPath } from "@cobyte/shared/shell";
+} from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { resolveNodeExecutable, nodeRuntimeUnavailableMessage } from "@raylane/shared/nodeRuntime";
+import { resolveCommandPath } from "@raylane/shared/shell";
 import * as Clock from "effect/Clock";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
@@ -128,7 +128,7 @@ interface AntigravityInstallationService {
 export class AntigravityInstallation extends Context.Service<
   AntigravityInstallation,
   AntigravityInstallationService
->()("cobyte/provider/AntigravityInstallation") {
+>()("raylane/provider/AntigravityInstallation") {
   static readonly layer = Layer.effect(
     AntigravityInstallation,
     Effect.gen(function* () {
@@ -517,7 +517,7 @@ export const makeAntigravityInstallation = Effect.fn("AntigravityInstallation.ma
         _tag: "repairable" as const,
         error: installationError(
           "resolve",
-          `Antigravity ${record.version} predates the Antigravity CLI and no longer works with this CoByte release. Update it in Antigravity setup.`,
+          `Antigravity ${record.version} predates the Antigravity CLI and no longer works with this Raylane release. Update it in Antigravity setup.`,
         ),
       };
     }
@@ -768,7 +768,7 @@ export const makeAntigravityInstallation = Effect.fn("AntigravityInstallation.ma
       if (yield* isWithdrawn(installed.version))
         return yield* installationError(
           "resolve",
-          `Antigravity ${installed.version} no longer works with this CoByte release. Update it in Antigravity setup.`,
+          `Antigravity ${installed.version} no longer works with this Raylane release. Update it in Antigravity setup.`,
         );
       yield* recordActiveCache(installed, active.releaseId, activeContents);
       return installed;

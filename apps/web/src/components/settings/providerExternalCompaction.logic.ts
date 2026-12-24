@@ -16,16 +16,16 @@ import {
   type ProviderOptionSelection,
   type ServerProvider,
   type UnifiedSettings,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   readProviderExternalCompactionSettings,
   withDefaultExternalCompactionReasoningOption,
-} from "@cobyte/shared/externalCompaction";
+} from "@raylane/shared/externalCompaction";
 import {
   createModelSelection,
   readCustomModelEntries,
   resolveSelectableModel,
-} from "@cobyte/shared/model";
+} from "@raylane/shared/model";
 
 import type { ProviderInstanceEntry } from "../../providerInstances";
 

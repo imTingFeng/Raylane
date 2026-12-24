@@ -270,7 +270,7 @@ export function Timeline({
               <article style={dx ? { transform: `translate3d(${dx}px, 0, 0)` } : undefined}>
                 <div class="message-head">
                   <small class={m.outboxState === "stopped" ? "status-warn" : undefined}>
-                    {m.role === "user" ? "You" : "CoByte"}
+                    {m.role === "user" ? "You" : "Raylane"}
                     {deliveryLabel(m)}
                   </small>
                   {onQuote && m.text.trim() && (

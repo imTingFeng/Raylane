@@ -1,5 +1,5 @@
-import { EnvironmentId, ThreadId } from "@cobyte/contracts";
-import { threadContextRecord } from "@cobyte/shared/composerContextReferences";
+import { EnvironmentId, ThreadId } from "@raylane/contracts";
+import { threadContextRecord } from "@raylane/shared/composerContextReferences";
 import { describe, expect, it } from "vite-plus/test";
 import { droppedThreadContextRecord } from "./threadContextDrop.logic";
 

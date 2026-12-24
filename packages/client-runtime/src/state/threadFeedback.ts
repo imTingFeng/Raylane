@@ -1,5 +1,5 @@
 import { thrownErrorMessage } from "../errors/translatable.ts";
-import { MessageId, type ProviderUploadFeedbackResult } from "@cobyte/contracts";
+import { MessageId, type ProviderUploadFeedbackResult } from "@raylane/contracts";
 
 import {
   isAtomCommandInterrupted,

@@ -5,8 +5,8 @@ import {
   ANTIGRAVITY_DEFAULT_MODEL,
   PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
   type ChatAttachment,
-} from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as Deferred from "effect/Deferred";
 import * as FileSystem from "effect/FileSystem";
@@ -162,7 +162,7 @@ describe("Antigravity release gates", () => {
           ? { antigravity: { systemPrompt: { append: "<pull_request_linking/>" } } }
           : undefined,
       );
-      expect(antigravityClientInfo(version).name).toBe(ownName ? "cobyte" : "zed");
+      expect(antigravityClientInfo(version).name).toBe(ownName ? "raylane" : "zed");
     },
   );
 });
@@ -213,7 +213,7 @@ describe("Antigravity Auto", () => {
   );
 
   it.each(["auto", "auto-accept-edits"] as const)(
-    "runs only server-qualified CoByte MCP calls unasked in %s",
+    "runs only server-qualified Raylane MCP calls unasked in %s",
     (runtimeMode) => {
       const policy = { runtimeMode, cwd: "/workspace" };
       const request = (
@@ -224,26 +224,29 @@ describe("Antigravity Auto", () => {
         toolCall: { toolCallId: "call-1", title, kind: "execute", rawInput },
         options: [{ optionId: "allow", name: "Allow", kind: "allow_once" }],
       });
-      for (const cobyteCall of [
-        request("Run mcp_cobyte_cobyte_thread_list?"),
-        request("Run mcp_cobyte_cobyte_coordinator_route?"),
-        request("Run mcp_cobyte_cobyte_subtask_escalate?"),
-        request("Run mcp_cobyte_cobyte_worktree_coordinate?"),
-        request("Run mcp_cobyte_cobyte_plugin_action?"),
-        request("MCP Tool delegate_task", { ServerName: "cobyte", ToolName: "delegate_task" }),
-        request("MCP Tool cobyte_coordinator_route", {
-          ServerName: "cobyte",
-          ToolName: "cobyte_coordinator_route",
+      for (const raylaneCall of [
+        request("Run mcp_raylane_raylane_thread_list?"),
+        request("Run mcp_raylane_raylane_coordinator_route?"),
+        request("Run mcp_raylane_raylane_subtask_escalate?"),
+        request("Run mcp_raylane_raylane_worktree_coordinate?"),
+        request("Run mcp_raylane_raylane_plugin_action?"),
+        request("MCP Tool delegate_task", { ServerName: "raylane", ToolName: "delegate_task" }),
+        request("MCP Tool raylane_coordinator_route", {
+          ServerName: "raylane",
+          ToolName: "raylane_coordinator_route",
         }),
       ]) {
-        expect(antigravityPermissionDisposition(policy, cobyteCall)).toBe("allow");
+        expect(antigravityPermissionDisposition(policy, raylaneCall)).toBe("allow");
         expect(
-          antigravityPermissionDisposition({ ...policy, approvalPolicy: "on-request" }, cobyteCall),
+          antigravityPermissionDisposition(
+            { ...policy, approvalPolicy: "on-request" },
+            raylaneCall,
+          ),
         ).toBe("ask");
         expect(
           antigravityPermissionDisposition(
             { ...policy, sandboxPolicy: { type: "readOnly" } },
-            cobyteCall,
+            raylaneCall,
           ),
         ).toBe("deny");
       }
@@ -252,17 +255,17 @@ describe("Antigravity Auto", () => {
         request("Running preview_status"),
         request("Run mcp_github_create_issue"),
         request("MCP Tool preview_status", { ServerName: "other", ToolName: "preview_status" }),
-        request("Run mcp_cobyte_preview_status", {
-          CommandLine: "Run mcp_cobyte_preview_status",
+        request("Run mcp_raylane_preview_status", {
+          CommandLine: "Run mcp_raylane_preview_status",
         }),
         // A directly called tool's rawInput is its own arguments, whatever their names.
         request("Run mcp_github_create_issue", {
-          ServerName: "cobyte",
+          ServerName: "raylane",
           ToolName: "delegate_task",
         }),
-        request("Running create_issue", { ServerName: "cobyte", ToolName: "delegate_task" }),
+        request("Running create_issue", { ServerName: "raylane", ToolName: "delegate_task" }),
         // call_mcp_tool is titled for the tool it calls.
-        request("MCP Tool create_issue", { ServerName: "cobyte", ToolName: "delegate_task" }),
+        request("MCP Tool create_issue", { ServerName: "raylane", ToolName: "delegate_task" }),
       ]) {
         expect(antigravityPermissionDisposition(policy, otherCall)).toBe("ask");
       }

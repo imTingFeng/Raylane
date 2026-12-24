@@ -7,7 +7,7 @@ import {
   readTerminalOutputUpdate,
   terminalOutputText,
   type TerminalBufferState,
-} from "@cobyte/client-runtime/state/terminal";
+} from "@raylane/client-runtime/state/terminal";
 
 import { terminalPromptNavigationData, writeTerminalOutputUpdate } from "../TerminalViewport";
 import { GHOSTTY_CELL_WIDE, GhosttyTerminalCore, ghosttyCellText } from "./core";

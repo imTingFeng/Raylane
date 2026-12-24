@@ -1,4 +1,4 @@
-import type { ThreadId } from "@cobyte/contracts";
+import type { ThreadId } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import type * as Option from "effect/Option";
 

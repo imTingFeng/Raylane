@@ -5,8 +5,8 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 
-import * as SourceControlHost from "@cobyte/source-control-core/server/SourceControlHost";
-import * as TestSourceControlHost from "@cobyte/source-control-testing/TestSourceControlHost";
+import * as SourceControlHost from "@raylane/source-control-core/server/SourceControlHost";
+import * as TestSourceControlHost from "@raylane/source-control-testing/TestSourceControlHost";
 
 import * as GitHubAppAccess from "./GitHubAppAccess.ts";
 import { cascadeRebaseStack } from "./githubStackRebase.ts";

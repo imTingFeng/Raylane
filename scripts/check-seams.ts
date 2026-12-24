@@ -62,7 +62,7 @@ export const CORE_BOUNDARY_RULES: ReadonlyArray<CoreBoundaryRule> = [
     id: "no-pruned-workspace-imports",
     scopePrefix: ["apps/server/src/", "apps/web/src/", "apps/desktop/src/", "packages/"],
     forbiddenImportPattern:
-      /\b(?:from|import)\s+["'](?:@cobyte\/(?:mobile|marketing|issue-tracker-linear|source-control-(?:azure-devops|bitbucket|forgejo|gitcafe|tanstack-source|cursor-origin))(?:\b|\/)|@clerk\/(?:clerk-js|electron|electron-passkeys|react|expo(?:-native-components)?)(?:\b|\/))/,
+      /\b(?:from|import)\s+["'](?:@raylane\/(?:mobile|marketing|issue-tracker-linear|source-control-(?:azure-devops|bitbucket|forgejo|gitcafe|tanstack-source|cursor-origin))(?:\b|\/)|@clerk\/(?:clerk-js|electron|electron-passkeys|react|expo(?:-native-components)?)(?:\b|\/))/,
     reason:
       "Core workspaces must not import pruned mobile/marketing/Clerk/Linear/retired-SCM packages.",
   },
@@ -78,14 +78,14 @@ export const CORE_BOUNDARY_RULES: ReadonlyArray<CoreBoundaryRule> = [
       return resolved.startsWith("plugins/");
     },
     reason:
-      "Core workspaces must communicate with plugins through @cobyte/plugin-kernel registries rather than importing plugins/* source directly.",
+      "Core workspaces must communicate with plugins through @raylane/plugin-kernel registries rather than importing plugins/* source directly.",
   },
   {
     id: "plugin-ui-renderer-zero-effect",
     scopePrefix: ["packages/plugin-ui-renderer/src/"],
     forbiddenImportPattern: /\b(?:from|import)\s+["'](?:effect(?:\/[^"']*)?|@effect\/[^"']+)["']/,
     reason:
-      "@cobyte/plugin-ui-renderer must stay zero-effect so lightweight remote/mobile surfaces can share its protocol.",
+      "@raylane/plugin-ui-renderer must stay zero-effect so lightweight remote/mobile surfaces can share its protocol.",
   },
 ];
 
@@ -328,6 +328,10 @@ export function checkSeams(
   ledger: SeamLedger,
   options?: {
     readonly readFileLines?: (repoRelPath: string) => ReadonlyArray<string> | undefined;
+    readonly compareProjectedSource?: (
+      file: string,
+      lines: ReadonlyArray<string>,
+    ) => ReadonlyArray<DiffLineChange>;
     readonly readOldFileLines?: (repoRelPath: string) => ReadonlyArray<string> | undefined;
   },
 ): SeamCheckResult {
@@ -343,7 +347,8 @@ export function checkSeams(
   const violations: Array<SeamViolation> = [];
   const notices: Array<SeamNotice> = [];
 
-  for (const diff of diffs) {
+  for (const original of diffs) {
+    const diff = { ...original };
     const entries = fileIndex.get(diff.path);
     if (!entries || entries.length === 0) continue; // Outside protected seam ledger -> allowed.
 
@@ -370,7 +375,14 @@ export function checkSeams(
 
     const fullLines = options?.readFileLines?.(diff.path);
     const ranges = fullLines ? scanTaggedRanges(fullLines) : undefined;
-    const oldLines = options?.readOldFileLines?.(diff.path);
+    const baseLines = options?.readOldFileLines?.(diff.path);
+    const oldLines =
+      options?.compareProjectedSource && baseLines
+        ? projectRaylaneNamespace(baseLines.join("\n")).split("\n")
+        : baseLines;
+    if (options?.compareProjectedSource && oldLines && fullLines) {
+      diff.changes = options.compareProjectedSource(diff.path, oldLines);
+    }
     const oldRanges = oldLines ? scanTaggedRanges(oldLines) : ranges;
 
     // Track in-diff seam block & idea-sync state as fallback when full file lines are not supplied (pure diff fixtures).
@@ -525,6 +537,22 @@ export function checkSeams(
   };
 }
 
+// Project the pre-rename source into the current namespace before comparing protected
+// lines. Keep the original diff for reverse dependency checks and manual review.
+export function projectRaylaneNamespace(source: string): string {
+  return source
+    .replaceAll("CoByte", "Raylane")
+    .replaceAll("COBYTE", "RAYLANE")
+    .replace(/cobyte(?!-seam|-idea-sync)/g, "raylane")
+    .replace(
+      /^import \{ (\w+(?:, \w+)+) \} from "(@raylane\/[^"]+)";$/gm,
+      (line: string, names: string, specifier: string) =>
+        line.length > 100
+          ? "import {\n  " + names.split(", ").join(",\n  ") + ',\n} from "' + specifier + '";'
+          : line,
+    );
+}
+
 function runCli(): void {
   const repoRoot = NodePath.resolve(import.meta.dirname, "..");
   const ledgerPath = NodePath.join(repoRoot, "seam-ledger.json");
@@ -575,7 +603,42 @@ function runCli(): void {
   }
 
   const diffs = parseUnifiedDiff(diffRun.stdout);
+  const baseManifest = NodeChildProcess.spawnSync(
+    "git",
+    ["show", diffTarget + ":apps/server/package.json"],
+    {
+      cwd: repoRoot,
+      encoding: "utf8",
+    },
+  );
+  const crossingRename =
+    baseManifest.status === 0 &&
+    JSON.parse(baseManifest.stdout).name === "cobyte" &&
+    JSON.parse(NodeFS.readFileSync(NodePath.join(repoRoot, "apps/server/package.json"), "utf8"))
+      .name === "raylane";
   const result = checkSeams(diffs, ledger, {
+    ...(crossingRename
+      ? {
+          compareProjectedSource: (file: string, lines: ReadonlyArray<string>) => {
+            const delta = NodeChildProcess.spawnSync(
+              "git",
+              ["diff", "--no-index", "--no-ext-diff", "-U0", "--", "-", file],
+              {
+                cwd: repoRoot,
+                input: lines.join("\n"),
+                encoding: "utf8",
+                maxBuffer: 20 * 1024 * 1024,
+              },
+            );
+            if (delta.status === 0) return [];
+            const [parsed] = parseUnifiedDiff(delta.stdout ?? "");
+            if (delta.status !== 1 || parsed?.path !== file || !parsed.changes.length) {
+              throw new Error("Cannot compare the pre-rename base for " + file);
+            }
+            return parsed.changes;
+          },
+        }
+      : {}),
     readFileLines: (relPath) => {
       const abs = NodePath.join(repoRoot, relPath);
       if (!NodeFS.existsSync(abs)) return undefined;

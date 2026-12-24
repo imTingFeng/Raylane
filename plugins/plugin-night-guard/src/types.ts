@@ -1,5 +1,5 @@
-import type { JsonNode } from "@cobyte/plugin-ui-renderer/protocol";
-import type { SurfaceEvents } from "@cobyte/surface-bridge";
+import type { JsonNode } from "@raylane/plugin-ui-renderer/protocol";
+import type { SurfaceEvents } from "@raylane/surface-bridge";
 
 import type { NIGHT_GUARD_PLUGIN_ID, NightGuardConfig } from "./config.ts";
 import type { ManualQuietOverride, QuietWindowEvaluation } from "./quietWindow.ts";

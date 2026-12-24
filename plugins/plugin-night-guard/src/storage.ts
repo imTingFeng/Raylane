@@ -3,8 +3,8 @@ import * as NodePath from "node:path";
 
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { openPluginKvPool, PLUGIN_KV_MAX_VALUE_BYTES } from "@cobyte/plugin-kernel/storage";
-import type { PluginKvStore } from "@cobyte/plugin-sdk/server";
+import { openPluginKvPool, PLUGIN_KV_MAX_VALUE_BYTES } from "@raylane/plugin-kernel/storage";
+import type { PluginKvStore } from "@raylane/plugin-sdk/server";
 
 import { NIGHT_GUARD_PLUGIN_ID } from "./config.ts";
 import {
@@ -138,7 +138,7 @@ export function createKvBackedNightGuardStore(
 
 /**
  * Opens an isolated SQLite-backed KV store inside `<pluginsDataDir>/official.night-guard/night-guard-kv.sqlite`.
- * Never touches ~/.cobyte/userdata/statev2.sqlite or legacy directories.
+ * Never touches ~/.raylane/userdata/statev2.sqlite or legacy directories.
  */
 export function createIsolatedDirNightGuardStore(
   pluginsDataDir: string,

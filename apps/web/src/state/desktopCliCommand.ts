@@ -1,4 +1,4 @@
-import type { DesktopBridge, DesktopCliCommandState } from "@cobyte/contracts";
+import type { DesktopBridge, DesktopCliCommandState } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { Atom } from "effect/reactivity";
@@ -24,7 +24,7 @@ class DesktopCliCommandLoadError extends Schema.TaggedError<DesktopCliCommandLoa
   { cause: Schema.Defect() },
 ) {
   override get message(): string {
-    return m(msg("Failed to load the cobyte command state."));
+    return m(msg("Failed to load the raylane command state."));
   }
 }
 

@@ -1,4 +1,4 @@
-// Local mirrors of the @cobyte/surface-bridge event contract (read-only reference).
+// Local mirrors of the @raylane/surface-bridge event contract (read-only reference).
 // The shell lives outside the pnpm workspace, so the types are duplicated structurally.
 
 export type RemoteDeepLinkView = "thread" | "approval" | "plugins";
@@ -46,7 +46,7 @@ export interface WidgetSlotPayload {
   readonly kind: WidgetSlotKind;
   readonly title: string;
   readonly value: string;
-  /** Host/plugin-driven tap route, e.g. `cobyte://open?view=approval`. */
+  /** Host/plugin-driven tap route, e.g. `raylane://open?view=approval`. */
   readonly deepLink?: string;
 }
 

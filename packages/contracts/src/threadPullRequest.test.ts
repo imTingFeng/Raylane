@@ -11,9 +11,9 @@ it.effect("decodes a watch saved before passed checks were recorded", () =>
     const [link] = yield* decodeLinks([
       {
         host: "github.com",
-        repository: "kaku1210/CoByte",
+        repository: "imTingFeng/Raylane",
         number: 42,
-        url: "https://github.com/kaku1210/CoByte/pull/42",
+        url: "https://github.com/imTingFeng/Raylane/pull/42",
         source: "agent",
         linkedAt: "2026-01-01T00:00:00.000Z",
         snapshot: null,

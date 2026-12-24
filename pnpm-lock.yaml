@@ -316,7 +316,7 @@ overrides:
 
 packageExtensionsChecksum: sha256-+v8ntounVLrYFu5whiqOiF5wsCM8sIM8cT3HaXVONag=
 
-pnpmfileChecksum: sha256-Lv7IbwP1LOemcqaLE6MQS/96Fqz80JV/03F+zWEGkfs=
+pnpmfileChecksum: sha256-2hmeOeEa1U3fjdh1g351T2kK51LseGIaB7VSbb0pD94=
 
 patchedDependencies:
   '@effect/platform-node-shared@4.1.5': 06952843c6f431ca83c78762fd18d23cda76883801049ee311feced2438ecf14
@@ -363,22 +363,22 @@ importers:
 
   apps/desktop:
     dependencies:
-      '@cobyte/client-runtime':
+      '@raylane/client-runtime':
         specifier: workspace:*
         version: link:../../packages/client-runtime
-      '@cobyte/contracts':
+      '@raylane/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@cobyte/shared':
+      '@raylane/shared':
         specifier: workspace:*
         version: link:../../packages/shared
-      '@cobyte/ssh':
+      '@raylane/ssh':
         specifier: workspace:*
         version: link:../../packages/ssh
-      '@cobyte/surface-bridge':
+      '@raylane/surface-bridge':
         specifier: workspace:*
         version: link:../../packages/surface-bridge
-      '@cobyte/tailscale':
+      '@raylane/tailscale':
         specifier: workspace:*
         version: link:../../packages/tailscale
       '@crowecawcaw/xa11y':
@@ -448,10 +448,10 @@ importers:
 
   apps/remote:
     dependencies:
-      '@cobyte/plugin-ui-renderer':
+      '@raylane/plugin-ui-renderer':
         specifier: workspace:*
         version: link:../../packages/plugin-ui-renderer
-      '@cobyte/surface-bridge':
+      '@raylane/surface-bridge':
         specifier: workspace:*
         version: link:../../packages/surface-bridge
       '@preact/signals':
@@ -476,31 +476,31 @@ importers:
       '@anthropic-ai/claude-agent-sdk':
         specifier: ^0.3.321
         version: 0.3.321(@anthropic-ai/sdk@0.93.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.2(supports-color@7.2.0)(zod@4.6.7))(zod@4.6.7)
-      '@cobyte/plugin-kernel':
+      '@raylane/plugin-kernel':
         specifier: workspace:*
         version: link:../../packages/plugin-kernel
-      '@cobyte/plugin-remote-gateway':
+      '@raylane/plugin-remote-gateway':
         specifier: workspace:*
         version: link:../../plugins/plugin-remote-gateway
-      '@cobyte/provider-acp':
+      '@raylane/provider-acp':
         specifier: workspace:*
         version: link:../../packages/provider-acp
-      '@cobyte/provider-acp-registry':
+      '@raylane/provider-acp-registry':
         specifier: workspace:*
         version: link:../../packages/provider-acp-registry
-      '@cobyte/provider-core':
+      '@raylane/provider-core':
         specifier: workspace:*
         version: link:../../packages/provider-core
-      '@cobyte/source-control-core':
+      '@raylane/source-control-core':
         specifier: workspace:*
         version: link:../../packages/source-control-core
-      '@cobyte/source-control-definitions':
+      '@raylane/source-control-definitions':
         specifier: workspace:*
         version: link:../../packages/source-control-definitions
-      '@cobyte/source-control-github':
+      '@raylane/source-control-github':
         specifier: workspace:*
         version: link:../../packages/source-control-github
-      '@cobyte/source-control-gitlab':
+      '@raylane/source-control-gitlab':
         specifier: workspace:*
         version: link:../../packages/source-control-gitlab
       '@effect/platform-node':
@@ -564,31 +564,31 @@ importers:
         specifier: ^4.6.5
         version: 4.6.7
     devDependencies:
-      '@cobyte/contracts':
+      '@raylane/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@cobyte/plugin-sdk':
+      '@raylane/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
-      '@cobyte/provider-testing':
+      '@raylane/provider-testing':
         specifier: workspace:*
         version: link:../../packages/provider-testing
-      '@cobyte/secret-provider-core':
+      '@raylane/secret-provider-core':
         specifier: workspace:*
         version: link:../../packages/secret-provider-core
-      '@cobyte/shared':
+      '@raylane/shared':
         specifier: workspace:*
         version: link:../../packages/shared
-      '@cobyte/source-control-testing':
+      '@raylane/source-control-testing':
         specifier: workspace:*
         version: link:../../packages/source-control-testing
-      '@cobyte/surface-bridge':
+      '@raylane/surface-bridge':
         specifier: workspace:*
         version: link:../../packages/surface-bridge
-      '@cobyte/tailscale':
+      '@raylane/tailscale':
         specifier: workspace:*
         version: link:../../packages/tailscale
-      '@cobyte/web':
+      '@raylane/web':
         specifier: workspace:*
         version: link:../web
       '@effect/vitest':
@@ -618,19 +618,19 @@ importers:
       '@base-ui/react':
         specifier: ^1.9.0
         version: 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.0)(date-fns@4.4.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@cobyte/client-runtime':
+      '@raylane/client-runtime':
         specifier: workspace:*
         version: link:../../packages/client-runtime
-      '@cobyte/contracts':
+      '@raylane/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@cobyte/plugin-ui-renderer':
+      '@raylane/plugin-ui-renderer':
         specifier: workspace:*
         version: link:../../packages/plugin-ui-renderer
-      '@cobyte/provider-core':
+      '@raylane/provider-core':
         specifier: workspace:*
         version: link:../../packages/provider-core
-      '@cobyte/shared':
+      '@raylane/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       '@dnd-kit/core':
@@ -877,13 +877,13 @@ importers:
 
   evals:
     dependencies:
-      '@cobyte/contracts':
+      '@raylane/contracts':
         specifier: workspace:*
         version: link:../packages/contracts
-      '@cobyte/provider-core':
+      '@raylane/provider-core':
         specifier: workspace:*
         version: link:../packages/provider-core
-      '@cobyte/shared':
+      '@raylane/shared':
         specifier: workspace:*
         version: link:../packages/shared
       '@effect/platform-node':
@@ -903,7 +903,7 @@ importers:
         specifier: 1.8.0
         version: 1.8.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.1)(@vitest/ui@5.1.1)(@volar/typescript@2.4.28(typescript@6.0.3))(bufferutil@4.1.0)(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(unrun@0.2.39)(utf-8-validate@6.0.6)(yaml@2.9.0)
 
-  infra/cobyte-relay-cf:
+  infra/raylane-relay-cf:
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^4.20260601.1
@@ -943,7 +943,7 @@ importers:
         specifier: 1.8.0
         version: 1.8.0(@astrojs/compiler-rs@0.5.1)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.1)(@vitest/ui@5.1.1)(@volar/typescript@2.4.28(typescript@6.0.3))(bufferutil@4.1.0)(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.48.0)(typescript@6.0.3)(unrun@0.2.39)(utf-8-validate@6.0.6)(yaml@2.9.0)
 
-  oxlint-plugin-cobyte:
+  oxlint-plugin-raylane:
     dependencies:
       '@oxlint/plugins':
         specifier: ^1.63.0
@@ -964,22 +964,22 @@ importers:
 
   packages/client-runtime:
     dependencies:
-      '@cobyte/contracts':
+      '@raylane/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@cobyte/provider-acp-registry':
+      '@raylane/provider-acp-registry':
         specifier: workspace:*
         version: link:../provider-acp-registry
-      '@cobyte/provider-core':
+      '@raylane/provider-core':
         specifier: workspace:*
         version: link:../provider-core
-      '@cobyte/shared':
+      '@raylane/shared':
         specifier: workspace:*
         version: link:../shared
-      '@cobyte/source-control-core':
+      '@raylane/source-control-core':
         specifier: workspace:*
         version: link:../source-control-core
-      '@cobyte/source-control-definitions':
+      '@raylane/source-control-definitions':
         specifier: workspace:*
         version: link:../source-control-definitions
       '@pierre/diffs':
@@ -1076,10 +1076,10 @@ importers:
 
   packages/plugin-kernel:
     dependencies:
-      '@cobyte/plugin-sdk':
+      '@raylane/plugin-sdk':
         specifier: workspace:*
         version: link:../plugin-sdk
-      '@cobyte/plugin-ui-renderer':
+      '@raylane/plugin-ui-renderer':
         specifier: workspace:*
         version: link:../plugin-ui-renderer
       effect:
@@ -1120,13 +1120,13 @@ importers:
 
   packages/provider-acp:
     dependencies:
-      '@cobyte/contracts':
+      '@raylane/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@cobyte/provider-core':
+      '@raylane/provider-core':
         specifier: workspace:*
         version: link:../provider-core
-      '@cobyte/shared':
+      '@raylane/shared':
         specifier: workspace:*
         version: link:../shared
       diff:
@@ -1154,16 +1154,16 @@ importers:
 
   packages/provider-acp-registry:
     dependencies:
-      '@cobyte/contracts':
+      '@raylane/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@cobyte/provider-acp':
+      '@raylane/provider-acp':
         specifier: workspace:*
         version: link:../provider-acp
-      '@cobyte/provider-core':
+      '@raylane/provider-core':
         specifier: workspace:*
         version: link:../provider-core
-      '@cobyte/shared':
+      '@raylane/shared':
         specifier: workspace:*
         version: link:../shared
       '@effect/platform-node':
@@ -1176,7 +1176,7 @@ importers:
         specifier: 4.1.5
         version: 4.1.5(patch_hash=14a7acd734809d8dddbf2c19c4ec01fdd2ffae60a612de42b5ed29860216052a)
     devDependencies:
-      '@cobyte/provider-testing':
+      '@raylane/provider-testing':
         specifier: workspace:*
         version: link:../provider-testing
       '@effect/vitest':
@@ -1194,10 +1194,10 @@ importers:
 
   packages/provider-core:
     dependencies:
-      '@cobyte/contracts':
+      '@raylane/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@cobyte/shared':
+      '@raylane/shared':
         specifier: workspace:*
         version: link:../shared
       effect:
@@ -1219,13 +1219,13 @@ importers:
 
   packages/provider-testing:
     dependencies:
-      '@cobyte/contracts':
+      '@raylane/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@cobyte/provider-core':
+      '@raylane/provider-core':
         specifier: workspace:*
         version: link:../provider-core
-      '@cobyte/shared':
+      '@raylane/shared':
         specifier: workspace:*
         version: link:../shared
       '@effect/platform-node':
@@ -1247,7 +1247,7 @@ importers:
 
   packages/secret-provider-core:
     dependencies:
-      '@cobyte/contracts':
+      '@raylane/contracts':
         specifier: workspace:*
         version: link:../contracts
       effect:
@@ -1269,7 +1269,7 @@ importers:
 
   packages/shared:
     dependencies:
-      '@cobyte/contracts':
+      '@raylane/contracts':
         specifier: workspace:*
         version: link:../contracts
       '@noble/curves':
@@ -1363,10 +1363,10 @@ importers:
 
   packages/source-control-core:
     dependencies:
-      '@cobyte/contracts':
+      '@raylane/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@cobyte/shared':
+      '@raylane/shared':
         specifier: workspace:*
         version: link:../shared
       effect:
@@ -1385,28 +1385,28 @@ importers:
 
   packages/source-control-definitions:
     dependencies:
-      '@cobyte/source-control-core':
+      '@raylane/source-control-core':
         specifier: workspace:*
         version: link:../source-control-core
-      '@cobyte/source-control-github':
+      '@raylane/source-control-github':
         specifier: workspace:*
         version: link:../source-control-github
-      '@cobyte/source-control-gitlab':
+      '@raylane/source-control-gitlab':
         specifier: workspace:*
         version: link:../source-control-gitlab
 
   packages/source-control-github:
     dependencies:
-      '@cobyte/contracts':
+      '@raylane/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@cobyte/provider-core':
+      '@raylane/provider-core':
         specifier: workspace:*
         version: link:../provider-core
-      '@cobyte/shared':
+      '@raylane/shared':
         specifier: workspace:*
         version: link:../shared
-      '@cobyte/source-control-core':
+      '@raylane/source-control-core':
         specifier: workspace:*
         version: link:../source-control-core
       '@effect/platform-node':
@@ -1419,7 +1419,7 @@ importers:
         specifier: ^2.9.0
         version: 2.9.0
     devDependencies:
-      '@cobyte/source-control-testing':
+      '@raylane/source-control-testing':
         specifier: workspace:*
         version: link:../source-control-testing
       '@effect/graphql-generator':
@@ -1437,20 +1437,20 @@ importers:
 
   packages/source-control-gitlab:
     dependencies:
-      '@cobyte/contracts':
+      '@raylane/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@cobyte/shared':
+      '@raylane/shared':
         specifier: workspace:*
         version: link:../shared
-      '@cobyte/source-control-core':
+      '@raylane/source-control-core':
         specifier: workspace:*
         version: link:../source-control-core
       effect:
         specifier: 4.1.5
         version: 4.1.5(patch_hash=14a7acd734809d8dddbf2c19c4ec01fdd2ffae60a612de42b5ed29860216052a)
     devDependencies:
-      '@cobyte/source-control-testing':
+      '@raylane/source-control-testing':
         specifier: workspace:*
         version: link:../source-control-testing
       '@effect/platform-node':
@@ -1468,13 +1468,13 @@ importers:
 
   packages/source-control-testing:
     dependencies:
-      '@cobyte/contracts':
+      '@raylane/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@cobyte/shared':
+      '@raylane/shared':
         specifier: workspace:*
         version: link:../shared
-      '@cobyte/source-control-core':
+      '@raylane/source-control-core':
         specifier: workspace:*
         version: link:../source-control-core
       '@effect/platform-node':
@@ -1490,10 +1490,10 @@ importers:
 
   packages/ssh:
     dependencies:
-      '@cobyte/contracts':
+      '@raylane/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@cobyte/shared':
+      '@raylane/shared':
         specifier: workspace:*
         version: link:../shared
       effect:
@@ -1515,7 +1515,7 @@ importers:
 
   packages/surface-bridge:
     dependencies:
-      '@cobyte/plugin-ui-renderer':
+      '@raylane/plugin-ui-renderer':
         specifier: workspace:*
         version: link:../plugin-ui-renderer
       werift:
@@ -1524,10 +1524,10 @@ importers:
 
   packages/tailscale:
     dependencies:
-      '@cobyte/contracts':
+      '@raylane/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@cobyte/shared':
+      '@raylane/shared':
         specifier: workspace:*
         version: link:../shared
       effect:
@@ -1546,13 +1546,13 @@ importers:
 
   plugins/channel-napcat-qq:
     dependencies:
-      '@cobyte/plugin-bots-core':
+      '@raylane/plugin-bots-core':
         specifier: workspace:*
         version: link:../plugin-bots-core
-      '@cobyte/plugin-kernel':
+      '@raylane/plugin-kernel':
         specifier: workspace:*
         version: link:../../packages/plugin-kernel
-      '@cobyte/plugin-sdk':
+      '@raylane/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       effect:
@@ -1568,13 +1568,13 @@ importers:
 
   plugins/plugin-bots-core:
     dependencies:
-      '@cobyte/plugin-kernel':
+      '@raylane/plugin-kernel':
         specifier: workspace:*
         version: link:../../packages/plugin-kernel
-      '@cobyte/plugin-sdk':
+      '@raylane/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
-      '@cobyte/plugin-ui-renderer':
+      '@raylane/plugin-ui-renderer':
         specifier: workspace:*
         version: link:../../packages/plugin-ui-renderer
       effect:
@@ -1587,13 +1587,13 @@ importers:
 
   plugins/plugin-egress-guard:
     dependencies:
-      '@cobyte/plugin-kernel':
+      '@raylane/plugin-kernel':
         specifier: workspace:*
         version: link:../../packages/plugin-kernel
-      '@cobyte/plugin-sdk':
+      '@raylane/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
-      '@cobyte/plugin-ui-renderer':
+      '@raylane/plugin-ui-renderer':
         specifier: workspace:*
         version: link:../../packages/plugin-ui-renderer
       effect:
@@ -1612,16 +1612,16 @@ importers:
 
   plugins/plugin-night-guard:
     dependencies:
-      '@cobyte/plugin-kernel':
+      '@raylane/plugin-kernel':
         specifier: workspace:*
         version: link:../../packages/plugin-kernel
-      '@cobyte/plugin-sdk':
+      '@raylane/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
-      '@cobyte/plugin-ui-renderer':
+      '@raylane/plugin-ui-renderer':
         specifier: workspace:*
         version: link:../../packages/plugin-ui-renderer
-      '@cobyte/surface-bridge':
+      '@raylane/surface-bridge':
         specifier: workspace:*
         version: link:../../packages/surface-bridge
       effect:
@@ -1640,10 +1640,10 @@ importers:
 
   plugins/plugin-remote-gateway:
     dependencies:
-      '@cobyte/plugin-ui-renderer':
+      '@raylane/plugin-ui-renderer':
         specifier: workspace:*
         version: link:../../packages/plugin-ui-renderer
-      '@cobyte/surface-bridge':
+      '@raylane/surface-bridge':
         specifier: workspace:*
         version: link:../../packages/surface-bridge
       sharp:
@@ -1668,13 +1668,13 @@ importers:
 
   plugins/plugin-token-optimizer:
     dependencies:
-      '@cobyte/plugin-kernel':
+      '@raylane/plugin-kernel':
         specifier: workspace:*
         version: link:../../packages/plugin-kernel
-      '@cobyte/plugin-sdk':
+      '@raylane/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
-      '@cobyte/plugin-ui-renderer':
+      '@raylane/plugin-ui-renderer':
         specifier: workspace:*
         version: link:../../packages/plugin-ui-renderer
       effect:
@@ -1693,7 +1693,7 @@ importers:
 
   plugins/plugin-upstream-radar:
     dependencies:
-      '@cobyte/plugin-sdk':
+      '@raylane/plugin-sdk':
         specifier: workspace:*
         version: link:../../packages/plugin-sdk
       effect:
@@ -1712,22 +1712,22 @@ importers:
 
   scripts:
     dependencies:
-      '@cobyte/contracts':
+      '@raylane/contracts':
         specifier: workspace:*
         version: link:../packages/contracts
-      '@cobyte/plugin-kernel':
+      '@raylane/plugin-kernel':
         specifier: workspace:*
         version: link:../packages/plugin-kernel
-      '@cobyte/plugin-sdk':
+      '@raylane/plugin-sdk':
         specifier: workspace:*
         version: link:../packages/plugin-sdk
-      '@cobyte/provider-testing':
+      '@raylane/provider-testing':
         specifier: workspace:*
         version: link:../packages/provider-testing
-      '@cobyte/shared':
+      '@raylane/shared':
         specifier: workspace:*
         version: link:../packages/shared
-      '@cobyte/tailscale':
+      '@raylane/tailscale':
         specifier: workspace:*
         version: link:../packages/tailscale
       '@e2e-dev/web':

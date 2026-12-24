@@ -1,8 +1,8 @@
-import { EnvironmentId, ThreadId, TurnItemId } from "@cobyte/contracts";
+import { EnvironmentId, ThreadId, TurnItemId } from "@raylane/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
-import { injectMcpAppDocumentBootstrap } from "@cobyte/shared/mcpApp";
+import { injectMcpAppDocumentBootstrap } from "@raylane/shared/mcpApp";
 
 import "~/index.css";
 import { act, fakeTimers, render } from "../../../test/render";
@@ -179,7 +179,7 @@ describe("McpAppFrame", () => {
     await expect
       .element(
         screen.getByText(
-          "The Demo app needs a newer CoByte server on this environment. Update the server to use it.",
+          "The Demo app needs a newer Raylane server on this environment. Update the server to use it.",
         ),
       )
       .toBeInTheDocument();

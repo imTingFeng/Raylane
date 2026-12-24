@@ -1,7 +1,7 @@
 # Welcome page
 
-CoByte shows a Welcome page when you open a new installation. Existing
-workspaces skip it. It shows what CoByte found on the computer you are using,
+Raylane shows a Welcome page when you open a new installation. Existing
+workspaces skip it. It shows what Raylane found on the computer you are using,
 on one page: your agents, projects from your Claude Code, Codex, Pi and Antigravity history,
 and the phone app. Only an agent is needed to start chatting.
 
@@ -9,39 +9,39 @@ To see the page again, go to **Settings → About → Welcome page** and select
 **Open**. Direct links, such as Settings, open normally before setup is done.
 
 The hosted app at app.cobyte.didyou.eat does not open the page. With no computer connected,
-it asks you to sign in to CoByte Connect, then to install CoByte and run
+it asks you to sign in to Raylane Connect, then to install Raylane and run
 `t3 connect` on your computer. From home, it adds compatible computers linked to your account and
 opens the app. To add more computers later, use **Settings → Environments**.
 
-If CoByte cannot confirm the workspace during startup, it shows
+If Raylane cannot confirm the workspace during startup, it shows
 **Still connecting** instead of opening the app. Select **Reload** to try again.
 
-If CoByte cannot read your saved settings, it shows **Could not read settings**.
+If Raylane cannot read your saved settings, it shows **Could not read settings**.
 Select **Retry** after storage becomes available. Setup does not replace
 unreadable settings with defaults.
 
 ## Agents
 
-CoByte lists the agents it found on the computer first, ready ones on top.
-**Add more agents** lists every other agent CoByte supports, A to Z. When no agent
+Raylane lists the agents it found on the computer first, ready ones on top.
+**Add more agents** lists every other agent Raylane supports, A to Z. When no agent
 is found, it reads **Set up an agent** and opens by itself:
 
 - **Turn on** enables an agent that is off on this computer, including one only
-  some projects use. CoByte then checks whether it is installed and signed in.
+  some projects use. Raylane then checks whether it is installed and signed in.
 - For Claude Code, **Install** or **Sign in** opens a terminal with the correct
   command ready to run. Install uses the vendor's own installer, which keeps
   **Update now** working in Settings.
 - For Codex, **Set up** offers sign-in with your ChatGPT account or your own
   Codex CLI. **Use existing CLI** opens the terminal to install or sign in, and
   **Continue with ChatGPT** stays available until Codex is signed in.
-- When CoByte knows an installed version does not work with it, **Update** opens
+- When Raylane knows an installed version does not work with it, **Update** opens
   the agent in **Settings → Providers**, which shows the version to use and updates it
   when it can.
 - Other agents, and agents that could not load, open their page in
   **Settings → Providers**.
 - **Browse** opens the ACP Registry for more agents.
 
-On the desktop app, when the folder of the `cobyte` command is not on your `PATH`,
+On the desktop app, when the folder of the `raylane` command is not on your `PATH`,
 **Add to PATH** adds one line to your shell's startup file.
 
 The setup terminal uses the home directory and environment configured for the
@@ -54,23 +54,23 @@ without one. Checked projects are still imported.
 ## Phone
 
 Select **Set up** and scan the code with your phone. It opens the App Store on an
-iPhone and Google Play on Android. Then select **Sign in to CoByte Connect** and allow
-this computer when CoByte asks, so the app can reach it. Sign in to the app with
+iPhone and Google Play on Android. Then select **Sign in to Raylane Connect** and allow
+this computer when Raylane asks, so the app can reach it. Sign in to the app with
 the same account. If you are signed in but this computer is not shared yet, select
-**Set up CoByte Connect**. If CoByte Connect is on but the app cannot reach this computer,
-select **Check CoByte Connect** to see why. The page leaves the phone out on builds
-without CoByte Connect, or when your organization turns it off. You can still pair the
+**Set up Raylane Connect**. If Raylane Connect is on but the app cannot reach this computer,
+select **Check Raylane Connect** to see why. The page leaves the phone out on builds
+without Raylane Connect, or when your organization turns it off. You can still pair the
 app with a code from **Settings → Sharing & access**.
 
 ## Projects
 
-CoByte finds directories that Claude Code, Codex, Pi or Antigravity has used. Git repositories
+Raylane finds directories that Claude Code, Codex, Pi or Antigravity has used. Git repositories
 are listed first, newest activity on top. When the remote is on GitHub, the
 group shows the repository as `owner/name`. Clones with the same remote share
 one group. Directories that are not git repositories sit under "Other folders".
 
 The page offers git repositories active within the last 30 days with at least
-three conversations, already checked. Projects already in CoByte are not checked
+three conversations, already checked. Projects already in Raylane are not checked
 again. Uncheck the box to start without them, or
 select **Review all** to pick from everything found, with "Select all" and
 "Select none". Linked worktrees of bare repositories
@@ -79,18 +79,18 @@ count toward their main checkout, so a repository is offered even if you only
 worked in its worktrees. Codex scratch directories under `Documents/Codex`, and
 anything under `Downloads` are not offered.
 
-A large or malformed history can reach the scan limit. CoByte keeps the
+A large or malformed history can reach the scan limit. Raylane keeps the
 projects it found and warns when projects or conversations may be missing.
 
 Imported projects include Claude, Codex and Pi conversations active within the last
-30 days. You can continue those conversations in CoByte. Pi is off by default:
+30 days. You can continue those conversations in Raylane. Pi is off by default:
 open **Add more agents** and select **Turn on** next to Pi, and the page looks for
 its sessions too. Pi sessions
 are read from each enabled Pi provider's session directory, which follows
 `PI_CODING_AGENT_SESSION_DIR` and `PI_CODING_AGENT_DIR` in its environment. A
 Pi conversation imports its active branch, the one Pi reopens.
 
-When Antigravity is enabled, CoByte also reads main conversations from the local
+When Antigravity is enabled, Raylane also reads main conversations from the local
 Antigravity desktop app. These are visible-history snapshots: continuing one starts
 a new agent session with the imported context, rather than resuming the original
 desktop conversation. Internal child conversations are not separate imports. Threads
@@ -99,16 +99,16 @@ archived in the original history stay archived when first imported.
 Import runs when you select projects and finish the Welcome page. It does not
 continuously sync new conversations. To add later conversations, reopen
 **Settings → About → Welcome page**, choose **Rescan**, then **Review all** and select the existing
-projects you want to check again, and finish. Existing CoByte threads, their messages
+projects you want to check again, and finish. Existing Raylane threads, their messages
 and their archive state are preserved; matching source conversation IDs are not
 duplicated.
 
-Conversation import is best effort. CoByte keeps the first user prompt and the
+Conversation import is best effort. Raylane keeps the first user prompt and the
 newest remaining visible user and assistant messages, with 200 messages total.
 It omits tool activity and attachments. For Codex, it omits generated setup
 context only when a canonical user event and a valid shared turn ID identify the
 same user turn. Ambiguous legacy or response-only context stays in the imported
-conversation so CoByte does not remove user text. For Claude, slash commands
+conversation so Raylane does not remove user text. For Claude, slash commands
 and `!` shell commands appear as you typed them; their output, background task
 notifications and interruption markers are left out, and a conversation that
 only ran commands such as `/clear`, with no reply, is skipped. It reads one
@@ -125,6 +125,6 @@ continue a large batch, open the Welcome page again and pick the project in
 **Review all**. Completed conversations are not imported again. You can continue
 without the remaining history.
 
-You can start without importing. While an import runs, CoByte stays on the
+You can start without importing. While an import runs, Raylane stays on the
 Welcome page. If you quit, open the Welcome page again from **Settings → About**; the
 projects you started stay checked.

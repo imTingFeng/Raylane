@@ -1,4 +1,4 @@
-import { EnvironmentId, type PeerLinkSummary } from "@cobyte/contracts";
+import { EnvironmentId, type PeerLinkSummary } from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -262,7 +262,7 @@ describe("buildFleetGraph", () => {
     expect(routeStates(graph, "old")).toEqual({ tailnet: "idle", lan: "idle", relay: "idle" });
   });
 
-  it("adds CoByte Connect machines the client has not saved, and only those", () => {
+  it("adds Raylane Connect machines the client has not saved, and only those", () => {
     const graph = build([environment("cups")], [connectMachine("cups"), connectMachine("gpu")]);
     expect(graph.nodes.map((entry) => `${entry.kind}:${entry.label}`)).toEqual([
       "client:This browser",

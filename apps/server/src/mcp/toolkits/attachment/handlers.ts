@@ -3,7 +3,7 @@ import {
   isTaskChildLineage,
   MessageId,
   OrchestratorMcpFailure,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as AssetSigner from "../../../assets/AssetSigner.ts";
@@ -49,7 +49,7 @@ export const layer = McpToolAccess.toLayer(
     return {
       // A pending upload belongs to its caller until a send claims it, so
       // linked callers may stage the uploads their own sends need.
-      cobyte_attachment_prepare_upload: McpToolAccess.writes(
+      raylane_attachment_prepare_upload: McpToolAccess.writes(
         (input) =>
           Effect.gen(function* () {
             const result = yield* Upload.issueAttachmentUploadUrl(input.upload).pipe(
@@ -72,7 +72,7 @@ export const layer = McpToolAccess.toLayer(
           }),
         { linkedCallers: "allowed" },
       ),
-      cobyte_attachment_discard: McpToolAccess.writes(
+      raylane_attachment_discard: McpToolAccess.writes(
         (input) =>
           Effect.gen(function* () {
             if (uploadOwners.get(input.attachmentId)?.owner !== (yield* uploadOwner)) {
@@ -87,7 +87,7 @@ export const layer = McpToolAccess.toLayer(
           }),
         { linkedCallers: "allowed" },
       ),
-      cobyte_thread_send_attachments: McpToolAccess.writesThreads(
+      raylane_thread_send_attachments: McpToolAccess.writesThreads(
         (input) => [input.threadId],
         (input) =>
           Effect.gen(function* () {

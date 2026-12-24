@@ -199,40 +199,40 @@ describe("scoreThreadSearch", () => {
   });
 
   it("finds a branch pasted with the app's worktree prefix", () => {
-    const subject = thread("Cmd+K search", { branch: "cobyte/cmdk-search-v2" });
+    const subject = thread("Cmd+K search", { branch: "raylane/cmdk-search-v2" });
     expect(
-      scoreThreadSearch(foldSearchQuery("cobyte/cmdk-search-v2"), subject, NOW),
+      scoreThreadSearch(foldSearchQuery("raylane/cmdk-search-v2"), subject, NOW),
     ).not.toBeNull();
-    expect(scoreThreadSearch(foldSearchQuery("cobyte/cmdk"), subject, NOW)).not.toBeNull();
+    expect(scoreThreadSearch(foldSearchQuery("raylane/cmdk"), subject, NOW)).not.toBeNull();
   });
 
   it("ranks a title holding the words above the app's own branch prefix and project name", () => {
     const busy = { activityAt: NOW, opens: { openedAt: NOW, score: 6, picks: [] } };
     expect(
-      rankTitles("cobyte connect", [
+      rankTitles("raylane connect", [
         thread("Diagnose Connect provisioning failures", {
           ...busy,
-          branch: "cobyte/diagnose-connect",
-          projectTitle: "cobyte",
+          branch: "raylane/diagnose-connect",
+          projectTitle: "raylane",
         }),
-        thread("CoByte Connect Tunnel Lifecycle Review", { projectTitle: "cobyte" }),
+        thread("Raylane Connect Tunnel Lifecycle Review", { projectTitle: "raylane" }),
       ])[0],
-    ).toBe("CoByte Connect Tunnel Lifecycle Review");
+    ).toBe("Raylane Connect Tunnel Lifecycle Review");
     expect(
-      rankTitles("cobyte", [
-        thread("Fix sidebar lag", { ...busy, projectTitle: "cobyte", branch: "cobyte/sidebar" }),
-        thread("CoByte vs Gemini Token Volume", { projectTitle: "slophouse" }),
+      rankTitles("raylane", [
+        thread("Fix sidebar lag", { ...busy, projectTitle: "raylane", branch: "raylane/sidebar" }),
+        thread("Raylane vs Gemini Token Volume", { projectTitle: "slophouse" }),
       ])[0],
-    ).toBe("CoByte vs Gemini Token Volume");
+    ).toBe("Raylane vs Gemini Token Volume");
   });
 
   it("matches pull request numbers, branches, and projects with every token somewhere", () => {
     const subject = thread("Trim model lists", {
-      branch: "cobyte/trim-mcp-models",
-      projectTitle: "cobyte",
+      branch: "raylane/trim-mcp-models",
+      projectTitle: "raylane",
       pullRequests: [{ number: 22889, title: "Smaller MCP payloads" }],
     });
-    for (const query of ["#22889", "22889", "trim mcp", "payloads cobyte", "models trim"]) {
+    for (const query of ["#22889", "22889", "trim mcp", "payloads raylane", "models trim"]) {
       expect(scoreThreadSearch(foldSearchQuery(query), subject, NOW), query).not.toBeNull();
     }
     expect(scoreThreadSearch("trim lakebed", subject, NOW)).toBeNull();
@@ -249,8 +249,8 @@ describe("scoreThreadSearch", () => {
       [],
     );
     // Words with digits still forgive one.
-    expect(rankTitles("cobyet2", [thread("cobyte2 perf audit"), thread("Other")])).toEqual([
-      "cobyte2 perf audit",
+    expect(rankTitles("cobyet2", [thread("raylane2 perf audit"), thread("Other")])).toEqual([
+      "raylane2 perf audit",
     ]);
     expect(rankTitles("oath2", [thread("Fix oauth2 redirect")])).toEqual(["Fix oauth2 redirect"]);
     // A typo beats a mid-word accident: "ilde" is "idle", not the middle of "Builder".
@@ -319,7 +319,7 @@ describe("scoreThreadSearch beyond Latin text and titles", () => {
 
   it("says which field matched when the title does not", () => {
     const subject = thread("Trim model lists", {
-      branch: "cobyte/cleanup-payloads",
+      branch: "raylane/cleanup-payloads",
       pullRequests: [{ number: 22889, title: "Smaller MCP payloads" }],
     });
     for (const query of ["#22889", "pr 22889", "pr22889", "pull request #22889"]) {
@@ -373,7 +373,7 @@ describe("scoreThreadSearch beyond Latin text and titles", () => {
     // Short words before a mere prefix are a coincidence.
     expect(rankTitles("inth", [thread("Show skill names in thread overview")])).toEqual([]);
     expect(rankTitles("tos", [thread("Move Client State to Server")])).toEqual([]);
-    expect(rankTitles("coby", [thread("CoByte vs Gemini")])).toEqual(["CoByte vs Gemini"]);
+    expect(rankTitles("coby", [thread("Raylane vs Gemini")])).toEqual(["Raylane vs Gemini"]);
     expect(rankTitles('"sidebar lag"', [thread("Fix sidebar lag")])).toEqual(["Fix sidebar lag"]);
     // A pasted query with a separate accent mark matches the composed title.
     expect(rankTitles("cafe\u0301", [thread("Café menu")])).toEqual(["Café menu"]);
@@ -416,7 +416,7 @@ describe("scoreThreadSearch beyond Latin text and titles", () => {
     // A query folded elsewhere may hold stray spaces.
     expect(scoreThreadSearch('" lag"', thread("Fix sidebar lag"), NOW)).not.toBeNull();
     const subject = thread("Trim model lists", {
-      branch: "cobyte/cleanup-payloads",
+      branch: "raylane/cleanup-payloads",
       pullRequests: [{ number: 22889, title: "Smaller MCP payloads" }],
     });
     expect(
@@ -428,7 +428,7 @@ describe("scoreThreadSearch beyond Latin text and titles", () => {
     });
     expect(scoreThreadSearch(foldSearchQuery('"payloads mcp"'), subject, NOW)).toBeNull();
     // A branch or pull request pasted in quotes still finds its thread.
-    for (const query of ['"cobyte/cleanup-payloads"', '"#22889"', '"pr 22889"']) {
+    for (const query of ['"raylane/cleanup-payloads"', '"#22889"', '"pr 22889"']) {
       expect(scoreThreadSearch(foldSearchQuery(query), subject, NOW), query).not.toBeNull();
     }
     expect(scoreSearchTerms(foldSearchQuery('"pull requests"'), ["Open pull requests"])).not.toBe(
@@ -509,14 +509,17 @@ describe("scoreThreadSearch with heavy use and loose input", () => {
       pullRequests: [
         {
           number: 22889,
-          references: ["kaku1210/CoByte#22889", "https://github.com/kaku1210/CoByte/pull/22889"],
+          references: [
+            "imTingFeng/Raylane#22889",
+            "https://github.com/imTingFeng/Raylane/pull/22889",
+          ],
         },
       ],
     });
     for (const query of [
-      "cobyte#22889",
-      "github.com/kaku1210/CoByte/pull/22889",
-      "https://github.com/kaku1210/CoByte/pull/22889/files",
+      "raylane#22889",
+      "github.com/imTingFeng/Raylane/pull/22889",
+      "https://github.com/imTingFeng/Raylane/pull/22889/files",
       "5fe6f59c",
       "beebox",
     ]) {
@@ -524,7 +527,7 @@ describe("scoreThreadSearch with heavy use and loose input", () => {
     }
     expect(scoreThreadSearch("github.com", subject, NOW)).toBeNull();
     // A number is never cut short.
-    for (const query of ["github.com/kaku1210/CoByte/pull/2288", "cobyte#2288"]) {
+    for (const query of ["github.com/imTingFeng/Raylane/pull/2288", "raylane#2288"]) {
       expect(scoreThreadSearch(foldSearchQuery(query), subject, NOW), query).toBeNull();
     }
   });

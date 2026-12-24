@@ -1,15 +1,15 @@
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
 import {
   resolveSideThreadOpenTarget,
   type SideThreadOpenIntent,
-} from "@cobyte/client-runtime/side-thread";
+} from "@raylane/client-runtime/side-thread";
 import type {
   OrchestrationV2ThreadShell,
   ScopedThreadRef,
   SideThreadOpenTarget,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
-import type { LinkedThreadTarget } from "@cobyte/client-runtime/linked-thread";
+import type { LinkedThreadTarget } from "@raylane/client-runtime/linked-thread";
 import type { useNavigate } from "@tanstack/react-router";
 
 import { getClientSettings } from "../hooks/useSettings";

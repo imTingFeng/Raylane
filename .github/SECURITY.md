@@ -1,6 +1,6 @@
 # Security policy
 
-Report security vulnerabilities affecting CoByte or CoByte-operated infrastructure to
+Report security vulnerabilities affecting Raylane or Raylane-operated infrastructure to
 [security@cobyte.didyou.eat](mailto:security@cobyte.didyou.eat). Please do not disclose them publicly until we have had
 a reasonable opportunity to investigate and remediate them.
 

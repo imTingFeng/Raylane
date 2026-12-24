@@ -6,8 +6,8 @@ import {
   type ProjectId,
   type ScopedProjectRef,
   type SidebarProjectGroupingMode,
-} from "@cobyte/contracts";
-import type { ClientSettings } from "@cobyte/contracts/settings";
+} from "@raylane/contracts";
+import type { ClientSettings } from "@raylane/contracts/settings";
 
 import type { EnvironmentProject } from "./models.ts";
 import { normalizeProjectPathForComparison } from "./projects.ts";

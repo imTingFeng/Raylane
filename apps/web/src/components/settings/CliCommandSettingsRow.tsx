@@ -1,4 +1,4 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { msg, T, useMessages } from "gt-react";
 import { useState } from "react";
 
@@ -20,7 +20,7 @@ const FAILURE_TITLES = {
   addToPath: msg("Could not add t3 to PATH"),
 } as const;
 
-/** The desktop `cobyte` command's state, and its actions with a toast on failure. */
+/** The desktop `raylane` command's state, and its actions with a toast on failure. */
 export function useDesktopCliCommand() {
   const bridge = getDesktopCliCommandBridge();
   const query = useEnvironmentQuery(bridge ? desktopCliCommandStateAtom : null);
@@ -62,12 +62,12 @@ export function CliCommandSettingsRow() {
   const installed = state.installedPath !== null;
   const description = state.shadowedBy
     ? resolve(
-        msg("Another t3 at {path} runs first in a new terminal. Remove it to use CoByte's.", {
+        msg("Another t3 at {path} runs first in a new terminal. Remove it to use Raylane's.", {
           path: state.shadowedBy,
         }),
       )
     : !installed
-      ? resolve(msg("Run CoByte's CLI as `t3` from any terminal."))
+      ? resolve(msg("Run Raylane's CLI as `t3` from any terminal."))
       : state.onPath
         ? resolve(
             msg("Installed at {path}. Open a new terminal to use it.", {
@@ -112,8 +112,8 @@ export function CliCommandSettingsRow() {
             onClick={() => run(installed ? "uninstall" : "install")}
           >
             {installed
-              ? resolve(msg("Remove", { $context: "verb, uninstalls the cobyte command" }))
-              : resolve(msg("Install", { $context: "verb, installs the cobyte command" }))}
+              ? resolve(msg("Remove", { $context: "verb, uninstalls the raylane command" }))
+              : resolve(msg("Install", { $context: "verb, installs the raylane command" }))}
           </Button>
         </div>
       }

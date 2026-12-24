@@ -1,9 +1,9 @@
 import {
   type AddProjectRemoteSource,
   type NewProjectPublishTarget,
-} from "@cobyte/client-runtime/operations/projects";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
-import type { SourceControlProviderKind } from "@cobyte/contracts";
+} from "@raylane/client-runtime/operations/projects";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
+import type { SourceControlProviderKind } from "@raylane/contracts";
 import { FolderGit2Icon, LinkIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { T, useGT } from "gt-react";

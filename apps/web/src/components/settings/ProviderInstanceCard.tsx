@@ -31,14 +31,14 @@ import {
   type SecretReference,
   type ServerProvider,
   type ServerProviderModel,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import {
   type CustomModelDefinition,
   readCustomModelEntries,
   toCustomModelSetting,
-} from "@cobyte/shared/model";
-import { supportsExtraCredits } from "@cobyte/shared/usageLimits";
+} from "@raylane/shared/model";
+import { supportsExtraCredits } from "@raylane/shared/usageLimits";
 import { cn } from "../../lib/utils";
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { useStableCallback } from "../../hooks/useStableCallback";
@@ -54,7 +54,7 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import type {
   ProviderClientDefinition,
   ProviderEnvironmentField,
-} from "@cobyte/provider-core/client";
+} from "@raylane/provider-core/client";
 import {
   deriveProviderSettingsFields,
   ProviderSettingsForm,

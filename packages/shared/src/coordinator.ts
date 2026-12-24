@@ -38,7 +38,7 @@ import {
   type TextGeneratorKind,
   type ThreadCoordinatorMode,
   type UsageLimitSourceSnapshots,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   computeResolvedBindingRevision,
   supportsDeepReviewSandboxEnforcement,
@@ -1776,7 +1776,7 @@ export const ReconReadTurnItem = {
       "glob",
       "grep",
       "search",
-      "cobyte_thread_read",
+      "raylane_thread_read",
       "task_status",
     ]).has(bare.toLowerCase());
   },

@@ -1,5 +1,5 @@
-import type { EnvironmentServerConfig } from "@cobyte/client-runtime/connection";
-import { EnvironmentId } from "@cobyte/contracts";
+import type { EnvironmentServerConfig } from "@raylane/client-runtime/connection";
+import { EnvironmentId } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

@@ -19,7 +19,7 @@ import {
   type ProviderOptionSelection,
   type ServerSettings,
   type ThreadCoordinatorMode,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { resolveCoordinatorRoleTemplate } from "./coordinator.ts";
 
 export const EXTERNAL_COMPACTION_REASONING_OPTION_IDS: ReadonlySet<string> = new Set([

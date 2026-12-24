@@ -1,4 +1,4 @@
-import { ProviderDriverKind, ProviderInstanceId, type ServerProvider } from "@cobyte/contracts";
+import { ProviderDriverKind, ProviderInstanceId, type ServerProvider } from "@raylane/contracts";
 import { decodeOptions } from "gt-react";
 import { describe, expect, it } from "vite-plus/test";
 

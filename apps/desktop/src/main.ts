@@ -19,8 +19,8 @@ import * as Layer from "effect/Layer";
 
 import * as Electron from "electron";
 
-import * as NetService from "@cobyte/shared/Net";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as NetService from "@raylane/shared/Net";
+import * as HostProcess from "@raylane/shared/HostProcess";
 
 import * as DesktopIpc from "./ipc/DesktopIpc.ts";
 import * as ElectronApp from "./electron/ElectronApp.ts";
@@ -246,7 +246,7 @@ DesktopApp.program.pipe(Effect.provide(layerDesktopRuntime), NodeRuntime.runMain
 
 // cobyte-seam:egress-guard-mount
 // Route all Chromium renderer traffic through Egress Guard loopback proxy with empty bypass rules.
-const desktopEgressProxyUrl = process.env.COBYTE_EGRESS_PROXY_URL?.trim();
+const desktopEgressProxyUrl = process.env.RAYLANE_EGRESS_PROXY_URL?.trim();
 if (desktopEgressProxyUrl) {
   void Electron.app.whenReady().then(() =>
     Electron.session.defaultSession.setProxy({

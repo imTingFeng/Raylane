@@ -10,8 +10,8 @@ import {
   type EnvironmentRequestInvalidError,
   type EnvironmentResourceNotFoundError,
   type EnvironmentScopeRequiredError,
-} from "@cobyte/contracts";
-import * as HttpObservability from "@cobyte/shared/httpObservability";
+} from "@raylane/contracts";
+import * as HttpObservability from "@raylane/shared/httpObservability";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

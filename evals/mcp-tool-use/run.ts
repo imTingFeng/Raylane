@@ -19,7 +19,7 @@ import {
   PreviewAutomationError,
   PreviewAutomationUnavailableError,
   ProviderInstanceId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Config from "effect/Config";
@@ -38,18 +38,18 @@ import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { taskPrompt } from "../../apps/server/src/mcp/delegatedTaskModes.ts";
 import * as McpInvocationContext from "../../apps/server/src/mcp/McpInvocationContext.ts";
 import { advertisedJsonSchema } from "../../apps/server/src/mcp/advertisedJsonSchema.ts";
-import * as Contracts from "@cobyte/contracts";
+import * as Contracts from "@raylane/contracts";
 import {
   EnvironmentId,
   ORCHESTRATOR_MCP_RUNNING_TASK_NEXT,
   PullRequestState,
   ThreadId,
-} from "@cobyte/contracts";
-import { projectComposerContextForProvider } from "@cobyte/shared/composerContextReferences";
-import { THEME_GUIDE } from "@cobyte/shared/themeCss";
-import { formatThreadLink } from "@cobyte/shared/threadLinks";
+} from "@raylane/contracts";
+import { projectComposerContextForProvider } from "@raylane/shared/composerContextReferences";
+import { THEME_GUIDE } from "@raylane/shared/themeCss";
+import { formatThreadLink } from "@raylane/shared/threadLinks";
 import { buildCodexAdditionalContext } from "../../apps/server/src/provider/CodexDeveloperInstructions.ts";
-import { PULL_REQUEST_LINKING_INSTRUCTIONS } from "@cobyte/provider-core/server/runtimeInstructions";
+import { PULL_REQUEST_LINKING_INSTRUCTIONS } from "@raylane/provider-core/server/runtimeInstructions";
 import { makeSideChatContext } from "../../apps/server/src/orchestration-v2/ContextHandoffService.ts";
 import { withInlineContext } from "../../apps/server/src/orchestration-v2/ContextHandoffDelivery.ts";
 import { AttachmentToolkit } from "../../apps/server/src/mcp/toolkits/attachment/tools.ts";
@@ -109,7 +109,7 @@ type PricedModel = keyof typeof PRICES;
 const PROXY_SHELL_MODELS = ["gpt-6-luna", "gpt-6.1-terra"] as const;
 type ShellModel = PricedModel | (typeof PROXY_SHELL_MODELS)[number];
 const isPricedModel = (model: ShellModel): model is PricedModel => model in PRICES;
-const COBYTE_PREFIX = "mcp__cobyte__";
+const RAYLANE_PREFIX = "mcp__raylane__";
 const RUNTIME_MARKER = "<runtime_info>";
 const TOOL_LOADED = "Tool loaded.";
 
@@ -162,8 +162,8 @@ const PriorToolCall = Schema.Struct({
   tool: Schema.String,
   input: Schema.Unknown,
   /**
-   * For cobyte_background_wait, `"default"` runs the call on the world's background tasks for
-   * CoByte's result.
+   * For raylane_background_wait, `"default"` runs the call on the world's background tasks for
+   * Raylane's result.
    */
   result: Schema.Unknown,
   /** Repository-relative file whose current contents supply this tool result. */
@@ -215,7 +215,7 @@ const McpToolUseExpect = Schema.Struct({
   /** First calls of these tools happen in this order. */
   order: Schema.optional(Schema.Array(Schema.String)),
   /**
-   * One `args`-style value per new top-level thread the agent asks for, by `cobyte_thread_launch` or a
+   * One `args`-style value per new top-level thread the agent asks for, by `raylane_thread_launch` or a
    * `create_threads` entry. Each matches a different thread's request; no other thread is asked for.
    */
   newThreads: Schema.optional(Schema.Array(Schema.Unknown)),
@@ -271,7 +271,7 @@ const McpToolUseWorld = Schema.StructWithRest(
     browserAgentAccess: Schema.optional(Schema.Boolean),
     /**
      * Task IDs of the background commands and Monitors still running on the agent's Claude
-     * session. With them, T3's own cobyte_background_wait handler answers from this world.
+     * session. With them, T3's own raylane_background_wait handler answers from this world.
      */
     backgroundTasks: Schema.optional(Schema.Array(Schema.String)),
     /** The world's `prs`, bottom first, form one native stack with this number. */
@@ -317,7 +317,7 @@ export const McpToolUseCase = Schema.Struct({
     ),
     world: Schema.optional(McpToolUseWorld),
     /**
-     * Canned tool results by bare name, CoByte or native. `"default"` uses the runner's result.
+     * Canned tool results by bare name, Raylane or native. `"default"` uses the runner's result.
      * For a preview tool, a `PreviewAutomationError` fails it with that error's message. A
      * `{"$sequence": [...]}` mock answers its nth call with the nth result, then repeats the last.
      */
@@ -410,12 +410,12 @@ const toolResult = (id: string, content: unknown): Block => ({
 });
 const texts = (content: typeof Content.Type) =>
   typeof content === "string" ? [content] : content.flatMap((block) => block.text ?? []);
-const isCoByteName = (name: string) =>
-  name.startsWith(COBYTE_PREFIX) || name.startsWith("mcp__cobyte__");
+const isRaylaneName = (name: string) =>
+  name.startsWith(RAYLANE_PREFIX) || name.startsWith("mcp__raylane__");
 const hasTool = (tools: ReadonlyArray<ApiTool>, name: string) =>
   tools.some((tool) => tool.name === name);
 
-/** Grading name: CoByte tools lose their MCP prefix, native tools keep the part after the last `_`. */
+/** Grading name: Raylane tools lose their MCP prefix, native tools keep the part after the last `_`. */
 const CODEX_NAMES: Readonly<Record<string, string>> = {
   exec_command: "Bash",
   shell_command: "Bash",
@@ -429,12 +429,12 @@ const CODEX_NAMES: Readonly<Record<string, string>> = {
 };
 export const normalizeToolName = (name: string) => {
   const bare = name.slice(name.lastIndexOf(".") + 1);
-  return isCoByteName(bare)
-    ? bare.slice(COBYTE_PREFIX.length)
+  return isRaylaneName(bare)
+    ? bare.slice(RAYLANE_PREFIX.length)
     : (CODEX_NAMES[bare] ?? bare.slice(bare.lastIndexOf("_") + 1));
 };
 export const normalizeToolInput = (name: string, input: unknown) => {
-  const decode = cobyteInputDecoders.get(normalizeToolName(name));
+  const decode = raylaneInputDecoders.get(normalizeToolName(name));
   if (decode !== undefined) return Option.getOrElse(decode(input), () => input);
   return normalizeToolName(name) === "Bash" && isRecord(input)
     ? { ...input, command: input.command ?? input.cmd }
@@ -445,7 +445,7 @@ export const normalizeToolInput = (name: string, input: unknown) => {
 
 // McpHttpServer advertises each tool's JSON schema, and Claude Code passes the MCP name,
 // description, and schema through unchanged.
-const cobyteSourceTools: ReadonlyArray<Tool.Any> = [
+const raylaneSourceTools: ReadonlyArray<Tool.Any> = [
   OrchestratorToolkit,
   ThreadToolkit,
   AttachmentToolkit,
@@ -461,16 +461,16 @@ const cobyteSourceTools: ReadonlyArray<Tool.Any> = [
   MessageToolkit,
 ].flatMap((toolkit): ReadonlyArray<Tool.Any> => Object.values(toolkit.tools));
 // McpHttpServer decodes arguments with each tool's JSON codec, which drops undeclared keys.
-const cobyteInputDecoders = new Map(
-  cobyteSourceTools.map((tool) => [
+const raylaneInputDecoders = new Map(
+  raylaneSourceTools.map((tool) => [
     tool.name,
     Schema.decodeUnknownOption(
       Schema.toCodecJson(tool.parametersSchema as Schema.Codec<unknown, unknown>),
     ),
   ]),
 );
-const cobyteTools: ReadonlyArray<ApiTool> = cobyteSourceTools.map((tool) => ({
-  name: `${COBYTE_PREFIX}${tool.name}`,
+const raylaneTools: ReadonlyArray<ApiTool> = raylaneSourceTools.map((tool) => ({
+  name: `${RAYLANE_PREFIX}${tool.name}`,
   description: Tool.getDescription(tool) ?? "",
   input_schema: advertisedJsonSchema(tool),
 }));
@@ -484,25 +484,25 @@ const decodePreviewError = Schema.decodeUnknownOption(PreviewAutomationError);
 const previewFailure = (mock: unknown) => Option.getOrUndefined(decodePreviewError(mock));
 const enabledWhen = (predicate: () => boolean) =>
   new Set(
-    cobyteSourceTools
+    raylaneSourceTools
       .filter(
         (tool) => Context.getOrUndefined(tool.annotations, McpSchema.EnabledWhen) === predicate,
       )
-      .map((tool) => `${COBYTE_PREFIX}${tool.name}`),
+      .map((tool) => `${RAYLANE_PREFIX}${tool.name}`),
   );
 // Claude Code loads a tool whose `_meta` sets anthropic/alwaysLoad up front instead of deferring it.
 const alwaysLoaded = new Set(
-  cobyteSourceTools
+  raylaneSourceTools
     .filter((tool) => {
       const meta = Context.getOrUndefined(tool.annotations, Tool.Meta);
       return meta !== undefined && meta["anthropic/alwaysLoad"] === true;
     })
-    .map((tool) => `${COBYTE_PREFIX}${tool.name}`),
+    .map((tool) => `${RAYLANE_PREFIX}${tool.name}`),
 );
 // Refs whose request_secret takes `value` save a secret the user already pasted, with no card.
-export const savesPastedSecrets = cobyteTools.some(
+export const savesPastedSecrets = raylaneTools.some(
   (tool) =>
-    tool.name === `${COBYTE_PREFIX}request_secret` &&
+    tool.name === `${RAYLANE_PREFIX}request_secret` &&
     isRecord(tool.input_schema) &&
     isRecord(tool.input_schema.properties) &&
     "value" in tool.input_schema.properties,
@@ -524,19 +524,19 @@ export const ARMS = ["tools", "raw"] as const;
 export type Arm = (typeof ARMS)[number];
 const forgeToolNames = new Set(
   [PullRequestsToolkit, IssuesToolkit].flatMap((toolkit) =>
-    Object.values(toolkit.tools).map((tool: Tool.Any) => `${COBYTE_PREFIX}${tool.name}`),
+    Object.values(toolkit.tools).map((tool: Tool.Any) => `${RAYLANE_PREFIX}${tool.name}`),
   ),
 );
 /** T3's text for an arm: `raw` drops the PR linking block that names T3's PR tools. */
 const forArm = (value: string, arm: Arm | undefined) =>
   arm === "raw" ? value.replace(`\n\n${PULL_REQUEST_LINKING_INSTRUCTIONS}`, "") : value;
-const visibleCoByteTools = (options: {
+const visibleRaylaneTools = (options: {
   readonly subagent?: boolean;
   readonly links?: boolean;
   readonly forge?: boolean;
   readonly arm?: Arm;
 }) =>
-  cobyteTools.filter(
+  raylaneTools.filter(
     (tool) =>
       !(options.arm === "raw" && forgeToolNames.has(tool.name)) &&
       (options.links === true || !hiddenWhileLinksOff.has(tool.name)) &&
@@ -545,7 +545,7 @@ const visibleCoByteTools = (options: {
   );
 
 /**
- * CoByte's Claude Code options for an eval thread: its system prompt append and its hooks.
+ * Raylane's Claude Code options for an eval thread: its system prompt append and its hooks.
  * `browser` says whether the thread holds the `preview` capability, as agent browser access
  * decides.
  */
@@ -558,15 +558,15 @@ const claudeQueryOptions = (model: Model, browser = true) => {
     nativeThreadId: "mcp-tool-use-eval",
     resume: false,
     cwd: null,
-    mcpServers: { cobyte: { type: "http", url: "http://127.0.0.1/mcp" } },
+    mcpServers: { raylane: { type: "http", url: "http://127.0.0.1/mcp" } },
     deviceToolsAvailable: false,
     browserToolsAvailable: browser,
   };
   return makeClaudeQueryOptions(input);
 };
 
-/** Text CoByte appends to Claude Code's system prompt. Delegated children get the same text. */
-export const cobyteSystemAppend = (model: Model, browser = true) => {
+/** Text Raylane appends to Claude Code's system prompt. Delegated children get the same text. */
+export const raylaneSystemAppend = (model: Model, browser = true) => {
   const { systemPrompt } = claudeQueryOptions(model, browser);
   if (isRecord(systemPrompt) && systemPrompt.type === "preset" && systemPrompt.append) {
     return systemPrompt.append;
@@ -578,7 +578,7 @@ export const cobyteSystemAppend = (model: Model, browser = true) => {
  * The context T3's SubagentStart hooks give a native subagent, which gets none of the append.
  * Empty when T3 registers no such hook.
  */
-export const cobyteSubagentContext = async (model: Model, browser = true) => {
+export const raylaneSubagentContext = async (model: Model, browser = true) => {
   const hooks = (claudeQueryOptions(model, browser).hooks?.SubagentStart ?? []).flatMap(
     (m) => m.hooks,
   );
@@ -608,17 +608,17 @@ export const cobyteSubagentContext = async (model: Model, browser = true) => {
  * descriptions and schemas (loaded on demand here, sent up front by harnesses without
  * deferred tools). Tokens are estimated at 4 characters each.
  */
-const cobyteContextReport = (model: Model) => {
+const raylaneContextReport = (model: Model) => {
   const size = (chars: number) => `${chars} chars (~${Math.round(chars / 4)} tokens)`;
-  const descriptions = cobyteTools.reduce(
+  const descriptions = raylaneTools.reduce(
     (sum, tool) => sum + valueText(tool.description).length,
     0,
   );
-  const schemas = JSON.stringify(cobyteTools).length;
+  const schemas = JSON.stringify(raylaneTools).length;
   return [
-    `- T3 context: system text ${size((isCodex(model) ? JSON.stringify(buildCodexAdditionalContext({ model }, { browser: true, device: false })) : cobyteSystemAppend(model)).length)}`,
+    `- T3 context: system text ${size((isCodex(model) ? JSON.stringify(buildCodexAdditionalContext({ model }, { browser: true, device: false })) : raylaneSystemAppend(model)).length)}`,
     `tool descriptions ${size(descriptions)}`,
-    `full tool schemas ${size(schemas)} across ${cobyteTools.length} tools.`,
+    `full tool schemas ${size(schemas)} across ${raylaneTools.length} tools.`,
   ].join(", ");
 };
 
@@ -661,7 +661,7 @@ export const buildBase = (
     readonly arm?: Arm;
   },
 ) => {
-  const t3 = visibleCoByteTools(options);
+  const t3 = visibleRaylaneTools(options);
   const firstAssistant = template.messages.findIndex((message) => message.role === "assistant");
   const head = template.messages.slice(0, firstAssistant === -1 ? undefined : firstAssistant);
   const systemTexts = [
@@ -674,7 +674,7 @@ export const buildBase = (
   if (systemTexts.filter((value) => value.includes(RUNTIME_MARKER)).length !== 1 || !deferredList) {
     throw new Error(`The template needs one ${RUNTIME_MARKER} block and a deferred tool list.`);
   }
-  const nativeDeferred = deferredList.split("\n").filter((name) => name && !isCoByteName(name));
+  const nativeDeferred = deferredList.split("\n").filter((name) => name && !isRaylaneName(name));
   const names = [
     ...nativeDeferred,
     ...t3.filter((tool) => !alwaysLoaded.has(tool.name)).map((tool) => tool.name),
@@ -684,7 +684,7 @@ export const buildBase = (
   const { model } = options;
   const append = options.nativeSubagent
     ? ""
-    : forArm(cobyteSystemAppend(model, options.browserAccess), options.arm);
+    : forArm(raylaneSystemAppend(model, options.browserAccess), options.arm);
   const modelLine = `You are powered by the model named ${MODELS[model]}. The exact model ID is ${model}.`;
   const joined = systemTexts.join("\n");
   // The capture's home directory names its user. Cases use `/home/user` paths instead.
@@ -725,10 +725,10 @@ export const buildBase = (
       date: /Today's date is ([\d-]+)/.exec(reminders.join("\n"))?.[1],
     },
     nativeTools: [
-      ...template.tools.filter((tool) => !isCoByteName(tool.name)),
+      ...template.tools.filter((tool) => !isRaylaneName(tool.name)),
       ...t3.filter((tool) => alwaysLoaded.has(tool.name)),
     ],
-    /** Tools ToolSearch loads: CoByte tools from source, and native tools the template only names. */
+    /** Tools ToolSearch loads: Raylane tools from source, and native tools the template only names. */
     t3,
     deferred: [...t3, ...nativeDeferred.map((name) => ({ name, ...nativeSchema(name) }))],
   };
@@ -755,13 +755,13 @@ const buildCodexBase = (
     readonly arm?: Arm;
   },
 ): Base => {
-  const t3 = visibleCoByteTools(options);
+  const t3 = visibleRaylaneTools(options);
   const contentText = (item: Block) =>
     Array.isArray(item.content)
       ? item.content.map((block: Block) => valueText(block.text)).join("\n")
       : valueText(item.content);
   const joined = template.input.map(contentText).join("\n");
-  if (!joined.includes("<cobyte_runtime>"))
+  if (!joined.includes("<raylane_runtime>"))
     throw new Error("Codex template needs full T3 context.");
   const cwd = /<cwd>(.*?)<\/cwd>/.exec(joined)?.[1] ?? "/home/user/app";
   const home = /^\/(?:home|Users)\/[^/]+/.exec(cwd)?.[0];
@@ -775,7 +775,7 @@ const buildCodexBase = (
   // The captured <collaboration_mode> message stays: Codex supplies its own mode text natively.
   const input = template.input.flatMap((item) => {
     const content = contentText(item);
-    if (content.includes("<cobyte_")) return [];
+    if (content.includes("<raylane_")) return [];
     if (item.role === "user") {
       const env = /<environment_context>[\s\S]*?<\/environment_context>/.exec(content)?.[0];
       return env ? [message(clean(options.keepUserInstructions ? content : env), "user")] : [];
@@ -841,7 +841,7 @@ const codexCall = (name: string, input: unknown) => {
           : `python3 -c ${JSON.stringify(`from pathlib import Path; p=Path(${JSON.stringify(file)}); p.write_text(p.read_text().replace(${JSON.stringify(args.old_string)}, ${JSON.stringify(args.new_string)}))`)}`;
     return `text(await tools.exec_command(${JSON.stringify({ cmd: command })}));`;
   }
-  return `text(await tools.${name.replace("mcp__cobyte__", "mcp__cobyte__")}(${JSON.stringify(input)}));`;
+  return `text(await tools.${name.replace("mcp__raylane__", "mcp__raylane__")}(${JSON.stringify(input)}));`;
 };
 const codexMessages = (messages: ReadonlyArray<ApiMessage>): Array<Block> =>
   messages.flatMap((message) =>
@@ -942,11 +942,11 @@ type Sample = {
   /** Files request_secret saved for `secret: false` fields, with their labels. */
   readonly plainFiles: Array<{ readonly file: string; readonly label: string }>;
   secretRequests: number;
-  /** CoByte's results for prior background-wait calls whose case result is "default". */
+  /** Raylane's results for prior background-wait calls whose case result is "default". */
   readonly priorResults: Map<unknown, string>;
   /** Prior calls whose T3 result is an error, so the agent sees it as one. */
   readonly priorErrors: Set<unknown>;
-  /** T3's cobyte_background_wait, once `withBackgroundWait` builds it for `world.backgroundTasks`. */
+  /** T3's raylane_background_wait, once `withBackgroundWait` builds it for `world.backgroundTasks`. */
   backgroundWait?: BackgroundWait;
   /** Calls so far per mocked tool, for mocks that answer in sequence. */
   readonly mockCalls: Map<string, number>;
@@ -1020,7 +1020,7 @@ const nextMock = (sample: Sample, name: string, mock: unknown) => {
 };
 
 /**
- * Builds T3's cobyte_background_wait for a world with background tasks, and answers prior waits whose
+ * Builds T3's raylane_background_wait for a world with background tasks, and answers prior waits whose
  * result is "default" with T3's result.
  */
 export const withBackgroundWait = Effect.fn("evaluateMcpToolUse.withBackgroundWait")(function* (
@@ -1031,7 +1031,7 @@ export const withBackgroundWait = Effect.fn("evaluateMcpToolUse.withBackgroundWa
   const backgroundWait = yield* makeBackgroundWait(running);
   sample.backgroundWait = backgroundWait;
   for (const call of (sample.testCase.setup.priorTurns ?? []).flatMap((t) => t.toolCalls ?? [])) {
-    if (call.result !== "default" || call.tool !== "cobyte_background_wait") continue;
+    if (call.result !== "default" || call.tool !== "raylane_background_wait") continue;
     const result = yield* backgroundWait(call.input);
     sample.priorResults.set(call, result.text);
     if (result.isError) sample.priorErrors.add(call);
@@ -1125,7 +1125,7 @@ export const buildMessages = (sample: Sample) => {
     const calls = (turn.toolCalls ?? []).map((call) => {
       const tool = findTool(base, call.tool);
       if (tool === undefined) throw new Error(`${testCase.id}: unknown prior tool ${call.tool}.`);
-      const builder = call.tool === "cobyte_background_wait" ? "withBackgroundWait" : undefined;
+      const builder = call.tool === "raylane_background_wait" ? "withBackgroundWait" : undefined;
       if (call.result === "default" && builder && !sample.priorResults.has(call)) {
         throw new Error(`${testCase.id}: prior ${call.tool} needs T3's result; run ${builder}.`);
       }
@@ -1170,7 +1170,7 @@ export const buildMessages = (sample: Sample) => {
   return messages;
 };
 
-// Results for CoByte tools a case does not mock. The model ids are public in this repo's catalog.
+// Results for Raylane tools a case does not mock. The model ids are public in this repo's catalog.
 const claudeModel = (id: string) => ({ id, options: [{ id: "effort", values: EFFORTS }] });
 const codexModel = (id: string) => ({ id, options: [{ id: "reasoningEffort", values: EFFORTS }] });
 // Mirrors the real catalog's main models, so a case's named model is not missing by accident.
@@ -1255,7 +1255,7 @@ const worldState = (pr: Readonly<Record<string, unknown>> | undefined) => {
 
 /**
  * The PR for the sample's branch: the world's, else the one a create would open. A case that
- * mocks `gh pr create` names that URL, so the CoByte tool opens the same number.
+ * mocks `gh pr create` names that URL, so the Raylane tool opens the same number.
  */
 const worldBranchPullRequest = (sample: Sample) => {
   const branch = sample.testCase.setup.world?.branch;
@@ -1310,7 +1310,7 @@ const selectedWorldChecks = (sample: Sample, input: Readonly<Record<string, unkn
 };
 
 /** A believable T3 result for a tool the case does not mock. */
-export const cobyteDefault = (
+export const raylaneDefault = (
   sample: Sample,
   name: string,
   input: Readonly<Record<string, unknown>>,
@@ -1329,7 +1329,7 @@ export const cobyteDefault = (
     };
   };
   switch (name) {
-    case "cobyte_thread_launch":
+    case "raylane_thread_launch":
       return newThread(input, input.message);
     case "create_threads":
       return {
@@ -1599,7 +1599,7 @@ export const cobyteDefault = (
         .slice(0, 32);
       const home =
         /^\/(?:home|Users)\/[^/]+/.exec(sample.base.environment.cwd)?.[0] ?? "/home/user";
-      const fileFor = (key: string) => `${home}/.cobyte/userdata/secrets/files/${key}`;
+      const fileFor = (key: string) => `${home}/.raylane/userdata/secrets/files/${key}`;
       // A card with `fields` saves one file per field name.
       if (Array.isArray(input.fields) && !pastedSecret(name, input)) {
         const names = input.fields.flatMap((field) =>
@@ -1673,7 +1673,7 @@ export const cobyteDefault = (
         nextCursor: end < matching.length ? String(end) : null,
       };
     }
-    case "cobyte_thread_read": {
+    case "raylane_thread_read": {
       const threadId = valueText(input.threadId);
       const launched = sample.threads.get(threadId);
       if (launched !== undefined) {
@@ -1726,7 +1726,7 @@ const unsavedSecretNote = (Contracts as Record<string, unknown>).SECRET_REQUEST_
 const withProductFields = (name: string, value: unknown, child: boolean): unknown => {
   if (!isRecord(value)) return value;
   // The guide is the checkout's text, so a case's mock cannot go stale.
-  if (name === "cobyte_theme_read") return { ...value, guide: THEME_GUIDE };
+  if (name === "raylane_theme_read") return { ...value, guide: THEME_GUIDE };
   const linked = (thread: unknown, idKey = "threadId") => {
     if (!isRecord(thread) || thread.link !== undefined) return thread;
     const id = thread[idKey] ?? thread.id;
@@ -1753,16 +1753,16 @@ const withProductFields = (name: string, value: unknown, child: boolean): unknow
       const running = task.status === "running" && task.next === undefined;
       return running ? { ...task, next: ORCHESTRATOR_MCP_RUNNING_TASK_NEXT } : task;
     }
-    case "cobyte_thread_read":
+    case "raylane_thread_read":
       return { ...value, thread: linked(value.thread) };
-    case "cobyte_thread_launch":
-    case "cobyte_thread_send":
+    case "raylane_thread_launch":
+    case "raylane_thread_send":
     case "run_scheduled_task_now":
       return linked(value);
-    case "cobyte_thread_list":
+    case "raylane_thread_list":
     case "create_threads":
       return listed("threads");
-    case "cobyte_thread_search":
+    case "raylane_thread_search":
       return listed("matches");
     case "link_pull_request":
     case "link_pull_requests":
@@ -2158,7 +2158,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
     );
   }
   const mock = nextMock(sample, name, testCase.setup.mocks?.[name]);
-  if (isCoByteName(call.name) && PREVIEW_TOOLS.has(name)) {
+  if (isRaylaneName(call.name) && PREVIEW_TOOLS.has(name)) {
     if (testCase.setup.world?.browserAgentAccess === false)
       return failed(
         new PreviewAutomationUnavailableError({
@@ -2172,8 +2172,8 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
   const fromWorld = mock === undefined || mock === "default";
   if (
     sample.backgroundWait &&
-    isCoByteName(call.name) &&
-    name === "cobyte_background_wait" &&
+    isRaylaneName(call.name) &&
+    name === "raylane_background_wait" &&
     fromWorld
   ) {
     const result = yield* sample.backgroundWait(input);
@@ -2181,7 +2181,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
   }
   // `{"$error": "..."}` fails the call with that text, as T3 reports a forge error.
   if (isRecord(mock) && typeof mock.$error === "string") return failed(mock.$error);
-  if (isCoByteName(call.name)) {
+  if (isRaylaneName(call.name)) {
     const refused = productRefusal(sample, name, input);
     if (refused !== undefined) return failed(refused);
   }
@@ -2201,7 +2201,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
         : withProductFields(name, mock, testCase.setup.role === "delegated-child"),
     );
   }
-  if (isCoByteName(call.name)) {
+  if (isRaylaneName(call.name)) {
     // T3 refuses a watch from a delegated child.
     if (name === "watch_pull_request" && testCase.setup.role === "delegated-child") {
       return failed(SUBAGENT_WATCH_ERROR);
@@ -2217,7 +2217,7 @@ export const answerToolCall = Effect.fn("evaluateMcpToolUse.answerToolCall")(fun
         return failed(`No check is named ${valueText(input.check)}. Checks: ${names}.`);
       }
     }
-    const value = cobyteDefault(sample, name, input);
+    const value = raylaneDefault(sample, name, input);
     if (name === "request_secret") savedSecretFile(sample, input, value);
     recordForgeChange(sample, name, input, value);
     return toolResult(
@@ -2295,7 +2295,7 @@ const matchesEach = (
 const newThreadRequests = (calls: ReadonlyArray<Call>) =>
   calls.flatMap((call): ReadonlyArray<{ request: unknown; brief: unknown }> => {
     if (call.failed === true || !isRecord(call.input)) return [];
-    if (call.tool === "cobyte_thread_launch")
+    if (call.tool === "raylane_thread_launch")
       return [{ request: call.input, brief: call.input.message }];
     if (call.tool !== "create_threads" || !Array.isArray(call.input.threads)) return [];
     return call.input.threads.map((request: unknown) => ({
@@ -2584,7 +2584,7 @@ export const executeCodex = async (
 
 const codexCatalog = (base: Base) => [
   ...base.t3.map((tool) => ({
-    name: tool.name.replace("mcp__cobyte__", "mcp__cobyte__"),
+    name: tool.name.replace("mcp__raylane__", "mcp__raylane__"),
     description: `${valueText(tool.description)}\nInput JSON schema: ${JSON.stringify(tool.input_schema)}`,
   })),
   ...[
@@ -2804,7 +2804,7 @@ const runSample = Effect.fn("evaluateMcpToolUse.runSample")(function* (
             Effect.map((result) => settle(recorded, result)),
             Effect.map((result) => {
               const output = valueText(result.content);
-              if (isCoByteName(name))
+              if (isRaylaneName(name))
                 return {
                   content: [text(output)],
                   ...(!result.is_error
@@ -3057,7 +3057,7 @@ const main = Effect.gen(function* () {
   });
   const flags = yield* decodeFlags({ template: "", ...values });
   if (flags.context) {
-    process.stdout.write(`${cobyteContextReport(flags.model)}\n`);
+    process.stdout.write(`${raylaneContextReport(flags.model)}\n`);
     return;
   }
   if (flags["stop-on-regression"] && flags.baseline === undefined) {
@@ -3090,7 +3090,7 @@ const main = Effect.gen(function* () {
   // The raw arm has no PR or issue tools, so a case whose prior turns call one cannot be replayed.
   const replaysForgeTool = (testCase: McpToolUseCase) =>
     (testCase.setup.priorTurns ?? []).some((turn) =>
-      (turn.toolCalls ?? []).some((call) => forgeToolNames.has(`${COBYTE_PREFIX}${call.tool}`)),
+      (turn.toolCalls ?? []).some((call) => forgeToolNames.has(`${RAYLANE_PREFIX}${call.tool}`)),
     );
   const unreplayable =
     flags.arm === "raw" ? selectedCases.filter(replaysForgeTool).map(({ id }) => id) : [];
@@ -3170,7 +3170,7 @@ const main = Effect.gen(function* () {
               arm: flags.arm,
             });
             return role === "native-subagent"
-              ? Effect.promise(() => cobyteSubagentContext(flags.model, browserAccess)).pipe(
+              ? Effect.promise(() => raylaneSubagentContext(flags.model, browserAccess)).pipe(
                   Effect.map((subagentContext): Base => ({ ...built, subagentContext })),
                 )
               : Effect.succeed(built);
@@ -3338,7 +3338,7 @@ const main = Effect.gen(function* () {
   const summary = summarize(
     rows,
     {
-      header: [header, cobyteContextReport(flags.model), ...stopped].join("\n"),
+      header: [header, raylaneContextReport(flags.model), ...stopped].join("\n"),
       shellModel: config.shellModel,
       model: config.model,
     },

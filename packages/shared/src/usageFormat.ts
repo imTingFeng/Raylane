@@ -4,7 +4,7 @@ import {
   type UsageResolution,
   type UsageSource,
   type UsageSummaryInput,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 const CURRENCY = new Intl.NumberFormat("en-US", {
   style: "currency",

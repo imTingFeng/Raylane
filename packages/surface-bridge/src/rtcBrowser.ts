@@ -207,7 +207,7 @@ export async function createBrowserRtcPeer(options: BrowserRtcPeerOptions = {}):
   const pc = new PeerCtor({
     iceServers: stunUrl ? [{ urls: stunUrl }] : [],
   });
-  const channel = pc.createDataChannel("cobyte.remote.v1", {
+  const channel = pc.createDataChannel("raylane.remote.v1", {
     negotiated: true,
     id: 0,
     ordered: true,

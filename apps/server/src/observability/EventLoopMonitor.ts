@@ -2,8 +2,8 @@
 import * as NodeOS from "node:os";
 import * as NodePerfHooks from "node:perf_hooks";
 
-import type { ServerEventLoopStall } from "@cobyte/contracts";
-import { RotatingFileSink, RotatingFileSinkError } from "@cobyte/shared/logging";
+import type { ServerEventLoopStall } from "@raylane/contracts";
+import { RotatingFileSink, RotatingFileSinkError } from "@raylane/shared/logging";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -34,7 +34,7 @@ export class EventLoopMonitor extends Context.Reference<{
    * first, so a stall that ended just before a client reconnected is included.
    */
   readonly latestNoticeableStall: Effect.Effect<ServerEventLoopStall | undefined>;
-}>("cobyte/observability/EventLoopMonitor", {
+}>("raylane/observability/EventLoopMonitor", {
   defaultValue: () => ({ latestNoticeableStall: Effect.undefined }),
 }) {}
 

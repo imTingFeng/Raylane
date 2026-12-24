@@ -1,5 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
-import type { DesktopHostTelemetrySnapshot, ResourceMonitorSnapshotEvent } from "@cobyte/contracts";
+import type {
+  DesktopHostTelemetrySnapshot,
+  ResourceMonitorSnapshotEvent,
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

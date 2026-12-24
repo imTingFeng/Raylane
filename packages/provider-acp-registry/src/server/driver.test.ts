@@ -5,12 +5,12 @@ import {
   DEFAULT_SERVER_SETTINGS,
   ProviderInstanceId,
   type ServerProvider,
-} from "@cobyte/contracts";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
-import * as McpProviderSessions from "@cobyte/provider-core/server/McpProviderSessions";
-import * as ProviderEventLoggers from "@cobyte/provider-core/server/ProviderEventLoggers";
-import * as TestProviderHost from "@cobyte/provider-testing/TestProviderHost";
-import { toCustomModelSetting } from "@cobyte/shared/model";
+} from "@raylane/contracts";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
+import * as McpProviderSessions from "@raylane/provider-core/server/McpProviderSessions";
+import * as ProviderEventLoggers from "@raylane/provider-core/server/ProviderEventLoggers";
+import * as TestProviderHost from "@raylane/provider-testing/TestProviderHost";
+import { toCustomModelSetting } from "@raylane/shared/model";
 import { AcpRegistrySettings } from "../settings.ts";
 import { describe, expect, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";

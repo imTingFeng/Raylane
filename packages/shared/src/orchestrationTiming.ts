@@ -1,4 +1,4 @@
-import { isOrchestrationV2WorkActive, type OrchestrationV2Subagent } from "@cobyte/contracts";
+import { isOrchestrationV2WorkActive, type OrchestrationV2Subagent } from "@raylane/contracts";
 
 export function deriveSubagentElapsedMs(
   agent: {

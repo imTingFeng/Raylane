@@ -1,17 +1,17 @@
 import {
   DESKTOP_UPDATE_IN_PROGRESS_MARKER_FILE,
   DESKTOP_UPDATE_IN_PROGRESS_TTL_MS,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import type {
   DesktopSshEnvironmentBootstrap,
   DesktopSshEnvironmentTarget,
-} from "@cobyte/contracts";
-import { waitForHttpReady as waitForHttpReadyShared } from "@cobyte/shared/httpReadiness";
-import { cliReleaseDownloadBaseUrl } from "@cobyte/shared/cliRelease";
-import * as KeyedLock from "@cobyte/shared/KeyedLock";
-import * as NetService from "@cobyte/shared/Net";
-import { extractJsonObject, fromLenientJson } from "@cobyte/shared/schemaJson";
-import { satisfiesSemverRange } from "@cobyte/shared/semver";
+} from "@raylane/contracts";
+import { waitForHttpReady as waitForHttpReadyShared } from "@raylane/shared/httpReadiness";
+import { cliReleaseDownloadBaseUrl } from "@raylane/shared/cliRelease";
+import * as KeyedLock from "@raylane/shared/KeyedLock";
+import * as NetService from "@raylane/shared/Net";
+import { extractJsonObject, fromLenientJson } from "@raylane/shared/schemaJson";
+import { satisfiesSemverRange } from "@raylane/shared/semver";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as Duration from "effect/Duration";
@@ -107,7 +107,7 @@ const REMOTE_LAUNCH_TIMEOUT_MS =
   REMOTE_OWNER_WAIT_MS +
   REMOTE_LAUNCH_BASE_TIMEOUT_MS;
 
-export interface RemoteCoByteRunnerOptions {
+export interface RemoteRaylaneRunnerOptions {
   readonly nodeScriptPath?: string | null;
   readonly nodeEngineRange?: string | null;
   readonly archiveVersion?: string | null;
@@ -115,7 +115,7 @@ export interface RemoteCoByteRunnerOptions {
 }
 
 export interface SshEnvironmentManagerOptions {
-  readonly resolveCliRunner?: Effect.Effect<RemoteCoByteRunnerOptions>;
+  readonly resolveCliRunner?: Effect.Effect<RemoteRaylaneRunnerOptions>;
   // Identifies this install to the remote across edits of a connection; null when unknown.
   readonly resolveLauncherId?: Effect.Effect<string | null>;
 }
@@ -150,11 +150,11 @@ type SshEnvironmentEffectError =
   | SshPasswordPromptError
   | NetService.NetError;
 
-function isNodeScriptRunner(runner: RemoteCoByteRunnerOptions | undefined): boolean {
+function isNodeScriptRunner(runner: RemoteRaylaneRunnerOptions | undefined): boolean {
   return Boolean(runner?.nodeScriptPath?.trim());
 }
 
-function sshRunnerLogFields(runner: RemoteCoByteRunnerOptions | undefined) {
+function sshRunnerLogFields(runner: RemoteRaylaneRunnerOptions | undefined) {
   if (runner?.nodeScriptPath?.trim()) {
     return { runner: "node-script", nodeScriptPath: runner.nodeScriptPath.trim() };
   }
@@ -382,12 +382,12 @@ const REMOTE_NODE_ENV_SCRIPT = `prepend_path_if_dir() {
 }
 
 remote_node_satisfies_engine() {
-  COBYTE_NODE_ENGINE_RANGE=@@COBYTE_NODE_ENGINE_RANGE@@
-  if [ -z "$COBYTE_NODE_ENGINE_RANGE" ]; then
+  RAYLANE_NODE_ENGINE_RANGE=@@RAYLANE_NODE_ENGINE_RANGE@@
+  if [ -z "$RAYLANE_NODE_ENGINE_RANGE" ]; then
     return 0
   fi
-  node - "$COBYTE_NODE_ENGINE_RANGE" <<'NODE'
-@@COBYTE_NODE_ENGINE_CHECK_SCRIPT@@
+  node - "$RAYLANE_NODE_ENGINE_RANGE" <<'NODE'
+@@RAYLANE_NODE_ENGINE_CHECK_SCRIPT@@
 NODE
 }
 
@@ -454,9 +454,9 @@ ensure_remote_node_path() {
   fi
 
   if ! command -v node >/dev/null 2>&1 && [ -d "$NVM_DIR/versions/node" ]; then
-    for COBYTE_NODE_BIN in "$NVM_DIR"/versions/node/*/bin; do
-      if [ -x "$COBYTE_NODE_BIN/node" ]; then
-        PATH="$COBYTE_NODE_BIN:$PATH"
+    for RAYLANE_NODE_BIN in "$NVM_DIR"/versions/node/*/bin; do
+      if [ -x "$RAYLANE_NODE_BIN/node" ]; then
+        PATH="$RAYLANE_NODE_BIN:$PATH"
         export PATH
       fi
     done
@@ -468,9 +468,9 @@ ensure_remote_node_path() {
 
 const REMOTE_RUNNER_SCRIPT = `#!/bin/sh
 set -eu
-@@COBYTE_NODE_ENV_SCRIPT@@
-COBYTE_NODE_SCRIPT_PATH=@@COBYTE_NODE_SCRIPT_PATH@@
-if [ -n "$COBYTE_NODE_SCRIPT_PATH" ]; then
+@@RAYLANE_NODE_ENV_SCRIPT@@
+RAYLANE_NODE_SCRIPT_PATH=@@RAYLANE_NODE_SCRIPT_PATH@@
+if [ -n "$RAYLANE_NODE_SCRIPT_PATH" ]; then
   # Dev mode: a source checkout on the remote. This is the only path that
   # needs Node, so Node discovery runs here and nowhere else.
   ensure_remote_node_path || true
@@ -478,114 +478,114 @@ if [ -n "$COBYTE_NODE_SCRIPT_PATH" ]; then
     printf 'Remote host is missing node on PATH. Install Node or configure a supported version manager for non-interactive shells.\\n' >&2
     exit 1
   fi
-  exec node "$COBYTE_NODE_SCRIPT_PATH" "$@"
+  exec node "$RAYLANE_NODE_SCRIPT_PATH" "$@"
 fi
-COBYTE_ARCHIVE_VERSION=@@COBYTE_ARCHIVE_VERSION@@
-if [ -z "$COBYTE_ARCHIVE_VERSION" ]; then
+RAYLANE_ARCHIVE_VERSION=@@RAYLANE_ARCHIVE_VERSION@@
+if [ -z "$RAYLANE_ARCHIVE_VERSION" ]; then
   printf 'No t3 release version was provided for the remote runtime.\\n' >&2
   exit 1
 fi
-COBYTE_SYSTEM_EXECUTABLE="$(command -v t3 2>/dev/null || true)"
-if [ -n "$COBYTE_SYSTEM_EXECUTABLE" ] && COBYTE_SYSTEM_VERSION="$("$COBYTE_SYSTEM_EXECUTABLE" --version 2>/dev/null)" && [ "$COBYTE_SYSTEM_VERSION" = "t3 v$COBYTE_ARCHIVE_VERSION" ]; then
+RAYLANE_SYSTEM_EXECUTABLE="$(command -v t3 2>/dev/null || true)"
+if [ -n "$RAYLANE_SYSTEM_EXECUTABLE" ] && RAYLANE_SYSTEM_VERSION="$("$RAYLANE_SYSTEM_EXECUTABLE" --version 2>/dev/null)" && [ "$RAYLANE_SYSTEM_VERSION" = "t3 v$RAYLANE_ARCHIVE_VERSION" ]; then
   # A matching host-provided runtime supports platforms such as musl Linux,
   # where the portable release archive cannot run.
-  exec "$COBYTE_SYSTEM_EXECUTABLE" "$@"
+  exec "$RAYLANE_SYSTEM_EXECUTABLE" "$@"
 fi
 # Self-contained release archive: no Node, npm, or compiler on the remote.
 # Unpacked into the pinned-runtime layout so \`t3 service install\` reuses it.
-COBYTE_RELEASE_BASE_URL=@@COBYTE_RELEASE_BASE_URL@@
-COBYTE_RUNTIME_DIR="$HOME/.cobyte/runtime/versions/$COBYTE_ARCHIVE_VERSION"
-cobyte_runtime_ready() {
-  [ -x "$COBYTE_RUNTIME_DIR/t3" ] && [ "$(cat "$COBYTE_RUNTIME_DIR/.install-complete" 2>/dev/null)" = "$COBYTE_ARCHIVE_VERSION" ]
+RAYLANE_RELEASE_BASE_URL=@@RAYLANE_RELEASE_BASE_URL@@
+RAYLANE_RUNTIME_DIR="$HOME/.raylane/runtime/versions/$RAYLANE_ARCHIVE_VERSION"
+raylane_runtime_ready() {
+  [ -x "$RAYLANE_RUNTIME_DIR/t3" ] && [ "$(cat "$RAYLANE_RUNTIME_DIR/.install-complete" 2>/dev/null)" = "$RAYLANE_ARCHIVE_VERSION" ]
 }
-if ! cobyte_runtime_ready; then
-  mkdir -p "$HOME/.cobyte/runtime/versions"
-  COBYTE_LOCK="$HOME/.cobyte/runtime/versions/.$COBYTE_ARCHIVE_VERSION.install.lock"
+if ! raylane_runtime_ready; then
+  mkdir -p "$HOME/.raylane/runtime/versions"
+  RAYLANE_LOCK="$HOME/.raylane/runtime/versions/.$RAYLANE_ARCHIVE_VERSION.install.lock"
   # uutils mkdir can report success on EEXIST, so use shell noclobber.
   # An empty lock gets a short grace period for its owner to publish a PID.
-  COBYTE_LOCK_WAITED=0
-  COBYTE_LOCK_UNOWNED=0
-  while ! (set -C; printf '%s\\n' "$$" > "$COBYTE_LOCK") 2>/dev/null; do
-    COBYTE_LOCK_OWNER="$(cat "$COBYTE_LOCK" 2>/dev/null || true)"
-    if [ -n "$COBYTE_LOCK_OWNER" ]; then
-      COBYTE_LOCK_UNOWNED=0
-      if ! kill -0 "$COBYTE_LOCK_OWNER" 2>/dev/null; then
-        rm -rf "$COBYTE_LOCK"
+  RAYLANE_LOCK_WAITED=0
+  RAYLANE_LOCK_UNOWNED=0
+  while ! (set -C; printf '%s\\n' "$$" > "$RAYLANE_LOCK") 2>/dev/null; do
+    RAYLANE_LOCK_OWNER="$(cat "$RAYLANE_LOCK" 2>/dev/null || true)"
+    if [ -n "$RAYLANE_LOCK_OWNER" ]; then
+      RAYLANE_LOCK_UNOWNED=0
+      if ! kill -0 "$RAYLANE_LOCK_OWNER" 2>/dev/null; then
+        rm -rf "$RAYLANE_LOCK"
         continue
       fi
     else
-      COBYTE_LOCK_UNOWNED=$((COBYTE_LOCK_UNOWNED + 1))
-      if [ "$COBYTE_LOCK_UNOWNED" -ge 5 ]; then
-        rm -rf "$COBYTE_LOCK"
+      RAYLANE_LOCK_UNOWNED=$((RAYLANE_LOCK_UNOWNED + 1))
+      if [ "$RAYLANE_LOCK_UNOWNED" -ge 5 ]; then
+        rm -rf "$RAYLANE_LOCK"
         continue
       fi
     fi
-    if [ "$COBYTE_LOCK_WAITED" -ge @@COBYTE_ARCHIVE_LOCK_WAIT_SECONDS@@ ]; then
-      printf 'Another t3 %s installation has held %s for too long.\\n' "$COBYTE_ARCHIVE_VERSION" "$COBYTE_LOCK" >&2
+    if [ "$RAYLANE_LOCK_WAITED" -ge @@RAYLANE_ARCHIVE_LOCK_WAIT_SECONDS@@ ]; then
+      printf 'Another t3 %s installation has held %s for too long.\\n' "$RAYLANE_ARCHIVE_VERSION" "$RAYLANE_LOCK" >&2
       exit 1
     fi
     sleep 1
-    COBYTE_LOCK_WAITED=$((COBYTE_LOCK_WAITED + 1))
+    RAYLANE_LOCK_WAITED=$((RAYLANE_LOCK_WAITED + 1))
   done
-  trap 'rm -rf "$COBYTE_LOCK"' EXIT
+  trap 'rm -rf "$RAYLANE_LOCK"' EXIT
 fi
-if ! cobyte_runtime_ready; then
+if ! raylane_runtime_ready; then
   # Keep aligned with CLI_ARCHIVE_PLATFORM_KEYS in packages/shared/src/cliRelease.ts.
   case "$(uname -s) $(uname -m)" in
-    "Darwin arm64") COBYTE_PLATFORM_KEY="darwin-arm64" ;;
-    "Linux arm64" | "Linux aarch64") COBYTE_PLATFORM_KEY="linux-arm64" ;;
-    "Linux x86_64" | "Linux amd64") COBYTE_PLATFORM_KEY="linux-x64" ;;
+    "Darwin arm64") RAYLANE_PLATFORM_KEY="darwin-arm64" ;;
+    "Linux arm64" | "Linux aarch64") RAYLANE_PLATFORM_KEY="linux-arm64" ;;
+    "Linux x86_64" | "Linux amd64") RAYLANE_PLATFORM_KEY="linux-x64" ;;
     *) printf 'Remote host %s has no t3 release archive.\\n' "$(uname -s) $(uname -m)" >&2; exit 1 ;;
   esac
-  COBYTE_ARCHIVE="t3-$COBYTE_ARCHIVE_VERSION-$COBYTE_PLATFORM_KEY.tar.gz"
+  RAYLANE_ARCHIVE="t3-$RAYLANE_ARCHIVE_VERSION-$RAYLANE_PLATFORM_KEY.tar.gz"
   if ! command -v tar >/dev/null 2>&1; then
-    printf 'Remote host needs tar to unpack %s. Install tar on it and try again.\\n' "$COBYTE_ARCHIVE" >&2
+    printf 'Remote host needs tar to unpack %s. Install tar on it and try again.\\n' "$RAYLANE_ARCHIVE" >&2
     exit 1
   fi
-  COBYTE_STAGING="$(mktemp -d "$HOME/.cobyte/runtime/versions/.staging-XXXXXX")"
-  trap 'rm -rf "$COBYTE_STAGING" "$COBYTE_LOCK"' EXIT
-  cobyte_fetch() {
+  RAYLANE_STAGING="$(mktemp -d "$HOME/.raylane/runtime/versions/.staging-XXXXXX")"
+  trap 'rm -rf "$RAYLANE_STAGING" "$RAYLANE_LOCK"' EXIT
+  raylane_fetch() {
     if command -v curl >/dev/null 2>&1; then curl -fsSL --connect-timeout 30 --max-time "$3" "$1" -o "$2"
     elif command -v wget >/dev/null 2>&1; then wget -q --timeout=30 --tries=1 "$1" -O "$2"
-    else printf 'Remote host needs curl or wget to download %s.\\n' "$COBYTE_ARCHIVE" >&2; exit 1
+    else printf 'Remote host needs curl or wget to download %s.\\n' "$RAYLANE_ARCHIVE" >&2; exit 1
     fi || {
-      printf 'Could not download t3 %s from %s. If this host cannot reach it, install t3 %s on it with https://cobyte.didyou.eat/install.sh (COBYTE_VERSION=%s; COBYTE_RELEASE_BASE_URL selects a mirror).\\n' "$COBYTE_ARCHIVE_VERSION" "$1" "$COBYTE_ARCHIVE_VERSION" "$COBYTE_ARCHIVE_VERSION" >&2
+      printf 'Could not download t3 %s from %s. If this host cannot reach it, install t3 %s on it with https://cobyte.didyou.eat/install.sh (RAYLANE_VERSION=%s; RAYLANE_RELEASE_BASE_URL selects a mirror).\\n' "$RAYLANE_ARCHIVE_VERSION" "$1" "$RAYLANE_ARCHIVE_VERSION" "$RAYLANE_ARCHIVE_VERSION" >&2
       exit 1
     }
   }
-  cobyte_fetch "$COBYTE_RELEASE_BASE_URL/v$COBYTE_ARCHIVE_VERSION/SHA256SUMS" "$COBYTE_STAGING/SHA256SUMS" @@COBYTE_ARCHIVE_CHECKSUMS_SECONDS@@
-  cobyte_fetch "$COBYTE_RELEASE_BASE_URL/v$COBYTE_ARCHIVE_VERSION/$COBYTE_ARCHIVE" "$COBYTE_STAGING/$COBYTE_ARCHIVE" @@COBYTE_ARCHIVE_DOWNLOAD_SECONDS@@
-  COBYTE_EXPECTED="$(grep " \\*\\{0,1\\}$COBYTE_ARCHIVE$" "$COBYTE_STAGING/SHA256SUMS" | cut -d' ' -f1)"
+  raylane_fetch "$RAYLANE_RELEASE_BASE_URL/v$RAYLANE_ARCHIVE_VERSION/SHA256SUMS" "$RAYLANE_STAGING/SHA256SUMS" @@RAYLANE_ARCHIVE_CHECKSUMS_SECONDS@@
+  raylane_fetch "$RAYLANE_RELEASE_BASE_URL/v$RAYLANE_ARCHIVE_VERSION/$RAYLANE_ARCHIVE" "$RAYLANE_STAGING/$RAYLANE_ARCHIVE" @@RAYLANE_ARCHIVE_DOWNLOAD_SECONDS@@
+  RAYLANE_EXPECTED="$(grep " \\*\\{0,1\\}$RAYLANE_ARCHIVE$" "$RAYLANE_STAGING/SHA256SUMS" | cut -d' ' -f1)"
   if command -v sha256sum >/dev/null 2>&1; then
-    COBYTE_ACTUAL="$(sha256sum < "$COBYTE_STAGING/$COBYTE_ARCHIVE" | cut -d' ' -f1)"
+    RAYLANE_ACTUAL="$(sha256sum < "$RAYLANE_STAGING/$RAYLANE_ARCHIVE" | cut -d' ' -f1)"
   else
-    COBYTE_ACTUAL="$(shasum -a 256 < "$COBYTE_STAGING/$COBYTE_ARCHIVE" | cut -d' ' -f1)"
+    RAYLANE_ACTUAL="$(shasum -a 256 < "$RAYLANE_STAGING/$RAYLANE_ARCHIVE" | cut -d' ' -f1)"
   fi
-  if [ -z "$COBYTE_EXPECTED" ] || [ "$COBYTE_ACTUAL" != "$COBYTE_EXPECTED" ]; then
-    printf 'Checksum mismatch for %s.\\n' "$COBYTE_ARCHIVE" >&2; exit 1
+  if [ -z "$RAYLANE_EXPECTED" ] || [ "$RAYLANE_ACTUAL" != "$RAYLANE_EXPECTED" ]; then
+    printf 'Checksum mismatch for %s.\\n' "$RAYLANE_ARCHIVE" >&2; exit 1
   fi
-  if ! COBYTE_TAR_ERROR="$(tar -xzf "$COBYTE_STAGING/$COBYTE_ARCHIVE" -C "$COBYTE_STAGING" --strip-components=1 2>&1)"; then
+  if ! RAYLANE_TAR_ERROR="$(tar -xzf "$RAYLANE_STAGING/$RAYLANE_ARCHIVE" -C "$RAYLANE_STAGING" --strip-components=1 2>&1)"; then
     # Some tars (BusyBox) gunzip internally, so gzip is only blamed once extraction fails.
-    if command -v gzip >/dev/null 2>&1; then printf '%s\\n' "$COBYTE_TAR_ERROR" >&2
-    else printf 'Remote host needs gzip to unpack %s. Install gzip on it and try again.\\n' "$COBYTE_ARCHIVE" >&2
+    if command -v gzip >/dev/null 2>&1; then printf '%s\\n' "$RAYLANE_TAR_ERROR" >&2
+    else printf 'Remote host needs gzip to unpack %s. Install gzip on it and try again.\\n' "$RAYLANE_ARCHIVE" >&2
     fi
     exit 1
   fi
-  rm -f "$COBYTE_STAGING/$COBYTE_ARCHIVE" "$COBYTE_STAGING/SHA256SUMS"
+  rm -f "$RAYLANE_STAGING/$RAYLANE_ARCHIVE" "$RAYLANE_STAGING/SHA256SUMS"
   # Prove the binary runs here (libc, arch) before marking it ready, or every
   # later launch would exec a broken install instead of retrying.
-  if ! "$COBYTE_STAGING/t3" --version >/dev/null 2>&1; then
-    printf 'The t3 %s executable does not run on this host.\\n' "$COBYTE_ARCHIVE_VERSION" >&2; exit 1
+  if ! "$RAYLANE_STAGING/t3" --version >/dev/null 2>&1; then
+    printf 'The t3 %s executable does not run on this host.\\n' "$RAYLANE_ARCHIVE_VERSION" >&2; exit 1
   fi
-  printf '%s\\n' "$COBYTE_ARCHIVE_VERSION" > "$COBYTE_STAGING/.install-complete"
-  rm -rf "$COBYTE_RUNTIME_DIR"
-  mv "$COBYTE_STAGING" "$COBYTE_RUNTIME_DIR"
+  printf '%s\\n' "$RAYLANE_ARCHIVE_VERSION" > "$RAYLANE_STAGING/.install-complete"
+  rm -rf "$RAYLANE_RUNTIME_DIR"
+  mv "$RAYLANE_STAGING" "$RAYLANE_RUNTIME_DIR"
 fi
-if [ -n "\${COBYTE_LOCK:-}" ]; then
-  rm -rf "$COBYTE_LOCK"
+if [ -n "\${RAYLANE_LOCK:-}" ]; then
+  rm -rf "$RAYLANE_LOCK"
   trap - EXIT
 fi
-exec "$COBYTE_RUNTIME_DIR/t3" "$@"
+exec "$RAYLANE_RUNTIME_DIR/t3" "$@"
 `;
 
 // kill -0 also passes for a zombie, a reused PID and, on Linux, a thread ID,
@@ -602,18 +602,18 @@ const REMOTE_MANAGED_SERVER_RUNNING_SCRIPT = `managed_server_running() {
   ! ps -ww -o args= -p "$$" >/dev/null 2>&1
 }`;
 
-// NFS-shared homes can link ~/.cobyte to a directory that does not exist yet, and
+// NFS-shared homes can link ~/.raylane to a directory that does not exist yet, and
 // mkdir -p fails with EEXIST on a dangling symlink, so create its target first.
-const REMOTE_ENSURE_T3_HOME_SCRIPT = `if [ -L "$HOME/.cobyte" ] && [ ! -e "$HOME/.cobyte" ]; then
-  (cd "$HOME" && mkdir -p "$(readlink .cobyte)")
+const REMOTE_ENSURE_T3_HOME_SCRIPT = `if [ -L "$HOME/.raylane" ] && [ ! -e "$HOME/.raylane" ]; then
+  (cd "$HOME" && mkdir -p "$(readlink .raylane)")
 fi`;
 
 const REMOTE_LAUNCH_SCRIPT = `set -eu
-@@COBYTE_NODE_ENV_SCRIPT@@
+@@RAYLANE_NODE_ENV_SCRIPT@@
 STATE_KEY="$1"
 LAUNCHER_ID="\${2:-}"
-STATE_DIR="$HOME/.cobyte/ssh-launch/$STATE_KEY"
-DEFAULT_SERVER_HOME="$HOME/.cobyte"
+STATE_DIR="$HOME/.raylane/ssh-launch/$STATE_KEY"
+DEFAULT_SERVER_HOME="$HOME/.raylane"
 DEFAULT_RUNTIME_FILE="$DEFAULT_SERVER_HOME/userdata/server-runtime.json"
 PORT_FILE="$STATE_DIR/port"
 PID_FILE="$STATE_DIR/pid"
@@ -623,7 +623,7 @@ RUNNER_FILE="$STATE_DIR/run-t3.sh"
 RUNNER_NEXT="$STATE_DIR/run-t3.next.$$"
 LAUNCH_LOCK="$DEFAULT_SERVER_HOME/ssh-launch/.launch.lock"
 LAUNCH_BREAK_LOCK="$LAUNCH_LOCK.break"
-@@COBYTE_ENSURE_T3_HOME_SCRIPT@@
+@@RAYLANE_ENSURE_T3_HOME_SCRIPT@@
 mkdir -p "$STATE_DIR"
 # The state directory and log are for their owner only. A umask set here would reach the server.
 chmod 700 "$STATE_DIR"
@@ -640,11 +640,11 @@ trap cleanup_launch EXIT
 # the lock is released.
 trap 'exit 1' HUP INT PIPE TERM
 cat >"$RUNNER_NEXT" <<'SH'
-@@COBYTE_RUNNER_SCRIPT@@
+@@RAYLANE_RUNNER_SCRIPT@@
 SH
 chmod 700 "$RUNNER_NEXT"
-COBYTE_ARCHIVE_MODE=@@COBYTE_ARCHIVE_MODE@@
-if [ "$COBYTE_ARCHIVE_MODE" = "1" ]; then
+RAYLANE_ARCHIVE_MODE=@@RAYLANE_ARCHIVE_MODE@@
+if [ "$RAYLANE_ARCHIVE_MODE" = "1" ]; then
   # The archive ships the helpers below inside the executable; the remote
   # needs no Node at all. Resolving the runner once here also downloads the
   # archive before the port and readiness probes rely on it.
@@ -686,11 +686,11 @@ while ! (set -C; printf '%s\\n' "$$" >"$LAUNCH_LOCK") 2>/dev/null; do
       continue
     fi
   fi
-  if [ "$LAUNCH_LOCK_WAITED" -ge @@COBYTE_LAUNCH_LOCK_WAIT_SECONDS@@ ]; then
+  if [ "$LAUNCH_LOCK_WAITED" -ge @@RAYLANE_LAUNCH_LOCK_WAIT_SECONDS@@ ]; then
     if [ -e "$LAUNCH_BREAK_LOCK" ]; then
-      printf 'A CoByte server launch stopped while recovering %s. If no launch is running, delete %s.\\n' "$LAUNCH_LOCK" "$LAUNCH_BREAK_LOCK" >&2
+      printf 'A Raylane server launch stopped while recovering %s. If no launch is running, delete %s.\\n' "$LAUNCH_LOCK" "$LAUNCH_BREAK_LOCK" >&2
     else
-      printf 'Another CoByte server launch has held %s for too long.\\n' "$LAUNCH_LOCK" >&2
+      printf 'Another Raylane server launch has held %s for too long.\\n' "$LAUNCH_LOCK" >&2
     fi
     exit 1
   fi
@@ -713,27 +713,27 @@ elif [ -n "$LAUNCHER_ID" ]; then
   printf '%s\\n' "$LAUNCHER_ID" >"$STATE_DIR/launcher"
 fi
 pick_port() {
-  if [ "$COBYTE_ARCHIVE_MODE" = "1" ]; then
-    "$RUNNER_FILE" __ssh-helper pick-port "$PORT_FILE" "@@COBYTE_DEFAULT_REMOTE_PORT@@" "@@COBYTE_REMOTE_PORT_SCAN_WINDOW@@"
+  if [ "$RAYLANE_ARCHIVE_MODE" = "1" ]; then
+    "$RUNNER_FILE" __ssh-helper pick-port "$PORT_FILE" "@@RAYLANE_DEFAULT_REMOTE_PORT@@" "@@RAYLANE_REMOTE_PORT_SCAN_WINDOW@@"
     return
   fi
-  node - "$PORT_FILE" "@@COBYTE_DEFAULT_REMOTE_PORT@@" "@@COBYTE_REMOTE_PORT_SCAN_WINDOW@@" <<'NODE'
-@@COBYTE_PICK_PORT_SCRIPT@@
+  node - "$PORT_FILE" "@@RAYLANE_DEFAULT_REMOTE_PORT@@" "@@RAYLANE_REMOTE_PORT_SCAN_WINDOW@@" <<'NODE'
+@@RAYLANE_PICK_PORT_SCRIPT@@
 NODE
 }
 wait_ready() {
-  if [ "$COBYTE_ARCHIVE_MODE" = "1" ]; then
-    "$RUNNER_FILE" __ssh-helper wait-ready "$REMOTE_PORT" "$1" "@@COBYTE_READY_PROBE_TIMEOUT_MS@@"
+  if [ "$RAYLANE_ARCHIVE_MODE" = "1" ]; then
+    "$RUNNER_FILE" __ssh-helper wait-ready "$REMOTE_PORT" "$1" "@@RAYLANE_READY_PROBE_TIMEOUT_MS@@"
     return
   fi
-  node - "$REMOTE_PORT" "$1" "@@COBYTE_READY_PROBE_TIMEOUT_MS@@" <<'NODE'
-@@COBYTE_WAIT_READY_SCRIPT@@
+  node - "$REMOTE_PORT" "$1" "@@RAYLANE_READY_PROBE_TIMEOUT_MS@@" <<'NODE'
+@@RAYLANE_WAIT_READY_SCRIPT@@
 NODE
 }
 wait_for_pid_exit() {
   PID_TO_WAIT="$1"
   WAIT_COUNT=0
-  while kill -0 "$PID_TO_WAIT" 2>/dev/null && [ "$WAIT_COUNT" -lt @@COBYTE_PID_EXIT_WAIT_TICKS@@ ]; do
+  while kill -0 "$PID_TO_WAIT" 2>/dev/null && [ "$WAIT_COUNT" -lt @@RAYLANE_PID_EXIT_WAIT_TICKS@@ ]; do
     WAIT_COUNT=$((WAIT_COUNT + 1))
     sleep 0.1
   done
@@ -748,17 +748,17 @@ server_running() {
 }
 # An older client replacing a same-or-newer server would run below the database's migrations.
 keeps_running_server() {
-  [ "$COBYTE_ARCHIVE_MODE" = "1" ] &&
+  [ "$RAYLANE_ARCHIVE_MODE" = "1" ] &&
     "$RUNNER_FILE" __ssh-helper keep-server "$DEFAULT_RUNTIME_FILE" "$REMOTE_PID" >/dev/null 2>&1
 }
-@@COBYTE_MANAGED_SERVER_RUNNING_SCRIPT@@
+@@RAYLANE_MANAGED_SERVER_RUNNING_SCRIPT@@
 # The server publishes its runtime record only after it answers, so one that
 # has published and now refuses every connection has closed its listener to
 # shut down; a starting server has not published yet. Exit 2 means refused.
 managed_server_stopping() {
   [ "$DEFAULT_RUNTIME_PID" = "$REMOTE_PID" ] || return 1
   READY_STATUS=0
-  wait_ready "@@COBYTE_REUSE_READY_TIMEOUT_MS@@" || READY_STATUS=$?
+  wait_ready "@@RAYLANE_REUSE_READY_TIMEOUT_MS@@" || READY_STATUS=$?
   [ "$READY_STATUS" -eq 2 ]
 }
 # Both are SQLite locks the OS drops with their holder: a server holds
@@ -766,7 +766,7 @@ managed_server_stopping() {
 # before it starts a server, between two of them during its own update, until
 # it stops or idles behind another server.
 home_owned() {
-  if [ "$COBYTE_ARCHIVE_MODE" = "1" ]; then
+  if [ "$RAYLANE_ARCHIVE_MODE" = "1" ]; then
     "$RUNNER_FILE" __ssh-helper home-owned "$DEFAULT_SERVER_HOME" 2>/dev/null
     return
   fi
@@ -795,7 +795,7 @@ process.exitCode =
 NODE
 }
 resolve_default_runtime_port() {
-  if [ "$COBYTE_ARCHIVE_MODE" = "1" ]; then
+  if [ "$RAYLANE_ARCHIVE_MODE" = "1" ]; then
     "$RUNNER_FILE" __ssh-helper runtime-port "$DEFAULT_RUNTIME_FILE"
     return
   fi
@@ -822,11 +822,11 @@ NODE
 }
 # This script ships with the SSH client; older clients do not honor this marker.
 update_remaining() {
-  if [ "$COBYTE_ARCHIVE_MODE" = "1" ]; then
-    "$RUNNER_FILE" __ssh-helper update-remaining "$DEFAULT_SERVER_HOME/runtime/@@COBYTE_UPDATE_MARKER_FILE@@"
+  if [ "$RAYLANE_ARCHIVE_MODE" = "1" ]; then
+    "$RUNNER_FILE" __ssh-helper update-remaining "$DEFAULT_SERVER_HOME/runtime/@@RAYLANE_UPDATE_MARKER_FILE@@"
     return
   fi
-  node - "$DEFAULT_SERVER_HOME/runtime/@@COBYTE_UPDATE_MARKER_FILE@@" <<'NODE'
+  node - "$DEFAULT_SERVER_HOME/runtime/@@RAYLANE_UPDATE_MARKER_FILE@@" <<'NODE'
 const fs = require("node:fs");
 const path = process.argv[2];
 try {
@@ -834,7 +834,7 @@ try {
   const now = Date.now();
   if (Number.isFinite(startedAt) && Number.isFinite(expiresAt) &&
       startedAt <= now && expiresAt > now && expiresAt > startedAt) {
-    process.stdout.write(String(Math.min(expiresAt - now, @@COBYTE_UPDATE_TTL_MS@@)));
+    process.stdout.write(String(Math.min(expiresAt - now, @@RAYLANE_UPDATE_TTL_MS@@)));
   }
 } catch {}
 NODE
@@ -860,7 +860,7 @@ if [ -n "$DEFAULT_REMOTE_PORT" ] && [ "$REMOTE_MANAGED" = "managed" ] && [ "$DEF
   return 0
 elif [ -n "$DEFAULT_REMOTE_PORT" ]; then
   REMOTE_PORT="$DEFAULT_REMOTE_PORT"
-  if wait_ready "@@COBYTE_REUSE_READY_TIMEOUT_MS@@"; then
+  if wait_ready "@@RAYLANE_REUSE_READY_TIMEOUT_MS@@"; then
     ADOPTED_PID="$DEFAULT_RUNTIME_PID"
     if [ "$REMOTE_MANAGED" = "managed" ]; then
       if managed_server_running "$REMOTE_PID"; then
@@ -918,7 +918,7 @@ if [ "$REMOTE_MANAGED" = "external" ]; then
   # it again could catch a momentary stall and launch a second server beside it.
   if server_running "$ADOPTED_PID"; then
     :
-  elif [ -z "$REMOTE_PORT" ] || ! wait_ready "@@COBYTE_REUSE_READY_TIMEOUT_MS@@"; then
+  elif [ -z "$REMOTE_PORT" ] || ! wait_ready "@@RAYLANE_REUSE_READY_TIMEOUT_MS@@"; then
     REMOTE_PID=""
     REMOTE_PORT=""
     REMOTE_MANAGED=""
@@ -935,14 +935,14 @@ elif [ -n "$REMOTE_PORT" ] && managed_server_running "$REMOTE_PID"; then
   elif managed_server_stopping; then
     wait_for_pid_exit "$REMOTE_PID"
     if managed_server_running "$REMOTE_PID"; then
-      printf 'The previous remote CoByte server (PID %s) is still shutting down. Retry once it has exited.\\n' "$REMOTE_PID" >&2
+      printf 'The previous remote Raylane server (PID %s) is still shutting down. Retry once it has exited.\\n' "$REMOTE_PID" >&2
       exit 1
     fi
     REMOTE_PID=""
     REMOTE_PORT=""
     REMOTE_MANAGED=""
-  elif ! wait_ready "@@COBYTE_READY_TIMEOUT_MS@@"; then
-    printf 'Remote CoByte server is still running but did not become ready. Retry the connection; the server was left running.\\n' >&2
+  elif ! wait_ready "@@RAYLANE_READY_TIMEOUT_MS@@"; then
+    printf 'Remote Raylane server is still running but did not become ready. Retry the connection; the server was left running.\\n' >&2
     exit 1
   elif [ "$FOREIGN_LAUNCHER" -eq 1 ]; then
     REMOTE_MANAGED="external"
@@ -960,7 +960,7 @@ if [ -z "$REMOTE_PORT" ] && [ -z "$DEFAULT_RUNTIME_INFO" ]; then
     [ "$SIBLING_DIR" != "$STATE_DIR" ] && [ "$(cat "$SIBLING_DIR/managed" 2>/dev/null || true)" = "managed" ] || continue
     managed_server_running "$(cat "$SIBLING_DIR/pid" 2>/dev/null || true)" || continue
     REMOTE_PORT="$(cat "$SIBLING_DIR/port" 2>/dev/null || true)"
-    if [ -n "$REMOTE_PORT" ] && wait_ready "@@COBYTE_REUSE_READY_TIMEOUT_MS@@"; then
+    if [ -n "$REMOTE_PORT" ] && wait_ready "@@RAYLANE_REUSE_READY_TIMEOUT_MS@@"; then
       REMOTE_MANAGED="external"
       rm -f "$PID_FILE"
       printf '%s\\n' "$REMOTE_PORT" >"$PORT_FILE"
@@ -975,11 +975,11 @@ if [ -z "$REMOTE_PORT" ]; then
   # The sleep count bounds a host clock that stops advancing.
   UPDATE_WAITED=0
   UPDATE_SAW_MARKER=0
-  while [ "$UPDATE_WAITED" -le @@COBYTE_UPDATE_TTL_SECONDS@@ ]; do
+  while [ "$UPDATE_WAITED" -le @@RAYLANE_UPDATE_TTL_SECONDS@@ ]; do
     UPDATE_REMAINING="$(update_remaining 2>/dev/null || true)"
     [ -n "$UPDATE_REMAINING" ] || break
     UPDATE_SAW_MARKER=1
-    [ "$UPDATE_WAITED" -lt @@COBYTE_UPDATE_TTL_SECONDS@@ ] || break
+    [ "$UPDATE_WAITED" -lt @@RAYLANE_UPDATE_TTL_SECONDS@@ ] || break
     if adopt_default_server; then break; fi
     REMOTE_PID=""
     REMOTE_PORT=""
@@ -1001,14 +1001,14 @@ fi
 # held and start one only once it is free. The managed server an update just
 # stopped may still be exiting. The sleep count bounds a host clock that stops.
 OWNER_WAITED=0
-OWNER_DEADLINE=$(($(date +%s) + @@COBYTE_READY_TIMEOUT_SECONDS@@))
+OWNER_DEADLINE=$(($(date +%s) + @@RAYLANE_READY_TIMEOUT_SECONDS@@))
 while [ -z "$REMOTE_PORT" ] && ! managed_server_running "$(cat "$PID_FILE" 2>/dev/null || true)" && home_owned; do
   if adopt_default_server; then break; fi
   REMOTE_PID=""
   REMOTE_PORT=""
   REMOTE_MANAGED=""
-  if [ "$OWNER_WAITED" -ge @@COBYTE_READY_TIMEOUT_SECONDS@@ ] || [ "$(date +%s)" -ge "$OWNER_DEADLINE" ]; then
-    printf 'A CoByte server or boot service holds %s but did not become ready, so no second server was started. Retry once it has started.\\n' "$DEFAULT_SERVER_HOME" >&2
+  if [ "$OWNER_WAITED" -ge @@RAYLANE_READY_TIMEOUT_SECONDS@@ ] || [ "$(date +%s)" -ge "$OWNER_DEADLINE" ]; then
+    printf 'A Raylane server or boot service holds %s but did not become ready, so no second server was started. Retry once it has started.\\n' "$DEFAULT_SERVER_HOME" >&2
     exit 1
   fi
   sleep 1
@@ -1017,7 +1017,7 @@ done
 if [ -z "$REMOTE_PORT" ]; then
   REMOTE_PORT="$(pick_port)" || true
   if [ -z "$REMOTE_PORT" ]; then
-    if [ "$COBYTE_ARCHIVE_MODE" = "1" ]; then
+    if [ "$RAYLANE_ARCHIVE_MODE" = "1" ]; then
       printf 'Failed to find an available port on the remote host.\\n' >&2
     else
       printf 'Failed to find an available port on the remote host. Ensure node is available on PATH.\\n' >&2
@@ -1028,7 +1028,7 @@ if [ -z "$REMOTE_PORT" ]; then
   # earlier launch can still hold the old log open and keep writing to it.
   rm -f "$LOG_FILE"
   (umask 077 && : >"$LOG_FILE")
-  nohup env COBYTE_NO_BROWSER=1 "$RUNNER_FILE" serve --host 127.0.0.1 --port "$REMOTE_PORT" --base-dir "$DEFAULT_SERVER_HOME" >>"$LOG_FILE" 2>&1 < /dev/null &
+  nohup env RAYLANE_NO_BROWSER=1 "$RUNNER_FILE" serve --host 127.0.0.1 --port "$REMOTE_PORT" --base-dir "$DEFAULT_SERVER_HOME" >>"$LOG_FILE" 2>&1 < /dev/null &
   REMOTE_PID="$!"
   printf '%s\\n' "$REMOTE_PID" >"$PID_FILE"
   printf '%s\\n' "$REMOTE_PORT" >"$PORT_FILE"
@@ -1039,8 +1039,8 @@ if [ -z "$REMOTE_PORT" ]; then
   else
     rm -f "$STATE_DIR/launcher"
   fi
-  if ! wait_ready "@@COBYTE_READY_TIMEOUT_MS@@"; then
-    printf 'Remote CoByte server did not become ready on 127.0.0.1:%s.\\n' "$REMOTE_PORT" >&2
+  if ! wait_ready "@@RAYLANE_READY_TIMEOUT_MS@@"; then
+    printf 'Remote Raylane server did not become ready on 127.0.0.1:%s.\\n' "$REMOTE_PORT" >&2
     if [ -s "$LOG_FILE" ]; then
       tail -n 80 "$LOG_FILE" >&2 2>/dev/null || true
     else
@@ -1053,7 +1053,7 @@ if [ -z "$REMOTE_PORT" ]; then
   fi
   # Keep the lock until another alias's launch can find this server, or it
   # would start a second one that loses the home's owner lock.
-  RECORD_DEADLINE=$(($(date +%s) + @@COBYTE_RUNTIME_RECORD_WAIT_SECONDS@@))
+  RECORD_DEADLINE=$(($(date +%s) + @@RAYLANE_RUNTIME_RECORD_WAIT_SECONDS@@))
   while [ "$(date +%s)" -lt "$RECORD_DEADLINE" ]; do
     DEFAULT_RUNTIME_INFO="$(resolve_default_runtime_port 2>/dev/null || true)"
     [ "\${DEFAULT_RUNTIME_INFO%% *}" = "$REMOTE_PID" ] && break
@@ -1077,13 +1077,13 @@ printf '{"remotePort":%s,"serverKind":"%s"}\\n' "$REMOTE_PORT" "\${REMOTE_MANAGE
 `;
 
 const REMOTE_PAIRING_SCRIPT = `set -eu
-STATE_DIR="$HOME/.cobyte/ssh-launch/@@COBYTE_STATE_KEY@@"
-DEFAULT_SERVER_HOME="$HOME/.cobyte"
+STATE_DIR="$HOME/.raylane/ssh-launch/@@RAYLANE_STATE_KEY@@"
+DEFAULT_SERVER_HOME="$HOME/.raylane"
 RUNNER_FILE="$STATE_DIR/run-t3.sh"
-@@COBYTE_ENSURE_T3_HOME_SCRIPT@@
+@@RAYLANE_ENSURE_T3_HOME_SCRIPT@@
 mkdir -p "$STATE_DIR"
 cat >"$RUNNER_FILE" <<'SH'
-@@COBYTE_RUNNER_SCRIPT@@
+@@RAYLANE_RUNNER_SCRIPT@@
 SH
 chmod 700 "$RUNNER_FILE"
 PAIRING_BASE_DIR="$DEFAULT_SERVER_HOME"
@@ -1091,11 +1091,11 @@ PAIRING_BASE_DIR="$DEFAULT_SERVER_HOME"
 `;
 
 const REMOTE_STOP_SCRIPT = `set -eu
-STATE_DIR="$HOME/.cobyte/ssh-launch/@@COBYTE_STATE_KEY@@"
+STATE_DIR="$HOME/.raylane/ssh-launch/@@RAYLANE_STATE_KEY@@"
 PID_FILE="$STATE_DIR/pid"
 PORT_FILE="$STATE_DIR/port"
 MANAGED_FILE="$STATE_DIR/managed"
-LAUNCHER_ID="@@COBYTE_LAUNCHER_ID@@"
+LAUNCHER_ID="@@RAYLANE_LAUNCHER_ID@@"
 RECORDED_LAUNCHER="$(cat "$STATE_DIR/launcher" 2>/dev/null || true)"
 # Another desktop with the same connection details launched this server.
 if [ -n "$LAUNCHER_ID" ] && [ -n "$RECORDED_LAUNCHER" ] && [ "$RECORDED_LAUNCHER" != "$LAUNCHER_ID" ]; then
@@ -1104,7 +1104,7 @@ if [ -n "$LAUNCHER_ID" ] && [ -n "$RECORDED_LAUNCHER" ] && [ "$RECORDED_LAUNCHER
 fi
 REMOTE_MANAGED="$(cat "$MANAGED_FILE" 2>/dev/null || true)"
 REMOTE_PID="$(cat "$PID_FILE" 2>/dev/null || true)"
-@@COBYTE_MANAGED_SERVER_RUNNING_SCRIPT@@
+@@RAYLANE_MANAGED_SERVER_RUNNING_SCRIPT@@
 if [ "$REMOTE_MANAGED" != "external" ] && managed_server_running "$REMOTE_PID"; then
   kill "$REMOTE_PID" 2>/dev/null || true
   WAIT_COUNT=0
@@ -1113,7 +1113,7 @@ if [ "$REMOTE_MANAGED" != "external" ] && managed_server_running "$REMOTE_PID"; 
     sleep 0.1
   done
   if kill -0 "$REMOTE_PID" 2>/dev/null; then
-    printf 'Remote CoByte server with PID %s did not stop within 2 seconds. Its ownership files were kept.\\n' "$REMOTE_PID" >&2
+    printf 'Remote Raylane server with PID %s did not stop within 2 seconds. Its ownership files were kept.\\n' "$REMOTE_PID" >&2
     exit 1
   fi
 fi
@@ -1122,7 +1122,7 @@ printf '{"stopped":true}\\n'
 `;
 
 const REMOTE_LOG_TAIL_SCRIPT = `set -eu
-STATE_DIR="$HOME/.cobyte/ssh-launch/@@COBYTE_STATE_KEY@@"
+STATE_DIR="$HOME/.raylane/ssh-launch/@@RAYLANE_STATE_KEY@@"
 LOG_FILE="$STATE_DIR/server.log"
 if [ -f "$LOG_FILE" ]; then
   tail -n 80 "$LOG_FILE" 2>/dev/null || true
@@ -1153,7 +1153,7 @@ export class SshMissingRunnerError extends Schema.TaggedError<SshMissingRunnerEr
   }
 }
 
-export function buildRemoteCoByteRunnerScript(input?: RemoteCoByteRunnerOptions): string {
+export function buildRemoteRaylaneRunnerScript(input?: RemoteRaylaneRunnerOptions): string {
   const nodeScriptPath = input?.nodeScriptPath?.trim() || "";
   const archiveVersion = input?.archiveVersion?.trim() || "";
   if (nodeScriptPath === "" && archiveVersion === "") {
@@ -1168,55 +1168,55 @@ export function buildRemoteCoByteRunnerScript(input?: RemoteCoByteRunnerOptions)
   );
   return stripTrailingNewlines(
     applyScriptPlaceholders(REMOTE_RUNNER_SCRIPT, {
-      COBYTE_NODE_SCRIPT_PATH: shellSingleQuote(nodeScriptPath),
-      COBYTE_ARCHIVE_VERSION: shellSingleQuote(archiveVersion),
-      COBYTE_RELEASE_BASE_URL: shellSingleQuote(releaseBaseUrl),
-      COBYTE_ARCHIVE_LOCK_WAIT_SECONDS: String(REMOTE_ARCHIVE_LOCK_WAIT_SECONDS),
-      COBYTE_ARCHIVE_DOWNLOAD_SECONDS: String(REMOTE_ARCHIVE_DOWNLOAD_SECONDS),
-      COBYTE_ARCHIVE_CHECKSUMS_SECONDS: String(REMOTE_ARCHIVE_CHECKSUMS_SECONDS),
-      COBYTE_NODE_ENV_SCRIPT: buildRemoteNodeEnvScript(input),
+      RAYLANE_NODE_SCRIPT_PATH: shellSingleQuote(nodeScriptPath),
+      RAYLANE_ARCHIVE_VERSION: shellSingleQuote(archiveVersion),
+      RAYLANE_RELEASE_BASE_URL: shellSingleQuote(releaseBaseUrl),
+      RAYLANE_ARCHIVE_LOCK_WAIT_SECONDS: String(REMOTE_ARCHIVE_LOCK_WAIT_SECONDS),
+      RAYLANE_ARCHIVE_DOWNLOAD_SECONDS: String(REMOTE_ARCHIVE_DOWNLOAD_SECONDS),
+      RAYLANE_ARCHIVE_CHECKSUMS_SECONDS: String(REMOTE_ARCHIVE_CHECKSUMS_SECONDS),
+      RAYLANE_NODE_ENV_SCRIPT: buildRemoteNodeEnvScript(input),
     }),
   );
 }
 
-export function buildRemoteNodeEnvScript(input?: RemoteCoByteRunnerOptions): string {
+export function buildRemoteNodeEnvScript(input?: RemoteRaylaneRunnerOptions): string {
   return stripTrailingNewlines(
     applyScriptPlaceholders(REMOTE_NODE_ENV_SCRIPT, {
-      COBYTE_NODE_ENGINE_RANGE: shellSingleQuote(input?.nodeEngineRange?.trim() || ""),
-      COBYTE_NODE_ENGINE_CHECK_SCRIPT: stripTrailingNewlines(buildRemoteNodeEngineCheckScript()),
+      RAYLANE_NODE_ENGINE_RANGE: shellSingleQuote(input?.nodeEngineRange?.trim() || ""),
+      RAYLANE_NODE_ENGINE_CHECK_SCRIPT: stripTrailingNewlines(buildRemoteNodeEngineCheckScript()),
     }),
   );
 }
 
-export function buildRemoteLaunchScript(input?: RemoteCoByteRunnerOptions): string {
+export function buildRemoteLaunchScript(input?: RemoteRaylaneRunnerOptions): string {
   return applyScriptPlaceholders(REMOTE_LAUNCH_SCRIPT, {
-    COBYTE_UPDATE_MARKER_FILE: DESKTOP_UPDATE_IN_PROGRESS_MARKER_FILE,
-    COBYTE_UPDATE_TTL_MS: String(DESKTOP_UPDATE_IN_PROGRESS_TTL_MS),
-    COBYTE_UPDATE_TTL_SECONDS: String(DESKTOP_UPDATE_IN_PROGRESS_TTL_MS / 1000),
-    COBYTE_ARCHIVE_MODE: isNodeScriptRunner(input) ? "0" : "1",
-    COBYTE_NODE_ENV_SCRIPT: buildRemoteNodeEnvScript(input),
-    COBYTE_RUNNER_SCRIPT: stripTrailingNewlines(buildRemoteCoByteRunnerScript(input)),
-    COBYTE_PICK_PORT_SCRIPT: stripTrailingNewlines(REMOTE_PICK_PORT_SCRIPT),
-    COBYTE_WAIT_READY_SCRIPT: stripTrailingNewlines(REMOTE_WAIT_READY_SCRIPT),
-    COBYTE_MANAGED_SERVER_RUNNING_SCRIPT: REMOTE_MANAGED_SERVER_RUNNING_SCRIPT,
-    COBYTE_ENSURE_T3_HOME_SCRIPT: REMOTE_ENSURE_T3_HOME_SCRIPT,
-    COBYTE_DEFAULT_REMOTE_PORT: String(DEFAULT_REMOTE_PORT),
-    COBYTE_REMOTE_PORT_SCAN_WINDOW: String(REMOTE_PORT_SCAN_WINDOW),
-    COBYTE_READY_TIMEOUT_MS: String(REMOTE_READY_TIMEOUT_MS),
-    COBYTE_READY_TIMEOUT_SECONDS: String(REMOTE_READY_TIMEOUT_MS / 1000),
-    COBYTE_REUSE_READY_TIMEOUT_MS: String(REMOTE_REUSE_READY_TIMEOUT_MS),
-    COBYTE_READY_PROBE_TIMEOUT_MS: String(SSH_READY_PROBE_TIMEOUT_MS),
-    COBYTE_PID_EXIT_WAIT_TICKS: String(REMOTE_PID_EXIT_WAIT_MS / 100),
-    COBYTE_LAUNCH_LOCK_WAIT_SECONDS: String(REMOTE_LAUNCH_LOCK_WAIT_SECONDS),
-    COBYTE_RUNTIME_RECORD_WAIT_SECONDS: String(REMOTE_RUNTIME_RECORD_WAIT_SECONDS),
+    RAYLANE_UPDATE_MARKER_FILE: DESKTOP_UPDATE_IN_PROGRESS_MARKER_FILE,
+    RAYLANE_UPDATE_TTL_MS: String(DESKTOP_UPDATE_IN_PROGRESS_TTL_MS),
+    RAYLANE_UPDATE_TTL_SECONDS: String(DESKTOP_UPDATE_IN_PROGRESS_TTL_MS / 1000),
+    RAYLANE_ARCHIVE_MODE: isNodeScriptRunner(input) ? "0" : "1",
+    RAYLANE_NODE_ENV_SCRIPT: buildRemoteNodeEnvScript(input),
+    RAYLANE_RUNNER_SCRIPT: stripTrailingNewlines(buildRemoteRaylaneRunnerScript(input)),
+    RAYLANE_PICK_PORT_SCRIPT: stripTrailingNewlines(REMOTE_PICK_PORT_SCRIPT),
+    RAYLANE_WAIT_READY_SCRIPT: stripTrailingNewlines(REMOTE_WAIT_READY_SCRIPT),
+    RAYLANE_MANAGED_SERVER_RUNNING_SCRIPT: REMOTE_MANAGED_SERVER_RUNNING_SCRIPT,
+    RAYLANE_ENSURE_T3_HOME_SCRIPT: REMOTE_ENSURE_T3_HOME_SCRIPT,
+    RAYLANE_DEFAULT_REMOTE_PORT: String(DEFAULT_REMOTE_PORT),
+    RAYLANE_REMOTE_PORT_SCAN_WINDOW: String(REMOTE_PORT_SCAN_WINDOW),
+    RAYLANE_READY_TIMEOUT_MS: String(REMOTE_READY_TIMEOUT_MS),
+    RAYLANE_READY_TIMEOUT_SECONDS: String(REMOTE_READY_TIMEOUT_MS / 1000),
+    RAYLANE_REUSE_READY_TIMEOUT_MS: String(REMOTE_REUSE_READY_TIMEOUT_MS),
+    RAYLANE_READY_PROBE_TIMEOUT_MS: String(SSH_READY_PROBE_TIMEOUT_MS),
+    RAYLANE_PID_EXIT_WAIT_TICKS: String(REMOTE_PID_EXIT_WAIT_MS / 100),
+    RAYLANE_LAUNCH_LOCK_WAIT_SECONDS: String(REMOTE_LAUNCH_LOCK_WAIT_SECONDS),
+    RAYLANE_RUNTIME_RECORD_WAIT_SECONDS: String(REMOTE_RUNTIME_RECORD_WAIT_SECONDS),
   });
 }
 
-function buildRemotePairingScript(stateKey: string, input?: RemoteCoByteRunnerOptions): string {
+function buildRemotePairingScript(stateKey: string, input?: RemoteRaylaneRunnerOptions): string {
   return applyScriptPlaceholders(REMOTE_PAIRING_SCRIPT, {
-    COBYTE_STATE_KEY: stateKey,
-    COBYTE_ENSURE_T3_HOME_SCRIPT: REMOTE_ENSURE_T3_HOME_SCRIPT,
-    COBYTE_RUNNER_SCRIPT: stripTrailingNewlines(buildRemoteCoByteRunnerScript(input)),
+    RAYLANE_STATE_KEY: stateKey,
+    RAYLANE_ENSURE_T3_HOME_SCRIPT: REMOTE_ENSURE_T3_HOME_SCRIPT,
+    RAYLANE_RUNNER_SCRIPT: stripTrailingNewlines(buildRemoteRaylaneRunnerScript(input)),
   });
 }
 
@@ -1226,15 +1226,15 @@ const validLauncherId = (launcherId: string | null | undefined) =>
 
 function buildRemoteStopScript(stateKey: string, launcherId: string | null): string {
   return applyScriptPlaceholders(REMOTE_STOP_SCRIPT, {
-    COBYTE_STATE_KEY: stateKey,
-    COBYTE_LAUNCHER_ID: launcherId ?? "",
-    COBYTE_MANAGED_SERVER_RUNNING_SCRIPT: REMOTE_MANAGED_SERVER_RUNNING_SCRIPT,
+    RAYLANE_STATE_KEY: stateKey,
+    RAYLANE_LAUNCHER_ID: launcherId ?? "",
+    RAYLANE_MANAGED_SERVER_RUNNING_SCRIPT: REMOTE_MANAGED_SERVER_RUNNING_SCRIPT,
   });
 }
 
 function buildRemoteLogTailScript(stateKey: string): string {
   return applyScriptPlaceholders(REMOTE_LOG_TAIL_SCRIPT, {
-    COBYTE_STATE_KEY: stateKey,
+    RAYLANE_STATE_KEY: stateKey,
   });
 }
 
@@ -1252,7 +1252,7 @@ export const launchOrReuseRemoteServer = Effect.fn("ssh/tunnel.launchOrReuseRemo
   function* (
     target: DesktopSshEnvironmentTarget,
     input?: SshAuth.SshAuthOptions,
-    runner?: RemoteCoByteRunnerOptions,
+    runner?: RemoteRaylaneRunnerOptions,
     launcherId?: string | null,
   ): Effect.fn.Return<
     { readonly remotePort: number; readonly remoteServerKind: "external" | "managed" | null },
@@ -1315,7 +1315,7 @@ export const launchOrReuseRemoteServer = Effect.fn("ssh/tunnel.launchOrReuseRemo
 export const issueRemotePairingToken = Effect.fn("ssh/tunnel.issueRemotePairingToken")(function* (
   target: DesktopSshEnvironmentTarget,
   input?: SshAuth.SshAuthOptions,
-  runner?: RemoteCoByteRunnerOptions,
+  runner?: RemoteRaylaneRunnerOptions,
 ): Effect.fn.Return<
   {
     readonly credential: string;
@@ -1968,7 +1968,7 @@ const makeSshEnvironmentManager = Effect.fn("ssh/tunnel.SshEnvironmentManager.ma
   const createTunnelEntry = Effect.fn("ssh/tunnel.ensureTunnelEntry.create")(function* (input: {
     readonly key: string;
     readonly resolvedTarget: DesktopSshEnvironmentTarget;
-    readonly runner?: RemoteCoByteRunnerOptions;
+    readonly runner?: RemoteRaylaneRunnerOptions;
   }): Effect.fn.Return<SshTunnelEntry, SshEnvironmentEffectError, SshEnvironmentEffectContext> {
     yield* Effect.logDebug("ssh.environment.tunnel.create.start", {
       ...sshTargetLogFields(input.resolvedTarget),
@@ -2101,7 +2101,7 @@ const makeSshEnvironmentManager = Effect.fn("ssh/tunnel.SshEnvironmentManager.ma
   const ensureTunnelEntry = Effect.fn("ssh/tunnel.ensureTunnelEntry")(function* (
     key: string,
     resolvedTarget: DesktopSshEnvironmentTarget,
-    runner?: RemoteCoByteRunnerOptions,
+    runner?: RemoteRaylaneRunnerOptions,
   ): Effect.fn.Return<SshTunnelEntry, SshEnvironmentEffectError, SshEnvironmentEffectContext> {
     const entry = tunnels.get(key) ?? null;
 
@@ -2303,7 +2303,7 @@ const makeSshEnvironmentManager = Effect.fn("ssh/tunnel.SshEnvironmentManager.ma
 export class SshEnvironmentManager extends Context.Service<
   SshEnvironmentManager,
   SshEnvironmentManagerShape
->()("@cobyte/ssh/tunnel/SshEnvironmentManager") {
+>()("@raylane/ssh/tunnel/SshEnvironmentManager") {
   static readonly layer = (options: SshEnvironmentManagerOptions = {}) =>
     Layer.effect(SshEnvironmentManager, makeSshEnvironmentManager(options));
 }

@@ -5,7 +5,7 @@ import { type ReactNode, useState } from "react";
 import { APP_DISPLAY_NAME, APP_PRODUCT_NAME, DESKTOP_DOWNLOAD_URL } from "~/branding";
 import { isElectron } from "../env";
 import { isLocalEnvironmentDisabled } from "../localEnvironment";
-import { InstallCoByteCommands } from "./InstallCoByteCommands";
+import { InstallRaylaneCommands } from "./InstallRaylaneCommands";
 import { Button } from "./ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { SidebarInset } from "./ui/sidebar";
@@ -73,7 +73,7 @@ export function HostedEmptyState() {
               <EmptyDescription>
                 {independent ? (
                   <T>
-                    A separate server is running on this computer. Pair it with `cobyte pair` if
+                    A separate server is running on this computer. Pair it with `raylane pair` if
                     needed. Quitting <Var>{APP_PRODUCT_NAME}</Var> leaves it running.
                   </T>
                 ) : localEnvironmentOff ? (
@@ -104,7 +104,7 @@ export function HostedEmptyState() {
             ) : (
               <ol className="w-full space-y-4 text-left">
                 <SetupStep number={1}>
-                  <RunOnComputer command="cobyte pair" />
+                  <RunOnComputer command="raylane pair" />
                 </SetupStep>
                 <SetupStep number={2}>{addConnection}</SetupStep>
               </ol>
@@ -137,7 +137,7 @@ function RunOnComputer({ command }: { readonly command: string }) {
       <p>
         <T>Run on your computer:</T>
       </p>
-      <InstallCoByteCommands command={command} className="mt-2" />
+      <InstallRaylaneCommands command={command} className="mt-2" />
       <a
         className="mt-2 inline-block text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
         href={DESKTOP_DOWNLOAD_URL}

@@ -1,4 +1,4 @@
-import type { EnvironmentId, ProjectId } from "@cobyte/contracts";
+import type { EnvironmentId, ProjectId } from "@raylane/contracts";
 import { useRef, useState } from "react";
 
 import { useStableCallback } from "~/hooks/useStableCallback";

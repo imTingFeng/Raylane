@@ -1,4 +1,4 @@
-import type { UiLanguagePreference } from "@cobyte/contracts/settings";
+import type { UiLanguagePreference } from "@raylane/contracts/settings";
 
 export type UiLanguage = Exclude<UiLanguagePreference, "system">;
 

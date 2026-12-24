@@ -23,7 +23,7 @@ import * as NodeOS from "node:os";
 
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
 import * as Console from "effect/Console";
@@ -47,6 +47,23 @@ const GiB = 1024 ** 3;
 // allow one step per two cores and per 6 GiB of available memory.
 export const defaultConcurrency = (cores: number, availableBytes: number) =>
   Math.max(1, Math.min(Math.floor(cores / 2), Math.floor(availableBytes / (6 * GiB))));
+
+// Leave room for the Node executable, Vite entry and quoting under CreateProcessW.
+export function batchPaths(paths: ReadonlyArray<string>, platform: NodeJS.Platform) {
+  if (platform !== "win32") return paths.length ? [paths] : [];
+  const batches: string[][] = [];
+  let size = 0;
+  for (const path of paths) {
+    const length = path.length + 3;
+    if (!batches.length || size + length > 24000) {
+      batches.push([]);
+      size = 0;
+    }
+    batches[batches.length - 1]!.push(path);
+    size += length;
+  }
+  return batches;
+}
 
 export type Outcome = "pass" | "FAIL" | "TIMEOUT";
 
@@ -251,7 +268,7 @@ const override = Effect.fn("checkChanged.override")(function* (
 
 // Tests that read a doc; a changed doc has no test beside it to select them.
 export const docReaderTests = (files: ReadonlyArray<string>) =>
-  files.includes("docs/user/cobyte-connect-troubleshooting.md")
+  files.includes("docs/user/raylane-connect-troubleshooting.md")
     ? ["apps/server/src/cloud/ConnectReachability.test.ts"]
     : [];
 
@@ -260,7 +277,7 @@ export const graphqlCheckTarget = (files: ReadonlyArray<string>) =>
   files.some(
     (file) => file.startsWith("apps/server/") || file.startsWith("packages/source-control-github/"),
   )
-    ? "@cobyte/source-control-github"
+    ? "@raylane/source-control-github"
     : undefined;
 
 const checkChanged = Effect.fn("checkChanged")(function* (input: {
@@ -376,7 +393,8 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   }
   for (const test of docReaderTests(files)) tests.add(test);
   // It reads files other than the ones beside it, so no changed file selects it.
-  if (affected.includes("cobyte")) tests.add("apps/server/src/provider/AgentContextBudget.test.ts");
+  if (affected.includes("raylane"))
+    tests.add("apps/server/src/provider/AgentContextBudget.test.ts");
   const { vitestTests, nodeTests } = splitTests(tests);
 
   // React Compiler coverage compiles every client source file, so run only the
@@ -517,12 +535,12 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
 
   const steps: Array<Step<never>> = [
     ...(runPatchCheck ? [{ name: "unused patches", run: checkPatches }] : []),
-    ...(present.length > 0
-      ? [command("format", ["fmt", "--check", "--no-error-on-unmatched-pattern", ...present])]
-      : []),
-    ...(code.length > 0
-      ? [command("lint", ["lint", "--no-error-on-unmatched-pattern", ...code])]
-      : []),
+    ...batchPaths(present, platform).map((batch) =>
+      command("format", ["fmt", "--check", "--no-error-on-unmatched-pattern", ...batch]),
+    ),
+    ...batchPaths(code, platform).map((batch) =>
+      command("lint", ["lint", "--no-error-on-unmatched-pattern", ...batch]),
+    ),
     ...(runKnip
       ? knipPasses.map((args, index) => command(`knip ${index + 1}/${knipPasses.length}`, args))
       : []),
@@ -549,7 +567,9 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
       : []),
     // From the repo root, the root vite.config.ts hands each file to its package's config.
     ...testGroups
-      .filter((group) => group.files.length > 0)
+      .flatMap((group) =>
+        batchPaths(group.files, platform).map((files) => ({ name: group.name, files })),
+      )
       .map((group) => ({
         ...command(`${group.name} (${group.files.length} files)`, [
           "test",
@@ -581,8 +601,10 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
               ...compilerApps.map((app) => app.test),
               "--maxWorkers",
               String(concurrency),
-              "-t",
-              compilerApps.flatMap((app) => app.pattern).join("|"),
+              ...(platform === "win32" &&
+              compilerApps.flatMap((app) => app.pattern).join("|").length > 24000
+                ? []
+                : ["-t", compilerApps.flatMap((app) => app.pattern).join("|")]),
             ]),
             serial: true,
           },

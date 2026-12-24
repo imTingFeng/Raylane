@@ -1,4 +1,4 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m as resolveMessage } from "~/i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
 import { NotificationSettings } from "./NotificationSettings";
@@ -18,7 +18,7 @@ import {
   ProviderDriverKind,
   type ProviderInstanceId,
   type SidebarProjectGroupingMode,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   DEFAULT_UNIFIED_SETTINGS,
   type DiffLayout,
@@ -29,11 +29,11 @@ import {
   SidebarProjectSortOrder,
   ScreenReaderAnnouncements,
   ToolCallVisibility,
-} from "@cobyte/contracts/settings";
-import { desktopUpdateChannelOf } from "@cobyte/shared/cliRelease";
-import { createModelSelection, pickModelSelection } from "@cobyte/shared/model";
-import { resolvePastedPath } from "@cobyte/shared/path";
-import { resolveLanguagePreference } from "@cobyte/shared/uiLanguage";
+} from "@raylane/contracts/settings";
+import { desktopUpdateChannelOf } from "@raylane/shared/cliRelease";
+import { createModelSelection, pickModelSelection } from "@raylane/shared/model";
+import { resolvePastedPath } from "@raylane/shared/path";
+import { resolveLanguagePreference } from "@raylane/shared/uiLanguage";
 import * as Equal from "effect/Equal";
 import * as Schema from "effect/Schema";
 import { APP_VERSION, HOSTED_APP_CHANNEL, HOSTED_APP_CHANNEL_LABEL } from "../../branding";
@@ -123,7 +123,7 @@ import {
   SettingsSection,
 } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
-import { nativeLanguageName, SYSTEM_LANGUAGE } from "@cobyte/client-runtime/locales";
+import { nativeLanguageName, SYSTEM_LANGUAGE } from "@raylane/client-runtime/locales";
 import { SUPPORTED_LOCALES } from "../../i18n/locales";
 import { BackgroundActivitySettingsRow } from "./BackgroundActivitySettings";
 import { AdvancedSettings } from "./AdvancedSettings";
@@ -132,7 +132,7 @@ import { StorageCleanupSections } from "./StorageSettings";
 import { UpdateTrackSwitchDialog } from "./UpdateTrackSwitchDialog";
 import { DIRECT_FEED_SWITCH_FLOOR_VERSION } from "./updateTrackSwitch.logic";
 import { PortableConfigJsonSection } from "../plugin/PortableConfigJsonSection";
-import { openCoByteModal } from "../plugin/PluginSlotStore";
+import { openRaylaneModal } from "../plugin/PluginSlotStore";
 import { environmentIdsKey } from "~/state/environmentAtomList";
 import { environmentSessionStatesAtom } from "~/state/session";
 import { useCheckProviderUpdates } from "../ProviderUpdatesAction";
@@ -246,7 +246,7 @@ export function AboutVersionSection() {
         ? "beta"
         : "latest";
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Reads initial Internal device enrollment status from the Electron preload bridge.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Reads initial Internal device enrollment status from the Electron preload bridge.
   useEffect(() => {
     if (!canQueryInternalRegistration) return;
     const bridge = window.desktopBridge;
@@ -1610,7 +1610,7 @@ export function GeneralSettingsPanel() {
           onNavigateToProviders={() =>
             void navigate({ to: "/settings/$", params: { _splat: "providers" } })
           }
-          onOpenGitSync={() => openCoByteModal("sync", "settings")}
+          onOpenGitSync={() => openRaylaneModal("sync", "settings")}
         />
       </SettingsSection>
 
@@ -3031,7 +3031,7 @@ export function AboutSettingsPanel() {
         />
         <SettingsRow
           {...setting("open-source-licenses")}
-          description={gt("Notices for dependencies, assets, and optional tools used by CoByte.")}
+          description={gt("Notices for dependencies, assets, and optional tools used by Raylane.")}
           control={
             <Button
               render={<Link to="/settings/$" params={{ _splat: "open-source-licenses" }} />}

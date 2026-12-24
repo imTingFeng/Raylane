@@ -1,4 +1,4 @@
-import type { DiscoveredLocalServer } from "@cobyte/contracts";
+import type { DiscoveredLocalServer } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { mergeServers } from "./useDiscoveredLocalServers";

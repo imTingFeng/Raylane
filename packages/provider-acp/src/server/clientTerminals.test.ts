@@ -8,7 +8,7 @@ import * as TestClock from "effect/testing/TestClock";
 import * as Result from "effect/Result";
 import * as Stream from "effect/Stream";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 
 import {
   makeAcpClientTerminals,
@@ -106,32 +106,32 @@ describe("AcpClientTerminals", () => {
           sessionId === "unknown"
             ? undefined
             : {
-                COBYTE_ACP_MCP_AUTHORIZATION: sessionId === "session-a" ? "token-a" : "token-b",
-                COBYTE_THREAD_ID: sessionId,
+                RAYLANE_ACP_MCP_AUTHORIZATION: sessionId === "session-a" ? "token-a" : "token-b",
+                RAYLANE_THREAD_ID: sessionId,
               },
       });
       yield* Effect.addFinalizer(() => terminals.disposeAll);
-      inheritedEnvironment.COBYTE_TEST_INHERITED = "refreshed";
+      inheritedEnvironment.RAYLANE_TEST_INHERITED = "refreshed";
 
       for (const [sessionId, expected] of [
-        ["session-a", "token-a||session-a|refreshed|COBYTE_TEST_OVERRIDE=request"],
-        ["session-b", "token-b||session-b|refreshed|COBYTE_TEST_OVERRIDE=request"],
-        ["unknown", "|||refreshed|COBYTE_TEST_OVERRIDE=inherited"],
+        ["session-a", "token-a||session-a|refreshed|RAYLANE_TEST_OVERRIDE=request"],
+        ["session-b", "token-b||session-b|refreshed|RAYLANE_TEST_OVERRIDE=request"],
+        ["unknown", "|||refreshed|RAYLANE_TEST_OVERRIDE=inherited"],
       ] as const) {
         const created = yield* terminals.create({
           sessionId,
           command: process.execPath,
           args: [
             "-e",
-            "const env = process.env; process.stdout.write([env.COBYTE_ACP_MCP_AUTHORIZATION ?? '', env.cobyte_Acp_Mcp_Endpoint ?? '', env.COBYTE_THREAD_ID ?? '', env.COBYTE_TEST_INHERITED, ...Object.keys(env).filter((name) => name.toUpperCase() === 'COBYTE_TEST_OVERRIDE').map((name) => name + '=' + env[name])].join('|'))",
+            "const env = process.env; process.stdout.write([env.RAYLANE_ACP_MCP_AUTHORIZATION ?? '', env.raylane_Acp_Mcp_Endpoint ?? '', env.RAYLANE_THREAD_ID ?? '', env.RAYLANE_TEST_INHERITED, ...Object.keys(env).filter((name) => name.toUpperCase() === 'RAYLANE_TEST_OVERRIDE').map((name) => name + '=' + env[name])].join('|'))",
           ],
           ...(sessionId === "unknown"
             ? {}
             : {
                 env: [
-                  { name: "COBYTE_TEST_OVERRIDE", value: "first" },
-                  { name: "cobyte_Test_Override", value: "second" },
-                  { name: "COBYTE_TEST_OVERRIDE", value: "request" },
+                  { name: "RAYLANE_TEST_OVERRIDE", value: "first" },
+                  { name: "raylane_Test_Override", value: "second" },
+                  { name: "RAYLANE_TEST_OVERRIDE", value: "request" },
                 ],
               }),
         });
@@ -142,11 +142,11 @@ describe("AcpClientTerminals", () => {
     }).pipe(
       Effect.provideService(HostProcess.Environment, {
         ...process.env,
-        COBYTE_ACP_MCP_AUTHORIZATION: "launching-thread-token",
-        cobyte_Acp_Mcp_Endpoint: "launching-thread-endpoint",
-        COBYTE_THREAD_ID: "launching-thread",
-        COBYTE_TEST_INHERITED: "kept",
-        COBYTE_TEST_OVERRIDE: "inherited",
+        RAYLANE_ACP_MCP_AUTHORIZATION: "launching-thread-token",
+        raylane_Acp_Mcp_Endpoint: "launching-thread-endpoint",
+        RAYLANE_THREAD_ID: "launching-thread",
+        RAYLANE_TEST_INHERITED: "kept",
+        RAYLANE_TEST_OVERRIDE: "inherited",
       }),
       // Exercise Windows' case-insensitive variable names on every OS.
       Effect.provideService(HostProcess.Platform, "win32"),
@@ -159,12 +159,12 @@ describe("AcpClientTerminals", () => {
       const terminals = yield* makeAcpClientTerminals({
         defaultCwd: process.cwd(),
         shellCommands: true,
-        environmentForSession: () => ({ COBYTE_ACP_MCP_NODE: "mailbox-probe" }),
+        environmentForSession: () => ({ RAYLANE_ACP_MCP_NODE: "mailbox-probe" }),
       });
       yield* Effect.addFinalizer(() => terminals.disposeAll);
       const terminal = yield* terminals.create({
         sessionId: "devin",
-        command: 'printf "%s\\n" "$COBYTE_ACP_MCP_NODE" | tr a-z A-Z',
+        command: 'printf "%s\\n" "$RAYLANE_ACP_MCP_NODE" | tr a-z A-Z',
       });
       const exit = yield* terminals.waitForExit({ sessionId: "devin", ...terminal });
       const output = yield* terminals.output({ sessionId: "devin", ...terminal });

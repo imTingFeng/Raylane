@@ -1,5 +1,5 @@
 {
-  "name": "@cobyte/channel-napcat-qq",
+  "name": "@raylane/channel-napcat-qq",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -12,9 +12,9 @@
     "test": "vp test run"
   },
   "dependencies": {
-    "@cobyte/plugin-bots-core": "workspace:*",
-    "@cobyte/plugin-kernel": "workspace:*",
-    "@cobyte/plugin-sdk": "workspace:*",
+    "@raylane/plugin-bots-core": "workspace:*",
+    "@raylane/plugin-kernel": "workspace:*",
+    "@raylane/plugin-sdk": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

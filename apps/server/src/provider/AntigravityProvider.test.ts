@@ -9,7 +9,7 @@ import {
   ProviderSetupError,
   type RuntimeMode,
   type ServerProviderUsageLimits,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -26,8 +26,8 @@ import * as ServerConfig from "../config.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as ProviderHostLive from "./ProviderHostLive.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
-import type * as AcpSessionRuntime from "@cobyte/provider-acp/server/AcpSessionRuntime";
-import type { ServerProvider } from "@cobyte/contracts";
+import type * as AcpSessionRuntime from "@raylane/provider-acp/server/AcpSessionRuntime";
+import type { ServerProvider } from "@raylane/contracts";
 import {
   buildAntigravityModelsFromSession,
   makeAntigravityProvider,

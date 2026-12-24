@@ -1,11 +1,11 @@
-import { threadContextRecord } from "@cobyte/shared/composerContextReferences";
+import { threadContextRecord } from "@raylane/shared/composerContextReferences";
 import { useEffect } from "react";
 import {
   type ComposerContextRecord,
   ComposerContextId,
   EnvironmentId,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { expect, it, vi } from "vite-plus/test";
 
 import { act, render, stubGlobal } from "../../../test/render";

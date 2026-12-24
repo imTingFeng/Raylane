@@ -15,7 +15,7 @@ import { PluginRuntimeDescriptorSchema } from "./plugins.ts"; // cobyte-seam-imp
 export const ORCHESTRATION_PROTOCOL_VERSION = 2;
 export const ORCHESTRATION_PROTOCOL_VERSION_TEXT = "2";
 export const ORCHESTRATION_PROTOCOL_QUERY_PARAM = "orchestrationProtocol";
-export const ORCHESTRATION_PROTOCOL_HEADER = "x-cobyte-orchestration-protocol";
+export const ORCHESTRATION_PROTOCOL_HEADER = "x-raylane-orchestration-protocol";
 
 /** Wire shapes a client understands, comma-separated; a client that omits one gets the older shape. */
 export const CLIENT_CAPABILITIES_QUERY_PARAM = "clientCapabilities";
@@ -205,7 +205,7 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   /** Mints pairing codes that approve one agent sign-in at a set level (`AUTO-…`). */
   mcpApprovalCodes: Schema.optionalKey(Schema.Boolean),
   peerLinkPairingCodes: Schema.optionalKey(Schema.Boolean),
-  /** Agent sign-ins on its CoByte Connect address are approved on the hosted app, without a code. */
+  /** Agent sign-ins on its Raylane Connect address are approved on the hosted app, without a code. */
   mcpHostedApproval: Schema.optionalKey(Schema.Boolean),
   // cobyte-idea-sync:prune-t3-legacy -- retired server.prepareTriage
   /** Server accepts `{ type: "once" }` scheduled tasks; older servers reject them on save. */
@@ -229,7 +229,7 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   /** Keeps more than one account per standalone issue tracker; older servers keep one. */
   issueTrackerAccounts: Schema.optionalKey(Schema.Boolean),
   // cobyte-seam:capability-plugins
-  /** Active CoByte plugins and their current revision numbers (ADR-05: kept out of ServerSettings). */
+  /** Active Raylane plugins and their current revision numbers (ADR-05: kept out of ServerSettings). */
   plugins: Schema.optionalKey(Schema.Array(PluginRuntimeDescriptorSchema)),
   // end-cobyte-seam:capability-plugins
 });

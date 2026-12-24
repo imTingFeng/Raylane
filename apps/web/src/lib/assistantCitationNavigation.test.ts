@@ -1,11 +1,11 @@
-import { EnvironmentId, MessageId, ThreadId, type AssistantCitation } from "@cobyte/contracts";
+import { EnvironmentId, MessageId, ThreadId, type AssistantCitation } from "@raylane/contracts";
 import {
   createMemoryHistory,
   createRootRoute,
   createRoute,
   createRouter,
 } from "@tanstack/react-router";
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
 import { describe, expect, it } from "vite-plus/test";
 
 import { selectActiveRightPanelSurface, useRightPanelStore } from "../rightPanelStore";

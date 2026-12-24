@@ -3,12 +3,12 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
-import type { ChatAttachment } from "@cobyte/contracts";
+import type { ChatAttachment } from "@raylane/contracts";
 import {
   htmlRenderFromToolItem,
   mcpAppFromToolItem,
   previewRecordingIdFromToolItem,
-} from "@cobyte/shared/toolOutput";
+} from "@raylane/shared/toolOutput";
 
 import {
   normalizeAttachmentRelativePath,

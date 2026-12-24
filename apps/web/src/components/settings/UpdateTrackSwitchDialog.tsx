@@ -1,10 +1,10 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m as resolveMessage } from "~/i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
-import { settlePromise, squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
-import { type DesktopUpdateChannel, desktopUpdaterChannel } from "@cobyte/contracts";
-import { desktopUpdateChannelOf } from "@cobyte/shared/cliRelease";
-import { isMacPlatform } from "@cobyte/shared/keybindings";
+import { settlePromise, squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
+import { type DesktopUpdateChannel, desktopUpdaterChannel } from "@raylane/contracts";
+import { desktopUpdateChannelOf } from "@raylane/shared/cliRelease";
+import { isMacPlatform } from "@raylane/shared/keybindings";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { useState } from "react";
 import { AsyncResult } from "effect/reactivity";
@@ -261,7 +261,7 @@ function SwitchPlan({
           ? [gt("This app's updates are off here, so reinstall it yourself to switch.")]
           : []),
         ...(switchesLocal && isMacPlatform(navigator.platform)
-          ? [gt("If CoByte does not reopen after it restarts, open it again.")]
+          ? [gt("If Raylane does not reopen after it restarts, open it again.")]
           : []),
       ]}
       restarts={everything.restarts}

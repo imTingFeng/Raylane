@@ -30,9 +30,9 @@ import {
   type BrowserImportSource,
   type PreviewAppearancePreference,
   type PreviewViewportSetting,
-} from "@cobyte/contracts";
-import { isValidSearchUrlTemplate } from "@cobyte/shared/preview";
-import { PREVIEW_VIEWPORT_PRESETS } from "@cobyte/shared/previewViewport";
+} from "@raylane/contracts";
+import { isValidSearchUrlTemplate } from "@raylane/shared/preview";
+import { PREVIEW_VIEWPORT_PRESETS } from "@raylane/shared/previewViewport";
 import { MoreVertical, Plus as PlusIcon } from "lucide-react";
 import * as Schema from "effect/Schema";
 import { useRef, useState } from "react";
@@ -47,7 +47,7 @@ import { useEnvironments, usePrimaryEnvironment } from "~/state/environments";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { previewEnvironment } from "~/state/preview";
 import { useServerConfigs } from "~/state/entities";
-import { squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
+import { squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
 import { isElectron } from "../../env";
 
 import { Badge } from "../ui/badge";
@@ -670,7 +670,7 @@ function BrowserRecordingFrameRateSetting({ disabled }: { readonly disabled: boo
 
 const LINK_TARGET_LABELS: Readonly<Record<BrowserLinkTarget, string>> = {
   system: msg("Your default browser"),
-  app: "CoByte",
+  app: "Raylane",
 };
 
 function BrowserLinkTargetSetting({ disabled }: { readonly disabled: boolean }) {
@@ -821,12 +821,12 @@ export function PullRequestLinksOpenInAppSetting() {
     <SettingsRow
       {...searchableSetting("pull-request-links-open-in-app")}
       description={gt(
-        "Clicking a pull request link opens it in CoByte. Turn off to open pull request links like any other link, on your git host.",
+        "Clicking a pull request link opens it in Raylane. Turn off to open pull request links like any other link, on your git host.",
       )}
       resetAction={
         openInApp ? null : (
           <SettingResetButton
-            ariaLabel={gt("Reset open pull requests in CoByte to default")}
+            ariaLabel={gt("Reset open pull requests in Raylane to default")}
             onClick={() => updateSettings({ pullRequestLinksOpenInApp: true })}
           />
         )
@@ -837,7 +837,7 @@ export function PullRequestLinksOpenInAppSetting() {
           onCheckedChange={(checked) =>
             updateSettings({ pullRequestLinksOpenInApp: Boolean(checked) })
           }
-          aria-label={gt("Open pull requests in CoByte")}
+          aria-label={gt("Open pull requests in Raylane")}
         />
       }
     />

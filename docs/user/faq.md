@@ -1,14 +1,14 @@
 # FAQ
 
-## Is CoByte a harness?
+## Is Raylane a harness?
 
-No. A harness is what turns an LLM into an agent: it gives the model tools, a way to call them, runs them, and hands the results back. Claude Code is kind of a harness. It is an interface (the TUI, the Code tab in the desktop app) plus a harness underneath (the Anthropic Agent SDK). Codex is the same split: the app plus the Codex App Server. CoByte uses those harnesses. It is not a harness, and it does not work without one.
+No. A harness is what turns an LLM into an agent: it gives the model tools, a way to call them, runs them, and hands the results back. Claude Code is kind of a harness. It is an interface (the TUI, the Code tab in the desktop app) plus a harness underneath (the Anthropic Agent SDK). Codex is the same split: the app plus the Codex App Server. Raylane uses those harnesses. It is not a harness, and it does not work without one.
 
-Chef = LLM. Kitchen = harness. CoByte = the restaurant that lets you bring whatever kitchen you want. Our MCP is a cookbook we hand the kitchen, but the chef won't open it unless you tell them to :) I wrote the long version here: [What is a harness?](https://cobyte.didyou.eat/blog/post/what-is-a-harness)
+Chef = LLM. Kitchen = harness. Raylane = the restaurant that lets you bring whatever kitchen you want. Our MCP is a cookbook we hand the kitchen, but the chef won't open it unless you tell them to :) I wrote the long version here: [What is a harness?](https://cobyte.didyou.eat/blog/post/what-is-a-harness)
 
 Bring your own: Claude Code, Codex, Cursor, Grok Build, OpenCode, Google Antigravity, Kiro, Pi, Muse Code, or fx. [Provider setup](./install.md#providers)
 
-## Why use CoByte instead of Claude Code or the Codex app?
+## Why use Raylane instead of Claude Code or the Codex app?
 
 We were inspired by the Codex desktop app, Conductor, Claude Desktop, and Cursor Glass, but none met our bar. What you get:
 
@@ -19,61 +19,61 @@ We were inspired by the Codex desktop app, Conductor, Claude Desktop, and Cursor
 
 Every harness feels nearly identical in here, so you can stop worrying about harnesses and focus on building :) [Install](./install.md)
 
-## Can I use CoByte with my Claude Code subscription?
+## Can I use Raylane with my Claude Code subscription?
 
 Yes.
 
-## How much does CoByte cost?
+## How much does Raylane cost?
 
-Nothing. There's no way to pay us to use CoByte. You bring your own sub. The source code is free and open source (MIT). You still pay your provider like you already do. CoByte Connect is free too, for now. Every account can connect up to 3 machines running CoByte. Phones and browsers that connect to them do not count. Need more? Link a paid CoByte Chat account. [More machines](#can-i-connect-more-than-3-machines-with-t3-connect) We don't want to charge for this, but if the bill gets unacceptable we may have to change course. If you hit limits or have issues, you can always fork the source code (under your own branding), self host, or use Tailscale. [Install](./install.md)
+Nothing. There's no way to pay us to use Raylane. You bring your own sub. The source code is free and open source (MIT). You still pay your provider like you already do. Raylane Connect is free too, for now. Every account can connect up to 3 machines running Raylane. Phones and browsers that connect to them do not count. Need more? Link a paid Raylane Chat account. [More machines](#can-i-connect-more-than-3-machines-with-t3-connect) We don't want to charge for this, but if the bill gets unacceptable we may have to change course. If you hit limits or have issues, you can always fork the source code (under your own branding), self host, or use Tailscale. [Install](./install.md)
 
-## Can I fork or redistribute CoByte?
+## Can I fork or redistribute Raylane?
 
-Yes, for the source code. The [MIT License](../../LICENSE) applies only to the source code, not to the CoByte name, wordmark, logos, or branding. If you publish a fork or custom build, you must replace CoByte's branding with your own and make it unmistakably clear that your project is unofficial and not affiliated with T3 Tools, Inc. Using the CoByte name, wordmark, logo, or branding without being explicitly clear that your project is unofficial, or indicating that an unofficial project is an official version of CoByte, is unlawful and will be pursued to the full extent of the law. See [TRADEMARK.md](../../TRADEMARK.md).
+Yes, for the source code. The [MIT License](../../LICENSE) applies only to the source code, not to the Raylane name, wordmark, logos, or branding. If you publish a fork or custom build, you must replace Raylane's branding with your own and make it unmistakably clear that your project is unofficial and not affiliated with T3 Tools, Inc. Using the Raylane name, wordmark, logo, or branding without being explicitly clear that your project is unofficial, or indicating that an unofficial project is an official version of Raylane, is unlawful and will be pursued to the full extent of the law. See [TRADEMARK.md](../../TRADEMARK.md).
 
-## Can I connect more than 3 machines with CoByte Connect?
+## Can I connect more than 3 machines with Raylane Connect?
 
-Yes. Link your CoByte Chat account and CoByte Connect raises your limit: up to 10 machines with CoByte Chat Pro, or 100 with Premier. Open your account menu in CoByte, go to **CoByte Chat**, and select **Link CoByte Chat**. Sign in to CoByte Chat and approve. The free CoByte Chat plan keeps the normal limit of 3. [More machines with CoByte Chat](./remote-access.md#more-machines-with-cobyte-chat)
+Yes. Link your Raylane Chat account and Raylane Connect raises your limit: up to 10 machines with Raylane Chat Pro, or 100 with Premier. Open your account menu in Raylane, go to **Raylane Chat**, and select **Link Raylane Chat**. Sign in to Raylane Chat and approve. The free Raylane Chat plan keeps the normal limit of 3. [More machines with Raylane Chat](./remote-access.md#more-machines-with-raylane-chat)
 
 ## Why is my Claude 5-hour limit draining so fast?
 
-It shouldn't anymore. CoByte drives Claude through Anthropic's Agent SDK, and Anthropic's 5h meter used to charge Agent SDK usage about 1.7x more than using Claude Code directly. Weekly limits were never affected. Since v0.1.7, Claude in CoByte drains your 5h limit at the same rate as Claude Code. Still seeing it? [Update CoByte](./updating.md) on the machine that runs your agents. [My post on it](https://x.com/theo/status/2114166439813017873) · [Tracking issue](https://github.com/kaku1210/CoByte/issues/24649)
+It shouldn't anymore. Raylane drives Claude through Anthropic's Agent SDK, and Anthropic's 5h meter used to charge Agent SDK usage about 1.7x more than using Claude Code directly. Weekly limits were never affected. Since v0.1.7, Claude in Raylane drains your 5h limit at the same rate as Claude Code. Still seeing it? [Update Raylane](./updating.md) on the machine that runs your agents. [My post on it](https://x.com/theo/status/2114166439813017873) · [Tracking issue](https://github.com/imTingFeng/Raylane/issues/24649)
 
-## How do I use CoByte remotely?
+## How do I use Raylane remotely?
 
-Your agents run wherever CoByte runs: your desktop, a server, a VPS. You connect to it from anywhere. I do this constantly. Less than 5% of my prompts run on my laptop. Run `t3 up` on that machine and you get really good remote support. CoByte Connect is the easy path. LAN pairing and Tailscale work too, and [app.cobyte.didyou.eat](https://app.cobyte.didyou.eat) is the web client. [Remote access](./remote-access.md)
+Your agents run wherever Raylane runs: your desktop, a server, a VPS. You connect to it from anywhere. I do this constantly. Less than 5% of my prompts run on my laptop. Run `t3 up` on that machine and you get really good remote support. Raylane Connect is the easy path. LAN pairing and Tailscale work too, and [app.cobyte.didyou.eat](https://app.cobyte.didyou.eat) is the web client. [Remote access](./remote-access.md)
 
-## How do I use CoByte on my phone?
+## How do I use Raylane on my phone?
 
-Get the [iOS](https://apps.apple.com/us/app/cobyte-remote-claude-more/id6787819824) or [Android](https://play.google.com/store/apps/details?id=dev.cobyte.desktop) app, then connect it to your computer with CoByte Connect or a pairing link. The phone is a remote. Your computer does the work and needs to stay on. [Mobile setup](./install.md#mobile-app) · [Remote access](./remote-access.md)
+Get the [iOS](https://apps.apple.com/us/app/raylane-remote-claude-more/id6787819824) or [Android](https://play.google.com/store/apps/details?id=dev.raylane.desktop) app, then connect it to your computer with Raylane Connect or a pairing link. The phone is a remote. Your computer does the work and needs to stay on. [Mobile setup](./install.md#mobile-app) · [Remote access](./remote-access.md)
 
-## Why does CoByte Connect keep disconnecting?
+## Why does Raylane Connect keep disconnecting?
 
-CoByte Connect is our built-in alternative to Tailscale for remote connections. If it keeps dropping, open **Settings > Environments**, find the machine, and select **Details**. The first part marked as failed is the cause. I will not be disappointed if you set up Tailscale as a fallback (I do this personally). [CoByte Connect troubleshooting](./cobyte-connect-troubleshooting.md)
+Raylane Connect is our built-in alternative to Tailscale for remote connections. If it keeps dropping, open **Settings > Environments**, find the machine, and select **Details**. The first part marked as failed is the cause. I will not be disappointed if you set up Tailscale as a fallback (I do this personally). [Raylane Connect troubleshooting](./raylane-connect-troubleshooting.md)
 
 ## Will I get banned for using my subscription?
 
-No. We work with all of the labs and CoByte is within the TOS of Claude Code, Codex, and Google Antigravity. We worked directly with [SpaceXAI](https://x.com/SpaceXSI/status/2070195830192320600) to collaborate on the Grok Build and Cursor integrations. Everything else uses official ACP bindings.
+No. We work with all of the labs and Raylane is within the TOS of Claude Code, Codex, and Google Antigravity. We worked directly with [SpaceXAI](https://x.com/SpaceXSI/status/2070195830192320600) to collaborate on the Grok Build and Cursor integrations. Everything else uses official ACP bindings.
 
-If it works in CoByte, you can trust it is safe.
+If it works in Raylane, you can trust it is safe.
 
 ## Can I add a bunch of accounts for one provider?
 
-I don't think CoByte is the right place to manage a pile of accounts. If we add an auto-switcher, we are risking TOS bans for our users.
+I don't think Raylane is the right place to manage a pile of accounts. If we add an auto-switcher, we are risking TOS bans for our users.
 
-A separate work account is fine. Setup for two: [Codex](./providers-codex.md#use-multiple-accounts) · [Claude](./providers-claude.md#separate-accounts-or-configurations). For a bigger pool, manage them outside CoByte with a self-hosted proxy like [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI). I walked through how I use 6 Claude subs and 3 Codex subs in [this video](https://www.youtube.com/watch?v=D8PikZ1KhUo), and wrote up the setup in [this guide](https://gist.github.com/kaku1210/59a521d2ee8d70aaf90e280c175072af). Hand it to your agent and it will walk you through it. Early apologies if it gets you banned 💀 After you set up a hub, CoByte can show its pooled limits under Usage. [Connect a hub](./usage.md#connect-a-cliproxyapi-hub)
+A separate work account is fine. Setup for two: [Codex](./providers-codex.md#use-multiple-accounts) · [Claude](./providers-claude.md#separate-accounts-or-configurations). For a bigger pool, manage them outside Raylane with a self-hosted proxy like [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI). I walked through how I use 6 Claude subs and 3 Codex subs in [this video](https://www.youtube.com/watch?v=D8PikZ1KhUo), and wrote up the setup in [this guide](https://gist.github.com/imTingFeng/59a521d2ee8d70aaf90e280c175072af). Hand it to your agent and it will walk you through it. Early apologies if it gets you banned 💀 After you set up a hub, Raylane can show its pooled limits under Usage. [Connect a hub](./usage.md#connect-a-cliproxyapi-hub)
 
 ## Can I use an API key or OpenRouter instead of a subscription?
 
 Yes. Add another provider instance in Settings and give it its own keys and endpoint. Claude has a full OpenRouter recipe. Your subscription setup stays untouched. [OpenRouter](./providers-claude.md#openrouter) · [Provider instances](./install.md#providers)
 
-## Does CoByte support local models?
+## Does Raylane support local models?
 
-No. CoByte is a serious developer tool. Locally runnable models are not capable of meaningful engineering work.
+No. Raylane is a serious developer tool. Locally runnable models are not capable of meaningful engineering work.
 
 ## Does my code go to T3 servers?
 
-No. Your code and prompts go from your machine to your provider (Anthropic, OpenAI, etc.), not to us. With CoByte Connect, traffic rides a Cloudflare tunnel (`cloudflared` on your machine). Our relay sets up the link. It does not proxy your HTTP or WebSocket sessions. CoByte does send basic product usage events (provider, model, token totals, that kind of thing). No prompts, no file contents. That is the same on Tailscale, LAN, or CoByte Connect. Set `COBYTE_TELEMETRY_ENABLED=false` or `DO_NOT_TRACK=1` if you want it off. [Product usage data](./telemetry.md)
+No. Your code and prompts go from your machine to your provider (Anthropic, OpenAI, etc.), not to us. With Raylane Connect, traffic rides a Cloudflare tunnel (`cloudflared` on your machine). Our relay sets up the link. It does not proxy your HTTP or WebSocket sessions. Raylane does send basic product usage events (provider, model, token totals, that kind of thing). No prompts, no file contents. That is the same on Tailscale, LAN, or Raylane Connect. Set `RAYLANE_TELEMETRY_ENABLED=false` or `DO_NOT_TRACK=1` if you want it off. [Product usage data](./telemetry.md)
 
 ## Worktrees are eating my disk. How do I clean them up?
 

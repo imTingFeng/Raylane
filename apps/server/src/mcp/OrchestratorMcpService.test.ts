@@ -40,9 +40,9 @@ import {
   type OrchestrationV2StoredEvent,
   type OrchestrationV2ThreadProjection,
   type ServerProvider,
-} from "@cobyte/contracts";
-import { checkpointWorkspace } from "@cobyte/provider-testing/replayWorkspace";
-import { formatThreadLink, hostedThreadLink } from "@cobyte/shared/threadLinks";
+} from "@raylane/contracts";
+import { checkpointWorkspace } from "@raylane/provider-testing/replayWorkspace";
+import { formatThreadLink, hostedThreadLink } from "@raylane/shared/threadLinks";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
@@ -101,7 +101,7 @@ import {
   RuntimeQuotaDepletionGuard,
 } from "../usage/RuntimeQuotaDepletionGuard.ts";
 import type { ProjectionRecordFilter } from "../orchestration-v2/ProjectionStore.ts";
-import type * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+import type * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 
 const decodeTarget = Schema.decodeUnknownEffect(OrchestratorMcpTarget);
 
@@ -1649,7 +1649,7 @@ describe("OrchestratorMcpService provider resolution", () => {
     version: input.enabled === false ? null : "test",
     status: input.enabled === false ? "disabled" : "ready",
     auth: { status: input.enabled === false ? "unknown" : "authenticated" },
-    ...(input.enabled === false ? { message: "Provider is disabled in CoByte settings." } : {}),
+    ...(input.enabled === false ? { message: "Provider is disabled in Raylane settings." } : {}),
     checkedAt: "2026-09-13T00:00:00.000Z",
     models:
       input.model === undefined
@@ -3615,7 +3615,7 @@ describe("OrchestratorMcpService provider resolution", () => {
                     {
                       id: "art",
                       enabled: true,
-                      condition: "[cobyte:visual] Critique images.",
+                      condition: "[raylane:visual] Critique images.",
                       target: { instanceId: altInstanceId, model: "gpt-5.5" },
                     },
                   ],
@@ -3682,7 +3682,7 @@ describe("OrchestratorMcpService provider resolution", () => {
             Effect.gen(function* () {
               const toolkit = yield* AttachmentToolkit;
               const parts = yield* toolkit
-                .handle("cobyte_attachment_prepare_upload", {
+                .handle("raylane_attachment_prepare_upload", {
                   upload: { name, mimeType: "image/png", sizeBytes },
                 })
                 .pipe(Stream.unwrap, Stream.runCollect);
@@ -5382,7 +5382,7 @@ describe("OrchestratorMcpService provider resolution", () => {
 
   it.effect("accepts the inherited options it reports back as a delegate target", () =>
     Effect.gen(function* () {
-      // cobyte_thread_launch keeps a model selection as given, so a thread can hold an option its model lacks.
+      // raylane_thread_launch keeps a model selection as given, so a thread can hold an option its model lacks.
       const inherited = {
         instanceId: codexInstanceId,
         model: "gpt-5.4",
@@ -5790,7 +5790,7 @@ describe("OrchestratorMcpService thread lookup", () => {
       yield* Effect.gen(function* () {
         const mcp = yield* OrchestratorMcpService.OrchestratorMcpService;
         for (const link of [
-          `cobyte-thread://v2/${ref.environmentId}/${ref.threadId}`,
+          `raylane-thread://v2/${ref.environmentId}/${ref.threadId}`,
           formatThreadLink(ref, "Delegated task"),
           hostedThreadLink(ref),
         ]) {
@@ -6290,7 +6290,7 @@ describe("OrchestratorMcpService thread stop", () => {
       queued: true,
       stop: { reason: "Make room", message: "Stopped by an agent: Make room" },
     },
-  ])("cobyte_thread_interrupt stop reports the run it interrupted on $name", ({ queued, stop }) =>
+  ])("raylane_thread_interrupt stop reports the run it interrupted on $name", ({ queued, stop }) =>
     Effect.gen(function* () {
       const cwd = yield* checkpointWorkspace("mcp-thread-stop");
       const layerAdapters = ProviderAdapterRegistry.layerSingle(liveAdapter(cwd));

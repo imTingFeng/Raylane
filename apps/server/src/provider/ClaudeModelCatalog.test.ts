@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { type ModelSelection, ProviderDriverKind, ProviderInstanceId } from "@cobyte/contracts";
+import { type ModelSelection, ProviderDriverKind, ProviderInstanceId } from "@raylane/contracts";
 
 import { resolveProviderCatalog, type ModelManifestData } from "./ModelManifest.ts";
 import {

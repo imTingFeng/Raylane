@@ -13,7 +13,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 
-namespace CoByte.Components
+namespace Raylane.Components
 {
     internal sealed class Owner
     {
@@ -81,7 +81,7 @@ namespace CoByte.Components
         public static Status Send(Owner owner, string operation)
         {
             byte[] key = Convert.FromBase64String(owner.key);
-            var name = "CoByte-Host-" + Files.Digest(key);
+            var name = "Raylane-Host-" + Files.Digest(key);
             using (var pipe = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous,
                 TokenImpersonationLevel.Identification))
             using (var hmac = new HMACSHA256(key))
@@ -172,7 +172,7 @@ namespace CoByte.Components
 
         private Status Descriptor(int port)
         {
-            var request = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + port + "/.well-known/cobyte/environment");
+            var request = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + port + "/.well-known/raylane/environment");
             request.Proxy = null;
             request.AllowAutoRedirect = false;
             request.Timeout = 1800;
@@ -269,10 +269,10 @@ namespace CoByte.Components
                     owner.port + " --base-dir " + Files.Quote(app.ServerHome));
                 info.WorkingDirectory = app.ServerHome;
                 info.RedirectStandardInput = true;
-                info.EnvironmentVariables["COBYTE_HOME"] = app.ServerHome;
-                info.EnvironmentVariables["COBYTE_COMPONENT_MANAGER"] = "1";
+                info.EnvironmentVariables["RAYLANE_HOME"] = app.ServerHome;
+                info.EnvironmentVariables["RAYLANE_COMPONENT_MANAGER"] = "1";
                 info.EnvironmentVariables["PATH"] = Path.GetDirectoryName(node) + ";" + info.EnvironmentVariables["PATH"];
-                foreach (var variable in new[] { "COBYTE_CLIENT_SESSION", "NODE_OPTIONS", "NODE_PATH", "ELECTRON_RUN_AS_NODE" })
+                foreach (var variable in new[] { "RAYLANE_CLIENT_SESSION", "NODE_OPTIONS", "NODE_PATH", "ELECTRON_RUN_AS_NODE" })
                     info.EnvironmentVariables.Remove(variable);
                 using (var child = Process.Start(info))
                 using (var input = child.StandardInput)

@@ -3,7 +3,7 @@ import * as NodeHttp from "node:http";
 import * as NodeHttps from "node:https";
 import * as NodeNet from "node:net";
 import type * as NodeTls from "node:tls";
-import { isAllowedRemoteOrigin } from "@cobyte/surface-bridge/remote";
+import { isAllowedRemoteOrigin } from "@raylane/surface-bridge/remote";
 import type { RemoteGateway } from "./index.ts";
 import {
   createTunneledTlsConnector,
@@ -209,15 +209,15 @@ export function validateRelayUrlPolicy(raw: string | undefined): {
 }
 
 /**
- * Classify whether a relay endpoint is a Cloudflare Workers Relay or self-hosted Go cobyte-relay.
- * Uses the implementation-specific `X-CoByte-Relay-Impl` marker first (so a Go relay behind
+ * Classify whether a relay endpoint is a Cloudflare Workers Relay or self-hosted Go raylane-relay.
+ * Uses the implementation-specific `X-Raylane-Relay-Impl` marker first (so a Go relay behind
  * Cloudflare proxy headers is never misidentified as a Workers relay), then Workers hostnames.
  */
 export function classifyRelayTransportKind(
   relayUrl: string,
   healthHeaders?: Readonly<Record<string, string>>,
 ): "cloudflare-relay" | "go-relay" {
-  const impl = healthHeaders?.["x-cobyte-relay-impl"]?.trim().toLowerCase();
+  const impl = healthHeaders?.["x-raylane-relay-impl"]?.trim().toLowerCase();
   if (impl === "cloudflare-worker") return "cloudflare-relay";
   if (impl === "go") return "go-relay";
   try {
@@ -500,7 +500,7 @@ export async function probeWebCryptoReadiness(): Promise<{
           name: "HKDF",
           hash: "SHA-256",
           salt: new Uint8Array(32),
-          info: new TextEncoder().encode("cobyte.diag.v1"),
+          info: new TextEncoder().encode("raylane.diag.v1"),
         },
         material,
         { name: "AES-GCM", length: 256 },
@@ -508,10 +508,10 @@ export async function probeWebCryptoReadiness(): Promise<{
         ["encrypt", "decrypt"],
       );
       const iv = crypto.getRandomValues(new Uint8Array(12));
-      const probe = new TextEncoder().encode("cobyte-e2ee-probe");
+      const probe = new TextEncoder().encode("raylane-e2ee-probe");
       const sealed = await subtle.encrypt({ name: "AES-GCM", iv }, aesKey, probe);
       const opened = new Uint8Array(await subtle.decrypt({ name: "AES-GCM", iv }, aesKey, sealed));
-      e2eeReady = new TextDecoder().decode(opened) === "cobyte-e2ee-probe";
+      e2eeReady = new TextDecoder().decode(opened) === "raylane-e2ee-probe";
     }
   } catch {
     e2eeReady = false;
@@ -524,7 +524,7 @@ export async function probeWebCryptoReadiness(): Promise<{
         "sign",
         "verify",
       ]);
-      const msg = new TextEncoder().encode("cobyte-pop-probe");
+      const msg = new TextEncoder().encode("raylane-pop-probe");
       const sig = await subtle.sign({ name: "ECDSA", hash: "SHA-256" }, keyPair.privateKey, msg);
       const verified = await subtle.verify(
         { name: "ECDSA", hash: "SHA-256" },
@@ -803,7 +803,7 @@ async function probeRelayChannels(
     probeHttp({
       url: `${policy.httpOrigin}/v1/remote/exchange`,
       method: "OPTIONS",
-      headers: { Origin: "https://untrusted.cobyte.invalid" },
+      headers: { Origin: "https://untrusted.raylane.invalid" },
       timeoutMs,
       channel: initialKind,
     }),
@@ -906,13 +906,13 @@ function verifyTailscaleEnvironmentDescriptor(
     ) {
       return {
         ok: false,
-        detail: "Tailscale Serve endpoint did not return a CoByte environment descriptor",
+        detail: "Tailscale Serve endpoint did not return a Raylane environment descriptor",
       };
     }
     if (expectedEnvironmentId && parsed.environmentId !== expectedEnvironmentId) {
       return {
         ok: false,
-        detail: "Tailscale Serve endpoint belongs to a different CoByte host environment",
+        detail: "Tailscale Serve endpoint belongs to a different Raylane host environment",
       };
     }
     return { ok: true };
@@ -960,7 +960,7 @@ async function probeTailscaleChannel(
   const serveOrigin = sanitizeDiagnosticEndpoint(ts.serveEndpoint ?? undefined);
   if (serveOrigin) {
     const httpsCompliant = serveOrigin.startsWith("https://");
-    const probeUrl = `${serveOrigin}/.well-known/cobyte/environment`;
+    const probeUrl = `${serveOrigin}/.well-known/raylane/environment`;
     const auth = await input.authorizeEgress(probeUrl, "tailscale");
     if (!auth.allowed) {
       return {
@@ -1010,7 +1010,7 @@ async function probeTailscaleChannel(
         tlsRequired: true,
         originPolicyCompliant: httpsCompliant,
         wssHandshakeCompliant: null,
-        detail: `Tailscale Serve returned HTTP ${probe.status} on /.well-known/cobyte/environment (expected 200)`,
+        detail: `Tailscale Serve returned HTTP ${probe.status} on /.well-known/raylane/environment (expected 200)`,
       };
     }
     const descriptorCheck = verifyTailscaleEnvironmentDescriptor(
@@ -1030,7 +1030,7 @@ async function probeTailscaleChannel(
       detail: !httpsCompliant
         ? "Tailscale endpoint is not using HTTPS"
         : descriptorCheck.ok
-          ? "Tailscale HTTPS Serve endpoint verified for this CoByte environment"
+          ? "Tailscale HTTPS Serve endpoint verified for this Raylane environment"
           : (descriptorCheck.detail ?? "Tailscale Serve endpoint verification failed"),
     };
   }

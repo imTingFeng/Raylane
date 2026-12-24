@@ -3,7 +3,7 @@ import {
   ClientCapabilities,
   PlatformConnectionSource,
   Persistence,
-} from "@cobyte/client-runtime/platform";
+} from "@raylane/client-runtime/platform";
 import {
   BearerConnectionCredential,
   BearerConnectionProfile,
@@ -19,14 +19,14 @@ import {
   PrimaryConnectionTarget,
   sshTargetKey,
   Wakeups,
-} from "@cobyte/client-runtime/connection";
+} from "@raylane/client-runtime/connection";
 import {
   bootstrapRemoteBearerSession,
   fetchRemoteSessionState,
-} from "@cobyte/client-runtime/authorization";
-import { fetchRemoteEnvironmentDescriptor } from "@cobyte/client-runtime/environment";
-import { managedRelayAccountChanges, managedRelaySessionAtom } from "@cobyte/client-runtime/relay";
-import { EnvironmentRpcRequestObserver } from "@cobyte/client-runtime/rpc";
+} from "@raylane/client-runtime/authorization";
+import { fetchRemoteEnvironmentDescriptor } from "@raylane/client-runtime/environment";
+import { managedRelayAccountChanges, managedRelaySessionAtom } from "@raylane/client-runtime/relay";
+import { EnvironmentRpcRequestObserver } from "@raylane/client-runtime/rpc";
 import {
   AuthStandardClientScopes,
   type DesktopBridge,
@@ -35,7 +35,7 @@ import {
   type DesktopSshEnvironmentTarget,
   EnvironmentId,
   PRIMARY_LOCAL_ENVIRONMENT_ID,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -280,7 +280,7 @@ export const provisionDesktopSshEnvironment = Effect.fn(
         reason: "configuration",
         detail: m(
           msg(
-            "{label} runs CoByte {serverVersion}, but this desktop is {appVersion}, and that server could not accept its pairing. Restart the CoByte server on {label} so it runs {appVersion}, then retry.",
+            "{label} runs Raylane {serverVersion}, but this desktop is {appVersion}, and that server could not accept its pairing. Restart the Raylane server on {label} so it runs {appVersion}, then retry.",
             {
               label: descriptor.label,
               serverVersion: descriptor.serverVersion,
@@ -363,7 +363,7 @@ function p2pPreparationError(cause: unknown): ConnectionAttemptError {
   const message =
     cause instanceof Error && cause.message.trim().length > 0
       ? cause.message
-      : String(cause ?? "Failed to open CoByte P2P tunnel.");
+      : String(cause ?? "Failed to open Raylane P2P tunnel.");
   const lower = message.toLowerCase();
   if (
     lower.includes("full control") ||
@@ -398,7 +398,7 @@ const provisionDesktopP2pRelayEnvironment = Effect.fn(
   if (!relayConnector) {
     return yield* new ConnectionBlockedError({
       reason: "unsupported",
-      detail: m(msg("CoByte P2P environments are only available in the desktop app.")),
+      detail: m(msg("Raylane P2P environments are only available in the desktop app.")),
     });
   }
   const bootstrap = yield* Effect.tryPromise({
@@ -464,7 +464,7 @@ const prepareDesktopP2pRelayEnvironment = Effect.fn(
   if (!relayConnector) {
     return yield* new ConnectionBlockedError({
       reason: "unsupported",
-      detail: m(msg("CoByte P2P environments are only available in the desktop app.")),
+      detail: m(msg("Raylane P2P environments are only available in the desktop app.")),
     });
   }
   const bearerToken = input.bearerToken;
@@ -517,7 +517,7 @@ const prepareDesktopP2pRelayEnvironment = Effect.fn(
   return { bootstrap: provisioned.bootstrap, bearerToken: provisioned.bearerToken };
 });
 
-const ANALYTICS_DEVICE_ID_KEY = "cobyte:analytics-device-id";
+const ANALYTICS_DEVICE_ID_KEY = "raylane:analytics-device-id";
 
 // Lives as long as this browser profile's site data. Storage can be blocked, which only drops the id.
 const analyticsDevice = {
@@ -546,7 +546,7 @@ const layerCapabilities = Layer.effectContext(
         if (session === null) {
           return yield* new ConnectionBlockedError({
             reason: "authentication",
-            detail: m(msg("Sign in to CoByte Connect to connect this environment.")),
+            detail: m(msg("Sign in to Raylane Connect to connect this environment.")),
           });
         }
         const token = yield* session.readIdentityToken().pipe(
@@ -561,7 +561,7 @@ const layerCapabilities = Layer.effectContext(
         if (token === null) {
           return yield* new ConnectionBlockedError({
             reason: "authentication",
-            detail: m(msg("The CoByte Connect session is unavailable.")),
+            detail: m(msg("The Raylane Connect session is unavailable.")),
           });
         }
         return token;
@@ -635,7 +635,7 @@ const layerCapabilities = Layer.effectContext(
         if (bridge === undefined) {
           return yield* new ConnectionBlockedError({
             reason: "unsupported",
-            detail: m(msg("CoByte P2P environments are only available in the desktop app.")),
+            detail: m(msg("Raylane P2P environments are only available in the desktop app.")),
           });
         }
         return yield* provisionDesktopP2pRelayEnvironment(
@@ -654,7 +654,7 @@ const layerCapabilities = Layer.effectContext(
         if (bridge === undefined) {
           return yield* new ConnectionBlockedError({
             reason: "unsupported",
-            detail: m(msg("CoByte P2P environments are only available in the desktop app.")),
+            detail: m(msg("Raylane P2P environments are only available in the desktop app.")),
           });
         }
         return yield* prepareDesktopP2pRelayEnvironment(bridge, input);

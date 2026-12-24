@@ -1,6 +1,6 @@
 import * as NodeAssert from "node:assert/strict";
 
-import { COBYTE_DEVICE_TOOL_INSTRUCTIONS } from "@cobyte/provider-core/server/orchestrationInstructions";
+import { RAYLANE_DEVICE_TOOL_INSTRUCTIONS } from "@raylane/provider-core/server/orchestrationInstructions";
 import { describe, it } from "vite-plus/test";
 
 import {
@@ -47,7 +47,7 @@ describe("Codex runtime context", () => {
 describe("Codex orchestration context", () => {
   it("routes subagents native first, delegate_task for the rest", () => {
     const orchestration = Object.entries(buildCodexAdditionalContext({ model: "gpt-6.1-sol" }))
-      .filter(([key]) => key.startsWith("cobyte_orchestration_"))
+      .filter(([key]) => key.startsWith("raylane_orchestration_"))
       .map(([, entry]) => entry.value)
       .join("\n");
 
@@ -60,7 +60,7 @@ describe("Codex orchestration context", () => {
     NodeAssert.ok(
       orchestration.includes("Every new delegate review or re-check is a new `delegate_task`"),
     );
-    NodeAssert.ok(orchestration.includes("never a `cobyte_thread_send`"));
+    NodeAssert.ok(orchestration.includes("never a `raylane_thread_send`"));
     NodeAssert.ok(!orchestration.includes("inheritedOptions"));
     NodeAssert.ok(!orchestration.includes("Prefer native"));
     // The ACP terminal fallback is ACP-only; Codex agents never need it.
@@ -71,50 +71,50 @@ describe("Codex orchestration context", () => {
 describe("Codex device context", () => {
   it("adds the shared device block only when the session holds device access", () => {
     const tools = (device: boolean) =>
-      buildCodexAdditionalContext({ model: "gpt-6.1-sol" }, { browser: true, device }).cobyte_tools
+      buildCodexAdditionalContext({ model: "gpt-6.1-sol" }, { browser: true, device }).raylane_tools
         ?.value ?? "";
 
-    NodeAssert.ok(tools(true).includes(COBYTE_DEVICE_TOOL_INSTRUCTIONS));
+    NodeAssert.ok(tools(true).includes(RAYLANE_DEVICE_TOOL_INSTRUCTIONS));
     NodeAssert.ok(!tools(true).includes("ToolSearch"));
-    NodeAssert.ok(!tools(false).includes("## CoByte devices"));
+    NodeAssert.ok(!tools(false).includes("## Raylane devices"));
   });
 });
 
 describe("Codex coordinator context", () => {
-  it("omits cobyte_coordinator when instructions are absent or blank", () => {
+  it("omits raylane_coordinator when instructions are absent or blank", () => {
     const base = buildCodexAdditionalContext({ model: "gpt-6.1-sol" });
-    NodeAssert.equal(base.cobyte_coordinator, undefined);
+    NodeAssert.equal(base.raylane_coordinator, undefined);
     NodeAssert.deepStrictEqual(buildCodexCoordinatorAdditionalContextEntry(undefined), {});
     NodeAssert.deepStrictEqual(buildCodexCoordinatorAdditionalContextEntry("   \n\t "), {});
   });
 
-  it("emits cobyte_coordinator and clamps oversized CJK instructions to Codex's 4,000-byte cap", () => {
-    const longInstructions = `## CoByte L0 Coordinator Mode\n${"委派给子任务执行并核对结果。".repeat(300)}`;
+  it("emits raylane_coordinator and clamps oversized CJK instructions to Codex's 4,000-byte cap", () => {
+    const longInstructions = `## Raylane L0 Coordinator Mode\n${"委派给子任务执行并核对结果。".repeat(300)}`;
     const context = buildCodexAdditionalContext(
       { model: "gpt-6.1-sol" },
       { browser: true, device: false },
       longInstructions,
     );
 
-    NodeAssert.ok(context.cobyte_coordinator !== undefined);
-    NodeAssert.equal(context.cobyte_coordinator.kind, "application");
-    NodeAssert.ok(context.cobyte_coordinator.value.startsWith("## CoByte L0 Coordinator Mode"));
-    const bytes = Buffer.byteLength(context.cobyte_coordinator.value, "utf8");
+    NodeAssert.ok(context.raylane_coordinator !== undefined);
+    NodeAssert.equal(context.raylane_coordinator.kind, "application");
+    NodeAssert.ok(context.raylane_coordinator.value.startsWith("## Raylane L0 Coordinator Mode"));
+    const bytes = Buffer.byteLength(context.raylane_coordinator.value, "utf8");
     NodeAssert.ok(
       bytes <= CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES,
-      `cobyte_coordinator (${bytes} bytes) exceeded ${CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES}-byte limit`,
+      `raylane_coordinator (${bytes} bytes) exceeded ${CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES}-byte limit`,
     );
-    if (context.cobyte_coordinator_02 !== undefined) {
-      const part2Bytes = Buffer.byteLength(context.cobyte_coordinator_02.value, "utf8");
+    if (context.raylane_coordinator_02 !== undefined) {
+      const part2Bytes = Buffer.byteLength(context.raylane_coordinator_02.value, "utf8");
       NodeAssert.ok(
         part2Bytes <= CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES,
-        `cobyte_coordinator_02 (${part2Bytes} bytes) exceeded ${CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES}-byte limit`,
+        `raylane_coordinator_02 (${part2Bytes} bytes) exceeded ${CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES}-byte limit`,
       );
     }
   });
 
   it("splits coordinator instructions above 4,000 bytes across entries without dropping template guidance", () => {
-    const body = `## CoByte Collaboration (auto)\n${"- Rule line for coordinator guidance.\n".repeat(110)}`;
+    const body = `## Raylane Collaboration (auto)\n${"- Rule line for coordinator guidance.\n".repeat(110)}`;
     const guidance = "Template guidance:\nMUST delegate heavy work to L2/L1.";
     const combined = `${body}\n${guidance}`;
     NodeAssert.ok(
@@ -123,8 +123,8 @@ describe("Codex coordinator context", () => {
     );
 
     const entries = buildCodexCoordinatorAdditionalContextEntry(combined);
-    NodeAssert.ok(entries.cobyte_coordinator !== undefined);
-    NodeAssert.ok(entries.cobyte_coordinator_02 !== undefined);
+    NodeAssert.ok(entries.raylane_coordinator !== undefined);
+    NodeAssert.ok(entries.raylane_coordinator_02 !== undefined);
     for (const [key, entry] of Object.entries(entries)) {
       NodeAssert.equal(entry.kind, "application");
       NodeAssert.ok(
@@ -140,5 +140,5 @@ describe("Codex coordinator context", () => {
 });
 
 function runtimeInstructions(runtime: Parameters<typeof buildCodexAdditionalContext>[0]) {
-  return buildCodexAdditionalContext(runtime).cobyte_runtime!.value;
+  return buildCodexAdditionalContext(runtime).raylane_runtime!.value;
 }

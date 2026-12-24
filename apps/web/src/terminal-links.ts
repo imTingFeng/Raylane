@@ -1,4 +1,4 @@
-import { parseFileUrlHref, resolvePathLinkTarget } from "@cobyte/shared/fileLinks";
+import { parseFileUrlHref, resolvePathLinkTarget } from "@raylane/shared/fileLinks";
 import { isMacPlatform } from "./lib/utils";
 
 export type TerminalLinkKind = "url" | "path";

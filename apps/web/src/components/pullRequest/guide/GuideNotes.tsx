@@ -1,5 +1,5 @@
 import { T, useGT } from "gt-react";
-import type { PullRequestReviewGuideNote } from "@cobyte/contracts";
+import type { PullRequestReviewGuideNote } from "@raylane/contracts";
 
 import { cn } from "~/lib/utils";
 

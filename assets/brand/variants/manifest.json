@@ -11,10 +11,10 @@
       "accentLight": "#0891B2",
       "accentBackdrop": "#22D3EE",
       "files": {
-        "iconSvg": "assets/brand/variants/cobyte-icon-electric-cyan.svg",
-        "markSvg": "assets/brand/variants/cobyte-mark-electric-cyan.svg",
-        "png512": "assets/brand/variants/cobyte-icon-electric-cyan-512.png",
-        "ico": "assets/brand/variants/cobyte-icon-electric-cyan.ico"
+        "iconSvg": "assets/brand/variants/raylane-icon-electric-cyan.svg",
+        "markSvg": "assets/brand/variants/raylane-mark-electric-cyan.svg",
+        "png512": "assets/brand/variants/raylane-icon-electric-cyan-512.png",
+        "ico": "assets/brand/variants/raylane-icon-electric-cyan.ico"
       }
     },
     {
@@ -25,10 +25,10 @@
       "accentLight": "#7C3AED",
       "accentBackdrop": "#A78BFA",
       "files": {
-        "iconSvg": "assets/brand/variants/cobyte-icon-violet-aurora.svg",
-        "markSvg": "assets/brand/variants/cobyte-mark-violet-aurora.svg",
-        "png512": "assets/brand/variants/cobyte-icon-violet-aurora-512.png",
-        "ico": "assets/brand/variants/cobyte-icon-violet-aurora.ico"
+        "iconSvg": "assets/brand/variants/raylane-icon-violet-aurora.svg",
+        "markSvg": "assets/brand/variants/raylane-mark-violet-aurora.svg",
+        "png512": "assets/brand/variants/raylane-icon-violet-aurora-512.png",
+        "ico": "assets/brand/variants/raylane-icon-violet-aurora.ico"
       }
     },
     {
@@ -39,10 +39,10 @@
       "accentLight": "#059669",
       "accentBackdrop": "#34D399",
       "files": {
-        "iconSvg": "assets/brand/variants/cobyte-icon-emerald-pulse.svg",
-        "markSvg": "assets/brand/variants/cobyte-mark-emerald-pulse.svg",
-        "png512": "assets/brand/variants/cobyte-icon-emerald-pulse-512.png",
-        "ico": "assets/brand/variants/cobyte-icon-emerald-pulse.ico"
+        "iconSvg": "assets/brand/variants/raylane-icon-emerald-pulse.svg",
+        "markSvg": "assets/brand/variants/raylane-mark-emerald-pulse.svg",
+        "png512": "assets/brand/variants/raylane-icon-emerald-pulse-512.png",
+        "ico": "assets/brand/variants/raylane-icon-emerald-pulse.ico"
       }
     },
     {
@@ -53,10 +53,10 @@
       "accentLight": "#2563EB",
       "accentBackdrop": "#60A5FA",
       "files": {
-        "iconSvg": "assets/brand/variants/cobyte-icon-sapphire-blue.svg",
-        "markSvg": "assets/brand/variants/cobyte-mark-sapphire-blue.svg",
-        "png512": "assets/brand/variants/cobyte-icon-sapphire-blue-512.png",
-        "ico": "assets/brand/variants/cobyte-icon-sapphire-blue.ico"
+        "iconSvg": "assets/brand/variants/raylane-icon-sapphire-blue.svg",
+        "markSvg": "assets/brand/variants/raylane-mark-sapphire-blue.svg",
+        "png512": "assets/brand/variants/raylane-icon-sapphire-blue-512.png",
+        "ico": "assets/brand/variants/raylane-icon-sapphire-blue.ico"
       }
     },
     {
@@ -67,10 +67,10 @@
       "accentLight": "#0284C7",
       "accentBackdrop": "#38BDF8",
       "files": {
-        "iconSvg": "assets/brand/variants/cobyte-icon-cyan-violet.svg",
-        "markSvg": "assets/brand/variants/cobyte-mark-cyan-violet.svg",
-        "png512": "assets/brand/variants/cobyte-icon-cyan-violet-512.png",
-        "ico": "assets/brand/variants/cobyte-icon-cyan-violet.ico"
+        "iconSvg": "assets/brand/variants/raylane-icon-cyan-violet.svg",
+        "markSvg": "assets/brand/variants/raylane-mark-cyan-violet.svg",
+        "png512": "assets/brand/variants/raylane-icon-cyan-violet-512.png",
+        "ico": "assets/brand/variants/raylane-icon-cyan-violet.ico"
       }
     },
     {
@@ -81,10 +81,10 @@
       "accentLight": "#E11D48",
       "accentBackdrop": "#FB7185",
       "files": {
-        "iconSvg": "assets/brand/variants/cobyte-icon-crimson-rose.svg",
-        "markSvg": "assets/brand/variants/cobyte-mark-crimson-rose.svg",
-        "png512": "assets/brand/variants/cobyte-icon-crimson-rose-512.png",
-        "ico": "assets/brand/variants/cobyte-icon-crimson-rose.ico"
+        "iconSvg": "assets/brand/variants/raylane-icon-crimson-rose.svg",
+        "markSvg": "assets/brand/variants/raylane-mark-crimson-rose.svg",
+        "png512": "assets/brand/variants/raylane-icon-crimson-rose-512.png",
+        "ico": "assets/brand/variants/raylane-icon-crimson-rose.ico"
       }
     }
   ]

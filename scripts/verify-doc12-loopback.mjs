@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-/* oxlint-disable cobyte/no-global-process-runtime -- Standalone Node verification runner runs outside an Effect runtime. */
+/* oxlint-disable raylane/no-global-process-runtime -- Standalone Node verification runner runs outside an Effect runtime. */
 // Document-12 automated loopback security & latency verification harness.
-// Runs the locally verifiable subset against a real ephemeral Go cobyte-relay + RemoteGateway stack
+// Runs the locally verifiable subset against a real ephemeral Go raylane-relay + RemoteGateway stack
 // and honestly marks physical-device, public-4G-VPS, and long-soak items as NOT_RUN.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeEvents from "node:events";
@@ -384,7 +384,7 @@ async function runHarness(options) {
         category,
         name,
         status: "NOT_RUN",
-        detail: "Go toolchain not installed; cannot build/spawn local cobyte-relay binary.",
+        detail: "Go toolchain not installed; cannot build/spawn local raylane-relay binary.",
       });
     }
     for (const item of NOT_RUN_CATALOG) {
@@ -406,10 +406,10 @@ async function runHarness(options) {
     };
   }
 
-  const tmpDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-doc12-"));
+  const tmpDir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-doc12-"));
   const binaryPath = NodePath.join(
     tmpDir,
-    NodeOS.platform() === "win32" ? "cobyte-relay.exe" : "cobyte-relay",
+    NodeOS.platform() === "win32" ? "raylane-relay.exe" : "raylane-relay",
   );
   const staticFixtureDir = NodePath.join(tmpDir, "static");
   let proc = null;
@@ -419,14 +419,14 @@ async function runHarness(options) {
   let shortTtlGateway = null;
 
   try {
-    // 1. Build the real Go cobyte-relay binary.
+    // 1. Build the real Go raylane-relay binary.
     const goBuild = NodeChildProcess.spawnSync("go", ["build", "-o", binaryPath, "."], {
-      cwd: NodePath.join(repoRoot, "infra", "cobyte-relay"),
+      cwd: NodePath.join(repoRoot, "infra", "raylane-relay"),
       encoding: "utf8",
       windowsHide: true,
     });
     if (goBuild.status !== 0) {
-      throw new Error(`go build infra/cobyte-relay failed:\n${goBuild.stdout}${goBuild.stderr}`);
+      throw new Error(`go build infra/raylane-relay failed:\n${goBuild.stdout}${goBuild.stderr}`);
     }
 
     // Prepare static directory for SEC-08 CSP header verification (prefer built apps/remote/dist if present).
@@ -439,11 +439,11 @@ async function runHarness(options) {
       await NodeFSP.mkdir(staticFixtureDir, { recursive: true });
       await NodeFSP.writeFile(
         NodePath.join(staticFixtureDir, "index.html"),
-        "<!doctype html><title>CoByte Remote Fixture</title>",
+        "<!doctype html><title>Raylane Remote Fixture</title>",
       );
       await NodeFSP.writeFile(
         NodePath.join(staticFixtureDir, "module.html"),
-        "<!doctype html><title>CoByte Module Frame</title>",
+        "<!doctype html><title>Raylane Module Frame</title>",
       );
       staticDir = staticFixtureDir;
     }
@@ -464,7 +464,7 @@ async function runHarness(options) {
       ["--listen", `127.0.0.1:${relayPort}`, "--static-dir", staticDir, "--trust-loopback-proxy"],
       {
         windowsHide: true,
-        env: { ...process.env, COBYTE_RELAY_HOST_TOKEN: hostToken },
+        env: { ...process.env, RAYLANE_RELAY_HOST_TOKEN: hostToken },
         stdio: ["ignore", "pipe", "pipe"],
       },
     );
@@ -486,7 +486,7 @@ async function runHarness(options) {
       }
       await NodeTimersPromises.setTimeout(100);
     }
-    if (!relayReady) throw new Error("Timed out waiting for cobyte-relay /healthz");
+    if (!relayReady) throw new Error("Timed out waiting for raylane-relay /healthz");
 
     wireTap = await createWireTapProxy(relayPort);
     const tapBaseUrl = `http://127.0.0.1:${wireTap.port}`;
@@ -507,7 +507,7 @@ async function runHarness(options) {
           if (op === "message.send") {
             return {
               seq: dispatchCount,
-              echo: "COBYTE_REPLY_CANARY_992",
+              echo: "RAYLANE_REPLY_CANARY_992",
               received: params,
             };
           }
@@ -516,7 +516,7 @@ async function runHarness(options) {
         readMedia: async () => ({
           bytes: new Blob([
             Buffer.concat([
-              Buffer.from("COBYTE_MEDIA_CANARY_993:"),
+              Buffer.from("RAYLANE_MEDIA_CANARY_993:"),
               Buffer.alloc(65_536 - 24, 0x42),
             ]),
           ]),
@@ -526,7 +526,7 @@ async function runHarness(options) {
           const watch = Boolean(
             params && typeof params === "object" && "watch" in params && params.watch,
           );
-          yield { seq: 1, delta: "COBYTE_SSE_CANARY_994" };
+          yield { seq: 1, delta: "RAYLANE_SSE_CANARY_994" };
           if (watch) {
             if (!signal.aborted) {
               await NodeEvents.once(signal, "abort").catch(() => {});
@@ -648,14 +648,14 @@ async function runHarness(options) {
           // 1. Chat message canary + host reply canary
           const msgWire = await sealRequest(session, "message.send", {
             commandId: crypto.randomUUID(),
-            text: "COBYTE_CANARY_991 const secret = 'COBYTE_CANARY_991';",
+            text: "RAYLANE_CANARY_991 const secret = 'RAYLANE_CANARY_991';",
           });
           const msgRes = await postRelay(tapBaseUrl, routeToken, msgWire, {
             peerIp: "198.51.100.11",
           });
           if (msgRes.status !== 200) throw new Error(`message.send failed: HTTP ${msgRes.status}`);
           const msgReply = await openReply(session, msgWire, await msgRes.json());
-          if (msgReply?.echo !== "COBYTE_REPLY_CANARY_992") {
+          if (msgReply?.echo !== "RAYLANE_REPLY_CANARY_992") {
             throw new Error("Decrypted reply canary mismatch");
           }
 
@@ -674,7 +674,7 @@ async function runHarness(options) {
             mediaReply.data.replaceAll("-", "+").replaceAll("_", "/"),
             "base64",
           );
-          if (!mediaBytes.includes(Buffer.from("COBYTE_MEDIA_CANARY_993"))) {
+          if (!mediaBytes.includes(Buffer.from("RAYLANE_MEDIA_CANARY_993"))) {
             throw new Error("Decrypted media chunk canary mismatch");
           }
 
@@ -691,17 +691,17 @@ async function runHarness(options) {
             .split("\n\n")
             .map((block) => JSON.parse(block.replace(/^data:\s*/u, "")));
           const firstDecrypted = await openReply(session, sseWire, frames[0]);
-          if (firstDecrypted?.delta !== "COBYTE_SSE_CANARY_994") {
+          if (firstDecrypted?.delta !== "RAYLANE_SSE_CANARY_994") {
             throw new Error("Decrypted SSE canary mismatch");
           }
 
           const wireBuf = wireTap.getCapturedBuffer();
           const logBuf = Buffer.concat([...relayStdoutChunks, ...relayStderrChunks]);
           const wireAndLogCanaries = [
-            ["chat_canary", "COBYTE_CANARY_991"],
-            ["reply_canary", "COBYTE_REPLY_CANARY_992"],
-            ["media_canary", "COBYTE_MEDIA_CANARY_993"],
-            ["sse_canary", "COBYTE_SSE_CANARY_994"],
+            ["chat_canary", "RAYLANE_CANARY_991"],
+            ["reply_canary", "RAYLANE_REPLY_CANARY_992"],
+            ["media_canary", "RAYLANE_MEDIA_CANARY_993"],
+            ["sse_canary", "RAYLANE_SSE_CANARY_994"],
             ["invite_code", invite.code],
           ];
           const logOnlyCredentials = [

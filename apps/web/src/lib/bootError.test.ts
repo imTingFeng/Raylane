@@ -1,4 +1,4 @@
-import type { DesktopBridge, DesktopCliCommandState, DesktopUpdateState } from "@cobyte/contracts";
+import type { DesktopBridge, DesktopCliCommandState, DesktopUpdateState } from "@raylane/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
@@ -19,46 +19,48 @@ const notOnPath = (launcherPath: string | null): DesktopCliCommandState => ({
 });
 
 describe("resolveDoctorCommand", () => {
-  it("prefers cobyte on PATH, then the desktop launcher", async () => {
-    const onPath = { ...notOnPath("/home/me/.cobyte/bin/cobyte"), onPath: true };
+  it("prefers raylane on PATH, then the desktop launcher", async () => {
+    const onPath = { ...notOnPath("/home/me/.raylane/bin/raylane"), onPath: true };
     await expect(resolveDoctorCommand(desktopWith(async () => onPath))).resolves.toBe(
-      "cobyte doctor",
+      "raylane doctor",
     );
     await expect(
-      resolveDoctorCommand(desktopWith(async () => notOnPath("/home/me/.cobyte/bin/cobyte"))),
-    ).resolves.toBe("/home/me/.cobyte/bin/cobyte doctor");
+      resolveDoctorCommand(desktopWith(async () => notOnPath("/home/me/.raylane/bin/raylane"))),
+    ).resolves.toBe("/home/me/.raylane/bin/raylane doctor");
   });
 
   it("quotes launcher paths for the shell that runs them", async () => {
     await expect(
-      resolveDoctorCommand(desktopWith(async () => notOnPath("/Users/O'Neil/.cobyte/bin/cobyte"))),
-    ).resolves.toBe(`'/Users/O'"'"'Neil/.cobyte/bin/cobyte' doctor`);
+      resolveDoctorCommand(
+        desktopWith(async () => notOnPath("/Users/O'Neil/.raylane/bin/raylane")),
+      ),
+    ).resolves.toBe(`'/Users/O'"'"'Neil/.raylane/bin/raylane' doctor`);
     await expect(
       resolveDoctorCommand(
-        desktopWith(async () => notOnPath("C:\\Users\\Me\\.cobyte\\bin\\cobyte.cmd")),
+        desktopWith(async () => notOnPath("C:\\Users\\Me\\.raylane\\bin\\raylane.cmd")),
       ),
-    ).resolves.toBe("C:\\Users\\Me\\.cobyte\\bin\\cobyte.cmd doctor");
+    ).resolves.toBe("C:\\Users\\Me\\.raylane\\bin\\raylane.cmd doctor");
     await expect(
       resolveDoctorCommand(
-        desktopWith(async () => notOnPath("C:\\Users\\Jo O'Neil\\.cobyte\\bin\\cobyte.cmd")),
+        desktopWith(async () => notOnPath("C:\\Users\\Jo O'Neil\\.raylane\\bin\\raylane.cmd")),
       ),
-    ).resolves.toBe("& 'C:\\Users\\Jo O''Neil\\.cobyte\\bin\\cobyte.cmd' doctor");
+    ).resolves.toBe("& 'C:\\Users\\Jo O''Neil\\.raylane\\bin\\raylane.cmd' doctor");
   });
 
   it("falls back to npx without a usable desktop launcher", async () => {
     using _warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    await expect(resolveDoctorCommand(undefined)).resolves.toBe("npx cobyte doctor");
-    await expect(resolveDoctorCommand({} as DesktopBridge)).resolves.toBe("npx cobyte doctor");
+    await expect(resolveDoctorCommand(undefined)).resolves.toBe("npx raylane doctor");
+    await expect(resolveDoctorCommand({} as DesktopBridge)).resolves.toBe("npx raylane doctor");
     await expect(resolveDoctorCommand(desktopWith(async () => notOnPath(null)))).resolves.toBe(
-      "npx cobyte doctor",
+      "npx raylane doctor",
     );
     const staleWindowsPathEntry = { ...notOnPath(null), supported: true, onPath: true };
     await expect(
       resolveDoctorCommand(desktopWith(async () => staleWindowsPathEntry)),
-    ).resolves.toBe("npx cobyte doctor");
+    ).resolves.toBe("npx raylane doctor");
     await expect(
       resolveDoctorCommand(desktopWith(() => Promise.reject(new Error("ipc closed")))),
-    ).resolves.toBe("npx cobyte doctor");
+    ).resolves.toBe("npx raylane doctor");
   });
 });
 

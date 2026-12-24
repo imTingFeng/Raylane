@@ -1,4 +1,4 @@
-import { type EnvironmentContextRecord, resolveEnvironmentMachineKind } from "@cobyte/contracts";
+import { type EnvironmentContextRecord, resolveEnvironmentMachineKind } from "@raylane/contracts";
 
 import { useGT } from "gt-react";
 
@@ -36,7 +36,7 @@ export function EnvironmentContextChip(props: {
         }
       />
       <TooltipPopup side="top">
-        {environment ? gt("CoByte environment") : gt("Machine not in this app")}
+        {environment ? gt("Raylane environment") : gt("Machine not in this app")}
       </TooltipPopup>
     </Tooltip>
   );

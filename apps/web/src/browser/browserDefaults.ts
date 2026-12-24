@@ -6,7 +6,7 @@ import {
   type PreviewAppearancePreference,
   type PreviewViewportSetting,
   type PreviewZoomFactor,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import {
   ensureClientSettingsHydrated,

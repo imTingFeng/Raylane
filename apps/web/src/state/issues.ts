@@ -5,10 +5,10 @@ import {
   type IssueCandidatesTarget,
   type IssueListTarget,
   type MergedIssueList,
-} from "@cobyte/client-runtime/state/issues";
+} from "@raylane/client-runtime/state/issues";
 import { useAtomValue } from "@effect/atom-react";
-import { selectEnvironmentQueryData } from "@cobyte/client-runtime/state/runtime";
-import type { EnvironmentId, IssueState, ThreadIssueLink } from "@cobyte/contracts";
+import { selectEnvironmentQueryData } from "@raylane/client-runtime/state/runtime";
+import type { EnvironmentId, IssueState, ThreadIssueLink } from "@raylane/contracts";
 import { Atom } from "effect/reactivity";
 
 import { connectionAtomRuntime } from "../connection/runtime";

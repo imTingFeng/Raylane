@@ -1,5 +1,5 @@
 /** Instances sharing a login directory share credits; serialize redemptions on that directory. */
-import type { ProviderConsumeResetCreditOutcome, ServerProvider } from "@cobyte/contracts";
+import type { ProviderConsumeResetCreditOutcome, ServerProvider } from "@raylane/contracts";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -24,7 +24,7 @@ export class ResetCreditCoordinator extends Context.Service<
       isSettled?: (error: E) => boolean,
     ) => Effect.Effect<ProviderConsumeResetCreditOutcome, E | PlatformError.PlatformError, R>;
   }
->()("cobyte/provider/resetCreditCoordinator") {}
+>()("raylane/provider/resetCreditCoordinator") {}
 
 /** @public */
 export const make = Effect.gen(function* () {

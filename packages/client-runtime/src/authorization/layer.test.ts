@@ -3,8 +3,8 @@ import {
   EnvironmentId,
   ORCHESTRATION_PROTOCOL_VERSION,
   type ExecutionEnvironmentDescriptor,
-} from "@cobyte/contracts";
-import { type RelayEnvironmentConnectResponse } from "@cobyte/contracts/relay";
+} from "@raylane/contracts";
+import { type RelayEnvironmentConnectResponse } from "@raylane/contracts/relay";
 import { describe, expect, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -63,7 +63,7 @@ function recordedFetch(responses: ReadonlyArray<RecordedResponse>, descriptor?: 
   let responseIndex = 0;
   const fetchFn = ((input, init) => {
     calls.push([input, init ?? {}]);
-    if (descriptor !== undefined && String(input).endsWith("/.well-known/cobyte/environment")) {
+    if (descriptor !== undefined && String(input).endsWith("/.well-known/raylane/environment")) {
       return Promise.resolve(Response.json(descriptor));
     }
     const response = responses[responseIndex++];
@@ -192,9 +192,9 @@ const makeHarness = Effect.fn("TestRemoteAuthorization.makeHarness")(function* (
     createEnvironmentLinkChallenge: unexpected,
     linkEnvironment: unexpected,
     unlinkEnvironment: unexpected,
-    getCoByteChatLink: unexpected,
-    createCoByteChatLinkRequest: unexpected,
-    unlinkCoByteChat: unexpected,
+    getRaylaneChatLink: unexpected,
+    createRaylaneChatLinkRequest: unexpected,
+    unlinkRaylaneChat: unexpected,
     getEnvironmentStatus: unexpected,
     connectEnvironment: (request) =>
       Effect.gen(function* () {
@@ -228,7 +228,7 @@ const makeHarness = Effect.fn("TestRemoteAuthorization.makeHarness")(function* (
           ClientCapabilities.ClientPresentation,
           ClientCapabilities.ClientPresentation.of({
             metadata: {
-              label: "CoByte Test",
+              label: "Raylane Test",
               deviceType: "mobile",
               os: "test",
             },
@@ -327,7 +327,7 @@ describe("RemoteEnvironmentAuthorization", () => {
         success: { socketUrl: expect.stringContaining("wsTicket=cold-ticket") },
       });
       expect(harness.fetch.calls.map(([url]) => new URL(String(url)).pathname)).toEqual([
-        "/.well-known/cobyte/environment",
+        "/.well-known/raylane/environment",
         "/api/auth/websocket-ticket/rpc",
       ]);
     }),
@@ -494,11 +494,11 @@ describe("RemoteEnvironmentAuthorization", () => {
       expect(harness.fetch.calls.map(([url]) => new URL(String(url)).pathname)).toEqual([
         "/api/auth/websocket-ticket/rpc",
         ...Array.from({ length: 4 }, () => [
-          "/.well-known/cobyte/environment",
+          "/.well-known/raylane/environment",
           "/api/auth/websocket-ticket/rpc",
         ]).flat(),
         "/api/auth/websocket-ticket/rpc",
-        "/.well-known/cobyte/environment",
+        "/.well-known/raylane/environment",
         "/api/auth/websocket-ticket/rpc",
       ]);
     }),
@@ -563,7 +563,7 @@ describe("RemoteEnvironmentAuthorization", () => {
       expect(second.socketUrl).toContain("wsTicket=second-ticket");
       expect(
         harness.fetch.calls.filter(([url]) =>
-          String(url).endsWith("/.well-known/cobyte/environment"),
+          String(url).endsWith("/.well-known/raylane/environment"),
         ),
       ).toHaveLength(2);
       expect(
@@ -642,13 +642,13 @@ describe("RemoteEnvironmentAuthorization", () => {
       // The descriptor is read beside the ticket, so the connect needs no later read.
       expect(authorized.descriptor).toMatchObject({ environmentId: ENVIRONMENT_ID });
       expect(harness.fetch.calls.map(([url]) => String(url)).toSorted()).toEqual([
-        "https://environment.example.test/.well-known/cobyte/environment",
+        "https://environment.example.test/.well-known/raylane/environment",
         "https://environment.example.test/api/auth/websocket-ticket/rpc",
       ]);
     }),
   );
 
-  it.effect("uses the CoByte Connect token on a learned direct address without the relay", () =>
+  it.effect("uses the Raylane Connect token on a learned direct address without the relay", () =>
     Effect.gen(function* () {
       const cached = new TokenStore.RemoteDpopAccessToken({
         environmentId: ENVIRONMENT_ID,
@@ -679,7 +679,7 @@ describe("RemoteEnvironmentAuthorization", () => {
       expect(authorized.socketUrl).toMatch(/^ws:\/\/192\.168\.1\.10:3773\/ws\?/);
       expect(yield* Ref.get(harness.bootstrapCalls)).toBe(0);
       expect(harness.fetch.calls.map(([url]) => String(url))).toEqual([
-        "http://192.168.1.10:3773/.well-known/cobyte/environment",
+        "http://192.168.1.10:3773/.well-known/raylane/environment",
         "http://192.168.1.10:3773/api/auth/websocket-ticket/rpc",
       ]);
     }),
@@ -709,7 +709,7 @@ describe("RemoteEnvironmentAuthorization", () => {
 
       expect(error).toMatchObject({ _tag: "ConnectionBlockedError", reason: "configuration" });
       expect(harness.fetch.calls.map(([url]) => String(url))).toEqual([
-        "http://192.168.1.10:3773/.well-known/cobyte/environment",
+        "http://192.168.1.10:3773/.well-known/raylane/environment",
       ]);
       expect((yield* Ref.get(harness.tokens)).get(ENVIRONMENT_ID)?.accessToken).toBe(
         "cached-access-token",
@@ -826,7 +826,7 @@ describe("RemoteEnvironmentAuthorization", () => {
         for (const [, init] of exchanges) {
           expect(Object.fromEntries(tokenFields(init))).toMatchObject({
             subject_token: BOOTSTRAP.credential,
-            client_label: "CoByte Test",
+            client_label: "Raylane Test",
             client_device_type: "mobile",
             client_os: "test",
           });

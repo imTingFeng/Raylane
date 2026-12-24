@@ -1,8 +1,8 @@
 import "~/index.css";
 import { createMemoryHistory } from "@tanstack/react-router";
-import { scopeProjectRef } from "@cobyte/client-runtime/environment";
-import { ProjectId } from "@cobyte/contracts";
-import { DEFAULT_CLIENT_SETTINGS } from "@cobyte/contracts/settings";
+import { scopeProjectRef } from "@raylane/client-runtime/environment";
+import { ProjectId } from "@raylane/contracts";
+import { DEFAULT_CLIENT_SETTINGS } from "@raylane/contracts/settings";
 import type * as Context from "effect/Context";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";

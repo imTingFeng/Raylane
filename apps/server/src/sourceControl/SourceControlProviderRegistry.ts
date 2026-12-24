@@ -1,4 +1,4 @@
-import { SourceControlProviderKind } from "@cobyte/contracts";
+import { SourceControlProviderKind } from "@raylane/contracts";
 import * as Cache from "effect/Cache";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
@@ -12,18 +12,18 @@ import * as Stream from "effect/Stream";
 import {
   SourceControlProviderError,
   type SourceControlProviderDiscoveryItem,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import * as BuiltInDrivers from "./builtInDrivers.ts";
 import { sourceControlDefinitions } from "./sourceControlDefinitions.ts";
-import * as SourceControlProvider from "@cobyte/source-control-core/server/SourceControlProvider";
+import * as SourceControlProvider from "@raylane/source-control-core/server/SourceControlProvider";
 import {
   probeSourceControlProvider,
   refineUnknownRemoteProvider,
   type SourceControlProviderDiscoverySpec,
   type UnknownRemoteVerdict,
-} from "@cobyte/source-control-core/server/discovery";
-import * as SourceControlHost from "@cobyte/source-control-core/server/SourceControlHost";
+} from "@raylane/source-control-core/server/discovery";
+import * as SourceControlHost from "@raylane/source-control-core/server/SourceControlHost";
 
 import * as ServerConfig from "../config.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -82,7 +82,7 @@ export class SourceControlProviderRegistry extends Context.Service<
     ) => Effect.Effect<void>;
     readonly isKindEnabled: (kind: SourceControlProviderKind) => Effect.Effect<boolean>;
   }
->()("cobyte/sourceControl/SourceControlProviderRegistry") {}
+>()("raylane/sourceControl/SourceControlProviderRegistry") {}
 
 function unsupportedProvider(
   kind: SourceControlProviderKind,

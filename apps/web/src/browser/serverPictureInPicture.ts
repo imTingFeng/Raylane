@@ -2,10 +2,10 @@ import {
   createPreviewFramePainter,
   createPreviewStreamClient,
   type PreviewStreamClient,
-} from "@cobyte/client-runtime/preview/server-browser-stream";
-import type { EnvironmentId, ThreadId } from "@cobyte/contracts";
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
-import { previewPdfAssetUrl } from "@cobyte/shared/preview";
+} from "@raylane/client-runtime/preview/server-browser-stream";
+import type { EnvironmentId, ThreadId } from "@raylane/contracts";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
+import { previewPdfAssetUrl } from "@raylane/shared/preview";
 import { useSyncExternalStore } from "react";
 
 import { readPreviewStreamAccess } from "~/state/previewStream";

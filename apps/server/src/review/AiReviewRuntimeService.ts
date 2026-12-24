@@ -36,8 +36,8 @@ import {
   type ServerSettings,
   type ThreadCoordinatorMode,
   type UsageLimitSourceSnapshots,
-} from "@cobyte/contracts";
-import { captureInvocationAccountingSnapshot } from "@cobyte/shared/coordinatorAccounting";
+} from "@raylane/contracts";
+import { captureInvocationAccountingSnapshot } from "@raylane/shared/coordinatorAccounting";
 import {
   AI_REVIEW_PROTOCOL_REVISION,
   buildPriorReviewLedger,
@@ -59,7 +59,7 @@ import {
   type ReviewHierarchyNode,
   type ReviewManifestInputEntry,
   type ReviewManifestVerificationEntry,
-} from "@cobyte/shared/aiReview";
+} from "@raylane/shared/aiReview";
 import {
   buildNonL0FailoverChain,
   formatNonL0FailoverNotice,
@@ -70,8 +70,8 @@ import {
   resolveEffectiveCoordinatorReviewSettings,
   type CoordinatorResolutionSettingsSlice,
   type ResolvedCoordinatorReviewTarget,
-} from "@cobyte/shared/coordinator";
-import { exhaustedHttpQuotaWindow } from "@cobyte/shared/usageLimits";
+} from "@raylane/shared/coordinator";
+import { exhaustedHttpQuotaWindow } from "@raylane/shared/usageLimits";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";

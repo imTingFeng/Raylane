@@ -1,16 +1,16 @@
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
-import { deriveThreadQueueWorkflowState } from "@cobyte/client-runtime/state/thread-workflows";
-import { assistantCitationsToPlainText } from "@cobyte/shared/assistantCitations";
-import { isSlashCommand } from "@cobyte/shared/composerTrigger";
+} from "@raylane/client-runtime/state/runtime";
+import { deriveThreadQueueWorkflowState } from "@raylane/client-runtime/state/thread-workflows";
+import { assistantCitationsToPlainText } from "@raylane/shared/assistantCitations";
+import { isSlashCommand } from "@raylane/shared/composerTrigger";
 import {
   isAttachmentOnlyBootstrapPrompt,
   replaceComposerContextReferences,
-} from "@cobyte/shared/composerContextReferences";
-import { composerFileLinksToPlainText } from "@cobyte/shared/composerInlineTokens";
+} from "@raylane/shared/composerContextReferences";
+import { composerFileLinksToPlainText } from "@raylane/shared/composerInlineTokens";
 import {
   parseGoalCommand,
   type ChatAttachment as ContractChatAttachment,
@@ -18,8 +18,8 @@ import {
   type MessageId,
   type RunId,
   type ThreadId,
-} from "@cobyte/contracts";
-import { resolveUserMessagePresentation } from "@cobyte/client-runtime/user-message";
+} from "@raylane/contracts";
+import { resolveUserMessagePresentation } from "@raylane/client-runtime/user-message";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowUpIcon,
@@ -32,7 +32,7 @@ import {
 } from "lucide-react";
 import * as DateTime from "effect/DateTime";
 import { msg, T, useGT, useMessages } from "gt-react";
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { useId, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 
 import { useAssetUrls } from "../../assets/assetUrls";
@@ -46,7 +46,7 @@ import { Button, InlineButton } from "../ui/button";
 import { toastManager } from "../ui/toast";
 import { m } from "../../i18n/messages";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
-import type { TimestampFormat } from "@cobyte/contracts/settings";
+import type { TimestampFormat } from "@raylane/contracts/settings";
 import { TimelineRowTimestamp } from "./TimelineRowParts";
 import { FoldedMessageHeader, useScheduledTaskTitle } from "./TimelineUserMessageRow";
 import { buildExpandedImagePreview, type ExpandedImagePreview } from "./ExpandedImagePreview";
@@ -513,9 +513,9 @@ function QueuedMessage(props: {
 
   return (
     <>
-      {attribution === "cobyte" ? (
+      {attribution === "raylane" ? (
         <p className="me-1 text-2xs text-muted-foreground/70">
-          <T>Sent by CoByte</T>
+          <T>Sent by Raylane</T>
         </p>
       ) : null}
       {/* Dashed and unfilled: a turn that has not been sent yet. */}

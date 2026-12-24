@@ -1,11 +1,11 @@
-import { visibleThreadPullRequests } from "@cobyte/client-runtime/thread-pull-requests";
+import { visibleThreadPullRequests } from "@raylane/client-runtime/thread-pull-requests";
 import {
   EnvironmentId,
   IssueTrackerKind,
   ProjectId,
   type PullRequestRef,
   type ScopedThreadRef,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { T, useGT } from "gt-react";
 import { ArrowLeftIcon, XIcon } from "lucide-react";
 import { lazy, Suspense } from "react";
@@ -70,7 +70,7 @@ export function V2LinkedItemsPanel({
         return (
           <PullRequestsUnavailableState
             title={gt("Issues unavailable")}
-            error={gt("Update this environment's CoByte server to browse issues.")}
+            error={gt("Update this environment's Raylane server to browse issues.")}
           />
         );
       }

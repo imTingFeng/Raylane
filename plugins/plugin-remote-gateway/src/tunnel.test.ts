@@ -3,15 +3,15 @@ import * as NodeCrypto from "node:crypto";
 import * as NodeHttp from "node:http";
 import * as NodeNet from "node:net";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { RelayClientConnector } from "@cobyte/surface-bridge/client";
-import { createNodeRtcPeer } from "@cobyte/surface-bridge/rtc-node";
-import { decodeRemoteBody, encodeRemoteReply } from "@cobyte/surface-bridge/transport";
+import { RelayClientConnector } from "@raylane/surface-bridge/client";
+import { createNodeRtcPeer } from "@raylane/surface-bridge/rtc-node";
+import { decodeRemoteBody, encodeRemoteReply } from "@raylane/surface-bridge/transport";
 import {
   base64ToBytes,
   bytesToBase64,
   type TunnelDownFrame,
   type TunnelUpFrame,
-} from "@cobyte/surface-bridge/tunnel";
+} from "@raylane/surface-bridge/tunnel";
 import { RemoteGateway } from "./index.ts";
 
 function randomRouteToken(): string {
@@ -134,7 +134,7 @@ describe("RemoteTunnelManager & RelayClientConnector E2EE tunnel", () => {
     access?: "read" | "chat" | "full";
     enableWebRtc?: boolean;
   }) {
-    // Local HTTP + echo TCP server simulating the host's CoByte server on 127.0.0.1.
+    // Local HTTP + echo TCP server simulating the host's Raylane server on 127.0.0.1.
     const httpServer = NodeHttp.createServer((req, res) => {
       if (req.url === "/health") {
         res.writeHead(200, { "Content-Type": "application/json" });

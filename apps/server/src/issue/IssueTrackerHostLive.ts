@@ -8,9 +8,9 @@
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import type { IssueTrackerAccountId, IssueTrackerKind } from "@cobyte/contracts";
-import { IssueTrackerError } from "@cobyte/source-control-core/server/IssueTracker";
-import * as IssueTrackerHost from "@cobyte/source-control-core/server/IssueTrackerHost";
+import type { IssueTrackerAccountId, IssueTrackerKind } from "@raylane/contracts";
+import { IssueTrackerError } from "@raylane/source-control-core/server/IssueTracker";
+import * as IssueTrackerHost from "@raylane/source-control-core/server/IssueTrackerHost";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 

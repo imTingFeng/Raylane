@@ -3,9 +3,9 @@ import {
   connectionCatalogDisplayUrl,
   hasRelayRoute,
   type EnvironmentPresentation as BaseEnvironmentPresentation,
-} from "@cobyte/client-runtime/connection";
-import { Discovery } from "@cobyte/client-runtime/relay";
-import type { EnvironmentId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/connection";
+import { Discovery } from "@raylane/client-runtime/relay";
+import type { EnvironmentId } from "@raylane/contracts";
 import * as Option from "effect/Option";
 
 import { environmentCatalog } from "../connection/catalog";
@@ -106,7 +106,7 @@ export function useRelayEnvironmentDiscovery(): Discovery.RelayEnvironmentDiscov
 }
 
 /**
- * The account's CoByte Connect machines for a view that keeps one in front of the user. A refresh
+ * The account's Raylane Connect machines for a view that keeps one in front of the user. A refresh
  * empties the list until it answers; the machines last seen stay meanwhile.
  */
 

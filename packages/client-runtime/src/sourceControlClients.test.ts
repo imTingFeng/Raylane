@@ -1,4 +1,4 @@
-import { SourceControlProviderKind } from "@cobyte/contracts";
+import { SourceControlProviderKind } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { appSignInTargetForRemote, sourceControlClients } from "./sourceControlClients.ts";
@@ -13,9 +13,9 @@ const kindOf = (url: string) => sourceControlClients.parseChangeRequestUrl(url)?
 
 describe("sourceControlClients.parseChangeRequestUrl", () => {
   it("reads a GitHub pull request, lower-casing the repository", () => {
-    expect(parse("https://github.com/CoByteTools/CoByte/pull/123")).toEqual({
+    expect(parse("https://github.com/RaylaneTools/Raylane/pull/123")).toEqual({
       host: "github.com",
-      repository: "cobytetools/cobyte",
+      repository: "raylanetools/raylane",
       number: 123,
     });
   });
@@ -35,9 +35,9 @@ describe("sourceControlClients.parseChangeRequestUrl", () => {
   });
 
   it("reads a GitLab merge request on any host, nested groups and all", () => {
-    expect(parse("https://gitlab.com/cobyte/platform/cobyte/-/merge_requests/42")).toEqual({
+    expect(parse("https://gitlab.com/raylane/platform/raylane/-/merge_requests/42")).toEqual({
       host: "gitlab.com",
-      repository: "cobyte/platform/cobyte",
+      repository: "raylane/platform/raylane",
       number: 42,
     });
     expect(parse("https://code.acme.test/team/project/-/merge_requests/9")).toEqual({
@@ -53,28 +53,28 @@ describe("sourceControlClients.parseChangeRequestUrl", () => {
   });
 
   it("survives trailing segments, a trailing slash and a query string", () => {
-    expect(parse("https://github.com/cobyte/cobyte/pull/123/files?w=1")).toEqual({
+    expect(parse("https://github.com/raylane/raylane/pull/123/files?w=1")).toEqual({
       host: "github.com",
-      repository: "cobyte/cobyte",
+      repository: "raylane/raylane",
       number: 123,
     });
-    expect(parse("https://github.com/cobyte/cobyte/pull/123/")).toEqual({
+    expect(parse("https://github.com/raylane/raylane/pull/123/")).toEqual({
       host: "github.com",
-      repository: "cobyte/cobyte",
+      repository: "raylane/raylane",
       number: 123,
     });
   });
 
   it("claims nothing it cannot be sure of", () => {
     for (const link of [
-      "https://github.com/cobyte/cobyte/issues/123",
-      "https://github.com/cobyte/cobyte/commit/0a1b2c3",
-      "https://github.com/cobyte/cobyte",
-      "https://github.com/cobyte/cobyte/pull/abc",
-      "https://gitlab.com/cobyte/cobyte/-/issues/12",
+      "https://github.com/raylane/raylane/issues/123",
+      "https://github.com/raylane/raylane/commit/0a1b2c3",
+      "https://github.com/raylane/raylane",
+      "https://github.com/raylane/raylane/pull/abc",
+      "https://gitlab.com/raylane/raylane/-/issues/12",
       "https://blog.example.test/2026/updates/archive/pull/3",
       "https://bitbucket.org/workspace/repo/pull-requests/5",
-      "https://dev.azure.com/acme/platform/_git/cobyte/pullrequest/17",
+      "https://dev.azure.com/acme/platform/_git/raylane/pullrequest/17",
       "https://github.internal/team/repo/pulls/7",
       "https://scm.example.test/tfs/Collection/Project/_git/Repo",
       "https://scm.example.test/tfs/Collection/Project/pullrequest/123",
@@ -82,7 +82,7 @@ describe("sourceControlClients.parseChangeRequestUrl", () => {
       "https://scm.example.test/tfs/Collection/Project/_git/Repo/pullrequest/0",
       "https://scm.example.test/tfs/Collection/Project/_git/Repo/pullrequest/9007199254740992",
       "ftp://scm.example.test/tfs/Collection/Project/_git/Repo/pullrequest/123",
-      "javascript:alert(1)//github.com/cobyte/cobyte/pull/1",
+      "javascript:alert(1)//github.com/raylane/raylane/pull/1",
       "not a url",
     ]) {
       expect(parse(link), link).toBeNull();
@@ -91,13 +91,13 @@ describe("sourceControlClients.parseChangeRequestUrl", () => {
 });
 
 describe("sourceControlClients.isSameChangeRequest", () => {
-  const linked = "https://github.com/kaku1210/cobyte/pull/42";
+  const linked = "https://github.com/imTingFeng/Raylane/pull/42";
 
   it("matches the same pull request whatever its case or trailing path", () => {
     expect(
       sourceControlClients.isSameChangeRequest(
         linked,
-        "https://github.com/Kaku1210/CoByte/pull/42/files",
+        "https://github.com/imTingFeng/Raylane/pull/42/files",
       ),
     ).toBe(true);
   });
@@ -177,7 +177,7 @@ describe("sourceControlClients.recognizeRemote", () => {
 describe("sourceControlClients repository keys", () => {
   // Persisted as `repositoryIdentity.canonicalKey` and in thread pull request keys.
   it.each([
-    ["git@github.com:CoByteTools/CoByte.git", "github.com/cobytetools/cobyte"],
+    ["git@github.com:RaylaneTools/Raylane.git", "github.com/raylanetools/raylane"],
     ["ssh://git@gitlab.company.com:2222/team/project.git", "gitlab.company.com/team/project"],
     ["git@ssh.dev.azure.com:v3/o/p", "ssh.dev.azure.com/v3/o/p"],
     ["ssh.dev.azure.com/v3/o/p/r", "ssh.dev.azure.com/v3/o/p/r"],

@@ -1,13 +1,13 @@
 import { useAtomValue } from "@effect/atom-react";
-import { resolvePullRequestDetailChecks } from "@cobyte/client-runtime/pull-request-checks";
-import { pullRequestPendingEditsFor } from "@cobyte/client-runtime/state/pull-requests";
+import { resolvePullRequestDetailChecks } from "@raylane/client-runtime/pull-request-checks";
+import { pullRequestPendingEditsFor } from "@raylane/client-runtime/state/pull-requests";
 import {
   AuthSourceControlWriteScope,
   type EnvironmentId,
   type PullRequestListEntry,
   type PullRequestRef,
   type ProjectId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useState } from "react";
 
 import { usePullRequestChecksRefresh } from "~/hooks/usePullRequestChecksRefresh";

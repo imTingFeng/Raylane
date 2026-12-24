@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest";
-import { DESKTOP_UPDATE_IN_PROGRESS_TTL_MS } from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import { DESKTOP_UPDATE_IN_PROGRESS_TTL_MS } from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import { vi } from "vite-plus/test";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
@@ -102,7 +102,7 @@ const runningConfig = {
     mode: "desktop",
     noBrowser: true,
     port: 3774,
-    cobyteHome: "/tmp/t3",
+    raylaneHome: "/tmp/t3",
     host: "127.0.0.1",
     desktopBootstrapToken: "token",
     tailscaleServeEnabled: false,
@@ -145,7 +145,7 @@ function layerPool(
           runningUnderArm64Translation: false,
         }).pipe(
           Layer.provide(
-            Layer.mergeAll(Path.layer, DesktopConfig.layerTest({ COBYTE_HOME: "/test-home" })),
+            Layer.mergeAll(Path.layer, DesktopConfig.layerTest({ RAYLANE_HOME: "/test-home" })),
           ),
           Layer.orDie,
         ),
@@ -257,7 +257,7 @@ const makeUpdateMarkerFixture = () =>
         mode: "desktop",
         noBrowser: true,
         port: 3774,
-        cobyteHome: "/test-home",
+        raylaneHome: "/test-home",
         host: "127.0.0.1",
         desktopBootstrapToken: "token",
         tailscaleServeEnabled: false,

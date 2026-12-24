@@ -14,10 +14,10 @@ import {
   type OrchestrationV2ExecutionNode,
   type OrchestrationV2RunStatus,
   type OrchestrationV2RuntimeRequest,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
-import { createModelCapabilities, createModelSelection } from "@cobyte/shared/model";
-import { usageLimitBlockedRun } from "@cobyte/shared/orchestrationV2ThreadError";
+import { createModelCapabilities, createModelSelection } from "@raylane/shared/model";
+import { usageLimitBlockedRun } from "@raylane/shared/orchestrationV2ThreadError";
 import { describe, expect, it } from "vite-plus/test";
 
 import { v2Projection } from "./orchestrationV2TestFixtures.ts";

@@ -1,4 +1,4 @@
-import { trimOptionalString as trimmed } from "@cobyte/source-control-core/server/pullRequestUtils";
+import { trimOptionalString as trimmed } from "@raylane/source-control-core/server/pullRequestUtils";
 import * as Cause from "effect/Cause";
 import * as Exit from "effect/Exit";
 import * as Result from "effect/Result";
@@ -21,11 +21,11 @@ import type {
   PullRequestConversationThread,
   PullRequestReviewerCandidate,
   PullRequestState,
-} from "@cobyte/contracts";
-import { TrimmedNonEmptyString } from "@cobyte/contracts";
-import { quoteGitPatchPath } from "@cobyte/shared/gitPatchPath";
-import { decodeJsonResult } from "@cobyte/shared/schemaJson";
-import type { ProviderChangeRequestWatchFingerprint } from "@cobyte/source-control-core/server/PullRequestProvider";
+} from "@raylane/contracts";
+import { TrimmedNonEmptyString } from "@raylane/contracts";
+import { quoteGitPatchPath } from "@raylane/shared/gitPatchPath";
+import { decodeJsonResult } from "@raylane/shared/schemaJson";
+import type { ProviderChangeRequestWatchFingerprint } from "@raylane/source-control-core/server/PullRequestProvider";
 
 /** Unknown pipeline or merge status values must not fail the whole payload. */
 const RawUserSchema = Schema.Struct({

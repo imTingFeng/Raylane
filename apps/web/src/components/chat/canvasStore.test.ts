@@ -1,4 +1,4 @@
-import { EnvironmentId, ThreadId } from "@cobyte/contracts";
+import { EnvironmentId, ThreadId } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import {
   createChatCanvasStore,

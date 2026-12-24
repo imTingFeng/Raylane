@@ -3,7 +3,7 @@ import type {
   ProviderApprovalDecision,
   ProviderApprovalOption,
   RuntimeRequestId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 export const CONTROL_PLANE_APPROVAL_TTL_MS = 10 * 60_000;
 

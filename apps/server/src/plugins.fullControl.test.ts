@@ -22,7 +22,7 @@ import {
   type TerminalCloseInput,
   type TerminalOpenInput,
   type TerminalWriteInput,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -32,7 +32,7 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { McpSchema, McpServer } from "effect/ai";
 
-import * as PluginKernel from "@cobyte/plugin-kernel";
+import * as PluginKernel from "@raylane/plugin-kernel";
 import * as Keybindings from "./keybindings.ts";
 import * as McpHttpServer from "./mcp/McpHttpServer.ts";
 import * as McpInvocationContext from "./mcp/McpInvocationContext.ts";
@@ -50,7 +50,7 @@ import * as ExternalTunnelService from "./tunnel/ExternalTunnelService.ts";
 const tempDirs: Array<string> = [];
 
 function makeTempEnv() {
-  const rootDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-full-ctrl-"));
+  const rootDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-full-ctrl-"));
   tempDirs.push(rootDir);
   const stateDir = NodePath.join(rootDir, "userdata");
   const logsDir = NodePath.join(stateDir, "logs");
@@ -71,11 +71,11 @@ function makeMcpClient() {
     clientId: 1,
     protocolVersion: "2025-06-18",
     clientCapabilities: {},
-    clientInfo: { name: "cobyte-full-control-test", version: "0.1.0" },
+    clientInfo: { name: "raylane-full-control-test", version: "0.1.0" },
     initializePayload: {
       protocolVersion: "2025-06-18",
       capabilities: {},
-      clientInfo: { name: "cobyte-full-control-test", version: "0.1.0" },
+      clientInfo: { name: "raylane-full-control-test", version: "0.1.0" },
     },
     getClient: Effect.die("unused"),
   });
@@ -91,9 +91,9 @@ afterEach(() => {
   }
 });
 
-describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
+describe("Raylane Full AI Control (OpenSpec raylane-full-ai-control)", () => {
   it.effect(
-    "discovers all 9 cobyte_* tools, enforces tiered settings/keybindings/provider controls, and protects secrets",
+    "discovers all 9 raylane_* tools, enforces tiered settings/keybindings/provider controls, and protects secrets",
     () =>
       Effect.gen(function* () {
         const env = makeTempEnv();
@@ -253,8 +253,8 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
         };
 
         yield* Effect.gen(function* () {
-          // 1. Capabilities catalog + tool_search discover all 9 cobyte_* tools.
-          const catalogRes = yield* callAs(readOnlyScope, "cobyte_capabilities_catalog", {});
+          // 1. Capabilities catalog + tool_search discover all 9 raylane_* tools.
+          const catalogRes = yield* callAs(readOnlyScope, "raylane_capabilities_catalog", {});
           expect(catalogRes.isError).toBeFalsy();
           const catalog = catalogRes.structuredContent as {
             readonly tools: ReadonlyArray<{ readonly name: string }>;
@@ -266,7 +266,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           expect(catalog.services.externalLauncher).toBe(true);
           expect(catalog.services.externalTunnel).toBe(false);
 
-          const searchRes = yield* callAs(mainScope, "tool_search", { query: "cobyte" });
+          const searchRes = yield* callAs(mainScope, "tool_search", { query: "raylane" });
           expect(searchRes.isError).toBeFalsy();
           const foundNames = (
             (
@@ -275,14 +275,14 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
               }
             ).tools ?? []
           ).map((t) => t.name);
-          expect(foundNames).toContain("cobyte_capabilities_catalog");
-          expect(foundNames).toContain("cobyte_settings_control");
-          expect(foundNames).toContain("cobyte_plugin_action");
-          expect(foundNames).toContain("cobyte_ui_control");
-          expect(foundNames).toContain("cobyte_system_control");
+          expect(foundNames).toContain("raylane_capabilities_catalog");
+          expect(foundNames).toContain("raylane_settings_control");
+          expect(foundNames).toContain("raylane_plugin_action");
+          expect(foundNames).toContain("raylane_ui_control");
+          expect(foundNames).toContain("raylane_system_control");
 
           // 2. Read settings as read-only client -> succeeds and NEVER echoes plaintext secret.
-          const readRes = yield* callAs(readOnlyScope, "cobyte_settings_control", {
+          const readRes = yield* callAs(readOnlyScope, "raylane_settings_control", {
             action: "read",
           });
           expect(readRes.isError).toBeFalsy();
@@ -294,7 +294,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           expect(rawJson).not.toContain("sk-supersecretvalue1234567890");
 
           // Read-only callers (local or linked) cannot patch settings; full-access linked caller can apply low-risk patches and queue high-risk approvals.
-          const roPatch = yield* callAs(readOnlyScope, "cobyte_settings_control", {
+          const roPatch = yield* callAs(readOnlyScope, "raylane_settings_control", {
             action: "patch_settings",
             patch: { promptSuggestionsEnabled: false },
           });
@@ -309,13 +309,13 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
               linked: true,
             },
           };
-          const linkedRoPatch = yield* callAs(linkedRoScope, "cobyte_settings_control", {
+          const linkedRoPatch = yield* callAs(linkedRoScope, "raylane_settings_control", {
             action: "patch_settings",
             patch: { promptSuggestionsEnabled: false },
           });
           expect(linkedRoPatch.isError).toBe(true);
 
-          const linkedLowRiskPatch = yield* callAs(linkedScope, "cobyte_settings_control", {
+          const linkedLowRiskPatch = yield* callAs(linkedScope, "raylane_settings_control", {
             action: "patch_settings",
             patch: { promptSuggestionsEnabled: true },
           });
@@ -325,12 +325,12 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           ).toBe(true);
 
           // ClientSettings read + low-risk direct patch + high-risk approval gate.
-          const clientRead = yield* callAs(readOnlyScope, "cobyte_settings_control", {
+          const clientRead = yield* callAs(readOnlyScope, "raylane_settings_control", {
             action: "read_client_settings",
           });
           expect(clientRead.isError).toBeFalsy();
 
-          const clientLowRisk = yield* callAs(linkedScope, "cobyte_settings_control", {
+          const clientLowRisk = yield* callAs(linkedScope, "raylane_settings_control", {
             action: "patch_client_settings",
             patch: { fontSizeInterface: 18, sendShortcut: "mod-enter" },
           });
@@ -339,7 +339,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
             true,
           );
 
-          const clientHighRisk = yield* callAs(linkedScope, "cobyte_settings_control", {
+          const clientHighRisk = yield* callAs(linkedScope, "raylane_settings_control", {
             action: "patch_client_settings",
             patch: { loadBalancingEnabled: true },
           });
@@ -359,7 +359,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
             actor: { kind: "host-client", actorId: "remote-device:ios-1" },
           });
           expect(approvedClientRes.request.status).toBe("approved");
-          const clientAfterApprove = yield* callAs(readOnlyScope, "cobyte_settings_control", {
+          const clientAfterApprove = yield* callAs(readOnlyScope, "raylane_settings_control", {
             action: "read_client_settings",
           });
           const afterClientData = (
@@ -371,7 +371,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           expect(afterClientData.loadBalancingEnabled).toBe(true);
 
           // 3. Plaintext secret in settings patch is rejected.
-          const secretPatch = yield* callAs(mainScope, "cobyte_settings_control", {
+          const secretPatch = yield* callAs(mainScope, "raylane_settings_control", {
             action: "patch_settings",
             patch: {
               textGenerators: {
@@ -387,7 +387,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           expect(secretPatch.isError).toBe(true);
 
           // 4. Low-risk settings patch applies directly without approval (including coordinatorReviewDefaults).
-          const lowRiskRes = yield* callAs(mainScope, "cobyte_settings_control", {
+          const lowRiskRes = yield* callAs(mainScope, "raylane_settings_control", {
             action: "patch_settings",
             patch: {
               promptSuggestionsEnabled: false,
@@ -411,7 +411,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           expect(afterLow.coordinatorReviewDefaults.deliveryReview).toBe("deep");
 
           // 4b. set_external_compaction updates per-provider external compaction directly without approval.
-          const compactionRes = yield* callAs(mainScope, "cobyte_settings_control", {
+          const compactionRes = yield* callAs(mainScope, "raylane_settings_control", {
             action: "set_external_compaction",
             instanceId: "codex",
             externalCompaction: {
@@ -441,7 +441,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
             midTurnMaxAutoContinuations: 3,
           });
           // Clearing mid-turn triggers to null via set_external_compaction persists cleanly.
-          const disableMidTurnRes = yield* callAs(mainScope, "cobyte_settings_control", {
+          const disableMidTurnRes = yield* callAs(mainScope, "raylane_settings_control", {
             action: "set_external_compaction",
             instanceId: "codex",
             externalCompaction: {
@@ -471,14 +471,14 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           );
 
           // 5. Keybinding upsert & remove apply directly.
-          const upsertKb = yield* callAs(mainScope, "cobyte_settings_control", {
+          const upsertKb = yield* callAs(mainScope, "raylane_settings_control", {
             action: "upsert_keybinding",
             rule: { key: "mod+shift+k", command: "chat.new" },
           });
           expect(upsertKb.isError).toBeFalsy();
           expect((yield* Ref.get(keybindingsRef)).length).toBe(1);
 
-          const removeKb = yield* callAs(mainScope, "cobyte_settings_control", {
+          const removeKb = yield* callAs(mainScope, "raylane_settings_control", {
             action: "remove_keybinding",
             rule: { key: "mod+shift+k", command: "chat.new" },
           });
@@ -486,7 +486,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           expect((yield* Ref.get(keybindingsRef)).length).toBe(0);
 
           // 6. High-risk settings patch denied for subagent (zero approval created).
-          const subHighRisk = yield* callAs(subagentScope, "cobyte_settings_control", {
+          const subHighRisk = yield* callAs(subagentScope, "raylane_settings_control", {
             action: "patch_settings",
             patch: { enableAgentBrowserAccess: false },
           });
@@ -496,7 +496,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           ).toBe(0);
 
           // 7. High-risk settings patch from main thread -> approval_required -> human approve applies!
-          const mainHighRisk = yield* callAs(mainScope, "cobyte_settings_control", {
+          const mainHighRisk = yield* callAs(mainScope, "raylane_settings_control", {
             action: "patch_settings",
             patch: { enableAgentBrowserAccess: false, defaultRuntimeMode: "approval-required" },
           });
@@ -523,7 +523,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           expect(afterApproveSettings.defaultRuntimeMode).toBe("approval-required");
 
           // 8. Provider mutation: denied for subagent, approval-gated for main thread, applied on approval.
-          const subProv = yield* callAs(subagentScope, "cobyte_settings_control", {
+          const subProv = yield* callAs(subagentScope, "raylane_settings_control", {
             action: "update_provider",
             mutation: {
               operation: "upsert",
@@ -533,7 +533,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           });
           expect(subProv.isError).toBe(true);
 
-          const mainProv = yield* callAs(mainScope, "cobyte_settings_control", {
+          const mainProv = yield* callAs(mainScope, "raylane_settings_control", {
             action: "update_provider",
             mutation: {
               operation: "upsert",
@@ -560,7 +560,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           ).toBe("Codex Alt");
 
           // 9. System status reports unavailable optional services honestly without fake data.
-          const sysStatus = yield* callAs(readOnlyScope, "cobyte_system_control", {
+          const sysStatus = yield* callAs(readOnlyScope, "raylane_system_control", {
             action: "status",
           });
           expect(sysStatus.isError).toBeFalsy();
@@ -580,7 +580,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           expect(sysData.externalLauncher.availableEditors).toEqual(["vscode", "cursor"]);
 
           // 10. Low-risk open_editor executes directly.
-          const editorRes = yield* callAs(mainScope, "cobyte_system_control", {
+          const editorRes = yield* callAs(mainScope, "raylane_system_control", {
             action: "open_editor",
             payload: { cwd: env.rootDir, editor: "vscode" },
           });
@@ -693,7 +693,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           databaseBytes: 10_000_000,
           reclaimableBytes: 2_000_000,
           incrementalVacuumEnabled: false,
-          compactCommand: "cobyte doctor",
+          compactCommand: "raylane doctor",
           canReclaim: true,
         };
         const mockDbStorage = Layer.mock(DatabaseStorage.DatabaseStorage)({
@@ -805,12 +805,12 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
 
         yield* Effect.gen(function* () {
           // 1. Plugin actions: egress_audit, egress_proof, legacy_scan, invoke.
-          const auditRes = yield* callAs(readOnlyScope, "cobyte_plugin_action", {
+          const auditRes = yield* callAs(readOnlyScope, "raylane_plugin_action", {
             action: "egress_audit",
           });
           expect(auditRes.isError).toBeFalsy();
 
-          const proofRes = yield* callAs(mainScope, "cobyte_plugin_action", {
+          const proofRes = yield* callAs(mainScope, "raylane_plugin_action", {
             action: "egress_proof",
           });
           expect(proofRes.isError).toBeFalsy();
@@ -826,7 +826,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           expect(proofData.detachedAllBlock.verdict).toBe("pass");
 
           expect(yield* cp.resolveOfficialPluginRoot("builtin.legacy-importer")).toBeUndefined();
-          const missingImporter = yield* callAs(readOnlyScope, "cobyte_plugin_action", {
+          const missingImporter = yield* callAs(readOnlyScope, "raylane_plugin_action", {
             action: "legacy_scan",
           });
           expect(missingImporter.isError).toBe(true);
@@ -834,20 +834,20 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
             pluginId: "builtin.legacy-importer",
             actor: { kind: "host-client", actorId: "test-host" },
           });
-          const scanRes = yield* callAs(readOnlyScope, "cobyte_plugin_action", {
+          const scanRes = yield* callAs(readOnlyScope, "raylane_plugin_action", {
             action: "legacy_scan",
             customSourceDir: legacySourceDir,
           });
           expect(scanRes.isError).toBeFalsy();
 
-          const invokeOk = yield* callAs(mainScope, "cobyte_plugin_action", {
+          const invokeOk = yield* callAs(mainScope, "raylane_plugin_action", {
             action: "invoke",
             pluginId: "builtin.token-optimizer",
             method: "status",
           });
           expect(invokeOk.isError).toBeFalsy();
 
-          const invokeSummary = yield* callAs(mainScope, "cobyte_plugin_action", {
+          const invokeSummary = yield* callAs(mainScope, "raylane_plugin_action", {
             action: "invoke",
             pluginId: "builtin.token-optimizer",
             method: "threadSummary",
@@ -868,14 +868,14 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           expect(summaryData.summary).toBeNull();
 
           // Privileged control-plane and direct legacy import invoke are blocked.
-          const invokeCp = yield* callAs(mainScope, "cobyte_plugin_action", {
+          const invokeCp = yield* callAs(mainScope, "raylane_plugin_action", {
             action: "invoke",
             pluginId: "builtin.control-plane",
             method: "resolveApproval",
           });
           expect(invokeCp.isError).toBe(true);
 
-          const invokeDirectImport = yield* callAs(mainScope, "cobyte_plugin_action", {
+          const invokeDirectImport = yield* callAs(mainScope, "raylane_plugin_action", {
             action: "invoke",
             pluginId: "builtin.legacy-importer",
             method: "import",
@@ -883,19 +883,19 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           expect(invokeDirectImport.isError).toBe(true);
 
           // 2. Scaffold local plugin: rejects traversal & builtin collision, creates disabled unapproved plugin.
-          const badTraversal = yield* callAs(mainScope, "cobyte_plugin_action", {
+          const badTraversal = yield* callAs(mainScope, "raylane_plugin_action", {
             action: "scaffold_local_plugin",
             pluginId: "../escape",
           });
           expect(badTraversal.isError).toBe(true);
 
-          const badCollision = yield* callAs(mainScope, "cobyte_plugin_action", {
+          const badCollision = yield* callAs(mainScope, "raylane_plugin_action", {
             action: "scaffold_local_plugin",
             pluginId: "builtin.egress-guard",
           });
           expect(badCollision.isError).toBe(true);
 
-          const scaffoldOk = yield* callAs(mainScope, "cobyte_plugin_action", {
+          const scaffoldOk = yield* callAs(mainScope, "raylane_plugin_action", {
             action: "scaffold_local_plugin",
             pluginId: "local.ai-helper",
             displayName: "AI Helper",
@@ -908,14 +908,14 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           expect(createdPlugin?.status).toBe("disabled");
 
           // Duplicate scaffold refuses overwrite.
-          const scaffoldDup = yield* callAs(mainScope, "cobyte_plugin_action", {
+          const scaffoldDup = yield* callAs(mainScope, "raylane_plugin_action", {
             action: "scaffold_local_plugin",
             pluginId: "local.ai-helper",
           });
           expect(scaffoldDup.isError).toBe(true);
 
           // 3. Legacy import requires main session + human approval.
-          const subImport = yield* callAs(subagentScope, "cobyte_plugin_action", {
+          const subImport = yield* callAs(subagentScope, "raylane_plugin_action", {
             action: "legacy_import",
             sourceBaseDir: legacySourceDir,
             categories: ["settings"],
@@ -923,7 +923,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           expect(subImport.isError).toBe(true);
           expect(NodeFS.existsSync(NodePath.join(env.stateDir, "settings.json"))).toBe(false);
 
-          const mainImport = yield* callAs(mainScope, "cobyte_plugin_action", {
+          const mainImport = yield* callAs(mainScope, "raylane_plugin_action", {
             action: "legacy_import",
             sourceBaseDir: legacySourceDir,
             sourceBrand: "custom",
@@ -950,19 +950,19 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
             .pipe(Stream.take(3), Stream.runCollect, Effect.forkChild);
           yield* Effect.yieldNow;
 
-          const uiOpen = yield* callAs(mainScope, "cobyte_ui_control", {
+          const uiOpen = yield* callAs(mainScope, "raylane_ui_control", {
             action: "open_control_center",
             tab: "import",
           });
           expect(uiOpen.isError).toBeFalsy();
 
-          const uiOpenXray = yield* callAs(mainScope, "cobyte_ui_control", {
+          const uiOpenXray = yield* callAs(mainScope, "raylane_ui_control", {
             action: "open_control_center",
             tab: "xray",
           });
           expect(uiOpenXray.isError).toBeFalsy();
 
-          const uiNav = yield* callAs(mainScope, "cobyte_ui_control", {
+          const uiNav = yield* callAs(mainScope, "raylane_ui_control", {
             action: "navigate",
             path: "/settings/general",
           });
@@ -977,19 +977,19 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
             "ui-command",
           );
 
-          const badNav = yield* callAs(mainScope, "cobyte_ui_control", {
+          const badNav = yield* callAs(mainScope, "raylane_ui_control", {
             action: "navigate",
             path: "https://evil.example/steal",
           });
           expect(badNav.isError).toBe(true);
 
-          const badJsNav = yield* callAs(mainScope, "cobyte_ui_control", {
+          const badJsNav = yield* callAs(mainScope, "raylane_ui_control", {
             action: "navigate",
             path: "javascript:alert(1)",
           });
           expect(badJsNav.isError).toBe(true);
 
-          const badDockNode = yield* callAs(mainScope, "cobyte_ui_control", {
+          const badDockNode = yield* callAs(mainScope, "raylane_ui_control", {
             action: "open_dock_panel",
             pluginId: "builtin.egress-guard",
             node: { t: "RawScriptTag" },
@@ -997,20 +997,20 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           expect(badDockNode.isError).toBe(true);
 
           // 4b. Bots & NapCatQQ MCP controls: UI tab "bots" and safe read/openGate succeed, while host-only mutations & secrets are blocked.
-          const uiOpenBots = yield* callAs(mainScope, "cobyte_ui_control", {
+          const uiOpenBots = yield* callAs(mainScope, "raylane_ui_control", {
             action: "open_control_center",
             tab: "bots",
           });
           expect(uiOpenBots.isError).toBeFalsy();
 
-          const botsStateRes = yield* callAs(mainScope, "cobyte_plugin_action", {
+          const botsStateRes = yield* callAs(mainScope, "raylane_plugin_action", {
             action: "invoke",
             pluginId: "builtin.bots-core",
             method: "getState",
           });
           expect(botsStateRes.isError).toBeFalsy();
 
-          const openGateRes = yield* callAs(mainScope, "cobyte_plugin_action", {
+          const openGateRes = yield* callAs(mainScope, "raylane_plugin_action", {
             action: "invoke",
             pluginId: "builtin.bots-core",
             method: "openGate",
@@ -1055,7 +1055,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
               payload: { chatType: "private", targetId: "10001", text: "spam" },
             },
           ]) {
-            const denied = yield* callAs(mainScope, "cobyte_plugin_action", {
+            const denied = yield* callAs(mainScope, "raylane_plugin_action", {
               action: "invoke",
               pluginId: blocked.pluginId,
               method: blocked.method,
@@ -1065,7 +1065,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           }
 
           // Disabling builtin.bots-core via MCP cannot silently strip SOUL.md prefix guard -> requires human approval.
-          const disableBotsRes = yield* callAs(mainScope, "cobyte_plugin_set_enabled", {
+          const disableBotsRes = yield* callAs(mainScope, "raylane_plugin_set_enabled", {
             pluginId: "builtin.bots-core",
             enabled: false,
           });
@@ -1075,7 +1075,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           );
 
           // 5. High-risk system actions: denied for subagent, approval-gated for main thread, executed on human approve.
-          const subCleanup = yield* callAs(subagentScope, "cobyte_system_control", {
+          const subCleanup = yield* callAs(subagentScope, "raylane_system_control", {
             action: "storage_cleanup",
           });
           expect(subCleanup.isError).toBe(true);
@@ -1092,7 +1092,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
             payload?: Record<string, unknown>,
           ) =>
             Effect.gen(function* () {
-              const res = yield* callAs(mainScope, "cobyte_system_control", {
+              const res = yield* callAs(mainScope, "raylane_system_control", {
                 action,
                 ...(payload !== undefined ? { payload } : {}),
               });
@@ -1107,7 +1107,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
               };
               expect(content.status).toBe("approval_required");
               if (action === "database_reclaim") {
-                expect(content.approval?.reasons).toContain("restarts-cobyte-server");
+                expect(content.approval?.reasons).toContain("restarts-raylane-server");
                 expect(content.approval?.summary.toLowerCase()).toContain("restart");
               }
               const resolved = yield* cp.resolveApproval({
@@ -1144,7 +1144,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           expect(terminalOps).toEqual(["open:term-1", "write:term-1:echo hi\n", "close:term-1"]);
 
           // 5b. Conversational single-file JSON config export, inspect, and approval-gated import.
-          const exportBundleRes = yield* callAs(readOnlyScope, "cobyte_plugin_action", {
+          const exportBundleRes = yield* callAs(readOnlyScope, "raylane_plugin_action", {
             action: "config_sync_export_bundle",
           });
           expect(exportBundleRes.isError).toBeFalsy();
@@ -1158,7 +1158,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
             }
           ).data;
           expect(exportedBundleData.secretAuditPassed).toBe(true);
-          expect(exportedBundleData.suggestedFileName).toMatch(/^cobyte-config-.*\.json$/);
+          expect(exportedBundleData.suggestedFileName).toMatch(/^raylane-config-.*\.json$/);
 
           const bundleFilePath = NodePath.join(env.rootDir, exportedBundleData.suggestedFileName);
           const rawBundle = exportedBundleData.bundle as {
@@ -1190,7 +1190,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
             "utf8",
           );
 
-          const inspectBundleRes = yield* callAs(readOnlyScope, "cobyte_plugin_action", {
+          const inspectBundleRes = yield* callAs(readOnlyScope, "raylane_plugin_action", {
             action: "config_sync_inspect_bundle",
             payload: { filePath: bundleFilePath },
           });
@@ -1208,14 +1208,14 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           expect(inspectedData.secretAuditPassed).toBe(true);
 
           // Subagent cannot invoke config_sync_apply_import.
-          const subImportRes = yield* callAs(subagentScope, "cobyte_plugin_action", {
+          const subImportRes = yield* callAs(subagentScope, "raylane_plugin_action", {
             action: "config_sync_apply_import",
             payload: { filePath: bundleFilePath },
           });
           expect(subImportRes.isError).toBe(true);
 
           // Main thread queues an approval card and applies cleanly after human approval.
-          const mainImportRes = yield* callAs(mainScope, "cobyte_plugin_action", {
+          const mainImportRes = yield* callAs(mainScope, "raylane_plugin_action", {
             action: "config_sync_apply_import",
             payload: {
               filePath: bundleFilePath,
@@ -1236,9 +1236,9 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           expect(importApproval.status).toBe("approval_required");
           expect(importApproval.approval?.summary).toContain(exportedBundleData.suggestedFileName);
 
-          // Both MCP cobyte_config_read and WebSocket plugins.invoke JSON encoding must succeed
+          // Both MCP raylane_config_read and WebSocket plugins.invoke JSON encoding must succeed
           // while the config-sync approval is pending.
-          const configReadWhilePending = yield* callAs(readOnlyScope, "cobyte_config_read", {});
+          const configReadWhilePending = yield* callAs(readOnlyScope, "raylane_config_read", {});
           expect(configReadWhilePending.isError).toBeFalsy();
           const encodeInvokeResultJson = Schema.encodeEffect(
             Schema.toCodecJson(PluginsInvokeResult),
@@ -1297,12 +1297,12 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
             }),
             "utf8",
           );
-          const qluRead = yield* callAs(readOnlyScope, "cobyte_system_control", {
+          const qluRead = yield* callAs(readOnlyScope, "raylane_system_control", {
             action: "quick_local_update",
             payload: { operation: "status" },
           });
           expect(qluRead.isError).toBeFalsy();
-          const qluConfigureSubagent = yield* callAs(subagentScope, "cobyte_system_control", {
+          const qluConfigureSubagent = yield* callAs(subagentScope, "raylane_system_control", {
             action: "quick_local_update",
             payload: {
               operation: "configure",
@@ -1310,7 +1310,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
             },
           });
           expect(qluConfigureSubagent.isError).toBe(true);
-          const qluConfigure = yield* callAs(mainScope, "cobyte_system_control", {
+          const qluConfigure = yield* callAs(mainScope, "raylane_system_control", {
             action: "quick_local_update",
             payload: {
               operation: "configure",
@@ -1340,12 +1340,12 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           expect(cfgReqJson.action).toBe("configure");
           expect(cfgReqJson.triggerOrigin).toBe("local-ai");
 
-          const qluSubagent = yield* callAs(subagentScope, "cobyte_system_control", {
+          const qluSubagent = yield* callAs(subagentScope, "raylane_system_control", {
             action: "quick_local_update",
             payload: { operation: "install" },
           });
           expect(qluSubagent.isError).toBe(true);
-          const qluInstall = yield* callAs(mainScope, "cobyte_system_control", {
+          const qluInstall = yield* callAs(mainScope, "raylane_system_control", {
             action: "quick_local_update",
             payload: { operation: "install", targetVersion: "0.1.0-plus.20261203.4" },
           });
@@ -1359,7 +1359,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
             };
           };
           expect(qluApproval.status).toBe("approval_required");
-          expect(qluApproval.approval?.reasons).toContain("restarts-cobyte-desktop");
+          expect(qluApproval.approval?.reasons).toContain("restarts-raylane-desktop");
           const qluResolved = yield* cp.resolveApproval({
             requestId: qluApproval.approval!.requestId,
             decision: "approve",
@@ -1400,17 +1400,17 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
             }),
             "utf8",
           );
-          const shellRead = yield* callAs(readOnlyScope, "cobyte_system_control", {
+          const shellRead = yield* callAs(readOnlyScope, "raylane_system_control", {
             action: "desktop_shell_control",
             payload: { operation: "status" },
           });
           expect(shellRead.isError).toBeFalsy();
-          const shellSubagent = yield* callAs(subagentScope, "cobyte_system_control", {
+          const shellSubagent = yield* callAs(subagentScope, "raylane_system_control", {
             action: "desktop_shell_control",
             payload: { operation: "configure", patch: { updateChannel: "beta" } },
           });
           expect(shellSubagent.isError).toBe(true);
-          const shellCfg = yield* callAs(mainScope, "cobyte_system_control", {
+          const shellCfg = yield* callAs(mainScope, "raylane_system_control", {
             action: "desktop_shell_control",
             payload: {
               operation: "configure",
@@ -1427,7 +1427,7 @@ describe("CoByte Full AI Control (OpenSpec cobyte-full-ai-control)", () => {
           };
           expect(shellApproval.status).toBe("approval_required");
           expect(shellApproval.approval?.reasons).toContain("modifies-desktop-shell-settings");
-          expect(shellApproval.approval?.reasons).toContain("restarts-cobyte-desktop");
+          expect(shellApproval.approval?.reasons).toContain("restarts-raylane-desktop");
           const shellResolved = yield* cp.resolveApproval({
             requestId: shellApproval.approval!.requestId,
             decision: "approve",

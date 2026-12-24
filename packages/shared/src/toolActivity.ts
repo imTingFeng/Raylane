@@ -1,4 +1,4 @@
-import type { ToolLifecycleItemType } from "@cobyte/contracts";
+import type { ToolLifecycleItemType } from "@raylane/contracts";
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   return value !== null && typeof value === "object" && !Array.isArray(value)

@@ -1,6 +1,6 @@
 ## Purpose
 
-Let a Windows user start new Raylane threads with selected projects and providers from the same user's combined CoByte profile. Keep historical sessions outside the new workspace.
+Let a Windows user start new Raylane threads with selected projects and providers from the same user's combined Raylane profile. Keep historical sessions outside the new workspace.
 
 ## ADDED Requirements
 
@@ -10,7 +10,7 @@ The Server SHALL restrict discovery to the current user's local combined profile
 
 #### Scenario: Both applications exist on the same computer
 
-- **WHEN** the local user opens Import from CoByte in the paired Raylane installation
+- **WHEN** the local user opens Import from Raylane in the paired Raylane installation
 - **THEN** the preview identifies the source and destination and shows separate provider and project lists, counts, conflicts and setup needs
 - **AND** it preselects eligible active project folders, keeps temporary workspaces opt-in and excludes deleted projects
 - **AND** cancelling leaves both profiles unchanged.

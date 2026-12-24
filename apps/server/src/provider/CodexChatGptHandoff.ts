@@ -1,5 +1,5 @@
-import type { ChatGptHandoffInput, ChatGptHandoffState } from "@cobyte/contracts";
-import { ProviderSetupError } from "@cobyte/contracts";
+import type { ChatGptHandoffInput, ChatGptHandoffState } from "@raylane/contracts";
+import { ProviderSetupError } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";

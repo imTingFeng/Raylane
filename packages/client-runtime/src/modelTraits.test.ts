@@ -1,4 +1,4 @@
-import type { ProviderOptionDescriptor } from "@cobyte/contracts";
+import type { ProviderOptionDescriptor } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { buildTraitsTriggerDisplay, getDescriptorStringValue } from "./modelTraits.ts";

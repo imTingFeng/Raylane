@@ -1,5 +1,5 @@
-import { isClearComposerCommand, parseSideChatCommand } from "@cobyte/shared/composerTrigger";
-import { isUsageLimitsCommand } from "@cobyte/shared/usageLimits";
+import { isClearComposerCommand, parseSideChatCommand } from "@raylane/shared/composerTrigger";
+import { isUsageLimitsCommand } from "@raylane/shared/usageLimits";
 
 import { parseCodexFeedbackCommand } from "./threadFeedback.ts";
 

@@ -2,8 +2,8 @@ import type {
   PickedElementPayload,
   PickedElementStackFrame,
   PreviewAnnotationPayload,
-} from "@cobyte/contracts";
-import { splitsSurrogatePair } from "@cobyte/shared/assistantCitations";
+} from "@raylane/contracts";
+import { splitsSurrogatePair } from "@raylane/shared/assistantCitations";
 
 const ELEMENT_CONTEXT_HTML_PREVIEW_LIMIT = 4000;
 const ELEMENT_CONTEXT_STYLES_LIMIT = 4000;

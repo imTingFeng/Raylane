@@ -10,10 +10,10 @@ import {
   type ProviderInstanceMutation,
   type ServerSettings,
   type ServerSettingsPatch,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 export const PORTABLE_CONFIG_SYNC_SCHEMA_VERSION = 1 as const;
-export const PORTABLE_CONFIG_BUNDLE_FORMAT = "cobyte-portable-config-bundle" as const;
+export const PORTABLE_CONFIG_BUNDLE_FORMAT = "raylane-portable-config-bundle" as const;
 
 export interface PortableThemeEntry {
   readonly fileName: string;
@@ -700,7 +700,7 @@ export function extractPortableClientSettings(rawClientSettings: unknown): {
   return { clientSettings: out, strippedCount };
 }
 
-/** Validates and normalizes a single-file CoByte portable config JSON bundle. */
+/** Validates and normalizes a single-file Raylane portable config JSON bundle. */
 export function parsePortableConfigBundle(raw: unknown): PortableConfigBundle {
   let candidate: unknown = raw;
   if (typeof raw === "string") {

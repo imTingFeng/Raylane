@@ -16,5 +16,5 @@ esac
 mkdir -p "$dir"
 cp "$skill/template/$template" "$dir/story.html"
 cp "$skill/assets/kit.js" "$skill/assets/inter.woff2" "$skill/assets/jbmono.woff2" "$dir/"
-cp "$repo/assets/prod/cobyte-prod-macos-1024.png" "$dir/logo-prod.png"
+cp "$repo/assets/prod/raylane-prod-macos-1024.png" "$dir/logo-prod.png"
 echo "$dir is ready ($mode): edit $dir/story.html"

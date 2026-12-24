@@ -1,8 +1,8 @@
-import { EnvironmentId } from "@cobyte/contracts";
+import { EnvironmentId } from "@raylane/contracts";
 import {
   type RelayClientDeviceRecord,
   type RelayClientEnvironmentRecord,
-} from "@cobyte/contracts/relay";
+} from "@raylane/contracts/relay";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -67,9 +67,9 @@ function createClient(overrides?: Partial<ManagedRelay.ManagedRelayClient["Servi
     createEnvironmentLinkChallenge: () => Effect.die("unused"),
     linkEnvironment: () => Effect.die("unused"),
     unlinkEnvironment: () => Effect.die("unused"),
-    getCoByteChatLink: () => Effect.die("unused"),
-    createCoByteChatLinkRequest: () => Effect.die("unused"),
-    unlinkCoByteChat: () => Effect.die("unused"),
+    getRaylaneChatLink: () => Effect.die("unused"),
+    createRaylaneChatLinkRequest: () => Effect.die("unused"),
+    unlinkRaylaneChat: () => Effect.die("unused"),
     getEnvironmentStatus: () =>
       Effect.succeed({
         environmentId: environment.environmentId,
@@ -228,7 +228,7 @@ describe("createManagedRelayQueryManager", () => {
       yield* TestClock.adjust("12 seconds");
 
       expect((yield* Fiber.join(readFiber)).message).toBe(
-        "Timed out obtaining the CoByte Connect session token.",
+        "Timed out obtaining the Raylane Connect session token.",
       );
       expect(readIdentityToken).toHaveBeenCalledTimes(3);
     }),

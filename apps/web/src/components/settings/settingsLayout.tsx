@@ -1,9 +1,9 @@
 import { SettingsGroup } from "./SettingsGroup";
-import { AuthSettingsWriteScope } from "@cobyte/contracts";
+import { AuthSettingsWriteScope } from "@raylane/contracts";
 import { usePrimaryEnvironmentId, usePrimaryEnvironment } from "../../state/environments";
 import { useEnvironmentScope, useEnvironmentsWithScope } from "../../state/session";
 import { InfoIcon, Undo2Icon } from "lucide-react";
-import { DEFAULT_SERVER_SETTINGS, type ServerSettings } from "@cobyte/contracts";
+import { DEFAULT_SERVER_SETTINGS, type ServerSettings } from "@raylane/contracts";
 import * as Equal from "effect/Equal";
 import { useGT } from "gt-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
@@ -456,8 +456,8 @@ export function SettingsRow({
     ? { state: "mixed", summary: gt("Mixed across selected environments") }
     : source === "project"
       ? { state: "overridden", summary: gt("Overridden for this project") }
-      : source === "cobyte.json"
-        ? { state: "inherited", summary: gt("Inherited from the repository's cobyte.json") }
+      : source === "raylane.json"
+        ? { state: "inherited", summary: gt("Inherited from the repository's raylane.json") }
         : source === "environment" && scopedKeys.length > 0
           ? {
               state: "inherited",

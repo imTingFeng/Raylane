@@ -18,7 +18,7 @@ import {
 describe("W1-6 Four-tier storage + plugins.yml CAS + hash-chained JSONL", () => {
   it.effect("enforces plugin_kv 64KB hard limit, TTL expiry, and isolated-sqlite separation", () =>
     Effect.gen(function* () {
-      const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-storage-"));
+      const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-storage-"));
       try {
         const kv = openPluginKvPool(NodePath.join(tmp, "statev2.sqlite"));
         yield* kv.set("builtin.egress-guard", "pin", "s1", JSON.stringify({ rev: 1 }), 5000);
@@ -73,7 +73,7 @@ describe("W1-6 Four-tier storage + plugins.yml CAS + hash-chained JSONL", () => 
 
   it.effect("protects user manual edits to plugins.yml via mtime CAS (user wins)", () =>
     Effect.gen(function* () {
-      const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-cfg-"));
+      const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-cfg-"));
       try {
         const ymlPath = NodePath.join(tmp, "plugins.yml");
         const svc = yield* makePluginConfigService(ymlPath);

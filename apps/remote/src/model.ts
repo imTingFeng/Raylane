@@ -1,15 +1,15 @@
-import type { JsonNode } from "@cobyte/plugin-ui-renderer/protocol";
+import type { JsonNode } from "@raylane/plugin-ui-renderer/protocol";
 import type {
   RemoteUiModuleDescriptor,
   RemoteUiModuleId,
   WebPushSubscriptionPayload,
-} from "@cobyte/surface-bridge";
+} from "@raylane/surface-bridge";
 import type {
   RelayCoordinatorSummary,
   RelayHostApproval,
   RelayHostDefaults,
   RelayModelSummary,
-} from "@cobyte/surface-bridge/remote";
+} from "@raylane/surface-bridge/remote";
 
 export type Tier = 0 | 1 | 2;
 export type ConnectionStatus = "Idle" | "Sending" | "Live" | "Offline (cached)" | "Sleeping";

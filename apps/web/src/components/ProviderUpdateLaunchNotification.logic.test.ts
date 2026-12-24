@@ -4,7 +4,7 @@ import {
   ProviderDriverKind,
   ProviderInstanceId,
   type ServerProvider,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
 
@@ -452,7 +452,7 @@ describe("getProviderUpdateRunToastView", () => {
           status: "unchanged",
           startedAt: checkedAt,
           finishedAt: laterCheckedAt,
-          message: "Update command completed, but CoByte could not verify the provider version.",
+          message: "Update command completed, but Raylane could not verify the provider version.",
           output: null,
         },
       }),
@@ -466,7 +466,7 @@ describe("getProviderUpdateRunToastView", () => {
       tone: "warning",
       title: "Claude update needs verification",
       description:
-        "The update finished, but CoByte could not verify Claude yet. Refresh provider status to confirm.",
+        "The update finished, but Raylane could not verify Claude yet. Refresh provider status to confirm.",
     });
 
     const genuinelyOutdatedClaude: ServerProvider = {
@@ -479,7 +479,7 @@ describe("getProviderUpdateRunToastView", () => {
           startedAt: checkedAt,
           finishedAt: laterCheckedAt,
           message:
-            "Update command completed, but CoByte still detects an outdated provider version.",
+            "Update command completed, but Raylane still detects an outdated provider version.",
           output: null,
         },
       }),

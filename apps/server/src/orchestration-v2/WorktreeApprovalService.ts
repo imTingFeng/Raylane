@@ -14,7 +14,7 @@ import {
   type WorktreeApprovalResolveResult,
   type WorktreeApprovalStatus,
   type WorktreeApprovalStreamEvent,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -94,7 +94,7 @@ export class WorktreeApprovalService extends Context.Service<
     ) => Effect.Effect<ReadonlyArray<WorktreeApprovalRequest>>;
     readonly streamForThread: (threadId: ThreadId) => Stream.Stream<WorktreeApprovalStreamEvent>;
   }
->()("cobyte/orchestration-v2/WorktreeApprovalService") {}
+>()("raylane/orchestration-v2/WorktreeApprovalService") {}
 
 interface WorktreeApprovalRow {
   readonly request_id: string;

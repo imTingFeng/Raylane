@@ -1,41 +1,38 @@
-# Installs the CoByte CLI from a GitHub Release archive on Windows. Needs
+# Installs the Raylane CLI from a GitHub Release archive on Windows. Needs
 # only PowerShell 5.1+; no Node, npm, or compiler.
 #
 #   irm https://cobyte.didyou.eat/install.ps1 | iex
 #
 # Environment:
-#   COBYTE_CHANNEL           release train to follow: stable, nightly, or preview
+#   RAYLANE_CHANNEL           release train to follow: stable, nightly, or preview
 #                            (default: stable; preview is a maintainers' test train)
-#   COBYTE_VERSION           exact version to install (overrides COBYTE_CHANNEL)
-#   COBYTE_HOME              CoByte home directory (default: ~\.cobyte)
-#   COBYTE_INSTALL_BIN_DIR   where the t3.cmd launcher goes (default: ~\.local\bin)
-#   COBYTE_RELEASE_BASE_URL  mirror for releases/download (default: GitHub)
+#   RAYLANE_VERSION           exact version to install (overrides RAYLANE_CHANNEL)
+#   RAYLANE_HOME              Raylane home directory (default: ~\.raylane)
+#   RAYLANE_INSTALL_BIN_DIR   where the raylane.cmd launcher goes (default: ~\.local\bin)
+#   RAYLANE_RELEASE_BASE_URL  mirror for releases/download (default: GitHub)
 #
-# The archive is unpacked into $COBYTE_HOME\runtime\versions\<version>, the
-# same layout `t3 service install` uses, so the service reuses this download.
+# The archive is unpacked into $RAYLANE_HOME\runtime\versions\<version>, the
+# same layout `raylane service install` uses, so the service reuses this download.
 $ErrorActionPreference = "Stop"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$repo = "kaku1210/CoByte"
-$baseUrl = if ($env:COBYTE_RELEASE_BASE_URL) { $env:COBYTE_RELEASE_BASE_URL.TrimEnd("/") } else { "https://github.com/$repo/releases/download" }
-$cobyteHome = if ($env:COBYTE_HOME) { $env:COBYTE_HOME } else { Join-Path $HOME ".cobyte" }
-$binDir = if ($env:COBYTE_INSTALL_BIN_DIR) { $env:COBYTE_INSTALL_BIN_DIR } else { Join-Path $HOME ".local\bin" }
+$repo = "imTingFeng/Raylane"
+$baseUrl = if ($env:RAYLANE_RELEASE_BASE_URL) { $env:RAYLANE_RELEASE_BASE_URL.TrimEnd("/") } else { "https://github.com/$repo/releases/download" }
+$raylaneHome = if ($env:RAYLANE_HOME) { $env:RAYLANE_HOME } else { Join-Path $HOME ".raylane" }
+$binDir = if ($env:RAYLANE_INSTALL_BIN_DIR) { $env:RAYLANE_INSTALL_BIN_DIR } else { Join-Path $HOME ".local\bin" }
 # Absolute, so PATH never gets a folder that changes with the working directory.
 $binDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($binDir)
-$cobyteHome = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($cobyteHome)
+$raylaneHome = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($raylaneHome)
 
 function Fail([string] $message) {
-  Write-Error "t3 install: $message"
+  Write-Error "raylane install: $message"
   exit 1
 }
 
-# Prefer the current executable when a cached release also contains a legacy alias.
-function Resolve-CoByteRuntimeEntry([string] $directory) {
-  foreach ($entry in @("cobyte.exe", "t3.exe")) {
-    $candidate = Join-Path $directory $entry
-    if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
-  }
-  throw "missing CoByte executable in $directory"
+function Resolve-RaylaneRuntimeEntry([string] $directory) {
+  $candidate = Join-Path $directory "raylane.exe"
+  if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
+  throw "missing Raylane executable in $directory"
 }
 
 $terminal = -not [Console]::IsErrorRedirected -and $env:TERM -ne "dumb"
@@ -139,7 +136,7 @@ if ($interactive) {
   [Console]::Error.WriteLine()
   for ($i = 0; $i -lt $mark.Length; $i++) {
     $row = $mark[$i].Replace('#', [char]0x2588).Replace('^', [char]0x2580).Replace('_', [char]0x2584)
-    $label = if ($i -eq 1) { "     ${bold}CoByte$reset" } elseif ($i -eq 2) { "     ${muted}CLI installer$reset" } else { "" }
+    $label = if ($i -eq 1) { "     ${bold}Raylane$reset" } elseif ($i -eq 2) { "     ${muted}CLI installer$reset" } else { "" }
     [Console]::Error.WriteLine("  $bold$row$reset$label")
   }
   [Console]::Error.WriteLine()
@@ -154,42 +151,42 @@ $arch = switch ($rawArch) {
   default { Fail "unsupported architecture $rawArch" }
 }
 
-$channel = if ($env:COBYTE_CHANNEL) { $env:COBYTE_CHANNEL } else { "stable" }
-$version = $env:COBYTE_VERSION
+$channel = if ($env:RAYLANE_CHANNEL) { $env:RAYLANE_CHANNEL } else { "stable" }
+$version = $env:RAYLANE_VERSION
 if (-not $version) {
   $tagPattern = switch ($channel) {
     "stable" { '^v\d+\.\d+\.\d+$' }
     "nightly" { '^v\d+\.\d+\.\d+-nightly\.\d+\.\d+$' }
     "preview" { '^v\d+\.\d+\.\d+-preview\.\d+\.\d+$' }
-    default { Fail "COBYTE_CHANNEL must be stable, nightly, or preview" }
+    default { Fail "RAYLANE_CHANNEL must be stable, nightly, or preview" }
   }
   if ($channel -eq "stable") {
     # release.yml marks only plain stable releases latest. This is a github.com
     # page, so it is not cut off by a page of newer nightlies or the API quota.
-    $release = Invoke-Retrying { Invoke-RestMethod -Uri "https://github.com/$repo/releases/latest" -Headers @{ "User-Agent" = "t3-install"; "Accept" = "application/json" } }
+    $release = Invoke-Retrying { Invoke-RestMethod -Uri "https://github.com/$repo/releases/latest" -Headers @{ "User-Agent" = "raylane-install"; "Accept" = "application/json" } }
     $tag = ($release | Where-Object { $_.tag_name -match $tagPattern }).tag_name
   } else {
     $tag = $null
     for ($page = 1; -not $tag -and $page -le 10; $page++) {
-      $releases = Invoke-Retrying { Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases?per_page=100&page=$page" -Headers @{ "User-Agent" = "t3-install" } }
+      $releases = Invoke-Retrying { Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases?per_page=100&page=$page" -Headers @{ "User-Agent" = "raylane-install" } }
       $tag = ($releases | Where-Object { -not $_.draft -and $_.tag_name -match $tagPattern } | Select-Object -First 1).tag_name
       if (-not $releases) { break }
     }
   }
-  if (-not $tag) { Fail "could not find a $channel release; set COBYTE_VERSION" }
+  if (-not $tag) { Fail "could not find a $channel release; set RAYLANE_VERSION" }
   $version = $tag.Substring(1)
 }
-if ($version -notmatch '^[0-9][A-Za-z0-9.+-]*[A-Za-z0-9]$') { Fail "invalid CoByte version" }
+if ($version -notmatch '^[0-9][A-Za-z0-9.+-]*[A-Za-z0-9]$') { Fail "invalid Raylane version" }
 if ($version -match '-preview\.') {
-  Write-Warning "t3 $version is a preview build. Preview builds are cut by maintainers from unreleased branches to exercise the release pipeline. They can be broken, receive no fixes, and are never offered as updates. Set COBYTE_CHANNEL=stable (the default) for a supported build."
-  if ($channel -ne "preview" -and -not $env:COBYTE_VERSION) {
+  Write-Warning "raylane $version is a preview build. Preview builds are cut by maintainers from unreleased branches to exercise the release pipeline. They can be broken, receive no fixes, and are never offered as updates. Set RAYLANE_CHANNEL=stable (the default) for a supported build."
+  if ($channel -ne "preview" -and -not $env:RAYLANE_VERSION) {
     Fail "refusing a preview build that was not explicitly requested"
   }
 }
 
-$stem = "t3-$version-win32-$arch"
+$stem = "raylane-$version-win32-$arch"
 $archive = "$stem.zip"
-$versionsDir = Join-Path $cobyteHome "runtime\versions"
+$versionsDir = Join-Path $raylaneHome "runtime\versions"
 $targetDir = Join-Path $versionsDir $version
 $marker = Join-Path $targetDir ".install-complete"
 
@@ -201,14 +198,14 @@ if ((Test-Path -LiteralPath $marker) -and ((Get-Content -LiteralPath $marker -Ra
   New-Item -ItemType Directory -Path $staging | Out-Null
   try {
     if ($interactive) { [Console]::Error.Write("`r$esc[2K") }
-    [Console]::Error.WriteLine("  ${muted}Installing$reset CoByte $bold$version$reset`n")
+    [Console]::Error.WriteLine("  ${muted}Installing$reset Raylane $bold$version$reset`n")
     Step "Downloading..."
     try {
       Fetch "$baseUrl/v$version/SHA256SUMS" (Join-Path $staging "SHA256SUMS")
     } catch {
       $status = $_.Exception.Response.StatusCode.value__
       if ($status -eq 404) {
-        Fail "t3 $version has no release archive for win32-$arch; releases before the self-contained CLI can only be installed with 'npm install -g cobyte@$version'"
+        Fail "raylane $version has no release archive for win32-$arch; releases before the self-contained CLI can only be installed with 'npm install -g raylane@$version'"
       }
       throw
     }
@@ -222,7 +219,7 @@ if ((Test-Path -LiteralPath $marker) -and ((Get-Content -LiteralPath $marker -Ra
     $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $staging $archive)).Hash.ToLowerInvariant()
     if ($actual -ne $expected) { Fail "checksum mismatch for $archive" }
 
-    Step "Extracting CoByte..."
+    Step "Extracting Raylane..."
     # The archive module reads the global preference, not the caller's local scope.
     $savedProgress = $global:ProgressPreference
     try {
@@ -232,7 +229,7 @@ if ((Test-Path -LiteralPath $marker) -and ((Get-Content -LiteralPath $marker -Ra
     Get-ChildItem -LiteralPath (Join-Path $staging $stem) | Move-Item -Destination $staging
     Remove-Item -LiteralPath (Join-Path $staging $stem), (Join-Path $staging $archive), (Join-Path $staging "SHA256SUMS") -Recurse -Force
 
-    & (Resolve-CoByteRuntimeEntry $staging) --version | Out-Null
+    & (Resolve-RaylaneRuntimeEntry $staging) --version | Out-Null
     if ($LASTEXITCODE -ne 0) { Fail "the downloaded executable does not run" }
     Set-Content -LiteralPath (Join-Path $staging ".install-complete") -Value $version -NoNewline
 
@@ -244,15 +241,15 @@ if ((Test-Path -LiteralPath $marker) -and ((Get-Content -LiteralPath $marker -Ra
   }
 }
 
-$executable = Resolve-CoByteRuntimeEntry $targetDir
-Step "Setting up the t3 command..."
+$executable = Resolve-RaylaneRuntimeEntry $targetDir
+Step "Setting up the raylane command..."
 New-Item -ItemType Directory -Force -Path $binDir | Out-Null
-$shim = Join-Path $binDir "t3.cmd"
-# Replace only a shim that runs a version in this home; never the desktop app's or another t3.
+$shim = Join-Path $binDir "raylane.cmd"
+# Replace only a shim that runs a version in this home; never the desktop app's or another raylane.
 if (Test-Path -LiteralPath $shim) {
   $existingTarget = ""
   # The shim is UTF-8 without a BOM; Windows PowerShell 5.1 reads files as ANSI by default.
-  # Only a shim exactly as written here counts; a user's wrapper that also runs cobyte.exe does not.
+  # Only a shim exactly as written here counts; a user's wrapper that also runs raylane.exe does not.
   $existing = [System.IO.File]::ReadAllText($shim, [System.Text.Encoding]::UTF8)
   if ($existing -match '^@echo off\r?\n"([^"]+)" %\*\s*$') { $existingTarget = $Matches[1] }
   # Full paths, so a target like versions\..\other cannot pass as ours.
@@ -260,38 +257,38 @@ if (Test-Path -LiteralPath $shim) {
   if ($existingTarget) { $existingTarget = [System.IO.Path]::GetFullPath($existingTarget) }
   # Match only launchers for a known executable directly inside a version.
   $owned = $existingTarget.StartsWith($ownedPrefix, [System.StringComparison]::OrdinalIgnoreCase) -and
-    ($existingTarget.Substring($ownedPrefix.Length) -match '^[^\\/]+\\(?:cobyte|t3)\.exe$')
+    ($existingTarget.Substring($ownedPrefix.Length) -match '^[^\\/]+\\raylane\.exe$')
   if (-not $owned) {
-    Fail "another t3 is already at $shim. Remove it and run this again, or run $executable directly."
+    Fail "another raylane is already at $shim. Remove it and run this again, or run $executable directly."
   }
 }
 # UTF-8 without a BOM: cmd.exe reads the shim as-is, and ASCII would corrupt
 # non-ASCII characters in the user's home path.
 [System.IO.File]::WriteAllText($shim, "@echo off`r`n`"$executable`" %*", (New-Object System.Text.UTF8Encoding $false))
 # Pruning keeps what this shim points at; a background service cannot see $binDir otherwise.
-$launchers = Join-Path $cobyteHome "runtime\launchers"
+$launchers = Join-Path $raylaneHome "runtime\launchers"
 $shimPath = (Resolve-Path -LiteralPath $shim).Path
 if (-not ((Test-Path -LiteralPath $launchers) -and ((Get-Content -LiteralPath $launchers -Encoding UTF8) -contains $shimPath))) {
   [System.IO.File]::AppendAllText($launchers, "$shimPath`r`n", (New-Object System.Text.UTF8Encoding $false))
 }
 if ($interactive) { [Console]::Error.Write("`r$esc[2K") }
-[Console]::Error.WriteLine("  ${green}Installed CoByte $version$reset`n")
+[Console]::Error.WriteLine("  ${green}Installed Raylane $version$reset`n")
 if ($binDir.Contains(";")) {
   # PATH would split the folder at the `;`, so name the command in full instead.
   Write-Host "  Run ${bold}& '$($shim.Replace("'", "''"))'$reset to get started.`n"
 } else {
   # Either side may end in a separator. Trim only here: a drive root keeps its `\` for Join-Path.
   $added = ($env:PATH -split ";" | ForEach-Object { $_.TrimEnd('\', '/') }) -notcontains $binDir.TrimEnd('\', '/')
-  # `irm | iex` runs in the user's own session, so t3 works in this window right away.
-  # Last, so it never shadows another t3.
+  # `irm | iex` runs in the user's own session, so raylane works in this window right away.
+  # Last, so it never shadows another raylane.
   if ($added) { $env:Path = "$env:Path;$binDir" }
-  # A t3 earlier on PATH runs instead, so name this one in full.
-  $first = Get-Command t3 -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+  # A raylane earlier on PATH runs instead, so name this one in full.
+  $first = Get-Command raylane -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
   if ($first -and [System.IO.Path]::GetFullPath($first.Source) -ne [System.IO.Path]::GetFullPath($shimPath)) {
-    Write-Host "  Another t3 at $($first.Source) runs first, so run ${bold}& '$($shim.Replace("'", "''"))'$reset to use this one.`n"
+    Write-Host "  Another raylane at $($first.Source) runs first, so run ${bold}& '$($shim.Replace("'", "''"))'$reset to use this one.`n"
   } elseif ($added) {
-    Write-Host "  Run ${bold}t3$reset to get started. For new windows, add $binDir to your PATH.`n"
+    Write-Host "  Run ${bold}raylane$reset to get started. For new windows, add $binDir to your PATH.`n"
   } else {
-    Write-Host "  Run ${bold}t3$reset to use CoByte here, or ${bold}t3 up$reset to use it from your other devices.`n"
+    Write-Host "  Run ${bold}raylane$reset to use Raylane here, or ${bold}raylane up$reset to use it from your other devices.`n"
   }
 }

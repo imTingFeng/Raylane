@@ -16,7 +16,7 @@ import {
   RunId,
   ThreadId,
   TurnItemId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { expect, it } from "@effect/vitest";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -42,9 +42,9 @@ import { CodexProviderCapabilitiesV2 } from "../orchestration-v2/Adapters/CodexA
 import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
-import type * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+import type * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
-import * as ProviderContinuationRequests from "@cobyte/provider-core/server/ProviderContinuationRequests";
+import * as ProviderContinuationRequests from "@raylane/provider-core/server/ProviderContinuationRequests";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import * as ProviderReplayHarness from "../orchestration-v2/testkit/ProviderReplayHarness.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
@@ -200,7 +200,7 @@ const makeLaptopWith = (
       sql: Context.get(database, SqlClient.SqlClient),
       call: (args: Record<string, unknown>, callScope = scope) =>
         server
-          .callTool({ name: "cobyte_environment_link", arguments: args })
+          .callTool({ name: "raylane_environment_link", arguments: args })
           .pipe(
             Effect.provideService(McpInvocationContext.McpInvocationContext, callScope),
             Effect.provideService(McpSchema.McpServerClient, mcpClient),
@@ -990,10 +990,10 @@ it.live("an agent below full access may not ask, and no card is shown", () =>
 it.live("work another environment's link started may not ask, and no card is shown", () =>
   withBoth((a, b) =>
     Effect.gen(function* () {
-      yield* seedThread(a, "full-access", { sessionId: "session:desk", label: "CoByte · Desk" });
+      yield* seedThread(a, "full-access", { sessionId: "session:desk", label: "Raylane · Desk" });
       const refused = yield* a.call({ url: b.url });
       expect(errorOf(refused)).toMatchObject({ code: "capability_denied" });
-      expect(errorOf(refused).message).toContain("CoByte · Desk");
+      expect(errorOf(refused).message).toContain("Raylane · Desk");
       expect(yield* cardOf(a)).toBeUndefined();
     }),
   ),

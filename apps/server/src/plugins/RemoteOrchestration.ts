@@ -36,16 +36,16 @@ import {
   type ServerProvider,
   type ServerSettings,
   type ThreadCoordinatorMode,
-} from "@cobyte/contracts";
-import { RemoteError, type RemoteDeviceAccess } from "@cobyte/plugin-remote-gateway";
+} from "@raylane/contracts";
+import { RemoteError, type RemoteDeviceAccess } from "@raylane/plugin-remote-gateway";
 import {
   hasCoordinatorRoleTemplate,
   resolveCoordinatorModels,
   resolveCoordinatorRoleTemplate,
   resolveCoordinatorRoleTemplates,
   resolveEffectiveCoordinatorChildRuntimeMode,
-} from "@cobyte/shared/coordinator";
-import { htmlRenderFromToolItem } from "@cobyte/shared/toolOutput";
+} from "@raylane/shared/coordinator";
+import { htmlRenderFromToolItem } from "@raylane/shared/toolOutput";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -890,7 +890,7 @@ export function makeRemoteOrchestration(
         if (refusal !== undefined) {
           throw new RemoteError(
             422,
-            `Thread permission mode (${refusal.runtimeMode}) exceeds this device's access. Grant Full control in CoByte desktop Remote access.`,
+            `Thread permission mode (${refusal.runtimeMode}) exceeds this device's access. Grant Full control in Raylane desktop Remote access.`,
           );
         }
         if (error instanceof RemoteError) throw error;

@@ -1,12 +1,12 @@
-# Install CoByte
+# Install Raylane
 
-CoByte runs coding agents on your computer and lets you control them from its
+Raylane runs coding agents on your computer and lets you control them from its
 desktop, web, or mobile app. Set up the machine where the agents will work first.
 
 ## Requirements
 
 You need an installed, authenticated provider before starting a thread. You can
-launch CoByte and configure providers afterwards.
+launch Raylane and configure providers afterwards.
 
 ## Command line
 
@@ -21,14 +21,14 @@ irm https://cobyte.didyou.eat/install.ps1 | iex
 ```
 
 The shell installers add a `t3` launcher to `~/.local/bin`. The launcher runs the
-CoByte binary under `~/.cobyte/runtime/versions` by default. Set `COBYTE_HOME`
+Raylane binary under `~/.raylane/runtime/versions` by default. Set `RAYLANE_HOME`
 to use a separate data directory. If the launcher folder is not on your
 `PATH` yet, the installer says so and, for zsh, bash on Linux, and fish, prints
 a command to add it. On Windows, `t3` works in the same PowerShell window right
 away; add the folder to your `PATH` for new windows. If a `t3` that the
 installer or the desktop app did not create is already there, it leaves that
-one alone and stops. Set `COBYTE_CHANNEL=nightly` to install the nightly train, or
-`COBYTE_VERSION` to pin an exact version.
+one alone and stops. Set `RAYLANE_CHANNEL=nightly` to install the nightly train, or
+`RAYLANE_VERSION` to pin an exact version.
 
 | Task                                  | Command                                                                 |
 | ------------------------------------- | ----------------------------------------------------------------------- |
@@ -49,12 +49,12 @@ command it names and open the pairing URL to connect to that server. Stop it
 before starting a replacement, or use a different `--base-dir` for an
 independent server.
 
-To try CoByte once without installing it, run `npx cobyte@latest` instead (needs
-Node.js for `npx`). It offers to install the `cobyte` command first. If you say no,
-it asks again at the next minor release, and `npx cobyte install` installs it later.
-`npx cobyte` always runs the version npm picked, even when a `t3` is installed. On
+To try Raylane once without installing it, run `npx raylane@latest` instead (needs
+Node.js for `npx`). It offers to install the `raylane` command first. If you say no,
+it asks again at the next minor release, and `npx raylane install` installs it later.
+`npx raylane` always runs the version npm picked, even when a `t3` is installed. On
 the nightly train, run your installed `t3` (for example `t3 connect`), not
-`npx cobyte`, which runs the latest stable release.
+`npx raylane`, which runs the latest stable release.
 
 ### Intel Macs
 
@@ -63,8 +63,8 @@ run a server there, build it from source with `vp`, which provides the Node vers
 ([Install vp](../operations/00_development.md#first-checkout)):
 
 ```bash
-git clone https://github.com/kaku1210/CoByte
-cd cobyte && vp i && vp run build:desktop
+git clone https://github.com/imTingFeng/Raylane
+cd raylane && vp i && vp run build:desktop
 node apps/server/dist/bin.mjs
 ```
 
@@ -73,18 +73,18 @@ update it with `git pull` and a rebuild.
 
 ## Desktop app
 
-Download a release from [GitHub Releases](https://github.com/kaku1210/CoByte/releases),
+Download a release from [GitHub Releases](https://github.com/imTingFeng/Raylane/releases),
 or use a package manager:
 
-| Platform           | Install                                                      |
-| ------------------ | ------------------------------------------------------------ |
-| Windows            | `winget install CoByteTools.CoByte`                          |
-| Windows (Scoop)    | `scoop install extras/cobyte`                                |
-| macOS              | `brew install --cask cobyte`                                 |
-| Debian, Ubuntu     | `sudo apt install ./CoByte-*.deb`                            |
-| Arch Linux         | `yay -S cobyte-bin`                                          |
-| Arch Linux nightly | `yay -S cobyte-nightly-bin`                                  |
-| Nix                | `nix profile add github:NixOS/nixpkgs/nixos-unstable#cobyte` |
+| Platform           | Install                                                       |
+| ------------------ | ------------------------------------------------------------- |
+| Windows            | `winget install RaylaneTools.Raylane`                         |
+| Windows (Scoop)    | `scoop install extras/raylane`                                |
+| macOS              | `brew install --cask raylane`                                 |
+| Debian, Ubuntu     | `sudo apt install ./Raylane-*.deb`                            |
+| Arch Linux         | `yay -S raylane-bin`                                          |
+| Arch Linux nightly | `yay -S raylane-nightly-bin`                                  |
+| Nix                | `nix profile add github:NixOS/nixpkgs/nixos-unstable#raylane` |
 
 With the Windows desktop's native local environment enabled, you can
 [keep the server running after you quit](./background-service.md#keep-a-windows-desktop-session-running).
@@ -115,29 +115,29 @@ in-app updater.
 
 ### Nix (nixpkgs)
 
-CoByte is maintained in [nixpkgs](https://github.com/NixOS/nixpkgs/tree/nixos-unstable/pkgs/by-name/t3/cobyte).
+Raylane is maintained in [nixpkgs](https://github.com/NixOS/nixpkgs/tree/nixos-unstable/pkgs/by-name/t3/raylane).
 The command above installs from `nixos-unstable` and requires Nix 2.30 or later with
-`nix-command` and `flakes` enabled. Launch the desktop app with `cobyte-desktop`;
-the package also includes the `cobyte` command.
+`nix-command` and `flakes` enabled. Launch the desktop app with `raylane-desktop`;
+the package also includes the `raylane` command.
 
 On NixOS, you can instead add the package to your system configuration, using
-a nixpkgs revision that includes `cobyte`:
+a nixpkgs revision that includes `raylane`:
 
 ```nix
-environment.systemPackages = [ pkgs.cobyte ];
+environment.systemPackages = [ pkgs.raylane ];
 ```
 
 Apply the change with `sudo nixos-rebuild switch`. For Home Manager, add
-`pkgs.cobyte` to `home.packages` and run `home-manager switch`.
+`pkgs.raylane` to `home.packages` and run `home-manager switch`.
 
-Update a profile installation with `nix profile upgrade cobyte`. For NixOS or
+Update a profile installation with `nix profile upgrade raylane`. For NixOS or
 Home Manager, update your configuration's nixpkgs input or channel and rebuild.
 Nix manages both the desktop app and the bundled
-`cobyte` command; use Nix to update them instead of the in-app updater or `t3 update`.
+`raylane` command; use Nix to update them instead of the in-app updater or `t3 update`.
 
-### The `cobyte` command
+### The `raylane` command
 
-The desktop app includes the `cobyte` command-line tool. A new install sets it up
+The desktop app includes the `raylane` command-line tool. A new install sets it up
 on first launch; after an update, or any time, choose **Install** next to
 **t3 command** in **Settings → About**. On macOS and Linux it adds a `t3` link
 in `~/.local/bin` (or `~/bin`); on Windows it adds the app's command folder to
@@ -149,7 +149,7 @@ add it again. If you already have another `t3`, it stays as it is.
 ### Windows Subsystem for Linux
 
 Choose a WSL distro in **Settings → Sharing & access** to run agents and projects
-there. Install the provider CLIs inside that distro. CoByte installs its own
+there. Install the provider CLIs inside that distro. Raylane installs its own
 server runtime there automatically; the first launch after an app update can
 take longer.
 
@@ -175,18 +175,18 @@ folder paths, so in the web app use **Add project** instead.
 
 ## Mobile app
 
-Install CoByte from the
-[App Store](https://apps.apple.com/us/app/cobyte-remote-claude-more/id6787819824) or
-[Google Play](https://play.google.com/store/apps/details?id=dev.cobyte.desktop).
+Install Raylane from the
+[App Store](https://apps.apple.com/us/app/raylane-remote-claude-more/id6787819824) or
+[Google Play](https://play.google.com/store/apps/details?id=dev.raylane.desktop).
 The phone connects to a server on another machine. Follow
-[remote access](./remote-access.md) to link it through CoByte Connect or a pairing URL.
+[remote access](./remote-access.md) to link it through Raylane Connect or a pairing URL.
 
 Store links and QR codes are also available in **Settings → About → Mobile app**
 on web and desktop. The store apps work with both stable and Nightly servers. Test builds are optional:
 
 - **iPhone and iPad:** TestFlight is invite-only.
 - **Android:** download an APK from the
-  [Android beta releases](https://github.com/kaku1210/CoByte/releases?q=android-beta-).
+  [Android beta releases](https://github.com/imTingFeng/Raylane/releases?q=android-beta-).
 
 If the app crashes during launch, open Settings → Diagnostics on the next launch
 that succeeds. It lists startup crashes from the last 7 days with the error and
@@ -209,19 +209,19 @@ computer.
 | Grok Build          | Install [Grok Build CLI](https://x.ai/cli), then run `grok login`.                                                                                        |
 | Kiro                | Install [Kiro CLI](https://kiro.dev/docs/cli/), then run `kiro-cli login`.                                                                                |
 | OpenCode            | Install [OpenCode](https://opencode.ai), then run `opencode auth login`.                                                                                  |
-| Antigravity         | Install and sign in with Google from CoByte's provider settings.                                                                                          |
+| Antigravity         | Install and sign in with Google from Raylane's provider settings.                                                                                         |
 | Pi                  | Install [Pi](./providers-pi.md#set-up-pi) with Node.js 22.19 or newer, then run `pi` and `/login`.                                                        |
 | Muse Code           | Install [Muse Code](https://dev.meta.ai/docs/muse-code) on the server, run `muse login`, then enable it in Settings → Providers.                          |
 | fx                  | Install [fx](https://fx.sh) with `curl -fsSL https://fx.sh/setup.sh \| bash`, then run `fx login`.                                                        |
 | ACP Registry agents | Add GitHub Copilot and other [ACP agents](./providers-acp.md#add-an-agent) from **Settings → Providers → Add provider → Show more**.                      |
 
-Provider CLIs must be on the server's `PATH`. If CoByte cannot find one, set its
+Provider CLIs must be on the server's `PATH`. If Raylane cannot find one, set its
 **Binary path** in provider settings, especially when using a version manager.
 Cursor's executable is `cursor-agent`, although its login command is
 `agent login`. Codex connected through ChatGPT and Antigravity can use their
 managed runtimes without a `PATH` entry.
 
-CoByte warns when a provider version has known compatibility problems with your
+Raylane warns when a provider version has known compatibility problems with your
 release. Check **Settings → Providers** on that environment for the recommended
 version or range. When its package manager supports installing a specific version,
 you can install the recommendation there. Otherwise use the provider's installer
@@ -230,24 +230,24 @@ on the environment's machine. An unlisted version is unverified.
 When a provider CLI is behind its latest release, its provider card shows the
 available version. **Update now** runs the installer that owns the CLI
 (Homebrew, mise, or a global npm, pnpm, Yarn, Bun, Volta, or Vite+ install), or
-the CLI's own update command when CoByte cannot tell. Claude, Codex, and
-OpenCode installs CoByte cannot identify stay manual: update them through the
-installer you used. CoByte runs `mise upgrade`
+the CLI's own update command when Raylane cannot tell. Claude, Codex, and
+OpenCode installs Raylane cannot identify stay manual: update them through the
+installer you used. Raylane runs `mise upgrade`
 only for a tool your mise config requests as `latest` when the provider's binary
 path is a mise shim or under the tool's `installs/<tool>/latest` link; update a
 pinned version, or a path into one version's directory, through mise yourself.
 Update a CLI installed with Nix through Nix.
-Cursor and Antigravity update with CoByte. Homebrew and Chocolatey installs
+Cursor and Antigravity update with Raylane. Homebrew and Chocolatey installs
 compare against the version their package manager offers, which can trail the
 npm release; update Claude installed with Chocolatey through Chocolatey.
 
 The managed runtimes for Antigravity and for Codex connected through ChatGPT
-first install the release CoByte tested. When CoByte finds a newer compatible
+first install the release Raylane tested. When Raylane finds a newer compatible
 release, their setup in **Settings → Providers** offers an update.
 
 Add another provider instance for a separate account or configuration. Each
 instance can have its own environment variables, such as API keys or a custom
-base URL. Mark secret values as sensitive; after saving, CoByte does not display
+base URL. Mark secret values as sensitive; after saving, Raylane does not display
 their original values.
 
 For provider-specific setup and accounts, see [Codex](./providers-codex.md),
@@ -258,18 +258,18 @@ For provider-specific setup and accounts, see [Codex](./providers-codex.md),
 
 ### Provider check timeouts
 
-If a provider works in its CLI but CoByte reports a timeout while checking it,
-allow more time in the CoByte server's environment. For example, give Codex and
+If a provider works in its CLI but Raylane reports a timeout while checking it,
+allow more time in the Raylane server's environment. For example, give Codex and
 Claude readiness checks 60 seconds:
 
 ```bash
-COBYTE_CODEX_PROBE_TIMEOUT_MS=60000 COBYTE_CLAUDE_PROBE_TIMEOUT_MS=60000 t3 serve
+RAYLANE_CODEX_PROBE_TIMEOUT_MS=60000 RAYLANE_CLAUDE_PROBE_TIMEOUT_MS=60000 t3 serve
 ```
 
-For a remote environment, set these on the machine running the CoByte server.
+For a remote environment, set these on the machine running the Raylane server.
 Keep them in your launcher or service configuration to retain them across
 updates, then restart the server. For systemd, add
-`Environment=COBYTE_CODEX_PROBE_TIMEOUT_MS=60000` under `[Service]` in a service
+`Environment=RAYLANE_CODEX_PROBE_TIMEOUT_MS=60000` under `[Service]` in a service
 override, reload systemd, and restart the service. Provider instances can also
 set their own overrides in Settings → Providers.
 
@@ -278,19 +278,19 @@ default is already longer keeps its default. Providers with several phases can
 take longer than one deadline in total. Values must be whole milliseconds no
 greater than 2147483647; unset or invalid values keep the defaults.
 
-| Provider            | Environment variable                   |
-| ------------------- | -------------------------------------- |
-| Codex               | `COBYTE_CODEX_PROBE_TIMEOUT_MS`        |
-| Claude              | `COBYTE_CLAUDE_PROBE_TIMEOUT_MS`       |
-| Cursor              | `COBYTE_CURSOR_PROBE_TIMEOUT_MS`       |
-| Antigravity         | `COBYTE_ANTIGRAVITY_PROBE_TIMEOUT_MS`  |
-| Grok                | `COBYTE_GROK_PROBE_TIMEOUT_MS`         |
-| Kiro                | `COBYTE_KIRO_PROBE_TIMEOUT_MS`         |
-| fx                  | `COBYTE_FX_PROBE_TIMEOUT_MS`           |
-| Pi                  | `COBYTE_PI_PROBE_TIMEOUT_MS`           |
-| Muse Code           | `COBYTE_MUSE_PROBE_TIMEOUT_MS`         |
-| OpenCode            | `COBYTE_OPENCODE_PROBE_TIMEOUT_MS`     |
-| ACP Registry agents | `COBYTE_ACP_REGISTRY_PROBE_TIMEOUT_MS` |
+| Provider            | Environment variable                    |
+| ------------------- | --------------------------------------- |
+| Codex               | `RAYLANE_CODEX_PROBE_TIMEOUT_MS`        |
+| Claude              | `RAYLANE_CLAUDE_PROBE_TIMEOUT_MS`       |
+| Cursor              | `RAYLANE_CURSOR_PROBE_TIMEOUT_MS`       |
+| Antigravity         | `RAYLANE_ANTIGRAVITY_PROBE_TIMEOUT_MS`  |
+| Grok                | `RAYLANE_GROK_PROBE_TIMEOUT_MS`         |
+| Kiro                | `RAYLANE_KIRO_PROBE_TIMEOUT_MS`         |
+| fx                  | `RAYLANE_FX_PROBE_TIMEOUT_MS`           |
+| Pi                  | `RAYLANE_PI_PROBE_TIMEOUT_MS`           |
+| Muse Code           | `RAYLANE_MUSE_PROBE_TIMEOUT_MS`         |
+| OpenCode            | `RAYLANE_OPENCODE_PROBE_TIMEOUT_MS`     |
+| ACP Registry agents | `RAYLANE_ACP_REGISTRY_PROBE_TIMEOUT_MS` |
 
 Longer deadlines also take longer to report a stalled check. These overrides
 cover readiness and discovery, including OpenCode server startup. Usage and
@@ -303,5 +303,5 @@ installation, update checks, and shutdown limits keep their existing behavior.
 - [Permission modes](./permission-modes.md): choose when agents ask before acting.
 - [Remote access](./remote-access.md): connect from another device.
 - [Running in the background](./background-service.md): keep a host available.
-- [Updating CoByte](./updating.md): update the app and connected servers.
-- [Managed policy](./managed-policy.md): configure CoByte for everyone on a machine.
+- [Updating Raylane](./updating.md): update the app and connected servers.
+- [Managed policy](./managed-policy.md): configure Raylane for everyone on a machine.

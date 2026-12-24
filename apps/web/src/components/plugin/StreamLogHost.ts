@@ -3,7 +3,7 @@ import {
   type RingSpec,
   type StreamChunk,
   type StreamChunkFrame,
-} from "@cobyte/plugin-ui-renderer/protocol";
+} from "@raylane/plugin-ui-renderer/protocol";
 
 export interface StreamLogEntry extends StreamChunk {
   readonly id: number;

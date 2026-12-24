@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { OrchestrationV2ThreadProjection } from "@cobyte/contracts";
+import type { OrchestrationV2ThreadProjection } from "@raylane/contracts";
 
 import {
   canForkProjectedAssistantItem,

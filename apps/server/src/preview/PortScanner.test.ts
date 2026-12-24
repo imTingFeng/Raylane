@@ -7,9 +7,9 @@ import {
   CONFIGURED_LOCAL_SERVER_URLS_MAX_ITEMS,
   PREVIEW_URL_MAX_LENGTH,
   type DiscoveredLocalServer,
-} from "@cobyte/contracts";
-import * as ProcessGroup from "@cobyte/provider-core/server/processGroup";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/contracts";
+import * as ProcessGroup from "@raylane/provider-core/server/processGroup";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -27,7 +27,7 @@ import * as ProcessLauncher from "../process/ProcessLauncher.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as PortScanner from "./PortScanner.ts";
 
-vi.mock("@cobyte/provider-core/server/processGroup", { spy: true });
+vi.mock("@raylane/provider-core/server/processGroup", { spy: true });
 
 const processProbeFailure: ProcessRunner.ProcessRunner["Service"]["run"] = (input) =>
   Effect.fail(
@@ -783,7 +783,7 @@ effectIt.effect("rechecks the socket owner before stopping a Linux server withou
 });
 
 effectIt.effect.each(["linux", "darwin", "win32"] as const)(
-  "reads no listeners on %s while COBYTE_PORT_DISCOVERY=0, and still probes configured URLs",
+  "reads no listeners on %s while RAYLANE_PORT_DISCOVERY=0, and still probes configured URLs",
   (platform) => {
     const configuredUrl = `http://localhost:${LSOF_TEST_PORT}/docs`;
     const commands: string[] = [];
@@ -810,7 +810,7 @@ effectIt.effect.each(["linux", "darwin", "win32"] as const)(
             },
           }),
           Layer.succeed(HostProcess.Platform, platform),
-          Layer.succeed(HostProcess.Environment, { COBYTE_PORT_DISCOVERY: "0" }),
+          Layer.succeed(HostProcess.Environment, { RAYLANE_PORT_DISCOVERY: "0" }),
           FetchHttpClient.layer.pipe(
             Layer.provide(
               Layer.succeed(FetchHttpClient.Fetch, (input) => {
@@ -1218,7 +1218,7 @@ server.listen(0, "127.0.0.1", () => {
 });
 `;
 
-const AGENT_COMMAND_ENV = "COBYTE_TEST_AGENT_COMMAND";
+const AGENT_COMMAND_ENV = "RAYLANE_TEST_AGENT_COMMAND";
 
 /**
  * A real HTML server with an agent's environment, started the way an agent's tool shell starts a

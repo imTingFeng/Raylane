@@ -1,5 +1,5 @@
-import type { ChildThreadApproval } from "@cobyte/client-runtime/state/thread-requests";
-import { EnvironmentId, RuntimeRequestId, ThreadId } from "@cobyte/contracts";
+import type { ChildThreadApproval } from "@raylane/client-runtime/state/thread-requests";
+import { EnvironmentId, RuntimeRequestId, ThreadId } from "@raylane/contracts";
 import * as Cause from "effect/Cause";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";

@@ -4,9 +4,9 @@ import {
   ProviderInstanceId,
   RunId,
   type VcsRef,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
-import { dedupeRemoteBranchesWithLocalMatches } from "@cobyte/shared/git";
+import { dedupeRemoteBranchesWithLocalMatches } from "@raylane/shared/git";
 import {
   deriveLocalBranchNameFromRemoteRef,
   isWorktreeChangeBlocked,
@@ -46,7 +46,7 @@ describe("resolveDraftEnvModeAfterBranchChange", () => {
     expect(
       resolveDraftEnvModeAfterBranchChange({
         nextWorktreePath: null,
-        currentWorktreePath: "/repo/.cobyte/worktrees/feature-a",
+        currentWorktreePath: "/repo/.raylane/worktrees/feature-a",
         effectiveEnvMode: "worktree",
       }),
     ).toBe("local");
@@ -55,7 +55,7 @@ describe("resolveDraftEnvModeAfterBranchChange", () => {
   it("uses worktree mode when selecting a ref already attached to a worktree", () => {
     expect(
       resolveDraftEnvModeAfterBranchChange({
-        nextWorktreePath: "/repo/.cobyte/worktrees/feature-a",
+        nextWorktreePath: "/repo/.raylane/worktrees/feature-a",
         currentWorktreePath: null,
         effectiveEnvMode: "local",
       }),
@@ -111,7 +111,7 @@ describe("resolveLocalCheckoutBranchMismatch", () => {
     expect(
       resolveLocalCheckoutBranchMismatch({
         effectiveEnvMode: "worktree",
-        activeWorktreePath: "/repo/.cobyte/worktrees/feature-thread",
+        activeWorktreePath: "/repo/.raylane/worktrees/feature-thread",
         activeThreadBranch: "feature/thread",
         currentGitBranch: "feature/current",
       }),
@@ -154,8 +154,8 @@ describe("offersWorkspaceModes", () => {
 
 describe("resolveLockedWorkspaceLabel", () => {
   it.each([
-    ["/home/me/.cobyte/worktrees/app/t3-ff466c42", "t3-ff466c42"],
-    ["/home/me/.cobyte/worktrees/app/t3-ff466c42/", "t3-ff466c42"],
+    ["/home/me/.raylane/worktrees/app/t3-ff466c42", "t3-ff466c42"],
+    ["/home/me/.raylane/worktrees/app/t3-ff466c42/", "t3-ff466c42"],
     ["C:\\Users\\me\\worktrees\\feature-x", "feature-x"],
   ])("names the worktree at %s", (path, label) => {
     expect(resolveLockedWorkspaceLabel(path, "worktree")).toBe(label);
@@ -261,15 +261,15 @@ describe("resolveBranchSelectionTarget", () => {
     expect(
       resolveBranchSelectionTarget({
         activeProjectCwd: "/repo",
-        activeWorktreePath: "/repo/.cobyte/worktrees/feature-a",
+        activeWorktreePath: "/repo/.raylane/worktrees/feature-a",
         refName: {
           isDefault: false,
-          worktreePath: "/repo/.cobyte/worktrees/feature-b",
+          worktreePath: "/repo/.raylane/worktrees/feature-b",
         },
       }),
     ).toEqual({
-      checkoutCwd: "/repo/.cobyte/worktrees/feature-b",
-      nextWorktreePath: "/repo/.cobyte/worktrees/feature-b",
+      checkoutCwd: "/repo/.raylane/worktrees/feature-b",
+      nextWorktreePath: "/repo/.raylane/worktrees/feature-b",
       reuseExistingWorktree: true,
       staysInActiveCheckout: false,
     });
@@ -279,10 +279,10 @@ describe("resolveBranchSelectionTarget", () => {
     // A subdirectory project's own checkout is reported at the repository root.
     // The checkout root is undefined until the project's status loads.
     for (const [activeProjectCwd, activeWorktreePath, activeProjectCheckoutRoot] of [
-      ["/repo", "/repo/.cobyte/worktrees/feature-a", "/repo"],
-      ["/repo/packages/app", "/repo/.cobyte/worktrees/feature-a", "/repo"],
+      ["/repo", "/repo/.raylane/worktrees/feature-a", "/repo"],
+      ["/repo/packages/app", "/repo/.raylane/worktrees/feature-a", "/repo"],
       ["/repo/packages/app", null, "/repo"],
-      ["/repo/packages/app", "/repo/.cobyte/worktrees/feature-a", undefined],
+      ["/repo/packages/app", "/repo/.raylane/worktrees/feature-a", undefined],
       ["/repo/packages/app", null, undefined],
     ] as const) {
       expect(
@@ -309,15 +309,15 @@ describe("resolveBranchSelectionTarget", () => {
     expect(
       resolveBranchSelectionTarget({
         activeProjectCwd: "/repo",
-        activeWorktreePath: "/repo/.cobyte/worktrees/feature-a",
+        activeWorktreePath: "/repo/.raylane/worktrees/feature-a",
         refName: {
           isDefault: false,
           worktreePath: null,
         },
       }),
     ).toEqual({
-      checkoutCwd: "/repo/.cobyte/worktrees/feature-a",
-      nextWorktreePath: "/repo/.cobyte/worktrees/feature-a",
+      checkoutCwd: "/repo/.raylane/worktrees/feature-a",
+      nextWorktreePath: "/repo/.raylane/worktrees/feature-a",
       reuseExistingWorktree: false,
       staysInActiveCheckout: true,
     });

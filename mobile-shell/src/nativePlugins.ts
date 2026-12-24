@@ -8,8 +8,8 @@ import type {
   WidgetSlotPayload,
 } from "./types.ts";
 
-/** Keychain / Secure Enclave device identity (CoByteSecureKeyPlugin.swift). */
-export interface CoByteSecureKeyPlugin {
+/** Keychain / Secure Enclave device identity (RaylaneSecureKeyPlugin.swift). */
+export interface RaylaneSecureKeyPlugin {
   /** Create the P-256 PoP key when missing (Secure Enclave when available) and return its SPKI. */
   ensureKey(options: { alias: string }): Promise<SecureKeyInfo>;
   /** ECDSA-P256-SHA256 signature (base64, DER) over `payload` (base64). Private key never leaves the chip. */
@@ -21,8 +21,8 @@ export interface CoByteSecureKeyPlugin {
   authenticate(options: { reason: string }): Promise<{ result: BiometricResult }>;
 }
 
-/** APNs registration and actionable notifications (CoByteNotificationsPlugin.swift). */
-export interface CoByteNotificationsPlugin {
+/** APNs registration and actionable notifications (RaylaneNotificationsPlugin.swift). */
+export interface RaylaneNotificationsPlugin {
   requestAuthorization(): Promise<{ granted: boolean }>;
   /** Registers with APNs; resolves with the hex device token. */
   registerForPush(): Promise<{ token: string }>;
@@ -38,8 +38,8 @@ export interface CoByteNotificationsPlugin {
   ): Promise<{ remove: () => Promise<void> }>;
 }
 
-/** Generic widget / Live Activity data slots (CoByteSurfacePlugin.swift). */
-export interface CoByteSurfacePlugin {
+/** Generic widget / Live Activity data slots (RaylaneSurfacePlugin.swift). */
+export interface RaylaneSurfacePlugin {
   setWidgetSlot(slot: WidgetSlotPayload): Promise<void>;
   startLiveActivity(payload: LiveActivityPayload): Promise<{ activityId: string }>;
   updateLiveActivity(options: { activityId: string; payload: LiveActivityPayload }): Promise<void>;
@@ -48,6 +48,7 @@ export interface CoByteSurfacePlugin {
   consumeSharedItems(): Promise<{ items: { kind: "text" | "url" | "image"; value: string }[] }>;
 }
 
-export const CoByteSecureKey = registerPlugin<CoByteSecureKeyPlugin>("CoByteSecureKey");
-export const CoByteNotifications = registerPlugin<CoByteNotificationsPlugin>("CoByteNotifications");
-export const CoByteSurface = registerPlugin<CoByteSurfacePlugin>("CoByteSurface");
+export const RaylaneSecureKey = registerPlugin<RaylaneSecureKeyPlugin>("RaylaneSecureKey");
+export const RaylaneNotifications =
+  registerPlugin<RaylaneNotificationsPlugin>("RaylaneNotifications");
+export const RaylaneSurface = registerPlugin<RaylaneSurfacePlugin>("RaylaneSurface");

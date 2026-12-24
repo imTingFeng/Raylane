@@ -5,8 +5,8 @@ import type {
   PushPermissionState,
   RemoteDeepLinkTarget,
   RemoteUiModuleId,
-} from "@cobyte/surface-bridge";
-import { isBrowserRtcSupported } from "@cobyte/surface-bridge/rtc-browser";
+} from "@raylane/surface-bridge";
+import { isBrowserRtcSupported } from "@raylane/surface-bridge/rtc-browser";
 import { Panel, ModuleFrame, isHighRiskCard, type ModuleBridgeData } from "./Panel";
 import { Timeline, isInsideHorizontalScroll } from "./Timeline";
 import { receivedMedia, requestMediaBlob } from "./AttachmentView";
@@ -93,7 +93,7 @@ function updateFiles(key: string, draft?: UploadDraft) {
 
 // Only resume a previously unlocked tab within its original idle period.
 const idleTimeout = 15 * 60 * 1000;
-const positionKey = "cobyte.remote.position";
+const positionKey = "raylane.remote.position";
 type Position = {
   hostId: string;
   deviceId: string;
@@ -165,7 +165,7 @@ const pushConfig = signal<HostPushConfig>({
   subscribed: false,
   privacyMode: "redacted",
 });
-const WEBRTC_PREF_KEY = "cobyte.remote.webrtc";
+const WEBRTC_PREF_KEY = "raylane.remote.webrtc";
 const browserRtcSupported = isBrowserRtcSupported();
 
 function readWebRtcPref(): boolean {
@@ -746,7 +746,7 @@ if (!fragment && typeof indexedDB !== "undefined") {
   void (async () => {
     if (
       indexedDB.databases &&
-      !(await indexedDB.databases()).some((d) => d.name === "cobyte-remote")
+      !(await indexedDB.databases()).some((d) => d.name === "raylane-remote")
     ) {
       cancelResume();
       hostsLoaded.value = true;
@@ -862,7 +862,7 @@ function Pair() {
     <main class="pair">
       <div class="brand">
         <img src="./icon.svg" width="36" height="36" alt="" />
-        <strong>CoByte</strong>
+        <strong>Raylane</strong>
       </div>
       <div class="pair-content">
         <h1>{sas.value ? "Compare pairing codes" : "Connect to your host"}</h1>
@@ -1984,7 +1984,7 @@ function DeviceSheet() {
         <section class="sheet-section">
           <h3>Paired hosts ({hosts.value.length || 1})</h3>
           <p class="sheet-meta">
-            Active: <strong>{currentHost?.label ?? "CoByte Host"}</strong> ·{" "}
+            Active: <strong>{currentHost?.label ?? "Raylane Host"}</strong> ·{" "}
             {["Private tab (0 bytes)", "Light storage", "Offline storage"][tier.value]}
           </p>
           <p class="sheet-meta">
@@ -2037,7 +2037,7 @@ function DeviceSheet() {
               type="button"
               onClick={() => applyTheme(theme.value === "dark" ? "light" : "dark")}
             >
-              Theme: {theme.value === "dark" ? "CoByte Night" : "Light"}
+              Theme: {theme.value === "dark" ? "Raylane Night" : "Light"}
             </button>
             <button type="button" onClick={() => lock("Device locked.")}>
               Lock device
@@ -2261,7 +2261,7 @@ function Workspace() {
       <nav>
         <div class="brand">
           <img src="./icon.svg" width="32" height="32" alt="" />
-          <strong>CoByte</strong>
+          <strong>Raylane</strong>
         </div>
         {hosts.value.length > 1 && tier.value > 0 ? (
           <label class="nav-host">
@@ -2279,7 +2279,7 @@ function Workspace() {
             </select>
           </label>
         ) : (
-          <p class="nav-host-pill">{currentHost?.label ?? "CoByte Host"} · E2EE</p>
+          <p class="nav-host-pill">{currentHost?.label ?? "Raylane Host"} · E2EE</p>
         )}
         <h2>Projects</h2>
         <button type="button" aria-pressed={!project.value} onClick={() => filterProject("")}>
@@ -2316,7 +2316,7 @@ function Workspace() {
           <div class="aside-title">
             <h2>Conversations</h2>
             <small>
-              {currentHost?.label ?? "CoByte"} · {status.value} ·{" "}
+              {currentHost?.label ?? "Raylane"} · {status.value} ·{" "}
               {transportMode.value === "webrtc" ? "P2P" : "Relay"}
             </small>
           </div>
