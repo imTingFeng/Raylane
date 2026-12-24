@@ -74,7 +74,7 @@
   - **Diagnose (`有个问题 ...` / investigate)**: read-only root-cause triage first; edit only after confirmation (or when the user explicitly asks to fix directly).
   - **Fix (`修复 ...` / fix)**: localized fixes on `develop` (multi-module/risky fixes on `fix/*` from `develop`) → regression tests + required gates → local commit (no unasked push/merge/package).
   - **Develop (`开发 ...` / implement)**: always branch `feat/*` (or `chore/*`) from `develop` → concise plan/OpenSpec alignment for non-trivial work → implement across surfaces + gates → commit & merge into `develop` when confirmed.
-  - **Package & Release (`出包`)**: clean committed local Windows x64 NSIS build into `release/` + `local-package.json` + `node scripts/notify-local-update.ts` (Quick Local Update path) **and** upload the installer artifacts to GitHub Releases on `kaku1210/CoByte` (`本地打包` / `走快捷更新` runs the local Quick Local Update build only).
+  - **Package & Release (`出包`)**: clean committed local Windows x64 NSIS build into `release/` + `local-package.json` + `node scripts/notify-local-update.ts` (Quick Local Update path) **and** upload the installer artifacts to GitHub Releases on `imTingFeng/CoByte` (`本地打包` / `走快捷更新` runs the local Quick Local Update build only).
 
 ## 8. Desktop Packaging Runbook (Windows & macOS Per-Arch)
 

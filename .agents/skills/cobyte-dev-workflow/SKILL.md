@@ -109,7 +109,7 @@ When the user says **`出包`** (or asks to build and publish an installer), per
    - Remove the temporary build directory (`E:\cobyte-build-tmp`), confirm `.desktop-build.lock` is removed, and verify `git status` is clean.
    - **Never** launch the NSIS installer or `CoByte.exe` from an agent-owned shell; leave running/restarting the installed app to the user.
 
-### 4B. Upload Installer to GitHub Releases (`kaku1210/CoByte`)
+### 4B. Upload Installer to GitHub Releases (`imTingFeng/CoByte`)
 
 Execute this phase whenever the user requests **`出包`** or explicitly asks to upload/publish to GitHub:
 
@@ -120,17 +120,17 @@ Execute this phase whenever the user requests **`出包`** or explicitly asks to
 2. **Compute checksum & upload release assets**:
    - Compute SHA-256 of `release/CoByte-<version>-x64.exe` (`Get-FileHash -Algorithm SHA256`).
    - Verify GitHub CLI authentication (`gh auth status`) or `GH_TOKEN`. If missing, report the authentication blocker cleanly (never embed or log plaintext tokens).
-   - Create or update the GitHub Release on `kaku1210/CoByte` with concise English release notes (including SHA-256) and upload the installer + blockmap:
+   - Create or update the GitHub Release on `imTingFeng/CoByte` with concise English release notes (including SHA-256) and upload the installer + blockmap:
      ```powershell
      gh release create "v<version>" `
        "release/CoByte-<version>-x64.exe" `
        "release/CoByte-<version>-x64.exe.blockmap" `
-       --repo kaku1210/CoByte `
+       --repo imTingFeng/CoByte `
        --target <branch-or-sha> `
        --title "CoByte v<version>" `
        --notes "<concise English summary + SHA-256>" `
        [--prerelease]
      ```
-     (If the release already exists, use `gh release upload "v<version>" ... --clobber --repo kaku1210/CoByte`.)
+     (If the release already exists, use `gh release upload "v<version>" ... --clobber --repo imTingFeng/CoByte`.)
 3. **Final report**:
    - Provide clickable links to the local installer (`release/CoByte-<version>-x64.exe`), `release/local-package.json`, SHA-256 checksum, git commit/tag, and the published GitHub Release URL.

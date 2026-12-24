@@ -60,7 +60,7 @@ permissions:
 jobs:
   resolve_branch_build:
     name: Resolve Beta or Internal source
-    if: github.repository == 'kaku1210/CoByte' && github.event_name == 'workflow_dispatch' && (inputs.channel == 'beta' || inputs.channel == 'internal')
+    if: github.repository == 'imTingFeng/CoByte' && github.event_name == 'workflow_dispatch' && (inputs.channel == 'beta' || inputs.channel == 'internal')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -851,7 +851,7 @@ jobs:
   # (`github.sha`) directly instead of falling back to legacy nightly commits.
   resolve_commit:
     name: Resolve release commit
-    if: github.repository == 'kaku1210/CoByte' && inputs.channel != 'beta' && inputs.channel != 'internal' && (github.event_name != 'schedule' || vars.PAUSE_NIGHTLY != 'true')
+    if: github.repository == 'imTingFeng/CoByte' && inputs.channel != 'beta' && inputs.channel != 'internal' && (github.event_name != 'schedule' || vars.PAUSE_NIGHTLY != 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -1256,7 +1256,7 @@ jobs:
       # other repositories report "dev" telemetry.
       - name: Build JS bundle
         env:
-          COBYTE_TELEMETRY_CHANNEL: ${{ github.repository == 'kaku1210/CoByte' && needs.preflight.outputs.release_channel || 'dev' }}
+          COBYTE_TELEMETRY_CHANNEL: ${{ github.repository == 'imTingFeng/CoByte' && needs.preflight.outputs.release_channel || 'dev' }}
         run: vp run ${{ steps.bundle_build.outputs.script }}
 
       # Two paths under apps/ so the artifact root is apps/; consumers download
@@ -1666,7 +1666,7 @@ jobs:
           > [!WARNING]
           > **This is a preview build. Do not install it unless you know exactly why you are here.**
           >
-          > Preview builds are cut by maintainers from unreleased branches to exercise the release pipeline. They can be broken, receive no fixes, are never offered as updates, and are not supported. If you want CoByte, install the [latest release](https://github.com/kaku1210/CoByte/releases/latest) or a nightly instead.
+          > Preview builds are cut by maintainers from unreleased branches to exercise the release pipeline. They can be broken, receive no fixes, are never offered as updates, and are not supported. If you want CoByte, install the [latest release](https://github.com/imTingFeng/CoByte/releases/latest) or a nightly instead.
 
           Built from `${{ needs.preflight.outputs.ref }}`.
           EOF
@@ -1724,7 +1724,7 @@ jobs:
   update_feed:
     name: Check the update feed
     needs: [preflight, release]
-    if: ${{ !cancelled() && github.repository == 'kaku1210/CoByte' && ((github.event_name == 'schedule' && vars.PAUSE_NIGHTLY != 'true') || needs.preflight.outputs.release_channel == 'nightly') }}
+    if: ${{ !cancelled() && github.repository == 'imTingFeng/CoByte' && ((github.event_name == 'schedule' && vars.PAUSE_NIGHTLY != 'true') || needs.preflight.outputs.release_channel == 'nightly') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
