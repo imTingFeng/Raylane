@@ -6,6 +6,8 @@ This directory tracks **Raylane**'s architecture, plugin microkernel specificati
 
 ## Primary English Documentation
 
+Start with the [Raylane adoption and release checklist](./raylane-adoption-plan.md) ([简体中文](./raylane-adoption-plan.zh-CN.md)) to track daily use, migration, platform acceptance and release readiness.
+
 For the local Windows x64 preview, see [one installer with selectable Client and Server components](./windows-component-preview.md) and the [isolated acceptance record](../../openspec/changes/windows-component-installation/acceptance.md).
 
 | Document                                                                                                 | Summary                                                                                                                                                                                                                                                                                                                                                                     | When to Read                                                                                  |

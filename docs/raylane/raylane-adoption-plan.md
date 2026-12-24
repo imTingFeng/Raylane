@@ -1,0 +1,191 @@
+# Raylane adoption and release checklist
+
+[简体中文](./raylane-adoption-plan.zh-CN.md)
+
+**First milestone** — Finish sections 1–4 and the integration and checkout work in section 5. Then use Raylane for ongoing development, fixes and release preparation. Migrate conversation history separately. Keep the previous installation available until the final checks pass.
+
+An open box means the outcome still needs confirmation. Some features already exist. Record the build, environment and observed result when closing a check. The checklist grants no permission to import accounts, publish, push or delete anything.
+
+## Baseline · 2026-12-25
+
+- The remote had three branches. `develop` at `359cc97b` contained the integrated Raylane workspace. `fix/raylane-rename-regressions` at `e17be2c4` was four commits ahead before this document. `main` at `45227469` still used CoByte.
+- [x] `feat/raylane-client-ui` was merged in `78af62f4` and its remote branch was deleted.
+- The earlier Windows host retained local `feat/raylane-client-ui` and `feat/raylane-migration` branches. The latter matched `develop` then. Neither existed on the reviewing host, whose checkout has its own `.git` directory.
+- The earlier host reported Client `0.1.0-local.34` and Server `0.1.0-local.36` under `E:\Program\Raylane`, with HTTP 200 from the local server. The installation, account inventory and test reports below were unavailable on the reviewing host. Recheck them on the original machine.
+
+## P0 · Daily development
+
+### 1. Subscriptions and models
+
+The previous audit reported a signing fix, seven provider configuration files and twelve login-state files. Recheck the following starting points before importing anything.
+
+- [ ] Complete the protected provider import with approval in Control Center. Confirm the target server retains its identity.
+- [ ] Codex was authenticated. Verify a real turn and quota.
+- [ ] Antigravity was enabled. Migrate the account and login state, then confirm the personal subscription, models and limits.
+- [ ] Authenticate and enable the imported Claude (CoByte) instance.
+- [ ] Authenticate and enable the imported Colab instance.
+- [ ] Authenticate and enable the imported FableAI instance.
+- [ ] Decide whether to keep the unauthenticated default Claude instance after checking for duplicates.
+- [ ] Check each provider's model list, custom models and reasoning levels.
+- [ ] Check quota, usage accounting and refresh behavior. Complete a real turn with every provider in daily use.
+
+### 2. Development environment
+
+- [ ] Import project directories and settings, then verify each project points to the intended worktree.
+- [ ] Check MCP, skills, plugins, default models and collaboration templates.
+- [ ] Check keybindings, appearance, language and personal preferences.
+- [ ] Reconcile automations and schedules before enabling them on a second server.
+- [ ] Start a new session and verify project instructions and development context load.
+- [ ] Verify the effective Git author and committer use `imTingFeng` and a non-corporate address.
+
+### 3. Real work session
+
+Use the [daily development audit](./raylane-daily-use.md) to find the controls. Keep the Server and the old installation on separate data directories.
+
+- [ ] Open a real project, start a session, read and edit files, then run terminal commands.
+- [ ] Review Git diffs, commit and push a separately authorized change.
+- [ ] Exercise subtasks, child sessions, parallel work, approvals, stop, retry and resume.
+- [ ] Close the Client during work, confirm the Server continues, then reopen the Client and reconnect to the active task.
+- [ ] Verify recovery after a computer restart.
+- [ ] Complete one real development request end to end in Raylane and record the outcome.
+
+## P1 · Engineering migration
+
+### 4. Rename regressions
+
+The earlier report marked six initial failures fixed and identified six more. It recorded a low-concurrency rerun of 860 previously timed-out files. Of the failures, 342 also reproduced in same-named tests on the old version. Keep those cases separate from confirmed rename regressions.
+
+Original host only — `%LOCALAPPDATA%\Temp\raylane-recheck-359cc97b\original-95.csv` and `retry-failures.csv` in the same directory.
+
+- [ ] Correct five TypeScript/Swift pairing fixtures and verify interoperability across iOS, desktop and Server.
+- [ ] Correct the GitHub username case-normalization assertion in repository parsing.
+- [ ] Isolate Windows symlink permission failures, rerun affected tests and classify remaining historical failures.
+
+### 5. Branches and checkouts
+
+**Protect the common Git directory.** On the original host, `E:\Raylane` depended on `E:\CoByte\.git`. Check `git worktree list` and `git rev-parse --path-format=absolute --git-common-dir` there. Preserve the common directory for as long as any checkout depends on it.
+
+- [ ] Verify the fixes and required gates, integrate `fix/raylane-rename-regressions` into `develop` and push `develop` with approval.
+- [ ] Confirm remote integration before retiring the fix branch. Recheck each original-host feature branch for unique work before removing it.
+- [ ] Make `E:\Raylane` an independent primary checkout. Recheck history, remotes, local changes and worktree dependencies.
+- [ ] Review `E:\CoByte-resume` and temporary worktrees, retire only approved unused ones and standardize future branch and checkout paths.
+
+### 6. Product identity
+
+- [ ] Audit runtime names, repository URLs, former GitHub identities, CLI commands, environment variables and configuration paths.
+- [ ] Inspect Windows launchers, shortcuts, uninstall entries, installer names, icons and version metadata.
+- [ ] Review GitHub Actions, main-branch release settings, README, developer guides and installation instructions.
+- [ ] Retire obsolete compatibility paths only after checking migration and recovery. Preserve historical commits and design archives.
+
+## P1 · First Client release
+
+Compare the [workspace design](./raylane-workspace-design.md) with the running Client. Separate missing behavior from implemented behavior awaiting acceptance.
+
+### 7. Main workspace
+
+- [ ] Check the project tree, session list and task states in the sidebar.
+- [ ] Navigate the Git-style conversation timeline, branches and minimap. Expand, collapse and locate child sessions.
+- [ ] Check the live task tray above the composer, child windows and pinning to the right sidebar.
+- [ ] Ask a read-only question with `/side`, return the result to the parent and verify independent drafts.
+- [ ] While busy, queue, prioritize and withdraw messages. Test error recovery, retry and fallback model selection.
+- [ ] Distinguish ordinary confirmations from high-risk approvals. Check `Ctrl+K` and full-page settings.
+- [ ] Disconnect and reconnect without losing drafts.
+
+### 8. Right workspace
+
+- [ ] Review current tasks, changed files and Git diffs.
+- [ ] Exercise staging, single-file rollback, commit and pull request actions on approved test work.
+- [ ] Run multiple terminal tabs and manage long-running background processes.
+- [ ] Pin and switch child sessions. Preview attachments, images and HTML.
+
+### 9. Models and quota
+
+- [ ] Check the shared entry for the primary model and collaboration mode, model search and reasoning levels.
+- [ ] Check multi-provider rings, weekly and five-hour limits, and multiple Gemini quota groups.
+- [ ] Check time to first token, total duration, throughput and cache statistics.
+- [ ] Hide and restore quotas, inspect refresh failures, switch accounts and confirm model preferences persist.
+
+## P2 · AI collaboration
+
+### 10. Delegation and review
+
+- [ ] Verify automatic, commander and current-model-only modes and L0/L1/L2 collaboration levels.
+- [ ] Decide when to reuse an owner and resume a child session based on context relevance.
+- [ ] Check parallel execution, asynchronous results, independent review, rework and final synthesis.
+- [ ] Edit model, reasoning and role settings in templates. Save, copy and apply them.
+- [ ] Compare actual cost and speed on equivalent tasks. Check multi-level AI review feedback and stale findings.
+
+### 11. Persistent assistants and memory
+
+- [ ] Give each assistant its own identity, model preferences, memory and context boundaries.
+- [ ] Link assistants and regular sessions, support many-to-many project assignment and allow sessions without a project.
+- [ ] Check takeover, continuation and handoff. Retain goals, decisions and task relationships after compaction.
+
+### 12. Proactive tasks
+
+- [ ] Support schedule, event and condition triggers for mail, messages, repository changes, progress and blocker alerts.
+- [ ] Let the Server check for changes first, stay silent on no change and suppress duplicate runs.
+- [ ] Test retries, reconnection, execution permissions and cost budgets.
+- [ ] Create, edit, pause, resume and remove rules.
+
+## P2 · Installation and remote access
+
+### 13. Independent Windows components
+
+Follow the [Windows acceptance record](../../openspec/changes/windows-component-installation/acceptance.md) for isolated checks and the clean-machine rehearsal.
+
+- [ ] Install Client alone, Server alone and both together on clean Windows.
+- [ ] Update the Client without interrupting Server tasks. Update the Server while preserving pairing and data.
+- [ ] Check boot and sign-in behavior, tray controls, stop, restart and exit.
+- [ ] Cancel, repair and roll back setup. Uninstall, reinstall and reopen retained user data.
+
+### 14. Remote access and WebRTC
+
+- [ ] Connect the local and home computers. Switch between LAN, WebRTC and relay, measuring P2P success rate and latency.
+- [ ] Recover from network loss and exercise relay unavailability.
+- [ ] Access projects, sessions and terminals remotely and switch hosts.
+- [ ] Connect a macOS browser to Windows Server. Switch an iPhone between Wi-Fi and cellular.
+
+### 15. Bots and external channels
+
+- [ ] Connect the official QQ bot and check direct and group task dispatch, approvals and receipts.
+- [ ] Integrate Feishu, DingTalk, Telegram and WeCom as needed.
+
+## P3 · Platforms and release
+
+Use the [cutover guide](./raylane-cutover.md) for prerequisites and recovery. Obtain separate approval for release tags, distribution and publication.
+
+### 16. Native iOS app
+
+- [ ] Register `eat.didyou.raylane` with Apple Developer and configure Notification Service, Widget and Share extensions.
+- [ ] Verify App Groups, Keychain, push entitlements and the App Store Connect record.
+- [ ] Compile and test Swift on macOS, generate the Xcode project and build for the simulator.
+- [ ] On an iPhone, check pairing, Face ID, message streaming, terminal, approvals, attachments and push.
+- [ ] Check Live Activity, Widget and sharing. Package and exercise a TestFlight build.
+
+### 17. macOS Client
+
+- [ ] Build separate Apple Silicon arm64 and Intel x64 packages, inspect architecture, sign and notarize.
+- [ ] Test input methods, clipboard, sleep, wake, reconnection, offline plugins and updates.
+- [ ] Check high-refresh interactions on both Windows and macOS.
+
+### 18. npm and plugins
+
+- [ ] Confirm ownership of `raylane` and `@raylane`. Configure `@raylane/plugin-sdk` and `@raylane/plugin-ui-renderer`.
+- [ ] Configure npm Trusted Publishing and run SDK package integrity checks.
+- [ ] Regenerate the production plugin catalog with release signing in place of local test signing. Verify online installation and offline loading.
+
+### 19. GitHub and release channels
+
+- [ ] Promote verified `develop` to `main` with approval. Check the default branch, protections, Actions secrets and variables.
+- [ ] Configure production domains and verify relay, plugin download and update endpoints.
+- [ ] Configure Windows code signing, verify automatic update channels and build the first production installer.
+- [ ] Publish the approved GitHub Release.
+- [ ] Publish approved npm packages.
+- [ ] Distribute the approved TestFlight build.
+
+## Final step · Retire CoByte
+
+- [ ] Verify subscriptions, a complete work session, preservation of important records and independence of the Git repository.
+- [ ] Once approved, disable old startup entries and stop the old Server.
+- [ ] Archive the old program and data. Confirm recovery is possible before deciding separately whether to uninstall.
