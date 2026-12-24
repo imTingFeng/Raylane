@@ -641,6 +641,18 @@ export function hasLegacyImportReceipt(targetStateDir: string): boolean {
   return NodeFS.existsSync(NodePath.join(targetStateDir, LEGACY_IMPORT_RECEIPT_FILENAME));
 }
 
+// The secret store also holds server and MCP signing keys that belong to the target installation.
+function providerSecretFiles(userdata: string) {
+  const dir = NodePath.join(userdata, "secrets");
+  if (!NodeFS.lstatSync(dir, { throwIfNoEntry: false })?.isDirectory()) return [];
+  return NodeFS.readdirSync(dir).flatMap((name) => {
+    if (!/^provider-(env|config)-[A-Za-z0-9_-]+\.bin$/.test(name) || /clerk/i.test(name)) return [];
+    const path = NodePath.join(dir, name);
+    const stat = NodeFS.lstatSync(path, { throwIfNoEntry: false });
+    return stat?.isFile() && stat.nlink === 1 ? [{ name, path, size: stat.size }] : [];
+  });
+}
+
 function measurePathStats(targetPath: string): {
   readonly fileCount: number;
   readonly totalBytes: number;
@@ -794,7 +806,7 @@ export function scanLegacySourceReadOnly(input: {
   const sqliteMeta = inspectSqliteCountsReadOnly(stateDbPath);
   const attachmentsStat = measurePathStats(NodePath.join(userdataDir, "attachments"));
   const usageDbStat = measurePathStats(NodePath.join(userdataDir, "usage-estimates.sqlite"));
-  const secretsStat = measurePathStats(NodePath.join(userdataDir, "secrets"));
+  const providerSecrets = providerSecretFiles(userdataDir);
   const providerAuthMeta = inspectProviderAuthReadOnly(userdataDir, supplementarySources);
   const acpMeta = inspectAcpRuntimeReadOnly(resolveLegacyRootDir(input.baseDir));
   const antigravitySessionsMeta = inspectAntigravitySessionsReadOnly(userdataDir);
@@ -847,9 +859,9 @@ export function scanLegacySourceReadOnly(input: {
     },
     {
       category: "secrets",
-      available: secretsStat.fileCount > 0,
-      fileCount: secretsStat.fileCount,
-      totalBytes: secretsStat.totalBytes,
+      available: providerSecrets.length > 0,
+      fileCount: providerSecrets.length,
+      totalBytes: providerSecrets.reduce((total, file) => total + file.size, 0),
       detail: "secrets/ (provider keys only, excludes clerk & telemetry)",
     },
     {
@@ -2400,9 +2412,35 @@ async function copyLegacyCategories(options: LegacyImportRunOptions): Promise<Le
         break;
       }
 
-      case "themes":
-      case "attachments":
       case "secrets": {
+        const files = providerSecretFiles(sourceUserdataDir);
+        const destDir = NodePath.join(options.targetStateDir, category);
+        const guard = { sourceRootDir: sourceRootDirEarly, targetRootDir: options.targetStateDir };
+        let filesCopied = 0;
+        let bytesCopied = 0;
+        for (const file of files) {
+          const result = await copyFileSafe(
+            file.path,
+            NodePath.join(destDir, file.name),
+            overwrite,
+            guard,
+          );
+          if (result.copied) {
+            filesCopied++;
+            bytesCopied += result.bytes;
+          }
+        }
+        outcomes.push({
+          category,
+          status: filesCopied ? "imported" : files.length ? "skipped-exists" : "skipped-missing",
+          filesCopied,
+          bytesCopied,
+          targetPath: destDir,
+        });
+        break;
+      }
+      case "themes":
+      case "attachments": {
         const srcDir = NodePath.join(sourceUserdataDir, category);
         const destDir = NodePath.join(options.targetStateDir, category);
         if (!NodeFS.existsSync(srcDir)) {

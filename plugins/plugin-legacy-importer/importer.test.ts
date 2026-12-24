@@ -144,6 +144,52 @@ function createLegacyFixture(baseDir: string, label: string) {
 }
 
 describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
+  it("limits provider secrets to the same files during scan and import, preserving server identity", async () => {
+    const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-provider-import-"));
+    try {
+      const baseDir = NodePath.join(root, ".cobyte");
+      const targetStateDir = NodePath.join(root, ".raylane", "userdata");
+      const source = NodePath.join(baseDir, "userdata", "secrets");
+      const target = NodePath.join(targetStateDir, "secrets");
+      NodeFS.mkdirSync(NodePath.join(source, "nested"), { recursive: true });
+      NodeFS.mkdirSync(target, { recursive: true });
+      for (const name of ["server-signing-key.bin", "mcp-oauth-signing-key.bin"]) {
+        NodeFS.writeFileSync(NodePath.join(source, name), "old");
+        NodeFS.writeFileSync(NodePath.join(target, name), "current");
+      }
+      NodeFS.writeFileSync(NodePath.join(source, "nested", "provider-env-ignored.bin"), "ignored");
+      NodeFS.writeFileSync(
+        NodePath.join(source, "provider-env-test.bin.pre-import.bak"),
+        "ignored",
+      );
+      const scan = () =>
+        scanLegacySourceReadOnly({ baseDir }).categories.find((c) => c.category === "secrets");
+      expect(scan()?.available).toBe(false);
+      for (const name of ["provider-env-test.bin", "provider-config-test.bin"]) {
+        NodeFS.writeFileSync(NodePath.join(source, name), "test");
+      }
+      expect(scan()).toMatchObject({ available: true, fileCount: 2, totalBytes: 8 });
+      const result = await runLegacyReadOnlyImport({
+        sourceBaseDir: baseDir,
+        targetStateDir,
+        categories: ["secrets"],
+        overwrite: true,
+      });
+      expect(result.outcomes[0]).toMatchObject({ filesCopied: 2, bytesCopied: 8 });
+      expect(NodeFS.readdirSync(target).sort()).toEqual([
+        "mcp-oauth-signing-key.bin",
+        "provider-config-test.bin",
+        "provider-env-test.bin",
+        "server-signing-key.bin",
+      ]);
+      for (const name of ["server-signing-key.bin", "mcp-oauth-signing-key.bin"]) {
+        expect(NodeFS.readFileSync(NodePath.join(target, name), "utf8")).toBe("current");
+      }
+    } finally {
+      NodeFS.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("auto-discovers ~/.bytedock, ~/.t3-plus, and ~/.t3, verifies shared compatibility, excludes telemetry, and leaves sources strictly read-only", async () => {
     const fakeHome = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-import-home-"));
     try {
