@@ -25,7 +25,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
-import * as Semaphore from "effect/Semaphore";
+import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
@@ -359,6 +359,7 @@ const inlineLocalImages = Effect.fn("HtmlRender.inlineLocalImages")(function* (h
 const MIN_PREVIEW_WIDTH = 240;
 const MAX_PREVIEW_WIDTH = 1_600;
 const MAX_CONCURRENT_BROWSERS = 2;
+const CAPTURE_TIMEOUT = "20 seconds";
 const MEASURE_TIMEOUT = "6 seconds";
 
 const MEASURE_FRAGMENT = htmlRenderThemeFragment(
@@ -375,7 +376,7 @@ const make = Effect.gen(function* () {
   const services = yield* Effect.context<
     FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner
   >();
-  const browsers = yield* Semaphore.make(MAX_CONCURRENT_BROWSERS);
+  const runBrowser = yield* HeadlessChrome.makeBrowserRunner(MAX_CONCURRENT_BROWSERS);
   // Keep Chrome sandboxed unless explicitly disabled; root must opt out to run.
   const noSandbox = PreviewBrowserHost.sandboxDisabled(yield* HostProcess.Environment);
   // sudo resets the environment, so the command has to name this server's home.
@@ -386,24 +387,29 @@ const make = Effect.gen(function* () {
 
   const launching = <A>(
     executable: string,
-    run: (noSandbox: boolean) => Effect.Effect<A, HeadlessChrome.HtmlRenderBrowserError>,
+    run: (
+      noSandbox: boolean,
+    ) => Effect.Effect<
+      A,
+      HeadlessChrome.HtmlRenderBrowserError,
+      FileSystem.FileSystem | Path.Path | ChildProcessSpawner.ChildProcessSpawner | Scope.Scope
+    >,
   ) =>
-    browsers.withPermits(1)(
-      run(noSandbox).pipe(
-        Effect.catchTags({
-          HtmlRenderBrowserError: (error) =>
-            error.output === undefined
-              ? Effect.fail(error)
-              : PreviewBrowserHost.diagnoseLaunchFailure({
-                  executable,
-                  setupCommand,
-                  output: error.output,
-                }).pipe(
-                  Effect.provideContext(services),
-                  Effect.flatMap((hostError) => Effect.fail(hostError ?? error)),
-                ),
-        }),
-      ),
+    runBrowser(run(noSandbox)).pipe(
+      Effect.provideContext(services),
+      Effect.catchTags({
+        HtmlRenderBrowserError: (error) =>
+          error.output === undefined
+            ? Effect.fail(error)
+            : PreviewBrowserHost.diagnoseLaunchFailure({
+                executable,
+                setupCommand,
+                output: error.output,
+              }).pipe(
+                Effect.provideContext(services),
+                Effect.flatMap((hostError) => Effect.fail(hostError ?? error)),
+              ),
+      }),
     );
 
   const measure = Effect.fn("HtmlRender.measure")(
@@ -417,7 +423,7 @@ const make = Effect.gen(function* () {
           html,
           widths: HTML_RENDER_MEASURE_WIDTHS,
           urlFragment: MEASURE_FRAGMENT,
-        }).pipe(Effect.provideContext(services)),
+        }),
       ).pipe(
         Effect.timeoutOrElse({
           duration: MEASURE_TIMEOUT,
@@ -587,7 +593,17 @@ const make = Effect.gen(function* () {
         width,
         urlFragment: htmlRenderThemeFragment(theme),
         appearance,
-      }).pipe(Effect.provideContext(services)),
+      }),
+    ).pipe(
+      Effect.timeoutOrElse({
+        duration: CAPTURE_TIMEOUT,
+        orElse: () =>
+          Effect.fail(
+            new HeadlessChrome.HtmlRenderBrowserError({
+              reason: `the page did not finish loading within ${CAPTURE_TIMEOUT}`,
+            }),
+          ),
+      }),
     );
     return {
       ...screenshot,

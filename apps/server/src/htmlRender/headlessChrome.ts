@@ -7,6 +7,8 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
+import type * as Scope from "effect/Scope";
+import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
@@ -45,7 +47,6 @@ const MAX_CONSOLE_MESSAGES = 20;
 const MAX_CONSOLE_TEXT_CHARS = 500;
 const VIEWPORT_HEIGHT = 800;
 const MAX_CAPTURE_HEIGHT = 4_000;
-const CAPTURE_TIMEOUT = "20 seconds";
 // Chrome blocks file access; images arrive inlined. Browser-only .localhost permits secure contexts and HTTP resources.
 // publicProxy blocks local networks; pinning the main frame and forbidding popups keeps captures on the page.
 const PAGE_ORIGIN = "http://t3-page.localhost";
@@ -569,6 +570,29 @@ const scratchDirectory = Effect.gen(function* () {
   );
 });
 
+// Browser.close can be acknowledged long before the process exits on Windows. Deliver the
+// result immediately, but hold the permit through teardown and join cleanup on service shutdown.
+export const makeBrowserRunner = Effect.fn("headlessChrome.makeBrowserRunner")(function* (
+  limit: number,
+) {
+  const lifetime = yield* Effect.scope;
+  const permits = yield* Semaphore.make(limit);
+  return <A, E, R>(task: Effect.Effect<A, E, R | Scope.Scope>) =>
+    Effect.gen(function* () {
+      const result = yield* Deferred.make<A, E>();
+      const browser = yield* task.pipe(
+        Effect.tap((value) => Deferred.succeed(result, value)),
+        Effect.scoped,
+        permits.withPermits(1),
+        Effect.onExit((exit) => Deferred.done(result, exit)),
+        Effect.ignoreCause,
+        Effect.interruptible,
+        Effect.forkIn(lifetime),
+      );
+      return yield* Deferred.await(result).pipe(Effect.onInterrupt(() => Fiber.interrupt(browser)));
+    });
+});
+
 export const captureHtmlScreenshot = Effect.fn("headlessChrome.captureHtmlScreenshot")(
   function* (input: {
     readonly executable: string;
@@ -596,16 +620,6 @@ export const captureHtmlScreenshot = Effect.fn("headlessChrome.captureHtmlScreen
       consoleMessages: [...page.consoleMessages(), ...browser.fakeIpNote()],
     };
   },
-  Effect.scoped,
-  Effect.timeoutOrElse({
-    duration: CAPTURE_TIMEOUT,
-    orElse: () =>
-      Effect.fail(
-        new HtmlRenderBrowserError({
-          reason: `the page did not finish loading within ${CAPTURE_TIMEOUT}`,
-        }),
-      ),
-  }),
 );
 
 /** Fresh load per width, since pages may lay out only at load. */
@@ -635,4 +649,4 @@ export const measureHtmlHeights = Effect.fn("headlessChrome.measureHtmlHeights")
       ),
     { concurrency: MEASURE_CONCURRENCY },
   );
-}, Effect.scoped);
+});

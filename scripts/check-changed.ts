@@ -368,7 +368,10 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
     const dir = path.dirname(file);
     const prefix = `${path.basename(file).replace(CODE, "")}.`;
     for (const entry of yield* fs.readDirectory(inRoot(dir))) {
-      if (entry.startsWith(prefix) && TEST.test(entry)) tests.add(path.join(dir, entry));
+      if (entry.startsWith(prefix) && TEST.test(entry)) {
+        // Git uses forward slashes, including when a Windows checkout lists the same test.
+        tests.add(path.join(dir, entry).replaceAll(path.sep, "/"));
+      }
     }
   }
   for (const test of docReaderTests(files)) tests.add(test);

@@ -31,6 +31,18 @@ import { preserveReadingPosition } from "~/lib/preserveReadingPosition";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { PluginTimelineCardHost } from "../plugin/PluginUiSlots"; // cobyte-seam-import:ui-slots-v01
 import { useTimelineAutoLoadEarlier } from "./timelineAutoLoad"; // cobyte-seam-import:ui-slots-v01
+// cobyte-idea-sync:raylane-client-ui
+import { scopedThreadKey } from "@cobyte/client-runtime/environment";
+import type { OrchestrationV2Subagent } from "@cobyte/contracts";
+import { useQuietThreadProjection } from "../../state/entities";
+import { RaylaneTimelineGitRow } from "../../raylane/RaylaneGitBranch";
+import { focusRaylaneLiveAgent } from "../../raylane/RaylaneLiveCollabTray";
+import {
+  computeTimelineGitGraph,
+  mergeBranchTicksIntoMinimapItems,
+} from "../../raylane/raylaneGitGraph";
+const EMPTY_LIVE_SUBAGENTS: ReadonlyArray<OrchestrationV2Subagent> = [];
+// end-cobyte-idea-sync:raylane-client-ui
 
 const NOOP_USE_ARTIFACT_TEMPLATE = () => {};
 const EMPTY_PENDING_APPROVALS: ReadonlyArray<PendingApproval> = [];
@@ -531,6 +543,10 @@ const ConversationTimeline = memo(function ConversationTimeline({
     setCollapsedAttemptIds(paintedCollapsedAttemptIds);
   }
   const citationThreadRef = parseScopedThreadKey(routeThreadKey);
+  // cobyte-idea-sync:raylane-client-ui
+  const liveSubagents =
+    useQuietThreadProjection(citationThreadRef)?.projection.subagents ?? EMPTY_LIVE_SUBAGENTS;
+  // end-cobyte-idea-sync:raylane-client-ui
   const openPullRequest = useOpenPrLink(citationThreadRef ?? undefined);
   const [minimapStripMap] = useState(() => new Map<string, HTMLSpanElement>());
   const normalizedFindQuery = findQuery.trim();
@@ -847,6 +863,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
     worktreeSetup,
     toolCallVisibility,
     revealedMessageId,
+    // cobyte-idea-sync:raylane-client-ui
+    keepCollaborationBranchNodes: true,
+    // end-cobyte-idea-sync:raylane-client-ui
   });
   const rows = useStableRows(rawRows, listIdentityKey);
   const matchedApprovalRequestIds = new Set<string>();
@@ -864,7 +883,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
   );
   // Run status/timestamps change per stream event; keep them out of shared row context.
   const runs = useStableHandoffRuns(runsProp);
-  const minimapItems = deriveTimelineMinimapItems(rows);
+  // cobyte-idea-sync:raylane-client-ui
+  const gitGraph = computeTimelineGitGraph(rows, liveSubagents);
+  const minimapItems = mergeBranchTicksIntoMinimapItems(
+    deriveTimelineMinimapItems(rows),
+    rows,
+    gitGraph,
+  );
+  // end-cobyte-idea-sync:raylane-client-ui
   const minimapRowIndices = minimapItems.map((item) => item.rowIndex);
   const restoreRowIndex =
     restoringThreadPosition && rememberedPosition?.atEnd === false
@@ -1514,20 +1540,41 @@ const ConversationTimeline = memo(function ConversationTimeline({
         onPauseCapture={(event) => onAudioPlaybackChange(item.id, event)}
         onEndedCapture={(event) => onAudioPlaybackChange(item.id, event)}
       >
+        {/* cobyte-idea-sync:cobyte-web-ui-v2 */}
         <div
           ref={observeLaneWidth}
           // An HTML preview can run wider than this lane, which stays the chat column's width.
-          className={cn("chat-content-lane", item.kind !== "html-render" && "overflow-x-clip")}
+          className="v2-prose chat-content-lane relative"
           data-timeline-root="true"
         >
+          {/* end-cobyte-idea-sync:cobyte-web-ui-v2 */}
           <AudioPreviewUnmountContext value={onAudioUnmount}>
-            <TimelineRowContent row={item} />
+            {/* cobyte-idea-sync:raylane-client-ui */}
+            <RaylaneTimelineGitRow
+              layout={gitGraph.get(item.id)}
+              contentClassName={item.kind !== "html-render" ? "overflow-x-clip" : undefined}
+              onFocusLive={
+                citationThreadRef
+                  ? (id) => focusRaylaneLiveAgent(scopedThreadKey(citationThreadRef), id)
+                  : undefined
+              }
+            >
+              <TimelineRowContent row={item} />
+            </RaylaneTimelineGitRow>
+            {/* end-cobyte-idea-sync:raylane-client-ui */}
           </AudioPreviewUnmountContext>
         </div>
       </div>
     </TimelineRowCtx>
   );
-  const listExtraData = { identity: listIdentityKey, rowCount: rows.length, sharedState };
+  // cobyte-idea-sync:raylane-client-ui
+  const listExtraData = {
+    identity: listIdentityKey,
+    rowCount: rows.length,
+    sharedState,
+    gitGraph,
+  };
+  // end-cobyte-idea-sync:raylane-client-ui
   const timelineListFooter = (
     <TimelineListFooter
       composerInset={anchoredEndSpace ? 0 : contentInsetEndAdjustment}
@@ -1599,6 +1646,13 @@ const ConversationTimeline = memo(function ConversationTimeline({
                 onEscalateSubtask={onEscalateSubtaskAssistantText}
               />
             ) : null}
+            {/* cobyte-idea-sync:raylane-client-ui */}
+            <div aria-hidden="true" className="rl-stage-trunk-wrap chat-composer-lane">
+              <div className="chat-content-lane relative h-full">
+                <span className="rl-stage-trunk" />
+              </div>
+            </div>
+            {/* end-cobyte-idea-sync:raylane-client-ui */}
             <LegendList<MessagesTimelineRow>
               ref={setTimelineList}
               data={rows}

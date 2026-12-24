@@ -6,7 +6,9 @@ Pages use your current theme, including custom themes, and follow light and dark
 
 Agents can place local images in a page by file path. CoByte embeds them when the page is published, so the page keeps working after the original files move or are deleted. Deleting the thread deletes its pages.
 
-Before publishing, agents check their work with screenshots from a small headless browser that CoByte keeps for itself; it never uses a browser you installed. The first preview on a machine downloads it once (about 120 MB) into CoByte's data folder, so that preview can take a minute. Browser tabs on a remote environment use the same browser, so whichever comes first downloads it. Some Linux hosts need [setup](remote-access.md#browser-host-setup) before it can start. Pages publish without it.
+Before publishing, agents can check screenshots using CoByte's own headless browser. The default Windows Server package includes the browser for offline preview. Keep the browser archive beside the server entry point. Slim packages download the pinned browser on first use if it is missing from the local cache. Both packages verify the archive before unpacking it into the server's data folder.
+
+Other builds may download the browser once (about 120 MB) on the environment host. Remote browser tabs share this installation. If setup takes more than 20 seconds, CoByte reports progress and continues installing in the background. Retry the preview once setup finishes. Some Linux hosts need [setup](remote-access.md#browser-host-setup) before the browser can start. You can still publish and interact with pages while the preview browser is unavailable.
 
 Previews can load public resources such as CDN scripts, but nothing on your local network. The machine running the environment looks up each name, and previews block names that resolve to private or reserved addresses. Clash or Mihomo in fake-IP DNS mode can return these addresses, so external resources can fail there. The preview's console messages can identify affected hostnames. Inline the resource, add its host to `fake-ip-filter`, or switch that machine's proxy DNS to `redir-host`.
 

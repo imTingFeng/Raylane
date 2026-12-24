@@ -224,6 +224,25 @@ export const isServerOwnershipHeld = (statePath: string): boolean => {
   }
 };
 
+/** Recheck a discovery result after the HTTP probe. A PID and port can outlive their owner. */
+export const matchesRuntimeOwner = Effect.fn("serverOwnership.matchesRuntimeOwner")(function* (
+  paths: { readonly serverRuntimeStatePath: string; readonly environmentIdPath: string },
+  record: PersistedServerRuntimeState,
+) {
+  if (!record.ownerId || !record.environmentId) return false;
+  const fs = yield* FileSystem.FileSystem;
+  const identity = yield* fs.readFileString(paths.environmentIdPath).pipe(Effect.option);
+  if (Option.isNone(identity) || identity.value.trim() !== record.environmentId) return false;
+  const current = yield* readPersistedServerRuntimeState(paths.serverRuntimeStatePath);
+  return (
+    Option.isSome(current) &&
+    current.value.ownerId === record.ownerId &&
+    current.value.pid === record.pid &&
+    isProcessAlive(record.pid) &&
+    isServerOwnershipHeld(paths.serverRuntimeStatePath)
+  );
+});
+
 /** Hold only the ownership lock until the scope closes, without claiming the runtime state. */
 export const holdServerOwnershipLock = Effect.fn("holdServerOwnershipLock")(function* (
   statePath: string,
@@ -304,6 +323,7 @@ export const acquireServerOwnership = Effect.fn("acquireServerOwnership")(functi
   }).pipe(Effect.forkScoped);
 
   return {
+    ownerId,
     publish: (state: PersistedServerRuntimeState) =>
       persistServerRuntimeState({ path: statePath, state: { ...state, ownerId } }),
   };

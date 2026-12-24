@@ -1,5 +1,5 @@
-import { isElectron } from "~/env";
-import { useUiStateStore } from "~/uiStateStore";
+import { readSidebarProjectSelection } from "~/hooks/useSidebarProjectGroups";
+import { resolveScopedThreadProject } from "~/lib/chatThreadActions";
 import { scopeProjectRef } from "@cobyte/client-runtime/environment";
 import {
   resolveQuickCommandLabel,
@@ -114,11 +114,11 @@ export function useQuickCommandExecutor(target: ThreadRouteTarget | null) {
 
     switch (command.actionId) {
       case "new-thread": {
-        const projectRef = resolveActiveProjectRef(target);
-        if (
-          projectRef &&
-          (isElectron || useUiStateStore.getState().sidebarProjectScopeKeys.length === 0)
-        ) {
+        const projectRef = resolveScopedThreadProject(
+          resolveActiveProjectRef(target),
+          readSidebarProjectSelection(),
+        );
+        if (projectRef) {
           void handleNewThread(projectRef);
         } else {
           openCommandPalette({ open: "new-thread-in" });

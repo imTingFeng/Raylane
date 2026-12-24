@@ -156,6 +156,7 @@ import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import { workAdmission, pauseMessage } from "../localHost/workAdmission.ts";
 import * as Exit from "effect/Exit";
 import * as FiberSet from "effect/FiberSet";
 import * as FileSystem from "effect/FileSystem";
@@ -1818,6 +1819,7 @@ const hasRunningDelegatedTasks = (subagents: ReadonlyArray<OrchestrationV2Subage
   );
 
 const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(function* () {
+  const admission = yield* workAdmission;
   const checkpointService = yield* CheckpointServiceV2;
   const commandPolicy = yield* CommandPolicyV2;
   const contextHandoffService = yield* ContextHandoffServiceV2;
@@ -19481,7 +19483,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     );
 
   // dispatchWithReceiptEffect owns the dispatch span; this wrapper selects the thread locks.
-  const dispatchWithReceipt = Effect.fnUntraced(function* (command: OrchestrationV2ServerCommand) {
+  const dispatchAccepted = Effect.fnUntraced(function* (command: OrchestrationV2ServerCommand) {
     // The latest stable run is the one with a checkpoint. Wait for a just-completed run's capture,
     // outside the locks its commit takes, so a fork right after a turn starts from that turn.
     if (
@@ -19582,6 +19584,32 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       ? withSubagentParentLock(command.threadId, dispatch)
       : dispatch;
   });
+
+  const dispatchWithReceipt = (command: OrchestrationV2ServerCommand) => {
+    const task = dispatchAccepted(command);
+    if (!admission) return task;
+    // A queued run or a reply to an outstanding request belongs to work already accepted.
+    const newWork =
+      (command.type === "message.dispatch" &&
+        !command.childReport &&
+        !command.delegatedCompletion) ||
+      (command.type === "thread.metadata.update" && !!metadataUpdateContinuation(command)) ||
+      command.type === "thread.create" ||
+      command.type === "thread.fork" ||
+      command.type === "prepared-run.retry" ||
+      command.type === "delegated_task.request" ||
+      command.type === "delegated_task.remote.request";
+    return admission.track(
+      task,
+      () =>
+        new OrchestratorDispatchError({
+          commandId: command.commandId,
+          commandType: command.type,
+          cause: new Error(pauseMessage),
+        }),
+      !newWork,
+    );
+  };
 
   const parentTaskSyncRetries = yield* FiberSet.make();
   const syncDelegatedParentTask = Effect.fn("Orchestrator.syncDelegatedParentTask")(function* (

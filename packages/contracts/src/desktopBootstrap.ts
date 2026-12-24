@@ -17,6 +17,8 @@ export const DesktopBackendBootstrap = Schema.Struct({
   desktopBootstrapSecret: Schema.optionalKey(Schema.String),
   // Fresh per launch. A backend without a control channel proves it holds this before it counts as ready; see @cobyte/shared/desktopReadinessProof.
   desktopReadinessSecret: Schema.optionalKey(Schema.String),
+  /** Opt-in Windows host with no lifetime dependency on the launching Electron process. */
+  desktopBackground: Schema.optionalKey(Schema.Boolean),
   // Absent means the backend must hydrate PATH, as WSL and older desktops require.
   shellEnvironmentPrepared: Schema.optionalKey(Schema.Boolean),
   tailscaleServeEnabled: Schema.Boolean,

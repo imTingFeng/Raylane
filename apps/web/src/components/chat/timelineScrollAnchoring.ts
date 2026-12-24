@@ -131,6 +131,46 @@ export interface RememberedTimelinePosition {
 
 const rememberedTimelinePositions = new Map<string, RememberedTimelinePosition>();
 
+// Restore the virtual list's own anchors without retaining messages or disclosure data.
+if (typeof window !== "undefined" && window.location.protocol === "cobyte:") {
+  const storageKey = "raylane.timeline-anchors.v1";
+  try {
+    const saved = window.sessionStorage.getItem(storageKey);
+    window.sessionStorage.removeItem(storageKey);
+    if (saved) {
+      const entries = JSON.parse(saved) as [string, RememberedTimelinePosition][];
+      for (const [key, position] of entries.slice(-100)) {
+        const { rowId, offsetWithinRow, scrollOffset, atEnd } = position;
+        if (
+          typeof key === "string" &&
+          typeof rowId === "string" &&
+          typeof atEnd === "boolean" &&
+          Number.isFinite(offsetWithinRow) &&
+          Number.isFinite(scrollOffset)
+        ) {
+          rememberedTimelinePositions.set(key, { rowId, offsetWithinRow, scrollOffset, atEnd });
+        }
+      }
+    }
+  } catch {
+    /* Storage can be disabled. */
+  }
+  window.addEventListener("pagehide", () => {
+    try {
+      const anchors = Array.from(
+        rememberedTimelinePositions,
+        ([key, { rowId, offsetWithinRow, scrollOffset, atEnd }]) => [
+          key,
+          { rowId, offsetWithinRow, scrollOffset, atEnd },
+        ],
+      );
+      window.sessionStorage.setItem(storageKey, JSON.stringify(anchors));
+    } catch {
+      /* Reload still works without session storage. */
+    }
+  });
+}
+
 export function readTimelinePosition(threadKey: string) {
   return rememberedTimelinePositions.get(threadKey);
 }

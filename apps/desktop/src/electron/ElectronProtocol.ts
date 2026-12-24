@@ -1,3 +1,4 @@
+import * as HostProcess from "@cobyte/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -11,6 +12,7 @@ import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 
 import * as Electron from "electron";
+import { watchLocalUi } from "./LocalUi.ts";
 
 export const DESKTOP_HOST = "app";
 const DESKTOP_PRODUCTION_SCHEME = "cobyte";
@@ -55,7 +57,10 @@ export class ElectronProtocolUnregistrationError extends Schema.TaggedError<Elec
 export type DesktopProtocolRegistrationInput = {
   readonly scheme: string;
   readonly identityFrontendApiHostname: string | undefined;
-} & ({ readonly targetOrigin: URL } | { readonly assetDirectory: string });
+} & (
+  | { readonly targetOrigin: URL }
+  | { readonly assetDirectory: string; readonly localUi?: { stateDir: string; version: string } }
+);
 
 export class ElectronProtocol extends Context.Service<
   ElectronProtocol,
@@ -141,6 +146,11 @@ const registerDesktopSchemePrivileges = Effect.sync(registerDesktopSchemePrivile
 
 export const layerSchemePrivileges = Layer.effectDiscard(registerDesktopSchemePrivileges);
 
+class DesktopHttpCacheOpenError extends Schema.TaggedError<DesktopHttpCacheOpenError>()(
+  "DesktopHttpCacheOpenError",
+  { cause: Schema.Defect() },
+) {}
+
 class ElectronProtocolFetchError extends Schema.TaggedError<ElectronProtocolFetchError>()(
   "ElectronProtocolFetchError",
   { cause: Schema.Defect() },
@@ -208,6 +218,8 @@ const proxyRequest = Effect.fn("desktop.protocol.proxyRequest")(function* (
 const serveDesktopAsset = Effect.fn("desktop.protocol.serveAsset")(function* (
   request: Request,
   assetDirectory: string,
+  snapshot?: ReadonlyMap<string, Uint8Array>,
+  entryServed?: (snapshot: ReadonlyMap<string, Uint8Array>) => void,
 ) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -223,20 +235,29 @@ const serveDesktopAsset = Effect.fn("desktop.protocol.serveAsset")(function* (
   if (assetPath !== root && !assetPath.startsWith(root + path.sep)) {
     return new Response(null, { status: 404 });
   }
-  const stat = yield* fileSystem.stat(assetPath).pipe(Effect.orElseSucceed(() => null));
+  const key = path.relative(root, assetPath).replaceAll("\\", "/");
+  const stat = snapshot
+    ? null
+    : yield* fileSystem.stat(assetPath).pipe(Effect.orElseSucceed(() => null));
   let filePath = assetPath;
-  if (stat?.type !== "File") {
+  if (stat?.type !== "File" && !snapshot?.has(key)) {
     const wantsHtml = request.headers.get("accept")?.includes("text/html") ?? false;
     if (path.extname(assetPath) !== "" && !wantsHtml) {
       return new Response(null, { status: 404 });
     }
     filePath = path.join(root, "index.html");
   }
-  const contents = yield* fileSystem.readFile(filePath).pipe(Effect.orElseSucceed(() => null));
-  if (contents === null) return new Response(null, { status: 404 });
+  const contents = snapshot
+    ? snapshot.get(path.relative(root, filePath).replaceAll("\\", "/"))
+    : yield* fileSystem.readFile(filePath).pipe(Effect.orElseSucceed(() => null));
+  if (!contents) return new Response(null, { status: 404 });
+  if (snapshot && request.method === "GET" && filePath === path.join(root, "index.html")) {
+    entryServed?.(snapshot);
+  }
   return new Response(request.method === "HEAD" ? null : new Uint8Array(contents), {
     headers: {
       "content-type": Option.getOrElse(Mime.getType(filePath), () => "application/octet-stream"),
+      ...(snapshot ? { "cache-control": "no-store" } : {}),
     },
   });
 });
@@ -251,15 +272,44 @@ export const make = Effect.gen(function* () {
     function* (input: DesktopProtocolRegistrationInput) {
       if (yield* Ref.get(registered)) return;
 
-      const contentSecurityPolicy = makeDesktopContentSecurityPolicy(input);
+      if ("assetDirectory" in input && (yield* HostProcess.Platform) === "win32") {
+        // Chromium can wait for its disk cache even on the first CORS preflight. Start
+        // opening it alongside the bundled UI so pairing retains its network timeout.
+        yield* Effect.tryPromise({
+          try: () => Electron.session.defaultSession.getCacheSize(),
+          catch: (cause) => new DesktopHttpCacheOpenError({ cause }),
+        }).pipe(
+          Effect.catch((error) =>
+            Effect.logWarning("Could not prepare the desktop HTTP cache.", error),
+          ),
+          Effect.forkScoped,
+        );
+      }
 
+      const contentSecurityPolicy = makeDesktopContentSecurityPolicy(input);
+      const localUi = "assetDirectory" in input ? input.localUi : undefined;
+      const updates = localUi
+        ? yield* Effect.acquireRelease(
+            Effect.sync(() => watchLocalUi(localUi)),
+            (watcher) => Effect.sync(() => watcher?.close()),
+          )
+        : undefined;
+
+      if (updates) yield* Effect.promise(() => updates.initial);
       yield* Effect.acquireRelease(
         Effect.try({
           try: () => {
             Electron.protocol.handle(input.scheme, async (request) => {
               if ("assetDirectory" in input) {
                 return withContentSecurityPolicy(
-                  await runPromise(serveDesktopAsset(request, input.assetDirectory)),
+                  await runPromise(
+                    serveDesktopAsset(
+                      request,
+                      input.assetDirectory,
+                      updates?.current(),
+                      updates?.entryServed,
+                    ),
+                  ),
                   contentSecurityPolicy,
                 );
               }

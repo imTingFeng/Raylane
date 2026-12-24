@@ -1,3 +1,4 @@
+import "~/index.css";
 import { createMemoryHistory } from "@tanstack/react-router";
 import {
   scopeProjectRef,
@@ -551,6 +552,7 @@ it("opening an already-locked thread converges to pinned L0 without polluting st
 });
 
 it("enabling Collaboration on a draft with multiple models clears multi-model to pinned L0", async () => {
+  await page.viewport(1400, 900);
   using _registry = { [Symbol.dispose]: () => appAtomRegistry.reset() };
   const codexId = ProviderInstanceId.make("codex");
   const modelA = createModelSelection(codexId, "gpt-5.4");

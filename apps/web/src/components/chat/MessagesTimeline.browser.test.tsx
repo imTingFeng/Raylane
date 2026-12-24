@@ -613,6 +613,28 @@ describe("MessagesTimeline work rows", () => {
 });
 
 describe("MessagesTimeline messages", () => {
+  it("keeps sent text inert even when an explicit rewind action is available", async () => {
+    setup();
+    const runId = RunId.make("click-sent-message");
+    const onRevertToTurnCount = vi.fn();
+    await using screen = await renderTimeline(
+      [message("Select or copy this prompt", { runId, inputIntent: "turn_start" })],
+      {
+        supportsConversationRollback: true,
+        threadStartCheckpointAvailable: true,
+        onRevertToTurnCount,
+      },
+    );
+    const bubble = screen.container.querySelector<HTMLElement>("[data-user-message-bubble]")!;
+    expect(bubble.textContent).toContain("Select or copy this prompt");
+    await click(bubble);
+    await click(bubble.querySelector<HTMLElement>("p") ?? bubble);
+    expect(onRevertToTurnCount).not.toHaveBeenCalled();
+    expect(screen.buttons("Copy message")).toHaveLength(1);
+    await click(screen.button("Edit from here"));
+    expect(onRevertToTurnCount).toHaveBeenCalledTimes(1);
+  });
+
   it("settles when equally long messages have very different rendered heights", async () => {
     const props = baseProps();
     const tall = message("a\n\n".repeat(6000), { role: "assistant" }, "tall");

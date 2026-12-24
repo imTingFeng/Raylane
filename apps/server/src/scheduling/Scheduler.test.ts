@@ -8,6 +8,35 @@ import * as TestClock from "effect/testing/TestClock";
 
 import * as ServerActivation from "../serverActivation.ts";
 import * as Scheduler from "./Scheduler.ts";
+import { WorkAdmission, workAdmission } from "../localHost/workAdmission.ts";
+
+it.effect("leaves due work unclaimed while a managed stop is pending", () => {
+  const gate = new WorkAdmission(() => 0);
+  return Effect.gen(function* () {
+    const scheduler = yield* Scheduler.Scheduler;
+    const ran = yield* Ref.make(0);
+    const snapshot = Effect.succeed({
+      running: 1,
+      queued: 0,
+      approvals: 1,
+      questions: 0,
+      background: 0,
+      delegated: 0,
+      scheduled: 0,
+      terminals: 0,
+    });
+    yield* gate.inspect("defer", snapshot);
+    yield* scheduler.register(
+      "scheduled-tasks",
+      Ref.update(ran, (n) => n + 1),
+    );
+    yield* TestClock.adjust("10 seconds");
+    assert.equal(yield* Ref.get(ran), 0);
+    yield* gate.inspect("cancel", snapshot);
+    yield* TestClock.adjust("5 seconds");
+    assert.equal(yield* Ref.get(ran), 1);
+  }).pipe(Effect.provide(Scheduler.layer), Effect.provideService(workAdmission, gate));
+});
 
 it.effect("keeps other sources running after a source defects", () =>
   Effect.gen(function* () {

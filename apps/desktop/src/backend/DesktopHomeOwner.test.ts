@@ -1,4 +1,7 @@
 import * as NodeSqlite from "node:sqlite";
+// @effect-diagnostics-next-line nodeBuiltinImport:off -- A real loopback listener verifies redirect handling.
+import * as NodeHttp from "node:http";
+import { ORCHESTRATION_PROTOCOL_VERSION } from "@cobyte/contracts";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
@@ -93,6 +96,89 @@ describe("DesktopHomeOwner.readLiveHomeOwner", () => {
         Option.isNone(yield* readOwnerWithRuntimeFile(JSON.stringify({ pid: 0, port: 3790 }))),
       );
     }),
+  );
+});
+
+describe("DesktopHomeOwner.discoverLocalServer", () => {
+  it.effect("verifies the locked home and refuses mismatches, redirects and stale records", () =>
+    withTempHome((userdata) =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        let redirect = false;
+        let environmentId = "paired-environment";
+        const requests: string[] = [];
+        const server = NodeHttp.createServer((request, response) => {
+          requests.push(request.url ?? "");
+          if (redirect) {
+            response.writeHead(302, { Location: "/unexpected" }).end();
+            return;
+          }
+          response.setHeader("content-type", "application/json");
+          response.end(
+            JSON.stringify({
+              environmentId,
+              label: "Local host",
+              platform: { os: "windows", arch: "x64" },
+              runtimeMode: "service",
+              serverVersion: "1.2.3",
+              capabilities: { repositoryIdentity: true },
+              orchestrationProtocolVersion: ORCHESTRATION_PROTOCOL_VERSION,
+            }),
+          );
+        });
+        yield* Effect.promise(
+          () =>
+            new Promise<void>((resolve, reject) =>
+              server.once("error", reject).listen(0, "127.0.0.1", resolve),
+            ),
+        );
+        try {
+          const address = server.address();
+          if (!address || typeof address === "string") throw new Error("Expected loopback TCP");
+          const port = address.port;
+          const record = {
+            version: 1,
+            ownerId: "current",
+            environmentId,
+            pid: process.pid,
+            startedAt: "2026-01-01T00:00:00Z",
+            port,
+            origin: "http://invalid.example",
+            serverVersion: "1.2.3",
+            runtimeMode: "service",
+            serviceManaged: true,
+            orchestrationProtocolVersion: ORCHESTRATION_PROTOCOL_VERSION,
+          };
+          yield* fs.writeFileString(`${userdata}/environment-id`, environmentId);
+          const runtimeFile = `${userdata}/server-runtime.json`;
+          yield* fs.writeFileString(runtimeFile, JSON.stringify(record));
+          assert.isNull(yield* DesktopHomeOwner.discoverLocalServer());
+          const lock = new NodeSqlite.DatabaseSync(`${userdata}/server-owner.sqlite`);
+          try {
+            lock.exec("BEGIN EXCLUSIVE;");
+            const live = yield* DesktopHomeOwner.discoverLocalServer();
+            assert.equal(live?.origin, `http://127.0.0.1:${port}`);
+            assert.equal(live?.record.runtimeMode, "service");
+            environmentId = "different";
+            assert.isNull(yield* DesktopHomeOwner.discoverLocalServer());
+            redirect = true;
+            assert.isNull(yield* DesktopHomeOwner.discoverLocalServer());
+            yield* fs.writeFileString(runtimeFile, JSON.stringify({ ...record, port: 70000 }));
+            assert.isNull(yield* DesktopHomeOwner.discoverLocalServer());
+            yield* fs.writeFileString(
+              runtimeFile,
+              JSON.stringify({ ...record, environmentId: undefined }),
+            );
+            assert.isNull(yield* DesktopHomeOwner.discoverLocalServer());
+            assert.deepEqual(requests, Array(3).fill("/.well-known/cobyte/environment"));
+          } finally {
+            lock.close();
+          }
+        } finally {
+          server.close();
+        }
+      }),
+    ),
   );
 });
 

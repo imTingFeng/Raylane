@@ -2,6 +2,7 @@ import { DESKTOP_UPDATE_RESTART_MARKER_FILE } from "@cobyte/contracts";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- Cross-process launcher contention uses real filesystem leases and IPC barriers.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeSqlite from "node:sqlite";
+import * as NodePath from "@effect/platform-node/NodePath";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as HostProcess from "@cobyte/shared/HostProcess";
@@ -22,6 +23,7 @@ import * as ProcessRunner from "../processRunner.ts";
 import { serviceLauncherLockPath } from "../serviceLauncher.ts";
 import * as BootService from "./bootService.ts";
 import { pinnedRuntimePaths } from "./pinnedRuntime.ts";
+import { posixServiceDirectory } from "./posixServiceFixture.ts";
 import { RESTORE_OOMD_WATCH_SCRIPT } from "./userManagerOom.ts";
 import {
   decodeServiceUnit,
@@ -44,7 +46,13 @@ vi.mock("node:fs", async (importOriginal) => {
       try {
         return actual.renameSync(...args);
       } catch (error) {
-        if (["EEXIST", "ENOTEMPTY"].includes((error as NodeJS.ErrnoException).code ?? "")) {
+        const code = (error as NodeJS.ErrnoException).code;
+        if (
+          code === "EEXIST" ||
+          code === "ENOTEMPTY" ||
+          (HostProcess.Platform.defaultValue() === "win32" &&
+            (code === "EPERM" || code === "EACCES"))
+        ) {
           leaseObserver.contended(String(args[1]));
         }
         throw error;
@@ -193,7 +201,7 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-boot-service-test-" });
+  const home = yield* posixServiceDirectory(fs, "t3-boot-service-test-");
   const managerUnitDir = path.join(
     managerXdgConfigHome !== undefined && path.isAbsolute(managerXdgConfigHome)
       ? managerXdgConfigHome
@@ -435,7 +443,7 @@ const makeHarness = Effect.fn("test.make_boot_service_harness")(function* (
   };
 });
 
-it.layer(NodeServices.layer)("boot service install", (it) => {
+it.layer(Layer.merge(NodeServices.layer, NodePath.layerPosix))("boot service install", (it) => {
   it.effect(
     "marks immediate and deferred service restarts without blocking on a marker error",
     () =>
@@ -528,6 +536,19 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
       }),
   );
 
+  it.effect("uses an existing CoByte POSIX runtime for the unit and its status", () =>
+    Effect.gen(function* () {
+      const { service, runtime } = yield* makeHarness("darwin");
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const entry = path.join(runtime.versionDir, "cobyte");
+      yield* fs.rename(runtime.entryPath, entry);
+      const plan = yield* service.install();
+      expect(plan.program).toEqual([entry, "__service-launcher"]);
+      expect((yield* service.status).current).toBe(true);
+    }),
+  );
+
   it.effect("enables lingering before installing and repairs stopped or disabled services", () =>
     Effect.gen(function* () {
       const { service, commands, control } = yield* makeHarness();
@@ -602,7 +623,7 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
     Effect.gen(function* () {
       const path = yield* Path.Path;
       const fs = yield* FileSystem.FileSystem;
-      const shellConfigHome = yield* fs.makeTempDirectoryScoped({ prefix: "t3-xdg-config-" });
+      const shellConfigHome = yield* posixServiceDirectory(fs, "t3-xdg-config-");
       const { makeService, home, control } = yield* makeHarness(
         "linux",
         undefined,
@@ -773,7 +794,7 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
     Effect.gen(function* () {
       const path = yield* Path.Path;
       const fs = yield* FileSystem.FileSystem;
-      const configRoot = yield* fs.makeTempDirectoryScoped({ prefix: "t3-xdg-config-" });
+      const configRoot = yield* posixServiceDirectory(fs, "t3-xdg-config-");
       const xdgConfigHome = {
         unset: undefined,
         empty: "",
@@ -1051,8 +1072,12 @@ it.layer(NodeServices.layer)("boot service install", (it) => {
         const rejection = path.join(plan.baseDir, "rejected-update");
         const databasePath = path.join(plan.baseDir, "state.sqlite");
         yield* fs.writeFileString(databasePath, "database");
+        const windows = HostProcess.Platform.defaultValue() === "win32";
+        const serverScript = windows
+          ? path.join(runtime.versionDir, "server.mjs")
+          : runtime.entryPath;
         yield* fs.writeFileString(
-          runtime.entryPath,
+          serverScript,
           `#!${process.execPath}
 import { writeFileSync } from "node:fs";
 process.on("message", message => {
@@ -1064,9 +1089,16 @@ process.on("message", message => {
 });
 `,
         );
-        yield* fs.chmod(runtime.entryPath, 0o755);
+        yield* fs.chmod(serverScript, 0o755);
         const newer = yield* makeService(undefined, "1.2.4");
         yield* makeService(undefined, "1.2.5");
+        // The manager models systemd, but the real launcher child checks the host's runtime files.
+        if (windows) {
+          for (const version of ["1.2.3", "1.2.4", "1.2.5"]) {
+            const entry = pinnedRuntimePaths(path, plan.baseDir, version, "win32").entryPath;
+            yield* fs.writeFileString(entry, "");
+          }
+        }
         const snapshot = Promise.withResolvers<void>();
         const milestone = Promise.withResolvers<void>();
         const script = path.join(plan.baseDir, "launcher-contention.mjs");
@@ -1078,7 +1110,13 @@ import cp from "node:child_process";
 import { syncBuiltinESMExports } from "node:module";
 const server = Promise.withResolvers();
 const originalSpawn = cp.spawn;
-cp.spawn = (...args) => { const child = originalSpawn(...args); server.resolve(child); return child; };
+cp.spawn = (command, args, options) => {
+  const child = process.platform === "win32" && command.endsWith("cobyte.exe")
+    ? originalSpawn(process.execPath, [${JSON.stringify(serverScript)}, ...args], options)
+    : originalSpawn(command, args, options);
+  server.resolve(child);
+  return child;
+};
 process.on("message", async message => {
   if (message === "installed") (await server.promise).send("request-update");
 });
@@ -1274,7 +1312,7 @@ process.disconnect();
       control.active = true;
 
       const fs = yield* FileSystem.FileSystem;
-      const otherHome = yield* fs.makeTempDirectoryScoped({ prefix: "t3-doctor-other-" });
+      const otherHome = yield* posixServiceDirectory(fs, "t3-doctor-other-");
       const other = yield* makeService(undefined, "1.2.3", otherHome);
       commands.length = 0;
       expect(yield* other.withStopped(Effect.sync(() => control.active))).toBe(true);
@@ -1288,7 +1326,7 @@ process.disconnect();
       const plan = yield* service.install();
       const unit = yield* fs.readFileString(plan.unitPath);
       const path = yield* Path.Path;
-      const otherHome = yield* fs.makeTempDirectoryScoped({ prefix: "t3-other-home-" });
+      const otherHome = yield* posixServiceDirectory(fs, "t3-other-home-");
 
       const other = yield* makeService(undefined, "1.2.3", path.join(otherHome, ".cobyte"));
       commands.length = 0;
@@ -1301,7 +1339,7 @@ process.disconnect();
       expect(commands).toEqual([]);
       expect((yield* other.status).otherBaseDir).toBe(baseDir);
 
-      const quoted = yield* makeService(undefined, "1.2.3", path.join(otherHome, 'T3 "Data"'));
+      const quoted = yield* makeService(undefined, "1.2.3", path.join(otherHome, "Theo's T3"));
       commands.length = 0;
       const unloadable = yield* quoted.install().pipe(Effect.flip);
       expect(unloadable._tag).toBe("BootServiceBaseDirUnsupportedError");
@@ -1316,7 +1354,7 @@ process.disconnect();
       const { service, fs, baseDir, commands, makeService } = yield* makeHarness();
       yield* service.install();
       const path = yield* Path.Path;
-      const linkDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-symlink-home-" });
+      const linkDir = yield* posixServiceDirectory(fs, "t3-symlink-home-");
       const aliasDir = path.join(linkDir, "a$$b");
       yield* fs.symlink(baseDir, aliasDir);
 
@@ -1337,7 +1375,7 @@ process.disconnect();
     Effect.gen(function* () {
       const { fs, commands, invocations, control, makeService } = yield* makeHarness();
       const path = yield* Path.Path;
-      const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-handoff-" });
+      const home = yield* posixServiceDirectory(fs, "t3-handoff-");
       const baseDir = path.join(home, "T3 Data 100%", "${UNSET}", "$literal");
       const outside = yield* makeService(undefined, "1.2.3", baseDir);
       const plan = yield* outside.install();

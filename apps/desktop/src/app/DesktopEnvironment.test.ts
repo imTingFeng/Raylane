@@ -38,6 +38,41 @@ const makeEnvironment = (
 ) => DesktopEnvironment.DesktopEnvironment.pipe(Effect.provide(layerEnvironment(overrides, env)));
 
 describe("DesktopEnvironment", () => {
+  it.effect("loads the standalone client from its own assets without a server sidecar", () =>
+    Effect.gen(function* () {
+      const environment = yield* makeEnvironment(
+        { platform: "win32", dirname: "/repo/apps/desktop/dist-electron-client" },
+        {
+          COBYTE_DESKTOP_CLIENT_ONLY: "true",
+          VITE_DEV_SERVER_URL: "http://localhost:5173",
+          COBYTE_PORT: "not-a-server-port",
+        },
+      );
+      assert.isTrue(environment.clientOnly);
+      assert.isFalse(environment.isDevelopment);
+      assert.equal(environment.stateDir, "/Users/alice/.cobyte/client");
+      assert.equal(environment.clientAssetsDir, "/repo/apps/web/dist-client");
+    }),
+  );
+
+  it.effect("keeps the installed Windows client separate from the combined app", () =>
+    Effect.gen(function* () {
+      const environment = yield* makeEnvironment(
+        {
+          platform: "win32",
+          isPackaged: true,
+          appPath: "/client/resources/app.asar",
+          resourcesPath: "/client/resources",
+        },
+        { COBYTE_DESKTOP_CLIENT_ONLY: "true" },
+      );
+      assert.equal(environment.displayName, "Raylane Client");
+      assert.equal(environment.appUserModelId, "dev.cobyte.client");
+      assert.equal(environment.clientAssetsDir, "/client/resources/app.asar/apps/web/dist-client");
+      assert.equal(environment.stateDir, "/Users/alice/.cobyte/client");
+    }),
+  );
+
   it.effect("uses the packaged Windows server sidecar as the backend root", () =>
     Effect.gen(function* () {
       const environment = yield* makeEnvironment({
@@ -48,6 +83,7 @@ describe("DesktopEnvironment", () => {
       });
 
       assert.equal(environment.appRoot, "/install/resources/app.asar");
+      assert.equal(environment.appUserModelId, "dev.cobyte.desktop");
       assert.equal(environment.serverRoot, "/install/resources/server.asar");
       assert.equal(
         environment.backendEntryPath,

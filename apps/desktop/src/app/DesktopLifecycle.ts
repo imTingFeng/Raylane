@@ -3,6 +3,7 @@ import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import { notifyComponentQuit } from "../ipc/methods/localComponents.ts";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
@@ -93,18 +94,20 @@ function addScopedListener<Args extends ReadonlyArray<unknown>>(
   ).pipe(Effect.asVoid);
 }
 
-const requestDesktopShutdownAndWait = Effect.fn("desktop.lifecycle.requestShutdownAndWait")(
-  function* (
-    afterBoundsFlush: Effect.Effect<void> = Effect.void,
-  ): Effect.fn.Return<void, never, DesktopShutdown.DesktopShutdown | DesktopWindow.DesktopWindow> {
-    const shutdown = yield* DesktopShutdown.DesktopShutdown;
-    const desktopWindow = yield* DesktopWindow.DesktopWindow;
-    yield* desktopWindow.flushMainWindowBounds;
-    yield* afterBoundsFlush;
-    yield* shutdown.request;
-    yield* shutdown.awaitComplete;
-  },
-);
+const requestDesktopShutdown = Effect.fn("desktop.lifecycle.requestShutdown")(function* () {
+  const shutdown = yield* DesktopShutdown.DesktopShutdown;
+  const desktopWindow = yield* DesktopWindow.DesktopWindow;
+  const electronWindow = yield* ElectronWindow.ElectronWindow;
+  yield* desktopWindow.flushMainWindowBounds;
+  // Shutdown unregisters IPC while the backend drains. Close renderers before their next sync read.
+  yield* electronWindow.destroyAll.pipe(
+    Effect.catchCause((cause) =>
+      logLifecycleError("failed to destroy windows before shutdown", { cause }),
+    ),
+  );
+  yield* shutdown.request;
+  return shutdown;
+});
 
 interface QuitState {
   phase: "running" | "waiting" | "allowed";
@@ -173,6 +176,7 @@ function handleBeforeQuit(
   electronApp: ElectronApp.ElectronApp["Service"],
   postQuitWatchdog: PostQuitWatchdog,
   quit: QuitState,
+  explicitClientQuit: boolean,
 ): void {
   if (quit.phase === "allowed") {
     void runEffect(
@@ -194,20 +198,12 @@ function handleBeforeQuit(
   void runEffect(
     Effect.gen(function* () {
       const state = yield* DesktopState.DesktopState;
-      const shutdown = yield* DesktopShutdown.DesktopShutdown;
-      const desktopWindow = yield* DesktopWindow.DesktopWindow;
-      const electronWindow = yield* ElectronWindow.ElectronWindow;
       const electronApp = yield* ElectronApp.ElectronApp;
       yield* startWaitingForShutdown(quit);
-      yield* Ref.set(state.quitting, true);
+      const alreadyQuitting = yield* Ref.getAndSet(state.quitting, true);
+      if (explicitClientQuit && !alreadyQuitting) yield* notifyComponentQuit;
       yield* logLifecycleInfo("before-quit received");
-      yield* desktopWindow.flushMainWindowBounds;
-      yield* electronWindow.destroyAll.pipe(
-        Effect.catchCause((cause) =>
-          logLifecycleError("failed to destroy windows before shutdown", { cause }),
-        ),
-      );
-      yield* shutdown.request;
+      const shutdown = yield* requestDesktopShutdown();
       const completed = yield* shutdown.awaitComplete.pipe(
         Effect.timeoutOption(SHUTDOWN_AUTO_EXIT_TIMEOUT),
       );
@@ -286,7 +282,8 @@ function quitFromSignal(
       if (wasQuitting) return;
       yield* startWaitingForShutdown(quit);
       yield* logLifecycleInfo("process signal received", { signal });
-      yield* requestDesktopShutdownAndWait();
+      const shutdown = yield* requestDesktopShutdown();
+      yield* shutdown.awaitComplete;
       quit.phase = "allowed";
       yield* electronApp.quit;
     }).pipe(Effect.withSpan("desktop.lifecycle.processSignal")),
@@ -303,7 +300,8 @@ export const make = DesktopLifecycle.of({
     yield* Effect.gen(function* () {
       yield* Effect.yieldNow;
       yield* Ref.set(state.quitting, true);
-      yield* requestDesktopShutdownAndWait();
+      const shutdown = yield* requestDesktopShutdown();
+      yield* shutdown.awaitComplete;
       if (environment.isDevelopment) {
         yield* electronApp.exit(75);
         return;
@@ -359,9 +357,27 @@ export const make = DesktopLifecycle.of({
         ),
       );
     });
+    let closedLastWindow = false;
     yield* electronApp.on("before-quit", (event: Electron.Event) => {
-      handleBeforeQuit(event, runEffect, electronApp, postQuitWatchdog, quit);
+      handleBeforeQuit(
+        event,
+        runEffect,
+        electronApp,
+        postQuitWatchdog,
+        quit,
+        environment.platform === "win32" && environment.clientOnly && !closedLastWindow,
+      );
     });
+    if (environment.clientOnly && environment.isPackaged) {
+      yield* electronApp.on("second-instance", () => {
+        void runEffect(
+          Effect.gen(function* () {
+            const state = yield* DesktopState.DesktopState;
+            if (!(yield* Ref.get(state.quitting))) yield* desktopWindow.activate;
+          }),
+        );
+      });
+    }
     yield* electronApp.on("activate", () => {
       void runEffect(
         Effect.gen(function* () {
@@ -372,6 +388,7 @@ export const make = DesktopLifecycle.of({
       );
     });
     yield* electronApp.on("window-all-closed", () => {
+      closedLastWindow = true;
       void runEffect(
         Effect.gen(function* () {
           const app = yield* ElectronApp.ElectronApp;

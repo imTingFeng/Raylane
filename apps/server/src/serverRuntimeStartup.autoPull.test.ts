@@ -34,11 +34,13 @@ import * as ServerSettings from "./serverSettings.ts";
 import * as ServerSecretStore from "./auth/ServerSecretStore.ts";
 import * as GitVcsDriver from "./vcs/GitVcsDriver.ts";
 
-it.effect("parks automatic pull until activation without delaying command readiness", () =>
+it.effect("waits for discovery after activation without waiting for automatic pull", () =>
   Effect.gen(function* () {
     const activation = yield* Deferred.make<void>();
     const prepared = yield* Deferred.make<void>();
     const commitTrial = yield* Deferred.make<void>();
+    const publishing = yield* Deferred.make<void>();
+    const published = yield* Deferred.make<void>();
     const statusCalled = yield* Deferred.make<string>();
     const statusInterrupted = yield* Deferred.make<void>();
     const cwd = "/auto-pull-project";
@@ -182,11 +184,20 @@ it.effect("parks automatic pull until activation without delaying command readin
       yield* Deferred.succeed(commitTrial, undefined);
       yield* Deferred.await(activation);
       expect(yield* Deferred.await(statusCalled)).toBe(cwd);
+      const first = yield* Effect.raceFirst(
+        Deferred.await(publishing).pipe(Effect.as("publishing")),
+        startup.awaitCommandReady.pipe(Effect.as("ready")),
+      );
+      expect(first).toBe("publishing");
+      yield* Deferred.succeed(published, undefined);
       yield* startup.awaitCommandReady;
     }).pipe(
       Effect.provide(
         ServerRuntimeStartup.layerWithOptions({
           activate: Deferred.succeed(activation, undefined).pipe(Effect.asVoid),
+          awaitDiscovery: Deferred.succeed(publishing, undefined).pipe(
+            Effect.andThen(Deferred.await(published)),
+          ),
           awaitAuxiliaryParked: Effect.void,
         }).pipe(Layer.provide(dependencies)),
       ),

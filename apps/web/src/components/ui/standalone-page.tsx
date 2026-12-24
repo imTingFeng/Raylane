@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 
+import { APP_PRODUCT_NAME } from "~/branding";
 import { CoByteWordmark } from "../CoByteWordmark";
+
+const prefixLength = import.meta.env.MODE === "client" ? 3 : 2;
 
 export function StandalonePage({ children }: { readonly children: ReactNode }) {
   return (
@@ -23,13 +26,11 @@ export function StandalonePageHeader({
   return (
     <>
       <div className="flex items-baseline justify-between gap-3 text-muted-foreground">
-        <span className="flex items-center gap-1.5" role="img" aria-label="CoByte">
+        <span className="flex items-center gap-1.5" role="img" aria-label={APP_PRODUCT_NAME}>
           <CoByteWordmark className="size-4 shrink-0 text-foreground" aria-hidden />
           <span className="text-lg font-semibold tracking-tight">
-            {/* oxlint-disable-next-line cobyte/no-untranslated-copy -- product wordmark */}
-            <span className="text-brand-accent">{"Co"}</span>
-            {/* oxlint-disable-next-line cobyte/no-untranslated-copy -- product wordmark */}
-            <span className="text-foreground">{"Byte"}</span>
+            <span className="text-brand-accent">{APP_PRODUCT_NAME.slice(0, prefixLength)}</span>
+            <span className="text-foreground">{APP_PRODUCT_NAME.slice(prefixLength)}</span>
           </span>
         </span>
         {context ? <span className="text-sm">{context}</span> : null}

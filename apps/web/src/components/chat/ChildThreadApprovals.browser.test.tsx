@@ -50,3 +50,21 @@ it("shows a failed decision and clears the error when the user retries", async (
   await screen.getByRole("button", { name: "Approve", exact: true }).click();
   await expect.element(screen.getByRole("alert")).not.toBeInTheDocument();
 });
+
+it("only hides approvals covered in this environment", async () => {
+  const thread = setup();
+  const coveredThreadIds = new Set([thread.threadId]);
+  await using screen = await render(
+    <ChildThreadApprovals
+      threadRef={{ ...thread, environmentId: EnvironmentId.make("other") }}
+      coveredThreadIds={coveredThreadIds}
+    />,
+  );
+  await expect.element(screen.getByRole("button", { name: "Approve", exact: true })).toBeVisible();
+  await screen.rerender(
+    <ChildThreadApprovals threadRef={thread} coveredThreadIds={coveredThreadIds} />,
+  );
+  await expect
+    .element(screen.getByRole("button", { name: "Approve", exact: true }))
+    .not.toBeInTheDocument();
+});

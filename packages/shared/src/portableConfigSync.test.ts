@@ -173,6 +173,29 @@ describe("portableConfigSync", () => {
             L1: { instanceId: "gemini_src", model: "gemini-4-neon" },
             L2: { instanceId: "skipped_src", model: "legacy-1" },
           },
+          conditionalRoutes: [
+            {
+              id: "critic",
+              condition: "[cobyte:visual] Inspect a render",
+              enabled: true,
+              target: {
+                instanceId: "gemini_src",
+                model: "gemini-4-carbon",
+                options: [{ id: "thought_level", value: "high" }],
+              },
+            },
+            {
+              id: "unused",
+              condition: "Legacy",
+              enabled: false,
+              target: { instanceId: "skipped_src", model: "legacy-1" },
+            },
+          ],
+          reviewSettings: {
+            deliveryReview: "deep",
+            reviewModelSelection: { instanceId: "gemini_src", model: "gemini-4-carbon" },
+          },
+          fallbackModelSelection: { instanceId: "fable_src", model: "fable-5.2" },
           preferDelegation: true,
           delegationStrategy: "tiered",
           instructions: "",
@@ -303,6 +326,27 @@ describe("portableConfigSync", () => {
     expect(tpl.tierModels.L0?.instanceId).toBe("fable_new_stub");
     expect(tpl.tierModels.L1?.instanceId).toBe("gemini_local");
     expect(tpl.tierModels.L2).toBeNull();
+    expect(tpl.conditionalRoutes).toEqual([
+      {
+        id: "critic",
+        condition: "[cobyte:visual] Inspect a render",
+        enabled: true,
+        target: {
+          instanceId: "gemini_local",
+          model: "gemini-4-carbon",
+          options: [{ id: "thought_level", value: "high" }],
+        },
+      },
+    ]);
+    expect(result.warnings).toContainEqual(expect.stringContaining('Skipped route "unused"'));
+    expect(tpl.reviewSettings).toEqual({
+      deliveryReview: "deep",
+      reviewModelSelection: { instanceId: "gemini_local", model: "gemini-4-carbon" },
+    });
+    expect(tpl.fallbackModelSelection).toEqual({
+      instanceId: "fable_new_stub",
+      model: "fable-5.2",
+    });
 
     const profiles = result.settingsPatch.coordinatorModelProfiles as Record<string, any>;
     expect(Object.keys(profiles).sort()).toEqual([
@@ -312,6 +356,23 @@ describe("portableConfigSync", () => {
     expect(profiles["fable_new_stub:fable-5.2"].providerInstanceId).toBe("fable_new_stub");
     expect(result.settingsPatch.coordinatorReviewDefaults?.reviewOnlyInstanceIds).toEqual([
       "fable_new_stub",
+    ]);
+  });
+
+  it("exports providers used only by specialist, review or fallback bindings", () => {
+    const snapshot = extractPortableSettingsSnapshot({
+      coordinatorRoleTemplates: {
+        auto: {
+          conditionalRoutes: [{ id: "art", target: { instanceId: "critic", model: "visual" } }],
+          reviewSettings: { reviewModelSelection: { instanceId: "reviewer", model: "review" } },
+          fallbackModelSelection: { instanceId: "backup", model: "reserve" },
+        },
+      },
+    });
+    expect(snapshot.providers.map((p) => [p.sourceInstanceId, p.referencedBy])).toEqual([
+      ["backup", ["template:auto.fallback"]],
+      ["critic", ["template:auto.route:art"]],
+      ["reviewer", ["template:auto.review"]],
     ]);
   });
 

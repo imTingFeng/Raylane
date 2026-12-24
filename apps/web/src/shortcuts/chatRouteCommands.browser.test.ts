@@ -62,7 +62,7 @@ describe("chat route commands", () => {
     expect(pressEscape().defaultPrevented).toBe(false);
   });
 
-  it("stays out of the way off the chat route and under modal pages", () => {
+  it("leaves Escape to pairing and settings, including nested settings pages", () => {
     const { router, navigate } = routerAt([{ routeId: "__root__", pathname: "/pair" }]);
     using stack = new DisposableStack();
     stack.defer(installChatRouteCommands(router));
@@ -71,9 +71,11 @@ describe("chat route commands", () => {
 
     expect(pressEscape().defaultPrevented).toBe(false);
 
-    navigate([...CHAT, { routeId: "/_chat/settings", pathname: "/settings" }]);
-    expect(pressEscape().defaultPrevented).toBe(false);
-    expect(useThreadSelectionStore.getState().selectedThreadKeys.size).toBe(1);
+    for (const pathname of ["/settings", "/settings/environments"]) {
+      navigate([...CHAT, { routeId: "/_chat/settings", pathname }]);
+      expect(pressEscape().defaultPrevented).toBe(false);
+      expect(useThreadSelectionStore.getState().selectedThreadKeys.size).toBe(1);
+    }
 
     navigate(CHAT);
     expect(pressEscape().defaultPrevented).toBe(true);

@@ -223,9 +223,8 @@ export function useSideChat(input: {
           useComposerDraftStore.getState().setModelSelection(targetRef, modelSelection);
         },
         appendCitation,
-        openThread: (parentRef, targetThreadId) => {
-          useRightPanelStore.getState().openThread(parentRef, targetThreadId);
-        },
+        openThread: (parentRef, targetThreadId) =>
+          useRightPanelStore.getState().openThread(parentRef, targetThreadId),
         newThreadId,
         newMessageId,
         nowIso: () => new Date().toISOString(),

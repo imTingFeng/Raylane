@@ -915,6 +915,16 @@ function deriveUnsettledRunId(
   return isSettled ? null : latestRun.runId;
 }
 
+function collaborationBranchEntryIds(entries: ReadonlyArray<TimelineEntry>): ReadonlySet<string> {
+  const kept = new Set<string>();
+  for (const entry of entries) {
+    if (entry.kind === "event" && entry.projectedItem.item.type === "subagent") {
+      kept.add(entry.id);
+    }
+  }
+  return kept;
+}
+
 // Children can outlive their launching turn; keep cards visible while the footer counts them.
 function liveSubagentCardEntryIds(entries: ReadonlyArray<TimelineEntry>): ReadonlySet<string> {
   const visible = new Set<string>();
@@ -1643,6 +1653,8 @@ export function deriveMessagesTimelineRows(
     worktreeSetup?: WorktreeSetupSnapshot | null;
     toolCallVisibility?: ToolCallVisibility;
     revealedMessageId?: MessageId | null;
+    /** Keep settled subagent forks and notable background commands visible outside turn folds. */
+    keepCollaborationBranchNodes?: boolean;
   },
   resolve: MessageResolver = m,
 ): MessagesTimelineRow[] {
@@ -1678,7 +1690,13 @@ export function deriveMessagesTimelineRows(
     failedRunIds,
     input.usageLimitRunId ?? null,
   );
-  const liveSubagentEntryIds = liveSubagentCardEntryIds(timelineEntries);
+  const keptBranchEntryIds = input.keepCollaborationBranchNodes
+    ? collaborationBranchEntryIds(timelineEntries)
+    : new Set<string>();
+  const liveSubagentEntryIds =
+    keptBranchEntryIds.size > 0
+      ? new Set([...liveSubagentCardEntryIds(timelineEntries), ...keptBranchEntryIds])
+      : liveSubagentCardEntryIds(timelineEntries);
   const retainedAssistantReplyIds = retainedAssistantReplyEntryIds(timelineEntries);
   const supersededFoldsByAnchorEntryId = deriveSupersededAttemptFolds(
     timelineEntries,
@@ -2078,7 +2096,8 @@ export function deriveMessagesTimelineRows(
         timelineEntry.entry.itemType === "system_notice" ||
         timelineEntry.entry.itemType === "notification" ||
         timelineEntry.entry.itemType === "todo_list" ||
-        timelineEntry.entry.questionAnswer !== undefined
+        timelineEntry.entry.questionAnswer !== undefined ||
+        keptBranchEntryIds.has(timelineEntry.id)
       ) {
         nextRows.push({
           kind: "work",
@@ -2106,6 +2125,7 @@ export function deriveMessagesTimelineRows(
           nextEntry.entry.itemType === "notification" ||
           nextEntry.entry.itemType === "todo_list" ||
           nextEntry.entry.questionAnswer !== undefined ||
+          keptBranchEntryIds.has(nextEntry.id) ||
           isPendingApproval(nextEntry.entry) ||
           activeWorkEntryIds.has(nextEntry.id) ||
           collapsedEntryIds.has(nextEntry.id) ||
@@ -2267,6 +2287,7 @@ export function deriveMessagesTimelineRows(
     if (timelineEntry.kind === "event") {
       const previous = nextRows.at(-1);
       if (
+        !input.keepCollaborationBranchNodes &&
         timelineEntry.projectedItem.item.type === "subagent" &&
         previous?.kind === "event" &&
         previous.projectedItem.item.type === "subagent" &&

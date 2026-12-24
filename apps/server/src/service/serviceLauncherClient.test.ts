@@ -272,15 +272,16 @@ it.effect("ignores launcher context inherited without an IPC channel", () =>
 );
 
 it.layer(NodeServices.layer)("self-update launchers", (it) => {
-  it.effect(
-    "updates custom install and PATH launchers, including versions older than fromVersion",
-    () =>
+  it.effect.each(["t3", "cobyte"])(
+    "updates custom install and PATH launchers to a %s runtime, including versions older than fromVersion",
+    (name) =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-update-" });
         const baseDir = path.join(root, ".cobyte");
-        const exe = (version: string) => path.join(baseDir, "runtime/versions", version, "t3");
+        const exe = (version: string) =>
+          path.join(baseDir, "runtime/versions", version, version === "2.0.0" ? name : "t3");
         const installed = path.join(root, "custom/bin/t3");
         const onPath = path.join(root, "bin/t3");
         for (const file of [exe("1.0.0"), exe("1.5.0"), exe("2.0.0")]) {
@@ -296,8 +297,9 @@ it.layer(NodeServices.layer)("self-update launchers", (it) => {
           Effect.provideService(HostProcess.Environment, {
             HOME: root,
             COBYTE_INSTALL_BIN_DIR: path.dirname(installed),
-            PATH: path.dirname(onPath),
+            PATH: path.relative(root, path.dirname(onPath)),
           }),
+          Effect.provideService(HostProcess.WorkingDirectory, root),
         );
 
         // The script is rewritten and the legacy symlink becomes one.
@@ -347,8 +349,9 @@ it.layer(NodeServices.layer)("self-update launchers", (it) => {
       yield* ServiceLauncherClient.repointLaunchers({ baseDir, targetVersion: "2.0.0" }).pipe(
         Effect.provideService(HostProcess.Environment, {
           HOME: root,
-          PATH: path.dirname(onPath),
+          PATH: path.relative(root, path.dirname(onPath)),
         }),
+        Effect.provideService(HostProcess.WorkingDirectory, root),
         Effect.provideService(FileSystem.FileSystem, failingFs),
         Effect.provide(Logger.layer([logger], { mergeWithExisting: false })),
       );
@@ -382,8 +385,9 @@ it.layer(NodeServices.layer)("self-update launchers", (it) => {
       yield* ServiceLauncherClient.repointLaunchers({ baseDir, targetVersion: "2.0.0" }).pipe(
         Effect.provideService(HostProcess.Environment, {
           HOME: root,
-          PATH: path.dirname(onPath),
+          PATH: path.relative(root, path.dirname(onPath)),
         }),
+        Effect.provideService(HostProcess.WorkingDirectory, root),
       );
 
       assert.equal(yield* fs.readFileString(installed), "user-owned file");
@@ -454,7 +458,7 @@ it.layer(NodeServices.layer)("self-update launchers", (it) => {
       yield* ServiceLauncherClient.repointLaunchers({ baseDir, targetVersion: "2.0.0" }).pipe(
         Effect.provideService(HostProcess.Environment, {
           HOME: root,
-          PATH: `:${path.dirname(onPath)}`,
+          PATH: `:${path.relative(cwd, path.dirname(onPath))}`,
         }),
         Effect.provideService(HostProcess.WorkingDirectory, cwd),
       );

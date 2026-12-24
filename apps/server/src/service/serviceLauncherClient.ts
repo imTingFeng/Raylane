@@ -15,6 +15,7 @@ import packageJson from "../../package.json" with { type: "json" };
 import {
   pinnedRuntimePaths,
   pinnedRuntimeVersionsDir,
+  resolvePinnedRuntimePaths,
   readPosixLauncherTarget,
   writePosixLauncher,
 } from "./pinnedRuntime.ts";
@@ -171,7 +172,7 @@ export const repointLaunchers = Effect.fn("cloud.service_launcher_client.repoint
     for (const directory of searchPath.split(":")) {
       // Like the shell, an empty entry of a nonempty PATH is the working directory.
       if (directory.length === 0 && searchPath.length === 0) continue;
-      const candidate = path.join(directory || cwd, "t3");
+      const candidate = path.resolve(cwd, directory, "t3");
       if (directory.length === 0) {
         // The shell passes over a working-directory entry it cannot run and keeps searching.
         const info = yield* fs.stat(candidate).pipe(Effect.option);
@@ -196,7 +197,7 @@ export const repointLaunchers = Effect.fn("cloud.service_launcher_client.repoint
       }
     }
     const versionsDir = pinnedRuntimeVersionsDir(path, input.baseDir);
-    const target = pinnedRuntimePaths(path, input.baseDir, input.targetVersion, platform);
+    const paths = pinnedRuntimePaths(path, input.baseDir, input.targetVersion, platform);
     for (const launchedAs of candidates) {
       yield* Effect.scoped(
         Effect.gen(function* () {
@@ -222,6 +223,7 @@ export const repointLaunchers = Effect.fn("cloud.service_launcher_client.repoint
             path.isAbsolute(relative)
           )
             return;
+          const target = yield* resolvePinnedRuntimePaths(fs, path, platform, paths);
           yield* writePosixLauncher({
             launcher: launchedAs,
             executable: target.entryPath,

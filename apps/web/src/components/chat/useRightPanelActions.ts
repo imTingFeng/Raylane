@@ -13,7 +13,7 @@ import { scopeThreadRef } from "@cobyte/client-runtime/environment";
 import { sideThreadComposer, sideThreadKindOf } from "@cobyte/client-runtime/side-thread";
 import { readThreadShell } from "../../state/entities";
 import { scopedThreadKey } from "@cobyte/client-runtime/environment";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -21,6 +21,7 @@ import {
 import { useDiffPanelStore } from "../../diffPanelStore";
 import { type ThreadPanelPresentation } from "../../rightPanelLayout";
 import {
+  isLinkedItemsSurface,
   selectThreadPanelOpen,
   type RightPanelSurface,
   useRightPanelStore,
@@ -29,7 +30,7 @@ import { requestWorkspaceFocus } from "../../lib/workspaceFocus";
 import { setActivePreviewTab } from "../../previewStateStore";
 import { isBrowserSettingsReadError } from "../../browser/openFileInPreview";
 import { addBrowserSurface } from "../preview/addBrowserSurface";
-import { focusActivePanelTerminal, focusTerminal } from "../../lib/terminalFocus";
+import { focusTerminal } from "../../lib/terminalFocus";
 import { subscribePreviewAction } from "../preview/previewActionBus";
 import { floatDeviceSurface } from "../preview/agentOpenedPreviews";
 import { browserMiniPlayerSource, usePreviewMiniPlayerStore } from "../../previewMiniPlayerStore";
@@ -40,6 +41,12 @@ import { openDeviceSetupDialog } from "./ChatOverlayHosts";
 import { previewEnvironment } from "../../state/preview";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { registerActiveChatPanelHandlers } from "../workspace/activeChatActionsBridge";
+import {
+  activeThreadTool,
+  activeThreadToolGroup,
+  useWorkspaceLayoutStore,
+  visibleThreadPanel,
+} from "../workspace/workspaceLayoutStore";
 import type { ChatShortcutCommands } from "./useChatShortcuts";
 interface RightPanelActionsInput {
   readonly activeThreadRef: ScopedThreadRef | null;
@@ -60,7 +67,6 @@ interface RightPanelActionsInput {
   readonly canOperatePreview: boolean;
   readonly diffOpen: boolean;
   readonly previewPanelOpen: boolean;
-  readonly rightPanelOpen: boolean;
   readonly canMaximizeRightPanel: boolean;
   readonly rightPanelMaximized: boolean;
   readonly supportsPullRequests: boolean;
@@ -68,7 +74,6 @@ interface RightPanelActionsInput {
   readonly gitCwd: string | null;
   readonly activeProjectCwd: string | null;
   readonly onDiffPanelOpen: (() => void) | undefined;
-  readonly closeRightPanelSurface: (surface: RightPanelSurface) => void;
 }
 
 /**
@@ -77,7 +82,6 @@ interface RightPanelActionsInput {
  */
 export function useRightPanelActions(input: RightPanelActionsInput) {
   const {
-    closeRightPanelSurface,
     activeThreadRef,
     activeProject,
     activeRightPanelSurface,
@@ -94,7 +98,6 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     canOperatePreview,
     diffOpen,
     previewPanelOpen,
-    rightPanelOpen,
     canMaximizeRightPanel,
     rightPanelMaximized,
     supportsPullRequests,
@@ -105,16 +108,43 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   } = input;
 
   const openPreview = useAtomCommand(previewEnvironment.open, { reportFailure: false });
-  const onToggleDiff = () => {
-    if (!isServerThread) {
-      return;
-    }
-    if (!diffOpen) {
-      onDiffPanelOpen?.();
-    }
+  const closePreviewPanel = () => {
     if (activeThreadRef) {
-      useRightPanelStore.getState().toggle(activeThreadRef, "diff");
+      if (activeRightPanelSurface?.kind === "preview" && activeRightPanelSurface.resourceId) {
+        usePreviewMiniPlayerStore
+          .getState()
+          .open(activeThreadRef, browserMiniPlayerSource(activeRightPanelSurface.resourceId));
+      } else if (activeRightPanelSurface?.kind === "device" && activeRightPanelSurface.target) {
+        floatDeviceSurface(
+          activeThreadRef,
+          { kind: "device", ...activeRightPanelSurface.target },
+          deviceStateLoaded ? deviceState : null,
+        );
+      }
+      useRightPanelStore.getState().setMaximized(activeThreadRef, false);
+      useRightPanelStore.getState().close(activeThreadRef);
     }
+  };
+  const closePreviewPanelStable = useStableCallback(closePreviewPanel);
+  const parkTool = (kind: "diff" | "files" | "preview") => {
+    if (!activeThreadRef) return false;
+    const dock = useWorkspaceLayoutStore.getState();
+    const visible = visibleThreadPanel(dock.layout, activeThreadRef, kind);
+    if (!visible) return false;
+    dock.closePanel(visible.id);
+    if (
+      activeRightPanelSurface?.kind === kind ||
+      (kind === "files" && activeRightPanelSurface?.kind === "file")
+    ) {
+      if (kind === "preview") closePreviewPanel();
+      else useRightPanelStore.getState().close(activeThreadRef);
+    }
+    return true;
+  };
+  const onToggleDiff = () => {
+    if (!isServerThread || !activeThreadRef || parkTool("diff")) return;
+    useRightPanelStore.getState().open(activeThreadRef, "diff");
+    onDiffPanelOpen?.();
   };
   const onToggleDiffStable = useStableCallback(onToggleDiff);
   const createBrowserSurface = (profileId?: string, duplicateFrom?: PreviewSessionSnapshot) => {
@@ -185,28 +215,10 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     useRightPanelStore.getState().openFile(activeThreadRef, relativePath);
   };
   const openFileSurfaceStable = useStableCallback(openFileSurface);
-  const closePreviewPanel = () => {
-    if (activeThreadRef) {
-      if (activeRightPanelSurface?.kind === "preview" && activeRightPanelSurface.resourceId) {
-        usePreviewMiniPlayerStore
-          .getState()
-          .open(activeThreadRef, browserMiniPlayerSource(activeRightPanelSurface.resourceId));
-      } else if (activeRightPanelSurface?.kind === "device" && activeRightPanelSurface.target) {
-        floatDeviceSurface(
-          activeThreadRef,
-          { kind: "device", ...activeRightPanelSurface.target },
-          deviceStateLoaded ? deviceState : null,
-        );
-      }
-      useRightPanelStore.getState().setMaximized(activeThreadRef, false);
-      useRightPanelStore.getState().close(activeThreadRef);
-    }
-  };
-  const closePreviewPanelStable = useStableCallback(closePreviewPanel);
   const togglePreviewPanel = () => {
     if (!activeThreadRef || !browserAvailable) return;
     if (previewPanelOpen) {
-      closePreviewPanel();
+      parkTool("preview");
       return;
     }
     if (!canOperatePreview) return;
@@ -246,14 +258,25 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     }
   };
   const activateRightPanelSurfaceStable = useStableCallback(activateRightPanelSurface);
-  const toggleRightPanel = () => {
-    if (!activeThreadRef) return;
-    if (rightPanelOpen) {
-      closePreviewPanel();
-      return;
+  const [menuOwner, setMenuOwner] = useState<string | null>(null);
+  const threadKey = activeThreadRef ? scopedThreadKey(activeThreadRef) : null;
+  const toolMenuOpen = threadKey !== null && menuOwner === threadKey;
+  const setToolMenuOpen = useStableCallback((open: boolean) => {
+    setMenuOwner(open ? threadKey : null);
+  });
+  const parkActiveTool = useStableCallback(() => {
+    if (activeThreadRef && isLinkedItemsSurface(activeRightPanelSurface)) {
+      useRightPanelStore.getState().close(activeThreadRef);
+      return true;
     }
-    useRightPanelStore.getState().toggleVisibility(activeThreadRef);
-    focusActivePanelTerminal(activeThreadRef);
+    const kind = activeThreadTool(useWorkspaceLayoutStore.getState().layout, activeThreadRef);
+    if (!kind) return false;
+    return parkTool(kind);
+  });
+  const toggleRightPanel = () => {
+    if (!activeThreadRef || !activeProject) return false;
+    if (!parkActiveTool()) setToolMenuOpen(!toolMenuOpen);
+    return true;
   };
   const toggleRightPanelStable = useStableCallback(toggleRightPanel);
   const toggleThreadPanel = () => {
@@ -279,7 +302,9 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   const toggleRightPanelMaximized = () => {
     if (!canMaximizeRightPanel || !activeThreadRef) return;
     if (!rightPanelMaximized) requestWorkspaceFocus({ area: "panel" });
-    useRightPanelStore.getState().setMaximized(activeThreadRef, !rightPanelMaximized);
+    const dock = useWorkspaceLayoutStore.getState();
+    const group = activeThreadToolGroup(dock.layout, activeThreadRef);
+    if (group) dock.toggleMaximizeGroup(group);
   };
   const toggleRightPanelMaximizedStable = useStableCallback(toggleRightPanelMaximized);
   const moveRightPanelSurface = (surfaceId: string, toIndex: number) => {
@@ -333,7 +358,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
   });
   const toggleFilesQuickAction = useStableCallback(() => {
     if (!activeThreadRef || !activeProject) return false;
-    useRightPanelStore.getState().toggle(activeThreadRef, "files");
+    if (!parkTool("files")) addFilesSurface();
     return true;
   });
   const togglePullRequestsQuickAction = useStableCallback(() => {
@@ -375,15 +400,20 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
       if (!event.repeat) toggleRightPanelMaximized();
     },
     "threadPanel.toggle": () => toggleThreadPanel(),
-    "rightPanel.close": ({ event }) => {
-      if (!activeRightPanelSurface) return false;
-      if (!event.repeat) closeRightPanelSurface(activeRightPanelSurface);
+    "rightPanel.new": ({ event }) => {
+      if (!activeThreadRef || !activeProject) return false;
+      if (!event.repeat) setToolMenuOpen(true);
     },
+    "rightPanel.close": ({ event }) => event.repeat || parkActiveTool(),
     "diff.toggle": () => onToggleDiff(),
   } satisfies ChatShortcutCommands;
 
   return {
     shortcuts,
+    toolMenuOpen,
+    setToolMenuOpen,
+    parkActiveTool,
+    togglePreviewPanelStable,
     activateRightPanelSurfaceStable,
     addDeviceSurfaceStable,
     addDiffSurfaceStable,

@@ -36,6 +36,7 @@ function ThreadNowLine({
       role={announce ? "alert" : undefined}
       className={cn(lineClassName, "items-baseline")}
       data-thread-now-line="true"
+      data-thread-now-id={item.id}
     >
       <span aria-hidden className="flex size-3.5 shrink-0 self-center items-center justify-center">
         {item.icon}

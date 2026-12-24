@@ -1,4 +1,6 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+// @effect-diagnostics-next-line nodeBuiltinImport:off -- The fixture serves desktop readiness challenges.
+import * as NodeHttp from "node:http";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import { currentDesktopBootstrapToken } from "@cobyte/shared/desktopBootstrapToken";
@@ -9,6 +11,7 @@ import {
 } from "@cobyte/shared/desktopReadinessProof";
 import * as HostProcess from "@cobyte/shared/HostProcess";
 import * as Clock from "effect/Clock";
+import * as Fiber from "effect/Fiber";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -20,6 +23,8 @@ import { ChildProcessSpawner } from "effect/process";
 
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import * as DesktopBackendConfiguration from "./DesktopBackendConfiguration.ts";
+import * as DesktopBackgroundServer from "./DesktopBackgroundServer.ts";
+import * as ElectronSafeStorage from "../electron/ElectronSafeStorage.ts";
 import * as DesktopShellEnvironment from "../shell/DesktopShellEnvironment.ts";
 import * as DesktopConfig from "../app/DesktopConfig.ts";
 import * as DesktopServerExposure from "./DesktopServerExposure.ts";
@@ -227,6 +232,118 @@ const withPackagedWslHarness = <A, E, R>(
   }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)));
 
 describe("DesktopBackendConfiguration", () => {
+  it.effect("persists only ciphertext and refuses a replayed readiness proof", () =>
+    withHarness(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const { stateDir, path } = yield* DesktopEnvironment.DesktopEnvironment;
+        const session = yield* DesktopBackgroundServer.createSession();
+        const persisted = yield* fs.readFileString(
+          path.join(stateDir, "desktop-background-key.enc"),
+        );
+        assert.equal(persisted, "c0ffee");
+        const firstRequest = Promise.withResolvers<{
+          challenge: string;
+          response: NodeHttp.ServerResponse;
+        }>();
+        let previousProof: string | undefined;
+        const server = NodeHttp.createServer((request, response) => {
+          const challenge = new URL(request.url!, "http://localhost").searchParams.get(
+            DESKTOP_READINESS_CHALLENGE_PARAM,
+          )!;
+          if (previousProof !== undefined) response.end(previousProof);
+          else firstRequest.resolve({ challenge, response });
+        });
+        yield* Effect.promise(
+          () =>
+            new Promise<void>((resolve, reject) =>
+              server.once("error", reject).listen(0, "127.0.0.1", resolve),
+            ),
+        );
+        try {
+          const address = server.address();
+          if (!address || typeof address === "string") throw new Error("Expected loopback TCP");
+          const origin = `http://127.0.0.1:${address.port}`;
+          const reconnect = yield* DesktopBackgroundServer.resumeSession(origin, 123).pipe(
+            Effect.forkChild,
+          );
+          const { challenge, response } = yield* Effect.promise(() => firstRequest.promise);
+          previousProof = yield* desktopReadinessProof(session.readinessSecret, challenge);
+          response.end(previousProof);
+          const resumed = yield* Fiber.join(reconnect);
+          assert.deepEqual(resumed, { ...session, attachPid: 123 });
+          const denied = yield* DesktopBackgroundServer.resumeSession(origin, 123).pipe(
+            Effect.flip,
+          );
+          assert.equal(denied._tag, "BackgroundServerUnavailable");
+        } finally {
+          server.close();
+        }
+      }).pipe(
+        Effect.provide(
+          Layer.effect(
+            ElectronSafeStorage.ElectronSafeStorage,
+            Effect.sync(() => {
+              let protectedValue = "";
+              return ElectronSafeStorage.ElectronSafeStorage.of({
+                isEncryptionAvailable: Effect.succeed(true),
+                selectedStorageBackend: Effect.succeedNone,
+                encryptString: (value) =>
+                  Effect.sync(() => {
+                    protectedValue = value;
+                    return Uint8Array.of(192, 255, 238);
+                  }),
+                decryptString: (encrypted) =>
+                  Effect.sync(() => {
+                    assert.deepEqual(encrypted, Uint8Array.of(192, 255, 238));
+                    return protectedValue;
+                  }),
+              });
+            }),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  it.effect("reattaches once and uses authenticated HTTP readiness without client pipes", () =>
+    withHarness(
+      Effect.gen(function* () {
+        const configuration = yield* DesktopBackendConfiguration.DesktopBackendConfiguration;
+        yield* configuration.configureBackground({
+          bootstrapSecret: "session-key",
+          readinessSecret: "proof-key",
+          attachPid: 42,
+        });
+        const joined = yield* configuration.resolvePrimary;
+        assert.equal(joined.attachPid, 42);
+        assert.equal(joined.bootstrap.desktopBackground, true);
+        assert.equal(
+          joined.bootstrap.desktopBootstrapToken,
+          yield* configuration.currentBootstrapToken(joined.bootstrap.desktopBootstrapSecret!),
+        );
+        assert.isUndefined(joined.bootstrap.desktopBrowserFd);
+        assert.isUndefined(joined.bootstrap.desktopTelemetryControlFd);
+        assert.isUndefined(joined.bootstrap.desktopAppUpdate);
+        const probe = yield* joined.readinessProbe!;
+        const challenge = new URL(probe.path, joined.httpBaseUrl).searchParams.get(
+          DESKTOP_READINESS_CHALLENGE_PARAM,
+        )!;
+        assert.isFalse(yield* probe.accept("incorrect"));
+        assert.isTrue(yield* probe.accept(yield* desktopReadinessProof("proof-key", challenge)));
+        const secondary = yield* configuration.resolveWsl({ port: 4999, distro: "Ubuntu" });
+        assert.notEqual(
+          secondary.bootstrap.desktopBootstrapSecret,
+          joined.bootstrap.desktopBootstrapSecret,
+        );
+        assert.isUndefined(secondary.bootstrap.desktopBackground);
+        const restarted = yield* configuration.resolvePrimary;
+        assert.isUndefined(restarted.attachPid);
+        assert.isTrue(restarted.bootstrap.desktopBackground);
+      }),
+    ),
+  );
+
   it.effect("resolvePrimary produces a stable scoped bootstrap token", () =>
     withHarness(
       Effect.gen(function* () {
@@ -271,7 +388,7 @@ describe("DesktopBackendConfiguration", () => {
           ).pipe(Effect.provide(NodeCrypto.layerMac)),
         );
         assert.equal(
-          yield* configuration.currentBootstrapToken,
+          yield* configuration.currentBootstrapToken(first.bootstrap.desktopBootstrapSecret!),
           first.bootstrap.desktopBootstrapToken,
         );
       }),
@@ -1042,6 +1159,8 @@ describe("DesktopBackendConfiguration", () => {
         Layer.provideMerge(DesktopAppSettings.layerTest()),
         Layer.provideMerge(DesktopWslServerTree.layerTest()),
         Layer.provideMerge(DesktopWslEnvironment.layer),
+        // Keep the real availability probe independent of the runner's WSL installation.
+        Layer.provideMerge(Layer.succeed(HostProcess.Environment, { WINDIR: "/missing/windows" })),
         Layer.provideMerge(
           Layer.succeed(
             ChildProcessSpawner.ChildProcessSpawner,

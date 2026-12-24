@@ -1,5 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
-import { AuthOrchestrationOperateScope, type ScopedThreadRef } from "@cobyte/contracts";
+import {
+  AuthOrchestrationOperateScope,
+  type ThreadId,
+  type ScopedThreadRef,
+} from "@cobyte/contracts";
 import type { ChildThreadApproval } from "@cobyte/client-runtime/state/thread-requests";
 import { fullAccessOverrideExplanation } from "@cobyte/client-runtime/state/thread-requests";
 import {
@@ -84,12 +88,25 @@ function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
   );
 }
 
-export function ChildThreadApprovals({ threadRef }: { threadRef: ScopedThreadRef | null }) {
+export function ChildThreadApprovals({
+  threadRef,
+  coveredThreadIds,
+}: {
+  threadRef: ScopedThreadRef | null;
+  coveredThreadIds?: ReadonlySet<ThreadId>;
+}) {
   const approvals = useAtomValue(childThreadApprovalsAtom(threadRef));
-  if (approvals.length === 0) return null;
+  const visibleApprovals = coveredThreadIds?.size
+    ? approvals.filter(
+        (entry) =>
+          entry.thread.environmentId !== threadRef?.environmentId ||
+          !coveredThreadIds.has(entry.thread.threadId),
+      )
+    : approvals;
+  if (visibleApprovals.length === 0) return null;
   return (
     <div className="mb-2 flex max-h-80 flex-col gap-2 overflow-auto">
-      {approvals.map((entry) => (
+      {visibleApprovals.map((entry) => (
         <ChildApproval
           key={JSON.stringify([
             entry.thread.environmentId,

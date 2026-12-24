@@ -213,6 +213,11 @@ export const make = Effect.gen(function* () {
     },
     serverVersion: packageJson.version,
     orchestrationProtocolVersion: ORCHESTRATION_PROTOCOL_VERSION,
+    runtimeMode: launcher.managed
+      ? "service"
+      : serverConfig.mode === "desktop" && serverConfig.desktopBootstrapToken !== undefined
+        ? "desktop-managed"
+        : "standalone",
     ...(databaseMigration === undefined ? {} : { databaseMigration }),
     capabilities: {
       repositoryIdentity: true,

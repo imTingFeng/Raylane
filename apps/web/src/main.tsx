@@ -13,9 +13,26 @@ import { chunkLoadState } from "./lib/chunkReloadGuard";
 const stopTrackingKeyboardLayout = trackKeyboardLayout();
 import.meta.hot?.dispose(stopTrackingKeyboardLayout);
 
+// Scopes the Raylane paper palette; set before first paint so no V2 colors flash.
+document.documentElement.classList.add("raylane-ui");
+
 const router = startAppServices();
 
-const app = <AppRoot router={router} />;
+function ClientReady() {
+  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Acknowledge the mounted renderer to the native rollback timer.
+  React.useEffect(() => {
+    if (document.querySelector('meta[name="raylane-ui"]'))
+      window.dispatchEvent(new Event("raylane-ui-ready"));
+  }, []);
+  return null;
+}
+
+const app = (
+  <>
+    <AppRoot router={router} />
+    <ClientReady />
+  </>
+);
 
 export const startup = router
   .load()

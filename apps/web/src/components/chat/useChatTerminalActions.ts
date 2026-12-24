@@ -54,7 +54,12 @@ import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { previewEnvironment } from "../../state/preview";
 import { readEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { registerActiveChatTerminalToggle } from "../workspace/activeChatActionsBridge";
+import { registerActiveChatTerminalActions } from "../workspace/activeChatActionsBridge";
+import {
+  openThreadDockPanel,
+  useWorkspaceLayoutStore,
+  visibleThreadPanel,
+} from "../workspace/workspaceLayoutStore";
 import type { ChatShortcutCommands } from "./useChatShortcuts";
 const SCRIPT_TERMINAL_COLS = 120;
 const SCRIPT_TERMINAL_ROWS = 30;
@@ -68,6 +73,7 @@ export interface TerminalLaunchContext {
 interface ChatTerminalActionsInput {
   readonly environmentId: EnvironmentId;
   readonly composerRef: ComposerHandleRef;
+  readonly canAddTerminalContext: boolean;
   readonly terminalUiState: ReturnType<typeof selectThreadTerminalUiState>;
   readonly activeThread: EnvironmentThreadShell | undefined;
   readonly activeThreadId: ThreadId | null;
@@ -92,6 +98,7 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
   const {
     environmentId,
     composerRef,
+    canAddTerminalContext,
     terminalUiState,
     activeThread,
     activeThreadId,
@@ -142,19 +149,24 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
   const setTerminalOpen = (open: boolean) => {
     if (!activeThreadRef) return;
     storeSetTerminalOpen(activeThreadRef, open);
-    focusActiveDrawerTerminal(activeThreadRef);
+    if (open) focusActiveDrawerTerminal(activeThreadRef);
   };
   const setTerminalOpenStable = useStableCallback(setTerminalOpen);
-  const toggleTerminalVisibility = () => {
+  const terminalPanelOpen = useWorkspaceLayoutStore(
+    (state) => visibleThreadPanel(state.layout, activeThreadRef, "terminal") !== null,
+  );
+  const openV2TerminalPanel = () => {
     if (!activeThreadRef) return;
-    const nextOpen = !terminalUiState.terminalOpen;
+    openThreadDockPanel(activeThreadRef, "terminal");
+  };
+  const revealTerminal = () => {
     if (
-      nextOpen &&
-      !readEnvironmentScope(environmentId, AuthTerminalReadScope) &&
-      !hasTerminalWriteAccess()
+      !activeThreadRef ||
+      (!readEnvironmentScope(environmentId, AuthTerminalReadScope) && !hasTerminalWriteAccess())
     )
-      return;
-    if (nextOpen && hasTerminalWriteAccess() && terminalUiState.terminalIds.length === 0) {
+      return false;
+    openV2TerminalPanel();
+    if (hasTerminalWriteAccess() && terminalUiState.terminalIds.length === 0) {
       // Server-created setup terminals exist before this client's drawer mounts.
       // Reuse them before allocating a shell from the still-empty UI state.
       // The server lists a closing terminal until its close finishes, which would end the reopen.
@@ -165,36 +177,42 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
       if (existingTerminalId !== undefined) {
         storeEnsureTerminal(activeThreadRef, existingTerminalId, { open: true, active: true });
         focusActiveDrawerTerminal(activeThreadRef);
-        return;
+        return true;
       }
-      void terminalActions.launchTerminal({
+      const launched = terminalActions.launchTerminal({
         place: (terminalId) => storeEnsureTerminal(activeThreadRef, terminalId, { open: true }),
-      })?.result;
+      });
+      if (!launched) return false;
+      void launched.result;
       focusActiveDrawerTerminal(activeThreadRef);
-      return;
+    } else if (terminalUiState.terminalIds.length > 0) {
+      setTerminalOpen(true);
     }
-    setTerminalOpen(nextOpen);
+    return true;
   };
-  const toggleTerminalVisibilityStable = useStableCallback(toggleTerminalVisibility);
-  const toggleTerminalVisibilityQuickAction = useStableCallback(() => {
+  const revealTerminalStable = useStableCallback(revealTerminal);
+  const toggleTerminalVisibilityStable = useStableCallback(() => {
     if (!activeThreadRef) return false;
-    const nextOpen = !terminalUiState.terminalOpen;
-    if (
-      nextOpen &&
-      !readEnvironmentScope(environmentId, AuthTerminalReadScope) &&
-      !hasTerminalWriteAccess()
-    ) {
-      return false;
-    }
-    toggleTerminalVisibility();
+    const store = useWorkspaceLayoutStore.getState();
+    if (!visibleThreadPanel(store.layout, activeThreadRef, "terminal")) return revealTerminal();
+    store.closePanel("terminal");
+    setTerminalOpen(false);
     return true;
   });
 
   // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- registers the active chat's terminal toggle so pinned quick commands reuse server setup terminals, permissions, and focus handoff
   useEffect(() => {
     if (!activeThreadRef) return undefined;
-    return registerActiveChatTerminalToggle(activeThreadRef, toggleTerminalVisibilityQuickAction);
-  }, [activeThreadRef, toggleTerminalVisibilityQuickAction]);
+    return registerActiveChatTerminalActions(activeThreadRef, {
+      toggle: toggleTerminalVisibilityStable,
+      addContext: canAddTerminalContext ? addTerminalContextToDraftStable : undefined,
+    });
+  }, [
+    activeThreadRef,
+    addTerminalContextToDraftStable,
+    canAddTerminalContext,
+    toggleTerminalVisibilityStable,
+  ]);
 
   const splitTerminal = (direction: "horizontal" | "vertical" = "horizontal") => {
     if (!activeThreadRef || hasReachedSplitLimit) return;
@@ -290,6 +308,7 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
       ...(options?.env ? { extraEnv: options.env } : {}),
     });
     if (!launched) return;
+    openV2TerminalPanel();
     const targetTerminalId = launched.terminalId;
     focusTerminal(activeThreadRef, targetTerminalId);
     const openResult = await launched.result;
@@ -380,6 +399,7 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
   const runShellCommandStable = useStableCallback(runShellCommand);
   const addTerminalSurface = () => {
     if (!activeThreadRef) return;
+    openV2TerminalPanel();
     const launched = terminalActions.launchTerminal({
       place: (terminalId) =>
         useRightPanelStore.getState().openTerminal(activeThreadRef, terminalId),
@@ -455,19 +475,11 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
   };
   const requestClosePanelTerminalStable = useStableCallback(requestClosePanelTerminal);
   const openTerminalIfClosed = () => {
-    if (!terminalUiState.terminalOpen) setTerminalOpen(true);
+    if (!terminalPanelOpen) openV2TerminalPanel();
   };
   // A focused right-panel terminal takes the split/new/close chords; otherwise they act on the drawer.
   const shortcuts = {
-    "terminal.toggle": () => {
-      if (
-        !terminalUiState.terminalOpen &&
-        !readEnvironmentScope(environmentId, AuthTerminalReadScope) &&
-        !hasTerminalWriteAccess()
-      )
-        return false;
-      toggleTerminalVisibility();
-    },
+    "terminal.toggle": toggleTerminalVisibilityStable,
     "terminal.previous": ({ terminalFocusOwner }) => {
       if (!activeThreadRef || !terminalFocusOwner) return false;
       return cycleThreadTerminal(activeThreadRef, terminalFocusOwner, "previous");
@@ -494,7 +506,8 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
         requestClosePanelTerminal(activeRightPanelSurface.activeTerminalId);
         return;
       }
-      if (terminalUiState.terminalOpen) requestCloseTerminal(terminalUiState.activeTerminalId);
+      if (terminalPanelOpen && terminalUiState.activeTerminalId)
+        requestCloseTerminal(terminalUiState.activeTerminalId);
     },
     "terminal.new": ({ terminalFocusOwner }) => {
       if (!hasTerminalWriteAccess()) return false;
@@ -506,7 +519,6 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
   return {
     shortcuts,
     activatePanelTerminalStable,
-    addTerminalContextToDraftStable,
     addTerminalSurfaceStable,
     closePanelTerminalStable,
     createNewTerminalStable,
@@ -519,6 +531,8 @@ export function useChatTerminalActions(input: ChatTerminalActionsInput) {
     splitPanelTerminalStable,
     splitPanelTerminalVerticalStable,
     splitTerminalStable,
+    terminalPanelOpen,
+    revealTerminalStable,
     toggleTerminalVisibilityStable,
   };
 }

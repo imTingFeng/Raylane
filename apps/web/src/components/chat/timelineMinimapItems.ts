@@ -18,6 +18,13 @@ export interface TimelineMinimapItem {
   readonly rowIndex: number;
   readonly userText: string | null;
   readonly assistantText: string | null;
+  readonly branchKind?: "fork" | "merge" | undefined;
+  readonly branchBrand?: "gpt" | "claude" | "gemini" | "process" | "neutral" | undefined;
+  readonly branchLane?: number | undefined;
+  readonly branchIds?: ReadonlyArray<string> | undefined;
+  readonly branchActive?: boolean | undefined;
+  readonly branchFailed?: boolean | undefined;
+  readonly branchContinuesBelow?: boolean | undefined;
 }
 
 export function deriveTimelineMinimapItems(

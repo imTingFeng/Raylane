@@ -105,6 +105,7 @@ export class ServerConfig extends Context.Service<
     readonly desktopBootstrapToken: string | undefined;
     readonly desktopBootstrapSecret?: string | undefined;
     readonly desktopReadinessSecret?: string | undefined;
+    readonly desktopBackground?: boolean;
     readonly shellEnvironmentPrepared?: boolean | undefined;
     readonly desktopTelemetryFd?: number | undefined;
     readonly desktopTelemetryControlFd?: number | undefined;
@@ -292,7 +293,13 @@ const makeTest = Effect.fn("ServerConfig.makeTest")(function* (
 export const layerTest = (cwd: string, baseDirOrPrefix: string | { readonly prefix: string }) =>
   Layer.effect(ServerConfig, makeTest(cwd, baseDirOrPrefix));
 
+declare const __COBYTE_SERVER_ONLY__: boolean;
+export const serverOnlyBuild =
+  typeof __COBYTE_SERVER_ONLY__ !== "undefined" && __COBYTE_SERVER_ONLY__;
+
 export const resolveStaticDir = Effect.fn(function* () {
+  // A sibling Web build must never silently expose a UI on a standalone API host.
+  if (serverOnlyBuild) return undefined;
   const { join, resolve } = yield* Path.Path;
   const { exists } = yield* FileSystem.FileSystem;
   const bundledClient = resolve(join(import.meta.dirname, "client"));

@@ -14,6 +14,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as TestClock from "effect/testing/TestClock";
 import * as NodeDgram from "node:dgram";
 import * as NodeHttp from "node:http";
 import * as NodeURL from "node:url";
@@ -21,7 +22,7 @@ import * as NodeURL from "node:url";
 import { resolveAttachmentPathById } from "../attachmentStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as HtmlRender from "./HtmlRender.ts";
-import { HtmlRenderBrowserError } from "./headlessChrome.ts";
+import { HtmlRenderBrowserError, makeBrowserRunner } from "./headlessChrome.ts";
 import * as PreviewBrowser from "../preview/PreviewBrowser.ts";
 import * as PreviewBrowserHost from "../preview/PreviewBrowserHost.ts";
 
@@ -55,6 +56,34 @@ const layerTest = layerHtmlRender();
 const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 describe("HtmlRender", () => {
+  it.effect(
+    "delivers a screenshot before slow shutdown without freeing the browser slot early",
+    () =>
+      Effect.gen(function* () {
+        const runBrowser = yield* makeBrowserRunner(1);
+        const closing = yield* Deferred.make<void>();
+        const closed = yield* Deferred.make<void>();
+        const first = yield* runBrowser(
+          Effect.gen(function* () {
+            yield* Effect.addFinalizer(() =>
+              Deferred.succeed(closing, undefined).pipe(
+                Effect.andThen(Effect.sleep("25 seconds")),
+                Effect.andThen(Deferred.succeed(closed, undefined)),
+              ),
+            );
+            return "png";
+          }),
+        ).pipe(Effect.forkChild);
+        yield* Deferred.await(closing);
+        const next = yield* runBrowser(Deferred.isDone(closed)).pipe(Effect.forkChild);
+        yield* TestClock.adjust("20 seconds");
+        const returned = first.pollUnsafe();
+        yield* TestClock.adjust("5 seconds");
+        expect(returned).toEqual(Exit.succeed("png"));
+        expect(yield* Fiber.join(next)).toBe(true);
+      }),
+  );
+
   it.effect("inlines local images by absolute path and leaves URLs and relative paths alone", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

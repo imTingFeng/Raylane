@@ -160,6 +160,26 @@ describe("DesktopAppIdentity", () => {
     ),
   );
 
+  it.effect("keeps the standalone client's encrypted catalog and Electron profile together", () =>
+    withIdentity(
+      Effect.gen(function* () {
+        const identity = yield* DesktopAppIdentity.DesktopAppIdentity;
+        assert.equal(yield* identity.resolveUserDataPath, "/workspace/client-home/client/electron");
+      }),
+      {
+        legacyPathExists: true,
+        environment: {
+          platform: "win32",
+          env: {
+            COBYTE_DESKTOP_CLIENT_ONLY: "true",
+            COBYTE_HOME: "/workspace/client-home",
+            VITE_DEV_SERVER_URL: "http://localhost:5173",
+          },
+        },
+      },
+    ),
+  );
+
   it.effect("keeps using the legacy development profile", () =>
     withIdentity(
       Effect.gen(function* () {

@@ -4,12 +4,15 @@ import * as UpdateCenter from "./methods/updateCenter.ts";
 
 import { receiveProviderAuthCallback, cancelProviderAuthCallback } from "./methods/providerAuth.ts";
 import * as DesktopIpc from "./DesktopIpc.ts";
+import { hasComponents, manageLocalComponent } from "./methods/localComponents.ts";
 import { installNotificationBadge } from "./methods/notificationBadge.ts";
 import { getClientSettings, setClientSettings } from "./methods/clientSettings.ts";
 import { getConnectionCatalog, setConnectionCatalog } from "./methods/connectionCatalog.ts";
 import {
   getHostEnvironmentId,
   getLocalEnvironmentEnabled,
+  getLocalServerMode,
+  setKeepAliveOnClientExit,
   setLocalEnvironmentEnabled,
 } from "./methods/localEnvironment.ts";
 import {
@@ -56,6 +59,7 @@ import {
   pasteAsText,
   probeRemoteEditors,
   revealWindow,
+  windowControl,
   pickFolder,
   toLocalBackendPath,
   pickProjectFavicon,
@@ -99,13 +103,43 @@ import {
 } from "./methods/windowsDefenderExclusions.ts";
 import * as RelayConnectorIpc from "./methods/relayConnector.ts";
 
-export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers")(function* () {
+export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers")(function* ({
+  clientOnly,
+}: {
+  readonly clientOnly: boolean;
+}) {
   const ipc = yield* DesktopIpc.DesktopIpc;
-  yield* ipc.handle(UpdateCenter.getState);
-  yield* ipc.handle(UpdateCenter.configure);
-  yield* ipc.handle(UpdateCenter.chooseSource);
-  yield* ipc.handle(UpdateCenter.check);
-  yield* ipc.handle(UpdateCenter.install);
+  if (clientOnly) {
+    yield* ipc.handleSync(hasComponents);
+    yield* ipc.handle(manageLocalComponent);
+  }
+  if (!clientOnly) {
+    yield* ipc.handle(UpdateCenter.getState);
+    yield* ipc.handle(UpdateCenter.configure);
+    yield* ipc.handle(UpdateCenter.chooseSource);
+    yield* ipc.handle(UpdateCenter.check);
+    yield* ipc.handle(UpdateCenter.install);
+    yield* ipc.handleSync(takeLegacyLocalStorage);
+    yield* ipc.handle(completeLegacyLocalStorage);
+    yield* ipc.handle(getDatabaseMigrationProgress);
+    yield* ipc.handle(setKeepAliveOnClientExit);
+    yield* ipc.handle(getLocalEnvironmentBearerToken);
+    yield* ipc.handle(getServerExposureState);
+    yield* ipc.handle(setServerExposureMode);
+    yield* ipc.handle(setTailscaleServeEnabled);
+    yield* ipc.handle(getAdvertisedEndpoints);
+    yield* ipc.handle(setWslBackendEnabled);
+    yield* ipc.handle(setWslDistro);
+    yield* ipc.handle(setWslOnly);
+    yield* ipc.handle(getCliCommandState);
+    yield* ipc.handle(installCliCommand);
+    yield* ipc.handle(uninstallCliCommand);
+    yield* ipc.handle(addCliCommandToPath);
+    yield* ipc.handle(getWindowsDefenderExclusionsState);
+    yield* ipc.handle(applyWindowsDefenderExclusions);
+    yield* ipc.handle(dismissWindowsDefenderExclusionsPrompt);
+  }
+
   yield* installNotificationBadge();
   yield* PreviewIpc.installPreviewEventForwarding();
 
@@ -113,10 +147,7 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(AppActivationIpc.complete);
   yield* ipc.handle(WebLinksIpc.setReady);
 
-  yield* ipc.handleSync(takeLegacyLocalStorage);
-  yield* ipc.handle(completeLegacyLocalStorage);
   yield* ipc.handleSync(getAppBranding);
-  yield* ipc.handle(getDatabaseMigrationProgress);
   yield* installRelayTelemetryEnabled();
   yield* ipc.handleSync(getSystemLocale);
   yield* ipc.handleSync(getPreferredSystemLanguages);
@@ -124,11 +155,12 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handleSync(getWindowFullscreenState);
   yield* ipc.handleSync(getLocalEnvironmentBootstraps);
   yield* ipc.handleSync(getLocalEnvironmentEnabled);
+  yield* ipc.handleSync(getLocalServerMode);
   yield* ipc.handle(setLocalEnvironmentEnabled);
   yield* ipc.handle(getHostEnvironmentId);
-  yield* ipc.handle(getLocalEnvironmentBearerToken);
 
   yield* ipc.handle(startFileDrag);
+  yield* ipc.handle(windowControl);
   yield* ipc.handle(relaunchApp);
   yield* ipc.handle(getClientSettings);
   yield* ipc.handle(setClientSettings);
@@ -156,15 +188,7 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(fetchSshSessionState);
   yield* ipc.handle(resolveSshPasswordPrompt);
 
-  yield* ipc.handle(getServerExposureState);
-  yield* ipc.handle(setServerExposureMode);
-  yield* ipc.handle(setTailscaleServeEnabled);
-  yield* ipc.handle(getAdvertisedEndpoints);
-
   yield* ipc.handle(getWslState);
-  yield* ipc.handle(setWslBackendEnabled);
-  yield* ipc.handle(setWslDistro);
-  yield* ipc.handle(setWslOnly);
 
   yield* ipc.handle(pickFolder);
   yield* ipc.handle(toLocalBackendPath);
@@ -190,13 +214,6 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(getInternalDeviceRegistration);
   yield* ipc.handle(registerInternalDevice);
   yield* ipc.handle(clearInternalDeviceRegistration);
-  yield* ipc.handle(getCliCommandState);
-  yield* ipc.handle(installCliCommand);
-  yield* ipc.handle(uninstallCliCommand);
-  yield* ipc.handle(addCliCommandToPath);
-  yield* ipc.handle(getWindowsDefenderExclusionsState);
-  yield* ipc.handle(applyWindowsDefenderExclusions);
-  yield* ipc.handle(dismissWindowsDefenderExclusionsPrompt);
   yield* ipc.handle(RelayConnectorIpc.listConnections);
   yield* ipc.handle(RelayConnectorIpc.beginPairing);
   yield* ipc.handle(RelayConnectorIpc.confirmPairing);

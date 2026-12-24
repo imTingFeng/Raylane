@@ -1,3 +1,4 @@
+import "~/index.css";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { scopeProjectRef } from "@cobyte/client-runtime/environment";
 import { ProjectId } from "@cobyte/contracts";
@@ -7,12 +8,14 @@ import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { AppRoot } from "~/AppRoot";
+import { openCommandPalette } from "~/commandPaletteBus";
 // The draft route loads ChatView lazily; importing it here keeps its first transform out of the test's timeout.
 import "~/components/ChatView";
 import { DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { getRouter } from "~/router";
-import { useUiStateStore } from "~/uiStateStore";
+import { useWorkspaceLayoutStore } from "../workspace/workspaceLayoutStore";
+import { persistState, useUiStateStore } from "~/uiStateStore";
 import {
   ENVIRONMENT_ID,
   PROJECT_ID,
@@ -40,8 +43,26 @@ vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
   trackRpcRequestSent: () => {},
 }));
 
-it("keeps two empty folders and limits both new-thread pickers until All projects is chosen", async () => {
+async function openDesktopDirectory() {
+  const previous = useWorkspaceLayoutStore.getState().layout;
+  const previousUi = useUiStateStore.getState();
+  const { innerWidth, innerHeight } = window;
   await page.viewport(1400, 900);
+  useWorkspaceLayoutStore.getState().setDirectoryMode("docked");
+  useUiStateStore.getState().setSidebarProjectScopeKeys([]);
+  return {
+    [Symbol.asyncDispose]() {
+      // The browser can discard the frame before its debounced storage write runs.
+      useUiStateStore.setState(previousUi);
+      persistState(previousUi);
+      useWorkspaceLayoutStore.setState({ layout: previous });
+      return page.viewport(innerWidth, innerHeight);
+    },
+  };
+}
+
+it("keeps two empty folders and limits both new-thread pickers until All projects is chosen", async () => {
+  await using _directory = await openDesktopDirectory();
   const other = threadWithHistory("outside", 1);
   using _environment = installFakeEnvironment([other], {
     extraProjects: [
@@ -53,28 +74,25 @@ it("keeps two empty folders and limits both new-thread pickers until All project
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
   });
-  using _scope = {
-    [Symbol.dispose]: () => useUiStateStore.getState().setSidebarProjectScopeKeys([]),
-  };
   const router = getRouter(
     createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${other.id}`] }),
   );
   await router.load();
   await using _app = await render(<AppRoot router={router} />, { router: false });
 
-  const outside = page.getByTestId("sidebar-row-folder").filter({ hasText: other.title });
+  const outside = page.getByRole("button", { name: other.title, exact: true });
   await expect.element(outside).toBeVisible();
-  const projects = page.getByRole("combobox", { name: /^Projects/ });
+  const projects = page.getByRole("button", { name: "Filter by project" });
   await expect.element(projects).toBeVisible();
   await userEvent.click(projects);
   for (const name of ["alpha", "beta"]) {
-    await userEvent.click(page.getByRole("option", { name }));
+    await userEvent.click(page.getByRole("menuitemcheckbox", { name }));
   }
   await userEvent.keyboard("{Escape}");
   await expect.element(outside).not.toBeInTheDocument();
   for (const name of ["alpha", "beta"]) {
     await expect
-      .element(page.getByTestId("sidebar-project-folder").filter({ hasText: name }))
+      .element(page.getByRole("button", { name: `New session in ${name}`, exact: true }))
       .toBeVisible();
   }
 
@@ -83,7 +101,7 @@ it("keeps two empty folders and limits both new-thread pickers until All project
     await expect.element(page.getByRole("option", { name: /beta/ })).toBeVisible();
     expect(page.getByRole("option").elements()).toHaveLength(2);
   };
-  await userEvent.click(page.getByLabelText("New thread", { exact: true }));
+  openCommandPalette({ open: "new-thread-in" });
   await expectFilteredOptions();
   await userEvent.keyboard("{Escape}");
   await userEvent.click(
@@ -102,6 +120,10 @@ it("keeps two empty folders and limits both new-thread pickers until All project
   await expectFilteredOptions();
   await userEvent.keyboard("{Escape}");
 
+  await userEvent.click(page.getByLabelText("Switch target project"));
+  await expectFilteredOptions();
+  await userEvent.keyboard("{Escape}");
+
   // A link is still accessible, but it must not reset the filter or seed the next home draft.
   await router.navigate({ href: `/${ENVIRONMENT_ID}/${other.id}` });
   await vi.waitFor(() => expect(document.querySelector("[data-draft-project-trigger]")).toBeNull());
@@ -113,11 +135,13 @@ it("keeps two empty folders and limits both new-thread pickers until All project
     ),
   );
   await userEvent.click(projects);
-  await userEvent.click(page.getByRole("option", { name: "All projects" }));
+  await userEvent.click(page.getByRole("menuitemcheckbox", { name: "All projects" }));
+  await userEvent.keyboard("{Escape}");
   await expect.element(outside).toBeVisible();
 });
 
 it("the new-thread project picker follows the manual sidebar project order", async () => {
+  await using _directory = await openDesktopDirectory();
   using _environment = installFakeEnvironment([], {
     extraProjects: [
       { id: ProjectId.make("project-alpha"), title: "alpha" },
@@ -136,7 +160,6 @@ it("the new-thread project picker follows the manual sidebar project order", asy
       `${ENVIRONMENT_ID}:/workspace/alpha`,
     ],
   });
-  using _order = { [Symbol.dispose]: () => useUiStateStore.setState({ projectOrder: [] }) };
   const draftId = DraftId.make("draft-manual-order");
   useComposerDraftStore
     .getState()
@@ -150,8 +173,11 @@ it("the new-thread project picker follows the manual sidebar project order", asy
   });
   // The shell snapshot has arrived once the sidebar lists the project.
   await expect.element(page.getByText("render", { exact: true }).first()).toBeVisible();
-  const trigger = document.querySelector<HTMLElement>("[data-draft-project-trigger]");
-  if (!trigger) throw new Error("The draft project picker did not render.");
+  const trigger = await vi.waitFor(() => {
+    const button = document.querySelector<HTMLElement>("[data-draft-project-trigger]");
+    if (!button) throw new Error("The draft project picker did not render.");
+    return button;
+  });
   await userEvent.click(page.elementLocator(trigger));
   await expect.element(page.getByRole("option", { name: "beta" })).toBeVisible();
 

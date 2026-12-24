@@ -54,12 +54,14 @@ interface PickerItem {
 }
 
 interface DraftHeroHeadlineProps {
+  readonly variant?: "headline" | "header";
   readonly draftId: DraftId | null;
   readonly activeProjectRef: ScopedProjectRef | null;
   readonly activeProjectTitle: string | null;
 }
 
 export function DraftHeroHeadline({
+  variant = "headline",
   draftId,
   activeProjectRef,
   activeProjectTitle,
@@ -226,27 +228,36 @@ export function DraftHeroHeadline({
         selectProject(entry.targetProject, entry.group.projectKey);
       }}
     >
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <ComboboxTrigger
-              render={<InlineButton tone="picker" />}
-              data-draft-project-trigger=""
-              className="pointer-events-auto min-w-0 max-w-full align-baseline"
-            />
-          }
+      {variant === "header" ? (
+        <ComboboxTrigger
+          render={<button type="button" className="v2-draft-project" />}
+          aria-label={gt("Switch target project")}
         >
-          <DraftProjectName
-            value={
-              isScratchDraft ? gt("No project") : (activeProjectTitle ?? gt("Choose a project"))
+          · {isScratchDraft ? gt("No project") : activeProjectTitle} ▾
+        </ComboboxTrigger>
+      ) : (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <ComboboxTrigger
+                render={<InlineButton tone="picker" />}
+                data-draft-project-trigger=""
+                className="pointer-events-auto min-w-0 max-w-full align-baseline"
+              />
             }
-            singleLine
-          />
-        </TooltipTrigger>
-        {activeProjectTitle && !isScratchDraft ? (
-          <TooltipPopup side="top">{activeProjectTitle}</TooltipPopup>
-        ) : null}
-      </Tooltip>
+          >
+            <DraftProjectName
+              value={
+                isScratchDraft ? gt("No project") : (activeProjectTitle ?? gt("Choose a project"))
+              }
+              singleLine
+            />
+          </TooltipTrigger>
+          {activeProjectTitle && !isScratchDraft ? (
+            <TooltipPopup side="top">{activeProjectTitle}</TooltipPopup>
+          ) : null}
+        </Tooltip>
+      )}
       <ComboboxPopup
         align="center"
         className="w-72 overflow-hidden"
@@ -317,6 +328,8 @@ export function DraftHeroHeadline({
       <DraftProjectName value={activeProjectTitle ?? gt("Add a project")} singleLine />
     </button>
   );
+
+  if (variant === "header") return projectSelector;
 
   const noProjectShortcut = shortcutLabelForCommand(keybindings, "chat.newWithoutProject");
   const orStartWithoutProject =

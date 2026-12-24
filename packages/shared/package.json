@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./previewBrowserRelease": "./src/previewBrowserRelease.ts",
+    "./localServerDiscovery": "./src/localServerDiscovery.ts",
     "./threadUsage": "./src/threadUsage.ts",
     "./desktopShutdown": {
       "types": "./src/desktopShutdown.ts",

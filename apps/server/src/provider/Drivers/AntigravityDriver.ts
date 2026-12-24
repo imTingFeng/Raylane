@@ -454,6 +454,7 @@ export const AntigravityDriver: ProviderDriver<
 
     const makeRuntime = Effect.fn("AntigravityDriver.makeRuntime")(function* (
       input: AntigravityAdapterV2RuntimeInput,
+      passive = false,
     ): Effect.fn.Return<
       AcpSessionRuntime.AcpSessionRuntime["Service"],
       AcpErrors.AcpError | ProviderSetupError,
@@ -479,12 +480,13 @@ export const AntigravityDriver: ProviderDriver<
         runtime,
         executable,
         runtimeInput.onAuthorizationUrl,
-        Effect.suspend(() => provider.onAuthRequired),
+        passive ? Effect.void : Effect.suspend(() => provider.onAuthRequired),
       );
     });
 
     const makeDisposableRuntime = Effect.fn("AntigravityDriver.makeDisposableRuntime")(function* (
       input: Pick<AntigravityAcpRuntimeInput, "onAuthorizationUrl">,
+      passive = false,
     ) {
       const cwd = yield* fileSystem
         .makeTempDirectoryScoped({ prefix: "t3-antigravity-setup-" })
@@ -509,11 +511,14 @@ export const AntigravityDriver: ProviderDriver<
           Effect.provideService(Path.Path, path),
         ),
       );
-      const runtime = yield* makeRuntime({
-        cwd,
-        mcpServers: [],
-        ...(input.onAuthorizationUrl ? { onAuthorizationUrl: input.onAuthorizationUrl } : {}),
-      });
+      const runtime = yield* makeRuntime(
+        {
+          cwd,
+          mcpServers: [],
+          ...(input.onAuthorizationUrl ? { onAuthorizationUrl: input.onAuthorizationUrl } : {}),
+        },
+        passive,
+      );
       return {
         ...runtime,
         start: () =>
@@ -1190,7 +1195,24 @@ export const AntigravityDriver: ProviderDriver<
 
     const readKeyringToken =
       processEnvironment.VITEST !== undefined ? undefined : readAntigravityKeyringToken();
+    // A quota probe must never open login UI or invalidate its own provider while renewing.
+    const renewSession = Effect.scoped(
+      Effect.gen(function* () {
+        const scope = yield* Scope.make();
+        yield* Effect.addFinalizer((exit) => Scope.close(scope, exit));
+        yield* authFlow
+          .withProcess(
+            Scope.close(scope, Exit.void),
+            Effect.gen(function* () {
+              const runtime = yield* makeDisposableRuntime({}, true);
+              yield* runtime.start();
+            }),
+          )
+          .pipe(Effect.provideService(Scope.Scope, scope));
+      }),
+    );
     const usage = yield* makeAntigravityUsageProbe({
+      renewSession: Effect.isSuccess(renewSession),
       profileDirectory,
       authMethod: auth.authMethod,
       ...(readKeyringToken ? { readKeyringToken } : {}),

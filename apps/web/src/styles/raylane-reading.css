@@ -1,0 +1,221 @@
+/* The dock stays mounted so switching tools never replaces the editor or transcript. */
+.raylane-tools-toggle {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+.raylane-tools-toggle:hover {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.v2-dock-shell[data-reading-mode] {
+  --reading-edge: color-mix(in srgb, var(--ink) 8%, transparent);
+  --reading-accent: #235cc5;
+}
+html.dark .v2-dock-shell[data-reading-mode] {
+  --reading-accent: #94bcff;
+}
+.v2-dock-shell[data-reading-mode]:not([data-maximized]) {
+  padding: 0;
+  border-radius: 0;
+  background: var(--win-main-bg);
+  & .v2-dock-arena {
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+[data-reading-mode]:has([data-v2-session-header]) {
+  & [data-single-kind="workspace-main"] [data-dock-group-header],
+  & [data-single-kind="session-directory"] [data-dock-group-header],
+  & [data-cobyte-quick-commands-bar],
+  & [data-plugin-summary="idle"] [data-plugin-shortcuts],
+  & [data-plugin-shortcuts] > button:not([data-approval-entry], [data-decision-entry]),
+  & [data-plugin-summary="idle"]:not(:has([data-cobyte-token-metrics], [data-subscription-quota])),
+  & [data-plan-control][aria-pressed="false"],
+  & [data-testid="composer-side-chat-control"],
+  &
+    [data-testid="composer-prompt-suggestion-control"]:not(
+      [data-state="failed"],
+      [data-state="blocked"]
+    ) {
+    display: none;
+  }
+  &
+    [data-cobyte-slot="statusBarItem"]:not(
+      :has(
+        [data-cobyte-token-metrics],
+        [data-subscription-quota],
+        > :not([data-plugin-summary="idle"])
+      )
+    ) {
+    margin: 0;
+  }
+  & [data-cobyte-slot="statusBarItem"]:has([data-cobyte-token-metrics], [data-subscription-quota]) {
+    margin-top: 5px;
+    padding-inline: 3px;
+  }
+  & [data-chat-header] {
+    background: transparent;
+    padding-inline-end: 0;
+  }
+  & [data-caption-corner][data-single-kind="workspace-main"] [data-chat-header] {
+    padding-inline-end: var(--v2-wco-inset-right);
+  }
+  & [data-workspace-area="conversation"] {
+    background-color: transparent;
+  }
+  & .v2-session-header {
+    padding-inline: 22px 16px;
+    gap: 9px;
+    min-height: 52px;
+  }
+  & .v2-session-title {
+    font-size: 14px;
+    font-weight: 650;
+  }
+  & .v2-header-hover {
+    opacity: 1;
+    order: 2;
+    margin-inline-start: 0;
+  }
+  & [data-session-tools] {
+    margin-inline-start: auto;
+  }
+  &
+    .v2-session-header:not(:hover)
+    [data-session-tools]:not(:focus-within, :has([aria-pressed="true"], [aria-expanded="true"])) {
+    opacity: 0;
+  }
+  & [data-v2-more-trigger] {
+    width: 30px;
+    height: 30px;
+  }
+  & .v2-micro-menu {
+    max-width: min(280px, calc(100% - 16px));
+    min-width: min(232px, calc(100% - 16px));
+  }
+  & .v2-micro-menu__row {
+    padding: 8px 10px;
+    gap: 9px;
+  }
+  & [data-v2-panel-kind="session-directory"] {
+    background: linear-gradient(155deg, var(--v2-pg-bg-1), var(--v2-pg-bg-2) 83%);
+    padding-inline: 9px;
+  }
+  & [data-v2-panel-kind="session-directory"] > div:first-child {
+    height: 52px;
+    padding-inline: 5px 1px;
+  }
+  & [data-v2-panel-kind="session-directory"] input[type="search"] {
+    font-size: 12px;
+  }
+  & [data-v2-panel-kind="session-directory"] > div:first-child > div:first-child {
+    height: 31px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+  }
+  &
+    [data-v2-panel-kind="session-directory"]
+    section
+    > div:first-child:has(> button[aria-expanded]) {
+    height: 32px;
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 550;
+  }
+  & [data-v2-session-row] {
+    font-size: 13px;
+    height: 36px;
+    gap: 9px;
+    padding-inline: 11px;
+    border-radius: 9px;
+  }
+  & [data-v2-session-row]:not([data-open-on-canvas], [data-focused], [data-selected]) {
+    color: var(--ink-2);
+  }
+  & [data-v2-session-row][data-focused] {
+    background: color-mix(in srgb, var(--reading-accent) 10%, transparent);
+    color: var(--ink);
+    & > button:first-of-type {
+      color: inherit;
+      font-weight: 600;
+    }
+  }
+  & [data-v2-panel-kind="session-directory"] footer {
+    height: 50px;
+    padding-inline: 3px;
+  }
+  & [data-v2-panel-kind="session-directory"] footer > div > :not([data-directory-settings]) {
+    display: none;
+  }
+  & [data-directory-settings] {
+    gap: 9px;
+    width: auto;
+    height: 32px;
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+  & [data-message-role="user"] {
+    padding-bottom: 4px;
+  }
+  & .v2-user-prompt-block {
+    margin-block: 6px 2px;
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: 0 auto;
+    padding: 11px 16px;
+    border-radius: 5px 15px 15px;
+    line-height: 1.7;
+    background: var(--ask-bg);
+    --message-foreground: var(--ask-ink);
+  }
+  & [data-slot="composer-shell"] {
+    --chat-composer-glass-surface: color-mix(in srgb, var(--ink) 4%, var(--v2-pg-bg));
+    --chat-composer-outline: var(--reading-edge);
+    margin-bottom: 0;
+  }
+  & [data-slot="composer-host"] {
+    background: var(--chat-composer-glass-surface);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--ink) 3%, transparent);
+    transition: box-shadow 140ms ease;
+  }
+  & [data-slot="composer-host"]:focus-within {
+    --chat-composer-outline: color-mix(in srgb, var(--reading-accent) 23%, transparent);
+    box-shadow: 0 4px 20px color-mix(in srgb, var(--reading-accent) 5%, transparent);
+  }
+  & [data-chat-composer-body] {
+    padding: 13px 16px 4px;
+  }
+  & [data-chat-composer-footer] {
+    padding: 0 10px 9px;
+  }
+  & .v2-composer-rail {
+    gap: 6px;
+  }
+  & [data-coordinator-enabled] [data-composer-control-label] {
+    max-width: clamp(4rem, 22cqi, 10rem);
+  }
+}
+[data-v2-host="electron"] [data-reading-mode] [data-window-header] [data-v2-session-header] {
+  -webkit-app-region: drag;
+  & > * {
+    -webkit-app-region: no-drag;
+  }
+}
+html.electron-macos:not(.electron-fullscreen)
+  [data-reading-mode]
+  [data-top-left-corner]
+  + div
+  [data-v2-panel-kind="session-directory"]
+  > div:first-child {
+  padding-left: var(--v2-traffic-inset-left);
+}

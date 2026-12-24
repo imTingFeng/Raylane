@@ -8,7 +8,7 @@ import { msg } from "gt-react";
 
 import { m } from "../i18n/messages";
 
-type DesktopCliCommandBridge = DesktopBridge["cliCommand"];
+type DesktopCliCommandBridge = NonNullable<DesktopBridge["cliCommand"]>;
 
 class DesktopCliCommandUnavailableError extends Schema.TaggedError<DesktopCliCommandUnavailableError>()(
   "DesktopCliCommandUnavailableError",

@@ -1,4 +1,5 @@
 import * as NetService from "@cobyte/shared/Net";
+import * as HostProcess from "@cobyte/shared/HostProcess";
 import {
   OtlpHeadersFromString,
   OtlpProtocol,
@@ -51,7 +52,11 @@ export const baseDirFlag = Flag.String("base-dir").pipe(
 );
 const devUrlFlag = Flag.String("dev-url").pipe(
   Flag.withSchema(Schema.URLFromString),
-  Flag.withDescription("Dev web URL to proxy/redirect to (equivalent to VITE_DEV_SERVER_URL)."),
+  Flag.withDescription(
+    ServerConfig.serverOnlyBuild
+      ? "Unavailable in the API-only build. Use the combined build for Web development."
+      : "Dev web URL to proxy/redirect to (equivalent to VITE_DEV_SERVER_URL).",
+  ),
   Flag.optional,
 );
 const noBrowserFlag = Flag.Boolean("no-browser").pipe(
@@ -140,7 +145,10 @@ const EnvServerConfig = Config.all({
   port: Config.Port("COBYTE_PORT").pipe(Config.option, Config.map(Option.getOrUndefined)),
   host: Config.String("COBYTE_HOST").pipe(Config.option, Config.map(Option.getOrUndefined)),
   cobyteHome: Config.String("COBYTE_HOME").pipe(Config.option, Config.map(Option.getOrUndefined)),
-  devUrl: Config.URL("VITE_DEV_SERVER_URL").pipe(Config.option, Config.map(Option.getOrUndefined)),
+  // A Web dev shell must not switch an API-only host to dev storage or reusable dev auth.
+  devUrl: ServerConfig.serverOnlyBuild
+    ? Config.succeed(undefined)
+    : Config.URL("VITE_DEV_SERVER_URL").pipe(Config.option, Config.map(Option.getOrUndefined)),
   devAllowedOrigins: Config.String("COBYTE_DEV_ALLOWED_ORIGINS").pipe(
     Config.withDefault(""),
     Config.map((value) =>
@@ -302,6 +310,14 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
       ? yield* readBootstrapEnvelope(DesktopBackendBootstrap, bootstrapFd)
       : Option.none();
   const bootstrap = Option.getOrUndefined(bootstrapEnvelope);
+  // A lost private pipe must never launch an unowned server against the default home.
+  if (bootstrapFd !== undefined && !bootstrap) {
+    return yield* new CliError.UserError({
+      cause: "--bootstrap-fd",
+      userMessage:
+        "No desktop bootstrap was received on --bootstrap-fd. The server was not started.",
+    });
+  }
 
   const mode: ServerConfig.RuntimeMode = Option.getOrElse(
     resolveOptionPrecedence(
@@ -312,6 +328,33 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     () => "web",
   );
 
+  if (
+    bootstrap?.desktopBackground &&
+    (mode !== "desktop" ||
+      (yield* HostProcess.Platform) !== "win32" ||
+      !bootstrap.desktopBootstrapToken.trim() ||
+      !bootstrap.desktopBootstrapSecret?.trim() ||
+      !bootstrap.desktopReadinessSecret?.trim() ||
+      bootstrap.desktopTelemetryFd !== undefined ||
+      bootstrap.desktopTelemetryControlFd !== undefined ||
+      bootstrap.desktopBrowserFd !== undefined ||
+      bootstrap.desktopBrowserControlFd !== undefined ||
+      bootstrap.desktopAppUpdate)
+  ) {
+    return yield* new CliError.UserError({
+      cause: "desktopBackground",
+      userMessage:
+        "A background server requires a Windows desktop launch with bootstrap and readiness credentials and no desktop control channels.",
+    });
+  }
+
+  if (ServerConfig.serverOnlyBuild && Option.isSome(normalizedFlags.devUrl)) {
+    return yield* new CliError.UserError({
+      cause: "--dev-url",
+      userMessage:
+        "The API-only build cannot proxy a Web client. Omit --dev-url or use the combined build.",
+    });
+  }
   const devUrl = Option.getOrElse(
     resolveOptionPrecedence(normalizedFlags.devUrl, Option.fromUndefinedOr(env.devUrl)),
     () => undefined,
@@ -363,11 +406,13 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
   );
   const serverTracePath = env.traceFile ?? derivedPaths.serverTracePath;
   yield* fs.makeDirectory(path.dirname(serverTracePath), { recursive: true });
-  const startupPresentation = options?.startupPresentation ?? "browser";
+  const startupPresentation =
+    options?.startupPresentation ??
+    (ServerConfig.serverOnlyBuild && mode === "web" ? "headless" : "browser");
   const isHeadlessStartup = startupPresentation === "headless";
   const noBrowser = Option.getOrElse(
     resolveOptionPrecedence(
-      isHeadlessStartup ? Option.some(true) : Option.none(),
+      isHeadlessStartup || ServerConfig.serverOnlyBuild ? Option.some(true) : Option.none(),
       normalizedFlags.noBrowser,
       Option.fromUndefinedOr(env.noBrowser),
       Option.fromUndefinedOr(bootstrap?.noBrowser),
@@ -387,8 +432,8 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
   const autoBootstrapProjectFromCwd = Option.getOrElse(
     resolveOptionPrecedence(
       Option.fromUndefinedOr(options?.forceAutoBootstrapProjectFromCwd),
-      isHeadlessStartup ? Option.some(false) : Option.none(),
       normalizedFlags.autoBootstrapProjectFromCwd,
+      isHeadlessStartup ? Option.some(false) : Option.none(),
       Option.fromUndefinedOr(env.autoBootstrapProjectFromCwd),
     ),
     () => mode === "web",
@@ -435,9 +480,9 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
           Effect.map((launcher) => launcher.managed),
           Effect.orElseSucceed(() => false),
         ));
-  const host = Option.getOrElse(explicitHost, () =>
-    privateNetworkOnly ? "0.0.0.0" : mode === "desktop" ? "127.0.0.1" : undefined,
-  );
+  // An omitted or empty listen host makes Node bind to all interfaces.
+  const host =
+    Option.getOrUndefined(explicitHost)?.trim() || (privateNetworkOnly ? "0.0.0.0" : "127.0.0.1");
   const port = yield* Option.match(
     resolveOptionPrecedence(
       normalizedFlags.port,
@@ -529,6 +574,7 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     desktopBootstrapToken,
     ...(desktopBootstrapSecret === undefined ? {} : { desktopBootstrapSecret }),
     ...(desktopReadinessSecret === undefined ? {} : { desktopReadinessSecret }),
+    ...(bootstrap?.desktopBackground === true ? { desktopBackground: true } : {}),
     ...(shellEnvironmentPrepared === undefined ? {} : { shellEnvironmentPrepared }),
     desktopTelemetryFd,
     desktopTelemetryControlFd,

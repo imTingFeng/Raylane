@@ -1,6 +1,8 @@
 import { scopedThreadKey } from "@cobyte/client-runtime/environment";
 import type { ScopedThreadRef } from "@cobyte/contracts";
 import { createContext } from "react";
+import { create } from "zustand";
+import type { TerminalContextSelection } from "~/lib/terminalContext";
 
 export type QuickRightPanelSurfaceAction = "diff" | "files" | "pull-requests";
 
@@ -10,7 +12,12 @@ export interface ActiveChatPanelHandlers {
   readonly togglePullRequests: () => boolean;
 }
 
-const terminalToggleByThreadKey = new Map<string, () => boolean>();
+interface ActiveChatTerminalActions {
+  readonly toggle: () => boolean;
+  readonly addContext: ((selection: TerminalContextSelection) => void) | undefined;
+}
+
+const useTerminalActions = create<ReadonlyMap<string, ActiveChatTerminalActions>>(() => new Map());
 const panelHandlersByThreadKey = new Map<string, ActiveChatPanelHandlers>();
 
 /**
@@ -19,23 +26,31 @@ const panelHandlersByThreadKey = new Map<string, ActiveChatPanelHandlers>();
  */
 export const DockMainPaneWidthContext = createContext<number | null>(null);
 
-export function registerActiveChatTerminalToggle(
+export function registerActiveChatTerminalActions(
   threadRef: ScopedThreadRef,
-  toggle: () => boolean,
+  actions: ActiveChatTerminalActions,
 ): () => void {
   const key = scopedThreadKey(threadRef);
-  terminalToggleByThreadKey.set(key, toggle);
+  useTerminalActions.setState((current) => new Map(current).set(key, actions), true);
   return () => {
-    if (terminalToggleByThreadKey.get(key) === toggle) {
-      terminalToggleByThreadKey.delete(key);
-    }
+    const current = useTerminalActions.getState();
+    if (current.get(key) !== actions) return;
+    const next = new Map(current);
+    next.delete(key);
+    useTerminalActions.setState(next, true);
   };
 }
 
 export function invokeActiveChatTerminalToggle(threadRef: ScopedThreadRef): boolean {
-  const handler = terminalToggleByThreadKey.get(scopedThreadKey(threadRef));
-  if (!handler) return false;
-  return handler();
+  const actions = useTerminalActions.getState().get(scopedThreadKey(threadRef));
+  return actions?.toggle() ?? false;
+}
+
+/** A terminal can outlive its composer. Never send a selection to another open conversation. */
+export function useTerminalContextTarget(threadRef: ScopedThreadRef | null) {
+  return useTerminalActions((current) =>
+    threadRef ? current.get(scopedThreadKey(threadRef))?.addContext : undefined,
+  );
 }
 
 export function registerActiveChatPanelHandlers(

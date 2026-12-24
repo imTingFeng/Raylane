@@ -9,7 +9,6 @@ import type {
   SideThreadOpenTarget,
 } from "@cobyte/contracts";
 
-import type { ToolCallDiffTarget } from "../diffPanelStore";
 import type { LinkedThreadTarget } from "@cobyte/client-runtime/linked-thread";
 import type { useNavigate } from "@tanstack/react-router";
 
@@ -22,21 +21,9 @@ export function isInSideChatPane(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest("[data-side-chat-pane]") !== null;
 }
 
-/**
- * Opens an embedded side thread's tool diffs in its parent's diff panel and runs its shell commands
- * in the parent's terminal drawer, since the embedded view hides its own. Other panel actions reach
- * the parent through `hostRightPanel`; diff selection and the drawer are not panel state.
- */
-export interface SideChatShellLocation {
-  readonly cwd?: string | undefined;
-  readonly worktreePath?: string | null | undefined;
-}
-
+/** The visible host receives attached context even when a side chat belongs to a task root. */
 export interface SideChatParentPanel {
-  /** The thread whose panel shows the embedded one. */
   readonly hostRef: ScopedThreadRef;
-  readonly openToolDiff: (target: ToolCallDiffTarget) => void;
-  readonly runShellCommand: (command: string, location?: SideChatShellLocation) => void;
 }
 
 /**

@@ -36,6 +36,10 @@ import { isValidDistroName } from "../wsl/wslPathParsing.ts";
 export interface DesktopSettings {
   readonly updateCenter: DesktopUpdateCenterPreferences;
   readonly localEnvironmentEnabled: boolean;
+  readonly clientOnly?: boolean;
+  readonly keepAliveOnClientExit: boolean;
+  /** Present only for this launch. Never serialize a discovered host as a preference. */
+  readonly independentServer?: "standalone" | "service";
   readonly linuxPasswordStore: LinuxPasswordStorePreference;
   readonly mainWindowBounds: DesktopWindowBounds | null;
   readonly mainWindowMaximized: boolean;
@@ -85,6 +89,7 @@ export const DEFAULT_MAIN_WINDOW_SIZE = {
 export const DEFAULT_DESKTOP_SETTINGS: DesktopSettings = {
   updateCenter: DEFAULT_UPDATE_CENTER_PREFERENCES,
   localEnvironmentEnabled: true,
+  keepAliveOnClientExit: false,
   linuxPasswordStore: DEFAULT_LINUX_PASSWORD_STORE,
   mainWindowBounds: null,
   mainWindowMaximized: false,
@@ -113,6 +118,7 @@ const optionalReadableKey = <S extends Schema.Top>(schema: S) =>
 const DesktopSettingsDocument = Schema.Struct({
   updateCenter: optionalReadableKey(DesktopUpdateCenterPreferences),
   localEnvironmentEnabled: optionalReadableKey(Schema.Boolean),
+  keepAliveOnClientExit: optionalReadableKey(Schema.Boolean),
   linuxPasswordStore: optionalReadableKey(Schema.Unknown),
   mainWindowBounds: optionalReadableKey(Schema.NullOr(DesktopWindowBoundsDocument)),
   mainWindowMaximized: optionalReadableKey(Schema.Boolean),
@@ -173,6 +179,10 @@ export class DesktopAppSettings extends Context.Service<
   {
     readonly load: Effect.Effect<DesktopSettings>;
     readonly get: Effect.Effect<DesktopSettings>;
+    readonly useIndependentServer: (mode: "standalone" | "service") => Effect.Effect<void>;
+    readonly setKeepAliveOnClientExit: (
+      enabled: boolean,
+    ) => Effect.Effect<DesktopSettingsChange, DesktopSettingsWriteError>;
     readonly setUpdateCenter: (
       preferences: DesktopUpdateCenterPreferences,
     ) => Effect.Effect<DesktopSettingsChange, DesktopSettingsWriteError>;
@@ -286,6 +296,7 @@ function normalizeDesktopSettingsDocument(
 
   return {
     localEnvironmentEnabled: parsed.localEnvironmentEnabled !== false,
+    keepAliveOnClientExit: parsed.keepAliveOnClientExit === true,
     updateCenter: parsed.updateCenter ?? DEFAULT_UPDATE_CENTER_PREFERENCES,
     linuxPasswordStore: normalizeLinuxPasswordStorePreference(parsed.linuxPasswordStore),
     mainWindowBounds,
@@ -330,6 +341,9 @@ function toDesktopSettingsDocument(
 
   if (settings.localEnvironmentEnabled !== defaults.localEnvironmentEnabled) {
     document.localEnvironmentEnabled = settings.localEnvironmentEnabled;
+  }
+  if (settings.keepAliveOnClientExit) {
+    document.keepAliveOnClientExit = true;
   }
 
   if (settings.linuxPasswordStore !== defaults.linuxPasswordStore) {
@@ -552,6 +566,30 @@ function setWslOnly(settings: DesktopSettings, enabled: boolean): DesktopSetting
       };
 }
 
+function setKeepAliveOnClientExit(settings: DesktopSettings, enabled: boolean): DesktopSettings {
+  return settings.keepAliveOnClientExit === enabled
+    ? settings
+    : { ...settings, keepAliveOnClientExit: enabled };
+}
+
+const makeLaunchSettings = Effect.fn("desktop.settings.makeLaunchSettings")(function* (
+  settings: SynchronizedRef.SynchronizedRef<DesktopSettings>,
+  clientOnly = false,
+) {
+  const external = yield* Ref.make<DesktopSettings["independentServer"]>(undefined);
+  return {
+    get: Effect.gen(function* () {
+      const persisted = yield* SynchronizedRef.get(settings);
+      if (clientOnly) return { ...persisted, clientOnly: true, localEnvironmentEnabled: false };
+      const independentServer = yield* Ref.get(external);
+      return independentServer === undefined
+        ? persisted
+        : { ...persisted, localEnvironmentEnabled: false, independentServer };
+    }),
+    useIndependentServer: (mode: "standalone" | "service") => Ref.set(external, mode),
+  };
+});
+
 function setLocalEnvironmentEnabled(settings: DesktopSettings, enabled: boolean): DesktopSettings {
   return settings.localEnvironmentEnabled === enabled
     ? settings
@@ -707,7 +745,12 @@ export const make = Effect.gen(function* () {
     });
 
   return DesktopAppSettings.of({
-    get: SynchronizedRef.get(settingsRef),
+    ...(yield* makeLaunchSettings(settingsRef, environment.clientOnly)),
+    setKeepAliveOnClientExit: Effect.fn("desktop.settings.setKeepAliveOnClientExit")(
+      function (enabled) {
+        return persist((settings) => setKeepAliveOnClientExit(settings, enabled));
+      },
+    ),
     load: Effect.gen(function* () {
       const settings = yield* readSettings(
         fileSystem,
@@ -848,7 +891,12 @@ export const layerTest = (initialSettings: DesktopSettings = DEFAULT_DESKTOP_SET
         });
 
       return DesktopAppSettings.of({
-        get: SynchronizedRef.get(settingsRef),
+        ...(yield* makeLaunchSettings(settingsRef, initialSettings.clientOnly)),
+        setKeepAliveOnClientExit: Effect.fn("desktop.settings.setKeepAliveOnClientExit")(
+          function (enabled) {
+            return update((settings) => setKeepAliveOnClientExit(settings, enabled));
+          },
+        ),
         load: SynchronizedRef.get(settingsRef),
         setUpdateCenter: Effect.fn("DesktopAppSettings.setUpdateCenter")(function (preferences) {
           return update((settings) => ({ ...settings, updateCenter: preferences }));

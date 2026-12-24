@@ -83,7 +83,9 @@ import { AddProviderInstanceDialog } from "../settings/AddProviderInstanceDialog
 import { useDesktopCliCommand } from "../settings/CliCommandSettingsRow";
 import { CodexSetupSection } from "../settings/CodexSetupSection";
 import { readCodexSetupMode } from "../settings/CodexSetupSection.logic";
-import { TerminalViewport } from "../ThreadTerminalDrawer";
+import { TerminalViewport } from "~/terminal/TerminalViewport";
+import { APP_PRODUCT_NAME } from "~/branding";
+import { LocalWorkspaceImport } from "../plugin/LocalWorkspaceImport";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { ACPRegistryIcon } from "../Icons";
 import { Button } from "../ui/button";
@@ -252,7 +254,9 @@ export function WelcomePage({
         <div className="min-h-0 flex-1 overflow-y-auto scrollbar-gutter-both">
           <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col px-6 pt-12 pb-8 sm:pt-20">
             <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              <T>Welcome to CoByte</T>
+              <T>
+                Welcome to <Var>{APP_PRODUCT_NAME}</Var>
+              </T>
             </h1>
             <p className="mt-1.5 text-sm text-muted-foreground">
               <T>
@@ -270,6 +274,9 @@ export function WelcomePage({
                 isPrimary={isPrimary}
                 onImportSourceEnabled={() => scans[0]?.refresh()}
               />
+              {!isImporting ? (
+                <LocalWorkspaceImport environmentId={environmentId} finish={finish} />
+              ) : null}
               <ProjectsSection
                 scan={scans[0]}
                 projectImport={projectImport}
@@ -504,7 +511,8 @@ function AgentsSection({
         aria-label={gt("{action}: {agent}", { action: actionLabel, agent: name })}
         render={
           <Link
-            to="/settings/providers"
+            to="/settings/$"
+            params={{ _splat: "providers" }}
             search={{ environmentId, instanceId: provider.instanceId }}
           />
         }

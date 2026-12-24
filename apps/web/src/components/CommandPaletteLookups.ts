@@ -6,7 +6,6 @@ import {
 import { useGT } from "gt-react";
 
 import { isDesktopLocalConnectionTarget } from "../connection/desktopLocal";
-import { isElectron } from "../env";
 import { useSidebarProjectSelection } from "../hooks/useSidebarProjectGroups";
 import { useClientSettings } from "../hooks/useSettings";
 import {
@@ -85,7 +84,7 @@ export function useProjectPickerGroups(environmentLabelById: ReadonlyMap<Environ
   });
   const hasFilter = useUiStateStore((store) => store.sidebarProjectScopeKeys.length > 0);
   const unsortedProjectGroups = buildSidebarProjectSnapshots({
-    groupScratchProjects: !isElectron && hasFilter,
+    groupScratchProjects: hasFilter,
     projects: clientSettings.sidebarProjectSortOrder === "manual" ? orderedProjects : projects,
     settings: projectGroupingSettings,
     primaryEnvironmentId,
@@ -96,8 +95,7 @@ export function useProjectPickerGroups(environmentLabelById: ReadonlyMap<Environ
     threads,
     clientSettings.sidebarProjectSortOrder,
   );
-  const selection = useSidebarProjectSelection(projectGroups);
-  const scope = isElectron ? null : selection;
+  const scope = useSidebarProjectSelection(projectGroups);
   return {
     projectGroups,
     pickerGroups: scope?.groups ?? pickableProjectGroups(projectGroups),

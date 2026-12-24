@@ -15,6 +15,7 @@ import {
 import { scopeThreadRef } from "@cobyte/client-runtime/environment";
 import { Link } from "@tanstack/react-router";
 import { notificationChildThreadId } from "@cobyte/client-runtime/state/thread-execution";
+import { formatCommandIntentName, resolveCommandPresentation } from "../../raylane/commandIntent";
 import {
   resolveViewedImageAsset,
   resolveWorkEntryToolPresentation,
@@ -26,9 +27,18 @@ import {
   extractAnsweredPendingQuestion,
 } from "@cobyte/client-runtime/cobyteToolSummary";
 import {
+  turnItemDetailRevision,
   turnItemHasDetail,
   turnItemNeedsDetailFetch,
 } from "@cobyte/client-runtime/work-log/item-detail";
+import {
+  clearActiveV2ObjectDragPayload,
+  encodeV2ObjectDragPayload,
+  setActiveV2ObjectDragPayload,
+  V2_OBJECT_DRAG_MIME,
+  type V2ObjectDragPayload,
+} from "~/lib/v2ComposerTwoLayerRefs";
+import { formatWorkspaceRelativePath } from "../../filePathDisplay";
 import { claudeSkillInvocation } from "@cobyte/shared/toolActivity";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { memo, use, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
@@ -264,24 +274,42 @@ type WorkEntryRowProps = {
 
 export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEntryRowProps) {
   const ctx = use(TimelineRowCtx);
+  const messages = useMessages();
   const item = props.workEntry.projectedItem?.item;
   const childThreadId =
     item?.type === "notification" ? notificationChildThreadId(item.source) : undefined;
-  if (item?.type !== "notification" || childThreadId === undefined) {
-    return <WorkEntryLogRow {...props} />;
+  if (item?.type === "notification" && childThreadId !== undefined) {
+    return (
+      <SubagentNotificationLink
+        parentRef={scopeThreadRef(ctx.activeThreadEnvironmentId, item.threadId)}
+        childThreadId={childThreadId}
+        taskIds={item.source.kind === "delegated_task" ? item.source.taskIds : undefined}
+        outcome={item.outcome}
+        createdAt={props.workEntry.createdAt}
+        timestampFormat={ctx.timestampFormat}
+        onOpenThread={ctx.onOpenThread}
+        fallback={<WorkEntryLogRow {...props} />}
+      />
+    );
   }
-  return (
-    <SubagentNotificationLink
-      parentRef={scopeThreadRef(ctx.activeThreadEnvironmentId, item.threadId)}
-      childThreadId={childThreadId}
-      taskIds={item.source.kind === "delegated_task" ? item.source.taskIds : undefined}
-      outcome={item.outcome}
-      createdAt={props.workEntry.createdAt}
-      timestampFormat={ctx.timestampFormat}
-      onOpenThread={ctx.onOpenThread}
-      fallback={<WorkEntryLogRow {...props} />}
-    />
-  );
+
+  if (item?.type === "command_execution" && !props.displayLabel) {
+    const presentation = resolveCommandPresentation({
+      title: item.title,
+      command: item.input,
+    });
+    const intent = formatCommandIntentName(presentation, messages);
+    const semanticLabel = intent
+      ? presentation.preview && presentation.preview !== intent
+        ? `${intent} · ${presentation.preview}`
+        : intent
+      : presentation.preview || undefined;
+    if (semanticLabel) {
+      return <WorkEntryLogRow {...props} displayLabel={semanticLabel} />;
+    }
+  }
+
+  return <WorkEntryLogRow {...props} />;
 });
 
 export function ViewedImagesTimelineRow({
@@ -632,6 +660,74 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
         },
       }
     : undefined;
+
+  const projectedFileChange =
+    workEntry.projectedItem?.item.type === "file_change" ? workEntry.projectedItem : null;
+  if (projectedFileChange && projectedFileChange.item.type === "file_change") {
+    const fileItem = projectedFileChange.item;
+    const relativePath = formatWorkspaceRelativePath(fileItem.fileName, workspaceRoot);
+    const diffPeekLines = (
+      fileItem.diffStr?.trim()
+        ? fileItem.diffStr.trim().split(/\r?\n/)
+        : (fileItem.changes ?? []).map(
+            (change) =>
+              `${change.operation} ${formatWorkspaceRelativePath(change.path, workspaceRoot)}`,
+          )
+    ).slice(0, 6);
+    return (
+      <button
+        type="button"
+        className="v2-edit-file-row"
+        data-work-entry-id={workEntry.id}
+        data-v2-edit-file-row="true"
+        data-v2-item-type="file_change"
+        draggable
+        onDragStart={(event) => {
+          const dataTransfer = event.dataTransfer;
+          if (!dataTransfer) return;
+          const sourceEnvironmentId = ctx.threadRef?.environmentId ?? ctx.activeThreadEnvironmentId;
+          const revision = turnItemDetailRevision(fileItem);
+          const dragPayload: V2ObjectDragPayload = {
+            objectKind: "edit-file",
+            filePath: fileItem.fileName,
+            label: relativePath,
+            environmentId: sourceEnvironmentId,
+            threadId: projectedFileChange.sourceThreadId,
+            sourceEnvironmentId,
+            sourceThreadId: projectedFileChange.sourceThreadId,
+            itemId: projectedFileChange.sourceItemId,
+            ...(revision ? { revision } : {}),
+          };
+          setActiveV2ObjectDragPayload(dragPayload);
+          dataTransfer.setData(V2_OBJECT_DRAG_MIME, encodeV2ObjectDragPayload(dragPayload));
+          dataTransfer.effectAllowed = "copy";
+        }}
+        onDragEnd={() => {
+          clearActiveV2ObjectDragPayload();
+        }}
+        onClick={() => {
+          ctx.onOpenToolDiff?.({
+            threadId: projectedFileChange.sourceThreadId,
+            itemId: projectedFileChange.sourceItemId,
+            revision: turnItemDetailRevision(fileItem),
+          });
+        }}
+      >
+        <span className="truncate">{relativePath}</span>
+        {fileItem.additions !== undefined || fileItem.deletions !== undefined ? (
+          <span className="v2-edit-file-row__stat">
+            <span className="plus">+{fileItem.additions ?? 0}</span>{" "}
+            <span className="minus">-{fileItem.deletions ?? 0}</span>
+          </span>
+        ) : null}
+        {diffPeekLines.length > 0 ? (
+          <span className="v2-diff-peek" aria-hidden>
+            {diffPeekLines.join("\n")}
+          </span>
+        ) : null}
+      </button>
+    );
+  }
 
   return (
     <WorkLogRow

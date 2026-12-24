@@ -33,14 +33,16 @@ import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } fr
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import * as ServerConfig from "../config.ts";
 import { resolveBaseDir } from "../os-jank.ts";
+import { isServerOwnershipHeld, matchesRuntimeOwner } from "../serverOwnership.ts";
 import {
   type PersistedServerRuntimeState,
-  isProcessAlive,
-  readPersistedServerRuntimeState,
+  readLiveServerRuntimeState,
+  runtimeOriginForConfig,
 } from "../serverRuntimeState.ts";
 import {
   buildPairingUrl,
   isLoopbackHost,
+  pairingClientInstructions,
   renderTerminalQrCode,
   resolveHeadlessConnectionString,
 } from "../startupAccess.ts";
@@ -225,6 +227,7 @@ const formatPairOutput = (input: {
     `App link: ${buildPairingAppLink(input.pairingUrl)}`,
     `Token: ${input.token}`,
     `Expires: ${DateTime.formatIso(input.expiresAt)}`,
+    ...pairingClientInstructions,
     ...input.notes.flatMap((note) => ["", `Note: ${note}`]),
     "",
   ].join("\n");
@@ -241,9 +244,21 @@ const probeEnvironmentDescriptor: (
 )(
   function* (baseUrl: string) {
     const client = yield* HttpClient.HttpClient;
-    const request = HttpClientRequest.get(new URL(WELL_KNOWN_ENVIRONMENT_PATH, baseUrl).toString());
+    const url = URL.parse(WELL_KNOWN_ENVIRONMENT_PATH, baseUrl);
+    if (
+      !url ||
+      url.username ||
+      url.password ||
+      (url.protocol !== "http:" && url.protocol !== "https:")
+    ) {
+      return { _tag: "not-a-t3-server" } as const;
+    }
+    const request = HttpClientRequest.get(url.toString());
     const response = yield* client.execute(request).pipe(
-      Effect.timeout(PAIR_PROBE_TIMEOUT),
+      Effect.provideService(FetchHttpClient.RequestInit, {
+        redirect: "manual",
+        credentials: "omit",
+      }),
       Effect.mapError(() => ({ _tag: "unreachable" }) as const),
     );
     // Gateway errors identify stale proxy mappings that pairing may repair.
@@ -257,6 +272,10 @@ const probeEnvironmentDescriptor: (
     return { _tag: "descriptor", descriptor } as const;
   },
   Effect.catch((outcome) => Effect.succeed(outcome)),
+  Effect.timeoutOrElse({
+    duration: PAIR_PROBE_TIMEOUT,
+    orElse: () => Effect.succeed({ _tag: "unreachable" } as const),
+  }),
 );
 
 interface DiscoveredPairTarget {
@@ -299,22 +318,38 @@ const discoverPairTarget = Effect.fn("pair.discoverPairTarget")(function* (
       );
       const statePath = derivedPaths.serverRuntimeStatePath;
       checkedStatePaths.push(statePath);
-      const state = yield* readPersistedServerRuntimeState(statePath);
+      const state = yield* readLiveServerRuntimeState(statePath);
       if (Option.isNone(state)) {
         continue;
       }
-      // A dead server's port may be reused; do not mint tokens in its old database for another server.
-      if (!isProcessAlive(state.value.pid)) {
+      const record = state.value;
+      // Pairing supports an explicit LAN bind, but the stored URL must still name that listener.
+      const origin = runtimeOriginForConfig({ host: record.host }, record.port);
+      if (
+        record.origin !== origin ||
+        (record.ownerId !== undefined && !isServerOwnershipHeld(statePath))
+      ) {
         continue;
       }
-      const probed = yield* probeEnvironmentDescriptor(state.value.origin);
-      if (probed._tag !== "descriptor") {
+      const probed = yield* probeEnvironmentDescriptor(origin);
+      if (
+        probed._tag !== "descriptor" ||
+        (record.runtimeMode !== undefined &&
+          record.runtimeMode !== probed.descriptor.runtimeMode) ||
+        (record.orchestrationProtocolVersion !== undefined &&
+          record.orchestrationProtocolVersion !== probed.descriptor.orchestrationProtocolVersion) ||
+        (record.environmentId !== undefined &&
+          (record.environmentId !== probed.descriptor.environmentId ||
+            (record.serverVersion !== undefined &&
+              record.serverVersion !== probed.descriptor.serverVersion) ||
+            !(yield* matchesRuntimeOwner(derivedPaths, record))))
+      ) {
         continue;
       }
       return {
         baseDir,
         variant,
-        state: state.value,
+        state: record,
         descriptor: probed.descriptor,
       } satisfies DiscoveredPairTarget;
     }

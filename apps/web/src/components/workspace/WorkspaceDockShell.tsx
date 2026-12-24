@@ -1,24 +1,32 @@
+// cobyte-idea-sync:cobyte-web-ui-v2 -- Phase 1 V2 UnifiedDockTree + portal host cutover with atomic ui-slots-v01 dockPanel seam anchor
 import {
   dockPanelDefaultTitle,
+  type DockDirectoryMode,
   type DockPanelDescriptor,
   type DockPanelKind,
 } from "@cobyte/client-runtime/state/workspace-layout";
 import { T, useGT, useMessages } from "gt-react";
 import { PuzzleIcon } from "lucide-react";
+import * as Schema from "effect/Schema";
+import { useLocalStorage } from "~/hooks/useLocalStorage";
+import { ReadingMode, workspaceToolsKey } from "./readingMode";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { Button } from "~/components/ui/button";
-import { SidebarInset } from "~/components/ui/sidebar";
 import { toastManager } from "~/components/ui/toast";
+import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { observeResize } from "~/lib/observeResize";
-import type { ThreadRouteTarget } from "~/threadRoutes";
+import { type ThreadRouteTarget } from "~/threadRoutes";
 import {
   clearActivePluginDockPanel,
   openCoByteModal,
   usePluginSlotState,
 } from "../plugin/PluginSlotStore";
-import { PluginDockPanelHost } from "../plugin/PluginUiSlots";
+// end-cobyte-idea-sync:cobyte-web-ui-v2
+import { PluginDockPanelHost } from "../plugin/PluginUiSlots"; // cobyte-seam-import:ui-slots-v01
+// cobyte-idea-sync:cobyte-web-ui-v2
 import { DockMainPaneWidthContext } from "./activeChatActionsBridge";
+import { directoryDrawerLayout } from "./directoryDrawerLayout";
 import {
   DockviewAdapter,
   type DockviewAdapterApi,
@@ -30,16 +38,22 @@ import {
 } from "./PinnedQuickCommandDialog";
 import { PinnedQuickCommandsBar } from "./PinnedQuickCommandsBar";
 import { QuickCommandsDockPane } from "./QuickCommandsDockPane";
+import { useDockPanelClose } from "./useDockPanelClose";
 import { useQuickCommandExecutor } from "./useQuickCommandExecutor";
+import { V2EqualCitizenPaneHost, V2SessionDirectoryPane } from "./V2DockPanelHosts";
 import { WorkspaceInspectorPane } from "./WorkspaceInspectorPane";
 import { useWorkspaceLayoutStore } from "./workspaceLayoutStore";
 import { WorkspaceScratchpadPane } from "./WorkspaceScratchpadPane";
 
 function PluginDockPaneContent({ visible }: { readonly visible: boolean }) {
   const { activeDockPluginId, activeDockTree } = usePluginSlotState();
+  // end-cobyte-idea-sync:cobyte-web-ui-v2
+  // cobyte-seam:ui-slots-v01
   if (activeDockPluginId && activeDockTree) {
     return <PluginDockPanelHost visible={visible} variant="dockview" />;
   }
+  // end-cobyte-seam:ui-slots-v01
+  // cobyte-idea-sync:cobyte-web-ui-v2
   return (
     <div
       data-cobyte-slot="dockPanel"
@@ -93,30 +107,66 @@ function MeasuredMainPane({ children }: { readonly children: ReactNode }) {
 }
 
 /**
- * Track-3 compiled workspace shell combining the Dockview multi-pane adapter,
- * the reused `dockPanel` plugin container, and the Pinned Quick Commands strip.
+ * CoByte V2 workspace dock shell combining the optical equal-citizen portal host,
+ * the migrated `ui-slots-v01` `dockPanel` plugin host, and quick commands controls.
  */
 export function WorkspaceDockShell({
   target,
   background = false,
   renderMain,
+  raylane = false,
   children,
 }: {
   readonly target: ThreadRouteTarget;
   readonly background?: boolean;
   readonly renderMain?: (context: { readonly isActive: boolean }) => ReactNode;
   readonly children?: ReactNode;
+  readonly raylane?: boolean;
 }) {
   const gt = useGT();
   const messages = useMessages();
-  const layout = useWorkspaceLayoutStore((store) => store.layout);
+  const savedLayout = useWorkspaceLayoutStore((store) => store.layout);
+  const saveSizes = useWorkspaceLayoutStore((store) => store.resizeSplit);
+  const narrow = useMediaQuery("max-md");
+  const [pinnedOnNarrowScreen, setPinnedOnNarrowScreen] = useState(false);
+  const hasFloatingDirectory = savedLayout.floats.some((floatGroup) =>
+    floatGroup.tabs.some((tab) => tab.kind === "session-directory"),
+  );
+  if (pinnedOnNarrowScreen && (!narrow || savedLayout.directoryMode !== "docked")) {
+    setPinnedOnNarrowScreen(false);
+  }
+  // Resizing must not rewrite the user's splits or saved directory position.
+  const { layout, resizeSplit } =
+    (raylane || narrow) &&
+    !pinnedOnNarrowScreen &&
+    !hasFloatingDirectory &&
+    savedLayout.directoryMode === "docked"
+      ? directoryDrawerLayout(savedLayout, saveSizes)
+      : { layout: savedLayout, resizeSplit: saveSizes };
   const openPanel = useWorkspaceLayoutStore((store) => store.openPanel);
   const closePanel = useWorkspaceLayoutStore((store) => store.closePanel);
   const activatePanel = useWorkspaceLayoutStore((store) => store.activatePanel);
   const focusGroup = useWorkspaceLayoutStore((store) => store.focusGroup);
   const splitGroup = useWorkspaceLayoutStore((store) => store.splitGroup);
   const movePanel = useWorkspaceLayoutStore((store) => store.movePanel);
-  const resizeSplit = useWorkspaceLayoutStore((store) => store.resizeSplit);
+  const tearOffPanelToFloat = useWorkspaceLayoutStore((store) => store.tearOffPanelToFloat);
+  const dockFloatingGroupToTree = useWorkspaceLayoutStore((store) => store.dockFloatingGroupToTree);
+  const dockPanelToRootPerimeter = useWorkspaceLayoutStore(
+    (store) => store.dockPanelToRootPerimeter,
+  );
+  const insertOrMovePanelAtZone = useWorkspaceLayoutStore((store) => store.insertOrMovePanelAtZone);
+  const moveFloatingGroup = useWorkspaceLayoutStore((store) => store.moveFloatingGroup);
+  const resizeFloatingGroup = useWorkspaceLayoutStore((store) => store.resizeFloatingGroup);
+  const focusFloatingGroup = useWorkspaceLayoutStore((store) => store.focusFloatingGroup);
+  const activateFloatingPanel = useWorkspaceLayoutStore((store) => store.activateFloatingPanel);
+  const closeFloatingPanel = useWorkspaceLayoutStore((store) => store.closeFloatingPanel);
+  const saveDirectoryMode = useWorkspaceLayoutStore((store) => store.setDirectoryMode);
+  const setDirectoryMode = (mode: DockDirectoryMode) => {
+    setPinnedOnNarrowScreen(narrow && mode === "docked");
+    saveDirectoryMode(mode);
+  };
+  const toggleDirectoryMode = () =>
+    setDirectoryMode(layout.directoryMode === "docked" ? "arc-drawer" : "docked");
   const toggleMaximizeGroup = useWorkspaceLayoutStore((store) => store.toggleMaximizeGroup);
   const applyPreset = useWorkspaceLayoutStore((store) => store.applyPreset);
   const setQuickCommandsBarVisible = useWorkspaceLayoutStore(
@@ -135,7 +185,23 @@ export function WorkspaceDockShell({
   const [dialogMode, setDialogMode] = useState<PinnedQuickCommandDialogMode>({ kind: "manage" });
   const executeQuickCommand = useQuickCommandExecutor(target);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- automatically reveals the Dockview plugin-dock pane when a plugin or MCP UI control pushes a new dockPanel payload into PluginSlotStore
+  const hasDockedDirectory = Object.values(layout.panels).some(
+    (panel) => panel.kind === "session-directory",
+  );
+
+  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- ensures the docked V2 Session Directory (tone-1) is mounted on initial workspace load when directoryMode is docked
+  useEffect(() => {
+    if (
+      !raylane &&
+      layout.directoryMode === "docked" &&
+      !hasDockedDirectory &&
+      !hasFloatingDirectory
+    ) {
+      useWorkspaceLayoutStore.getState().setDirectoryMode("docked");
+    }
+  }, [hasDockedDirectory, hasFloatingDirectory, layout.directoryMode, raylane]);
+
+  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- automatically reveals the plugin-dock pane when a plugin or MCP UI control pushes a new dockPanel payload into PluginSlotStore
   useEffect(() => {
     if (!activeDockPluginId || !activeDockTree) {
       lastAutoOpenedDockRef.current = { pluginId: null, tree: null };
@@ -156,12 +222,37 @@ export function WorkspaceDockShell({
       );
   }, [activeDockPluginId, activeDockTree]);
 
+  const { closeSideChatPanel } = useDockPanelClose(target);
+
   const handleClosePanel = (panelId: string) => {
-    const panel = layout.panels[panelId];
+    const panel =
+      layout.panels[panelId] ??
+      layout.floats.flatMap((entry) => entry.tabs).find((tab) => tab.id === panelId);
+    if (panel?.kind === "session-directory") {
+      setDirectoryMode("arc-drawer");
+      return;
+    }
     if (panel?.kind === "plugin-dock" && activeDockPluginId !== null) {
       clearActivePluginDockPanel();
     }
+    if (panel?.kind === "session" && (panel.isSideChat || panel.parentThreadId)) {
+      closeSideChatPanel(panelId, panel);
+      return;
+    }
     closePanel(panelId);
+  };
+
+  const handleCloseFloatingPanel = (floatId: string, panelId: string) => {
+    const floatGroup = layout.floats.find((entry) => entry.id === floatId);
+    const panel = floatGroup?.tabs.find((tab) => tab.id === panelId);
+    if (panel?.kind === "plugin-dock" && activeDockPluginId !== null) {
+      clearActivePluginDockPanel();
+    }
+    if (panel?.kind === "session" && (panel.isSideChat || panel.parentThreadId)) {
+      closeSideChatPanel(panelId, panel);
+      return;
+    }
+    closeFloatingPanel(floatId, panelId);
   };
 
   const handleResetLayout = () => {
@@ -180,14 +271,41 @@ export function WorkspaceDockShell({
     return "workspace-inspector";
   };
 
+  const isDesktop = typeof window !== "undefined" && Boolean(window.desktopBridge);
+  const [showTools, setShowTools] = useLocalStorage(
+    workspaceToolsKey,
+    !raylane && import.meta.env.MODE !== "client",
+    Schema.Boolean,
+  );
   const dockApi: DockviewAdapterApi = {
     openPanel: (kind, openTarget) => openPanel({ kind }, openTarget),
     closePanel: handleClosePanel,
     activatePanel,
     focusGroup,
-    splitGroup: (groupId, direction, kind) => splitGroup(groupId, direction, { kind }),
+    splitGroup: (groupId, direction, kind) =>
+      splitGroup(groupId, direction, {
+        kind:
+          raylane &&
+          !showTools &&
+          ["plugin-dock", "workspace-scratchpad", "quick-commands", "workspace-inspector"].includes(
+            kind,
+          )
+            ? "files"
+            : kind,
+      }),
     movePanel,
     resizeSplit,
+    tearOffPanelToFloat,
+    dockFloatingGroupToTree,
+    dockPanelToRootPerimeter,
+    insertOrMovePanelAtZone,
+    moveFloatingGroup,
+    resizeFloatingGroup,
+    focusFloatingGroup,
+    activateFloatingPanel,
+    closeFloatingPanel: handleCloseFloatingPanel,
+    setDirectoryMode,
+    toggleDirectoryMode,
     toggleMaximizeGroup,
     applyPreset,
     resetLayout: handleResetLayout,
@@ -201,12 +319,63 @@ export function WorkspaceDockShell({
   };
 
   const renderPanel = (context: DockviewPanelRenderContext): ReactNode => {
+    const floatingGroup = layout.floats.find((entry) =>
+      entry.tabs.some((tab) => tab.id === context.panel.id),
+    );
+    const isFloating = floatingGroup !== undefined;
+    const handleToggleFloat = () => {
+      if (floatingGroup) {
+        dockFloatingGroupToTree(floatingGroup.id, layout.activeGroupId, "right");
+      } else {
+        tearOffPanelToFloat(context.panel.id);
+      }
+    };
+
     switch (context.panel.kind) {
       case "workspace-main":
         return (
           <MeasuredMainPane>
             {renderMain ? renderMain({ isActive: context.isActive }) : children}
           </MeasuredMainPane>
+        );
+      case "session":
+        return (
+          <MeasuredMainPane>
+            <V2EqualCitizenPaneHost
+              panel={context.panel}
+              target={target}
+              isActive={context.isActive && !background}
+              isFloating={isFloating}
+              onOpenPanel={(kind) => openPanel({ kind }, { position: "right" })}
+              onClosePanel={handleClosePanel}
+              onToggleFloat={handleToggleFloat}
+            />
+          </MeasuredMainPane>
+        );
+      case "session-directory":
+        return (
+          <V2SessionDirectoryPane
+            directoryMode={layout.directoryMode}
+            onToggleDirectoryMode={toggleDirectoryMode}
+            onOpenPanel={(kind) => openPanel({ kind }, { position: "right" })}
+            onApplyPreset={applyPreset}
+          />
+        );
+      case "terminal":
+      case "diff":
+      case "preview":
+      case "files":
+      case "settings":
+        return (
+          <V2EqualCitizenPaneHost
+            panel={context.panel}
+            target={target}
+            isActive={context.isActive && !background}
+            isFloating={isFloating}
+            onOpenPanel={(kind) => openPanel({ kind }, { position: "right" })}
+            onClosePanel={handleClosePanel}
+            onToggleFloat={handleToggleFloat}
+          />
         );
       case "plugin-dock":
         return <PluginDockPaneContent visible={context.isActive && !background} />;
@@ -240,41 +409,75 @@ export function WorkspaceDockShell({
     }
   };
 
+  const canSimplify =
+    !narrow && layout.maximizedGroupId === null && Boolean(layout.panels["workspace-main"]);
+  const reading = canSimplify && !showTools;
+  const shellFullBleed = !isDesktop || layout.maximizedGroupId !== null;
+
   return (
-    <SidebarInset
-      className="h-svh min-h-0 overflow-hidden overscroll-y-none md:h-dvh [&:has([data-chat-composer-minimized])>[data-cobyte-quick-commands-bar]]:hidden"
+    <div
+      className={`flex ${raylane ? "h-full" : "h-dvh"} min-h-0 min-w-0 flex-1 flex-col overflow-hidden overscroll-y-none [&:has([data-chat-composer-minimized])_[data-cobyte-quick-commands-bar]]:hidden`}
       inert={background}
     >
-      <DockviewAdapter
-        layout={layout}
-        api={dockApi}
-        renderPanel={renderPanel}
-        resolvePanelTitle={resolvePanelTitle}
-      />
+      <div
+        className={
+          raylane
+            ? "flex min-h-0 flex-1 flex-col"
+            : isDesktop
+              ? "v2-dock-shell flex min-h-0 flex-1 flex-col"
+              : "v2-dock-shell v2-dock-shell-web flex min-h-0 flex-1 flex-col"
+        }
+        data-maximized={shellFullBleed ? "true" : undefined}
+        data-reading-mode={reading || undefined}
+      >
+        <ReadingMode value={canSimplify ? { showTools, setShowTools } : null}>
+          <DockviewAdapter
+            layout={layout}
+            api={dockApi}
+            renderPanel={renderPanel}
+            renderArcDrawer={
+              raylane && !narrow
+                ? undefined
+                : (closeDrawer) => (
+                    <V2SessionDirectoryPane
+                      directoryMode={layout.directoryMode}
+                      onToggleDirectoryMode={toggleDirectoryMode}
+                      onSessionActivated={closeDrawer}
+                      onOpenPanel={(kind) => openPanel({ kind }, { position: "right" })}
+                      onApplyPreset={applyPreset}
+                    />
+                  )
+            }
+            resolvePanelTitle={resolvePanelTitle}
+            className={raylane ? "rl-arena" : ""}
+            reserveTrafficLightInset={!hasDockedDirectory && (!raylane || narrow)}
+          />
+        </ReadingMode>
 
-      <PinnedQuickCommandsBar
-        layout={layout}
-        onRunCommand={executeQuickCommand}
-        onOpenManageDialog={() => {
-          setDialogMode({ kind: "manage" });
-          setDialogOpen(true);
-        }}
-        onOpenCreateDialog={() => {
-          setDialogMode({ kind: "create" });
-          setDialogOpen(true);
-        }}
-        onOpenDockPanel={(kind) => openPanel({ kind }, { position: "right" })}
-        onSplitRight={() =>
-          splitGroup(layout.activeGroupId, "horizontal", { kind: pickNextSplitKind() })
-        }
-        onSplitDown={() =>
-          splitGroup(layout.activeGroupId, "vertical", { kind: pickNextSplitKind() })
-        }
-        onApplyPreset={applyPreset}
-        onToggleSinglePaneHeader={() => setShowSinglePaneHeader(!layout.showSinglePaneHeader)}
-        onResetLayout={handleResetLayout}
-        onSetBarVisible={setQuickCommandsBarVisible}
-      />
+        <PinnedQuickCommandsBar
+          layout={layout}
+          onRunCommand={executeQuickCommand}
+          onOpenManageDialog={() => {
+            setDialogMode({ kind: "manage" });
+            setDialogOpen(true);
+          }}
+          onOpenCreateDialog={() => {
+            setDialogMode({ kind: "create" });
+            setDialogOpen(true);
+          }}
+          onOpenDockPanel={(kind) => openPanel({ kind }, { position: "right" })}
+          onSplitRight={() =>
+            splitGroup(layout.activeGroupId, "horizontal", { kind: pickNextSplitKind() })
+          }
+          onSplitDown={() =>
+            splitGroup(layout.activeGroupId, "vertical", { kind: pickNextSplitKind() })
+          }
+          onApplyPreset={applyPreset}
+          onToggleSinglePaneHeader={() => setShowSinglePaneHeader(!layout.showSinglePaneHeader)}
+          onResetLayout={handleResetLayout}
+          onSetBarVisible={setQuickCommandsBarVisible}
+        />
+      </div>
 
       <PinnedQuickCommandDialog
         open={dialogOpen}
@@ -283,6 +486,7 @@ export function WorkspaceDockShell({
         onModeChange={setDialogMode}
         onRunCommand={executeQuickCommand}
       />
-    </SidebarInset>
+    </div>
   );
 }
+// end-cobyte-idea-sync:cobyte-web-ui-v2

@@ -48,7 +48,7 @@ import { refreshArchivedThreadsForEnvironment } from "../lib/archivedThreadsStat
 import { clearThreadLocalData } from "../lib/clearThreadLocalData";
 import { announce } from "../lib/announce";
 import { m } from "../i18n/messages";
-import { readLocalApi } from "../localApi";
+import { ensureLocalApi, readLocalApi } from "../localApi";
 import {
   readDelegatedUnderParent,
   readEnvironmentServerConfigLoaded,
@@ -1176,21 +1176,34 @@ export function useThreadActions() {
     );
   };
 
-  const confirmAndDeleteThread = async (target: ScopedThreadRef, knownTitle?: string) => {
-    const permissionFailure = threadOperationFailure(target);
-    if (permissionFailure) return permissionFailure;
-    const localApi = readLocalApi();
-    const resolved = resolveThreadTarget(target);
-    const descendants = collectTaskDescendants(target);
-
-    if ((confirmThreadDelete || descendants.length > 0) && localApi) {
-      const title = resolved?.thread.title ?? knownTitle ?? null;
+  const confirmAndDeleteThreads = async (
+    targets: readonly ScopedThreadRef[],
+    knownTitle?: string,
+  ) => {
+    const [first] = targets;
+    if (!first) return AsyncResult.success(undefined);
+    const selected = new Map(targets.map((ref) => [scopedThreadKey(ref), ref]));
+    const children = new Map<string, ReturnType<typeof collectTaskDescendants>[number]>();
+    for (const target of selected.values()) {
+      const permissionFailure = threadOperationFailure(target);
+      if (permissionFailure) return permissionFailure;
+      for (const child of collectTaskDescendants(target)) {
+        children.set(scopedThreadKey(scopeThreadRef(target.environmentId, child.id)), child);
+      }
+    }
+    // A selected parent already deletes its descendants in the same server command.
+    const roots = [...selected].filter(([key]) => !children.has(key));
+    const descendants = [...children.values()];
+    if (confirmThreadDelete || descendants.length > 0) {
+      const title = resolveThreadTarget(first)?.thread.title ?? knownTitle ?? null;
       const subtaskDescendants = descendants.filter((child) => child.lineage.sideChat !== true);
       const sideChatDescendants = descendants.filter((child) => child.lineage.sideChat === true);
       const lines = [
-        title === null
-          ? m(msg('Delete thread "this thread"?'))
-          : m(msg('Delete thread "{title}"?', { title })),
+        selected.size > 1
+          ? m(msg("Delete {count} selected sessions?", { count: selected.size }))
+          : title === null
+            ? m(msg('Delete thread "this thread"?'))
+            : m(msg('Delete thread "{title}"?', { title })),
         m(msg("This permanently clears conversation history for this thread.")),
       ];
       if (descendants.length > 0) {
@@ -1231,7 +1244,7 @@ export function useThreadActions() {
         );
       }
       const confirmationResult = await settlePromise(() =>
-        localApi.dialogs.confirm(lines.join("\n"), { variant: "destructive" }),
+        ensureLocalApi().dialogs.confirm(lines.join("\n"), { variant: "destructive" }),
       );
       if (confirmationResult._tag === "Failure") {
         return confirmationResult;
@@ -1241,8 +1254,16 @@ export function useThreadActions() {
       }
     }
 
-    return deleteThread(target);
+    const deletedThreadKeys = new Set([...selected.keys(), ...children.keys()]);
+    for (const [, target] of roots) {
+      const result = await deleteThread(target, { deletedThreadKeys });
+      if (result._tag === "Failure") return result;
+    }
+    return AsyncResult.success(undefined);
   };
+
+  const confirmAndDeleteThread = (target: ScopedThreadRef, knownTitle?: string) =>
+    confirmAndDeleteThreads([target], knownTitle);
 
   const moveThreadWithinFamily = async (target: ScopedThreadRef, targetProjectId: ProjectId) => {
     const permissionFailure = threadOperationFailure(target);
@@ -1298,6 +1319,7 @@ export function useThreadActions() {
     unarchiveThread,
     deleteThread,
     confirmAndDeleteThread,
+    confirmAndDeleteThreads,
     settleThread,
     unsettleThread,
     snoozeThread,

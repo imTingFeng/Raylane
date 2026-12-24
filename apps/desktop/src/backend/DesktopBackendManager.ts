@@ -37,6 +37,7 @@ import {
 import { waitForHttpReady as waitForHttpReadyShared } from "@cobyte/shared/httpReadiness";
 import * as HostProcess from "@cobyte/shared/HostProcess";
 import { markDesktopBackendShutdown } from "@cobyte/shared/desktopShutdown";
+import { awaitBackgroundExit, startBackgroundProcess } from "./DesktopBackgroundProcess.ts";
 
 import * as DesktopObservability from "../app/DesktopObservability.ts";
 import * as DesktopTelemetryPublisher from "../telemetry/DesktopTelemetryPublisher.ts";
@@ -119,6 +120,8 @@ export interface BackendReadinessProbe {
 }
 
 export interface DesktopBackendStartConfig extends BackendProcessContext {
+  /** Only set after verifying a previous native Windows launch and its readiness proof. */
+  readonly attachPid?: number;
   readonly args: ReadonlyArray<string>;
   readonly env: Record<string, string | undefined>;
   /** False passes env verbatim, preventing the Windows COBYTE_HOME from leaking into WSL. */
@@ -294,7 +297,10 @@ export interface DesktopBackendInstance {
   readonly label: Effect.Effect<string>;
   readonly start: Effect.Effect<void>;
   /** Timeout controls the warning; stop still waits for process teardown and exit. */
-  readonly stop: (options?: { readonly timeout?: Duration.Duration }) => Effect.Effect<void>;
+  readonly stop: (options?: {
+    readonly timeout?: Duration.Duration;
+    readonly preserveBackground?: boolean;
+  }) => Effect.Effect<void>;
   readonly currentConfig: Effect.Effect<Option.Option<DesktopBackendStartConfig>>;
   readonly snapshot: Effect.Effect<DesktopBackendSnapshot>;
   readonly waitForReady: (timeout: Duration.Duration) => Effect.Effect<boolean>;
@@ -361,19 +367,26 @@ const withActiveRun =
 const calculateRestartDelay = (attempt: number): Duration.Duration =>
   Duration.min(Duration.times(INITIAL_RESTART_DELAY, 2 ** attempt), MAX_RESTART_DELAY);
 
-const closeRun = (
+const closeRun = Effect.fn("desktop.backendInstance.closeRun")((
   run: ActiveBackendRun,
   parentScope: Scope.Scope,
   options?: {
     readonly timeout?: Duration.Duration;
     readonly onTimeout?: Effect.Effect<void>;
+    readonly awaitMarkedExit?: boolean;
   },
 ) => {
   const waitForFiber = Option.match(run.fiber, {
     onNone: () => Effect.void,
     onSome: (fiber) => Fiber.await(fiber).pipe(Effect.asVoid),
   });
-  const close = Scope.close(run.scope, Exit.void).pipe(
+  // Releasing the spawner on Windows force-terminates the child. Give its marker
+  // watcher time to flush SQLite and release discovery within the existing quit budget.
+  const grace = options?.awaitMarkedExit
+    ? waitForFiber.pipe(Effect.timeoutOption(DEFAULT_BACKEND_TERMINATE_GRACE), Effect.asVoid)
+    : Effect.void;
+  const close = grace.pipe(
+    Effect.andThen(Scope.close(run.scope, Exit.void)),
     Effect.withSpan("desktop.backendInstance.closeScope"),
     Effect.andThen(waitForFiber.pipe(Effect.withSpan("desktop.backendInstance.awaitRun"))),
   );
@@ -400,7 +413,7 @@ const closeRun = (
       ),
     ),
   );
-};
+});
 
 const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "localhost", "[::1]"]);
 // Windows takes about a second to fail a refused connection to a non-loopback address such as a
@@ -495,6 +508,66 @@ const decodeDesktopTelemetryControlLine = Schema.decodeUnknownEffect(
   Schema.fromJsonString(DesktopTelemetryControlMessage),
 );
 
+const runBackgroundBackend = Effect.fn("desktop.backendProcess.background")(function* (
+  options: RunBackendProcessOptions,
+  bootstrapJson: string,
+) {
+  let reachedReadiness = false;
+  const child =
+    options.attachPid === undefined
+      ? yield* Effect.acquireRelease(
+          Effect.tryPromise({
+            try: () => startBackgroundProcess(options, bootstrapJson),
+            catch: (cause) =>
+              new BackendProcessSpawnError({
+                executablePath: options.executablePath,
+                entryPath: options.entryPath,
+                cwd: options.cwd,
+                httpBaseUrl: options.httpBaseUrl,
+                cause,
+              }),
+          }),
+          (started) =>
+            Effect.sync(() => {
+              // A quit can race the fd write, before onStarted has published a PID for graceful stop.
+              if (!reachedReadiness && started.exitCode === null && started.signalCode === null) {
+                started.kill();
+              }
+            }),
+        )
+      : null;
+  const pid = child?.pid ?? options.attachPid!;
+  yield* options.onStarted?.(pid) ?? Effect.void;
+  const released = yield* Deferred.make<void>();
+  yield* Effect.addFinalizer(() => Deferred.succeed(released, undefined));
+  const timeout = options.readinessTimeout ?? DEFAULT_BACKEND_READINESS_TIMEOUT;
+  const ready = waitForHttpReady({
+    ...options,
+    timeout,
+  }).pipe(
+    Effect.matchEffect({
+      onSuccess: () => {
+        reachedReadiness = true;
+        return (options.onReady?.(pid) ?? Effect.void).pipe(Effect.as(true));
+      },
+      onFailure: (error) =>
+        (options.onReadinessFailure?.(error) ?? Effect.void).pipe(Effect.as(false)),
+    }),
+    Effect.repeat({ while: (success) => !success }),
+  );
+  yield* Effect.forkScoped(ready);
+  const detached = yield* Effect.raceFirst(
+    Deferred.await(released).pipe(Effect.as(true)),
+    awaitBackgroundExit(pid).pipe(Effect.as(false)),
+  );
+  if (!detached) yield* options.onExitObserved?.() ?? Effect.void;
+  const code = child?.exitCode;
+  return {
+    code: Option.fromNullishOr(code),
+    reason: detached ? "background client disconnected" : `background server exited (pid=${pid})`,
+  };
+});
+
 export const runBackendProcess = Effect.fn("runBackendProcess")(function* (
   options: RunBackendProcessOptions,
 ): Effect.fn.Return<BackendProcessExit, BackendProcessError, BackendProcessRunRequirements> {
@@ -511,6 +584,9 @@ export const runBackendProcess = Effect.fn("runBackendProcess")(function* (
         }),
     ),
   );
+  if (options.bootstrap.desktopBackground) {
+    return yield* runBackgroundBackend(options, bootstrapJson);
+  }
   const onOutput = options.onOutput ?? (() => Effect.void);
   const bootstrapStream = Stream.encodeText(Stream.make(`${bootstrapJson}\n`));
   const additionalFds: Record<`fd${number}`, ChildProcess.AdditionalFdConfig> = {};
@@ -746,6 +822,8 @@ export const runBackendProcess = Effect.fn("runBackendProcess")(function* (
     }),
     Effect.exit,
   );
+  // A successful wait has already reaped this PID. It may now identify a different process.
+  if (Exit.isSuccess(exit)) capturedPid = undefined;
   yield* options.onExitObserved?.() ?? Effect.void;
   // A cancelled run may leave a survivor. Only forget after observing a real exit.
   if (tracking && Exit.isSuccess(exit)) {
@@ -1081,7 +1159,7 @@ export const makeBackendInstance = Effect.fn("makeBackendInstance")(function* (
           onReady: Effect.fn("desktop.backendInstance.onReady")(function* (pid) {
             const isCurrentRun = yield* SubscriptionRef.modify(state, (latest) => {
               const activeRun = Option.getOrUndefined(latest.active);
-              if (activeRun?.id !== runId) {
+              if (activeRun?.id !== runId || activeRun.stopRequested) {
                 return [false, latest] as const;
               }
 
@@ -1243,6 +1321,7 @@ export const makeBackendInstance = Effect.fn("makeBackendInstance")(function* (
 
   const stop = Effect.fn("desktop.backendInstance.stop")(function* (options?: {
     readonly timeout?: Duration.Duration;
+    readonly preserveBackground?: boolean;
   }) {
     const { active, restartFiber, notifyShutdown, config } = yield* mutex.withPermits(1)(
       Effect.gen(function* () {
@@ -1273,7 +1352,14 @@ export const makeBackendInstance = Effect.fn("makeBackendInstance")(function* (
     const stoppingConfig = Option.getOrUndefined(config);
     const stoppingRun = Option.getOrUndefined(active);
     const pid = stoppingRun ? Option.getOrUndefined(stoppingRun.pid) : undefined;
+    const background = stoppingConfig?.bootstrap.desktopBackground === true;
+    // A resumed host was verified before start and may already have running agents.
+    const detach =
+      background &&
+      options?.preserveBackground === true &&
+      (notifyShutdown || stoppingConfig.attachPid !== undefined);
     const shutdownMarker =
+      !detach &&
       platform === "win32" &&
       stoppingConfig?.bootstrapDelivery === "fd3" &&
       stoppingConfig.bootstrap.cobyteHome !== undefined &&
@@ -1288,6 +1374,14 @@ export const makeBackendInstance = Effect.fn("makeBackendInstance")(function* (
             ),
           )
         : undefined;
+    if (background && shutdownMarker !== undefined && pid !== undefined) {
+      yield* awaitBackgroundExit(pid).pipe(
+        Effect.timeoutOrElse({
+          duration: BACKEND_QUIT_STOP_TIMEOUT,
+          orElse: () => logInstanceError("background server did not acknowledge shutdown", { pid }),
+        }),
+      );
+    }
     if (notifyShutdown) {
       yield* (spec.onShutdown?.() ?? Effect.void).pipe(Effect.ignore);
     }
@@ -1301,8 +1395,18 @@ export const makeBackendInstance = Effect.fn("makeBackendInstance")(function* (
       onSome: Effect.fnUntraced(function* (run) {
         yield* closeRun(run, parentScope, {
           ...options,
-          ...(platform === "win32" && pid !== undefined
-            ? { onTimeout: killWindowsProcessTree(pid) }
+          awaitMarkedExit: !background && shutdownMarker !== undefined,
+          ...(platform === "win32" && !background && pid !== undefined
+            ? {
+                onTimeout: SubscriptionRef.get(state).pipe(
+                  Effect.flatMap((current) => {
+                    const active = Option.getOrUndefined(current.active);
+                    return active?.id === run.id && !active.exitObserved
+                      ? killWindowsProcessTree(pid)
+                      : Effect.void;
+                  }),
+                ),
+              }
             : {}),
         });
         if (shutdownMarker !== undefined) {

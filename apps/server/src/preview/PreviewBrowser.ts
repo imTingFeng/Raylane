@@ -1,6 +1,11 @@
 // @effect-diagnostics nodeBuiltinImport:off - Effect has no incremental digest.
 import * as EffectNodeStream from "@effect/platform-node/NodeStream";
+import { isWindowsRenameLock } from "@cobyte/shared/atomicWrite";
 import * as HostProcess from "@cobyte/shared/HostProcess";
+import {
+  previewBrowserRelease,
+  type PreviewBrowserRelease,
+} from "@cobyte/shared/previewBrowserRelease";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -12,6 +17,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
@@ -21,74 +27,7 @@ import * as NodeCrypto from "node:crypto";
 import * as ServerConfig from "../config.ts";
 import { openZipArchive } from "../zipArchive.ts";
 
-// Update the version, sizes and hashes from each chrome-headless-shell zip listed at
-// https://googlechromelabs.github.io/chrome-for-testing/known-good-versions-with-downloads.json
-// Never pin below 156.0.8078.70: the shell has no CRLSet and older SPKI blocklists trust
-// compromised eMudhra intermediates (crrev.com/c/8627687).
-export const VERSION = "158.0.8127.88";
-const ARCHIVES = {
-  linux64: {
-    bytes: 132_091_593,
-    sha256: "63401333cc587645bfaeea7f0c90958b327d249251e23954a47f30112ca23d5b",
-  },
-  "linux-arm64": {
-    bytes: 129_942_265,
-    sha256: "9f89b7ef6574e4bbf6ddda9f17f1fab5626e93d6f7d852653232d0d3554df975",
-  },
-  "mac-arm64": {
-    bytes: 105_060_087,
-    sha256: "69320f6869c4defbbdac8b8fa83aef65dc63975e83bbd06899b75dbea5c464b3",
-  },
-  "mac-x64": {
-    bytes: 112_314_759,
-    sha256: "dc1ac31965cb2ec7794aed8c66127aceea304ae15353cd56fc4b8bde44091548",
-  },
-  win32: {
-    bytes: 122_509_314,
-    sha256: "936ad5e7f530bdd66b7261d0a2ceed76b057d429cf31b770a95fd903a7969856",
-  },
-  win64: {
-    bytes: 127_879_225,
-    sha256: "e935ea2d4633495b5e9ab7bc66bcd982806329c0ee9ecbafc1ac9596a3b34cdb",
-  },
-} as const;
-
-const chromePlatform = (platform: NodeJS.Platform, arch: NodeJS.Architecture) => {
-  switch (platform) {
-    case "linux":
-      return arch === "x64" ? "linux64" : arch === "arm64" ? "linux-arm64" : null;
-    case "darwin":
-      return arch === "arm64" ? "mac-arm64" : arch === "x64" ? "mac-x64" : null;
-    case "win32":
-      // There is no Windows arm64 build; Windows on Arm runs the x64 one under emulation.
-      return arch === "ia32" ? "win32" : arch === "x64" || arch === "arm64" ? "win64" : null;
-    default:
-      return null;
-  }
-};
-
-export interface PreviewBrowserRelease {
-  readonly version: string;
-  readonly platform: string;
-  readonly url: string;
-  readonly bytes: number;
-  readonly sha256: string;
-}
-
-const previewBrowserRelease = (
-  platform: NodeJS.Platform,
-  arch: NodeJS.Architecture,
-): PreviewBrowserRelease | null => {
-  const chrome = chromePlatform(platform, arch);
-  return chrome === null
-    ? null
-    : {
-        version: VERSION,
-        platform: chrome,
-        url: `https://storage.googleapis.com/chrome-for-testing-public/${VERSION}/${chrome}/chrome-headless-shell-${chrome}.zip`,
-        ...ARCHIVES[chrome],
-      };
-};
+export { VERSION } from "@cobyte/shared/previewBrowserRelease";
 
 const megabytes = (bytes: number) => Math.round(bytes / 1_000_000);
 
@@ -97,7 +36,7 @@ export class PreviewBrowserInstallError extends Schema.TaggedError<PreviewBrowse
   { detail: Schema.String, cause: Schema.optional(Schema.Defect()) },
 ) {
   override get message(): string {
-    return `T3 could not install its headless browser: ${this.detail} Try again.`;
+    return `CoByte could not install its headless browser: ${this.detail} Try again.`;
   }
 }
 const isInstallError = Schema.is(PreviewBrowserInstallError);
@@ -110,7 +49,7 @@ export class PreviewBrowserInstallingError extends Schema.TaggedError<PreviewBro
     const progress = this.unpacking
       ? "unpacking"
       : `${megabytes(this.downloadedBytes)} of ${megabytes(this.totalBytes)} MB downloaded`;
-    return `T3 is installing its headless browser (${progress}). Try again in a minute.`;
+    return `CoByte is installing its headless browser (${progress}). Try again in a minute.`;
   }
 }
 
@@ -119,7 +58,7 @@ export class PreviewBrowserUnsupportedError extends Schema.TaggedError<PreviewBr
   { platform: Schema.String, arch: Schema.String },
 ) {
   override get message(): string {
-    return `T3's headless browser is not available on ${this.platform}-${this.arch}: Chrome for Testing has no headless shell for it.`;
+    return `CoByte's headless browser is not available on ${this.platform}-${this.arch}: Chrome for Testing has no headless shell for it.`;
   }
 }
 
@@ -138,6 +77,7 @@ export class PreviewBrowser extends Context.Service<
 export interface PreviewBrowserOptions {
   readonly baseDir: string;
   readonly release?: PreviewBrowserRelease | null;
+  readonly bundledArchiveDirectory?: string;
   /** How long a caller waits on an install in progress. Provider tool calls time out near 60s. */
   readonly wait?: Duration.Input;
 }
@@ -169,7 +109,7 @@ export const makePreviewBrowser = Effect.fn("PreviewBrowser.make")(function* (
   const arch = yield* HostProcess.Architecture;
   const release =
     options.release === undefined ? previewBrowserRelease(platform, arch) : options.release;
-  const wait = options.wait ?? "45 seconds";
+  const wait = options.wait ?? "20 seconds";
   const installRoot = path.join(
     options.baseDir,
     "tools",
@@ -194,8 +134,19 @@ export const makePreviewBrowser = Effect.fn("PreviewBrowser.make")(function* (
     );
   };
 
-  const download = Effect.fn("PreviewBrowser.download")(
-    function* (release: PreviewBrowserRelease, archivePath: string) {
+  const openArchive = Effect.fn("PreviewBrowser.openArchive")(
+    function* (release: PreviewBrowserRelease) {
+      if (options.bundledArchiveDirectory) {
+        const bundled = path.join(
+          options.bundledArchiveDirectory,
+          `chrome-headless-shell-${release.platform}.zip`,
+        );
+        if (yield* fs.exists(bundled)) {
+          return fs
+            .stream(bundled)
+            .pipe(Stream.mapError(wrapFailure("Could not read the bundled browser archive.")));
+        }
+      }
       const response = yield* http
         .execute(HttpClientRequest.get(release.url))
         .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
@@ -210,15 +161,28 @@ export const makePreviewBrowser = Effect.fn("PreviewBrowser.make")(function* (
           detail: "The download size did not match the pinned release.",
         });
       }
+      return response.stream.pipe(
+        Stream.mapError(wrapFailure("The download from storage.googleapis.com failed.")),
+      );
+    },
+    Effect.mapError(
+      wrapFailure("Could not open the browser archive or reach storage.googleapis.com."),
+    ),
+  );
+
+  const stageArchive = Effect.fn("PreviewBrowser.stageArchive")(
+    function* (release: PreviewBrowserRelease, archivePath: string) {
+      // Verify a private copy so a sidecar cannot change between hashing and extraction.
+      const source = yield* openArchive(release);
       const hash = NodeCrypto.createHash("sha256");
-      yield* response.stream.pipe(
+      yield* source.pipe(
         Stream.tap((chunk) =>
           Effect.suspend(() => {
             progress.downloadedBytes += chunk.byteLength;
             if (progress.downloadedBytes > release.bytes) {
               return Effect.fail(
                 new PreviewBrowserInstallError({
-                  detail: "The download was larger than the pinned release.",
+                  detail: "The browser archive was larger than the pinned release.",
                 }),
               );
             }
@@ -230,15 +194,13 @@ export const makePreviewBrowser = Effect.fn("PreviewBrowser.make")(function* (
       );
       if (progress.downloadedBytes !== release.bytes || hash.digest("hex") !== release.sha256) {
         return yield* new PreviewBrowserInstallError({
-          detail: "The download failed its size or SHA-256 check. Nothing was installed.",
+          detail: "The browser archive failed its size or SHA-256 check. Nothing was installed.",
         });
       }
     },
     Effect.timeout(DOWNLOAD_TIMEOUT),
     Effect.mapError(
-      wrapFailure(
-        "The download from storage.googleapis.com failed. Check this machine's network access.",
-      ),
+      wrapFailure("Could not save the browser archive before the installation timeout."),
     ),
   );
 
@@ -299,7 +261,9 @@ export const makePreviewBrowser = Effect.fn("PreviewBrowser.make")(function* (
     },
     Effect.scoped,
     Effect.mapError(
-      wrapFailure("Could not unpack the browser. Check free disk space in T3's home directory."),
+      wrapFailure(
+        "Could not unpack the browser. Check free disk space in CoByte's home directory.",
+      ),
     ),
   );
 
@@ -314,12 +278,23 @@ export const makePreviewBrowser = Effect.fn("PreviewBrowser.make")(function* (
         });
         const archivePath = path.join(staging, "download.zip");
         const unpacked = path.join(staging, "browser");
-        yield* download(release, archivePath);
+        yield* stageArchive(release, archivePath);
         progress.unpacking = true;
         yield* extract(release, archivePath, unpacked);
         const destination = path.join(installRoot, release.version);
+        if (Option.isSome(yield* installedExecutable(release))) return;
         yield* fs.remove(destination, { recursive: true, force: true });
-        yield* fs.rename(unpacked, destination);
+        // Windows scanners can briefly lock a newly extracted executable and block its parent rename.
+        yield* fs.rename(unpacked, destination).pipe(
+          Effect.retry({
+            while: (error) => platform === "win32" && isWindowsRenameLock(error),
+            schedule: Schedule.spaced("100 millis"),
+            times: 20,
+          }),
+          Effect.mapError(
+            wrapFailure("Could not move the verified browser into its version directory."),
+          ),
+        );
       }).pipe(Effect.scoped);
       // Shared homes may still use the newest other version or staging directories touched within the last hour.
       const entries = yield* fs.readDirectory(installRoot);
@@ -350,7 +325,7 @@ export const makePreviewBrowser = Effect.fn("PreviewBrowser.make")(function* (
       );
       return path.join(installRoot, release.version, executableName);
     },
-    Effect.mapError(wrapFailure("Could not save the browser in T3's home directory.")),
+    Effect.mapError(wrapFailure("Could not save the browser in CoByte's home directory.")),
   );
 
   const join = (release: PreviewBrowserRelease) =>
@@ -442,6 +417,9 @@ export const layer = Layer.effect(
   PreviewBrowser,
   Effect.gen(function* () {
     const config = yield* ServerConfig.ServerConfig;
-    return yield* makePreviewBrowser({ baseDir: config.baseDir });
+    return yield* makePreviewBrowser({
+      baseDir: config.baseDir,
+      ...(ServerConfig.serverOnlyBuild ? { bundledArchiveDirectory: import.meta.dirname } : {}),
+    });
   }),
 );

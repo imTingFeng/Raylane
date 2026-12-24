@@ -247,9 +247,14 @@ export const layer = Layer.effect(
       },
     );
 
-    const primary = yield* DesktopBackendManager.makeBackendInstance({
+    const instancesRef = yield* SynchronizedRef.make<
+      ReadonlyMap<BackendInstanceId, RegisteredInstance>
+    >(new Map());
+
+    // Discovery can select a separate host. Create the manager and its server log only
+    // when desktop startup takes ownership. Its lifetime belongs to the pool.
+    const makePrimary = DesktopBackendManager.makeBackendInstance({
       id: DesktopBackendManager.PRIMARY_INSTANCE_ID,
-      // Resolve lazily: startup loads persisted settings after pool initialization.
       label: configuration.resolvePrimaryLabel,
       configResolve: configuration.resolvePrimary,
       ...(recovery === undefined
@@ -296,15 +301,20 @@ export const layer = Layer.effect(
         ),
     });
 
-    const instancesRef = yield* SynchronizedRef.make<
-      ReadonlyMap<BackendInstanceId, RegisteredInstance>
-    >(
-      new Map([
-        [
-          DesktopBackendManager.PRIMARY_INSTANCE_ID,
-          { _tag: "Active", instance: primary, scope: Option.none() },
-        ],
-      ]),
+    const primary = yield* Effect.cached(
+      makePrimary.pipe(
+        Scope.provide(layerScope),
+        Effect.provide(factoryContext),
+        Effect.tap((instance) =>
+          SynchronizedRef.update(instancesRef, (current) =>
+            new Map(current).set(instance.id, {
+              _tag: "Active",
+              instance,
+              scope: Option.none(),
+            }),
+          ),
+        ),
+      ),
     );
 
     const register: DesktopBackendPool["Service"]["register"] = (spec) =>
@@ -318,7 +328,7 @@ export const layer = Layer.effect(
             DesktopBackendPoolInstanceAlreadyRegisteredError
           > => {
             const existing = current.get(spec.id);
-            if (existing?._tag === "Active") {
+            if (spec.id === PRIMARY_INSTANCE_ID || existing?._tag === "Active") {
               return Effect.fail(
                 new DesktopBackendPoolInstanceAlreadyRegisteredError({ id: spec.id }),
               );
@@ -427,7 +437,7 @@ export const layer = Layer.effect(
           ),
         ),
       ),
-      primary: Effect.succeed(primary),
+      primary,
       register,
       unregister,
     });

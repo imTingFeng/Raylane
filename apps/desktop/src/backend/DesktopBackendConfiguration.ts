@@ -1,6 +1,8 @@
 import * as NodeOS from "node:os";
+import type { BackgroundSession } from "./DesktopBackgroundServer.ts";
 
 import { parsePersistedServerObservabilitySettings } from "@cobyte/shared/serverSettings";
+import { CLI_NODE_ENGINE_RANGE } from "@cobyte/shared/cliRelease";
 import { currentDesktopBootstrapToken } from "@cobyte/shared/desktopBootstrapToken";
 import {
   DESKTOP_READINESS_CHALLENGE_PARAM,
@@ -21,8 +23,6 @@ import * as PlatformError from "effect/PlatformError";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as SynchronizedRef from "effect/SynchronizedRef";
-
-import serverPackageJson from "../../../server/package.json" with { type: "json" };
 
 import * as DesktopBackendManager from "./DesktopBackendManager.ts";
 import * as DesktopCliShim from "../app/DesktopCliShim.ts";
@@ -61,7 +61,8 @@ export class DesktopBackendConfiguration extends Context.Service<
       PlatformError.PlatformError
     >;
     readonly resolvePrimaryLabel: Effect.Effect<string>;
-    readonly currentBootstrapToken: Effect.Effect<string, PlatformError.PlatformError>;
+    readonly currentBootstrapToken: (secret: string) => Effect.Effect<string>;
+    readonly configureBackground: (session: BackgroundSession) => Effect.Effect<void>;
   }
 >()("@cobyte/desktop/backend/DesktopBackendConfiguration") {}
 
@@ -403,7 +404,7 @@ const runWslPreflight = Effect.fn("desktop.backendConfiguration.wslPreflight")(f
 
   const nodePtyOptions = {
     allowBuild: input.allowBuild,
-    nodeEngineRange: serverPackageJson.engines.node,
+    nodeEngineRange: CLI_NODE_ENGINE_RANGE,
   };
   const failedNodePty = (result: FailedNodePtyResult) =>
     ({
@@ -816,6 +817,7 @@ export const make = Effect.gen(function* () {
   const random = yield* SecureRandom.SecureRandom;
   // Random generation yields; serialize it so concurrent backends cannot capture distinct bootstrap secrets.
   const secretRef = yield* SynchronizedRef.make(Option.none<string>());
+  const backgroundRef = yield* Ref.make<BackgroundSession | undefined>(undefined);
   const hostScope = yield* Effect.cached(
     readOrCreateHostScope.pipe(
       Effect.provideService(FileSystem.FileSystem, fileSystem),
@@ -837,8 +839,7 @@ export const make = Effect.gen(function* () {
   );
 
   // A secret per launch: only the backend started with it can pass that launch's probe.
-  const makeLaunchReadiness = Effect.gen(function* () {
-    const secret = Hex.encode(yield* random.randomBytes(32));
+  const makeReadiness = (secret: string): LaunchReadiness => {
     const probe = Effect.gen(function* () {
       const challenge = Hex.encode(yield* random.randomBytes(16).pipe(Effect.orDie));
       return {
@@ -849,15 +850,22 @@ export const make = Effect.gen(function* () {
           ),
       };
     });
-    return { secret, probe } satisfies LaunchReadiness;
+    return { secret, probe };
+  };
+  const makeLaunchReadiness = Effect.gen(function* () {
+    return makeReadiness(Hex.encode(yield* random.randomBytes(32)));
   });
 
-  const sharedInputs = Effect.gen(function* () {
-    const bootstrapSecret = yield* getOrCreateBootstrapSecret;
-    const bootstrapToken = yield* currentDesktopBootstrapToken(
-      bootstrapSecret,
-      yield* Clock.currentTimeMillis,
-    ).pipe(Effect.provideService(Mac.Mac, mac));
+  const currentBootstrapToken = Effect.fnUntraced(function* (secret: string) {
+    return yield* currentDesktopBootstrapToken(secret, yield* Clock.currentTimeMillis).pipe(
+      Effect.provideService(Mac.Mac, mac),
+    );
+  });
+
+  const sharedInputs = Effect.fnUntraced(function* (background?: BackgroundSession) {
+    // A secondary WSL backend must never receive the persistent Windows credential.
+    const bootstrapSecret = background?.bootstrapSecret ?? (yield* getOrCreateBootstrapSecret);
+    const bootstrapToken = yield* currentBootstrapToken(bootstrapSecret);
     const observabilitySettings = yield* readBackendObservabilitySettings.pipe(
       Effect.provideService(FileSystem.FileSystem, fileSystem),
       Effect.provideService(DesktopEnvironment.DesktopEnvironment, environment),
@@ -873,7 +881,7 @@ export const make = Effect.gen(function* () {
   const buildWslPrimaryConfig = Effect.gen(function* () {
     const backendExposure = yield* serverExposure.backendConfig;
     const persistedSettings = yield* settings.get;
-    const shared = yield* sharedInputs;
+    const shared = yield* sharedInputs();
     yield* wslEnvironment.preWarm(persistedSettings.wslDistro);
     return yield* resolveWslStartConfig({
       ...shared,
@@ -889,7 +897,8 @@ export const make = Effect.gen(function* () {
   });
 
   const buildWindowsPrimaryConfig = Effect.gen(function* () {
-    const shared = yield* sharedInputs;
+    const background = yield* Ref.get(backgroundRef);
+    const shared = yield* sharedInputs(background);
     const resourceMonitorPath = yield* resolveResourceMonitorPath().pipe(
       Effect.provideService(FileSystem.FileSystem, fileSystem),
       Effect.provideService(DesktopEnvironment.DesktopEnvironment, environment),
@@ -903,7 +912,7 @@ export const make = Effect.gen(function* () {
       Effect.provideService(DesktopEnvironment.DesktopEnvironment, environment),
     );
     const shellEnvironmentPrepared = yield* shellEnvironment.installIntoProcess;
-    return yield* resolvePrimaryStartConfig({
+    const config = yield* resolvePrimaryStartConfig({
       ...shared,
       resourceMonitorPath,
       bundledPluginsDir,
@@ -914,6 +923,35 @@ export const make = Effect.gen(function* () {
       Effect.provideService(DesktopEnvironment.DesktopEnvironment, environment),
       Effect.provideService(DesktopServerExposure.DesktopServerExposure, serverExposure),
     );
+    if (!background) return config;
+    // A subsequent restart creates a new process. Never reuse a PID from the previous launch.
+    if (background.attachPid !== undefined) {
+      yield* Ref.set(backgroundRef, {
+        bootstrapSecret: background.bootstrapSecret,
+        readinessSecret: background.readinessSecret,
+      });
+    }
+    const {
+      desktopTelemetryFd: _telemetry,
+      desktopTelemetryControlFd: _control,
+      desktopBrowserFd: _browser,
+      desktopBrowserControlFd: _browserControl,
+      desktopAppUpdate: _update,
+      ...bootstrap
+    } = config.bootstrap;
+    const { COBYTE_DESKTOP_SHELL_DISCOVERY_PENDING: _pending, ...env } = config.env;
+    return {
+      ...config,
+      env,
+      captureOutput: false,
+      bootstrap: {
+        ...bootstrap,
+        desktopBackground: true,
+        desktopReadinessSecret: background.readinessSecret,
+      },
+      readinessProbe: makeReadiness(background.readinessSecret).probe,
+      ...(background.attachPid === undefined ? {} : { attachPid: background.attachPid }),
+    } satisfies DesktopBackendManager.DesktopBackendStartConfig;
   });
 
   // Resolve on each restart so toggling wsl-only takes effect without recreating the pool.
@@ -925,15 +963,11 @@ export const make = Effect.gen(function* () {
     return { useWsl, wslRequested, distro: persistedSettings.wslDistro };
   });
 
-  const currentBootstrapToken = Effect.gen(function* () {
-    const secret = yield* getOrCreateBootstrapSecret;
-    return yield* currentDesktopBootstrapToken(secret, yield* Clock.currentTimeMillis).pipe(
-      Effect.provideService(Mac.Mac, mac),
-    );
-  });
-
   return DesktopBackendConfiguration.of({
     currentBootstrapToken,
+    configureBackground: Effect.fn("DesktopBackendConfiguration.configureBackground")((session) =>
+      Ref.set(backgroundRef, session),
+    ),
     resolvePrimary: Effect.gen(function* () {
       const { useWsl, wslRequested } = yield* describePrimary;
       if (useWsl) {
@@ -956,7 +990,7 @@ export const make = Effect.gen(function* () {
     // The span options depend on each request's port and distro.
     resolveWsl: Effect.fnUntraced(
       function* (input) {
-        const shared = yield* sharedInputs;
+        const shared = yield* sharedInputs();
         const readiness = yield* makeLaunchReadiness;
         return yield* resolveWslStartConfig({ ...shared, ...input, readiness }).pipe(
           Effect.provideService(DesktopEnvironment.DesktopEnvironment, environment),

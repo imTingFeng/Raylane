@@ -8,20 +8,21 @@ import {
 } from "@cobyte/client-runtime/state/subagent-display";
 import { useGT, useMessages } from "gt-react";
 import { memo, use, useState } from "react";
-import { ChevronDownIcon } from "lucide-react";
-import { cn } from "~/lib/utils";
-import { Collapsible, CollapsibleTrigger, CollapsiblePanel } from "../ui/collapsible";
-import { EnvironmentSubagentAvatar, SubagentElapsed, V2LifecycleRow } from "./V2LifecycleRow";
+import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
+import { SubagentElapsed, V2LifecycleRow } from "./V2LifecycleRow";
 import { LinkRequestCard } from "./LinkRequestCard";
 import { SecretRequestCard } from "./SecretRequestCard";
 import { TimelineRowCtx, type TimelineRow } from "./timelineRowContext";
 import { subagentGroupTiming } from "./TimelineV2EventRow.logic";
+import { useRaylaneJumpStore } from "../../raylane/RaylaneGitBranch";
+
+const MAX_INLINE_SUBAGENT_BRANCHES = 3;
 
 export function V2EventTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "event" }> }) {
   const ctx = use(TimelineRowCtx);
   const { item, visibility } = row.projectedItem;
   if (item.type === "subagent" && (row.subagents?.length ?? 1) > 1) {
-    return <V2SubagentGroup key={row.id} row={row} />;
+    return <RaylaneSubagentBurst key={row.id} row={row} />;
   }
   if (item.type === "secret_request") {
     return (
@@ -55,7 +56,11 @@ export function V2EventTimelineRow({ row }: { row: Extract<TimelineRow, { kind: 
   );
 }
 
-const V2SubagentGroup = memo(function V2SubagentGroup({
+/**
+ * Renders parallel subagents directly as individual Git-branch fork rows instead of
+ * wrapping them in a stacked-avatar collapse group. Caps initial burst height at 3 rows.
+ */
+const RaylaneSubagentBurst = memo(function RaylaneSubagentBurst({
   row,
 }: {
   row: Extract<TimelineRow, { kind: "event" }>;
@@ -64,19 +69,27 @@ const V2SubagentGroup = memo(function V2SubagentGroup({
   const gt = useGT();
   const m = useMessages();
   const groupId = `subagent-group:${row.id}`;
-  const [expanded, setExpanded] = useState(() =>
-    ctx.workGroupViewState.expandedEntries.has(groupId),
-  );
+  const [showAll, setShowAll] = useState(() => ctx.workGroupViewState.expandedEntries.has(groupId));
   const members = (row.subagents ?? [row.projectedItem]).flatMap(({ item }) =>
     item.type === "subagent" ? [item] : [],
   );
+  const hiddenMembers = members.slice(MAX_INLINE_SUBAGENT_BRANCHES);
+  const jumpTargetsHidden = useRaylaneJumpStore(
+    (state) =>
+      state.targetBranchId !== null &&
+      hiddenMembers.some((item) => item.subagentId === state.targetBranchId),
+  );
+  if (jumpTargetsHidden && !showAll) {
+    setShowAll(true);
+  }
+
   const liveAgents = useAtomValue(
     environmentThreadDetails.threadAtom(
       scopeThreadRef(ctx.activeThreadEnvironmentId, row.projectedItem.item.threadId),
     ),
     (thread) => thread?.projection.subagents,
   );
-  const agents = members.map((item) => {
+  const hiddenAgents = hiddenMembers.map((item) => {
     const live = liveAgents?.find((agent) => agent.id === item.subagentId);
     return {
       item,
@@ -85,90 +98,62 @@ const V2SubagentGroup = memo(function V2SubagentGroup({
       completedAt: live?.completedAt ?? item.completedAt,
     };
   });
-  const summary = subagentGroupSummary(agents, m);
-  const label = gt("{count, plural, one {{count} subagent} other {{count} subagents}}", {
-    count: members.length,
-  });
-  const statusSummary = summarizeSubagentStatuses(
-    agents.map(({ status }) => status),
-    m,
-  );
-  const toggleExpanded = (open: boolean) => {
-    ctx.onToggleWorkEntry(row.id, expanded);
-    if (open) ctx.workGroupViewState.expandedEntries.add(groupId);
+  const hiddenSummary = hiddenAgents.length > 0 ? subagentGroupSummary(hiddenAgents, m) : null;
+  const hiddenStatusText =
+    hiddenAgents.length > 0
+      ? summarizeSubagentStatuses(
+          hiddenAgents.map(({ status }) => status),
+          m,
+        )
+      : null;
+
+  const visibleMembers = showAll ? members : members.slice(0, MAX_INLINE_SUBAGENT_BRANCHES);
+  const toggleShowAll = () => {
+    const next = !showAll;
+    ctx.onToggleWorkEntry(row.id, showAll);
+    if (next) ctx.workGroupViewState.expandedEntries.add(groupId);
     else ctx.workGroupViewState.expandedEntries.delete(groupId);
-    setExpanded(open);
+    setShowAll(next);
   };
+
   return (
     <WorkLogBlock continues={row.continuesWorkLog}>
-      <Collapsible open={expanded} onOpenChange={toggleExpanded} data-subagent-group>
-        {/* pr-3.25 matches the panel border, padding, and row inset so the times line up. */}
-        <CollapsibleTrigger
-          aria-label={label}
-          aria-description={statusSummary}
-          className={cn(
-            "flex w-full min-w-0 items-center gap-2.5 py-2 pr-3.25 text-left transition-opacity hover:opacity-100",
-            expanded || summary.active
-              ? "text-foreground opacity-100"
-              : "text-muted-foreground opacity-55",
-          )}
-        >
-          <span className="flex shrink-0 items-center -space-x-1.5" aria-hidden>
-            {agents.slice(0, 3).map(({ item, status }) => (
-              <EnvironmentSubagentAvatar
-                key={item.id}
-                environmentId={ctx.activeThreadEnvironmentId}
-                providerInstanceId={item.providerInstanceId}
-                driver={item.driver}
-                remote={item.remoteChild}
-                status={agents.length === 1 ? status : undefined}
-              />
-            ))}
-            {agents.length > 3 ? (
-              <span className="relative inline-flex size-6 items-center justify-center rounded-full bg-muted text-3xs font-medium text-muted-foreground ring-2 ring-background">
-                +{agents.length - 3}
+      <div className="rl-branch-burst" data-subagent-group>
+        {visibleMembers.map((item) => (
+          <V2LifecycleRow
+            environmentId={ctx.activeThreadEnvironmentId}
+            key={item.id}
+            item={item}
+            runs={ctx.runs}
+            onOpenThread={ctx.onOpenThread}
+          />
+        ))}
+        {hiddenMembers.length > 0 ? (
+          <button
+            type="button"
+            className="rl-burst-more"
+            data-active={hiddenSummary?.active || undefined}
+            onClick={toggleShowAll}
+          >
+            {showAll ? (
+              <ChevronDownIcon size={12} aria-hidden />
+            ) : (
+              <ChevronRightIcon size={12} aria-hidden />
+            )}
+            <span>
+              {showAll ? gt("Show less") : `${gt("Show more")} (+${hiddenMembers.length})`}
+            </span>
+            {!showAll && hiddenStatusText ? (
+              <span className="rl-burst-meta">· {hiddenStatusText}</span>
+            ) : null}
+            {!showAll && hiddenAgents.length > 0 ? (
+              <span className="rl-burst-time">
+                <SubagentElapsed agent={subagentGroupTiming(hiddenAgents)} />
               </span>
             ) : null}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-xs font-semibold">{label}</span>
-            <span
-              className={cn(
-                "block truncate text-3xs text-muted-foreground",
-                summary.active ? "text-info" : summary.failed && "text-destructive",
-              )}
-            >
-              {statusSummary}
-            </span>
-          </span>
-          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-            <SubagentElapsed agent={subagentGroupTiming(agents)} />
-          </span>
-          <ChevronDownIcon
-            aria-hidden
-            className={cn(
-              "size-3.5 shrink-0 text-muted-foreground transition-transform",
-              expanded && "rotate-180",
-            )}
-          />
-        </CollapsibleTrigger>
-        {/* Virtualized rows must settle before disclosure scroll anchoring resumes. */}
-        <CollapsiblePanel animate={false}>
-          {expanded ? (
-            <div className="mt-1 mb-1 rounded-lg border border-border/60 bg-card/30 p-1">
-              {members.map((item) => (
-                <V2LifecycleRow
-                  environmentId={ctx.activeThreadEnvironmentId}
-                  key={item.id}
-                  item={item}
-                  runs={ctx.runs}
-                  onOpenThread={ctx.onOpenThread}
-                />
-              ))}
-            </div>
-          ) : null}
-        </CollapsiblePanel>
-      </Collapsible>
+          </button>
+        ) : null}
+      </div>
     </WorkLogBlock>
   );
 });

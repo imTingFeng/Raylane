@@ -126,6 +126,53 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
     );
   });
 
+  it.effect("does not fall back to a standalone host when the desktop pipe is missing", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const home = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-missing-pipe-" });
+      const result = yield* resolveServerConfig(
+        { ...minimalDesktopFlags(home), mode: Option.none(), bootstrapFd: Option.some(2147483647) },
+        Option.none(),
+      ).pipe(Effect.flip, Effect.provide(NetService.layer));
+      expect(String(result)).toContain("--bootstrap-fd");
+      expect(yield* fs.readDirectory(home)).toEqual([]);
+    }),
+  );
+
+  it.effect.each([
+    { label: "missing bootstrap secret", overrides: { desktopBootstrapSecret: "" } },
+    { label: "missing readiness secret", overrides: { desktopReadinessSecret: " " } },
+    { label: "inherited control pipe", overrides: { desktopTelemetryControlFd: 4 } },
+    { label: "Web mode override", overrides: {}, web: true },
+  ])("refuses an invalid background launch: $label", ({ web, overrides }) =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const home = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-background-" });
+      const fd = yield* openBootstrapFd(
+        makeDesktopBootstrap({
+          desktopBackground: true,
+          desktopBootstrapSecret: "rotating-secret",
+          desktopReadinessSecret: "readiness-secret",
+          ...overrides,
+        }),
+      );
+      const result = yield* resolveServerConfig(
+        {
+          ...minimalDesktopFlags(home),
+          mode: Option.some(web ? "web" : "desktop"),
+          bootstrapFd: Option.some(fd),
+        },
+        Option.none(),
+      ).pipe(
+        Effect.flip,
+        Effect.provide(NetService.layer),
+        Effect.provideService(HostProcess.Platform, "win32"),
+      );
+      expect(String(result)).toContain("background");
+      expect(yield* fs.readDirectory(home)).toEqual([]);
+    }),
+  );
+
   it.effect("keeps stale records and supervised startup out of the manual launch preflight", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -792,7 +839,7 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         cwd: process.cwd(),
         baseDir,
         ...derivedPaths,
-        host: undefined,
+        host: "127.0.0.1",
         staticDir: resolved.staticDir,
         devUrl: undefined,
         noBrowser: true,
@@ -901,7 +948,7 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         50_123,
       );
       expect(selected).toEqual([
-        [3773, undefined],
+        [3773, "127.0.0.1"],
         [3773, "100.64.0.7"],
       ]);
       expect(yield* resolvePort({ port: Option.some(8788) })).toBe(8788);
@@ -1072,7 +1119,11 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         privateNetworkOnly: undefined,
       });
       expect(yield* resolveHost({ connected: true, env: { COBYTE_LAN: "false" } })).toEqual({
-        host: undefined,
+        host: "127.0.0.1",
+        privateNetworkOnly: undefined,
+      });
+      expect(yield* resolveHost({ connected: false, env: { COBYTE_HOST: "  " } })).toEqual({
+        host: "127.0.0.1",
         privateNetworkOnly: undefined,
       });
       expect(yield* resolveHost({ connected: false, env: { COBYTE_LAN: "true" } })).toEqual({
@@ -1082,7 +1133,7 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
       // Without the launcher's IPC channel the context was inherited, e.g. by
       // `t3 serve` started from an agent inside the service.
       expect(yield* resolveHost({ connected: false })).toEqual({
-        host: undefined,
+        host: "127.0.0.1",
         privateNetworkOnly: undefined,
       });
     }),

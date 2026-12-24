@@ -1,5 +1,10 @@
 const NIGHTLY_SERVER_VERSION_PATTERN = /^[^-+]+-(?:nightly|preview)\.\d{8}\.\d+$/;
 
+export function webProductName(mode: string): string {
+  // oxlint-disable-next-line cobyte/no-untranslated-copy -- Product names use the same spelling in every locale.
+  return mode === "client" ? "Raylane" : "CoByte";
+}
+
 export function formatAppDisplayName(input: {
   readonly baseName: string;
   readonly stageLabel: string;

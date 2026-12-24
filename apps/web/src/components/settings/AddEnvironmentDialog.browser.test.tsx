@@ -5,10 +5,13 @@ import { useState } from "react";
 import { page, userEvent } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { render, stubGlobal } from "../../../test/render";
+import { act, render, stubGlobal } from "../../../test/render";
 import { AppAtomRegistryProvider } from "../../rpc/atomRegistry";
 
 const mocks = vi.hoisted(() => ({
+  connectPairing: vi.fn<() => Promise<AtomCommandResult<void, Error>>>(async () =>
+    AsyncResult.success(undefined),
+  ),
   connectSshEnvironment: vi.fn<() => Promise<AtomCommandResult<void, Error>>>(async () =>
     AsyncResult.success(undefined),
   ),
@@ -22,6 +25,7 @@ vi.mock(import("../../state/use-atom-command"), async (original) => ({
 vi.mock(import("~/connection/onboarding"), async (original) => ({
   ...(await original()),
   connectSshEnvironment: mocks.connectSshEnvironment as never,
+  connectPairing: mocks.connectPairing as never,
 }));
 vi.mock(import("~/state/query"), async (original) => ({
   ...(await original()),
@@ -62,6 +66,7 @@ function Owner() {
 
 function setup() {
   mocks.connectSshEnvironment.mockClear();
+  mocks.connectPairing.mockClear();
   return stubGlobal("desktopBridge", {});
 }
 
@@ -83,6 +88,67 @@ async function expectDefaultModeAfterReopen() {
 }
 
 describe("AddEnvironmentDialog", () => {
+  it("keeps a failed pairing editable and retries only on request", async () => {
+    using _bridge = setup();
+    await using _screen = await render(<Owner />);
+    mocks.connectPairing.mockResolvedValueOnce(
+      AsyncResult.failure(Cause.fail(new Error("Environment unavailable"))),
+    );
+    await page.getByRole("button", { name: "Add environment" }).click();
+    const dialog = page.getByRole("dialog");
+    const code = dialog.getByLabelText("Pairing code");
+    const submit = dialog.getByRole("button", { name: "Add environment" });
+    await dialog
+      .getByLabelText("Host", { exact: true })
+      .fill("http://example.test:3773/#token=ABCDEF12");
+    await submit.click();
+    await expect.element(dialog.getByText(/Environment unavailable/)).toBeVisible();
+    await expect.element(code).toHaveValue("ABCDEF12");
+    expect(mocks.connectPairing).toHaveBeenCalledTimes(1);
+    await submit.click();
+    await expect.element(dialog).not.toBeInTheDocument();
+    expect(mocks.connectPairing).toHaveBeenCalledTimes(2);
+    expect(mocks.connectPairing.mock.calls[0]).toEqual(mocks.connectPairing.mock.calls[1]);
+  });
+
+  it.each(["success", "failure"])(
+    "keeps a new pairing independent of a dismissed request's %s",
+    async (outcome) => {
+      using _bridge = setup();
+      await using _screen = await render(<Owner />);
+      const first = Promise.withResolvers<AtomCommandResult<void, Error>>();
+      mocks.connectPairing.mockReturnValueOnce(first.promise);
+      const open = page.getByRole("button", { name: "Add environment" });
+      const dialog = page.getByRole("dialog");
+      const host = dialog.getByLabelText("Host", { exact: true });
+      const code = dialog.getByLabelText("Pairing code");
+      await open.click();
+      await host.fill("http://example.test:3773/#token=ABCDEF12");
+      await dialog.getByRole("button", { name: "Add environment" }).click();
+      expect(mocks.connectPairing).toHaveBeenCalledTimes(1);
+      await userEvent.keyboard("{Escape}");
+      await expect.element(dialog).not.toBeInTheDocument();
+      await open.click();
+      await expect.element(code).toHaveValue("");
+      expect((code.element() as HTMLInputElement).disabled).toBe(false);
+      await host.fill("http://other.test:3773/#token=ABCDEF34");
+      await act(async () => {
+        first.resolve(
+          outcome === "success"
+            ? AsyncResult.success(undefined)
+            : AsyncResult.failure(Cause.fail(new Error("Obsolete failure"))),
+        );
+        await first.promise;
+      });
+      expect(dialog.query()).not.toBeNull();
+      await expect.element(code).toHaveValue("ABCDEF34");
+      await expect.element(dialog.getByText(/Obsolete failure/)).not.toBeInTheDocument();
+      await dialog.getByRole("button", { name: "Add environment" }).click();
+      await expect.element(dialog).not.toBeInTheDocument();
+      expect(mocks.connectPairing).toHaveBeenCalledTimes(2);
+    },
+  );
+
   it("reopens on Remote link after adding an SSH environment", async () => {
     using _bridge = setup();
     await using _screen = await render(<Owner />);

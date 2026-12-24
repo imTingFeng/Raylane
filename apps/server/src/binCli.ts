@@ -17,6 +17,7 @@ import { browserCommand } from "./cli/browser.ts";
 import { pairCommand } from "./cli/pair.ts";
 import { extendConnectionAttemptTimeout, keepOutboundFetchOnHttp1 } from "./outboundHttp.ts";
 import { sharedServerCommandFlags } from "./cli/config.ts";
+import { serverOnlyBuild } from "./config.ts";
 import { projectCommand } from "./cli/project.ts";
 import { threadCommand } from "./cli/thread.ts";
 import { runDefaultServerCommand, serveCommand, startCommand } from "./cli/server.ts";
@@ -42,7 +43,9 @@ const layerCliRuntime = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, Net
 export const makeCli = () =>
   Command.make("cobyte", { ...sharedServerCommandFlags }).pipe(
     Command.withDescription(
-      "Run CoByte in this terminal and open it in your browser. To use it from your other devices, run `cobyte up`.",
+      serverOnlyBuild
+        ? "Run the CoByte API server in this terminal and print pairing details for a separate client."
+        : "Run CoByte in this terminal and open it in your browser. To use it from your other devices, run `cobyte up`.",
     ),
     Command.withHandler(runDefaultServerCommand),
     Command.withSubcommands([
