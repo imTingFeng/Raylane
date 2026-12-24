@@ -115,7 +115,7 @@ describe("filesystem browse model", () => {
     });
     expect(getFilesystemBrowseTabCompletion([], "x")).toBeNull();
     // The list also shows substring and fuzzy matches; Tab completes only the typed name.
-    expect(getFilesystemBrowseTabCompletion([entry("raylane"), entry("my-raylane")], "co")).toEqual(
+    expect(getFilesystemBrowseTabCompletion([entry("raylane"), entry("my-raylane")], "ra")).toEqual(
       {
         name: "raylane",
         isComplete: true,
@@ -127,7 +127,7 @@ describe("filesystem browse model", () => {
         "op",
       ),
     ).toEqual({ name: "Open", isComplete: false });
-    expect(getFilesystemBrowseTabCompletion([entry("raylane")], "cbt")).toBeNull();
+    expect(getFilesystemBrowseTabCompletion([entry("raylane")], "rln")).toBeNull();
   });
 
   it("matches folder names stored decomposed, as macOS Finder names them", () => {
@@ -193,9 +193,9 @@ describe("browse entry filtering", () => {
   });
 
   it("matches substrings and subsequences, best match first", () => {
-    expect(names("byte")).toEqual(["raylane", "Raylane-old", "my-raylane"]);
-    expect(names("cob")).toEqual(["raylane", "Raylane-old", "my-raylane"]);
-    expect(names("cbt")).toEqual(["raylane", "Raylane-old", "my-raylane"]);
+    expect(names("lane")).toEqual(["raylane", "Raylane-old", "my-raylane"]);
+    expect(names("ray")).toEqual(["raylane", "Raylane-old", "my-raylane"]);
+    expect(names("rln")).toEqual(["raylane", "Raylane-old", "my-raylane"]);
     expect(names("xyz")).toEqual([]);
   });
 
@@ -211,7 +211,7 @@ describe("browse entry filtering", () => {
   });
 
   it("shows dot folders only when the query starts with a dot", () => {
-    expect(names("co")).not.toContain(".raylane");
+    expect(names("ra")).not.toContain(".raylane");
     expect(filterFilesystemBrowseEntries(entries, ".raylane")).toEqual({
       visibleEntries: [entries[4]],
       exactEntry: entries[4],

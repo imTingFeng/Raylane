@@ -225,7 +225,7 @@ describe("hosted thread links", () => {
       "https://app.cobyte.didyou.eat/threads/env%2E1/thread%3Adelegated%2Fmcp%253A1%2E",
     );
     expect(parseThreadLinkHref(link)).toEqual(thread);
-    expect(hostedThreadLink(thread, "https://preview.cobyte.didyou.eat/")).toMatch(
+    expect(hostedThreadLink(thread, "https://preview.raylane.didyou.eat/")).toMatch(
       /^https:\/\/preview\.raylane\.didyou\.eat\/threads\//,
     );
   });

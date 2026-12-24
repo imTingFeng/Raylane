@@ -249,7 +249,7 @@ describe("scoreThreadSearch", () => {
       [],
     );
     // Words with digits still forgive one.
-    expect(rankTitles("cobyet2", [thread("raylane2 perf audit"), thread("Other")])).toEqual([
+    expect(rankTitles("raylaen2", [thread("raylane2 perf audit"), thread("Other")])).toEqual([
       "raylane2 perf audit",
     ]);
     expect(rankTitles("oath2", [thread("Fix oauth2 redirect")])).toEqual(["Fix oauth2 redirect"]);
@@ -373,7 +373,7 @@ describe("scoreThreadSearch beyond Latin text and titles", () => {
     // Short words before a mere prefix are a coincidence.
     expect(rankTitles("inth", [thread("Show skill names in thread overview")])).toEqual([]);
     expect(rankTitles("tos", [thread("Move Client State to Server")])).toEqual([]);
-    expect(rankTitles("coby", [thread("Raylane vs Gemini")])).toEqual(["Raylane vs Gemini"]);
+    expect(rankTitles("rayl", [thread("Raylane vs Gemini")])).toEqual(["Raylane vs Gemini"]);
     expect(rankTitles('"sidebar lag"', [thread("Fix sidebar lag")])).toEqual(["Fix sidebar lag"]);
     // A pasted query with a separate accent mark matches the composed title.
     expect(rankTitles("cafe\u0301", [thread("Café menu")])).toEqual(["Café menu"]);
