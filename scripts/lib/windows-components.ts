@@ -8,7 +8,7 @@ import * as NodeProcess from "node:process";
 import * as Asar from "@electron/asar";
 import { previewBrowserRelease } from "@raylane/shared/previewBrowserRelease";
 import { ORCHESTRATION_PROTOCOL_VERSION } from "@raylane/contracts";
-import { verifyStandaloneFiles } from "./standalone-payload.ts";
+import { verifyServerPlugins, verifyStandaloneFiles } from "./standalone-payload.ts";
 import { BRAND_ASSET_PATHS } from "./brand-assets.ts";
 
 export const root = NodePath.resolve(import.meta.dirname, "../..");
@@ -211,6 +211,7 @@ export function indexComponent(path: string, role: "Client" | "Server", lab: boo
     checkArchitecture(NodePath.join(path, "runtime/node.exe"));
     const onDemand = component.previewBrowser === "on-demand";
     verifyStandaloneFiles("server", names, onDemand ? "on-demand" : "bundled");
+    verifyServerPlugins(NodePath.join(path, "server", "bundled-plugins"), metadata.version);
     if (!onDemand) {
       const browser = previewBrowserRelease("win32", "x64");
       if (

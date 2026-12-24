@@ -2,6 +2,13 @@
 import * as NodeFS from "node:fs";
 import * as NodeModule from "node:module";
 import * as NodePath from "node:path";
+import {
+  installedTreeDigest,
+  readOfficialCatalog,
+  selectRegistryAssetForPlatform,
+} from "@raylane/plugin-kernel";
+import * as Effect from "effect/Effect";
+import { BUNDLED_DEFAULT_OFFICIAL_PLUGINS } from "./packaged-artifact-hygiene.ts";
 import { selectCliRuntimeExternalDependencies } from "./cli-external-packages.ts";
 import { selectDesktopRuntimeExternalDependencies } from "./desktop-external-packages.ts";
 
@@ -93,6 +100,20 @@ export function stageWindowsDependencies(
 
 export type Distribution = "server" | "desktop" | "web";
 
+export function verifyServerPlugins(directory: string, version: string) {
+  const catalog = Effect.runSync(
+    readOfficialCatalog(directory, {
+      allowLocalTestKey: /^\d+\.\d+\.\d+-local\.\d+$/.test(version),
+    }),
+  );
+  for (const id of BUNDLED_DEFAULT_OFFICIAL_PLUGINS) {
+    const entry = catalog.plugins.find((plugin) => plugin.id === id && plugin.trust === "official");
+    const expected = entry && selectRegistryAssetForPlatform(entry, "win32-x64")?.treeSha256;
+    if (!expected || installedTreeDigest(NodePath.join(directory, id)) !== expected)
+      throw new Error("Invalid signed plugin tree: " + id);
+  }
+}
+
 const required: Record<Distribution, readonly string[]> = {
   server: [
     "serve.cmd",
@@ -101,6 +122,14 @@ const required: Record<Distribution, readonly string[]> = {
     "runtime/LICENSE",
     "server/bin.mjs",
     "server/third-party-licenses.json",
+    "server/bundled-plugins/registry.json",
+    "server/bundled-plugins/registry-public.pem",
+    "server/bundled-plugins/builtin.legacy-importer/dist/importer.cjs",
+    ...BUNDLED_DEFAULT_OFFICIAL_PLUGINS.flatMap((id) =>
+      ["raylane-plugin.json", "dist/server.cjs"].map(
+        (file) => "server/bundled-plugins/" + id + "/" + file,
+      ),
+    ),
     "node_modules/undici/package.json",
     "node_modules/playwright-core/browsers.json",
     "node_modules/node-pty/prebuilds/win32-x64/conpty.node",

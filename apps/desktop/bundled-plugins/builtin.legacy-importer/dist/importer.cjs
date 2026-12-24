@@ -37,7 +37,7 @@ __export(importer_exports, {
   scanLegacySourceReadOnly: () => scanLegacySourceReadOnly
 });
 module.exports = __toCommonJS(importer_exports);
-var NodeCrypto = __toESM(require("node:crypto"), 1);
+var NodeCrypto2 = __toESM(require("node:crypto"), 1);
 var NodeFS2 = __toESM(require("node:fs"), 1);
 var NodeOS2 = __toESM(require("node:os"), 1);
 var NodePath2 = __toESM(require("node:path"), 1);
@@ -73,6 +73,7 @@ function resolveLegacyReadOnlyImportCandidates(homeDirectory, joinPath) {
 
 // packages/shared/src/externalTunnelLauncher.ts
 var NodeChildProcess = __toESM(require("node:child_process"), 1);
+var NodeCrypto = __toESM(require("node:crypto"), 1);
 var NodeFS = __toESM(require("node:fs"), 1);
 var NodeOS = __toESM(require("node:os"), 1);
 var NodePath = __toESM(require("node:path"), 1);
@@ -5458,6 +5459,177 @@ async function acquireKernelExclusiveFileLock(lockPath, options) {
     throw error;
   }
 }
+var WIN32_INSPECT_HELPER_CS = `
+using System;
+using System.Globalization;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+
+public static class RaylaneTunnelControlWin32 {
+  private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
+  private const uint PROCESS_TERMINATE = 0x0001;
+  private const uint SYNCHRONIZE = 0x00100000;
+  private const uint MUTEX_MODIFY_STATE = 0x0001;
+  private const uint WAIT_OBJECT_0 = 0x00000000;
+  private const uint WAIT_ABANDONED = 0x00000080;
+  private const int ERROR_ACCESS_DENIED = 5;
+  private const int ERROR_INVALID_PARAMETER = 87;
+
+  [StructLayout(LayoutKind.Sequential)]
+  private struct FILETIME {
+    public uint dwLowDateTime;
+    public uint dwHighDateTime;
+  }
+
+  [DllImport("kernel32.dll", SetLastError = true)]
+  private static extern IntPtr OpenProcess(uint dwDesiredAccess, bool bInheritHandle, int dwProcessId);
+
+  [DllImport("kernel32.dll", SetLastError = true)]
+  private static extern bool GetProcessTimes(IntPtr hProcess, out FILETIME c, out FILETIME e, out FILETIME k, out FILETIME u);
+
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+  private static extern bool QueryFullProcessImageNameW(IntPtr hProcess, uint dwFlags, StringBuilder sb, ref uint sz);
+
+  [DllImport("kernel32.dll", SetLastError = true)]
+  private static extern bool TerminateProcess(IntPtr hProcess, uint code);
+
+  [DllImport("kernel32.dll", SetLastError = true)]
+  private static extern uint WaitForSingleObject(IntPtr h, uint ms);
+
+  [DllImport("kernel32.dll", SetLastError = true)]
+  private static extern bool CloseHandle(IntPtr h);
+
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+  private static extern IntPtr OpenMutexW(uint access, bool inherit, string name);
+
+  [DllImport("kernel32.dll", SetLastError = true)]
+  private static extern bool ReleaseMutex(IntPtr h);
+
+  private static string NormalizePath(string path) {
+    if (string.IsNullOrEmpty(path)) return "";
+    string p = path.Trim();
+    if (p.StartsWith(@"\\\\?\\", StringComparison.Ordinal)) p = p.Substring(4);
+    try { p = Path.GetFullPath(p); } catch {}
+    return p.TrimEnd('\\\\', '/').ToLowerInvariant();
+  }
+
+  private static string ReadFileTime(IntPtr h) {
+    FILETIME c, e, k, u;
+    if (!GetProcessTimes(h, out c, out e, out k, out u)) return "";
+    ulong ft = ((ulong)c.dwHighDateTime << 32) | (ulong)c.dwLowDateTime;
+    return ft.ToString(CultureInfo.InvariantCulture);
+  }
+
+  private static string ReadImagePath(IntPtr h) {
+    uint sz = 32768;
+    var sb = new StringBuilder((int)sz);
+    if (!QueryFullProcessImageNameW(h, 0, sb, ref sz)) return "";
+    return NormalizePath(sb.ToString(0, (int)sz));
+  }
+
+  public static string ReadIdentity(int pid) {
+    if (pid <= 0) return "";
+    IntPtr h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, false, pid);
+    if (h == IntPtr.Zero) return "";
+    try {
+      if (WaitForSingleObject(h, 0) == WAIT_OBJECT_0) return "";
+      string ft = ReadFileTime(h);
+      string img = ReadImagePath(h);
+      if (string.IsNullOrEmpty(ft) || string.IsNullOrEmpty(img)) return "";
+      return ft + "|" + img;
+    } finally {
+      CloseHandle(h);
+    }
+  }
+
+  public static bool IsMutexHeld(string name) {
+    IntPtr h = OpenMutexW(SYNCHRONIZE | MUTEX_MODIFY_STATE, false, name);
+    if (h == IntPtr.Zero) return Marshal.GetLastWin32Error() == ERROR_ACCESS_DENIED;
+    try {
+      uint w = WaitForSingleObject(h, 0);
+      if (w == WAIT_OBJECT_0 || w == WAIT_ABANDONED) {
+        ReleaseMutex(h);
+        return false;
+      }
+      return true;
+    } finally {
+      CloseHandle(h);
+    }
+  }
+
+  // Returns "alive_match" | "exited_or_reused" | "unknown"
+  public static string VerifyAliveState(int pid, string expectedFt, string expectedImg) {
+    if (pid <= 0 || string.IsNullOrEmpty(expectedFt)) return "unknown";
+    IntPtr h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, false, pid);
+    if (h == IntPtr.Zero) {
+      int err = Marshal.GetLastWin32Error();
+      return err == ERROR_INVALID_PARAMETER ? "exited_or_reused" : "unknown";
+    }
+    try {
+      if (WaitForSingleObject(h, 0) == WAIT_OBJECT_0) return "exited_or_reused";
+      string ft = ReadFileTime(h);
+      string img = ReadImagePath(h);
+      if (string.IsNullOrEmpty(ft) || string.IsNullOrEmpty(img)) return "unknown";
+      if (!string.Equals(ft, expectedFt, StringComparison.Ordinal)) return "exited_or_reused";
+      if (!string.IsNullOrEmpty(expectedImg) && !string.Equals(img, NormalizePath(expectedImg), StringComparison.Ordinal)) {
+        return "exited_or_reused";
+      }
+      return "alive_match";
+    } finally {
+      CloseHandle(h);
+    }
+  }
+
+  // Returns "exited" | "terminated" | "timeout" | "reused" | "access_denied"
+  public static string TerminateVerified(int pid, string expectedFt, string expectedImg, int waitMs) {
+    if (pid <= 0 || string.IsNullOrEmpty(expectedFt)) return "access_denied";
+    IntPtr h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE | SYNCHRONIZE, false, pid);
+    if (h == IntPtr.Zero) {
+      int err = Marshal.GetLastWin32Error();
+      if (err == ERROR_INVALID_PARAMETER) return "exited";
+      string state = VerifyAliveState(pid, expectedFt, expectedImg);
+      if (state == "exited_or_reused") {
+        IntPtr hq = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, false, pid);
+        if (hq == IntPtr.Zero) {
+          return Marshal.GetLastWin32Error() == ERROR_INVALID_PARAMETER ? "exited" : "access_denied";
+        }
+        try {
+          if (WaitForSingleObject(hq, 0) == WAIT_OBJECT_0) return "exited";
+          return "reused";
+        } finally {
+          CloseHandle(hq);
+        }
+      }
+      return "access_denied";
+    }
+    try {
+      if (WaitForSingleObject(h, 0) == WAIT_OBJECT_0) return "exited";
+      string ft = ReadFileTime(h);
+      if (string.IsNullOrEmpty(ft)) {
+        return WaitForSingleObject(h, 0) == WAIT_OBJECT_0 ? "exited" : "access_denied";
+      }
+      if (!string.Equals(ft, expectedFt, StringComparison.Ordinal)) return "reused";
+      if (!string.IsNullOrEmpty(expectedImg)) {
+        string img = ReadImagePath(h);
+        if (string.IsNullOrEmpty(img)) {
+          return WaitForSingleObject(h, 0) == WAIT_OBJECT_0 ? "exited" : "access_denied";
+        }
+        if (!string.Equals(img, NormalizePath(expectedImg), StringComparison.Ordinal)) return "reused";
+      }
+      if (!TerminateProcess(h, 1)) {
+        if (WaitForSingleObject(h, 0) == WAIT_OBJECT_0) return "exited";
+        return "access_denied";
+      }
+      uint w = WaitForSingleObject(h, (uint)Math.Max(0, waitMs));
+      return w == WAIT_OBJECT_0 ? "terminated" : "timeout";
+    } finally {
+      CloseHandle(h);
+    }
+  }
+}
+`;
+var WIN32_INSPECT_HELPER_HASH = NodeCrypto.createHash("sha256").update(WIN32_INSPECT_HELPER_CS).digest("hex").slice(0, 16);
 var LINUX_PIDFD_TERMINATE_PY = [
   "import ctypes, ctypes.util, errno, os, select, signal, sys, time",
   "pid = int(sys.argv[1])",
@@ -5760,7 +5932,7 @@ function collectExpectedAntigravityProfileHashes(userdataDir) {
       if (parsed.providerInstances && typeof parsed.providerInstances === "object") {
         for (const [instanceId, cfg] of Object.entries(parsed.providerInstances)) {
           if (cfg?.driver === "antigravity" && instanceId.trim().length > 0) {
-            const hash = NodeCrypto.createHash("sha256").update(instanceId).digest("hex");
+            const hash = NodeCrypto2.createHash("sha256").update(instanceId).digest("hex");
             hashes.add(hash);
           }
         }
@@ -6676,7 +6848,7 @@ function writeExclusiveFileFsync(targetPath, data, mode) {
   return bytes.length;
 }
 function writeAtomicJsonFsync(targetPath, payload) {
-  const tmpPath = `${targetPath}.tmp.${process.pid}.${NodeCrypto.randomBytes(6).toString("hex")}`;
+  const tmpPath = `${targetPath}.tmp.${process.pid}.${NodeCrypto2.randomBytes(6).toString("hex")}`;
   try {
     writeExclusiveFileFsync(tmpPath, JSON.stringify(payload, null, 2));
     NodeFS2.renameSync(tmpPath, targetPath);
@@ -6691,7 +6863,7 @@ function writeAtomicJsonFsync(targetPath, payload) {
 }
 var SHA256_HEX_PATTERN = /^[a-f0-9]{64}$/u;
 function sha256Bytes(data) {
-  return NodeCrypto.createHash("sha256").update(data).digest("hex");
+  return NodeCrypto2.createHash("sha256").update(data).digest("hex");
 }
 function readRegularFileSha256(filePath) {
   try {
@@ -6952,7 +7124,7 @@ async function importSettingsAndTunnelAtomically(input) {
         finalSettingsContent = JSON.stringify(parsedSettings, null, 2);
       }
     }
-    const nonce = NodeCrypto.randomBytes(6).toString("hex");
+    const nonce = NodeCrypto2.randomBytes(6).toString("hex");
     stagingDir = NodePath2.join(input.targetStateDir, `.import-staging-${process.pid}-${nonce}`);
     assertSafeTargetWritePath(stagingDir, input.settingsGuard);
     NodeFS2.mkdirSync(stagingDir, { mode: 448 });
@@ -7082,7 +7254,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0raylane-tunnel.ps1
     for (const entry of stagedTunnelAssets) {
       expectedAssetsMap[entry.relPath] = { sha256: entry.sha256 };
     }
-    const transactionId = priorJournal?.transactionId ?? NodeCrypto.randomUUID();
+    const transactionId = priorJournal?.transactionId ?? NodeCrypto2.randomUUID();
     const journalExpectedAssets = priorJournal ? { ...priorJournal.expectedAssets, ...expectedAssetsMap } : expectedAssetsMap;
     const journalCreatedAssets = priorJournal ? [...priorJournal.createdAssets] : [];
     const journalCreatedSet = new Set(journalCreatedAssets);
@@ -7196,7 +7368,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0raylane-tunnel.ps1
             `Tunnel import recovery conflict: target file "${entry.relPath}" was modified or unrelated.`
           );
         }
-        const tmpDest = `${entry.destPath}.raylane-import-tmp.${process.pid}.${NodeCrypto.randomBytes(4).toString("hex")}`;
+        const tmpDest = `${entry.destPath}.raylane-import-tmp.${process.pid}.${NodeCrypto2.randomBytes(4).toString("hex")}`;
         assertSafeTargetWritePath(tmpDest, input.tunnelGuard);
         const bytes = NodeFS2.readFileSync(entry.stagedPath);
         writeExclusiveFileFsync(tmpDest, bytes, entry.mode);

@@ -9,10 +9,16 @@ import {
   type PluginRegistryEntry,
   type PluginHostPlatform,
 } from "@raylane/plugin-sdk/registry";
-import { readSafeTarGzEntries, archiveTreeDigest } from "@raylane/plugin-kernel";
+import {
+  readSafeTarGzEntries,
+  archiveTreeDigest,
+  createTarGzArchive,
+  readOfficialCatalog,
+} from "@raylane/plugin-kernel";
+import { BUNDLED_DEFAULT_OFFICIAL_PLUGINS } from "./lib/packaged-artifact-hygiene.ts";
 import * as DateTime from "effect/DateTime";
 
-const [directory, downloadBase, keyFile] = process.argv.slice(2);
+const [directory, downloadBase, keyFile, mode] = process.argv.slice(2);
 if (!directory || !downloadBase || !keyFile || new URL(downloadBase).protocol !== "https:") {
   throw new Error(
     "Usage: node scripts/sign-plugin-catalog.ts <archives-dir> <https-download-base> <private-key-path|--local-test>",
@@ -25,6 +31,40 @@ const key =
 if (key.asymmetricKeyType !== "ed25519") throw new Error("Expected an Ed25519 release key.");
 const keyId = keyFile === "--local-test" ? "local-test" : "official-release";
 const plugins = new Map<string, PluginRegistryEntry>();
+// Local rebuilds keep the verified on-demand entries and replace only the five bundled trees.
+if (mode === "--refresh-bundled") {
+  if (keyId !== "local-test") throw new Error("Bundled refresh is only for local builds.");
+  const root = NodePath.resolve(import.meta.dirname, "../apps/desktop/bundled-plugins");
+  const previous = await Effect.runPromise(readOfficialCatalog(root));
+  if (previous.keyId !== keyId) throw new Error("Refusing to replace a release catalog.");
+  NodeFS.mkdirSync(directory, { recursive: true });
+  if (NodeFS.readdirSync(directory).length) throw new Error("Use an empty archive directory.");
+  for (const entry of previous.plugins) {
+    if (!BUNDLED_DEFAULT_OFFICIAL_PLUGINS.some((id) => id === entry.id))
+      plugins.set(entry.id, entry);
+  }
+  for (const id of BUNDLED_DEFAULT_OFFICIAL_PLUGINS) {
+    const dir = NodePath.join(root, id);
+    const files = [
+      "raylane-plugin.json",
+      "dist/server.cjs",
+      ...(id === "builtin.legacy-importer" ? ["dist/importer.cjs"] : []),
+    ];
+    const contents = files.map((path) => ({
+      path,
+      content: NodeFS.readFileSync(NodePath.join(dir, path)),
+    }));
+    const manifest = await Effect.runPromise(
+      decodePluginManifest(JSON.parse(contents[0]!.content.toString())),
+    );
+    if (manifest.id !== id) throw new Error("Unexpected plugin ID in " + dir);
+    const archive = createTarGzArchive(contents);
+    NodeFS.writeFileSync(
+      NodePath.join(directory, id + "-" + manifest.version + "-noarch.tgz"),
+      archive,
+    );
+  }
+} else if (mode) throw new Error("Unknown catalog option: " + mode);
 for (const file of NodeFS.readdirSync(directory)
   .filter((f) => f.endsWith(".tgz"))
   .sort()) {

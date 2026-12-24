@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vite-plus/test";
-import { verifyStandaloneFiles } from "./standalone-payload.ts";
+import { BUNDLED_DEFAULT_OFFICIAL_PLUGINS } from "./packaged-artifact-hygiene.ts";
+import { verifyServerPlugins, verifyStandaloneFiles } from "./standalone-payload.ts";
 
 describe("standalone distribution boundaries", () => {
   const web = ["index.html", "third-party-licenses.json", "raylane-client.json", "assets/index.js"];
+
+  it("validates local plugin trees and rejects local keys for release builds", () => {
+    const root = `${import.meta.dirname}/../../apps/desktop/bundled-plugins`;
+    expect(() => verifyServerPlugins(root, "0.1.0-local.35")).not.toThrow();
+    expect(() => verifyServerPlugins(root, "0.1.0")).toThrow(/local-test/);
+  });
 
   it("requires deployable Web assets", () => {
     expect(() => verifyStandaloneFiles("web", web)).not.toThrow();
@@ -31,6 +38,14 @@ describe("standalone distribution boundaries", () => {
       "runtime/LICENSE",
       "server/bin.mjs",
       "server/third-party-licenses.json",
+      "server/bundled-plugins/registry.json",
+      "server/bundled-plugins/registry-public.pem",
+      "server/bundled-plugins/builtin.legacy-importer/dist/importer.cjs",
+      ...BUNDLED_DEFAULT_OFFICIAL_PLUGINS.flatMap((id) =>
+        ["raylane-plugin.json", "dist/server.cjs"].map(
+          (file) => "server/bundled-plugins/" + id + "/" + file,
+        ),
+      ),
       "node_modules/undici/package.json",
       "node_modules/playwright-core/browsers.json",
       "node_modules/node-pty/prebuilds/win32-x64/conpty.node",
@@ -42,6 +57,12 @@ describe("standalone distribution boundaries", () => {
       "chrome-headless-shell-win64.zip",
     );
     expect(() => verifyStandaloneFiles("server", offline)).not.toThrow();
+    expect(() =>
+      verifyStandaloneFiles(
+        "server",
+        offline.filter((name) => !name.includes("importer.cjs")),
+      ),
+    ).toThrow("importer.cjs");
     expect(() => verifyStandaloneFiles("server", server, "on-demand")).not.toThrow();
     expect(() => verifyStandaloneFiles("server", offline, "on-demand")).toThrow(
       "Unexpected browser",

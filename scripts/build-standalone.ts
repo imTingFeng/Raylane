@@ -23,6 +23,7 @@ import {
   copyRuntimeTree,
   stageWindowsDependencies,
   verifyStandaloneFiles,
+  verifyServerPlugins,
   type Distribution,
 } from "./lib/standalone-payload.ts";
 
@@ -153,6 +154,19 @@ async function buildHost(stage: string, destination: string) {
     RAYLANE_SERVER_HOT_VERSION: values["local-hot"] ? version : "",
   });
   copyRuntimeTree(NodePath.join(app("server"), "dist-server"), server);
+  const bundled = NodePath.join(server, "bundled-plugins");
+  copyRuntimeTree(NodePath.join(app("desktop"), "bundled-plugins"), bundled);
+  const catalog =
+    NodeProcess.env.RAYLANE_PLUGIN_REGISTRY_DIR || NodePath.join(root, "release/plugins");
+  if (
+    NodeProcess.env.RAYLANE_PLUGIN_REGISTRY_DIR ||
+    NodeFS.existsSync(NodePath.join(catalog, "registry.json"))
+  ) {
+    for (const file of ["registry.json", "registry-public.pem"]) {
+      NodeFS.copyFileSync(NodePath.join(catalog, file), NodePath.join(bundled, file));
+    }
+  }
+  verifyServerPlugins(bundled, version);
   const dependencies = stageWindowsDependencies("server", app("server"), stage);
   writeJson(NodePath.join(stage, "package.json"), {
     name: "raylane-server",

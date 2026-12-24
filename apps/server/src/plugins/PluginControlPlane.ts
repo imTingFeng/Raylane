@@ -499,6 +499,8 @@ export function resolveDefaultBundledPluginsDir(): string | undefined {
   // When Electron spawns `resources/{server,app}.asar/apps/server/dist/bin.mjs` with
   // `ELECTRON_RUN_AS_NODE=1`, `process.resourcesPath` is unset, so probe ASAR-sibling resources too.
   const relativeCandidates = [
+    // Standalone Server ships its signed catalog next to the bundled server entry.
+    NodePath.join(import.meta.dirname, "bundled-plugins"),
     NodePath.resolve(import.meta.dirname, "../../../../bundled-plugins"),
     NodePath.resolve(import.meta.dirname, "../../../bundled-plugins"),
     NodePath.resolve(import.meta.dirname, "../../../desktop/bundled-plugins"),
