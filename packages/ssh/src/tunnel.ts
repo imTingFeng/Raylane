@@ -482,21 +482,21 @@ if [ -n "$RAYLANE_NODE_SCRIPT_PATH" ]; then
 fi
 RAYLANE_ARCHIVE_VERSION=@@RAYLANE_ARCHIVE_VERSION@@
 if [ -z "$RAYLANE_ARCHIVE_VERSION" ]; then
-  printf 'No t3 release version was provided for the remote runtime.\\n' >&2
+  printf 'No raylane release version was provided for the remote runtime.\\n' >&2
   exit 1
 fi
-RAYLANE_SYSTEM_EXECUTABLE="$(command -v t3 2>/dev/null || true)"
-if [ -n "$RAYLANE_SYSTEM_EXECUTABLE" ] && RAYLANE_SYSTEM_VERSION="$("$RAYLANE_SYSTEM_EXECUTABLE" --version 2>/dev/null)" && [ "$RAYLANE_SYSTEM_VERSION" = "t3 v$RAYLANE_ARCHIVE_VERSION" ]; then
+RAYLANE_SYSTEM_EXECUTABLE="$(command -v raylane 2>/dev/null || true)"
+if [ -n "$RAYLANE_SYSTEM_EXECUTABLE" ] && RAYLANE_SYSTEM_VERSION="$("$RAYLANE_SYSTEM_EXECUTABLE" --version 2>/dev/null)" && [ "$RAYLANE_SYSTEM_VERSION" = "raylane v$RAYLANE_ARCHIVE_VERSION" ]; then
   # A matching host-provided runtime supports platforms such as musl Linux,
   # where the portable release archive cannot run.
   exec "$RAYLANE_SYSTEM_EXECUTABLE" "$@"
 fi
 # Self-contained release archive: no Node, npm, or compiler on the remote.
-# Unpacked into the pinned-runtime layout so \`t3 service install\` reuses it.
+# Unpacked into the pinned-runtime layout so \`raylane service install\` reuses it.
 RAYLANE_RELEASE_BASE_URL=@@RAYLANE_RELEASE_BASE_URL@@
 RAYLANE_RUNTIME_DIR="$HOME/.raylane/runtime/versions/$RAYLANE_ARCHIVE_VERSION"
 raylane_runtime_ready() {
-  [ -x "$RAYLANE_RUNTIME_DIR/t3" ] && [ "$(cat "$RAYLANE_RUNTIME_DIR/.install-complete" 2>/dev/null)" = "$RAYLANE_ARCHIVE_VERSION" ]
+  [ -x "$RAYLANE_RUNTIME_DIR/raylane" ] && [ "$(cat "$RAYLANE_RUNTIME_DIR/.install-complete" 2>/dev/null)" = "$RAYLANE_ARCHIVE_VERSION" ]
 }
 if ! raylane_runtime_ready; then
   mkdir -p "$HOME/.raylane/runtime/versions"
@@ -521,7 +521,7 @@ if ! raylane_runtime_ready; then
       fi
     fi
     if [ "$RAYLANE_LOCK_WAITED" -ge @@RAYLANE_ARCHIVE_LOCK_WAIT_SECONDS@@ ]; then
-      printf 'Another t3 %s installation has held %s for too long.\\n' "$RAYLANE_ARCHIVE_VERSION" "$RAYLANE_LOCK" >&2
+      printf 'Another raylane %s installation has held %s for too long.\\n' "$RAYLANE_ARCHIVE_VERSION" "$RAYLANE_LOCK" >&2
       exit 1
     fi
     sleep 1
@@ -535,9 +535,9 @@ if ! raylane_runtime_ready; then
     "Darwin arm64") RAYLANE_PLATFORM_KEY="darwin-arm64" ;;
     "Linux arm64" | "Linux aarch64") RAYLANE_PLATFORM_KEY="linux-arm64" ;;
     "Linux x86_64" | "Linux amd64") RAYLANE_PLATFORM_KEY="linux-x64" ;;
-    *) printf 'Remote host %s has no t3 release archive.\\n' "$(uname -s) $(uname -m)" >&2; exit 1 ;;
+    *) printf 'Remote host %s has no raylane release archive.\\n' "$(uname -s) $(uname -m)" >&2; exit 1 ;;
   esac
-  RAYLANE_ARCHIVE="t3-$RAYLANE_ARCHIVE_VERSION-$RAYLANE_PLATFORM_KEY.tar.gz"
+  RAYLANE_ARCHIVE="raylane-$RAYLANE_ARCHIVE_VERSION-$RAYLANE_PLATFORM_KEY.tar.gz"
   if ! command -v tar >/dev/null 2>&1; then
     printf 'Remote host needs tar to unpack %s. Install tar on it and try again.\\n' "$RAYLANE_ARCHIVE" >&2
     exit 1
@@ -549,7 +549,7 @@ if ! raylane_runtime_ready; then
     elif command -v wget >/dev/null 2>&1; then wget -q --timeout=30 --tries=1 "$1" -O "$2"
     else printf 'Remote host needs curl or wget to download %s.\\n' "$RAYLANE_ARCHIVE" >&2; exit 1
     fi || {
-      printf 'Could not download t3 %s from %s. If this host cannot reach it, install t3 %s on it with https://cobyte.didyou.eat/install.sh (RAYLANE_VERSION=%s; RAYLANE_RELEASE_BASE_URL selects a mirror).\\n' "$RAYLANE_ARCHIVE_VERSION" "$1" "$RAYLANE_ARCHIVE_VERSION" "$RAYLANE_ARCHIVE_VERSION" >&2
+      printf 'Could not download raylane %s from %s. If this host cannot reach it, install raylane %s on it with https://cobyte.didyou.eat/install.sh (RAYLANE_VERSION=%s; RAYLANE_RELEASE_BASE_URL selects a mirror).\\n' "$RAYLANE_ARCHIVE_VERSION" "$1" "$RAYLANE_ARCHIVE_VERSION" "$RAYLANE_ARCHIVE_VERSION" >&2
       exit 1
     }
   }
@@ -574,8 +574,8 @@ if ! raylane_runtime_ready; then
   rm -f "$RAYLANE_STAGING/$RAYLANE_ARCHIVE" "$RAYLANE_STAGING/SHA256SUMS"
   # Prove the binary runs here (libc, arch) before marking it ready, or every
   # later launch would exec a broken install instead of retrying.
-  if ! "$RAYLANE_STAGING/t3" --version >/dev/null 2>&1; then
-    printf 'The t3 %s executable does not run on this host.\\n' "$RAYLANE_ARCHIVE_VERSION" >&2; exit 1
+  if ! "$RAYLANE_STAGING/raylane" --version >/dev/null 2>&1; then
+    printf 'The raylane %s executable does not run on this host.\\n' "$RAYLANE_ARCHIVE_VERSION" >&2; exit 1
   fi
   printf '%s\\n' "$RAYLANE_ARCHIVE_VERSION" > "$RAYLANE_STAGING/.install-complete"
   rm -rf "$RAYLANE_RUNTIME_DIR"
@@ -585,7 +585,7 @@ if [ -n "\${RAYLANE_LOCK:-}" ]; then
   rm -rf "$RAYLANE_LOCK"
   trap - EXIT
 fi
-exec "$RAYLANE_RUNTIME_DIR/t3" "$@"
+exec "$RAYLANE_RUNTIME_DIR/raylane" "$@"
 `;
 
 // kill -0 also passes for a zombie, a reused PID and, on Linux, a thread ID,
@@ -619,8 +619,8 @@ PORT_FILE="$STATE_DIR/port"
 PID_FILE="$STATE_DIR/pid"
 MANAGED_FILE="$STATE_DIR/managed"
 LOG_FILE="$STATE_DIR/server.log"
-RUNNER_FILE="$STATE_DIR/run-t3.sh"
-RUNNER_NEXT="$STATE_DIR/run-t3.next.$$"
+RUNNER_FILE="$STATE_DIR/run-raylane.sh"
+RUNNER_NEXT="$STATE_DIR/run-raylane.next.$$"
 LAUNCH_LOCK="$DEFAULT_SERVER_HOME/ssh-launch/.launch.lock"
 LAUNCH_BREAK_LOCK="$LAUNCH_LOCK.break"
 @@RAYLANE_ENSURE_T3_HOME_SCRIPT@@
@@ -907,7 +907,7 @@ if adopt_default_server && [ -n "$ADOPTED_PID" ] && [ -n "$LAUNCHER_ID" ]; then
     printf '%s\\n' "$LAUNCHER_ID" >"$STATE_DIR/launcher"
     FOREIGN_LAUNCHER=0
     RUNNER_CHANGED=1
-    if cmp -s "$RUNNER_FILE" "$SIBLING_DIR/run-t3.sh"; then
+    if cmp -s "$RUNNER_FILE" "$SIBLING_DIR/run-raylane.sh"; then
       RUNNER_CHANGED=0
     fi
     break
@@ -1079,7 +1079,7 @@ printf '{"remotePort":%s,"serverKind":"%s"}\\n' "$REMOTE_PORT" "\${REMOTE_MANAGE
 const REMOTE_PAIRING_SCRIPT = `set -eu
 STATE_DIR="$HOME/.raylane/ssh-launch/@@RAYLANE_STATE_KEY@@"
 DEFAULT_SERVER_HOME="$HOME/.raylane"
-RUNNER_FILE="$STATE_DIR/run-t3.sh"
+RUNNER_FILE="$STATE_DIR/run-raylane.sh"
 @@RAYLANE_ENSURE_T3_HOME_SCRIPT@@
 mkdir -p "$STATE_DIR"
 cat >"$RUNNER_FILE" <<'SH'
@@ -1134,7 +1134,7 @@ export class SshInvalidArchiveVersionError extends Schema.TaggedError<SshInvalid
   { archiveVersion: Schema.String },
 ) {
   override get message(): string {
-    return `'${this.archiveVersion}' is not an exact t3 version and cannot name a runtime directory.`;
+    return `'${this.archiveVersion}' is not an exact raylane version and cannot name a runtime directory.`;
   }
 }
 
@@ -1149,7 +1149,7 @@ export class SshMissingRunnerError extends Schema.TaggedError<SshMissingRunnerEr
   {},
 ) {
   override get message(): string {
-    return "A remote t3 runner needs an archive version or a node script path.";
+    return "A remote raylane runner needs an archive version or a node script path.";
   }
 }
 

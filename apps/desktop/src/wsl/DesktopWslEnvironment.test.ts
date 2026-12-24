@@ -117,12 +117,12 @@ describe.skipIf(posixShellRunner === null)("WSL runtime install script (executed
       [
         "set -eu",
         "work=$(mktemp -d)",
-        'stage="$work/stage/t3-0.0.0-linux-x64"',
+        'stage="$work/stage/raylane-0.0.0-linux-x64"',
         'mkdir -p "$stage/node_modules/node-pty/build/Release" "$work/home"',
-        `printf '%s' ${sh(serverEntry)} > "$stage/t3"`,
-        'chmod +x "$stage/t3"',
+        `printf '%s' ${sh(serverEntry)} > "$stage/raylane"`,
+        'chmod +x "$stage/raylane"',
         `printf '%s' 'pty-native-payload' > "$stage/node_modules/node-pty/build/Release/pty.node"`,
-        `tar -czf "$work/wsl-runtime.tar.gz" -C "$work/stage" t3-0.0.0-linux-x64`,
+        `tar -czf "$work/wsl-runtime.tar.gz" -C "$work/stage" raylane-0.0.0-linux-x64`,
         `printf 'work:%s\\n' "$work"`,
         `printf 'archiveSha:%s\\n' "$(sha256sum "$work/wsl-runtime.tar.gz" | cut -d ' ' -f 1)"`,
       ].join("\n"),
@@ -152,7 +152,7 @@ describe.skipIf(posixShellRunner === null)("WSL runtime install script (executed
       runtimeId,
       runtimeParent: `${work}/home/.raylane/wsl-runtime`,
       runtimeRoot: `${work}/home/.raylane/wsl-runtime/${runtimeId}`,
-      serverEntry: `${work}/home/.raylane/wsl-runtime/${runtimeId}/t3`,
+      serverEntry: `${work}/home/.raylane/wsl-runtime/${runtimeId}/raylane`,
       installScript,
       install: (archive?: string, sha?: string, raylaneHome?: string | null) =>
         runShell(installScript(archive, sha, raylaneHome)),
@@ -203,13 +203,13 @@ describe.skipIf(posixShellRunner === null)("WSL runtime install script (executed
 
   it("stages the runtime under the login shell's RAYLANE_HOME and reports it to the launcher", () => {
     const fixture = createFixture();
-    const raylaneHome = `${fixture.work}/home/.config/t3 home`;
+    const raylaneHome = `${fixture.work}/home/.config/raylane home`;
     const install = fixture.install(undefined, undefined, raylaneHome);
     expect(install.status, install.stderr).toBe(0);
     expect(parseWslRuntimeRoot(install.stdout)).toBe(
       `${raylaneHome}/wsl-runtime/${fixture.runtimeId}`,
     );
-    expect(runShell(`test ! -e ${sh(`${fixture.work}/home/.t3`)}`).status).toBe(0);
+    expect(runShell(`test ! -e ${sh(`${fixture.work}/home/.raylane`)}`).status).toBe(0);
 
     const probe = runShell(
       [
@@ -520,7 +520,7 @@ describe.skipIf(posixShellRunner === null)("WSL runtime install script (executed
         'touch -d "4 minutes ago" "$runtime_parent/sha256-active"',
         'touch -d "3 minutes ago" "$runtime_parent/sha256-old"',
         'touch -d "2 minutes ago" "$runtime_parent/sha256-locked"',
-        holdRuntimeBusy('"$runtime_parent/sha256-active/t3"'),
+        holdRuntimeBusy('"$runtime_parent/sha256-active/raylane"'),
         holdInstallLock('"$runtime_parent/.sha256-locked.install.lock"'),
         `HOME="$home"`,
         "export HOME",
