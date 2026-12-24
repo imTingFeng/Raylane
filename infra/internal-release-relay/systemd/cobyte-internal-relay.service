@@ -1,6 +1,6 @@
 [Unit]
 Description=CoByte Internal Release Relay
-Documentation=https://github.com/kaku1210/CoByte
+Documentation=https://github.com/imTingFeng/CoByte
 After=network-online.target
 Wants=network-online.target
 

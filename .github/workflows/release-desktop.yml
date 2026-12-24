@@ -416,7 +416,7 @@ jobs:
         env:
           # The executable bundles the server again, so it needs the same stamp
           # as release.yml's JS bundle.
-          COBYTE_TELEMETRY_CHANNEL: ${{ github.repository == 'kaku1210/CoByte' && inputs.release_channel || 'dev' }}
+          COBYTE_TELEMETRY_CHANNEL: ${{ github.repository == 'imTingFeng/CoByte' && inputs.release_channel || 'dev' }}
         run: node apps/server/scripts/cli.ts build-exe --verbose ${{ (runner.os == 'Linux' && inputs.platform == 'win') && format('--target win-{0}', inputs.arch) || '' }}
 
       - name: Import macOS signing certificate for the CLI archive
@@ -694,7 +694,7 @@ jobs:
               mac_signed=true
               args+=(--signed)
             elif [[ "${{ inputs.untrusted_bundle }}" == "true" ||
-                    ( "$GITHUB_REPOSITORY" == "kaku1210/CoByte" && "${{ inputs.release_channel }}" == "stable" ) ]]; then
+                    ( "$GITHUB_REPOSITORY" == "imTingFeng/CoByte" && "${{ inputs.release_channel }}" == "stable" ) ]]; then
               echo '::error::Developer ID signing and notarization credentials are required.'
               exit 1
             else
@@ -715,7 +715,7 @@ jobs:
               echo "Windows signing enabled (Azure Trusted Signing)."
               echo "win_signed=true" >> "$GITHUB_OUTPUT"
               args+=(--signed)
-            elif [[ "$GITHUB_REPOSITORY" == "kaku1210/CoByte" && "${{ inputs.release_channel }}" == "stable" ]]; then
+            elif [[ "$GITHUB_REPOSITORY" == "imTingFeng/CoByte" && "${{ inputs.release_channel }}" == "stable" ]]; then
               echo '::error::Azure Trusted Signing credentials are required for stable Windows releases.'
               exit 1
             else
@@ -997,7 +997,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Require signed Windows installer for Stable releases
-        if: inputs.platform == 'win' && github.repository == 'kaku1210/CoByte' && inputs.release_channel == 'stable' && needs.build.outputs.win_signed != 'true'
+        if: inputs.platform == 'win' && github.repository == 'imTingFeng/CoByte' && inputs.release_channel == 'stable' && needs.build.outputs.win_signed != 'true'
         shell: bash
         run: |
           echo "::error::Stable Windows ${{ inputs.arch }} build must be Authenticode signed before publishing."
