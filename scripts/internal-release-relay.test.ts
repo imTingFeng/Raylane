@@ -4794,6 +4794,17 @@ describe("internal-release-relay end-to-end", () => {
           buildJwt: token,
           sourceRevision,
           databaseMigration: 95,
+          // Keep the archived relay sample bytes identical to its pre-rename digests.
+          targetOverrides: Object.fromEntries(
+            DEFAULT_REQUIRED_MATRIX_TARGETS.map((spec) => [
+              spec.target,
+              {
+                payload: Buffer.from(
+                  spec.defaultPayload.replace("RAYLANE", "COBYTE") + "-" + version,
+                ),
+              },
+            ]),
+          ),
         });
         if (runId !== "103") assert.equal((await promote(server.url, runId, version)).status, 500);
       }

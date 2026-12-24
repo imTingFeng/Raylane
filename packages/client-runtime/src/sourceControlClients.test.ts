@@ -91,7 +91,7 @@ describe("sourceControlClients.parseChangeRequestUrl", () => {
 });
 
 describe("sourceControlClients.isSameChangeRequest", () => {
-  const linked = "https://github.com/imTingFeng/Raylane/pull/42";
+  const linked = "https://github.com/imtingfeng/raylane/pull/42";
 
   it("matches the same pull request whatever its case or trailing path", () => {
     expect(

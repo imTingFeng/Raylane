@@ -164,9 +164,12 @@ export default mergeConfig(
       alias: { "jsonc-parser": "jsonc-parser/lib/esm/main.js" },
       deps: {
         // alwaysBundle=false has no opinion; neverBundle must retain transitive native acceleration.
-        alwaysBundle: shouldBundleCliDependency,
+        // The single executable cannot resolve Effect's static undici import from disk.
+        alwaysBundle: (id: string) =>
+          (packExecutable && id === "undici") || shouldBundleCliDependency(id),
         neverBundle: (id: string) =>
-          (packBootstrap && id === "./binMain.ts") || isExternalCliDependency(id),
+          (packBootstrap && id === "./binMain.ts") ||
+          (!(packExecutable && id === "undici") && isExternalCliDependency(id)),
         onlyBundle: false,
       },
       banner: {

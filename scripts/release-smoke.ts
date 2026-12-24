@@ -56,12 +56,15 @@ function copyWorkspaceManifestFixture(targetRoot: string): void {
   }
 }
 
-function writeMacManifestFixtures(targetRoot: string): { arm64Path: string; x64Path: string } {
+function writeMacManifestFixtures(
+  targetRoot: string,
+  channel: string,
+): { arm64Path: string; x64Path: string } {
   const assetDirectory = NodePath.resolve(targetRoot, "release-assets");
   NodeFS.mkdirSync(assetDirectory, { recursive: true });
 
-  const arm64Path = NodePath.resolve(assetDirectory, "latest-mac.yml");
-  const x64Path = NodePath.resolve(assetDirectory, "latest-mac-x64.yml");
+  const arm64Path = NodePath.resolve(assetDirectory, channel + "-mac.yml");
+  const x64Path = NodePath.resolve(assetDirectory, channel + "-mac-x64.yml");
 
   NodeFS.writeFileSync(
     arm64Path,
@@ -308,7 +311,9 @@ try {
     "Expected nightly metadata to include the short commit SHA in the release name.",
   );
 
-  const { arm64Path, x64Path } = writeMacManifestFixtures(tempRoot);
+  const { arm64Path, x64Path } = writeMacManifestFixtures(tempRoot, "latest");
+  writeMacManifestFixtures(tempRoot, "nightly");
+  writeMacManifestFixtures(tempRoot, "preview");
   const { arm64Path: winArm64Path, x64Path: winX64Path } = writeWindowsManifestFixtures(
     tempRoot,
     "latest",

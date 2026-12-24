@@ -1217,7 +1217,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
           { path: plain, git: null, threadCount: 1 },
           {
             path: repo,
-            git: { remoteKey: "github.com/imTingFeng/Raylane", repository: "imTingFeng/Raylane" },
+            git: { remoteKey: "github.com/imtingfeng/raylane", repository: "imTingFeng/Raylane" },
             threadCount: 2,
           },
         ]);
@@ -1279,7 +1279,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
           const input = { claudeHomePath, codexHomePath, configBaseDir };
           const result = yield* runScan(input);
           const git = {
-            remoteKey: "github.com/imTingFeng/Raylane",
+            remoteKey: "github.com/imtingfeng/raylane",
             repository: "imTingFeng/Raylane",
           };
           expect(

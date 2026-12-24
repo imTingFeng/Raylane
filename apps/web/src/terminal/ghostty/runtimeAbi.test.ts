@@ -39,7 +39,7 @@ describe("vendored libghostty-vt WebAssembly", () => {
       decodeWasmDataUrl(writePtyWasmDataUrl).buffer as ArrayBuffer,
     );
     expect(WebAssembly.Module.imports(module)).toEqual([
-      { module: "env", name: "raylane_write_pty", kind: "function" },
+      { module: "env", name: "cobyte_write_pty", kind: "function" },
     ]);
   });
 
@@ -55,7 +55,7 @@ describe("vendored libghostty-vt WebAssembly", () => {
       decodeWasmDataUrl(writePtyWasmDataUrl).buffer as ArrayBuffer,
       {
         env: {
-          raylane_write_pty: (
+          cobyte_write_pty: (
             _terminal: number,
             _userdata: number,
             pointer: number,

@@ -210,9 +210,13 @@ async function installOver(input: {
   await NodeFSP.mkdir(target, { recursive: true });
   await NodeFSP.writeFile(NodePath.join(target, ".install-complete"), "1.2.3\n");
   if (input.script === "install.sh") {
-    await NodeFSP.writeFile(NodePath.join(target, "raylane"), "#!/bin/sh\nexit 0\n", {
-      mode: 0o755,
-    });
+    await NodeFSP.writeFile(
+      NodePath.join(target, "raylane"),
+      "#!/bin/sh\necho 'raylane v1.2.3'\n",
+      {
+        mode: 0o755,
+      },
+    );
   } else {
     await NodeFSP.writeFile(NodePath.join(target, "raylane.exe"), "");
   }
@@ -246,8 +250,6 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")(
         const home = NodePath.join(root, ".raylane");
         const binDir = NodePath.join(root, "bin");
         const target = NodePath.join(home, "runtime/versions/1.2.3/raylane");
-        await NodeFSP.mkdir(NodePath.dirname(target), { recursive: true });
-        await NodeFSP.writeFile(target, "#!/bin/sh\necho 'raylane v1.2.3'\n", { mode: 0o755 });
         for (let attempt = 0; attempt < 2; attempt++) {
           const result = await installOver({
             script: "install.sh",

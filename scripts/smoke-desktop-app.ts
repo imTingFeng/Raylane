@@ -1,5 +1,5 @@
 // @effect-diagnostics nodeBuiltinImport:off globalConsole:off
-// Launches a packaged desktop app against a seeded T3 home, opens a thread, and checks its
+// Launches a packaged desktop app against a seeded Raylane home, opens a thread, and checks its
 // messages render. Release jobs run it so a build whose backend or bundle cannot start fails
 // before it is published.
 import * as NodeFS from "node:fs";
@@ -33,7 +33,7 @@ if (!executable)
   );
 const artifactsDir = NodePath.resolve(values["artifacts-dir"] ?? "desktop-launch-check");
 
-const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-desktop-launch-"));
+const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-desktop-launch-"));
 const raylaneHome = NodePath.join(home, "raylane");
 NodeFS.mkdirSync(NodePath.join(raylaneHome, "userdata"), { recursive: true });
 NodeFS.copyFileSync(FIXTURE_DB, NodePath.join(raylaneHome, "userdata/statev2.sqlite"));
@@ -72,7 +72,9 @@ try {
   const page = await app.firstWindow({ timeout: STEP_TIMEOUT_MS });
   try {
     step = `finding "${THREAD_TITLE}" in the sidebar`;
-    const thread = page.locator("li[data-thread-item]", { hasText: THREAD_TITLE });
+    const thread = page
+      .locator("[data-v2-session-row]")
+      .getByRole("button", { name: THREAD_TITLE, exact: true });
     await thread.waitFor({ timeout: STEP_TIMEOUT_MS });
     step = "opening the thread";
     await thread.click();

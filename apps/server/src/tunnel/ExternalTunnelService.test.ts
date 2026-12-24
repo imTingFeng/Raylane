@@ -1547,7 +1547,8 @@ describe("ExternalTunnelService runtime", () => {
             const f7StateDir = NodePath.join(fakeHome, "state-f7");
             const f7Tunnel = NodePath.join(fakeHome, "tunnel-f7");
             const f7Launcher = NodePath.join(f7Tunnel, "raylane-tunnel.ps1");
-            const sharedPid = 54321;
+            // Loading persisted state probes liveness before calling the mocked process controller.
+            const sharedPid = process.pid;
             const oldFt = "134413500000000001";
             const liveFt = "134413500000000002";
             yield* Effect.promise(async () => {

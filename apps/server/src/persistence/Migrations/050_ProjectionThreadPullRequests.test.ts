@@ -132,7 +132,7 @@ layer("050_ProjectionThreadPullRequests", (it) => {
         {
           threadId: "thread-github",
           host: "github.com",
-          repository: "imTingFeng/Raylane",
+          repository: "imtingfeng/raylane",
           number: 42,
           url: "https://GitHub.com/imTingFeng/Raylane/pull/42",
           source: "manual",

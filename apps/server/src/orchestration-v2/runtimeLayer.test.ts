@@ -4083,12 +4083,12 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
 
       assert.deepEqual(
         yield* linkedNumbers("repository-pr-other", { repository: "pingdotgg/api", number: 7 }),
-        ["imTingFeng/Raylane#1", "pingdotgg/api#7"],
+        ["imtingfeng/raylane#1", "pingdotgg/api#7"],
       );
       // A branch that moved on to a new pull request does not drag the old one along.
       assert.deepEqual(
         yield* linkedNumbers("repository-pr-same", { repository: "imTingFeng/Raylane", number: 2 }),
-        ["imTingFeng/Raylane#2"],
+        ["imtingfeng/raylane#2"],
       );
     }),
   );
@@ -4127,7 +4127,7 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
       const linked = yield* orchestrator.getThreadShell(threadId);
       assert.deepEqual(
         linked?.pullRequests?.map(({ host, repository, number }) => ({ host, repository, number })),
-        [1, 2].map((number) => ({ host: "github.com", repository: "imTingFeng/Raylane", number })),
+        [1, 2].map((number) => ({ host: "github.com", repository: "imtingfeng/raylane", number })),
       );
       yield* orchestrator.dispatch({
         type: "thread.pull-request.unlink",
