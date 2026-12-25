@@ -2871,7 +2871,7 @@ const routes = Effect.gen(function* () {
       const currentWindow = Math.floor(nowMs / DESKTOP_BOOTSTRAP_TOKEN_WINDOW_MS);
       for (const window of [currentWindow - 1, currentWindow, currentWindow + 1]) {
         const derived = NodeCrypto.createHmac("sha256", config.desktopBootstrapSecret)
-          .update(`t3-desktop-bootstrap:${window}`)
+          .update(`raylane-desktop-bootstrap:${window}`)
           .digest("hex");
         if (timingSafeStringEquals(derived, credential)) {
           return true;

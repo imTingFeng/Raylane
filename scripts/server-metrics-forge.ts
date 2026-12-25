@@ -74,7 +74,7 @@ interface FakePullRequest {
 export const serveFakeGitHub = Effect.fn("serverMetrics.serveFakeGitHub")(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const dir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-server-metrics-forge-" });
+  const dir = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-server-metrics-forge-" });
   const keyFile = path.join(dir, "key.pem");
   const certFile = path.join(dir, "cert.pem");
   yield* run("openssl", [

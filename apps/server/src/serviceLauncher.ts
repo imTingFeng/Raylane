@@ -77,15 +77,11 @@ interface ManagedChild {
 
 const runtimePaths = (baseDir: string, version: string) => {
   const versionDir = NodePath.join(baseDir, "runtime", "versions", version);
-  // Existing POSIX releases still unpack a t3 executable. Prefer the Raylane name when present.
   // oxlint-disable-next-line raylane/no-global-process-runtime -- Standalone launcher has no Effect runtime.
   const windows = process.platform === "win32";
-  const name =
-    windows || NodeFS.existsSync(NodePath.join(versionDir, "raylane")) ? "raylane" : "t3";
   return {
     versionDir,
-    name,
-    entryPath: NodePath.join(versionDir, windows ? "raylane.exe" : name),
+    entryPath: NodePath.join(versionDir, windows ? "raylane.exe" : "raylane"),
     sentinelPath: NodePath.join(versionDir, ".install-complete"),
   } as const;
 };
@@ -132,7 +128,7 @@ function appendOutput(source: NodeJS.ReadableStream, fd: number): void {
 }
 
 /**
- * The unit or launch agent that `t3 service install` wrote. Its program names
+ * The unit or launch agent that `raylane service install` wrote. Its program names
  * the runtime that ran the install, and a remote update never replaces it, so
  * after a commit the launcher points it at the committed runtime. Otherwise the
  * next start lands on a runtime that nothing in the service state records.
@@ -269,14 +265,10 @@ const SERVICE_UNIT_PROGRAMS = [
 
 /**
  * The unit contents with their program pointed at `version`'s runtime. A unit
- * already at that version or a newer one is returned unchanged: `t3 update`
+ * already at that version or a newer one is returned unchanged: `raylane update`
  * may have repointed it to a later version while this commit was in flight.
  */
-export function repointServiceUnit(
-  contents: string,
-  version: string,
-  name: "raylane" | "t3",
-): string {
+export function repointServiceUnit(contents: string, version: string): string {
   for (const program of SERVICE_UNIT_PROGRAMS) {
     const match = program.exec(contents);
     if (match === null) continue;
@@ -284,7 +276,7 @@ export function repointServiceUnit(
     if (isExactServiceVersion(current) && compareExactServiceVersions(current, version) >= 0) {
       return contents;
     }
-    return contents.replace(program, () => `${prefix}${version}${separator}${name}`);
+    return contents.replace(program, () => `${prefix}${version}${separator}raylane`);
   }
   return contents;
 }
@@ -1019,7 +1011,7 @@ export class Launcher {
       const lock = await tryAcquireSqliteLock(lockPath);
       if (lock !== undefined) return lock;
       if (attempt >= LOCK_ATTEMPTS) {
-        throw new Error("Another Raylane service launcher still runs for this T3 home.");
+        throw new Error("Another Raylane service launcher still runs for this Raylane home.");
       }
       await new Promise((resolve) => setTimeout(resolve, LOCK_RETRY_MS));
     }
@@ -1253,7 +1245,7 @@ export class Launcher {
     )
       return;
     if (!(await runtimeExists(this.#baseDir, version))) {
-      throw new Error(`Selected t3@${version} runtime is missing or incomplete.`);
+      throw new Error(`Selected raylane@${version} runtime is missing or incomplete.`);
     }
     if (this.#stopping) return;
     const paths = runtimePaths(this.#baseDir, version);
@@ -1461,11 +1453,7 @@ export class Launcher {
         ) {
           return;
         }
-        const repointed = repointServiceUnit(
-          contents,
-          version,
-          runtimePaths(this.#baseDir, version).name,
-        );
+        const repointed = repointServiceUnit(contents, version);
         if (repointed !== contents) {
           await replaceFileDurably(
             unit.path,
@@ -1479,7 +1467,7 @@ export class Launcher {
       }
     } catch (error) {
       process.stderr.write(
-        `[service-launcher] Could not point ${unit.path} at t3@${version}: ${error instanceof Error ? error.message : String(error)}\n`,
+        `[service-launcher] Could not point ${unit.path} at raylane@${version}: ${error instanceof Error ? error.message : String(error)}\n`,
       );
     }
   }
@@ -1557,7 +1545,7 @@ export class Launcher {
     }
     this.#releaseServing();
     this.#log(
-      "[service-launcher] Another Raylane server owns this T3 home. This service starts again once it stops.\n",
+      "[service-launcher] Another Raylane server owns this Raylane home. This service starts again once it stops.\n",
     );
     this.#stateDirFreeProbes = 0;
     // The interval also keeps Node alive: signal listeners alone do not.
@@ -1581,7 +1569,7 @@ export class Launcher {
     if (this.#stateDirFreeProbes < 2) return;
     this.#clearTimer();
     await this.#claimServing();
-    this.#log("[service-launcher] The T3 home is free again. Starting the server.\n");
+    this.#log("[service-launcher] The Raylane home is free again. Starting the server.\n");
     const update = this.#state.update;
     if (update?.status === "pending") await this.#startTrial(update);
     else await this.#startChild(this.#state.activeVersion, "active", update);
@@ -1651,7 +1639,9 @@ export async function main(options: LauncherOptions = {}): Promise<void> {
       state = adoptLegacyServiceState(contents);
       if (state === undefined) throw new Error("Service state is invalid or unsupported.");
       if (!(await runtimeExists(baseDir, state.activeVersion))) {
-        throw new Error(`Selected t3@${state.activeVersion} runtime is missing or incomplete.`);
+        throw new Error(
+          `Selected raylane@${state.activeVersion} runtime is missing or incomplete.`,
+        );
       }
     }
     const serviceUnit = await serviceUnitFromEnvironment(managerEnvironment);

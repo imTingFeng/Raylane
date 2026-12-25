@@ -16,17 +16,17 @@ export const sandboxDisabled = (env: Readonly<Record<string, string | undefined>
 
 /** Set on Ubuntu 23.10+: unprivileged user namespaces need an AppArmor profile. */
 const USERNS_RESTRICTION = "/proc/sys/kernel/apparmor_restrict_unprivileged_userns";
-export const APPARMOR_PROFILE_PATH = "/etc/apparmor.d/t3-chrome-headless-shell";
+export const APPARMOR_PROFILE_PATH = "/etc/apparmor.d/raylane-chrome-headless-shell";
 
 /** Match Ubuntu's Chrome profile; unconfined adds nothing beyond userns. */
-export const APPARMOR_PROFILE = `# Written by \`t3 browser setup\`: lets Raylane's headless browser use Chrome's sandbox.
+export const APPARMOR_PROFILE = `# Written by \`raylane browser setup\`: lets Raylane's headless browser use Chrome's sandbox.
 abi <abi/4.0>,
 include <tunables/global>
 
-profile t3-chrome-headless-shell /**/tools/chrome-headless-shell/*/*/chrome-headless-shell flags=(unconfined) {
+profile raylane-chrome-headless-shell /**/tools/chrome-headless-shell/*/*/chrome-headless-shell flags=(unconfined) {
   userns,
 
-  include if exists <local/t3-chrome-headless-shell>
+  include if exists <local/raylane-chrome-headless-shell>
 }
 `;
 
@@ -56,7 +56,7 @@ export class PreviewBrowserSandboxError extends Schema.TaggedError<PreviewBrowse
   { setupCommand: Schema.String },
 ) {
   override get message(): string {
-    return `This host blocks the sandbox T3's browser runs in (AppArmor on Ubuntu 23.10+). Run \`${this.setupCommand}\` on the host once to allow it, then try again.`;
+    return `This host blocks the sandbox Raylane's browser runs in (AppArmor on Ubuntu 23.10+). Run \`${this.setupCommand}\` on the host once to allow it, then try again.`;
   }
 }
 
@@ -65,7 +65,7 @@ export class PreviewBrowserLibrariesError extends Schema.TaggedError<PreviewBrow
   { setupCommand: Schema.String, libraries: Schema.Array(Schema.String) },
 ) {
   override get message(): string {
-    return `This host is missing libraries T3's browser needs (${this.libraries.join(", ")}). Run \`${this.setupCommand}\` on the host to install them, then try again.`;
+    return `This host is missing libraries Raylane's browser needs (${this.libraries.join(", ")}). Run \`${this.setupCommand}\` on the host to install them, then try again.`;
   }
 }
 
@@ -75,7 +75,7 @@ export class PreviewBrowserRootError extends Schema.TaggedError<PreviewBrowserRo
   {},
 ) {
   override get message(): string {
-    return "Raylane server is running as root; Chrome's sandbox cannot start. Run Raylane as a nonroot user. Otherwise set `RAYLANE_SERVER_BROWSER_SANDBOX=0` in the Raylane server's environment and restart the server; this disables Chrome's sandbox. Manual: `RAYLANE_SERVER_BROWSER_SANDBOX=0 t3 serve`. Systemd: add `Environment=RAYLANE_SERVER_BROWSER_SANDBOX=0` under `[Service]`, reload systemd, then restart the service. `t3 browser setup` cannot fix root sandboxing.";
+    return "Raylane server is running as root; Chrome's sandbox cannot start. Run Raylane as a nonroot user. Otherwise set `RAYLANE_SERVER_BROWSER_SANDBOX=0` in the Raylane server's environment and restart the server; this disables Chrome's sandbox. Manual: `RAYLANE_SERVER_BROWSER_SANDBOX=0 raylane serve`. Systemd: add `Environment=RAYLANE_SERVER_BROWSER_SANDBOX=0` under `[Service]`, reload systemd, then restart the service. `raylane browser setup` cannot fix root sandboxing.";
   }
 }
 

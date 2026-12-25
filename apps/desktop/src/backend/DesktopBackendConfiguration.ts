@@ -102,7 +102,7 @@ const WSL_FORWARDED_ENV_NAMES = [
   "OTEL_SDK_DISABLED",
   "RAYLANE_OTLP_HEADERS",
   "RAYLANE_OTLP_PROTOCOL",
-  // Untranslated T3 URLs must override bootstrap endpoints inside WSL, as they do on Windows.
+  // Untranslated Raylane URLs must override bootstrap endpoints inside WSL, as they do on Windows.
   "RAYLANE_OTLP_TRACES_URL",
   "RAYLANE_OTLP_METRICS_URL",
   "RAYLANE_OTLP_LOGS_URL",

@@ -6,7 +6,7 @@ import * as ChildProcess from "effect/process/ChildProcess";
 const probeScript = String.raw`
 $ErrorActionPreference = 'Stop'
 try {
-Add-Type -Namespace T3 -Name ProbePipe -MemberDefinition @'
+Add-Type -Namespace Raylane -Name ProbePipe -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError=true)]
 public static extern bool PeekNamedPipe(Microsoft.Win32.SafeHandles.SafeFileHandle handle,
     [System.Runtime.InteropServices.Out] byte[] buffer, uint size, out uint read, out uint available, IntPtr left);
@@ -16,7 +16,7 @@ function Read-ProbeOutput($stream) {
   [uint32]$available = 0
   [uint32]$read = 0
   $buffer = New-Object byte[] 4096
-  if (-not [T3.ProbePipe]::PeekNamedPipe($stream.SafeFileHandle, $buffer, $buffer.Length, [ref]$read, [ref]$available, [IntPtr]::Zero)) {
+  if (-not [Raylane.ProbePipe]::PeekNamedPipe($stream.SafeFileHandle, $buffer, $buffer.Length, [ref]$read, [ref]$available, [IntPtr]::Zero)) {
     $code = [Runtime.InteropServices.Marshal]::GetLastWin32Error()
     if ($code -eq 109 -or $code -eq 233) { return ,([byte[]]@()) }
     throw "Cannot inspect browser helper output (Win32 $code)"

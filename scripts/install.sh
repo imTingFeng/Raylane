@@ -294,7 +294,7 @@ launcher_script() {
   printf '%s%s%s' "$launcher_head" "${quoted%x}" "$launcher_tail"
 }
 # The executable an unedited launcher script at $1 runs; a user's own wrapper prints nothing.
-script_t3() {
+script_raylane() {
   [ -f "$1" ] && [ ! -L "$1" ] && [ "$(wc -c < "$1")" -le 4096 ] || return 0
   contents="$(cat "$1"; printf x)"
   contents="${contents%x}"
@@ -308,7 +308,7 @@ script_t3() {
 # Replace only this home's own raylane launchers: into its versions, or the desktop app's launcher.
 # Anything else (a user's script, a copied binary) belongs to someone else.
 # Exactly <versions>/<version>/{raylane,raylane} ($1 under $2), never another program inside a version.
-version_t3() {
+version_raylane() {
   case "$1" in "$2"/*) ;; *) return 1 ;; esac
   case "${1#"$2"/}" in */*/*) return 1 ;; */raylane) return 0 ;; *) return 1 ;; esac
 }
@@ -321,7 +321,7 @@ if [ -e "${bin_dir}/raylane" ] || [ -L "${bin_dir}/raylane" ]; then
     existing="$(readlink "${bin_dir}/raylane" 2>/dev/null || true)"
     case "$existing" in /*) ;; *) existing="${bin_dir}/${existing}" ;; esac
   else
-    existing="$(script_t3 "${bin_dir}/raylane")"
+    existing="$(script_raylane "${bin_dir}/raylane")"
   fi
   if [ -n "$existing" ]; then
     # Through a symlinked Raylane home the path names the alias; resolve its folder to compare.
@@ -330,11 +330,11 @@ if [ -e "${bin_dir}/raylane" ] || [ -L "${bin_dir}/raylane" ]; then
     case "$existing" in
       */./* | */../* | */. | */..) ;;
       *)
-        if version_t3 "$existing" "$versions_dir" || version_t3 "$existing" "$real_versions_dir" ||
+        if version_raylane "$existing" "$versions_dir" || version_raylane "$existing" "$real_versions_dir" ||
           [ "$existing" = "${raylane_home}/bin/raylane" ]; then owned=true; fi
         ;;
     esac
-    if [ -n "$existing_dir" ] && version_t3 "${existing_dir}/${existing##*/}" "$real_versions_dir"; then
+    if [ -n "$existing_dir" ] && version_raylane "${existing_dir}/${existing##*/}" "$real_versions_dir"; then
       owned=true
     fi
   fi
@@ -396,10 +396,10 @@ if [ -n "$path_rest" ]; then
 fi
 # A raylane earlier on PATH runs instead; the PATH command adds this folder last.
 # A PATH entry with a trailing slash gives `dir//raylane`.
-first_t3="$(command -v raylane 2>/dev/null | tr -s / || true)"
-case "$first_t3" in "" | "${bin_dir}/raylane") first_t3= ;; esac
-if [ -n "$first_t3" ]; then
-  printf '  Another raylane at %s runs first, so run %s%s/raylane%s to use this one.\n\n' "$first_t3" "$bold" "$bin_dir" "$reset"
+first_raylane="$(command -v raylane 2>/dev/null | tr -s / || true)"
+case "$first_raylane" in "" | "${bin_dir}/raylane") first_raylane= ;; esac
+if [ -n "$first_raylane" ]; then
+  printf '  Another raylane at %s runs first, so run %s%s/raylane%s to use this one.\n\n' "$first_raylane" "$bold" "$bin_dir" "$reset"
 else
   case ":${PATH}:" in
     *":${bin_dir}:"* | *":${bin_dir}/:"*) printf '  Run %sraylane%s to use Raylane here, or %sraylane up%s to use it from your other devices.\n\n' "$bold" "$reset" "$bold" "$reset" ;;

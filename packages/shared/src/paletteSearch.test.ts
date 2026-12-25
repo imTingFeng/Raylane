@@ -338,12 +338,15 @@ describe("scoreThreadSearch beyond Latin text and titles", () => {
       ranges: [{ start: 0, end: 7 }],
     });
     expect(scoreThreadSearch("trim", subject, NOW)?.explain?.()).toBeUndefined();
-    // Nor is it in the flat t3-<hex> form used when a `t3` branch blocks nested refs.
-    const flat = thread("Add search", { branch: "t3-abcd1234" });
-    expect(scoreThreadSearch("t3", flat, NOW)).toBeNull();
-    expect(scoreThreadSearch("t3 connect", flat, NOW)).toBeNull();
+    // Nor is it in the flat raylane-<hex> form used when a `raylane` branch blocks nested refs.
+    for (const branch of ["t3/cleanup", "t3-abcd1234"]) {
+      expect(scoreThreadSearch("t3", thread("Add search", { branch }), NOW)).toBeNull();
+    }
+    const flat = thread("Add search", { branch: "raylane-abcd1234" });
+    expect(scoreThreadSearch("raylane", flat, NOW)).toBeNull();
+    expect(scoreThreadSearch("raylane connect", flat, NOW)).toBeNull();
     expect(scoreThreadSearch("abcd1234", flat, NOW)).not.toBeNull();
-    for (const query of ["t3-abcd", "t3-abcd1234 connect", "connect t3-abcd1234"]) {
+    for (const query of ["raylane-abcd", "raylane-abcd1234 connect", "connect raylane-abcd1234"]) {
       expect(scoreThreadSearch(query, { ...flat, projectTitle: "connect" }, NOW)).not.toBeNull();
     }
   });

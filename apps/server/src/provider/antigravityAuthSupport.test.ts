@@ -55,10 +55,10 @@ const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Unknown
 describe("Antigravity process environment", () => {
   const profile: AntigravityProfile = {
     platform: "linux",
-    geminiHome: "/t3/userdata/providers/antigravity/profile",
-    acpDirectory: "/t3/userdata/providers/antigravity/profile/antigravity-acp",
-    tokenPath: "/t3/userdata/providers/antigravity/profile/antigravity-acp/acp_token.json",
-    tempDirectory: "/t3/userdata/providers/antigravity/profile/antigravity-acp/tmp",
+    geminiHome: "/raylane/userdata/providers/antigravity/profile",
+    acpDirectory: "/raylane/userdata/providers/antigravity/profile/antigravity-acp",
+    tokenPath: "/raylane/userdata/providers/antigravity/profile/antigravity-acp/acp_token.json",
+    tempDirectory: "/raylane/userdata/providers/antigravity/profile/antigravity-acp/tmp",
     browserCommand: "managed-browser-helper",
   };
 
@@ -588,11 +588,11 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
         profileDirectory: path.join(directory, "profile"),
         baseEnv: { PATH: path.dirname(process.execPath) },
       });
-      expect(profile.browserCommand).not.toContain("/packaged/t3");
+      expect(profile.browserCommand).not.toContain("/packaged/raylane");
       expect(yield* fs.exists(profile.acpDirectory)).toBe(true);
     }).pipe(
       Effect.provideService(HostProcess.IsExecutable, true),
-      Effect.provideService(HostProcess.ExecutablePath, "/packaged/t3"),
+      Effect.provideService(HostProcess.ExecutablePath, "/packaged/raylane"),
     ),
   );
 
@@ -877,7 +877,7 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
     "supervises the Windows desktop preflight and keeps Electron as the browser helper",
     () =>
       Effect.gen(function* () {
-        const electron = "C:/T3/Raylane.exe";
+        const electron = "C:/Raylane/Raylane.exe";
         const helper = yield* preflightHelper(Effect.void);
         const profile = yield* prepareWithHelper(electron, helper.spawner, "win32").pipe(
           Effect.provideService(HostProcess.ExecutablePath, electron),
@@ -904,7 +904,7 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
 
   it.effect("preflights the same Electron directly when the supervisor cannot initialize", () =>
     Effect.gen(function* () {
-      const electron = "C:/T3/Raylane.exe";
+      const electron = "C:/Raylane/Raylane.exe";
       const supervisor = yield* preflightHelper(Effect.void, { exitCode: 125 });
       const direct = yield* preflightHelper(Effect.void);
       const spawner = ChildProcessSpawner.make((command) =>
@@ -948,7 +948,7 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
     "rejects a Windows desktop preflight that exits successfully without a result file",
     () =>
       Effect.gen(function* () {
-        const electron = "C:/T3/Raylane.exe";
+        const electron = "C:/Raylane/Raylane.exe";
         const helper = yield* preflightHelper(Effect.void, { omitResultFile: true });
         const result = yield* prepareWithHelper(electron, helper.spawner, "win32").pipe(
           Effect.provideService(HostProcess.ExecutablePath, electron),
@@ -962,7 +962,7 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
       }),
   );
 
-  it.effect.each(["C:/T3/Raylane.exe", "C:/Program Files/nodejs/node.exe"])(
+  it.effect.each(["C:/Raylane/Raylane.exe", "C:/Program Files/nodejs/node.exe"])(
     "rejects unexpected output or an unsuccessful preflight for %s",
     (executable) =>
       Effect.gen(function* () {

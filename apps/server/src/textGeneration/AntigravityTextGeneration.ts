@@ -156,7 +156,7 @@ export const makeAntigravityTextGeneration = Effect.fn("makeAntigravityTextGener
         Scope.close(scope, Exit.void),
         Effect.gen(function* () {
           const cwd = yield* Effect.acquireRelease(
-            fs.makeTempDirectory({ prefix: "t3-antigravity-text-" }),
+            fs.makeTempDirectory({ prefix: "raylane-antigravity-text-" }),
             (directory) =>
               fs.remove(directory, { recursive: true }).pipe(
                 Effect.retry({

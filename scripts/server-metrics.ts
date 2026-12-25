@@ -452,7 +452,7 @@ const inspect = Effect.fn("serverMetrics.inspect")(function* (url: string) {
     loopStart: send("Runtime.evaluate", {
       awaitPromise: true,
       expression: `(async () => {
-        const bench = (globalThis.__t3ServerMetrics ??= (() => {
+        const bench = (globalThis.__raylaneServerMetrics ??= (() => {
           const { monitorEventLoopDelay, PerformanceObserver } = process.getBuiltinModule("node:perf_hooks");
           const state = { delay: monitorEventLoopDelay({ resolution: ${LOOP_RESOLUTION_MS} }), gcCount: 0, gcMs: 0 };
           state.count = (entries) => {
@@ -474,7 +474,7 @@ const inspect = Effect.fn("serverMetrics.inspect")(function* (url: string) {
     loopRead: send("Runtime.evaluate", {
       awaitPromise: true,
       expression: `(async () => {
-        const bench = globalThis.__t3ServerMetrics;
+        const bench = globalThis.__raylaneServerMetrics;
         bench.delay.disable();
         await new Promise((resolve) => setImmediate(resolve));
         await new Promise((resolve) => setImmediate(resolve));
@@ -497,7 +497,7 @@ const inspect = Effect.fn("serverMetrics.inspect")(function* (url: string) {
     // Off-heap and touched, so it adds RSS (and page tables to copy on fork) but no GC work.
     ballast: (mb: number) =>
       send("Runtime.evaluate", {
-        expression: `globalThis.__t3ServerMetricsBallast = Array.from({ length: ${mb} }, () => new Uint8Array(1 << 20).fill(1)), 0`,
+        expression: `globalThis.__raylaneServerMetricsBallast = Array.from({ length: ${mb} }, () => new Uint8Array(1 << 20).fill(1)), 0`,
       }).pipe(Effect.asVoid),
     heapAfterGc: Effect.gen(function* () {
       yield* send("HeapProfiler.collectGarbage");
@@ -793,7 +793,7 @@ const prepareSeed = Effect.fn("serverMetrics.prepareSeed")(function* (
 ) {
   const fs = yield* FileSystem.FileSystem;
   const node = yield* HostProcess.ExecutablePath;
-  const dir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-server-metrics-seed-" });
+  const dir = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-server-metrics-seed-" });
   yield* Console.error(`seeding ${checkout} from the real database (read-only)...`);
   // Its output names the kept projects, so it stays out of ours.
   const seeded = yield* run(
@@ -1673,7 +1673,7 @@ const runOnce = Effect.fn("serverMetrics.runOnce")(function* (options: RunOption
   const platform = yield* HostProcess.Platform;
   const path = yield* Path.Path;
   const machine = yield* watchMachine;
-  const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-server-metrics-" });
+  const home = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-server-metrics-" });
   const api = yield* serveFakeAnthropic();
   const environment: Environment = {
     home,

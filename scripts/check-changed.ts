@@ -490,7 +490,7 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
       yield* fs.makeDirectory(tempParent, { recursive: true });
       const temp = yield* fs.makeTempDirectoryScoped({
         directory: tempParent,
-        prefix: "t3-patch-check-",
+        prefix: "raylane-patch-check-",
       });
       const copy = Effect.fnUntraced(function* (relative: string) {
         const dest = path.join(temp, relative);

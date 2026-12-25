@@ -128,7 +128,7 @@ export const layer = Layer.effect(
                 Ref.set(
                   preflightErrorRef,
                   Option.some(
-                    "Another Raylane server is using this distro's T3 home, or an older background service is set up for it. Stop that server or pair with it, or try `t3 update` in the distro. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI in the distro. Use `npx raylane@latest` if `t3` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command.",
+                    "Another Raylane server is using this distro's Raylane home, or an older background service is set up for it. Stop that server or pair with it, or try `raylane update` in the distro. If the older launcher cannot update, run `raylane service uninstall` and optionally reinstall with `raylane service install` from a current CLI in the distro. Use `npx raylane@latest` if `raylane` is missing or outdated, and pass `--base-dir` with the service's Raylane home to each command.",
                   ),
                 ),
               ),
