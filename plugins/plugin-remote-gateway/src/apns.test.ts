@@ -126,7 +126,7 @@ describe("PC host direct APNs client & E2EE payload protection", () => {
     await expect(openPushDetail(toClientKey, "device-2", "evt-001", payload.c.d)).rejects.toThrow();
     await expect(openPushDetail(toClientKey, "device-1", "evt-999", payload.c.d)).rejects.toThrow();
 
-    // Deterministic vector round-trip with fixed 12-byte IV.
+    // Deterministic vector round-trip with fixed 12-byte IV (mirrored in ios/Tests/RaylaneCoreTests/APNsPayloadDecryptorTests.swift).
     const fixedIv = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     const deterministic = await sealPushDetail(
       toClientKey,
@@ -134,6 +134,9 @@ describe("PC host direct APNs client & E2EE payload protection", () => {
       "evt-vec",
       { eventType: "task_completed", threadId: "t-1", summary: "Done" },
       fixedIv,
+    );
+    expect(deterministic).toBe(
+      "AQIDBAUGBwgJCgsMzthDOigdPVf1qtTqcKsarePUnKVo8kce66a5fb1iLIrBKCqChElRA1kMp0Cy_--iaTTYFebUosq_IYxyNWsWcUTMv926f2neIjdYvIhTPDc",
     );
     expect(await openPushDetail(toClientKey, "device-vec", "evt-vec", deterministic)).toEqual({
       eventType: "task_completed",

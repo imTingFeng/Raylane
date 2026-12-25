@@ -7,6 +7,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
 import { describe, expect, it } from "vite-plus/test";
+import { symlinksSupported } from "./testing/symlinks.ts";
 
 import {
   DEFAULT_TUNNEL_SUPERVISOR_STATE,
@@ -2631,18 +2632,20 @@ describe("Findings 3, 4, 6, 7 pure cross-platform & POSIX invariants", () => {
       }
 
       // (b) Symlinks on logs/hysteria.err.log, logs/frpc.log, logs/ssh-fwd.log -> rejected BEFORE open!
-      for (const badLog of ["hysteria.err.log", "frpc.log", "ssh-fwd.log"] as const) {
-        const tDir = NodePath.join(sandbox, `ws-${badLog.replaceAll(".", "-")}`);
-        const lDir = NodePath.join(tDir, "logs");
-        NodeFS.mkdirSync(lDir, { recursive: true });
-        const linkPath = NodePath.join(lDir, badLog);
-        NodeFS.symlinkSync(legacyTargetFile, linkPath, "file");
-        try {
-          runDirectLaunchers(tDir);
-          expect(NodeFS.readFileSync(legacyTargetFile, "utf8")).toBe(legacyBytes);
-          expect(NodeFS.existsSync(NodePath.join(tDir, ".control.lock"))).toBe(false);
-        } finally {
-          NodeFS.unlinkSync(linkPath);
+      if (symlinksSupported) {
+        for (const badLog of ["hysteria.err.log", "frpc.log", "ssh-fwd.log"] as const) {
+          const tDir = NodePath.join(sandbox, `ws-${badLog.replaceAll(".", "-")}`);
+          const lDir = NodePath.join(tDir, "logs");
+          NodeFS.mkdirSync(lDir, { recursive: true });
+          const linkPath = NodePath.join(lDir, badLog);
+          NodeFS.symlinkSync(legacyTargetFile, linkPath, "file");
+          try {
+            runDirectLaunchers(tDir);
+            expect(NodeFS.readFileSync(legacyTargetFile, "utf8")).toBe(legacyBytes);
+            expect(NodeFS.existsSync(NodePath.join(tDir, ".control.lock"))).toBe(false);
+          } finally {
+            NodeFS.unlinkSync(linkPath);
+          }
         }
       }
     } finally {
@@ -3556,22 +3559,24 @@ public static class FakeSsh {
       expect(runHelper(["prepare_ready_file", readyPath]).status).toBe(0);
       expect(runHelper(["prepare_ready_file", readyPath]).status).not.toBe(0);
       NodeFS.unlinkSync(readyPath);
-      const outsideReadyTarget = NodePath.join(
-        NodeOS.tmpdir(),
-        `raylane-ready-target-${NodePath.basename(tmpRoot)}.txt`,
-      );
-      NodeFS.writeFileSync(outsideReadyTarget, "keep", "utf8");
-      try {
-        NodeFS.symlinkSync(outsideReadyTarget, readyPath, "file");
-        expect(runHelper(["prepare_ready_file", readyPath]).status).not.toBe(0);
-        expect(NodeFS.readFileSync(outsideReadyTarget, "utf8")).toBe("keep");
-      } finally {
+      if (symlinksSupported) {
+        const outsideReadyTarget = NodePath.join(
+          NodeOS.tmpdir(),
+          `raylane-ready-target-${NodePath.basename(tmpRoot)}.txt`,
+        );
+        NodeFS.writeFileSync(outsideReadyTarget, "keep", "utf8");
         try {
-          NodeFS.unlinkSync(readyPath);
-        } catch {}
-        try {
-          NodeFS.unlinkSync(outsideReadyTarget);
-        } catch {}
+          NodeFS.symlinkSync(outsideReadyTarget, readyPath, "file");
+          expect(runHelper(["prepare_ready_file", readyPath]).status).not.toBe(0);
+          expect(NodeFS.readFileSync(outsideReadyTarget, "utf8")).toBe("keep");
+        } finally {
+          try {
+            NodeFS.unlinkSync(readyPath);
+          } catch {}
+          try {
+            NodeFS.unlinkSync(outsideReadyTarget);
+          } catch {}
+        }
       }
 
       // Finding 1 (POSIX helper & Windows PS1): standby health probe rejects foreign environmentId!
@@ -3734,22 +3739,24 @@ public static class FakeSsh {
       ).toBe(false);
 
       // Symlinked legacy .supervisor-state.json MUST fail closed!
-      const symlinkStateDir = NodePath.join(tmpRoot, "symlink-legacy-state");
-      const outsideStateFile = NodePath.join(tmpRoot, "outside-state.json");
-      NodeFS.mkdirSync(symlinkStateDir, { recursive: true });
-      NodeFS.writeFileSync(
-        outsideStateFile,
-        JSON.stringify({ ...DEFAULT_TUNNEL_SUPERVISOR_STATE, paused: false }),
-        "utf8",
-      );
-      NodeFS.symlinkSync(
-        outsideStateFile,
-        NodePath.join(symlinkStateDir, TUNNEL_LEGACY_SUPERVISOR_STATE_FILENAME),
-        "file",
-      );
-      const symRead = readSupervisorState(symlinkStateDir);
-      expect(symRead.stateCorrupted).toBe(true);
-      expect(symRead.state.paused).toBe(true);
+      if (symlinksSupported) {
+        const symlinkStateDir = NodePath.join(tmpRoot, "symlink-legacy-state");
+        const outsideStateFile = NodePath.join(tmpRoot, "outside-state.json");
+        NodeFS.mkdirSync(symlinkStateDir, { recursive: true });
+        NodeFS.writeFileSync(
+          outsideStateFile,
+          JSON.stringify({ ...DEFAULT_TUNNEL_SUPERVISOR_STATE, paused: false }),
+          "utf8",
+        );
+        NodeFS.symlinkSync(
+          outsideStateFile,
+          NodePath.join(symlinkStateDir, TUNNEL_LEGACY_SUPERVISOR_STATE_FILENAME),
+          "file",
+        );
+        const symRead = readSupervisorState(symlinkStateDir);
+        expect(symRead.stateCorrupted).toBe(true);
+        expect(symRead.state.paused).toBe(true);
+      }
 
       // Item 4: Non-creating atomic writes fail with ENOENT and never recreate deleted dir.
       const missingWriteDir = NodePath.join(tmpRoot, "never-create-me");

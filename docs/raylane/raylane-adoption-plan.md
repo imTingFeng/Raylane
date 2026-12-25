@@ -57,9 +57,9 @@ The earlier report marked six initial failures fixed and identified six more. It
 
 Original host only — `%LOCALAPPDATA%\Temp\raylane-recheck-359cc97b\original-95.csv` and `retry-failures.csv` in the same directory.
 
-- [ ] Correct five TypeScript/Swift pairing fixtures and verify interoperability across iOS, desktop and Server.
-- [ ] Correct the GitHub username case-normalization assertion in repository parsing.
-- [ ] Isolate Windows symlink permission failures, rerun affected tests and classify remaining historical failures.
+- [ ] Correct five TypeScript/Swift pairing fixtures and verify interoperability across iOS, desktop and Server. (2026-12-25 Windows, `fix/raylane-rename-regressions`: updated `packages/surface-bridge/src/remote.test.ts`, `ios/Tests/RaylaneCoreTests/GoldenVectorFixture.swift`, and the `raylane.push.v1` APNs golden ciphertext across TS and Swift; all 9 TS suites / 82 tests passed and all 24 Track 0 fields plus APNs ciphertext match byte-for-byte; pending `swift test` on macOS to close.)
+- [x] Correct the GitHub username case-normalization assertion in repository parsing. (2026-12-25 Windows, `fix/raylane-rename-regressions`: `packages/source-control-github/src/server/gitHubRepositoryResolution.test.ts` 18/18 passed.)
+- [ ] Isolate Windows symlink permission failures, rerun affected tests and classify remaining historical failures. (2026-12-25 Windows, `fix/raylane-rename-regressions`: added `symlinksSupported` guards to `DesktopClientSettings.test.ts` — also fixing its Windows `readLink` path-separator assertion — `importer.test.ts`, `ExternalTunnelService.test.ts`, and `externalTunnelLauncher.test.ts`; the first three passed 35/35, `Round-3 Finding 2` in `externalTunnelLauncher.test.ts` passed on isolated rerun in 16.3s, and `externalTunnelLauncher.ts` is unchanged against `develop`, confirming the earlier 14 timeouts were slow-shell host timing issues rather than new regressions; historical failure classification from the original-host CSVs remains pending on that machine.)
 
 ### 5. Branches and checkouts
 

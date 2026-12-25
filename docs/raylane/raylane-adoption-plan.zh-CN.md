@@ -57,9 +57,9 @@
 
 原机报告位于 `%LOCALAPPDATA%\Temp\raylane-recheck-359cc97b\original-95.csv` 和同目录的 `retry-failures.csv`。
 
-- [ ] 修复 5 个 TypeScript / Swift 配对协议固定样本，验证 iOS、桌面端和 Server 互操作。
-- [ ] 修复 GitHub 仓库解析中 1 个用户名大小写规范化断言。
-- [ ] 处理 Windows 符号链接权限导致的失败，重跑受影响专项测试并分类登记剩余历史失败。
+- [ ] 修复 5 个 TypeScript / Swift 配对协议固定样本，验证 iOS、桌面端和 Server 互操作。（2026-12-25 Windows，`fix/raylane-rename-regressions`：已同步更新 `packages/surface-bridge/src/remote.test.ts`、`ios/Tests/RaylaneCoreTests/GoldenVectorFixture.swift` 及 APNs `raylane.push.v1` 跨端样本；TS 侧 9 个相关测试文件 82 用例全过，TS/Swift 24 项 Track 0 向量与 APNs 密文字节级一致；待 macOS 实跑 `swift test` 最终勾闭。）
+- [x] 修复 GitHub 仓库解析中 1 个用户名大小写规范化断言。（2026-12-25 Windows，`fix/raylane-rename-regressions`：`packages/source-control-github/src/server/gitHubRepositoryResolution.test.ts` 18/18 通过。）
+- [ ] 处理 Windows 符号链接权限导致的失败，重跑受影响专项测试并分类登记剩余历史失败。（2026-12-25 Windows，`fix/raylane-rename-regressions`：已为 `DesktopClientSettings.test.ts`（并修复其 Windows `readLink` 路径分隔符断言）、`importer.test.ts`、`ExternalTunnelService.test.ts`、`externalTunnelLauncher.test.ts` 补齐 `symlinksSupported` 保护；前三份专项测试 35/35 全过，`externalTunnelLauncher.test.ts` 中涉及改动的 `Round-3 Finding 2` 单独复跑通过（16.3s），`externalTunnelLauncher.ts` 相对 `develop` 无改动，先前 14 项超时确认为本机慢启动 shell 环境问题而非新增回归；原机 CSV 历史失败分类待回原机补登。）
 
 ### 5. 分支和工作目录
 

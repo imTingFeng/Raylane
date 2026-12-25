@@ -9,6 +9,7 @@ import * as NodeSqlite from "node:sqlite";
 import { assert, describe, expect, it } from "vite-plus/test";
 
 import { acquireKernelExclusiveFileLock } from "../../packages/shared/src/externalTunnelLauncher.ts";
+import { symlinksSupported } from "../../packages/shared/src/testing/symlinks.ts";
 
 import {
   discoverLegacySourcesReadOnly,
@@ -1238,48 +1239,50 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
       });
       const sourceBefore = snapshotSource();
 
-      // 1) Finding 5a: Symlink at one of the 8 derived target log paths (logs/ssh-fwd.err.log) rejected BEFORE first mkdirSync!
-      const badTargetRoot = NodePath.join(fakeHome, ".raylane-r4-log-target");
-      const badTargetUserdata = NodePath.join(badTargetRoot, "userdata");
-      const badTargetLogs = NodePath.join(badTargetRoot, "tunnel", "logs");
-      const outsideTargetFile = NodePath.join(fakeHome, "outside-log.txt");
-      NodeFS.writeFileSync(outsideTargetFile, "untouched", "utf8");
-      NodeFS.mkdirSync(badTargetLogs, { recursive: true });
-      const badTargetLogLink = NodePath.join(badTargetLogs, "ssh-fwd.err.log");
-      NodeFS.symlinkSync(outsideTargetFile, badTargetLogLink, "file");
-      try {
-        expect(NodeFS.existsSync(badTargetUserdata)).toBe(false);
-        await expect(
-          runLegacyReadOnlyImport({
-            sourceBaseDir: legacyRoot,
-            sourceBrand: "t3",
-            targetStateDir: badTargetUserdata,
-            categories: ["settings"],
-            overwrite: true,
-          }),
-        ).rejects.toThrow(/symbolic link|reparse|escapes/i);
-        expect(NodeFS.existsSync(badTargetUserdata)).toBe(false);
-      } finally {
-        NodeFS.unlinkSync(badTargetLogLink);
-      }
+      // 1) Finding 5a & 5b: Symlinked target/source tunnel logs rejected BEFORE first mkdirSync!
+      if (symlinksSupported) {
+        const badTargetRoot = NodePath.join(fakeHome, ".raylane-r4-log-target");
+        const badTargetUserdata = NodePath.join(badTargetRoot, "userdata");
+        const badTargetLogs = NodePath.join(badTargetRoot, "tunnel", "logs");
+        const outsideTargetFile = NodePath.join(fakeHome, "outside-log.txt");
+        NodeFS.writeFileSync(outsideTargetFile, "untouched", "utf8");
+        NodeFS.mkdirSync(badTargetLogs, { recursive: true });
+        const badTargetLogLink = NodePath.join(badTargetLogs, "ssh-fwd.err.log");
+        NodeFS.symlinkSync(outsideTargetFile, badTargetLogLink, "file");
+        try {
+          expect(NodeFS.existsSync(badTargetUserdata)).toBe(false);
+          await expect(
+            runLegacyReadOnlyImport({
+              sourceBaseDir: legacyRoot,
+              sourceBrand: "t3",
+              targetStateDir: badTargetUserdata,
+              categories: ["settings"],
+              overwrite: true,
+            }),
+          ).rejects.toThrow(/symbolic link|reparse|escapes/i);
+          expect(NodeFS.existsSync(badTargetUserdata)).toBe(false);
+        } finally {
+          NodeFS.unlinkSync(badTargetLogLink);
+        }
 
-      // 2) Finding 5b: Symlinked log file in source tunnel/logs rejected BEFORE first mkdirSync!
-      const badSrcLogLink = NodePath.join(legacyTunnel, "logs", "frpc.err.log");
-      NodeFS.symlinkSync(outsideTargetFile, badSrcLogLink, "file");
-      const srcLinkTargetUserdata = NodePath.join(fakeHome, ".raylane-r4-src-log", "userdata");
-      try {
-        await expect(
-          runLegacyReadOnlyImport({
-            sourceBaseDir: legacyRoot,
-            sourceBrand: "t3",
-            targetStateDir: srcLinkTargetUserdata,
-            categories: ["settings"],
-            overwrite: true,
-          }),
-        ).rejects.toThrow(/source log.*symlink/i);
-        expect(NodeFS.existsSync(srcLinkTargetUserdata)).toBe(false);
-      } finally {
-        NodeFS.unlinkSync(badSrcLogLink);
+        // 2) Finding 5b: Symlinked log file in source tunnel/logs rejected BEFORE first mkdirSync!
+        const badSrcLogLink = NodePath.join(legacyTunnel, "logs", "frpc.err.log");
+        NodeFS.symlinkSync(outsideTargetFile, badSrcLogLink, "file");
+        const srcLinkTargetUserdata = NodePath.join(fakeHome, ".raylane-r4-src-log", "userdata");
+        try {
+          await expect(
+            runLegacyReadOnlyImport({
+              sourceBaseDir: legacyRoot,
+              sourceBrand: "t3",
+              targetStateDir: srcLinkTargetUserdata,
+              categories: ["settings"],
+              overwrite: true,
+            }),
+          ).rejects.toThrow(/source log.*symlink/i);
+          expect(NodeFS.existsSync(srcLinkTargetUserdata)).toBe(false);
+        } finally {
+          NodeFS.unlinkSync(badSrcLogLink);
+        }
       }
 
       // 3) Finding 6a: Failure at settings staging leaves 0 target settings/tunnel files written.

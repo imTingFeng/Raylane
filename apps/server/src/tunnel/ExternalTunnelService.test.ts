@@ -24,6 +24,7 @@ import {
   writeSupervisorStateAtomic,
 } from "@raylane/shared/externalTunnelLauncher";
 import { applyServerSettingsPatch } from "@raylane/shared/serverSettings";
+import { symlinksSupported } from "@raylane/shared/testing/symlinks";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -1470,77 +1471,79 @@ describe("ExternalTunnelService runtime", () => {
             );
 
             // Finding 2(b): symlinks on logs/hysteria.err.log, logs/frpc.log, logs/ssh-fwd.log rejected.
-            for (const logRel of ["hysteria.err.log", "frpc.log", "ssh-fwd.log"] as const) {
-              const tunnelDir = NodePath.join(
-                fakeHome,
-                `tunnel-log-${logRel.replaceAll(".", "-")}`,
-              );
-              const logsDir = NodePath.join(tunnelDir, "logs");
-              const entryPath = NodePath.join(tunnelDir, "raylane-tunnel.ps1");
-              const badLogLink = NodePath.join(logsDir, logRel);
-              const stDir = NodePath.join(fakeHome, `state-log-${logRel.replaceAll(".", "-")}`);
-              yield* Effect.promise(async () => {
-                await NodeFSP.mkdir(logsDir, { recursive: true });
-                await NodeFSP.mkdir(stDir, { recursive: true });
-                await NodeFSP.writeFile(entryPath, "# launcher\n", "utf8");
-                await NodeFSP.symlink(legacyLogTarget, badLogLink, "file");
-              });
-              const logSettings: ServerSettingsValue = {
-                ...DEFAULT_SERVER_SETTINGS,
-                externalTunnel: {
-                  ...DEFAULT_SERVER_SETTINGS.externalTunnel,
-                  enabled: true,
-                  entryPath,
-                  logPath: NodePath.join(logsDir, "raylane-tunnel.log"),
-                },
-              };
-              const logLayer = makeExternalTunnelLayer({
-                homeDir: fakeHome,
-                scheduledTaskRegistrar: async () => {},
-                monitorInitialDelayMs: 40,
-                processController: {
-                  probeLifetimeLock: async () => false,
-                  verifyIdentity: async () => false,
-                  terminateVerified: async () => [],
-                },
-              }).pipe(
-                Layer.provide(
-                  Layer.mergeAll(
-                    ServerConfig.layerTest(stDir, stDir),
-                    Layer.mock(ServerSettings.ServerSettingsService)({
-                      getSettings: Effect.succeed(logSettings),
-                      updateSettings: () => Effect.succeed(logSettings),
+            if (symlinksSupported) {
+              for (const logRel of ["hysteria.err.log", "frpc.log", "ssh-fwd.log"] as const) {
+                const tunnelDir = NodePath.join(
+                  fakeHome,
+                  `tunnel-log-${logRel.replaceAll(".", "-")}`,
+                );
+                const logsDir = NodePath.join(tunnelDir, "logs");
+                const entryPath = NodePath.join(tunnelDir, "raylane-tunnel.ps1");
+                const badLogLink = NodePath.join(logsDir, logRel);
+                const stDir = NodePath.join(fakeHome, `state-log-${logRel.replaceAll(".", "-")}`);
+                yield* Effect.promise(async () => {
+                  await NodeFSP.mkdir(logsDir, { recursive: true });
+                  await NodeFSP.mkdir(stDir, { recursive: true });
+                  await NodeFSP.writeFile(entryPath, "# launcher\n", "utf8");
+                  await NodeFSP.symlink(legacyLogTarget, badLogLink, "file");
+                });
+                const logSettings: ServerSettingsValue = {
+                  ...DEFAULT_SERVER_SETTINGS,
+                  externalTunnel: {
+                    ...DEFAULT_SERVER_SETTINGS.externalTunnel,
+                    enabled: true,
+                    entryPath,
+                    logPath: NodePath.join(logsDir, "raylane-tunnel.log"),
+                  },
+                };
+                const logLayer = makeExternalTunnelLayer({
+                  homeDir: fakeHome,
+                  scheduledTaskRegistrar: async () => {},
+                  monitorInitialDelayMs: 40,
+                  processController: {
+                    probeLifetimeLock: async () => false,
+                    verifyIdentity: async () => false,
+                    terminateVerified: async () => [],
+                  },
+                }).pipe(
+                  Layer.provide(
+                    Layer.mergeAll(
+                      ServerConfig.layerTest(stDir, stDir),
+                      Layer.mock(ServerSettings.ServerSettingsService)({
+                        getSettings: Effect.succeed(logSettings),
+                        updateSettings: () => Effect.succeed(logSettings),
+                      }),
+                    ),
+                  ),
+                  Layer.provide(NodeServices.layer),
+                );
+                yield* Effect.scoped(
+                  Effect.gen(function* () {
+                    const svc = yield* ExternalTunnelService;
+                    const res = yield* Effect.result(svc.action({ action: "start" }));
+                    expect(res._tag).toBe("Failure");
+                    if (res._tag === "Failure") {
+                      expect(res.failure.code).toBe("legacy_path_forbidden");
+                    }
+                    yield* TestClock.adjust(Duration.millis(120));
+                    const st = yield* svc.getStatus;
+                    expect(st.running).toBe(false);
+                    expect(st.autoStartPaused).toBe(true);
+                    expect(st.alert?.code).toBe("config_missing");
+                  }).pipe(Effect.provide(logLayer)),
+                ).pipe(
+                  Effect.ensuring(
+                    Effect.sync(() => {
+                      try {
+                        NodeFS.unlinkSync(badLogLink);
+                      } catch {
+                        // ignore
+                      }
                     }),
                   ),
-                ),
-                Layer.provide(NodeServices.layer),
-              );
-              yield* Effect.scoped(
-                Effect.gen(function* () {
-                  const svc = yield* ExternalTunnelService;
-                  const res = yield* Effect.result(svc.action({ action: "start" }));
-                  expect(res._tag).toBe("Failure");
-                  if (res._tag === "Failure") {
-                    expect(res.failure.code).toBe("legacy_path_forbidden");
-                  }
-                  yield* TestClock.adjust(Duration.millis(120));
-                  const st = yield* svc.getStatus;
-                  expect(st.running).toBe(false);
-                  expect(st.autoStartPaused).toBe(true);
-                  expect(st.alert?.code).toBe("config_missing");
-                }).pipe(Effect.provide(logLayer)),
-              ).pipe(
-                Effect.ensuring(
-                  Effect.sync(() => {
-                    try {
-                      NodeFS.unlinkSync(badLogLink);
-                    } catch {
-                      // ignore
-                    }
-                  }),
-                ),
-              );
-              expect(NodeFS.readFileSync(legacyLogTarget, "utf8")).toBe(legacyOriginal);
+                );
+                expect(NodeFS.readFileSync(legacyLogTarget, "utf8")).toBe(legacyOriginal);
+              }
             }
 
             // Finding 7: stopTunnel deduplicates & reconciles by full instance identity (pid, creationFileTime, imagePath).
@@ -1965,11 +1968,13 @@ describe("ExternalTunnelService runtime", () => {
                 "utf8",
               );
               // Symlink external-tunnel-state.json to outsideTarget -> must NEVER read or overwrite!
-              NodeFS.symlinkSync(
-                outsideTarget,
-                NodePath.join(stateBaseDir, "external-tunnel-state.json"),
-                "file",
-              );
+              if (symlinksSupported) {
+                NodeFS.symlinkSync(
+                  outsideTarget,
+                  NodePath.join(stateBaseDir, "external-tunnel-state.json"),
+                  "file",
+                );
+              }
             });
 
             const mismatchSettings: ServerSettingsValue = {
@@ -2782,7 +2787,9 @@ describe("ExternalTunnelService runtime", () => {
               "bin",
               `${hy2BinName}.downloading`,
             );
-            NodeFS.symlinkSync(outsideVictim, downloadingSymlink, "file");
+            if (symlinksSupported) {
+              NodeFS.symlinkSync(outsideVictim, downloadingSymlink, "file");
+            }
 
             const installSettings: ServerSettingsValue = {
               ...DEFAULT_SERVER_SETTINGS,
@@ -2813,27 +2820,29 @@ describe("ExternalTunnelService runtime", () => {
               yield* Effect.scoped(
                 Effect.gen(function* () {
                   const svc = yield* ExternalTunnelService;
-                  const res = yield* Effect.result(
-                    Stream.runCollect(
-                      svc.install({
-                        installDir,
-                        tools: ["hysteria"],
-                        mode: "ssh",
-                        remotePort: 3773,
-                        localPort: 3773,
-                        sshTarget: "sv-us-01",
-                        autoStart: false,
-                      }),
-                    ),
-                  );
-                  expect(res._tag).toBe("Failure");
-                  if (res._tag === "Failure") {
-                    expect(res.failure.code).toBe("legacy_path_forbidden");
-                  }
-                  expect(NodeFS.readFileSync(outsideVictim, "utf8")).toBe("do-not-truncate");
+                  if (symlinksSupported) {
+                    const res = yield* Effect.result(
+                      Stream.runCollect(
+                        svc.install({
+                          installDir,
+                          tools: ["hysteria"],
+                          mode: "ssh",
+                          remotePort: 3773,
+                          localPort: 3773,
+                          sshTarget: "sv-us-01",
+                          autoStart: false,
+                        }),
+                      ),
+                    );
+                    expect(res._tag).toBe("Failure");
+                    if (res._tag === "Failure") {
+                      expect(res.failure.code).toBe("legacy_path_forbidden");
+                    }
+                    expect(NodeFS.readFileSync(outsideVictim, "utf8")).toBe("do-not-truncate");
 
+                    NodeFS.unlinkSync(downloadingSymlink);
+                  }
                   // Also verify leading-dash sshTarget rejected in runInstall!
-                  NodeFS.unlinkSync(downloadingSymlink);
                   const badSshRes = yield* Effect.result(
                     Stream.runCollect(
                       svc.install({

@@ -8,7 +8,7 @@ final class APNsPayloadDecryptorTests: XCTestCase {
     // key = 0x42 * 32, iv = [1..12], deviceId = "device-vec", eventId = "evt-vec",
     // detail = {"eventType":"task_completed","threadId":"t-1","summary":"Done"}
     private static let tsGoldenCiphertext =
-        "AQIDBAUGBwgJCgsMzthDOigdPVf1qtTqcKsarePUnKVo8kce66a5fb1iLIrBKCqChElRA1kMp0Cy_--iaTTYFebUosq_IYxyNWsWcTYa9-IuInkz5znFKkf4Yxk"
+        "AQIDBAUGBwgJCgsMzthDOigdPVf1qtTqcKsarePUnKVo8kce66a5fb1iLIrBKCqChElRA1kMp0Cy_--iaTTYFebUosq_IYxyNWsWcUTMv926f2neIjdYvIhTPDc"
 
     private func makeTestSession(
         deviceId: String = "device-vec",

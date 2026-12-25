@@ -189,7 +189,7 @@ describe("gitHubApiHostForRemote", () => {
         }),
         {
           host: "github.com",
-          locator: { host: "github.com", owner: "imTingFeng", name: "raylane" },
+          locator: { host: "github.com", owner: "imtingfeng", name: "raylane" },
         },
         url,
       );
