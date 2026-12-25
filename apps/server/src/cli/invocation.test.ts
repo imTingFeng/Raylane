@@ -14,6 +14,9 @@ import {
   resolveServerInstallation,
 } from "./invocation.ts";
 
+// Mocking HostProcess.Platform cannot change drive letters, file modes or symlinks.
+const windowsHost = HostProcess.Platform.defaultValue() === "win32";
+
 it.layer(NodeServices.layer)("root CLI commands", (it) => {
   const rootCommand = (input: {
     readonly node: string;
@@ -101,13 +104,6 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
         `sudo '${shim}' browser setup`,
       );
 
-      // The link the app installs onto PATH leads to its own launcher, so plain `raylane` is right.
-      const linked = yield* fs.makeTempDirectoryScoped();
-      yield* fs.symlink(shim, path.join(linked, "raylane"));
-      expect(yield* rootCommand({ ...desktop, path: linked })).toBe(
-        'sudo env "PATH=$PATH" raylane browser setup',
-      );
-
       expect(
         yield* rootCommand({
           node: "/opt/raylane/raylane",
@@ -125,6 +121,30 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
           path: yield* pathWithRaylane,
         }),
       ).toBe("sudo /opt/raylane/raylane browser setup");
+
+      expect(
+        yield* rootCommand({ ...desktop, env: { RAYLANE_CLI_PATH: path.join(home, "gone") } }),
+      ).toBe('sudo env "PATH=$PATH" raylane browser setup');
+    }),
+  );
+  it.effect.skipIf(windowsHost)("uses the POSIX launcher when PATH links to this install", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const home = yield* fs.makeTempDirectoryScoped();
+      const shim = path.join(home, "raylane");
+      yield* fs.writeFileString(shim, "#!/bin/sh\n", { mode: 0o755 });
+      const desktop = {
+        node: "/tmp/.mount_Raylane-abc/raylane",
+        entry: "/tmp/.mount_Raylane-abc/resources/app.asar/apps/server/dist/bin.mjs",
+        env: { RAYLANE_CLI_PATH: shim },
+      };
+      // The link the app installs onto PATH leads to its own launcher, so plain `raylane` is right.
+      const linked = yield* fs.makeTempDirectoryScoped();
+      yield* fs.symlink(shim, path.join(linked, "raylane"));
+      expect(yield* rootCommand({ ...desktop, path: linked })).toBe(
+        'sudo env "PATH=$PATH" raylane browser setup',
+      );
 
       // A global npm launcher runs the downloaded executable; PATH's `raylane` is that launcher.
       const prefix = path.join(home, "npm");
@@ -145,10 +165,6 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
           path: path.join(prefix, "bin"),
           env: { RAYLANE_NPM_LAUNCHER_PATH: npmLauncher },
         }),
-      ).toBe('sudo env "PATH=$PATH" raylane browser setup');
-
-      expect(
-        yield* rootCommand({ ...desktop, env: { RAYLANE_CLI_PATH: path.join(home, "gone") } }),
       ).toBe('sudo env "PATH=$PATH" raylane browser setup');
     }),
   );
@@ -200,7 +216,38 @@ it.layer(NodeServices.layer)("host CLI commands", (it) => {
     }),
   );
 
-  it.effect.skipIf(HostProcess.Platform.defaultValue() === "win32")(
+  it.effect.skipIf(!windowsHost)("uses PATH only for this installation's Windows shim", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const home = yield* fs.makeTempDirectoryScoped();
+      const other = path.join(home, "other");
+      const shim = path.join(home, "raylane.cmd");
+      yield* fs.makeDirectory(other);
+      yield* fs.writeFileString(shim, "@echo off\r\n");
+      yield* fs.writeFileString(path.join(other, "raylane.cmd"), "@echo off\r\n");
+      const resolve = (searchPath: string) =>
+        resolveHostCliCommand("doctor").pipe(
+          Effect.provideService(HostProcess.Arguments, ["node", "bin.mjs"]),
+          Effect.provideService(HostProcess.IsExecutable, false),
+          Effect.provideService(HostProcess.Environment, {
+            PATH: searchPath,
+            PATHEXT: ".CMD",
+            RAYLANE_CLI_PATH: shim,
+          }),
+        );
+      expect(yield* resolve([home, other].join(";"))).toEqual({
+        command: "raylane doctor",
+        launcher: false,
+      });
+      expect(yield* resolve([other, home].join(";"))).toEqual({
+        command: '& "' + shim + '" doctor',
+        launcher: true,
+      });
+    }),
+  );
+
+  it.effect.skipIf(windowsHost)(
     "names the absolute path of a raylane found through a relative PATH entry",
     () =>
       Effect.gen(function* () {
@@ -272,73 +319,98 @@ it.layer(NodeServices.layer)("manual server installation ownership", (it) => {
     }),
   );
 
-  it.effect("requires the npm prefix's bin to point to the running package", () =>
+  it.effect("does not infer a bunx runner from a Windows npm prefix named bunx-tools", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const root = yield* fs.makeTempDirectoryScoped();
-      const prefix = path.join(root, "bunx-tools");
-      const packageRoot = path.join(prefix, "lib/node_modules/raylane");
-      const entry = path.join(packageRoot, "dist/bin.mjs");
-      const globalBin = path.join(prefix, "bin/raylane");
+      const entry = path.join(root, "bunx-tools/lib/node_modules/raylane/dist/bin.mjs");
       yield* fs.makeDirectory(path.dirname(entry), { recursive: true });
-      yield* fs.makeDirectory(path.dirname(globalBin), { recursive: true });
       yield* fs.writeFileString(entry, "");
-      yield* fs.writeFileString(
-        path.join(packageRoot, "package.json"),
-        '{"name":"raylane","version":"0.0.45","bin":{"raylane":"./dist/bin.mjs"}}',
-      );
-      const resolve = resolveServerInstallation.pipe(
-        Effect.provideService(HostProcess.Arguments, ["node", entry]),
-        Effect.provideService(HostProcess.IsExecutable, false),
-        Effect.provideService(HostProcess.Platform, "linux"),
-      );
-      expect(yield* resolve).toBeNull();
-      yield* fs.symlink(entry, globalBin);
-      expect(yield* resolve).toEqual({ kind: "npm-global", prefix });
-      yield* fs.remove(globalBin);
-      yield* fs.writeFileString(globalBin, "an unrelated raylane command");
-      expect(yield* resolve).toBeNull();
-      expect(yield* resolve.pipe(Effect.provideService(HostProcess.Platform, "win32"))).toBeNull();
+      expect(
+        yield* resolveServerInstallation.pipe(
+          Effect.provideService(HostProcess.Arguments, ["node", entry]),
+          Effect.provideService(HostProcess.IsExecutable, false),
+          Effect.provideService(HostProcess.Platform, "win32"),
+          Effect.provideService(HostProcess.Environment, {}),
+        ),
+      ).toBeNull();
     }),
   );
 
-  it.effect("proves the downloaded executable was started by a global npm launcher", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const root = yield* fs.makeTempDirectoryScoped();
-      const prefix = path.join(root, "bunx-tools");
-      const packageRoot = path.join(prefix, "lib/node_modules/raylane");
-      const launcher = path.join(packageRoot, "bin/raylane.mjs");
-      const executable = path.join(root, ".raylane/runtime/versions/1.0.0/raylane");
-      yield* fs.makeDirectory(path.dirname(launcher), { recursive: true });
-      yield* fs.makeDirectory(path.dirname(executable), { recursive: true });
-      yield* fs.makeDirectory(path.join(prefix, "bin"));
-      yield* fs.writeFileString(launcher, "");
-      yield* fs.writeFileString(executable, "");
-      yield* fs.symlink(launcher, path.join(prefix, "bin/raylane"));
-      const resolve = resolveServerInstallation.pipe(
-        Effect.provideService(HostProcess.ExecutablePath, executable),
-        Effect.provideService(HostProcess.Arguments, [executable, executable]),
-        Effect.provideService(HostProcess.IsExecutable, true),
-        Effect.provideService(HostProcess.Platform, "linux"),
-        Effect.provideService(HostProcess.Environment, { RAYLANE_NPM_LAUNCHER_PATH: launcher }),
-      );
-      for (const [version, expected] of [
-        ["0.0.1", null],
-        [packageJson.version, { kind: "npm-global", prefix }],
-      ] as const) {
+  it.effect.skipIf(windowsHost)(
+    "requires the npm prefix's bin to point to the running package",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.makeTempDirectoryScoped();
+        const prefix = path.join(root, "bunx-tools");
+        const packageRoot = path.join(prefix, "lib/node_modules/raylane");
+        const entry = path.join(packageRoot, "dist/bin.mjs");
+        const globalBin = path.join(prefix, "bin/raylane");
+        yield* fs.makeDirectory(path.dirname(entry), { recursive: true });
+        yield* fs.makeDirectory(path.dirname(globalBin), { recursive: true });
+        yield* fs.writeFileString(entry, "");
         yield* fs.writeFileString(
           path.join(packageRoot, "package.json"),
-          `{"name":"raylane","version":"${version}","bin":{"raylane":"./bin/raylane.mjs"}}`,
+          '{"name":"raylane","version":"0.0.45","bin":{"raylane":"./dist/bin.mjs"}}',
         );
-        expect(yield* resolve).toEqual(expected);
-      }
-    }),
+        const resolve = resolveServerInstallation.pipe(
+          Effect.provideService(HostProcess.Arguments, ["node", entry]),
+          Effect.provideService(HostProcess.IsExecutable, false),
+          Effect.provideService(HostProcess.Platform, "linux"),
+        );
+        expect(yield* resolve).toBeNull();
+        yield* fs.symlink(entry, globalBin);
+        expect(yield* resolve).toEqual({ kind: "npm-global", prefix });
+        yield* fs.remove(globalBin);
+        yield* fs.writeFileString(globalBin, "an unrelated raylane command");
+        expect(yield* resolve).toBeNull();
+        expect(
+          yield* resolve.pipe(Effect.provideService(HostProcess.Platform, "win32")),
+        ).toBeNull();
+      }),
   );
 
-  it.effect("names the launcher that started a downloaded runtime", () =>
+  it.effect.skipIf(windowsHost)(
+    "proves the downloaded executable was started by a global npm launcher",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.makeTempDirectoryScoped();
+        const prefix = path.join(root, "bunx-tools");
+        const packageRoot = path.join(prefix, "lib/node_modules/raylane");
+        const launcher = path.join(packageRoot, "bin/raylane.mjs");
+        const executable = path.join(root, ".raylane/runtime/versions/1.0.0/raylane");
+        yield* fs.makeDirectory(path.dirname(launcher), { recursive: true });
+        yield* fs.makeDirectory(path.dirname(executable), { recursive: true });
+        yield* fs.makeDirectory(path.join(prefix, "bin"));
+        yield* fs.writeFileString(launcher, "");
+        yield* fs.writeFileString(executable, "");
+        yield* fs.symlink(launcher, path.join(prefix, "bin/raylane"));
+        const resolve = resolveServerInstallation.pipe(
+          Effect.provideService(HostProcess.ExecutablePath, executable),
+          Effect.provideService(HostProcess.Arguments, [executable, executable]),
+          Effect.provideService(HostProcess.IsExecutable, true),
+          Effect.provideService(HostProcess.Platform, "linux"),
+          Effect.provideService(HostProcess.Environment, { RAYLANE_NPM_LAUNCHER_PATH: launcher }),
+        );
+        for (const [version, expected] of [
+          ["0.0.1", null],
+          [packageJson.version, { kind: "npm-global", prefix }],
+        ] as const) {
+          yield* fs.writeFileString(
+            path.join(packageRoot, "package.json"),
+            `{"name":"raylane","version":"${version}","bin":{"raylane":"./bin/raylane.mjs"}}`,
+          );
+          expect(yield* resolve).toEqual(expected);
+        }
+      }),
+  );
+
+  it.effect.skipIf(windowsHost)("names the launcher that started a downloaded runtime", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
