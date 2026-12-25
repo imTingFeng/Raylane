@@ -8,7 +8,8 @@ An open box means the outcome still needs confirmation. Some features already ex
 
 ## Baseline · 2026-12-25
 
-- The remote had three branches. `develop` at `359cc97b` contained the integrated Raylane workspace. `fix/raylane-rename-regressions` at `e17be2c4` was four commits ahead before this document. `main` at `45227469` still used CoByte.
+- The [open-source development and release plan](./open-source-release-architecture.md) records decisions, registry observations and workstation handoff steps. Continue branching from `develop` until cutover.
+- The archive starts from `develop` at `a92b23aa`. Main and develop had 1 and 109 unique commits respectively. Review remote brand cleanup at `8493e7b4` and the local migration test at `48ac4519` first.
 - [x] `feat/raylane-client-ui` was merged in `78af62f4` and its remote branch was deleted.
 - The earlier Windows host retained local `feat/raylane-client-ui` and `feat/raylane-migration` branches. The latter matched `develop` then. Neither existed on the reviewing host, whose checkout has its own `.git` directory.
 - The earlier host reported Client `0.1.0-local.34` and Server `0.1.0-local.36` under `E:\Program\Raylane`, with HTTP 200 from the local server. The installation, account inventory and test reports below were unavailable on the reviewing host. Recheck them on the original machine.
@@ -171,18 +172,16 @@ Use the [cutover guide](./raylane-cutover.md) for prerequisites and recovery. Ob
 
 ### 18. npm and plugins
 
-- [ ] Confirm ownership of `raylane` and `@raylane`. Configure `@raylane/plugin-sdk` and `@raylane/plugin-ui-renderer`.
-- [ ] Configure npm Trusted Publishing and run SDK package integrity checks.
-- [ ] Regenerate the production plugin catalog with release signing in place of local test signing. Verify online installation and offline loading.
+- [ ] Use the [registry snapshot](./open-source-release-architecture.md) to check actual permissions for `raylane`, `@raylane` and both SDKs. Public queries did not establish availability or ownership.
+- [ ] Verify CLI and SDK contents, trusted publishing and provenance. Keep workspace manifests private and obtain separate publication approval.
+- [ ] Sign the production plugin catalog and test online installation and offline loading.
 
 ### 19. GitHub and release channels
 
-- [ ] Promote verified `develop` to `main` with approval. Check the default branch, protections, Actions secrets and variables.
-- [ ] Configure production domains and verify relay, plugin download and update endpoints.
-- [ ] Configure Windows code signing, verify automatic update channels and build the first production installer.
-- [ ] Publish the approved GitHub Release.
-- [ ] Publish approved npm packages.
-- [ ] Distribute the approved TestFlight build.
+- [ ] Follow the [phased plan](./open-source-release-architecture.md) to review branches, governance and CI. Transition to protected `main` through a PR after approval.
+- [ ] Verify install scripts, the release mirror, private relay and plugin catalog on `raylane.didyou.eat`.
+- [ ] Test the Windows component installer, especially remote access with Client alone. Follow up on SignPath and Apple signing and notarization.
+- [ ] Verify upgrades from older releases, channel isolation and artifact integrity. Obtain approval for GitHub Releases, npm publication and TestFlight uploads separately.
 
 ## Final step · Retire CoByte
 

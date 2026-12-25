@@ -11,11 +11,13 @@ The migration keeps the Git history of the original repository. The integration 
 
 ## Before releasing
 
+See the [release plan](./open-source-release-architecture.md) ([简体中文](./open-source-release-architecture.zh-CN.md)) for decisions, unresolved prerequisites and the proposed transition to protected `main` via PRs.
+
 - Verify that imTingFeng/Raylane is the original repository and that the release workflows on the intended release branch refer to that name. Keep the repository secrets and variables with their existing external names until the corresponding GitHub settings have been migrated.
-- Provision eat.didyou.raylane and the NotificationService, WidgetExtension and ShareExtension suffixes. Check group.eat.didyou.raylane, the shared keychain group, push entitlements and the App Store Connect record against the signing profiles.
-- Confirm npm ownership and trusted publishing for raylane, @raylane/plugin-sdk and @raylane/plugin-ui-renderer. Run node scripts/verify-public-sdk-pack.ts. The workspace manifests remain private for both SDKs.
-- Verify the live service domains before changing DNS or update feeds. The signed local test catalog is historical. Regenerate and sign a release catalog against the final artifact locations and test plugin installation offline.
-- Verify Windows installation and maintenance, macOS signing and the native iOS archive before distributing those builds. Release tags, GitHub Releases, npm publication and TestFlight uploads require separate approval.
+- Provision eat.didyou.raylane and the NotificationService, WidgetExtension and ShareExtension suffixes using the personal Apple Developer account. Check group.eat.didyou.raylane, the shared keychain group, push entitlements and the App Store Connect record against the signing profiles.
+- Verify the `@raylane` organization and confirm npm ownership and OIDC trusted publishing for `raylane`, `@raylane/plugin-sdk` and `@raylane/plugin-ui-renderer`. Anonymous registry lookups did not establish ownership. Run `node scripts/verify-public-sdk-pack.ts`. The workspace manifests remain private for both SDKs.
+- Validate the planned services for `https://raylane.didyou.eat` before switching update feeds (install scripts, release mirror, `infra/internal-release-relay/`, and signed plugin catalog). The signed local test catalog is historical. Regenerate and sign a release catalog against the final artifact locations and test plugin installation offline.
+- Verify the Windows Selectable Component Installer (`Client` / `Server` optional roles) and maintenance flow, apply for SignPath.io Foundation Windows code signing, and verify macOS signing/notarization and the native iOS archive before distributing those builds. Release tags, GitHub Releases, npm publication and TestFlight uploads require separate approval.
 
 ## Recovery
 

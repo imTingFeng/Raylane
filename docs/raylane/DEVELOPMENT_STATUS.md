@@ -1,5 +1,9 @@
 # Raylane Development Status & Release Ledger
 
+## Open-source planning checkpoint · 2026-12-25
+
+The [release plan and workstation handoff](./open-source-release-architecture.md) ([简体中文](./open-source-release-architecture.zh-CN.md)) records the target PR workflow on `main`, domain, selectable Windows installer, signing plans and outstanding npm checks. The integration base remains `develop` at `a92b23aa` for this snapshot. No branch cutover or release occurred.
+
 ## Raylane integration · 2026-12-24
 
 The standalone client and the remote and coordination changes now share one development branch. The [cutover checklist](./raylane-cutover.md) covers the new application identifiers, package names and outstanding release steps. This change does not publish binaries or npm packages.

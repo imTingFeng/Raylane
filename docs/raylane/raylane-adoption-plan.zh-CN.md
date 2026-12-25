@@ -8,7 +8,8 @@
 
 ## 核对基线 · 2026-12-25
 
-- 远端有三个分支。`develop` 的 `359cc97b` 已整合 Raylane 工作区。本文提交前，`fix/raylane-rename-regressions` 的 `e17be2c4` 领先四个提交。`main` 的 `45227469` 仍是 CoByte。
+- [开源协作与发布计划](./open-source-release-architecture.zh-CN.md)记录了已确认的方向、npm 查询结果和换机步骤。当前仍从 `develop` 开分支，单主干切换尚未执行。
+- 归档基线为 `develop` 的 `a92b23aa`。`main` 和 `develop` 分别有 1 和 109 个独有提交。先核对远端品牌清理分支 `8493e7b4` 和本地迁移测试 `48ac4519`。
 - [x] `feat/raylane-client-ui` 已通过 `78af62f4` 合入，远端分支已删除。
 - 之前的 Windows 主机仍保留本地 `feat/raylane-client-ui` 与 `feat/raylane-migration`，后者当时与 `develop` 一致。本次核对的主机没有这两个本地分支，当前仓库有独立的 `.git` 目录。
 - 据原主机记录，`E:\Program\Raylane` 已安装 Client `0.1.0-local.34` 和 Server `0.1.0-local.36`，当时本机接口返回 HTTP 200。本次核对的主机没有该安装目录及下述测试报告，账号盘点亦沿用原记录，需回原机复核。
@@ -171,18 +172,16 @@
 
 ### 18. npm 包与插件
 
-- [ ] 确认 `raylane` 包与 `@raylane` 组织所有权，配置 `@raylane/plugin-sdk` 和 `@raylane/plugin-ui-renderer`。
-- [ ] 配置 npm Trusted Publishing，执行 SDK 发布包完整性检查。
-- [ ] 使用正式签名替换本地测试签名，重新生成插件发布目录，验证在线安装与离线加载。
+- [ ] 按[注册表查询记录](./open-source-release-architecture.zh-CN.md)核对 `raylane`、`@raylane` 和两个 SDK 的实际权限。公开查询没有确认归属或可注册性。
+- [ ] 验证 CLI 和 SDK 包内容、受信任发布配置和来源证明。保持工作区包私有，发布需单独批准。
+- [ ] 用正式签名重新生成插件目录，验证在线安装和离线加载。
 
 ### 19. GitHub 切换与发布体系
 
-- [ ] 获批后将验证完成的 `develop` 合入 `main`，核对默认分支、分支保护及 Actions Secrets 与 Variables。
-- [ ] 配置正式域名，核对 Relay、插件下载和更新服务地址。
-- [ ] 配置 Windows 正式代码签名，验证自动更新渠道并制作首个正式版安装包。
-- [ ] 发布已获批的 GitHub Release。
-- [ ] 发布已获批的 npm 包。
-- [ ] 分发已获批的 TestFlight 版本。
+- [ ] 按[分阶段计划](./open-source-release-architecture.zh-CN.md)复核分支、开源治理与 CI。获批后经 PR 切换到受保护的单主干 `main`。
+- [ ] 验证 `raylane.didyou.eat` 的安装脚本、下载镜像、私有更新中继和插件目录。
+- [ ] 验证 Windows 可选组件安装器，特别是仅装 Client 的远程连接。跟进 SignPath 申请和 Apple 签名、公证。
+- [ ] 先验证旧版本升级、通道隔离和产物校验，获批后再分别发布 GitHub Release、npm 包和 TestFlight 构建。
 
 ## 最后一步 · 退出 CoByte
 
