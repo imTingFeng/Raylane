@@ -26,6 +26,7 @@ import {
   orderProjectGroupsHierarchically,
   type SidebarProjectSnapshot,
 } from "~/sidebarProjectGrouping";
+import { sortSettledThreads } from "@raylane/client-runtime/state/thread-sort";
 import {
   scopeProjectRef,
   scopeThreadRef,
@@ -139,6 +140,7 @@ const SessionRow = memo(function SessionRow({
         if (!renaming) onMenu(event, thread);
       }}
       data-active={active || undefined}
+      data-settled={thread.settledOverride === "settled" || undefined}
       data-tone={tone}
       draggable={!renaming}
       onDragStart={handleDragStart}
@@ -184,6 +186,7 @@ export function RaylaneSidebar() {
   const gt = useGT();
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [settledOpen, setSettledOpen] = useState(false);
   const projects = useProjects();
   const groups = useSidebarProjectGroups();
   const selection = useSidebarProjectSelection(groups);
@@ -204,11 +207,20 @@ export function RaylaneSidebar() {
   const searching = query.trim().length > 0;
   const matches = searching ? searchSidebarThreads(visible, query).titleMatches : [];
   const pinned = sortPinnedThreadsForSidebar(visible.filter((t) => t.pinnedAt != null));
+  const nonPinned = visible.filter((t) => t.pinnedAt == null);
+  const activeGroups = orderProjectGroupsHierarchically(groups).filter((group) => !group.archived);
   const folders = groupSidebarThreadsByProject(
-    orderProjectGroupsHierarchically(groups).filter((group) => !group.archived),
-    visible.filter((t) => t.pinnedAt == null),
+    activeGroups,
+    nonPinned.filter((t) => t.settledOverride !== "settled"),
     (group) => !group.isScratch,
     projectByKey,
+  );
+  const settled = sortSettledThreads(
+    nonPinned.filter(
+      (t) =>
+        t.settledOverride === "settled" &&
+        !projectByKey.get(`${t.environmentId}:${t.projectId}`)?.archivedAt,
+    ),
   );
 
   const openThread = (thread: EnvironmentThreadShell) => {
@@ -242,8 +254,14 @@ export function RaylaneSidebar() {
 
   const [renamingKey, setRenamingKey] = useState<string | null>(null);
   const rename = useRenameThread();
-  const { pinThread, confirmAndUnpinThread, archiveThread, confirmAndDeleteThread } =
-    useThreadActions();
+  const {
+    pinThread,
+    confirmAndUnpinThread,
+    settleThread,
+    unsettleThread,
+    archiveThread,
+    confirmAndDeleteThread,
+  } = useThreadActions();
   const confirmArchive = useClientSettings((s) => s.confirmThreadArchive);
   const grouping = useClientSettings(selectProjectGroupingSettings);
   const { copyToClipboard } = useCopyToClipboard({
@@ -263,11 +281,19 @@ export function RaylaneSidebar() {
     const path =
       thread.worktreePath ??
       projectByKey.get(`${thread.environmentId}:${thread.projectId}`)?.workspaceRoot;
-    const items: ContextMenuItem<"rename" | "pin" | "unpin" | "archive" | "delete" | "path">[] = [
+    const isSettled = thread.settledOverride === "settled";
+    const items: ContextMenuItem<
+      "rename" | "pin" | "unpin" | "settle" | "unsettle" | "archive" | "delete" | "path"
+    >[] = [
       { id: "rename", label: gt("Rename thread"), disabled },
       {
         id: thread.pinnedAt ? "unpin" : "pin",
         label: thread.pinnedAt ? gt("Unpin thread") : gt("Pin thread"),
+        disabled: disabled || !readEnvironmentServerConfigLoaded(ref.environmentId),
+      },
+      {
+        id: isSettled ? "unsettle" : "settle",
+        label: isSettled ? gt("Un-settle thread") : gt("Settle thread"),
         disabled: disabled || !readEnvironmentServerConfigLoaded(ref.environmentId),
       },
       { id: "path", label: gt("Copy path"), disabled: !path },
@@ -308,6 +334,8 @@ export function RaylaneSidebar() {
     const actions = {
       pin: () => pinThread(ref),
       unpin: () => confirmAndUnpinThread(ref),
+      settle: () => settleThread(ref),
+      unsettle: () => unsettleThread(ref),
       archive: () => archiveThread(ref),
       delete: () => confirmAndDeleteThread(ref, thread.title),
     };
@@ -437,6 +465,23 @@ export function RaylaneSidebar() {
                 </section>
               );
             })}
+            {settled.length > 0 ? (
+              <section className="rl-group rl-group-settled">
+                <h6 className="rl-group-head">
+                  <button
+                    type="button"
+                    className="rl-group-toggle"
+                    aria-expanded={settledOpen}
+                    onClick={() => setSettledOpen((prev) => !prev)}
+                  >
+                    <ChevronRightIcon size={12} aria-hidden data-open={settledOpen || undefined} />
+                    <span>{gt("Settled", { $context: "thread status" })}</span>
+                    <span className="rl-group-count">{settled.length}</span>
+                  </button>
+                </h6>
+                {settledOpen ? settled.map(row) : null}
+              </section>
+            ) : null}
           </>
         )}
       </nav>
