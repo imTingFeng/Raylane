@@ -7,22 +7,22 @@ import * as NodeProcess from "node:process";
 import * as NodeUtil from "node:util";
 import * as Esbuild from "esbuild";
 import { localUiKey } from "./raylane-ui.ts";
+import { resolveLocalHotVersion, serverDirTrustsLocalHotKey } from "./lib/local-hot-update.ts";
 
 const { values } = NodeUtil.parseArgs({
   options: {
-    version: { type: "string", default: "0.1.0-local.32" },
+    version: { type: "string" },
     "base-dir": { type: "string" },
     reset: { type: "boolean" },
     watch: { type: "boolean" },
   },
 });
-const version = values.version;
-if (!/^\d+\.\d+\.\d+-local\.\d+$/.test(version))
-  throw new Error("Expected a local preview version.");
 const home =
   values["base-dir"] ??
   NodeProcess.env.RAYLANE_HOME ??
   NodePath.join(NodeOS.homedir(), ".raylane", "server");
+const resolved = resolveLocalHotVersion("server", values.version, { baseDir: home });
+const version = resolved.version;
 const dir = NodePath.resolve(home, "hot", version);
 const target = NodePath.join(dir, "current.server");
 const build: Esbuild.BuildOptions = {
@@ -53,21 +53,28 @@ function publish(result: Esbuild.BuildResult) {
 if (values.reset) {
   NodeFS.rmSync(target, { force: true });
   NodeProcess.stdout.write("Reset local server logic for " + version + "\n");
-} else if (values.watch) {
-  const context = await Esbuild.context({
-    ...build,
-    plugins: [
-      {
-        name: "publish-server-logic",
-        setup(builder) {
-          builder.onEnd((result) => {
-            if (!result.errors.length) publish(result);
-          });
-        },
-      },
-    ],
-  });
-  await context.watch();
 } else {
-  publish(await Esbuild.build(build));
+  if (resolved.componentDir && !serverDirTrustsLocalHotKey(resolved.componentDir, localUiKey())) {
+    throw new Error(
+      `Installed Raylane Server ${version} (${resolved.componentDir}) was built without --local-hot and will ignore current.server. Upgrade once with a --local-hot Server build.`,
+    );
+  }
+  if (values.watch) {
+    const context = await Esbuild.context({
+      ...build,
+      plugins: [
+        {
+          name: "publish-server-logic",
+          setup(builder) {
+            builder.onEnd((result) => {
+              if (!result.errors.length) publish(result);
+            });
+          },
+        },
+      ],
+    });
+    await context.watch();
+  } else {
+    publish(await Esbuild.build(build));
+  }
 }

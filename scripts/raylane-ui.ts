@@ -7,9 +7,9 @@ import * as NodePath from "node:path";
 import * as NodeProcess from "node:process";
 import * as NodeUtil from "node:util";
 import * as Effect from "effect/Effect";
+import { clientDirTrustsLocalUiKey, resolveLocalHotVersion } from "./lib/local-hot-update.ts";
 
 const root = NodePath.resolve(import.meta.dirname, "..");
-export const localClientVersion = "0.1.0-local.33";
 export function localUiDirectory(version: string) {
   const defaultHome = NodePath.join(NodeOS.homedir(), ".raylane");
   const home = NodeProcess.env.RAYLANE_HOME || defaultHome;
@@ -63,19 +63,23 @@ function publish(version: string, directory: string) {
 if (import.meta.main) {
   const { values } = NodeUtil.parseArgs({
     options: {
-      version: { type: "string", default: localClientVersion },
+      version: { type: "string" },
       reset: { type: "boolean" },
       watch: { type: "boolean" },
     },
   });
-  const version = values.version;
-  if (!/^\d+\.\d+\.\d+-local\.\d+$/.test(version))
-    throw new Error("Expected a local preview version.");
+  const target = resolveLocalHotVersion("client", values.version);
+  const version = target.version;
   const dir = localUiDirectory(version);
   if (values.reset) {
     NodeFS.rmSync(NodePath.join(dir, "current.ui"), { force: true });
-    NodeProcess.stdout.write("Restored bundled renderer.\n");
+    NodeProcess.stdout.write("Restored bundled renderer for " + version + ".\n");
   } else {
+    if (target.componentDir && !clientDirTrustsLocalUiKey(target.componentDir, localUiKey())) {
+      throw new Error(
+        `Installed Raylane Client ${version} (${target.componentDir}) was built without --local-ui and will ignore current.ui. Upgrade once with a --local-ui Client build.`,
+      );
+    }
     const build = () => {
       NodeChildProcess.execFileSync(NodeProcess.execPath, ["--run", "build:client"], {
         cwd: root,

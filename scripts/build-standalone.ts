@@ -11,6 +11,7 @@ import * as NodeUtil from "node:util";
 import * as Asar from "@electron/asar";
 import JSZip from "jszip";
 import { localUiKey } from "./raylane-ui.ts";
+import { isLocalPreviewVersion } from "./lib/local-hot-update.ts";
 
 import rootPackage from "../package.json" with { type: "json" };
 import desktopPackage from "../apps/desktop/package.json" with { type: "json" };
@@ -70,7 +71,9 @@ if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.test(version)) {
   throw new Error("Expected a product version such as 1.2.3 or 1.2.3-preview.1.");
 }
 const output = NodePath.resolve(values["output-dir"]);
-if (values["local-hot"] && (kind !== "server" || !/^\d+\.\d+\.\d+-local\.\d+$/.test(version)))
+if (values["local-ui"] && (kind !== "desktop" || !isLocalPreviewVersion(version)))
+  throw new Error("--local-ui requires a local preview desktop version.");
+if (values["local-hot"] && (kind !== "server" || !isLocalPreviewVersion(version)))
   throw new Error("--local-hot requires a local preview server version.");
 const filename = {
   server: `Raylane-Server-${version}-win-x64.zip`,

@@ -7,11 +7,17 @@ import * as NodeProcess from "node:process";
 import * as NodeUtil from "node:util";
 import { BRAND_ASSET_PATHS } from "./lib/brand-assets.ts";
 import {
+  clientDirTrustsLocalUiKey,
+  resolveComponentLocalHotOptions,
+  serverDirTrustsLocalHotKey,
+} from "./lib/local-hot-update.ts";
+import {
   nativeDir,
   root,
   stageComponents,
   windowsInstallerCompiler,
 } from "./lib/windows-components.ts";
+import { localUiKey } from "./raylane-ui.ts";
 
 const { values } = NodeUtil.parseArgs({
   options: {
@@ -22,6 +28,8 @@ const { values } = NodeUtil.parseArgs({
     "browser-archive": { type: "string" },
     slim: { type: "boolean" },
     "keep-unpacked": { type: "boolean" },
+    "no-local-ui": { type: "boolean" },
+    "no-local-hot": { type: "boolean" },
     makensis: { type: "string" },
   },
 });
@@ -42,6 +50,7 @@ if (NodeFS.existsSync(destination) || NodeFS.existsSync(NodePath.join(out, name)
 const make = windowsInstallerCompiler(values.makensis);
 const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-components-"));
 const stage = NodePath.join(tmp, "stage");
+const localHotOptions = resolveComponentLocalHotOptions(version, values);
 const build = (kind: "desktop" | "server") => {
   const dir = kind === "desktop" ? values["client-dir"] : values["server-dir"];
   if (dir) return NodePath.resolve(dir);
@@ -54,6 +63,8 @@ const build = (kind: "desktop" | "server") => {
     tmp,
     "--keep-unpacked",
   ];
+  if (kind === "desktop" && localHotOptions.localUi) args.push("--local-ui");
+  if (kind === "server" && localHotOptions.localHot) args.push("--local-hot");
   if (kind === "server" && values["browser-archive"])
     args.push("--browser-archive", NodePath.resolve(values["browser-archive"]));
   if (kind === "server" && values.slim) args.push("--slim");
@@ -68,7 +79,19 @@ const build = (kind: "desktop" | "server") => {
   );
 };
 try {
-  const bundle = stageComponents(stage, build("desktop"), build("server"), version);
+  const clientDir = build("desktop");
+  const serverDir = build("server");
+  if (localHotOptions.localUi && !clientDirTrustsLocalUiKey(clientDir, localUiKey())) {
+    throw new Error(
+      `Client build for local preview ${version} does not trust the current local UI key. Rebuild Client with --local-ui or pass --no-local-ui.`,
+    );
+  }
+  if (localHotOptions.localHot && !serverDirTrustsLocalHotKey(serverDir, localUiKey())) {
+    throw new Error(
+      `Server build for local preview ${version} does not trust the current local hot key. Rebuild Server with --local-hot or pass --no-local-hot.`,
+    );
+  }
+  const bundle = stageComponents(stage, clientDir, serverDir, version);
   const setup = NodePath.join(tmp, name + ".exe");
   NodeChildProcess.execFileSync(
     make,

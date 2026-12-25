@@ -6,8 +6,11 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeProcess from "node:process";
 import * as NodeUtil from "node:util";
-import * as Asar from "@electron/asar";
-import { localClientVersion, localUiKey } from "./raylane-ui.ts";
+import { localUiKey } from "./raylane-ui.ts";
+import {
+  clientDirTrustsLocalUiKey,
+  resolveDefaultClientUpdateVersion,
+} from "./lib/local-hot-update.ts";
 import { BRAND_ASSET_PATHS } from "./lib/brand-assets.ts";
 import {
   indexComponent,
@@ -18,14 +21,12 @@ import {
 
 const { values } = NodeUtil.parseArgs({
   options: {
-    "build-version": { type: "string", default: localClientVersion },
+    "build-version": { type: "string" },
     "output-dir": { type: "string", default: "release/client-updates" },
     "client-dir": { type: "string" },
   },
 });
-const version = values["build-version"];
-if (!/^\d+\.\d+\.\d+-local\.\d+$/.test(version))
-  throw new Error("Expected a local preview version.");
+const version = resolveDefaultClientUpdateVersion(values["build-version"]);
 const output = NodePath.resolve(values["output-dir"]);
 const artifact = NodePath.join(output, "Raylane-Client-Update-" + version + "-win-x64.exe");
 if (NodeFS.existsSync(artifact)) throw new Error("Choose a new version or directory.");
@@ -53,11 +54,7 @@ try {
   const client = NodePath.join(stage, "Client");
   NodeFS.cpSync(dir, client, { recursive: true, force: false, errorOnExist: true });
   const payload = indexComponent(client, "Client", false);
-  const main = Asar.extractFile(
-    NodePath.join(client, "resources/app.asar"),
-    NodePath.join("apps", "desktop", "dist-electron-client", "main.cjs"),
-  );
-  if (!main.includes(localUiKey()))
+  if (!clientDirTrustsLocalUiKey(client, localUiKey()))
     throw new Error("Client does not trust the current local UI key.");
   if (payload.version !== version) throw new Error("Client version mismatch.");
   const manifest = JSON.stringify(payload);
