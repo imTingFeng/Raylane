@@ -521,7 +521,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
       }),
     );
 
-    it.effect("expands a home-relative T3 home the way the server does", () =>
+    it.effect("expands a home-relative Raylane directory the way the server does", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;
         const homeFor = (raylaneHome: string) =>
@@ -542,16 +542,19 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
             Effect.map((env) => env.RAYLANE_HOME),
           );
 
-        assert.equal(yield* homeFor("~/t3-dev"), path.join("/home/dev", "t3-dev"));
+        assert.equal(yield* homeFor("~/raylane-dev"), path.join("/home/dev", "raylane-dev"));
         assert.equal(yield* homeFor("~"), "/home/dev");
-        assert.equal(yield* homeFor("~\\t3-dev"), path.join("/home/dev", "t3-dev"));
-        assert.equal(yield* homeFor("  ~/t3-dev  "), path.join("/home/dev", "t3-dev"));
-        assert.equal(yield* homeFor("~someone/t3-dev"), path.resolve("~someone/t3-dev"));
-        assert.equal(yield* homeFor("relative/t3-dev"), path.resolve("relative/t3-dev"));
-        assert.equal(yield* homeFor("/tmp/t3-dev"), path.resolve("/tmp/t3-dev"));
+        assert.equal(yield* homeFor("~\\raylane-dev"), path.join("/home/dev", "raylane-dev"));
+        assert.equal(yield* homeFor("  ~/raylane-dev  "), path.join("/home/dev", "raylane-dev"));
+        assert.equal(yield* homeFor("~someone/raylane-dev"), path.resolve("~someone/raylane-dev"));
+        assert.equal(yield* homeFor("relative/raylane-dev"), path.resolve("relative/raylane-dev"));
+        assert.equal(yield* homeFor("/tmp/raylane-dev"), path.resolve("/tmp/raylane-dev"));
         // An explicit ~/.raylane would put state in the live userdata; leaving it implicit selects ~/.raylane/dev.
         assert.equal(yield* homeFor("~/.raylane"), undefined);
         assert.equal(yield* homeFor("/home/dev/.raylane/"), undefined);
+        if (path.sep === "\\") {
+          assert.equal(yield* homeFor(path.resolve("/HOME/DEV/.Raylane")), undefined);
+        }
       }),
     );
 
@@ -761,10 +764,10 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
       });
     });
 
-    describe("t3 home precedence", () => {
+    describe("Raylane home precedence", () => {
       const makeWorktree = Effect.acquireRelease(
         Effect.sync(() => {
-          const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-devrunner-"));
+          const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-devrunner-"));
           NodeFS.writeFileSync(
             NodePath.join(root, ".git"),
             "gitdir: /elsewhere/.git/worktrees/x\n",
@@ -834,7 +837,7 @@ it.layer(NodeServices.layer)("dev-runner", (it) => {
         }).pipe(Effect.scoped),
       );
 
-      it.effect("prefers the worktree .t3 over an ambient RAYLANE_HOME", () =>
+      it.effect("prefers the worktree .raylane over an ambient RAYLANE_HOME", () =>
         Effect.gen(function* () {
           const path = yield* Path.Path;
           const root = yield* makeWorktree;
