@@ -72,10 +72,12 @@ Original host only — `%LOCALAPPDATA%\Temp\raylane-recheck-359cc97b\original-95
 
 ### 6. Product identity
 
-- [ ] Audit runtime names, repository URLs, former GitHub identities, CLI commands, environment variables and configuration paths.
+- [x] Audit runtime names, repository URLs, former GitHub identities, CLI commands, environment variables and configuration paths.
 - [ ] Inspect Windows launchers, shortcuts, uninstall entries, installer names, icons and version metadata.
-- [ ] Review GitHub Actions, main-branch release settings, README, developer guides and installation instructions.
+- [x] Review GitHub Actions, main-branch release settings, README, developer guides and installation instructions.
 - [ ] Retire obsolete compatibility paths only after checking migration and recovery. Preserve historical commits and design archives.
+
+2026-12-25 Windows · [Brand audit](./brand-cleanup-audit.md) on `chore/raylane-brand-cleanup` from `develop` at `25274c87`. The checkmarks cover source and configuration review. Windows packaging and installer tests passed. Installed shortcuts, registry, uninstall and version resources still need an installed build. Hosted services, signing and migration recovery remain open.
 
 ## P1 · First Client release
 

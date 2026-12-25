@@ -13,7 +13,7 @@ Bring your own: Claude Code, Codex, Cursor, Grok Build, OpenCode, Google Antigra
 We were inspired by the Codex desktop app, Conductor, Claude Desktop, and Cursor Glass, but none met our bar. What you get:
 
 - Bring your own sub. Claude, Codex, and whatever else you already have installed.
-- Best in class remote. Run `t3 up` on any box and drive it from anywhere.
+- Best in class remote. Run `raylane up` on any box and drive it from anywhere.
 - Best in class mobile app.
 - Truly 100% open source code (MIT). If we go the wrong direction, fork it under your own branding.
 
@@ -25,7 +25,7 @@ Yes.
 
 ## How much does Raylane cost?
 
-Nothing. There's no way to pay us to use Raylane. You bring your own sub. The source code is free and open source (MIT). You still pay your provider like you already do. Raylane Connect is free too, for now. Every account can connect up to 3 machines running Raylane. Phones and browsers that connect to them do not count. Need more? Link a paid Raylane Chat account. [More machines](#can-i-connect-more-than-3-machines-with-t3-connect) We don't want to charge for this, but if the bill gets unacceptable we may have to change course. If you hit limits or have issues, you can always fork the source code (under your own branding), self host, or use Tailscale. [Install](./install.md)
+Nothing. There's no way to pay us to use Raylane. You bring your own sub. The source code is free and open source (MIT). You still pay your provider like you already do. Raylane Connect is free too, for now. Every account can connect up to 3 machines running Raylane. Phones and browsers that connect to them do not count. Need more? Link a paid Raylane Chat account. [More machines](#can-i-connect-more-than-3-machines-with-raylane-connect) We don't want to charge for this, but if the bill gets unacceptable we may have to change course. If you hit limits or have issues, you can always fork the source code (under your own branding), self host, or use Tailscale. [Install](./install.md)
 
 ## Can I fork or redistribute Raylane?
 
@@ -41,7 +41,7 @@ It shouldn't anymore. Raylane drives Claude through Anthropic's Agent SDK, and A
 
 ## How do I use Raylane remotely?
 
-Your agents run wherever Raylane runs: your desktop, a server, a VPS. You connect to it from anywhere. I do this constantly. Less than 5% of my prompts run on my laptop. Run `t3 up` on that machine and you get really good remote support. Raylane Connect is the easy path. LAN pairing and Tailscale work too, and [app.cobyte.didyou.eat](https://app.cobyte.didyou.eat) is the web client. [Remote access](./remote-access.md)
+Your agents run wherever Raylane runs: your desktop, a server, a VPS. You connect to it from anywhere. I do this constantly. Less than 5% of my prompts run on my laptop. Run `raylane up` on that machine and you get really good remote support. Raylane Connect is the easy path. LAN pairing and Tailscale work too, and [app.cobyte.didyou.eat](https://app.cobyte.didyou.eat) is the web client. [Remote access](./remote-access.md)
 
 ## How do I use Raylane on my phone?
 
@@ -71,9 +71,9 @@ Yes. Add another provider instance in Settings and give it its own keys and endp
 
 No. Raylane is a serious developer tool. Locally runnable models are not capable of meaningful engineering work.
 
-## Does my code go to T3 servers?
+## Does my code go to Raylane servers?
 
-No. Your code and prompts go from your machine to your provider (Anthropic, OpenAI, etc.), not to us. With Raylane Connect, traffic rides a Cloudflare tunnel (`cloudflared` on your machine). Our relay sets up the link. It does not proxy your HTTP or WebSocket sessions. Raylane does send basic product usage events (provider, model, token totals, that kind of thing). No prompts, no file contents. That is the same on Tailscale, LAN, or Raylane Connect. Set `RAYLANE_TELEMETRY_ENABLED=false` or `DO_NOT_TRACK=1` if you want it off. [Product usage data](./telemetry.md)
+No. Your code and prompts go from your machine to your provider (Anthropic, OpenAI, etc.), not to us. With Raylane Connect, traffic rides a Cloudflare tunnel (`cloudflared` on your machine). Our relay sets up the link. It does not proxy your HTTP or WebSocket sessions. Raylane does not forward product usage events to an analytics service. See [Product usage data](./telemetry.md) for connection diagnostics and optional exports.
 
 ## Worktrees are eating my disk. How do I clean them up?
 
@@ -85,7 +85,7 @@ Yes. On iPhone and Android, dictation uses on-device speech by default, with the
 
 ## Does it work on Windows, Mac, and Linux?
 
-Yes, all three. Desktop app, CLI, the works. One catch: there is no `t3` binary for Intel Macs, so use the desktop app there. Windows folks can also run agents inside WSL. [Install](./install.md)
+Yes, all three. Desktop app, CLI, the works. One catch: there is no `raylane` binary for Intel Macs, so use the desktop app there. Windows folks can also run agents inside WSL. [Install](./install.md)
 
 ## Why is my provider not showing up?
 

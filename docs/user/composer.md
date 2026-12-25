@@ -122,7 +122,7 @@ that support Web Locks also recover cleanup after a crash, without deleting a
 temporary chat still owned by another open window. Keep the app's local storage
 until pending cleanup has completed.
 
-Temporary chats are not an incognito mode. T3 marks conversation records as deleted
+Temporary chats are not an incognito mode. Raylane marks conversation records as deleted
 but retains database history. Project changes, Git checkpoints, provider-owned
 history, logs and backups are not erased by closing a temporary chat.
 

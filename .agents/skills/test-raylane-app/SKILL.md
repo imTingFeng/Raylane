@@ -3,9 +3,9 @@ name: test-raylane-app
 description: Test Raylane's web and desktop UI through its built-in Browser panel against isolated development state. Use for browser verification, browser pairing recovery, and test fixtures. Use test-raylane-mobile for native mobile verification.
 ---
 
-# Test T3 web and desktop
+# Test Raylane web and desktop
 
-Use T3's built-in Browser panel for verification. Follow the recovery steps
+Use Raylane's built-in Browser panel for verification. Follow the recovery steps
 below before declaring it unavailable. Do not install or switch to another
 automation system. For native mobile testing, use
 [test-raylane-mobile](../test-raylane-mobile/SKILL.md).
@@ -14,7 +14,7 @@ automation system. For native mobile testing, use
 
 Reuse this task's healthy dev server. Otherwise run `vp run dev` from the
 repository root and retain its terminal session. Use the worktree's ignored
-`.t3` state and read the actual ports and pairing URL from the dev-runner output.
+`.raylane` state and read the actual ports and pairing URL from the dev-runner output.
 Never run against `~/.raylane/userdata` or set `VITE_HTTP_URL` or `VITE_WS_URL`.
 
 Test with meaningful project and thread data. Read
@@ -30,7 +30,7 @@ through the real adapter and orchestration. Its models are scenarios:
 Press `Ctrl+Alt+Shift+R` for a picker (GNOME takes that key for screen
 recording), call `window.raylanedev.replay("showcase")`
 with `preview_evaluate`, or run
-`node apps/server/src/bin.ts thread start --base-dir .t3 --provider devReplay --model showcase <project> "go"`.
+`node apps/server/src/bin.ts thread start --base-dir .raylane --provider devReplay --model showcase <project> "go"`.
 When the test needs real provider behavior, use that provider's cheapest
 model, such as Haiku for Claude or Luna for Codex.
 
@@ -43,7 +43,7 @@ Stop verification and explain the blocker only if the tools are absent or
 `preview_open` reports unavailable or fails.
 
 Navigate to the complete startup pairing URL once with
-`preview_navigate`, then use `preview_snapshot` and T3's interaction tools.
+`preview_navigate`, then use `preview_snapshot` and Raylane's interaction tools.
 If the token was consumed or expired, run `node apps/server/src/bin.ts pair`
 for a fresh one. Keep using the same tab.
 
