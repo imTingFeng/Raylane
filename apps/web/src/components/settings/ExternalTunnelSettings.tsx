@@ -744,7 +744,7 @@ export function ExternalTunnelSettings() {
                 <Input
                   value={form.entryPath}
                   onChange={(e) => updateForm({ entryPath: e.target.value })}
-                  placeholder="~/.raylane/tunnel/t3-tunnel.ps1"
+                  placeholder="~/.raylane/tunnel/raylane-tunnel.ps1"
                   size="compact"
                   font="mono"
                 />
@@ -764,7 +764,7 @@ export function ExternalTunnelSettings() {
                 <Input
                   value={form.healthUrl}
                   onChange={(e) => updateForm({ healthUrl: e.target.value })}
-                  placeholder="https://t3.example.com/.well-known/raylane/environment"
+                  placeholder="https://raylane.example.com/.well-known/raylane/environment"
                   size="compact"
                   font="mono"
                 />
@@ -774,7 +774,7 @@ export function ExternalTunnelSettings() {
                 <Input
                   value={form.logPath}
                   onChange={(e) => updateForm({ logPath: e.target.value })}
-                  placeholder="~/.raylane/tunnel/logs/t3-tunnel.log"
+                  placeholder="~/.raylane/tunnel/logs/raylane-tunnel.log"
                   size="compact"
                   font="mono"
                 />
@@ -920,7 +920,7 @@ export function ExternalTunnelSettings() {
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="font-medium">{gt("Local T3 port")}</span>
+                  <span className="font-medium">{gt("Local Raylane port")}</span>
                   <Input
                     value={installLocalPort}
                     onChange={(e) => setInstallLocalPort(e.target.value)}
@@ -943,7 +943,7 @@ export function ExternalTunnelSettings() {
                   <Input
                     value={installHealthUrl}
                     onChange={(e) => setInstallHealthUrl(e.target.value)}
-                    placeholder="https://t3.example.com/.well-known/raylane/environment"
+                    placeholder="https://raylane.example.com/.well-known/raylane/environment"
                     size="compact"
                     font="mono"
                   />
@@ -1050,7 +1050,7 @@ export function ExternalTunnelSettings() {
                 <Input
                   value={exportSubdomain}
                   onChange={(e) => setExportSubdomain(e.target.value)}
-                  placeholder="t3-macbook.example.com"
+                  placeholder="raylane-macbook.example.com"
                   font="mono"
                 />
               </label>

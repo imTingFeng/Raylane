@@ -31,7 +31,7 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
       Effect.provideService(HostProcess.Environment, { PATH: input.path ?? "", ...input.env }),
     );
 
-  const pathWithT3 = Effect.gen(function* () {
+  const pathWithRaylane = Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const bin = yield* fs.makeTempDirectoryScoped();
@@ -52,7 +52,7 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
         yield* rootCommand({
           node: "/home/theo/.local/node/bin/node",
           entry: "/home/theo/.local/lib/node_modules/raylane/dist/bin.mjs",
-          path: yield* pathWithT3,
+          path: yield* pathWithRaylane,
         }),
       ).toBe('sudo env "PATH=$PATH" raylane browser setup');
     }),
@@ -65,7 +65,7 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
         yield* rootCommand({
           node: "/home/theo/.local/node/bin/node",
           entry: "/home/theo/.local/lib/node_modules/raylane/dist/bin.mjs",
-          path: yield* pathWithT3,
+          path: yield* pathWithRaylane,
           args,
         }),
       ).toBe(`sudo env "PATH=$PATH" raylane browser setup --base-dir '/srv/raylane home'`);
@@ -89,15 +89,15 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
       yield* fs.makeDirectory(path.dirname(shim), { recursive: true });
       yield* fs.writeFileString(shim, "#!/bin/sh\n", { mode: 0o755 });
       const desktop = {
-        node: "/tmp/.mount_T3abc/raylane",
-        entry: "/tmp/.mount_T3abc/resources/app.asar/apps/server/dist/bin.mjs",
+        node: "/tmp/.mount_Raylane-abc/raylane",
+        entry: "/tmp/.mount_Raylane-abc/resources/app.asar/apps/server/dist/bin.mjs",
         env: { RAYLANE_CLI_PATH: shim },
       };
 
       expect(yield* rootCommand(desktop)).toBe(`sudo '${shim}' browser setup`);
 
       // An unrelated `raylane` on PATH, such as an older npm global, is another install's CLI.
-      expect(yield* rootCommand({ ...desktop, path: yield* pathWithT3 })).toBe(
+      expect(yield* rootCommand({ ...desktop, path: yield* pathWithRaylane })).toBe(
         `sudo '${shim}' browser setup`,
       );
 
@@ -122,7 +122,7 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
           node: "/opt/raylane/raylane",
           entry: "/opt/raylane/raylane",
           executable: true,
-          path: yield* pathWithT3,
+          path: yield* pathWithRaylane,
         }),
       ).toBe("sudo /opt/raylane/raylane browser setup");
 
@@ -369,8 +369,8 @@ it.layer(NodeServices.layer)("manual server installation ownership", (it) => {
         );
       const baseDir = path.join(root, ".raylane");
 
-      expect(yield* resolve("raylane")).toEqual({ kind: "t3-launcher", launcher, baseDir });
-      expect(yield* resolve(launcher)).toEqual({ kind: "t3-launcher", launcher, baseDir });
+      expect(yield* resolve("raylane")).toEqual({ kind: "raylane-launcher", launcher, baseDir });
+      expect(yield* resolve(launcher)).toEqual({ kind: "raylane-launcher", launcher, baseDir });
       expect(yield* resolve(executable)).toBeNull();
       expect(yield* resolve(copy)).toBeNull();
 
@@ -382,7 +382,7 @@ it.layer(NodeServices.layer)("manual server installation ownership", (it) => {
         { mode: 0o755 },
       );
       expect(yield* resolve(executable, path.join(root, "bin"))).toEqual({
-        kind: "t3-launcher",
+        kind: "raylane-launcher",
         launcher,
         baseDir,
       });

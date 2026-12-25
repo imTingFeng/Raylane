@@ -920,7 +920,7 @@ it("moves a <picture>'s color-scheme sources onto its <img>, which the renderer 
 
 it("links complete absolute paths in prose and skips shortened ones", () => {
   const path =
-    "/tmp/claude-1000/-home-user--t3-worktrees-app-t3-abc123/session/scratchpad/notes.md";
+    "/tmp/claude-1000/-home-user--raylane-worktrees-app-t3-abc123/session/scratchpad/notes.md";
   const processor = unified().use(remarkParse).use(CHAT_MARKDOWN_REMARK_PLUGINS);
   const links = (markdown: string) => {
     const urls: string[] = [];
