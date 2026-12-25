@@ -33,11 +33,13 @@ describe("mergeLegacyLocalStorage", () => {
     mergeLegacyLocalStorage(storage, {
       "raylane:theme": "dark",
       "raylane:prompt-stash:v2": stash("a"),
-      "t3.backgroundActivity.clientId": "v1-client",
+      "t3.backgroundActivity.clientId": "old-client",
+      "raylane.backgroundActivity.clientId": "v1-client",
     });
     assert.equal(storage.getItem("raylane:theme"), "dark");
     assert.equal(storage.getItem("raylane:prompt-stash:v2"), stash("a"));
     assert.equal(storage.getItem("t3.backgroundActivity.clientId"), null);
+    assert.equal(storage.getItem("raylane.backgroundActivity.clientId"), null);
   });
 
   it("keeps V2 values for plain keys", () => {

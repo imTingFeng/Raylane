@@ -39,10 +39,8 @@ export const resolveUserDataPath = Effect.fn("desktop.userData.resolveUserDataPa
   }) {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const names = input.isDevelopment
-      ? { current: "raylane-dev", legacies: ["bytedock-dev", "T3 Code (Dev)"] as const }
-      : { current: "raylane", legacies: ["bytedock", "t3code-plus", "t3code"] as const };
-    const destinationPath = path.join(input.appDataDirectory, names.current);
+    if (input.isDevelopment) return path.join(input.appDataDirectory, "raylane-dev");
+    const destinationPath = path.join(input.appDataDirectory, "raylane");
     const inspect = (resourcePath: string) =>
       fs
         .exists(resourcePath)
@@ -51,19 +49,12 @@ export const resolveUserDataPath = Effect.fn("desktop.userData.resolveUserDataPa
             DesktopUserDataInitializationError.fromFileSystem(cause, "inspect", resourcePath),
           ),
         );
-    if (input.isDevelopment) {
-      for (const legacyName of names.legacies) {
-        const legacyPath = path.join(input.appDataDirectory, legacyName);
-        if (yield* inspect(legacyPath)) return legacyPath;
-      }
-      return destinationPath;
-    }
     // Chromium databases require their own profile for each running version.
     if (input.platform !== "win32") return destinationPath;
     const destinationState = path.join(destinationPath, "Local State");
     if (yield* inspect(destinationState)) return destinationPath;
     let sourceState: string | undefined;
-    for (const legacyName of names.legacies) {
+    for (const legacyName of ["cobyte", "bytedock", "t3code-plus", "t3code"]) {
       const candidate = path.join(input.appDataDirectory, legacyName, "Local State");
       if (yield* inspect(candidate)) {
         sourceState = candidate;

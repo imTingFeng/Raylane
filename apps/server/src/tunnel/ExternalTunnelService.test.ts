@@ -196,7 +196,7 @@ describe("ExternalTunnelService runtime", () => {
                 expect(redactedBundle.bundleJson).toContain("<REPLACE_WITH_HY2_AUTH>");
                 expect(redactedBundle.bundleJson).not.toContain("super-secret-hy2");
                 expect(redactedBundle.caddySnippet).toContain("reverse_proxy 127.0.0.1:3774");
-                expect(redactedBundle.caddySnippet).toContain("t3-macbook.example.com");
+                expect(redactedBundle.caddySnippet).toContain("raylane-macbook.example.com");
 
                 // Export with credentials includes them and imports into a fresh dir without network downloads
                 const fullBundle = yield* svc.exportBundle({
@@ -769,12 +769,14 @@ describe("ExternalTunnelService runtime", () => {
                   ).toBe(true);
                 }
 
-                const scanLegacy = yield* Effect.result(
-                  svc.scan({ searchPath: legacyT3 }).pipe(Stream.runCollect),
-                );
-                expect(scanLegacy._tag).toBe("Failure");
-                if (scanLegacy._tag === "Failure") {
-                  expect(scanLegacy.failure.code).toBe("legacy_path_forbidden");
+                for (const source of [legacyT3, NodePath.join(fakeHome, ".cobyte")]) {
+                  const scanLegacy = yield* Effect.result(
+                    svc.scan({ searchPath: source }).pipe(Stream.runCollect),
+                  );
+                  expect(scanLegacy._tag).toBe("Failure");
+                  if (scanLegacy._tag === "Failure") {
+                    expect(scanLegacy.failure.code).toBe("legacy_path_forbidden");
+                  }
                 }
 
                 const scanJunction = yield* Effect.result(

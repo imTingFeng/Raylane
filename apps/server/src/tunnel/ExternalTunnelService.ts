@@ -238,6 +238,7 @@ const SKIP_SCAN_DIR_NAMES = new Set([
   ".git",
   ".hg",
   ".svn",
+  ".cobyte",
   ".t3",
   ".t3-plus",
   ".bytedock",
@@ -262,7 +263,7 @@ const SKIP_SCAN_DIR_NAMES = new Set([
   ".npm",
 ]);
 
-const FORBIDDEN_LEGACY_DIR_NAMES = [".t3", ".t3-plus", ".bytedock"] as const;
+const FORBIDDEN_LEGACY_DIR_NAMES = [".cobyte", ".t3", ".t3-plus", ".bytedock"] as const;
 
 function expandUserPath(inputPath: string, homeDir: string = NodeOS.homedir()): string {
   const trimmed = inputPath.trim();
@@ -319,7 +320,7 @@ function isLexicallyInsideLegacyRoot(expandedPath: string, homeDir: string): boo
 
 /**
  * Returns true if `candidatePath` (lexically FIRST, BEFORE calling realpathSync, or via realpath
- * of its longest existing prefix) resolves inside `<homeDir>/{.t3, .t3-plus, .bytedock}`.
+ * of its longest existing prefix) resolves inside `<homeDir>/{.cobyte,.t3, .t3-plus, .bytedock}`.
  */
 function isForbiddenLegacyPath(candidatePath: string, homeDir: string = NodeOS.homedir()): boolean {
   const expanded = expandUserPath(candidatePath, homeDir);
@@ -362,7 +363,7 @@ function isForbiddenLegacyPath(candidatePath: string, homeDir: string = NodeOS.h
 function makeLegacyPathError(field: string, value: string): ExternalTunnelOperationError {
   return new ExternalTunnelOperationError({
     code: "legacy_path_forbidden",
-    message: `Refusing to access legacy directory or reparse point (${field}: ${value}). Raylane must never read or mutate ~/.t3, ~/.t3-plus, or ~/.bytedock directly; use Legacy Importer instead.`,
+    message: `Refusing to access legacy directory or reparse point (${field}: ${value}). Raylane must never read or mutate ~/.cobyte, ~/.t3, ~/.t3-plus, or ~/.bytedock directly; use Legacy Importer instead.`,
   });
 }
 
@@ -420,7 +421,7 @@ function assertSafePathNoSymlinkChain(targetPath: string, homeDir: string, field
 /**
  * Enforces lexical-first legacy check AND walks every existing segment from `rootDir` down to
  * `targetPath` via `lstatSync`, rejecting any intermediate dir or target file symlink/junction
- * as well as any `realpathSync` escape from `rootDir` or into `<homeDir>/{.t3,.t3-plus,.bytedock}`.
+ * as well as any `realpathSync` escape from `rootDir` or into `<homeDir>/{.cobyte,.t3,.t3-plus,.bytedock}`.
  */
 function assertSafeTunnelSubpath(
   rootDir: string,
@@ -2192,7 +2193,7 @@ const make = Effect.fn("ExternalTunnelService.make")(function* (
     const configured = entryPath.length > 0 || healthUrl.length > 0;
     const nowMs = yield* currentNowMs;
 
-    // Hard boundary: NEVER read or write inside ~/.t3, ~/.t3-plus, ~/.bytedock, or any symlink/junction subpath.
+    // Hard boundary: NEVER read or write inside ~/.cobyte, ~/.t3, ~/.t3-plus, ~/.bytedock, or any symlink/junction subpath.
     const legacyEntryBlocked = isForbiddenLegacyPath(entryPath, homeDir);
     const legacyLogBlocked = isForbiddenLegacyPath(settings.logPath, homeDir);
     const tunnelRootDir = legacyEntryBlocked ? null : resolveTunnelRootDir(entryPath, homeDir);
@@ -2233,7 +2234,7 @@ const make = Effect.fn("ExternalTunnelService.make")(function* (
             code: "config_missing",
             severity: "error",
             title: "Legacy tunnel path is forbidden",
-            detail: `Configured tunnel path or subpath resolves to a symlink/junction or legacy profile (~/.t3, ~/.t3-plus, or ~/.bytedock): ${legacyEntryBlocked || subpathBlocked ? entryPath : settings.logPath}`,
+            detail: `Configured tunnel path or subpath resolves to a symlink/junction or legacy profile (~/.cobyte, ~/.t3, ~/.t3-plus, or ~/.bytedock): ${legacyEntryBlocked || subpathBlocked ? entryPath : settings.logPath}`,
             hint: "Migrate your tunnel configuration into ~/.raylane/tunnel using Legacy Importer or One-Click Install.",
           })
         : null;
@@ -3597,7 +3598,7 @@ const make = Effect.fn("ExternalTunnelService.make")(function* (
               });
             }
 
-            // Yield to Node event loop periodically so T3 Server stays completely responsive.
+            // Yield to Node event loop periodically so Raylane Server stays completely responsive.
             if (scannedDirs % SCAN_YIELD_EVERY_DIRS === 0) {
               await new Promise<void>((resolve) => setImmediate(resolve));
             }
@@ -3869,7 +3870,7 @@ const make = Effect.fn("ExternalTunnelService.make")(function* (
                   frpToken: input.frpToken.trim(),
                   remotePort,
                   localPort,
-                  proxyName: `t3-${remotePort}`,
+                  proxyName: `raylane-${remotePort}`,
                 }),
                 "utf8",
               );
@@ -4064,7 +4065,7 @@ const make = Effect.fn("ExternalTunnelService.make")(function* (
     const hy2Auth = parseSimpleConfigValue(hy2Text, /^auth:\s*(.+)$/m);
     const frpToken = parseSimpleConfigValue(frpText, /^auth\.token\s*=\s*"([^"]+)"/m);
 
-    const subdomain = input.subdomain?.trim() || `t3-${hostSlug}.${sni.replace(/^www\./, "")}`;
+    const subdomain = input.subdomain?.trim() || `raylane-${hostSlug}.${sni.replace(/^www\./, "")}`;
     const includeCreds = input.includeCredentials === true;
 
     const bundle: PortableTunnelBundle = {
