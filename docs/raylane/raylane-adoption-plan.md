@@ -8,6 +8,8 @@ An open box means the outcome still needs confirmation. Some features already ex
 
 ## Baseline · 2026-12-25
 
+Use the [phase-one decisions](./phase-one-decisions.md) for branch disposition, test evidence and the development baseline. The personal adoption checks below track separate workstation tasks.
+
 - The [open-source development and release plan](./open-source-release-architecture.md) records decisions, registry observations and workstation handoff steps. Continue branching from `develop` until cutover.
 - The archive starts from `develop` at `a92b23aa`. Main and develop had 1 and 109 unique commits respectively. Review remote brand cleanup at `8493e7b4` and the local migration test at `48ac4519` first.
 - [x] `feat/raylane-client-ui` was merged in `78af62f4` and its remote branch was deleted.
@@ -66,7 +68,7 @@ Original host only — `%LOCALAPPDATA%\Temp\raylane-recheck-359cc97b\original-95
 
 **Protect the common Git directory.** On the original host, `E:\Raylane` depended on `E:\CoByte\.git`. Check `git worktree list` and `git rev-parse --path-format=absolute --git-common-dir` there. Preserve the common directory for as long as any checkout depends on it.
 
-- [ ] Verify the fixes and required gates, integrate `fix/raylane-rename-regressions` into `develop` and push `develop` with approval.
+- [x] Confirm the rename fix tip `e17be2c4` is in `origin/develop` at `a92b23aa`. Section 4 still tracks platform verification.
 - [ ] Confirm remote integration before retiring the fix branch. Recheck each original-host feature branch for unique work before removing it.
 - [ ] Make `E:\Raylane` an independent primary checkout. Recheck history, remotes, local changes and worktree dependencies.
 - [ ] Review `E:\CoByte-resume` and temporary worktrees, retire only approved unused ones and standardize future branch and checkout paths.

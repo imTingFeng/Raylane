@@ -1,8 +1,11 @@
 # Security policy
 
-Report security vulnerabilities affecting Raylane or Raylane-operated infrastructure to
-[security@cobyte.didyou.eat](mailto:security@cobyte.didyou.eat). Please do not disclose them publicly until we have had
-a reasonable opportunity to investigate and remediate them.
+Choose a channel for reports about Raylane or Raylane-operated infrastructure.
 
-See the [full security policy](https://cobyte.didyou.eat/security-policy) for reporting details, scope,
-and safe harbor terms for good-faith research.
+- **Public Issues** are for ordinary bugs, feature requests and non-sensitive questions.
+- **Private GitHub reports** are for suspected vulnerabilities. Use **Report a vulnerability** on the repository's Security tab when available.
+- **Email** [tingfeng@didyou.eat](mailto:tingfeng@didyou.eat) for a private report, including when the GitHub option is unavailable.
+
+Include the affected version, platform, observed behavior and impact. Remove credentials, personal data and private logs. Keep vulnerability details private while maintainers investigate and coordinate disclosure with you.
+
+See the [security overview](../SECURITY.md) for the trust boundaries and scope.

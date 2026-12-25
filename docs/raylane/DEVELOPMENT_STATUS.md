@@ -2,6 +2,8 @@
 
 ## Open-source planning checkpoint · 2026-12-25
 
+The [phase-one decision record](./phase-one-decisions.md) ([简体中文](./phase-one-decisions.zh-CN.md)) tracks 16 maintainer decisions and eight pending acceptance tasks. The archive branch is on the remote. The selective migration test remains local. The reporting guides list three channels, with private GitHub reporting subject to availability.
+
 The [release plan and workstation handoff](./open-source-release-architecture.md) ([简体中文](./open-source-release-architecture.zh-CN.md)) records the target PR workflow on `main`, domain, selectable Windows installer, signing plans and outstanding npm checks. The integration base remains `develop` at `a92b23aa` for this snapshot. No branch cutover or release occurred.
 
 ## Raylane integration · 2026-12-24

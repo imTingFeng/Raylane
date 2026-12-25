@@ -8,6 +8,8 @@
 
 ## 核对基线 · 2026-12-25
 
+分支处理、测试证据和开发基线见[第一阶段决策记录](./phase-one-decisions.zh-CN.md)。下方个人使用验收单独跟踪各设备的任务。
+
 - [开源协作与发布计划](./open-source-release-architecture.zh-CN.md)记录了已确认的方向、npm 查询结果和换机步骤。当前仍从 `develop` 开分支，单主干切换尚未执行。
 - 归档基线为 `develop` 的 `a92b23aa`。`main` 和 `develop` 分别有 1 和 109 个独有提交。先核对远端品牌清理分支 `8493e7b4` 和本地迁移测试 `48ac4519`。
 - [x] `feat/raylane-client-ui` 已通过 `78af62f4` 合入，远端分支已删除。
@@ -66,7 +68,7 @@
 
 **保护 Git 公共目录。** 原机的 `E:\Raylane` 依赖 `E:\CoByte\.git`。在原机用 `git worktree list` 和 `git rev-parse --path-format=absolute --git-common-dir` 复核。只要还有工作树依赖它，就不能删除 `E:\CoByte`。
 
-- [ ] 验证修复并通过必要检查，获批后将 `fix/raylane-rename-regressions` 合入 `develop` 并推送 `develop`。
+- [x] 已确认远端 `origin/develop` 的 `a92b23aa` 包含改名修复分支末次提交 `e17be2c4`。平台验证继续按第 4 节跟踪。
 - [ ] 确认远端已包含修复分支后再清理。原机的两个本地功能分支删除前分别复查是否有独有提交。
 - [ ] 将 `E:\Raylane` 整理为独立主仓库，复核历史、远端、本地改动和工作树依赖。
 - [ ] 检查 `E:\CoByte-resume` 和临时工作树，仅清理确认不用且获批的对象，统一后续开发分支和工作树路径。

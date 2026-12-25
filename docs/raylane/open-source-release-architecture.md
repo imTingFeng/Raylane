@@ -6,6 +6,8 @@
 
 ## 1. Maintainer decisions
 
+The [phase-one record](./phase-one-decisions.md) expands these decisions and separates completed checks from planned work. For the first cutover and routine PRs, use squash merges after review and maintainer confirmation.
+
 - **Development** will converge on one long-lived branch, `main`. Use short-lived branches, pull requests, required CI and squash merges for everyday work, including maintainer changes. Until cutover, branch from `develop`.
 - **Domain** is `raylane.didyou.eat` under the existing domain. Hosting and download routes are still proposals.
 - **Windows** will lead with the [selectable component installer](./windows-component-preview.md). A user must be able to install just Client to connect to an existing Server. Keep Server-only and combined installations.
@@ -20,7 +22,7 @@
 | `origin/develop` · `a92b23aa`                     | Raylane integration base, 109 unique commits relative to main. These branches diverged.                                                                             |
 | `origin/chore/raylane-brand-cleanup` · `8493e7b4` | Ten unique patches since `25274c87` across 349 files. Review brand changes, Windows tests, Chromium isolation and the recorded failures before repeating this work. |
 | `chore/test-selective-migration` · `48ac4519`     | Local branch off `25274c87`. One standalone migration test commit, two integration commits behind. Recover separately from the handoff bundle if absent.            |
-| `chore/archive-release-plan`                      | Documentation branch off `a92b23aa`. The two local branches were absent from the remote at the checkpoint.                                                          |
+| `origin/chore/archive-release-plan`               | Documentation branch off `a92b23aa`. The initial archive `0b5eff19` was pushed. The separate migration test remains local.                                          |
 
 Start with a clean checkout and verify that `origin` points to `imTingFeng/Raylane` before fetching. If using the offline bundle, follow its recovery note first.
 

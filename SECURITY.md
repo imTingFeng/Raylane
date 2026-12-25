@@ -1,7 +1,9 @@
 # Security
 
-Report vulnerabilities to [security@cobyte.didyou.eat](mailto:security@cobyte.didyou.eat). The
-[security policy](.github/SECURITY.md) covers disclosure and safe harbor.
+Report suspected vulnerabilities privately through GitHub's **Report a vulnerability**
+option when available, or email [tingfeng@didyou.eat](mailto:tingfeng@didyou.eat).
+Use public Issues for ordinary bugs and suggestions. Keep sensitive details private.
+See the [reporting policy](.github/SECURITY.md) for guidance.
 
 The rest of this file is for agents and maintainers auditing Raylane or triaging
 reports. It defines who is trusted with what, which boundaries a real finding

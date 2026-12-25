@@ -6,6 +6,8 @@
 
 ## 1. 已确认的方向
 
+[第一阶段决策记录](./phase-one-decisions.zh-CN.md)细化了以下方向，并区分已有检查和待办事项。首次切换与日常 PR 均在评审和维护者确认后压缩合并。
+
 - **协作方式**最终收敛到单主干 `main`。包括维护者在内，日常改动都走短分支、PR、CI 必检、Squash Merge。切换前仍从 `develop` 开分支。
 - **正式域名**使用自有域名下的 `raylane.didyou.eat`。部署方式和下载路径尚待落实。
 - **Windows** 主推[可选组件安装器](./windows-component-preview.md)。必须能只装 Client 作为连接入口，直接连接已有 Server。同时保留只装 Server 和两端同装。
@@ -20,7 +22,7 @@
 | `origin/develop` · `a92b23aa`                     | Raylane 集成基线，相对 main 独有 109 个提交。两边已分叉。                                                                       |
 | `origin/chore/raylane-brand-cleanup` · `8493e7b4` | 从 `25274c87` 分出，10 个独有补丁涉及 349 个文件。先看品牌清理、Windows 测试、Chromium 隔离及尚未通过的测试记录，避免重复修改。 |
 | `chore/test-selective-migration` · `48ac4519`     | 公司机本地分支，从 `25274c87` 分出。独有 1 个独立服务端迁移测试提交，少了集成分支最近 2 个提交。缺失时从交接包单独恢复。        |
-| `chore/archive-release-plan`                      | 本次文档分支，基于 `a92b23aa`。核对时远端没有这两个本地分支。                                                                   |
+| `origin/chore/archive-release-plan`               | 文档分支，基于 `a92b23aa`。首次归档 `0b5eff19` 已推送，独立迁移测试仍仅本地保留。                                               |
 
 先确认工作区干净、`origin` 指向 `imTingFeng/Raylane`，再抓取远端。使用离线包时先按随包说明恢复。
 
