@@ -49,13 +49,21 @@ export const defaultConcurrency = (cores: number, availableBytes: number) =>
   Math.max(1, Math.min(Math.floor(cores / 2), Math.floor(availableBytes / (6 * GiB))));
 
 // Leave room for the Node executable, Vite entry and quoting under CreateProcessW.
-export function batchPaths(paths: ReadonlyArray<string>, platform: NodeJS.Platform) {
+export function batchPaths(
+  paths: ReadonlyArray<string>,
+  platform: NodeJS.Platform,
+  maxFiles = Infinity,
+) {
   if (platform !== "win32") return paths.length ? [paths] : [];
   const batches: string[][] = [];
   let size = 0;
   for (const path of paths) {
     const length = path.length + 3;
-    if (!batches.length || size + length > 24000) {
+    if (
+      !batches.length ||
+      size + length > 24000 ||
+      batches[batches.length - 1]!.length >= maxFiles
+    ) {
       batches.push([]);
       size = 0;
     }
@@ -63,6 +71,47 @@ export function batchPaths(paths: ReadonlyArray<string>, platform: NodeJS.Platfo
     size += length;
   }
   return batches;
+}
+
+// CreateProcess limits command length, but a short list of paths can still
+// represent hundreds of subprocess tests. Give each Windows batch its own deadline.
+export function testBatches(files: readonly string[], platform: NodeJS.Platform) {
+  const unit: string[] = [];
+  const browser: string[] = [];
+  const chromium: string[] = [];
+  const gitIntegration: string[] = [];
+  // Server files run serially. GitManager alone can spend 11 minutes spawning Git on Windows.
+  const slowGit = new Set([
+    "apps/server/src/git/GitManager.test.ts",
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "apps/server/src/vcs/GitVcsDriverCore.test.ts",
+    "apps/server/src/storageCleanup.test.ts",
+  ]);
+  for (const file of files) {
+    if (file.includes(".browser.test.")) browser.push(file);
+    else if (platform === "win32" && slowGit.has(file)) gitIntegration.push(file);
+    else if (
+      platform === "win32" &&
+      /^apps\/server\/src\/preview\/ServerBrowser(?:Page)?\.test\.ts$/.test(file)
+    )
+      chromium.push(file);
+    else unit.push(file);
+  }
+  const groups = [
+    { name: "unit tests", files: unit, size: 16 },
+    // The largest Git integration file alone runs thousands of subprocesses.
+    { name: "server Git tests", files: gitIntegration, size: 1, defaultTimeoutSeconds: 2700 },
+    { name: "server Chromium tests", files: chromium, size: 1 },
+    { name: "browser tests", files: browser, size: 16 },
+  ];
+  return groups.flatMap(({ name, files, size, defaultTimeoutSeconds = 900 }) => {
+    const batches = batchPaths(files, platform, size);
+    return batches.map((paths, index) => ({
+      name: batches.length > 1 ? `${name} ${index + 1}/${batches.length}` : name,
+      files: paths,
+      defaultTimeoutSeconds,
+    }));
+  });
 }
 
 export type Outcome = "pass" | "FAIL" | "TIMEOUT";
@@ -74,13 +123,15 @@ export interface Step<R> {
   readonly weight?: number;
   // Vitest runs started together race to rebuild node_modules/.vitest-cache (ENOTEMPTY).
   readonly serial?: boolean;
+  readonly testFiles?: readonly string[];
+  readonly defaultTimeoutSeconds?: number;
 }
 
 // Interrupting a step at its timeout closes the scopes of the processes it
 // spawned, which kills each one's process group.
 export const runSteps = Effect.fn("checkChanged.runSteps")(function* <R>(
   steps: ReadonlyArray<Step<R>>,
-  options: { readonly concurrency: number; readonly timeoutSeconds: number },
+  options: { readonly concurrency: number; readonly timeoutSeconds: number | undefined },
 ) {
   const budget = yield* Semaphore.make(options.concurrency);
   // Steps claim budget one at a time, in order: Semaphore lets a light request
@@ -92,17 +143,18 @@ export const runSteps = Effect.fn("checkChanged.runSteps")(function* <R>(
     (step) => {
       const timed = Effect.gen(function* () {
         const started = yield* Clock.currentTimeMillis;
-        const result = yield* Effect.timeoutOption(step.run, `${options.timeoutSeconds} seconds`);
+        const timeout = options.timeoutSeconds ?? step.defaultTimeoutSeconds ?? 900;
+        const result = yield* Effect.timeoutOption(step.run, `${timeout} seconds`);
         const seconds = ((yield* Clock.currentTimeMillis) - started) / 1000;
         const outcome: Outcome = Option.match(result, {
           onNone: () => "TIMEOUT",
           onSome: ({ ok }) => (ok ? "pass" : "FAIL"),
         });
-        const time =
-          outcome === "TIMEOUT"
-            ? `killed after ${options.timeoutSeconds}s`
-            : `${seconds.toFixed(1)}s`;
+        const time = outcome === "TIMEOUT" ? `killed after ${timeout}s` : `${seconds.toFixed(1)}s`;
         yield* Console.log(`\n> vp ${step.name}  ${outcome}  ${time}`);
+        if (outcome === "TIMEOUT" && step.testFiles) {
+          yield* Console.log("Timed-out batch:\n  " + step.testFiles.join("\n  "));
+        }
         const output = Option.getOrUndefined(result)?.output.trimEnd();
         if (output) yield* Console.log(output);
         return { name: step.name, outcome, time };
@@ -302,9 +354,8 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
         platform === "darwin" ? NodeOS.totalmem() : process.availableMemory(),
       ),
   );
-  const timeoutSeconds = Option.getOrElse(
+  const timeoutSeconds = Option.getOrUndefined(
     yield* override("timeout", input.timeout, "CHECK_CHANGED_TIMEOUT"),
-    () => 900,
   );
 
   const lines = (...args: Array<string>) => gitLines(root, args);
@@ -526,12 +577,6 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   const typecheckWorkers = Math.min(concurrency, affected.length);
   const command = (name: string, args: ReadonlyArray<string>) => ({ name, run: vp(args) });
   const compilerFiles = compilerApps.reduce((count, app) => count + app.names.length, 0);
-  // Browser startup and bundle transforms can starve the Windows subprocess
-  // integration tests. Keep both suites in the gate, with separate worker budgets.
-  const testGroups = [
-    { name: "unit tests", files: vitestTests.filter((file) => !file.includes(".browser.test.")) },
-    { name: "browser tests", files: vitestTests.filter((file) => file.includes(".browser.test.")) },
-  ];
 
   const steps: Array<Step<never>> = [
     ...(runPatchCheck ? [{ name: "unused patches", run: checkPatches }] : []),
@@ -566,22 +611,20 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
         ]
       : []),
     // From the repo root, the root vite.config.ts hands each file to its package's config.
-    ...testGroups
-      .flatMap((group) =>
-        batchPaths(group.files, platform).map((files) => ({ name: group.name, files })),
-      )
-      .map((group) => ({
-        ...command(`${group.name} (${group.files.length} files)`, [
-          "test",
-          "run",
-          "--passWithNoTests",
-          "--maxWorkers",
-          String(concurrency),
-          ...group.files,
-        ]),
-        weight: concurrency,
-        serial: true,
-      })),
+    ...testBatches(vitestTests, platform).map((group) => ({
+      testFiles: group.files,
+      defaultTimeoutSeconds: group.defaultTimeoutSeconds,
+      ...command(`${group.name} (${group.files.length} files)`, [
+        "test",
+        "run",
+        "--passWithNoTests",
+        "--maxWorkers",
+        String(concurrency),
+        ...group.files,
+      ]),
+      weight: concurrency,
+      serial: true,
+    })),
     ...(nodeTests.length > 0
       ? [
           command(`node --test (${nodeTests.length} files)`, [
@@ -620,7 +663,7 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   }
   if (results.some((result) => result.outcome === "TIMEOUT")) {
     summary.push(
-      `  TIMEOUT: ran past ${timeoutSeconds}s and was killed; this is not a check failure. ` +
+      "  TIMEOUT: a step exceeded its deadline and was killed. " +
         "Raise --timeout or lower --concurrency.",
     );
   }
@@ -666,7 +709,7 @@ export const checkChangedCommand = Command.make(
     ),
     timeout: Flag.Int("timeout").pipe(
       Flag.withDescription(
-        "Seconds before a step is killed; also CHECK_CHANGED_TIMEOUT. Defaults to 900.",
+        "Seconds before a step is killed; also CHECK_CHANGED_TIMEOUT. Defaults to 900 (2700 for Windows Git integration tests).",
       ),
       Flag.optional,
     ),
