@@ -62,8 +62,8 @@
 
 ## 7. Branching, Worktrees & Release Flow
 
-- **`main` (stable release branch)**: Never do routine development directly on `main`. `main` only receives verified merges from `develop` or hotfix branches.
-- **`develop` (active integration branch)**: Routine small fixes and polish may land on `develop`; larger features, cross-module refactors, or multi-step work must branch from `develop` (`feat/*`, `fix/*`, `chore/*`) and merge back into `develop` once verified.
+- **`main` (stable release branch)**: Accept only reviewed release or hotfix PRs. Keep `develop` as the integration base until the protected-main cutover is approved and verified.
+- **`develop` (active integration branch)**: Use short-lived branches for every change, including small fixes, documentation and AI contributions. Require a PR, passing CI (`Check`) and maintainer confirmation before squash merging. See the [hosted settings audit](docs/operations/repository-governance.md).
 - **Git Worktrees**: Prefer `git worktree add` in a sibling folder (never `/tmp`) for parallel branches, and remove temporary worktrees when finished.
 - **Package Publishing & Naming**:
   - Public npm CLI package: `raylane`
@@ -72,8 +72,8 @@
 - **Releases**: Cutting tags, uploading GitHub Releases, and publishing npm packages require explicit maintainer confirmation (never publish silently on merge).
 - **Standard Command-Driven Workflow**: Follow [.agents/skills/raylane-dev-workflow/SKILL.md](.agents/skills/raylane-dev-workflow/SKILL.md) for routine requests:
   - **Diagnose (`有个问题 ...` / investigate)**: read-only root-cause triage first; edit only after confirmation (or when the user explicitly asks to fix directly).
-  - **Fix (`修复 ...` / fix)**: localized fixes on `develop` (multi-module/risky fixes on `fix/*` from `develop`) → regression tests + required gates → local commit (no unasked push/merge/package).
-  - **Develop (`开发 ...` / implement)**: always branch `feat/*` (or `chore/*`) from `develop` → concise plan/OpenSpec alignment for non-trivial work → implement across surfaces + gates → commit & merge into `develop` when confirmed.
+  - **Fix (`修复 ...` / fix)**: branch `fix/*` from `develop`, reproduce, fix, run regression tests and required gates. Commit only when authorized.
+  - **Develop (`开发 ...` / implement)**: branch `feat/*` or `chore/*` from `develop`, align the plan, implement and verify. Local commit, push, PR, merge and release are separate operations requiring the corresponding authorization.
   - **Package & Release (`出包`)**: clean committed local Windows x64 NSIS build into `release/` + `local-package.json` + `node scripts/notify-local-update.ts` (Quick Local Update path) **and** upload the installer artifacts to GitHub Releases on `imTingFeng/Raylane` (`本地打包` / `走快捷更新` runs the local Quick Local Update build only).
 
 ## 8. Desktop Packaging Runbook (Windows & macOS Per-Arch)

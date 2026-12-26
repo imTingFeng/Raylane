@@ -113,7 +113,7 @@ jobs:
         run: node scripts/check-zero-telemetry.ts
 
       - name: Test CI policy
-        run: node --test .github/scripts/check-pr-title.test.cjs .github/scripts/ci-changes.test.cjs
+        run: node --test .github/scripts/check-pr-title.test.cjs .github/scripts/ci-changes.test.cjs .github/scripts/audit-repository.test.cjs
 
       # electron's install.js (run by ensure:electron) reads this cache before it
       # downloads from GitHub. The key changes only with the Electron version.
