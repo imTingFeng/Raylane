@@ -5,8 +5,8 @@ import {
 } from "@raylane/client-runtime/state/runtime";
 import {
   AuthOrchestrationOperateScope,
-  type EnvironmentId,
   type FamilyCollaborationNode,
+  type FamilyCollaborationRemoteChild,
   type ScopedThreadRef,
   type ThreadId,
 } from "@raylane/contracts";
@@ -18,6 +18,7 @@ import { useState } from "react";
 import { useEnvironmentSettings } from "../../hooks/useSettings";
 import { useUiLanguage } from "../../i18n/useUiLanguage";
 import { useEnvironmentProviders } from "../../state/environments";
+import { useLinkedThreadOpener } from "../../state/linkedThreadView";
 import { orchestrationEnvironment } from "../../state/orchestration";
 import { useEnvironmentQuery } from "../../state/query";
 import { useEnvironmentScope } from "../../state/session";
@@ -38,6 +39,37 @@ function formatFailureMessage(cause: unknown, fallback: string): string {
     return cause.message;
   }
   return fallback;
+}
+
+function RemoteChildLink({
+  parentRef,
+  remote,
+}: {
+  readonly parentRef: ScopedThreadRef;
+  readonly remote: FamilyCollaborationRemoteChild;
+}) {
+  const opener = useLinkedThreadOpener(
+    parentRef,
+    remote.remoteThreadId === null
+      ? undefined
+      : {
+          environmentId: remote.targetEnvironmentId,
+          threadId: remote.remoteThreadId,
+          label: remote.targetEnvironmentId,
+        },
+    remote.title,
+  );
+  if (!opener) return <div>{remote.title}</div>;
+  // The delegating node may not be the active thread, so its panel may be off screen.
+  return (
+    <button
+      type="button"
+      className="block text-left text-primary hover:underline"
+      onClick={() => opener.open("main")}
+    >
+      {remote.title}
+    </button>
+  );
 }
 
 export function FamilyCollaborationOverviewPanel({
@@ -93,12 +125,10 @@ export function FamilyCollaborationOverviewPanel({
     });
   };
 
-  const handleSelectThread = (targetThreadId: ThreadId, targetEnvId?: EnvironmentId) => {
+  const handleSelectThread = (targetThreadId: ThreadId) => {
     void navigate({
       to: "/$environmentId/$threadId",
-      params: buildThreadRouteParams(
-        scopeThreadRef(targetEnvId ?? threadRef.environmentId, targetThreadId),
-      ),
+      params: buildThreadRouteParams(scopeThreadRef(threadRef.environmentId, targetThreadId)),
     });
   };
 
@@ -411,21 +441,13 @@ export function FamilyCollaborationOverviewPanel({
                   <p className="whitespace-pre-wrap">
                     {node.latestArtifactSummary ?? gt("No assistant output yet.")}
                   </p>
-                  {node.remoteChildren.map((remote) => {
-                    const remoteThread = remote.remoteThreadId;
-                    return remoteThread === null ? (
-                      <div key={remote.subagentId}>{remote.title}</div>
-                    ) : (
-                      <button
-                        key={remote.subagentId}
-                        type="button"
-                        className="block text-left text-primary hover:underline"
-                        onClick={() => handleSelectThread(remoteThread, remote.targetEnvironmentId)}
-                      >
-                        {remote.title}
-                      </button>
-                    );
-                  })}
+                  {node.remoteChildren.map((remote) => (
+                    <RemoteChildLink
+                      key={remote.subagentId}
+                      parentRef={scopeThreadRef(threadRef.environmentId, node.threadId)}
+                      remote={remote}
+                    />
+                  ))}
                 </div>
               ) : null}
             </section>
