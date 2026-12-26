@@ -21,14 +21,12 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import { expect, it, vi } from "vite-plus/test";
-import { page } from "vite-plus/test/browser";
 
 import { AppRoot } from "~/AppRoot";
 import "~/components/ChatView";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { getRouter } from "~/router";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
-import { useThreadDetailsPreferences } from "./threadDetailsPreferences";
 import {
   CLAUDE_PROVIDER,
   CODEX_PROVIDER,
@@ -41,6 +39,7 @@ import {
   threadWithHistory,
 } from "../../../test/fakeEnvironment";
 import { render } from "../../../test/render";
+import { openThreadLineage, prepareThreadLineage } from "../../../test/threadLineage";
 
 vi.mock(
   "../../../../../packages/client-runtime/src/connection/driver.ts",
@@ -75,14 +74,11 @@ vi.mock(import("~/i18n/runtime"), async () => {
   };
 });
 
-function pinThreadDetailsOpen(): Disposable {
-  const previous = useThreadDetailsPreferences.getState();
-  useThreadDetailsPreferences.setState({ pinned: true, open: true, detailsCollapsed: false });
-  return {
-    [Symbol.dispose]() {
-      useThreadDetailsPreferences.setState(previous);
-    },
-  };
+async function openCollaborationOverview() {
+  const lineage = await openThreadLineage();
+  const openOverviewBtn = lineage.getByTestId("open-collaboration-overview");
+  await expect.element(openOverviewBtn).toBeVisible();
+  await openOverviewBtn.click();
 }
 
 function enableTestSettings() {
@@ -90,6 +86,7 @@ function enableTestSettings() {
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
     confirmThreadDelete: false,
+    threadDetailsItems: { lineage: true },
   });
 }
 
@@ -382,11 +379,10 @@ function installFamilyOverview(remoteChildren: ReadonlyArray<FamilyCollaboration
 
 it("renders L0 -> L1 -> L2 collaboration overview read-only, navigates nodes, and targets Stop accurately", async () => {
   using _registry = { [Symbol.dispose]: () => appAtomRegistry.reset() };
-  using _details = pinThreadDetailsOpen();
   const { environment, l0, l1Active, l1PreRun, l2Leaf, overviewCalls } = installFamilyOverview();
   using _environment = environment;
   enableTestSettings();
-  await page.viewport(1400, 900);
+  await using _details = await prepareThreadLineage();
 
   const router = getRouter(
     createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${l0.id}`] }),
@@ -394,11 +390,7 @@ it("renders L0 -> L1 -> L2 collaboration overview read-only, navigates nodes, an
   await router.load();
   await using screen = await render(<AppRoot router={router} />, { router: false });
 
-  // Open Collaboration Overview from Thread details Lineage header.
-  const openOverviewBtn = screen.getByTestId("open-collaboration-overview");
-  await expect.element(openOverviewBtn).toBeVisible();
-  await openOverviewBtn.click();
-
+  await openCollaborationOverview();
   await expect.element(screen.getByTestId("family-collaboration-overview")).toBeVisible();
   await expect
     .element(screen.getByTestId("collaboration-topology-counts"))
@@ -444,7 +436,6 @@ it("renders L0 -> L1 -> L2 collaboration overview read-only, navigates nodes, an
 
 it("reads another node's remote child through the host when the client has no direct connection", async () => {
   using _registry = { [Symbol.dispose]: () => appAtomRegistry.reset() };
-  using _details = pinThreadDetailsOpen();
   const targetEnvironmentId = EnvironmentId.make("linked-worker");
   const remoteThreadId = ThreadId.make("remote-child");
   const { environment, l0, l1Active, subscribeThread } = installFamilyOverview([
@@ -467,13 +458,13 @@ it("reads another node's remote child through the host when the client has no di
   ]);
   using _environment = environment;
   enableTestSettings();
-  await page.viewport(1400, 900);
+  await using _details = await prepareThreadLineage();
   const router = getRouter(
     createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${l0.id}`] }),
   );
   await router.load();
   await using screen = await render(<AppRoot router={router} />, { router: false });
-  await screen.getByTestId("open-collaboration-overview").click();
+  await openCollaborationOverview();
   await screen.getByTestId(`collaboration-node-expand-${l1Active.id}`).click();
   await expect.element(screen.getByText("Waiting for remote thread")).toBeVisible();
   await expect
@@ -496,7 +487,6 @@ it("reads another node's remote child through the host when the client has no di
 
 it("displays L0 Coordinator and L1 Sub-Coordinator routing with overrides and quick-toggles L1 Sub-Coordinator mode", async () => {
   using _registry = { [Symbol.dispose]: () => appAtomRegistry.reset() };
-  using _details = pinThreadDetailsOpen();
   const l0 = threadWithHistory("collab-coord-l0", 1);
   const l1Lead: FakeThread = {
     ...threadWithHistory("collab-coord-l1-lead", 0),
@@ -719,7 +709,7 @@ it("displays L0 Coordinator and L1 Sub-Coordinator routing with overrides and qu
     familyCollaborationOverview: (input) => Effect.succeed(makeOverview(input)),
   });
   enableTestSettings();
-  await page.viewport(1400, 900);
+  await using _details = await prepareThreadLineage();
 
   const router = getRouter(
     createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${l0.id}`] }),
@@ -727,7 +717,7 @@ it("displays L0 Coordinator and L1 Sub-Coordinator routing with overrides and qu
   await router.load();
   await using screen = await render(<AppRoot router={router} />, { router: false });
 
-  await screen.getByTestId("open-collaboration-overview").click();
+  await openCollaborationOverview();
   await expect.element(screen.getByTestId("family-collaboration-overview")).toBeVisible();
 
   // L0 Coordinator badge shows localized template name and override chip (code scene omits General badge).
