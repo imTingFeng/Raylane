@@ -1,9 +1,30 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { EnvironmentProject } from "@raylane/client-runtime/state/models";
 import { EnvironmentId, ProjectId } from "@raylane/contracts";
 
 import { issueFilterProjects, issueListTargets, issuesSearchFromUrl } from "./issuesSearch.logic";
+import { readIssueListPreferences, writeIssueListPreferences } from "./issueListPreferences";
+import { createMemoryStorage } from "../../lib/storage";
+
+it("reads older issue filters until the user saves Raylane preferences", () => {
+  const localStorage = createMemoryStorage();
+  const older = { who: "all", status: "open", q: "old filter" } as const;
+  localStorage.setItem("t3.issues.preferences", JSON.stringify(older));
+  vi.stubGlobal("window", { localStorage });
+  try {
+    expect(readIssueListPreferences()).toEqual(older);
+    expect(localStorage.getItem("raylane.issues.preferences")).toBeNull();
+    const current = { ...older, q: "new filter" };
+    writeIssueListPreferences(current);
+    expect(readIssueListPreferences()).toEqual(current);
+    expect(localStorage.getItem("t3.issues.preferences")).toBe(JSON.stringify(older));
+    localStorage.setItem("raylane.issues.preferences", "{bad json");
+    expect(readIssueListPreferences()).toEqual({ who: "all", status: "open" });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 describe("issuesSearchFromUrl", () => {
   it("replaces a malformed filter instead of letting the raw value through", () => {

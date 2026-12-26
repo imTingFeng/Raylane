@@ -1665,13 +1665,15 @@ interface PullRequestDetailSnapshotRef {
   readonly number: number;
 }
 
+const PULL_REQUEST_DETAIL_SNAPSHOT_PREFIX = "raylane.pullRequests.detail:";
+
 const pullRequestDetailSnapshotKey = (
   environmentId: string,
   reference: PullRequestDetailSnapshotRef,
 ) =>
   reference.host
-    ? `t3.pullRequests.detail:${JSON.stringify([environmentId, reference.projectId, reference.host.toLowerCase(), reference.repository.toLowerCase(), reference.number])}`
-    : `t3.pullRequests.detail:${environmentId}:${reference.projectId}:${reference.repository}#${reference.number}`;
+    ? `${PULL_REQUEST_DETAIL_SNAPSHOT_PREFIX}${JSON.stringify([environmentId, reference.projectId, reference.host.toLowerCase(), reference.repository.toLowerCase(), reference.number])}`
+    : `${PULL_REQUEST_DETAIL_SNAPSHOT_PREFIX}${environmentId}:${reference.projectId}:${reference.repository}#${reference.number}`;
 
 const decodeDetailSnapshot = Schema.decodeUnknownOption(PullRequestDetail);
 
@@ -1698,7 +1700,7 @@ export function readPullRequestDetailSnapshot(
   }
 }
 
-const PULL_REQUEST_DETAIL_SNAPSHOT_INDEX_KEY = "t3.pullRequests.recentDetails";
+const PULL_REQUEST_DETAIL_SNAPSHOT_INDEX_KEY = "raylane.pullRequests.recentDetails";
 const PULL_REQUEST_DETAIL_SNAPSHOT_LIMIT = 20;
 
 function readPullRequestDetailSnapshotIndex(storage: SnapshotStorage): string[] {
@@ -1706,7 +1708,13 @@ function readPullRequestDetailSnapshotIndex(storage: SnapshotStorage): string[] 
     const keys: unknown = JSON.parse(
       storage.getItem(PULL_REQUEST_DETAIL_SNAPSHOT_INDEX_KEY) ?? "[]",
     );
-    return Array.isArray(keys) ? keys.filter((key): key is string => typeof key === "string") : [];
+    // Eviction must never delete unrelated storage, even if the index contains old keys.
+    return Array.isArray(keys)
+      ? keys.filter(
+          (key): key is string =>
+            typeof key === "string" && key.startsWith(PULL_REQUEST_DETAIL_SNAPSHOT_PREFIX),
+        )
+      : [];
   } catch {
     return [];
   }
