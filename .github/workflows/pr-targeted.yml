@@ -89,8 +89,14 @@ jobs:
           }
 
           if (testFiles.size === 0) {
-            console.log("No non-browser test files changed or adjacent to PR changes.");
+            console.log("No test files changed or adjacent to PR changes.");
             process.exit(0);
+          }
+
+          if ([...testFiles].some((file) => /\.browser\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file))) {
+            execFileSync(process.execPath, [
+              "apps/web/node_modules/playwright/cli.js", "install", "--with-deps", "--only-shell", "chromium",
+            ], { stdio: "inherit" });
           }
 
           const nodeTests = [];
