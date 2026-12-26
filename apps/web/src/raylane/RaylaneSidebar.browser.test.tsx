@@ -5,6 +5,7 @@ import type {
 } from "@raylane/client-runtime/state/models";
 import { expect, it, vi } from "vite-plus/test";
 import { render } from "../../test/render";
+import { keepDuringFilter, selectedCutoff } from "./sidebarScope";
 import { RaylaneSidebar } from "./RaylaneSidebar";
 
 const envId = "local-env" as EnvironmentId;
@@ -229,4 +230,114 @@ it("groups settled threads into a collapsed shelf, preserves search, and exposes
   const searchInput = screen.getByRole("textbox", { name: "Search sessions" });
   await searchInput.fill("Older settled");
   await expect.element(screen.getByRole("button", { name: "Older settled session" })).toBeVisible();
+});
+
+it("switches between project folders and recent activity without duplicating pinned or settled sessions", async () => {
+  const secondId = "proj-2" as ProjectId;
+  mockProjects = [makeProject(projId, "Alpha"), makeProject(secondId, "Beta")];
+  mockThreads = [
+    makeThread({ id: "earlier", title: "Earlier", updatedAt: "2026-12-20T08:00:00.000Z" }),
+    makeThread({ id: "later", title: "Later", projectId: secondId }),
+    makeThread({ id: "pinned", title: "Sticky", pinnedAt: "2026-12-25T08:00:00.000Z" }),
+    makeThread({ id: "settled", title: "Old settled", settledOverride: "settled" }),
+  ];
+  await using screen = await render(<RaylaneSidebar />);
+  const titles = () =>
+    Array.from(screen.container.querySelectorAll(".rl-row-title"), (el) => el.textContent);
+  expect(titles()).toEqual(["Sticky", "Earlier", "Later"]);
+  await screen.getByRole("button", { name: "Recent", exact: true }).click();
+  expect(titles()).toEqual(["Sticky", "Later", "Earlier"]);
+  expect(
+    Array.from(screen.container.querySelectorAll(".rl-row-project"), (el) => el.textContent),
+  ).toEqual(["Beta", "Alpha"]);
+  await screen.getByRole("button", { name: "Projects", exact: true }).click();
+  expect(titles()).toEqual(["Sticky", "Earlier", "Later"]);
+});
+
+it("keeps approvals and active work during filtering and allows search and restoration", async () => {
+  mockProjects = [makeProject(projId, "Alpha")];
+  const updatedAt = "2000-01-01T00:00:00.000Z";
+  mockThreads = [
+    makeThread({ id: "old", title: "Older conversation", updatedAt }),
+    {
+      ...makeThread({ id: "review", title: "Pending review", updatedAt }),
+      hasPendingApprovals: true,
+    },
+    makeThread({ id: "current", title: "New activity", updatedAt: "2100-01-01T00:00:00.000Z" }),
+  ];
+  await using screen = await render(<RaylaneSidebar />);
+  const row = (name: string) => screen.getByRole("button", { name, exact: true });
+  await row("Filter").click();
+  await row("5m").click();
+  await vi.waitFor(() => expect(row("Older conversation").query()).toBeNull());
+  await expect.element(row("Pending review")).toBeVisible();
+  await expect.element(row("New activity")).toBeVisible();
+  const search = screen.getByRole("textbox", { name: "Search sessions" });
+  await search.fill("Older conversation");
+  await expect.element(row("Older conversation")).toBeVisible();
+  await search.fill("");
+  await row("Restore all").click();
+  await expect.element(row("Older conversation")).toBeVisible();
+  mockContextMenuShow.mockResolvedValueOnce("hide");
+  row("Older conversation")
+    .element()
+    .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+  await vi.waitFor(() => expect(row("Older conversation").query()).toBeNull());
+  await screen.getByRole("button", { name: /Hidden.*1/ }).click();
+  await screen.getByRole("button", { name: /Older conversation.*Restore/ }).click();
+  await expect.element(row("Older conversation")).toBeVisible();
+});
+
+it("measures ranges once, respects local calendar boundaries and protects unfinished work", () => {
+  const now = new Date(2026, 11, 27, 12, 45).getTime();
+  const cutoff = selectedCutoff("15m", now);
+  expect(cutoff).toBe(now - 15 * 60_000);
+  expect(selectedCutoff("week", now)).toBe(new Date(2026, 11, 21).getTime());
+  expect(selectedCutoff("today", now)).toBe(new Date(2026, 11, 27).getTime());
+  expect(selectedCutoff("all", now)).toBeNull();
+  const old = makeThread({ id: "old", title: "Old" });
+  expect(keepDuringFilter(old, cutoff)).toBe(false);
+  expect(
+    keepDuringFilter({ ...old, updatedAt: new Date(now - 15 * 60_000).toISOString() }, cutoff),
+  ).toBe(true);
+  expect(
+    keepDuringFilter({ ...old, latestUserMessageAt: new Date(now + 1).toISOString() }, cutoff),
+  ).toBe(true);
+  expect(keepDuringFilter({ ...old, pinnedAt: old.createdAt }, cutoff)).toBe(true);
+  expect(keepDuringFilter({ ...old, hasPendingUserInput: true }, cutoff)).toBe(true);
+  expect(keepDuringFilter({ ...old, hasPendingApprovals: true }, cutoff)).toBe(true);
+  expect(keepDuringFilter({ ...old, hasActionableProposedPlan: true }, cutoff)).toBe(true);
+});
+
+it("keeps pending work reachable in a hidden project without duplicate jump rows", async () => {
+  mockProjects = [makeProject(projId, "Alpha")];
+  mockThreads = [
+    { ...makeThread({ id: "approval", title: "Awaiting access" }), hasPendingApprovals: true },
+    makeThread({ id: "old", title: "Other work" }),
+  ];
+  await using screen = await render(<RaylaneSidebar />);
+  const pending = screen.getByRole("button", { name: /Needs attention/ });
+  await pending.click();
+  expect(
+    Array.from(screen.container.querySelectorAll(".rl-row-title")).filter(
+      (el) => el.textContent === "Awaiting access",
+    ),
+  ).toHaveLength(1);
+  mockContextMenuShow.mockResolvedValueOnce("hide");
+  screen
+    .getByRole("button", { name: "Alpha", exact: true })
+    .element()
+    .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+  await vi.waitFor(() =>
+    expect(screen.getByRole("button", { name: "Other work" }).query()).toBeNull(),
+  );
+  await expect.element(screen.getByRole("button", { name: "Awaiting access" })).toBeVisible();
+  await screen.getByRole("button", { name: "Restore all" }).click();
+  await pending.click();
+  await expect.element(screen.getByRole("button", { name: "Other work" })).toBeVisible();
+  expect(
+    Array.from(screen.container.querySelectorAll(".rl-row-title")).filter(
+      (el) => el.textContent === "Awaiting access",
+    ),
+  ).toHaveLength(1);
 });

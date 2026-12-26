@@ -1,6 +1,7 @@
 import type { SideThreadOpenIntent } from "@raylane/client-runtime/side-thread";
 import { scopedThreadKey } from "@raylane/client-runtime/environment";
 import type { ThreadStructure } from "@raylane/client-runtime/state/shell";
+import { formatSubagentDisplayTitle } from "@raylane/client-runtime/state/subagent-display";
 import {
   isOrchestrationV2WorkActive,
   type EnvironmentId,
@@ -15,8 +16,15 @@ import { formatDuration } from "@raylane/shared/orchestrationTimingCopy";
 import { useAtomValue } from "@effect/atom-react";
 import * as DateTime from "effect/DateTime";
 import { T, useGT, useMessages } from "gt-react";
-import { ChevronDownIcon, ChevronRightIcon, SquareIcon, TerminalIcon } from "lucide-react";
-import { memo, useState } from "react";
+import {
+  ChevronDownIcon,
+  ChevronRightIcon,
+  CornerDownRightIcon,
+  ShieldCheckIcon,
+  SquareIcon,
+  TerminalIcon,
+} from "lucide-react";
+import { memo, type ReactNode, useState } from "react";
 import { create } from "zustand";
 
 import {
@@ -24,6 +32,12 @@ import {
   useCommandOutputStreaming,
 } from "~/components/chat/CommandOutputPanel";
 import { ShellCommandBlock } from "~/components/chat/ShellCommandBlock";
+import {
+  Tooltip,
+  TooltipPopup,
+  TooltipScrollDismissArea,
+  TooltipTrigger,
+} from "~/components/ui/tooltip";
 import { useDeadlinePassed } from "~/hooks/useDeadline";
 import { tickTextContent } from "~/lib/tickTextContent";
 import { useQuietThreadProjection, useQuietThreadShells } from "~/state/entities";
@@ -72,12 +86,17 @@ export function focusRaylaneLiveAgent(threadKey: string, agentId: string): void 
   useRaylaneCollabUiStore.getState().setFocusedAgent(threadKey, agentId);
 }
 
+type LiveAgent = RaylaneSubagentSummary &
+  Pick<OrchestrationV2Subagent, "parentNodeId" | "coordinatorStepKind">;
+
 function toSummary(
   subagent: OrchestrationV2Subagent,
   environmentId: ScopedThreadRef["environmentId"],
-): RaylaneSubagentSummary {
+): LiveAgent {
   return {
     id: subagent.id,
+    parentNodeId: subagent.parentNodeId,
+    coordinatorStepKind: subagent.coordinatorStepKind,
     environmentId,
     childThreadId: subagent.childThreadId,
     driver: subagent.driver,
@@ -121,7 +140,7 @@ function useActiveCollabState(threadRef: ScopedThreadRef | null) {
       focusedAgentId,
       setFocusedAgent,
       approvals,
-      activeAgents: [] as RaylaneSubagentSummary[],
+      activeAgents: [] as LiveAgent[],
     };
   }
 
@@ -196,13 +215,15 @@ interface LiveProcessItem {
 const BackgroundProcessRow = memo(function BackgroundProcessRow({
   environmentId,
   processItem,
+  initiallyExpanded,
 }: {
   readonly environmentId: EnvironmentId;
   readonly processItem: LiveProcessItem;
+  readonly initiallyExpanded: boolean;
 }) {
   const gt = useGT();
   const messages = useMessages();
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(initiallyExpanded);
   const streamsOutput = useCommandOutputStreaming(environmentId);
 
   return (
@@ -270,6 +291,85 @@ const BackgroundProcessRow = memo(function BackgroundProcessRow({
   );
 });
 
+/** Preserve trackpad and touch scrolling. Consume a mouse wheel only while the strip moves. */
+function bindTaskStrip(strip: HTMLDivElement | null) {
+  if (!strip) return;
+  const controller = new AbortController();
+  const { signal } = controller;
+  strip.addEventListener(
+    "wheel",
+    (event) => {
+      if (event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY))
+        return;
+      const before = strip.scrollLeft;
+      strip.scrollLeft += event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 18 : 1);
+      if (before !== strip.scrollLeft) event.preventDefault();
+    },
+    { signal, passive: false },
+  );
+  let drag: { x: number; start: number } | null = null;
+  strip.addEventListener(
+    "pointerdown",
+    (event) => {
+      drag =
+        event.pointerType === "mouse" && event.button === 0 && strip.scrollWidth > strip.clientWidth
+          ? { x: event.clientX, start: strip.scrollLeft }
+          : null;
+    },
+    { signal },
+  );
+  strip.addEventListener(
+    "pointermove",
+    (event) => {
+      if (!drag || !(event.buttons & 1)) return;
+      const dx = event.clientX - drag.x;
+      if (!strip.hasPointerCapture(event.pointerId)) {
+        if (Math.abs(dx) < 5) return;
+        // Capturing on the strip keeps a drag release from activating the underlying task.
+        strip.setPointerCapture(event.pointerId);
+      }
+      strip.scrollLeft = drag.start - dx;
+    },
+    { signal },
+  );
+  const endDrag = () => {
+    drag = null;
+  };
+  strip.addEventListener("pointercancel", endDrag, { signal });
+  strip.addEventListener("pointerup", endDrag, { signal });
+  return () => controller.abort();
+}
+
+function TaskShortcut({
+  label,
+  detail,
+  children,
+  onSelect,
+}: {
+  readonly label: string;
+  readonly detail?: string;
+  readonly children: ReactNode;
+  readonly onSelect: () => void;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            className="inline-flex h-6 max-w-40 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-(--rl-fg2) hover:bg-(--rl-recess-hover) hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+            onClick={onSelect}
+          >
+            {children}
+            <span className="truncate">{label}</span>
+          </button>
+        }
+      />
+      <TooltipPopup>{detail ?? label}</TooltipPopup>
+    </Tooltip>
+  );
+}
+
 const LONG_LIVE_COMMAND_MS = 60_000;
 
 /**
@@ -299,6 +399,7 @@ export function RaylaneLiveCollabTray({
     activeAgents,
   } = useActiveCollabState(threadRef);
   const [thresholdNowMs, setThresholdNowMs] = useState(0);
+  const [quickFocus, setQuickFocus] = useState<{ processKey: string | null } | null>(null);
 
   const activeLiveCommands = [];
   let nextDeadline: number | null = null;
@@ -422,14 +523,14 @@ export function RaylaneLiveCollabTray({
 
   return (
     <section
-      className="rl-a-sheet"
+      className="rl-a-sheet @container/tray"
       data-raylane-live-collab="true"
       data-raylane-live-processes={processItems.length > 0 ? "true" : undefined}
       data-collapsed={collapsed || undefined}
       aria-label={gt("Running")}
     >
-      <div className="rl-a-sheet-hd">
-        <div className="rl-a-sheet-hd-left">
+      <div className="rl-a-sheet-hd flex-wrap">
+        <div className="rl-a-sheet-hd-left me-auto flex-wrap whitespace-nowrap">
           <span
             className="rl-dot"
             data-kind={processItems.length > 0 ? "proc" : "live"}
@@ -448,6 +549,93 @@ export function RaylaneLiveCollabTray({
             </>
           ) : null}
         </div>
+        {collapsed ? (
+          <TooltipScrollDismissArea
+            key={threadKey}
+            className="min-w-0 flex-1 @max-[32rem]/tray:order-last @max-[32rem]/tray:basis-full"
+          >
+            <div
+              role="group"
+              aria-label={gt("Running")}
+              className="flex touch-pan-x items-center gap-1 overflow-x-auto overscroll-x-contain select-none [scrollbar-width:none]"
+              ref={bindTaskStrip}
+              onKeyDown={(event) => {
+                if (!(event.target instanceof HTMLButtonElement)) return;
+                const current = event.target;
+                const next =
+                  event.key === "ArrowLeft"
+                    ? current.previousElementSibling
+                    : event.key === "ArrowRight"
+                      ? current.nextElementSibling
+                      : event.key === "Home"
+                        ? event.currentTarget.firstElementChild
+                        : event.key === "End"
+                          ? event.currentTarget.lastElementChild
+                          : null;
+                if (next instanceof HTMLButtonElement) {
+                  event.preventDefault();
+                  next.focus();
+                }
+              }}
+            >
+              {activeAgents.map((agent) => {
+                const title = formatSubagentDisplayTitle(agent.title.trim()) || gt("Subagent");
+                const review =
+                  agent.coordinatorStepKind === "verify" ||
+                  agent.coordinatorStepKind === "review_plan" ||
+                  agent.coordinatorStepKind === "review_delivery";
+                const nested = activeAgents.some((parent) => parent.id === agent.parentNodeId);
+                const approval = approvals.some(
+                  (entry) => entry.thread.threadId === agent.childThreadId,
+                );
+                return (
+                  <TaskShortcut
+                    key={agent.id}
+                    label={title}
+                    onSelect={() => {
+                      setQuickFocus({ processKey: null });
+                      setFocusedAgent(threadKey, agent.id);
+                    }}
+                  >
+                    {nested ? (
+                      <CornerDownRightIcon size={13} aria-hidden className="shrink-0" />
+                    ) : null}
+                    {review ? (
+                      <ShieldCheckIcon size={13} aria-hidden className="shrink-0" />
+                    ) : !nested && !approval ? (
+                      <span className="rl-dot" aria-hidden />
+                    ) : null}
+                    {approval ? (
+                      <span
+                        className="rl-dot"
+                        data-kind="warn"
+                        role="img"
+                        aria-label={gt("Approval needed")}
+                      />
+                    ) : null}
+                  </TaskShortcut>
+                );
+              })}
+              {processItems.map((processItem) => (
+                <TaskShortcut
+                  key={processItem.key}
+                  label={processItem.intent || processItem.label}
+                  detail={processItem.label}
+                  onSelect={() => {
+                    setQuickFocus({ processKey: processItem.key });
+                    setFocusedAgent(threadKey, null);
+                  }}
+                >
+                  <TerminalIcon
+                    size={13}
+                    aria-hidden
+                    className="shrink-0 text-(--rl-proc-accent)"
+                  />
+                </TaskShortcut>
+              ))}
+            </div>
+          </TooltipScrollDismissArea>
+        ) : null}
         {backgroundWork && backgroundWork.tasks.length > 0 ? (
           <button
             type="button"
@@ -470,6 +658,7 @@ export function RaylaneLiveCollabTray({
         <button
           type="button"
           className="rl-btn-ghost"
+          aria-expanded={!collapsed}
           onClick={() => setCollapsed(threadKey, !collapsed)}
         >
           {collapsed ? gt("Expand") : gt("Collapse")}
@@ -477,12 +666,26 @@ export function RaylaneLiveCollabTray({
       </div>
 
       {!collapsed ? (
-        <div className="rl-a-sheet-list">
+        <div
+          className="rl-a-sheet-list"
+          ref={(list) => {
+            if (!list || !quickFocus) return;
+            const target = list.querySelector<HTMLElement>(
+              quickFocus.processKey === null
+                ? ".rl-a-item[data-open] > .rl-a-item-hd"
+                : ".rl-proc[data-open] > .rl-proc-hd",
+            );
+            target?.focus({ preventScroll: true });
+            target?.scrollIntoView({ block: "nearest" });
+            setQuickFocus(null);
+          }}
+        >
           {processItems.map((processItem) => (
             <BackgroundProcessRow
               key={threadKey + ":" + processItem.key}
               environmentId={threadRef.environmentId}
               processItem={processItem}
+              initiallyExpanded={quickFocus?.processKey === processItem.key}
             />
           ))}
 

@@ -65,6 +65,14 @@ import {
   type DragEvent as ReactDragEvent,
 } from "react";
 
+import { SidebarViewControls } from "./SidebarViewControls";
+import {
+  activityGroup,
+  activityTime,
+  keepDuringFilter,
+  selectedCutoff,
+  type TimeRange,
+} from "./sidebarScope";
 import { APP_BASE_NAME } from "~/branding";
 import { resolveModelBrand } from "./modelAccent";
 import {
@@ -72,6 +80,7 @@ import {
   groupSidebarThreadsByProject,
   hasUnseenCompletion,
   resolveSidebarRowStatus,
+  resolveSidebarThreadDisplayProjectId,
   resolveThreadLastVisitedAt,
   searchSidebarThreads,
   sortPinnedThreadsForSidebar,
@@ -110,7 +119,8 @@ function rowTone(thread: EnvironmentThreadShell, localVisitedAt: string | undefi
   const status = resolveSidebarRowStatus(effective);
   if (status === "approval" || status === "input") return "attention";
   if (status === "failed" || status === "limited") return "error";
-  if (status === "working" || status === "preparing" || status === "waiting") return "working";
+  if (thread.hasActionableProposedPlan) return "attention";
+  if (activityGroup(thread) === "running") return "working";
   return hasUnseenCompletion(effective) ? "unread" : "idle";
 }
 
@@ -118,6 +128,7 @@ const SessionRow = memo(function SessionRow({
   thread,
   active,
   jumpLabel,
+  projectLabel,
   onOpen,
   onMenu,
   renaming,
@@ -125,6 +136,7 @@ const SessionRow = memo(function SessionRow({
 }: {
   readonly thread: EnvironmentThreadShell;
   readonly active: boolean;
+  readonly projectLabel: string | undefined;
   readonly jumpLabel: string | null;
   readonly onMenu: (event: MouseEvent, thread: EnvironmentThreadShell) => void;
   readonly renaming: boolean;
@@ -192,6 +204,9 @@ const SessionRow = memo(function SessionRow({
           >
             {title}
           </button>
+          {projectLabel && !jumpLabel ? (
+            <span className="rl-row-project">{projectLabel}</span>
+          ) : null}
           {jumpLabel ? (
             <Kbd aria-hidden data-jump-hint>
               {jumpLabel}
@@ -215,6 +230,24 @@ export function RaylaneSidebar() {
   const router = useRouter();
   const sidebar = useRef<HTMLElement>(null);
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
+  const [activityOpen, setActivityOpen] = useState({ pending: false, running: false });
+  const [recent, setRecent] = useState(false);
+  const [scope, setScope] = useState<{ range: TimeRange; cutoff: number | null }>({
+    range: "all",
+    cutoff: null,
+  });
+  const [retained, setRetained] = useState<ReadonlySet<string>>(new Set());
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  const restore = (key: string) => {
+    if (scope.cutoff !== null && key.startsWith("thread:"))
+      setRetained((prev) => new Set(prev).add(key));
+    setHidden((prev) => {
+      const next = new Set(prev);
+      next.delete(key);
+      return next;
+    });
+  };
+  const hide = (key: string) => setHidden((prev) => new Set(prev).add(key));
   const [query, setQuery] = useState("");
   const [settledOpen, setSettledOpen] = useState(false);
   const projects = useProjects();
@@ -249,18 +282,85 @@ export function RaylaneSidebar() {
   const activeKey = focusedThreadRef ? scopedThreadKey(focusedThreadRef) : null;
   const searching = query.trim().length > 0;
   const matches = searching ? searchSidebarThreads(visible, query).titleMatches : [];
-  const pinned = sortPinnedThreadsForSidebar(visible.filter((t) => t.pinnedAt != null));
-  const nonPinned = visible.filter((t) => t.pinnedAt == null);
+  const threadKey = (thread: EnvironmentThreadShell) =>
+    "thread:" + scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
+  const groupKey = (group: SidebarProjectSnapshot) => "project:" + group.projectKey;
   const activeGroups = orderProjectGroupsHierarchically(groups).filter((group) => !group.archived);
-  const folders = groupSidebarThreadsByProject(
+  const hiddenProjects = new Set(
+    activeGroups
+      .filter((group) => hidden.has(groupKey(group)))
+      .flatMap((group) =>
+        group.memberProjectRefs.map((ref) => ref.environmentId + ":" + ref.projectId),
+      ),
+  );
+  const inHiddenProject = (thread: EnvironmentThreadShell) =>
+    hiddenProjects.size > 0 &&
+    hiddenProjects.has(
+      thread.environmentId + ":" + resolveSidebarThreadDisplayProjectId(thread, projectByKey),
+    );
+  const isHidden = (thread: EnvironmentThreadShell, group = activityGroup(thread)) => {
+    const key = threadKey(thread);
+    return (
+      hidden.has(key) || (!retained.has(key) && !keepDuringFilter(thread, scope.cutoff, group))
+    );
+  };
+  const shown: EnvironmentThreadShell[] = [];
+  const hiddenItems = activeGroups
+    .filter((group) => hidden.has(groupKey(group)))
+    .map((group) => ({ key: groupKey(group), title: group.displayName }));
+  const activity: Record<"pending" | "running", EnvironmentThreadShell[]> = {
+    pending: [],
+    running: [],
+  };
+  for (const thread of visible) {
+    if (projectByKey.get(`${thread.environmentId}:${thread.projectId}`)?.archivedAt) continue;
+    const group = activityGroup(thread);
+    if (group) activity[group].push(thread);
+    if (inHiddenProject(thread)) continue;
+    if (isHidden(thread, group)) {
+      hiddenItems.push({ key: threadKey(thread), title: thread.title.trim() || thread.id });
+    } else if (!group || !activityOpen[group]) {
+      shown.push(thread);
+    }
+  }
+  const sections = [
+    { id: "pending", title: gt("Needs attention") },
+    { id: "running", title: gt("Running") },
+  ] as const;
+  const pinned = sortPinnedThreadsForSidebar(shown.filter((t) => t.pinnedAt != null));
+  const nonPinned = shown.filter((t) => t.pinnedAt == null);
+  const grouped = groupSidebarThreadsByProject(
     activeGroups,
     nonPinned.filter((t) => t.settledOverride !== "settled"),
     (group) => !group.isScratch,
     projectByKey,
-  ).map(({ group, threads }) => {
-    const open = expanded[group.projectKey] ?? true;
-    return { group, open, threads: open && !searching ? sortThreadsForSidebar(threads) : [] };
-  });
+  );
+  const recentRows =
+    recent && !searching
+      ? grouped
+          .flatMap(({ group, threads }) =>
+            threads.map((thread) => ({
+              thread,
+              label: group.isScratch ? gt("No project") : group.displayName,
+              time: activityTime(thread) ?? Number.NEGATIVE_INFINITY,
+            })),
+          )
+          .sort((a, b) => b.time - a.time)
+      : [];
+  const projectLabels = new Map(recentRows.map(({ thread, label }) => [thread, label]));
+  const folders = grouped
+    .filter(({ group }) => !hidden.has(groupKey(group)))
+    .map(({ group, threads }) => {
+      const open = expanded[group.projectKey] ?? true;
+      return {
+        group,
+        open,
+        threads: open && !searching && !recent ? sortThreadsForSidebar(threads) : [],
+      };
+    });
+  const normalRows = recent
+    ? recentRows.map(({ thread }) => thread)
+    : folders.flatMap((folder) => folder.threads);
   const settled = sortSettledThreads(
     nonPinned.filter(
       (t) =>
@@ -300,7 +400,12 @@ export function RaylaneSidebar() {
 
   const rows = searching
     ? matches
-    : [...pinned, ...folders.flatMap((folder) => folder.threads), ...(settledOpen ? settled : [])];
+    : [
+        ...sections.flatMap(({ id }) => (activityOpen[id] ? activity[id] : [])),
+        ...pinned,
+        ...normalRows,
+        ...(settledOpen ? settled : []),
+      ];
   const showHints = useThreadJumpHintsVisible(keybindings, focusedThreadRef);
   const jumpLabels = new Map<EnvironmentThreadShell, string>();
   if (showHints) {
@@ -380,7 +485,16 @@ export function RaylaneSidebar() {
       projectByKey.get(`${thread.environmentId}:${thread.projectId}`)?.workspaceRoot;
     const isSettled = thread.settledOverride === "settled";
     const items: ContextMenuItem<
-      "rename" | "pin" | "unpin" | "settle" | "unsettle" | "archive" | "delete" | "path"
+      | "rename"
+      | "pin"
+      | "unpin"
+      | "settle"
+      | "unsettle"
+      | "archive"
+      | "delete"
+      | "path"
+      | "hide"
+      | "restore"
     >[] = [
       { id: "rename", label: gt("Rename thread"), disabled },
       {
@@ -394,6 +508,9 @@ export function RaylaneSidebar() {
         disabled: disabled || !readEnvironmentServerConfigLoaded(ref.environmentId),
       },
       { id: "path", label: gt("Copy path"), disabled: !path },
+      isHidden(thread)
+        ? { id: "restore", label: gt("Restore") }
+        : { id: "hide", label: gt("Hide") },
       {
         id: "archive",
         label: gt("Archive thread"),
@@ -413,6 +530,8 @@ export function RaylaneSidebar() {
       contextMenuSourceOf(event),
     );
     if (!action) return;
+    if (action === "hide") return hide(threadKey(thread));
+    if (action === "restore") return restore(threadKey(thread));
     if (action === "path") {
       if (path) copyToClipboard(path);
       return;
@@ -455,10 +574,12 @@ export function RaylaneSidebar() {
         { id: "add", label: gt("Add project") },
         { id: "copy", label: gt("Copy path") },
         { id: "settings", label: gt("Project settings") },
+        { id: "hide", label: gt("Hide") },
       ],
       { x: event.clientX, y: event.clientY },
       contextMenuSourceOf(event),
     );
+    if (action === "hide") hide(groupKey(group));
     if (action === "add") openCommandPalette({ open: "add-project" });
     if (action === "copy") copyToClipboard(group.workspaceRoot);
     if (action === "settings")
@@ -472,6 +593,7 @@ export function RaylaneSidebar() {
     <SessionRow
       key={`${thread.environmentId}:${thread.id}`}
       thread={thread}
+      projectLabel={projectLabels.get(thread)}
       jumpLabel={jumpLabels.get(thread) ?? null}
       active={activeKey === `${thread.environmentId}:${thread.id}`}
       onOpen={openThread}
@@ -514,6 +636,24 @@ export function RaylaneSidebar() {
         ) : null}
       </label>
 
+      {!searching && (
+        <SidebarViewControls
+          recent={recent}
+          onRecent={setRecent}
+          range={scope.range}
+          onRange={(range) => {
+            setRetained(new Set());
+            setScope({ range, cutoff: selectedCutoff(range, Date.now()) });
+          }}
+          hidden={hiddenItems}
+          onRestore={restore}
+          onClear={() => {
+            setRetained(new Set());
+            setHidden(new Set());
+            setScope({ range: "all", cutoff: null });
+          }}
+        />
+      )}
       <nav className="rl-list">
         {searching ? (
           matches.length > 0 ? (
@@ -523,6 +663,30 @@ export function RaylaneSidebar() {
           )
         ) : (
           <>
+            {sections.map(
+              ({ id, title }) =>
+                activity[id].length > 0 && (
+                  <section key={id} className="rl-group" data-activity={id}>
+                    <h6 className="rl-group-head">
+                      <button
+                        type="button"
+                        className="rl-group-toggle"
+                        aria-expanded={activityOpen[id]}
+                        onClick={() => setActivityOpen((prev) => ({ ...prev, [id]: !prev[id] }))}
+                      >
+                        <ChevronRightIcon
+                          size={12}
+                          aria-hidden
+                          data-open={activityOpen[id] || undefined}
+                        />
+                        <span>{title}</span>
+                        <span className="rl-group-count">{activity[id].length}</span>
+                      </button>
+                    </h6>
+                    {activityOpen[id] ? activity[id].map(row) : null}
+                  </section>
+                ),
+            )}
             {pinned.length > 0 ? (
               <section className="rl-group">
                 <h6 className="rl-group-head">
@@ -531,37 +695,41 @@ export function RaylaneSidebar() {
                 {pinned.map(row)}
               </section>
             ) : null}
-            {folders.map(({ group, open, threads: groupThreads }) => {
-              const projectRef =
-                group.memberProjectRefs[0] ?? scopeProjectRef(group.environmentId, group.id);
-              return (
-                <section key={group.projectKey} className="rl-group">
-                  <h6
-                    className="rl-group-head"
-                    onContextMenu={(event) => void projectMenu(event, group)}
-                  >
-                    <button
-                      type="button"
-                      className="rl-group-toggle"
-                      aria-expanded={open}
-                      onClick={() => setExpanded(group.projectKey, !open)}
+            {recent ? (
+              <section className="rl-group">{normalRows.map(row)}</section>
+            ) : (
+              folders.map(({ group, open, threads: groupThreads }) => {
+                const projectRef =
+                  group.memberProjectRefs[0] ?? scopeProjectRef(group.environmentId, group.id);
+                return (
+                  <section key={group.projectKey} className="rl-group">
+                    <h6
+                      className="rl-group-head"
+                      onContextMenu={(event) => void projectMenu(event, group)}
                     >
-                      <ChevronRightIcon size={12} aria-hidden data-open={open || undefined} />
-                      <span>{group.displayName}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="rl-group-add"
-                      onClick={() => void handleNewThread(projectRef)}
-                      aria-label={gt("New session in {project}", { project: group.displayName })}
-                    >
-                      <PlusIcon size={13} />
-                    </button>
-                  </h6>
-                  {open ? groupThreads.map(row) : null}
-                </section>
-              );
-            })}
+                      <button
+                        type="button"
+                        className="rl-group-toggle"
+                        aria-expanded={open}
+                        onClick={() => setExpanded(group.projectKey, !open)}
+                      >
+                        <ChevronRightIcon size={12} aria-hidden data-open={open || undefined} />
+                        <span>{group.isScratch ? gt("No project") : group.displayName}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="rl-group-add"
+                        onClick={() => void handleNewThread(projectRef)}
+                        aria-label={gt("New session in {project}", { project: group.displayName })}
+                      >
+                        <PlusIcon size={13} />
+                      </button>
+                    </h6>
+                    {open ? groupThreads.map(row) : null}
+                  </section>
+                );
+              })
+            )}
             {settled.length > 0 ? (
               <section className="rl-group rl-group-settled">
                 <h6 className="rl-group-head">
