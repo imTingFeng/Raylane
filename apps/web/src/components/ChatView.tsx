@@ -1208,7 +1208,11 @@ export default function ChatView(props: ChatViewProps) {
       browserAvailable && visibleThreadPanel(state.layout, activeThreadRef, "preview") !== null,
   );
   const linkedSurface =
-    !embedded && isLinkedItemsSurface(activeRightPanelSurface) ? activeRightPanelSurface : null;
+    !embedded &&
+    (isLinkedItemsSurface(activeRightPanelSurface) ||
+      activeRightPanelSurface?.kind === "collaboration")
+      ? activeRightPanelSurface
+      : null;
   const rightPanelOpen =
     useWorkspaceLayoutStore((state) => activeThreadTool(state.layout, activeThreadRef) !== null) ||
     linkedSurface !== null;
