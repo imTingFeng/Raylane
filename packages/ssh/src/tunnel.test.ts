@@ -298,11 +298,12 @@ describe("ssh tunnel scripts", () => {
       assert.include(result.failure.stderr, "It wrote nothing to");
       assert.notInclude(result.failure.stderr, "EARLIER_LAUNCH");
       assert.notInclude(result.failure.stderr, "EARLIER_PROCESS");
-      for (const [path, mode] of [
-        [stateDir, 0o700],
-        [NodePath.join(stateDir, "server.log"), 0o600],
-      ] as const) {
-        assert.equal((yield* fs.stat(path)).mode & 0o777, mode, path);
+      const logPath = NodePath.join(stateDir, "server.log");
+      assert.equal(yield* fs.readFileString(logPath), "");
+      // Windows stat cannot report POSIX group and other permission bits.
+      if (HostProcess.Platform.defaultValue() !== "win32") {
+        assert.equal((yield* fs.stat(stateDir)).mode & 0o777, 0o700, stateDir);
+        assert.equal((yield* fs.stat(logPath)).mode & 0o777, 0o600, logPath);
       }
     }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
@@ -1306,11 +1307,29 @@ describe("ssh tunnel scripts", () => {
     }),
   );
 
-  it.live("concurrent launches on one remote home record the server that owns it", () =>
-    // The second row's server never publishes server-runtime.json.
-    Effect.forEach([1_500, null, "wrapper"] as const, (variant) =>
+  it.effect("reuses another alias's managed server when runtime metadata is missing", () =>
+    Effect.gen(function* () {
+      const result = runLauncher(yield* captureLauncher, {
+        recordedKind: "managed",
+        launchTarget: "other-alias",
+      });
+      assert.deepEqual(result.output, { remotePort: 5999, serverKind: "external" });
+      assert.isFalse(result.events.some((event) => event.startsWith("start ")));
+      assert.isFalse(result.events.some((event) => event.startsWith("kill ")));
+    }),
+  );
+});
+
+// MSYS shell PIDs differ from native Node PIDs and its ps cannot trace wrapper parents.
+describe.runIf(HostProcess.Platform.defaultValue() !== "win32")("POSIX server ownership", () => {
+  it.live.each([
+    { scenario: "publishes its runtime late", publishDelayMs: 1_500, useWrapper: false },
+    { scenario: "never publishes its runtime", publishDelayMs: null, useWrapper: false },
+    { scenario: "runs behind a wrapper", publishDelayMs: 0, useWrapper: true },
+  ])(
+    "concurrent launches on one remote home record the owner when it $scenario",
+    ({ publishDelayMs, useWrapper }) =>
       Effect.gen(function* () {
-        const publishDelayMs = variant === "wrapper" ? 0 : variant;
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const home = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-ssh-launch-" });
@@ -1348,7 +1367,7 @@ child.on("exit", (code) => process.exit(code ?? 1));`,
           targets,
           (target) =>
             SshTunnel.launchOrReuseRemoteServer(target, undefined, {
-              nodeScriptPath: variant === "wrapper" ? wrapperScript : serverScript,
+              nodeScriptPath: useWrapper ? wrapperScript : serverScript,
             }),
           { concurrency: "unbounded" },
         ).pipe(Effect.provide(localRemoteShellLayer(home)));
@@ -1377,8 +1396,7 @@ child.on("exit", (code) => process.exit(code ?? 1));`,
           );
         }
         assert.isFalse(yield* fs.exists(launchLock));
-      }).pipe(Effect.scoped),
-    ).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+      }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
 });
 

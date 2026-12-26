@@ -131,8 +131,13 @@ jobs:
 
           for (const [pkgDir, files] of byPackage.entries()) {
             console.log(`\nRunning vp test run in ${pkgDir}: ${files.join(", ")}`);
-            const res = spawnSync("vp", ["test", "run", ...files], {
-              cwd: path.join(root, pkgDir),
+            const cwd = path.join(root, pkgDir);
+            // Packages without a local Vite config share the root setup and test limits.
+            const config = fs.existsSync(path.join(cwd, "vite.config.ts"))
+              ? []
+              : ["--config", path.join(root, "vite.config.ts"), "--dir", "."];
+            const res = spawnSync("vp", ["test", "run", ...config, ...files], {
+              cwd,
               stdio: "inherit",
             });
             if (res.status !== 0) failed = true;

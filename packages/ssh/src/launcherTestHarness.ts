@@ -88,6 +88,24 @@ function holdLock(path: string) {
   return { [Symbol.dispose]: () => db.close() };
 }
 
+// MSYS uses its own PIDs. Use the live shell as the recorded server and avoid
+// starting a new executable for every fixture probe and single-value state read.
+const windowsFixtureSetup = `TEST_SERVER_PID=$$
+if [ -f "$HOME/.raylane/ssh-launch/test-target/pid" ]; then
+  printf '%s' "$$" > "$HOME/.raylane/ssh-launch/test-target/pid"
+fi
+node() ( . "$HOME/bin/node" )
+ps() ( . "$HOME/bin/ps" )
+cat() {
+  if [ "$#" -eq 1 ] && [[ "$1" == "$HOME"/.raylane/ssh-launch/* ]]; then
+    [ -f "$1" ] || return 1
+    printf '%s' "$(<"$1")"
+  else
+    command cat "$@"
+  fi
+}
+`;
+
 export function runLauncher(
   script: string,
   options: {
@@ -95,6 +113,7 @@ export function runLauncher(
     readonly archive?: boolean;
     readonly clearMarkerOnReady?: boolean;
     readonly recordedKind?: "managed" | "external";
+    readonly launchTarget?: string;
     readonly clockJump?: number;
     readonly readyAt?: number;
     readonly initialPort?: number;
@@ -236,9 +255,9 @@ esac
     using _serving = options.serviceServing
       ? holdLock(NodePath.join(runtime, "service-serving.lock"))
       : undefined;
-    const result = NodeChildProcess.spawnSync(remoteShell, ["-s", "--", "test-target"], {
-      // MSYS has its own PID namespace. The shell itself stays alive for the whole launch.
-      input: `${windowsHost ? 'TEST_SERVER_PID=$$\nif [ -f "$HOME/.raylane/ssh-launch/test-target/pid" ]; then printf "%s" "$$" > "$HOME/.raylane/ssh-launch/test-target/pid"; fi\n' : ""}kill() {
+    const target = options.launchTarget ?? "test-target";
+    const result = NodeChildProcess.spawnSync(remoteShell, ["-s", "--", target], {
+      input: `${windowsHost ? windowsFixtureSetup : ""}kill() {
   if [ "$1" = -0 ]; then command kill "$@"; else
     printf 'kill %s\\n' "$*" >> "$HOME/events"
     return 1
