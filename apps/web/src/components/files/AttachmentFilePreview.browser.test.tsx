@@ -1092,17 +1092,22 @@ describe("large text preview recovery", () => {
       const before = visibleRow().dataset.previewRow;
       const offset =
         visibleRow().getBoundingClientRect().top - viewport().getBoundingClientRect().top;
-      await screen.rerender(view(1_000_000));
-      await vi.waitFor(() => {
-        expect(visibleRow().dataset.previewRow).toBe(before);
-        expect(
-          Math.abs(
-            visibleRow().getBoundingClientRect().top -
-              viewport().getBoundingClientRect().top -
-              offset,
-          ),
-        ).toBeLessThan(Math.max(5, visibleRow().offsetHeight / 29 + 1));
+      for (const indexed of [1_000_000, 2_000_000]) {
+        await screen.rerender(view(indexed));
+        await vi.waitFor(() => {
+          const row = visibleRow();
+          expect(row.dataset.previewRow).toBe(before);
+          const top = row.getBoundingClientRect().top - viewport().getBoundingClientRect().top;
+          expect(Math.abs(top - offset)).toBeLessThan(Math.max(5, row.offsetHeight / 29 + 1));
+        });
+      }
+      await act(() => {
+        viewport().scrollTop += 32;
+        viewport().dispatchEvent(new Event("scroll", { bubbles: true }));
       });
+      await vi.waitFor(() =>
+        expect(Number(visibleRow().dataset.previewRow)).toBeGreaterThan(Number(before)),
+      );
     },
   );
 
