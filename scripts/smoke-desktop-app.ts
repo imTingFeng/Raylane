@@ -73,7 +73,8 @@ try {
   try {
     step = `finding "${THREAD_TITLE}" in the sidebar`;
     const thread = page
-      .locator("[data-v2-session-row]")
+      .locator("aside.rl-side")
+      .getByRole("navigation")
       .getByRole("button", { name: THREAD_TITLE, exact: true });
     await thread.waitFor({ timeout: STEP_TIMEOUT_MS });
     step = "opening the thread";

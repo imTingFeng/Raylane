@@ -115,18 +115,10 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
     });
     const encoded = yield* encodeDesktopBootstrap(payload);
     yield* fs.writeFileString(filePath, `${encoded}\n`);
-    return yield* Effect.acquireRelease(
-      Effect.sync(() => NodeFS.openSync(filePath, "r")),
-      // Windows cannot reopen the fd through /proc or /dev/fd, so the reader closes it.
-      (fd) =>
-        Effect.sync(() => {
-          try {
-            NodeFS.closeSync(fd);
-          } catch (error) {
-            if ((error as NodeJS.ErrnoException).code !== "EBADF") throw error;
-          }
-        }),
-    );
+    const open = Effect.sync(() => NodeFS.openSync(filePath, "r"));
+    // The Windows reader owns the original fd. Only Unix opens a separate stream fd.
+    if ((yield* HostProcess.Platform) === "win32") return yield* open;
+    return yield* Effect.acquireRelease(open, (fd) => Effect.sync(() => NodeFS.closeSync(fd)));
   });
 
   it.effect("does not fall back to a standalone host when the desktop pipe is missing", () =>
@@ -166,14 +158,10 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
           bootstrapFd: Option.some(fd),
         },
         Option.none(),
-      ).pipe(
-        Effect.flip,
-        Effect.provide(NetService.layer),
-        Effect.provideService(HostProcess.Platform, "win32"),
-      );
+      ).pipe(Effect.flip, Effect.provide(NetService.layer));
       expect(String(result)).toContain("background");
       expect(yield* fs.readDirectory(home)).toEqual([]);
-    }),
+    }).pipe(Effect.provideService(HostProcess.Platform, "win32")),
   );
 
   it.effect("keeps stale records and supervised startup out of the manual launch preflight", () =>
