@@ -41,6 +41,7 @@ async function createMockHost(webRtcEnabled = false) {
   let exchangeDelayGate: Promise<void> | null = null;
   const receivedOps: Array<{ op: string; params: Record<string, unknown> }> = [];
   let failOpStatus: Record<string, number> = {};
+  let approvalVersion = 0;
 
   const fetchImpl: typeof fetch = async (input, init) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
@@ -73,12 +74,23 @@ async function createMockHost(webRtcEnabled = false) {
         return new Response(null, { status: forcedOp });
       }
       let result: unknown = { ok: true };
-      if (req.op === "hb") result = { seq: 1 };
+      if (req.op === "hb") result = { seq: 1, av: approvalVersion };
       else if (req.op === "host.info")
         result = { environmentId: "env-1", label: "Test Host", access: "chat", webRtcEnabled };
       else if (req.op === "rtc.offer") result = { sdp: "mock-answer-sdp" };
       else if (req.op === "sync.shell")
-        result = { seq: 1, projects: [{ id: "p1", title: "Proj" }], threads: [] };
+        result =
+          params.afterSequence === 1 &&
+          (params.afterApprovalVersion === undefined ||
+            params.afterApprovalVersion === approvalVersion)
+            ? { seq: 1, unchanged: true }
+            : {
+                seq: 1,
+                projects: [{ id: "p1", title: "Proj" }],
+                threads: [],
+                approvalVersion,
+                hostApprovals: approvalVersion ? [{ requestId: "review", status: "pending" }] : [],
+              };
       else if (req.op === "sync.thread")
         result = { seq: 1, running: false, historyCursor: null, messages: [], cards: [] };
       else if (req.op === "message.send") result = { seq: 2 };
@@ -96,6 +108,9 @@ async function createMockHost(webRtcEnabled = false) {
     invite,
     fetchImpl,
     receivedOps,
+    setApprovalVersion: (version: number) => {
+      approvalVersion = version;
+    },
     setForceExchangeStatus: (status: number | null) => {
       forceExchangeStatus = status;
     },
@@ -243,10 +258,12 @@ describe("RelayClientConnector invariants", () => {
     expect(reconnecting.phase).toBe("reconnecting");
     expect(reconnecting.phase).not.toBe("revoked");
 
-    // Host returns -> explicit reconnect succeeds with credentials preserved.
+    // An approval may appear during the outage without advancing the thread sequence.
     host.setForceExchangeStatus(null);
+    host.setApprovalVersion(1);
     const recovered = await connector.reconnect();
     expect(recovered.phase).toBe("connected");
+    expect(recovered.pendingHostApprovalCount).toBe(1);
     connector.destroy();
   });
 
@@ -347,6 +364,53 @@ describe("RelayClientConnector invariants", () => {
       ),
     ).toBe(true);
     connector.destroy();
+  });
+
+  it("keeps an unacknowledged command when a reconnect interrupts outbox replay", async () => {
+    const host = await createMockHost();
+    const replayStarted = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    const commandId = crypto.randomUUID();
+    const connector = new RelayClientConnector({
+      fetchImpl: async (...args) => {
+        const response = await host.fetchImpl(...args);
+        if (response.ok && host.receivedOps.at(-1)?.params.commandId === commandId) {
+          replayStarted.resolve();
+          await release.promise;
+        }
+        return response;
+      },
+    });
+    try {
+      const pair = await connector.beginPairing({
+        endpointOrigin: "https://relay.example.com",
+        invite: host.invite,
+        routeToken: "r".repeat(32),
+      });
+      await connector.confirmPairing(pair.sas);
+      host.setForceExchangeStatus(503);
+      expect((await connector.sendMessage("t1", "Resume me", commandId)).queued).toBe(true);
+      host.setForceExchangeStatus(null);
+      const replay = connector.reconnect();
+      await replayStarted.promise;
+      connector.disconnect();
+      release.resolve();
+      await replay;
+      expect(connector.getSnapshot()).toMatchObject({
+        phase: "disconnected",
+        outboxCount: 1,
+        lastError: null,
+      });
+      expect((await connector.reconnect()).outboxCount).toBe(0);
+      expect(
+        host.receivedOps
+          .filter((item) => item.op === "message.send")
+          .map((item) => item.params.commandId),
+      ).toEqual([commandId, commandId]);
+    } finally {
+      release.resolve();
+      connector.destroy();
+    }
   });
 
   it("switches to LAN direct after E2EE+PoP probe, falls back to Relay on outage preserving outbox, and clears state on disable", async () => {
