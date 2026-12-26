@@ -47,8 +47,8 @@ import {
 const OVERLAY_ATTRIBUTE = "data-raylane-annotation-ui";
 const INPUT_LAYER_ATTRIBUTE = "data-raylane-annotation-input";
 const Z_INDEX_OVERLAY = 2147483646;
-const PRIMARY = "var(--t3-primary)";
-const PRIMARY_FILL = "color-mix(in srgb, var(--t3-primary) 10%, transparent)";
+const PRIMARY = "var(--raylane-primary)";
+const PRIMARY_FILL = "color-mix(in srgb, var(--raylane-primary) 10%, transparent)";
 const MAX_MARQUEE_ELEMENTS = 20;
 const ELEMENT_CONTEXT_TIMEOUT_MS = 5_000;
 const CONTENT_LAYER_Z_INDEX = 1;
@@ -167,22 +167,22 @@ const applyAnnotationTheme = (
   if (!theme) return;
   host.style.colorScheme = theme.colorScheme;
   const variables = {
-    "--t3-radius": theme.radius,
-    "--t3-background": theme.background,
-    "--t3-foreground": theme.foreground,
-    "--t3-popover": theme.popover,
-    "--t3-popover-foreground": theme.popoverForeground,
-    "--t3-primary": theme.primary,
-    "--t3-primary-foreground": theme.primaryForeground,
-    "--t3-muted": theme.muted,
-    "--t3-muted-foreground": theme.mutedForeground,
-    "--t3-accent": theme.accent,
-    "--t3-accent-foreground": theme.accentForeground,
-    "--t3-border": theme.border,
-    "--t3-input": theme.input,
-    "--t3-ring": theme.ring,
-    "--t3-font-sans": theme.fontSans,
-    "--t3-font-mono": theme.fontMono,
+    "--raylane-radius": theme.radius,
+    "--raylane-background": theme.background,
+    "--raylane-foreground": theme.foreground,
+    "--raylane-popover": theme.popover,
+    "--raylane-popover-foreground": theme.popoverForeground,
+    "--raylane-primary": theme.primary,
+    "--raylane-primary-foreground": theme.primaryForeground,
+    "--raylane-muted": theme.muted,
+    "--raylane-muted-foreground": theme.mutedForeground,
+    "--raylane-accent": theme.accent,
+    "--raylane-accent-foreground": theme.accentForeground,
+    "--raylane-border": theme.border,
+    "--raylane-input": theme.input,
+    "--raylane-ring": theme.ring,
+    "--raylane-font-sans": theme.fontSans,
+    "--raylane-font-mono": theme.fontMono,
   };
   for (const [name, value] of Object.entries(variables)) {
     host.style.setProperty(name, value);
@@ -1352,7 +1352,7 @@ function startAnnotation(sendEnabled: boolean): void {
           regions.push(region);
           const regionBox = createBox(
             PRIMARY,
-            "color-mix(in srgb, var(--t3-primary) 6%, transparent)",
+            "color-mix(in srgb, var(--raylane-primary) 6%, transparent)",
           );
           regionBox.setAttribute("data-region-id", region.id);
           positionBox(regionBox, rect);

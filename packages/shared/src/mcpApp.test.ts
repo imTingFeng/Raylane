@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   injectMcpAppCsp,
+  injectMcpAppDocumentBootstrap,
   injectMcpAppThemeBootstrap,
   injectMcpAppCookieBootstrap,
   MCP_APP_COLOR_SCHEME_PARAM,
@@ -14,7 +15,7 @@ import {
 } from "./mcpApp.ts";
 
 describe("mcpAppContentSecurityPolicy", () => {
-  it("blocks the network and T3's own origin when the app declares nothing", () => {
+  it("blocks the network and Raylane's own origin when the app declares nothing", () => {
     const policy = mcpAppContentSecurityPolicy(undefined);
     expect(policy).toContain("default-src 'none'");
     expect(policy).toContain("connect-src 'none'");
@@ -48,6 +49,28 @@ describe("injectMcpAppCsp", () => {
     expect(injected.indexOf("connect-src 'none'")).toBeLessThan(injected.indexOf("<script>"));
     expect(injectMcpAppCsp("<p>hi</p>", undefined).startsWith("<!doctype html><meta")).toBe(true);
   });
+});
+
+it("transfers a single document port that both current and older clients recognize", () => {
+  const html = injectMcpAppDocumentBootstrap("<p>app</p>");
+  const script = html.slice(html.indexOf("<script>") + 8, html.indexOf("</script>"));
+  const port = {};
+  const messages: unknown[] = [];
+  NodeVM.runInNewContext(script, {
+    MessageChannel: class {
+      port1 = {};
+      port2 = port;
+    },
+    window: {
+      parent: {
+        postMessage: (data: unknown, _origin: string, ports: unknown[]) => {
+          messages.push(data);
+          expect(ports[0]).toBe(port);
+        },
+      },
+    },
+  });
+  expect(messages).toEqual([{ raylane: "raylane-mcp-app-document", t3: "t3-mcp-app-document" }]);
 });
 
 describe("injectMcpAppThemeBootstrap", () => {
@@ -125,6 +148,8 @@ describe("injectMcpAppThemeBootstrap", () => {
       return head.find((element) => element.name === "color-scheme")?.content ?? "normal";
     };
     expect(initialScheme(`?a=1&${MCP_APP_COLOR_SCHEME_PARAM}=dark`)).toBe("dark");
+    expect(initialScheme("?t3-color-scheme=dark")).toBe("dark");
+    expect(initialScheme("?t3-color-scheme=dark&raylane-color-scheme=light")).toBe("light");
     expect(initialScheme(`?${MCP_APP_COLOR_SCHEME_PARAM}=light`)).toBe("light");
     expect(initialScheme(`?${MCP_APP_COLOR_SCHEME_PARAM}=normal`)).toBe("normal");
     expect(initialScheme("")).toBe("normal");

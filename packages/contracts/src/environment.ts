@@ -71,12 +71,20 @@ const InstalledPath = Schema.String.check(Schema.isNonEmpty());
 export const ServerInstallation = Schema.Union([
   Schema.Struct({ kind: Schema.Literals(["npx", "pnpm-dlx", "bunx"]) }),
   Schema.Struct({ kind: Schema.Literal("npm-global"), prefix: TrimmedNonEmptyString }),
-  // A launcher (script, or a legacy symlink) into a downloaded runtime, as the install script and `t3 update` leave.
+  // cobyte-idea-sync:raylane-launcher
+  // Keep the current shape first so encoding always emits the Raylane discriminator.
   Schema.Struct({
-    kind: Schema.Literal("t3-launcher"),
+    kind: Schema.Literal("raylane-launcher"),
     launcher: InstalledPath,
     baseDir: InstalledPath,
   }),
+  // Earlier Raylane servers used the upstream tag. Never target a different product's launcher.
+  Schema.Struct({
+    kind: Schema.Literal("t3-launcher").transform("raylane-launcher"),
+    launcher: InstalledPath.check(Schema.isPattern(/(?:^|\/)raylane$/u)),
+    baseDir: InstalledPath,
+  }),
+  // end-cobyte-idea-sync:raylane-launcher
 ]);
 export type ServerInstallation = typeof ServerInstallation.Type;
 

@@ -6,7 +6,7 @@ export const MCP_APP_EXTENSION_ID = "io.modelcontextprotocol/ui";
 export const MCP_APP_RESOURCE_SCHEME = "ui://";
 export const MCP_APP_OUTPUT_KEY = "raylaneMcpApp";
 /** Frame URL query parameter carrying the host's color scheme before `ui/initialize`. */
-export const MCP_APP_COLOR_SCHEME_PARAM = "t3-color-scheme";
+export const MCP_APP_COLOR_SCHEME_PARAM = "raylane-color-scheme";
 
 const MCP_APP_MIN_HEIGHT = 80;
 export const MCP_APP_DEFAULT_HEIGHT = 320;
@@ -207,7 +207,8 @@ export function injectMcpAppThemeBootstrap(html: string): string {
   const script = `<script>
 (() => {
   try {
-    const initial = new URLSearchParams(location.search).get(${JSON.stringify(MCP_APP_COLOR_SCHEME_PARAM)});
+    const params = new URLSearchParams(location.search);
+    const initial = params.get(${JSON.stringify(MCP_APP_COLOR_SCHEME_PARAM)}) ?? params.get("t3-color-scheme");
     if (initial === "light" || initial === "dark") {
       // A meta tag, unlike an inline style, survives the app's own <html style> attribute.
       const meta = document.createElement("meta");
@@ -251,7 +252,8 @@ export function injectMcpAppCookieBootstrap(html: string): string {
   return `${prefix}${bootstrap}${html.slice(prefix.length)}`;
 }
 
-export const MCP_APP_DOCUMENT_MESSAGE = "t3-mcp-app-document";
+export const MCP_APP_DOCUMENT_MESSAGE = "raylane-mcp-app-document";
+export const LEGACY_MCP_APP_DOCUMENT_MESSAGE = "t3-mcp-app-document";
 
 /**
  * Binds the host bridge to this document rather than to the frame's window, which outlives it.
@@ -259,7 +261,12 @@ export const MCP_APP_DOCUMENT_MESSAGE = "t3-mcp-app-document";
  * acts on a message only once this document confirms it is alive.
  */
 export function injectMcpAppDocumentBootstrap(html: string): string {
-  const bootstrap = `<script>(function(){var host=window.parent,port=new MessageChannel(),own=port.port1;own.onmessage=function(event){var data=event.data;if(!data)return;if("alive" in data)own.postMessage({alive:data.alive});else window.dispatchEvent(new MessageEvent("message",{data:data.message,origin:data.origin,source:host}));};host.postMessage({t3:${JSON.stringify(MCP_APP_DOCUMENT_MESSAGE)}},"*",[port.port2]);})();</script>`;
+  // Older clients only inspect the first message. Transfer the port once for both versions.
+  const handshake = JSON.stringify({
+    raylane: MCP_APP_DOCUMENT_MESSAGE,
+    t3: LEGACY_MCP_APP_DOCUMENT_MESSAGE,
+  });
+  const bootstrap = `<script>(function(){var host=window.parent,port=new MessageChannel(),own=port.port1;own.onmessage=function(event){var data=event.data;if(!data)return;if("alive" in data)own.postMessage({alive:data.alive});else window.dispatchEvent(new MessageEvent("message",{data:data.message,origin:data.origin,source:host}));};host.postMessage(${handshake},"*",[port.port2]);})();</script>`;
   // Preserve captured CSP ahead of executable code, including this bootstrap.
   const prefix =
     /^(?:\uFEFF?\s*<!doctype[^>]*>\s*)?(?:<meta http-equiv="Content-Security-Policy" content="[^"]*">)?/i.exec(

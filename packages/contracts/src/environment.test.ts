@@ -5,6 +5,7 @@ import { ExecutionEnvironmentDescriptor } from "./environment.ts";
 import { ServerRuntimeRecord } from "./serverRuntime.ts";
 
 const decodeDescriptor = Schema.decodeUnknownSync(ExecutionEnvironmentDescriptor);
+const encodeDescriptor = Schema.encodeSync(ExecutionEnvironmentDescriptor);
 
 const descriptor = {
   environmentId: "environment-1",
@@ -50,7 +51,7 @@ describe("ExecutionEnvironmentDescriptor", () => {
     for (const installation of [
       { kind: "npx" },
       { kind: "npm-global", prefix: "/opt/node" },
-      { kind: "t3-launcher", launcher: "/opt/bin/t3", baseDir: "/data/t3" },
+      { kind: "raylane-launcher", launcher: "/opt/bin/raylane", baseDir: "/data/raylane" },
     ]) {
       expect(
         decodeDescriptor({
@@ -59,17 +60,30 @@ describe("ExecutionEnvironmentDescriptor", () => {
         }).capabilities.serverInstallation,
       ).toEqual(installation);
     }
-    const spaced = { kind: "t3-launcher", launcher: "/opt/bin/t3 ", baseDir: " /data/t3 " };
+    const spaced = {
+      kind: "raylane-launcher",
+      launcher: "/opt/bin/raylane ",
+      baseDir: " /data/raylane ",
+    };
     expect(
       decodeDescriptor({
         ...descriptor,
         capabilities: { ...descriptor.capabilities, serverInstallation: spaced },
       }).capabilities.serverInstallation,
     ).toEqual(spaced);
+    const oldTag = { kind: "t3-launcher", launcher: "/opt/bin/raylane", baseDir: "/data/raylane" };
+    const compatible = decodeDescriptor({
+      ...descriptor,
+      capabilities: { ...descriptor.capabilities, serverInstallation: oldTag },
+    });
+    const normalized = { ...oldTag, kind: "raylane-launcher" };
+    expect(compatible.capabilities.serverInstallation).toEqual(normalized);
+    expect(encodeDescriptor(compatible).capabilities.serverInstallation).toEqual(normalized);
     for (const installation of [
+      { kind: "t3-launcher", launcher: "/opt/bin/t3", baseDir: "/data/t3" },
       { kind: "future-manager" },
       { kind: "npm-global" },
-      { kind: "t3-launcher", launcher: "t3" },
+      { kind: "raylane-launcher", launcher: "raylane" },
     ]) {
       expect(
         decodeDescriptor({
