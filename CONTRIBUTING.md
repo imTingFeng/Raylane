@@ -19,7 +19,7 @@ Discuss features, new providers, architectural changes and platform support with
 
 ### One problem per PR
 
-Branch from `develop` until a protected-main transition is approved and complete. Use a short-lived branch and an English Conventional Commit title. Include all required contract, platform, test and documentation changes for one problem. Keep unrelated cleanup separate.
+Branch from `develop` until a protected-main transition is approved and complete. Use a short-lived branch and an English Conventional Commit title such as `fix(web): restore thread selection`. CI accepts `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style` and `test`, with an optional scope and breaking-change marker. The required `Check` includes title validation, plugin boundaries, zero telemetry and translation checks even on documentation-only PRs. Include all required contract, platform, test and documentation changes for one problem. Keep unrelated cleanup separate.
 
 <a id="verification"></a>
 
