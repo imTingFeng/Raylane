@@ -132,10 +132,22 @@ const browserSetupCommand = Command.make("setup", { baseDir: baseDirFlag }).pipe
       const restricted = yield* PreviewBrowserHost.usernsRestricted;
       // The kernel can lack a profile that is on disk, as on a host restored from an image,
       // and only root can read the loaded list, so root reloads it on every run.
-      const needsProfile = isRoot ? restricted : yield* PreviewBrowserHost.sandboxBlocked;
+      const installedProfile = restricted
+        ? yield* PreviewBrowserHost.installedAppArmorProfile.pipe(
+            Effect.mapError(
+              (cause) =>
+                new BrowserSetupStepError({
+                  step: "check AppArmor profiles",
+                  detail: cause.message,
+                }),
+            ),
+          )
+        : undefined;
+      const profilePath = installedProfile ?? PreviewBrowserHost.APPARMOR_PROFILE_PATH;
+      const needsProfile = restricted && (isRoot || installedProfile === undefined);
       const reloadHint =
         restricted && !isRoot
-          ? `\nIf the browser still reports a blocked sandbox, the AppArmor profile at ${PreviewBrowserHost.APPARMOR_PROFILE_PATH} is not loaded. To load it, run:\n\n  ${setupCommand}\n`
+          ? `\nIf the browser still reports a blocked sandbox, the AppArmor profile at ${profilePath} is not loaded. To load it, run:\n\n  ${setupCommand}\n`
           : "";
       const browser = yield* installedBrowser(baseDirPath);
       const missing = Option.isSome(browser)
@@ -175,10 +187,7 @@ const browserSetupCommand = Command.make("setup", { baseDir: baseDirFlag }).pipe
 
       if (needsProfile) {
         // An existing profile may carry an administrator's edits, so it is reloaded as is.
-        const profileOnDisk = yield* fs
-          .exists(PreviewBrowserHost.APPARMOR_PROFILE_PATH)
-          .pipe(Effect.orElseSucceed(() => false));
-        if (!profileOnDisk) {
+        if (installedProfile === undefined) {
           yield* fs
             .writeFileString(
               PreviewBrowserHost.APPARMOR_PROFILE_PATH,
@@ -194,14 +203,11 @@ const browserSetupCommand = Command.make("setup", { baseDir: baseDirFlag }).pipe
               ),
             );
         }
-        yield* runStep("load the AppArmor profile", "apparmor_parser", [
-          "-r",
-          PreviewBrowserHost.APPARMOR_PROFILE_PATH,
-        ]);
+        yield* runStep("load the AppArmor profile", "apparmor_parser", ["-r", profilePath]);
         yield* Console.log(
-          profileOnDisk
-            ? `Reloaded the AppArmor profile at ${PreviewBrowserHost.APPARMOR_PROFILE_PATH} that allows Chrome's sandbox for Raylane's browser.`
-            : `Wrote and loaded the AppArmor profile at ${PreviewBrowserHost.APPARMOR_PROFILE_PATH} that allows Chrome's sandbox for Raylane's browser.`,
+          installedProfile
+            ? `Reloaded the AppArmor profile at ${profilePath} that allows Chrome's sandbox for Raylane's browser.`
+            : `Wrote and loaded the AppArmor profile at ${profilePath} that allows Chrome's sandbox for Raylane's browser.`,
         );
       }
 

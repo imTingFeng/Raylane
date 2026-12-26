@@ -16,6 +16,7 @@ import * as PreviewBrowserHost from "../preview/PreviewBrowserHost.ts";
 import { browserCommand } from "./browser.ts";
 
 const USERNS_RESTRICTION = "/proc/sys/kernel/apparmor_restrict_unprivileged_userns";
+const LEGACY_PROFILE = "/etc/apparmor.d/t3-chrome-headless-shell";
 const BROWSER_ROOT = "/home/me/.raylane/tools/chrome-headless-shell";
 const BROWSER = `${BROWSER_ROOT}/linux64/154/chrome-headless-shell`;
 
@@ -28,7 +29,10 @@ const notFound = (method: string, path: string) =>
   });
 
 /** An Ubuntu host with the userns restriction on, the browser installed, and a system font. */
-const runSetupAsRoot = (input: { readonly profile: string | undefined }) => {
+const runSetupAsRoot = (input: {
+  readonly profile: string | undefined;
+  readonly legacy?: string;
+}) => {
   const files = new Map([
     [USERNS_RESTRICTION, "1\n"],
     [BROWSER, ""],
@@ -36,6 +40,7 @@ const runSetupAsRoot = (input: { readonly profile: string | undefined }) => {
   if (input.profile !== undefined) {
     files.set(PreviewBrowserHost.APPARMOR_PROFILE_PATH, input.profile);
   }
+  if (input.legacy !== undefined) files.set(LEGACY_PROFILE, input.legacy);
   const directories = new Map([
     [BROWSER_ROOT, ["linux64"]],
     [`${BROWSER_ROOT}/linux64`, ["154"]],
@@ -90,6 +95,7 @@ const runSetupAsRoot = (input: { readonly profile: string | undefined }) => {
     return {
       output: (yield* TestConsole.logLines).join("\n"),
       profile: files.get(PreviewBrowserHost.APPARMOR_PROFILE_PATH),
+      legacy: files.get(LEGACY_PROFILE),
       loads: commands.filter((command) => command.startsWith("apparmor_parser")),
     };
   }).pipe(
@@ -107,6 +113,16 @@ const LOAD = `apparmor_parser -r ${PreviewBrowserHost.APPARMOR_PROFILE_PATH}`;
 const CUSTOMIZED_PROFILE = PreviewBrowserHost.APPARMOR_PROFILE.replace(
   "  userns,\n",
   "  userns,\n  deny /tmp/raylane-admin-private/** rw,\n",
+);
+
+it.effect("reloads an existing legacy profile without replacing or duplicating it", () =>
+  Effect.gen(function* () {
+    const result = yield* runSetupAsRoot({ profile: undefined, legacy: CUSTOMIZED_PROFILE });
+    expect(result.loads).toEqual([`apparmor_parser -r ${LEGACY_PROFILE}`]);
+    expect(result.legacy).toBe(CUSTOMIZED_PROFILE);
+    expect(result.profile).toBeUndefined();
+    expect(result.output).toContain(LEGACY_PROFILE);
+  }),
 );
 
 it.effect.each([
