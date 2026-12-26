@@ -43,11 +43,11 @@ vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
   trackRpcRequestSent: () => {},
 }));
 
-async function openDesktopDirectory() {
+async function setUpDirectory(width = 1400) {
   const previous = useWorkspaceLayoutStore.getState().layout;
   const previousUi = useUiStateStore.getState();
   const { innerWidth, innerHeight } = window;
-  await page.viewport(1400, 900);
+  await page.viewport(width, 900);
   useWorkspaceLayoutStore.getState().setDirectoryMode("docked");
   useUiStateStore.getState().setSidebarProjectScopeKeys([]);
   return {
@@ -62,7 +62,8 @@ async function openDesktopDirectory() {
 }
 
 it("keeps two empty folders and limits both new-thread pickers until All projects is chosen", async () => {
-  await using _directory = await openDesktopDirectory();
+  // The project filter lives in the session directory, exposed by the narrow-screen drawer.
+  await using _directory = await setUpDirectory(740);
   const other = threadWithHistory("outside", 1);
   using _environment = installFakeEnvironment([other], {
     extraProjects: [
@@ -80,6 +81,9 @@ it("keeps two empty folders and limits both new-thread pickers until All project
   await router.load();
   await using _app = await render(<AppRoot router={router} />, { router: false });
 
+  const drawer = page.getByRole("button", { name: "Open session directory drawer" });
+  await userEvent.click(drawer);
+  await userEvent.click(page.getByRole("button", { name: "Dock session directory" }));
   const outside = page.getByRole("button", { name: other.title, exact: true });
   await expect.element(outside).toBeVisible();
   const projects = page.getByRole("button", { name: "Filter by project" });
@@ -134,6 +138,8 @@ it("keeps two empty folders and limits both new-thread pickers until All project
       /^(alpha|beta)$/,
     ),
   );
+  // The new home route opens a fresh narrow workspace with the directory tucked away.
+  await userEvent.click(drawer);
   await userEvent.click(projects);
   await userEvent.click(page.getByRole("menuitemcheckbox", { name: "All projects" }));
   await userEvent.keyboard("{Escape}");
@@ -141,7 +147,7 @@ it("keeps two empty folders and limits both new-thread pickers until All project
 });
 
 it("the new-thread project picker follows the manual sidebar project order", async () => {
-  await using _directory = await openDesktopDirectory();
+  await using _directory = await setUpDirectory();
   using _environment = installFakeEnvironment([], {
     extraProjects: [
       { id: ProjectId.make("project-alpha"), title: "alpha" },

@@ -1,4 +1,9 @@
-import { AuthOrchestrationOperateScope, type ContextMenuItem } from "@raylane/contracts";
+import { useAtomValue } from "@effect/atom-react";
+import {
+  AuthOrchestrationOperateScope,
+  THREAD_JUMP_KEYBINDING_COMMANDS,
+  type ContextMenuItem,
+} from "@raylane/contracts";
 import {
   threadRuntimeCanArchive,
   type EnvironmentThreadShell,
@@ -18,7 +23,12 @@ import { useThreadActions } from "~/hooks/useThreadActions";
 import { useRenameThread } from "~/hooks/useRenameThread";
 import { useClientSettings } from "~/hooks/useSettings";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
-import { openCommandPalette } from "~/commandPaletteBus";
+import { isCommandPaletteOpen, openCommandPalette } from "~/commandPaletteBus";
+import { Kbd } from "~/components/ui/kbd";
+import { shortcutLabelForCommand } from "~/keybindings";
+import { isModelPickerOpen } from "~/modelPickerVisibility";
+import { registerCommands, type CommandHandlers } from "~/shortcuts/dispatcher";
+import { primaryServerKeybindingsAtom } from "~/state/server";
 import { contextMenuSourceOf } from "~/contextMenuSource";
 import { readLocalApi } from "~/localApi";
 import {
@@ -43,7 +53,14 @@ import {
 import { useRouter } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { ChevronRightIcon, PlusIcon, SearchIcon, Settings2Icon, XIcon } from "lucide-react";
-import { memo, useState, type MouseEvent, type DragEvent as ReactDragEvent } from "react";
+import {
+  memo,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type DragEvent as ReactDragEvent,
+} from "react";
 
 import { APP_BASE_NAME } from "~/branding";
 import { resolveModelBrand } from "./modelAccent";
@@ -56,6 +73,8 @@ import {
   searchSidebarThreads,
   sortPinnedThreadsForSidebar,
   sortThreadsForSidebar,
+  threadShortcutContext,
+  useThreadJumpHintsVisible,
 } from "~/components/Sidebar.logic";
 import { useWorkspaceLayoutStore } from "~/components/workspace/workspaceLayoutStore";
 import { useHandleNewThread } from "~/hooks/useHandleNewThread";
@@ -95,6 +114,7 @@ function rowTone(thread: EnvironmentThreadShell, localVisitedAt: string | undefi
 const SessionRow = memo(function SessionRow({
   thread,
   active,
+  jumpLabel,
   onOpen,
   onMenu,
   renaming,
@@ -102,6 +122,7 @@ const SessionRow = memo(function SessionRow({
 }: {
   readonly thread: EnvironmentThreadShell;
   readonly active: boolean;
+  readonly jumpLabel: string | null;
   readonly onMenu: (event: MouseEvent, thread: EnvironmentThreadShell) => void;
   readonly renaming: boolean;
   readonly onRename: (thread: EnvironmentThreadShell, title: string | null) => void;
@@ -168,10 +189,14 @@ const SessionRow = memo(function SessionRow({
           >
             {title}
           </button>
-          {thread.issues?.length ||
-          thread.pullRequests.length ||
-          thread.branchPullRequest ||
-          thread.linkedPullRequest ? (
+          {jumpLabel ? (
+            <Kbd aria-hidden data-jump-hint>
+              {jumpLabel}
+            </Kbd>
+          ) : thread.issues?.length ||
+            thread.pullRequests.length ||
+            thread.branchPullRequest ||
+            thread.linkedPullRequest ? (
             <V2SessionLinks thread={thread} isFocused={active} onActivate={onOpen} />
           ) : (
             <span className="rl-row-time">{formatRelativeTimeLabel(thread.updatedAt)}</span>
@@ -185,6 +210,8 @@ const SessionRow = memo(function SessionRow({
 export function RaylaneSidebar() {
   const gt = useGT();
   const router = useRouter();
+  const sidebar = useRef<HTMLElement>(null);
+  const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const [query, setQuery] = useState("");
   const [settledOpen, setSettledOpen] = useState(false);
   const projects = useProjects();
@@ -214,7 +241,10 @@ export function RaylaneSidebar() {
     nonPinned.filter((t) => t.settledOverride !== "settled"),
     (group) => !group.isScratch,
     projectByKey,
-  );
+  ).map(({ group, threads }) => {
+    const open = expanded[group.projectKey] ?? true;
+    return { group, open, threads: open && !searching ? sortThreadsForSidebar(threads) : [] };
+  });
   const settled = sortSettledThreads(
     nonPinned.filter(
       (t) =>
@@ -251,6 +281,56 @@ export function RaylaneSidebar() {
       params: buildThreadRouteParams(scopeThreadRef(thread.environmentId, thread.id)),
     });
   };
+
+  const rows = searching
+    ? matches
+    : [...pinned, ...folders.flatMap((folder) => folder.threads), ...(settledOpen ? settled : [])];
+  const showHints = useThreadJumpHintsVisible(keybindings, routeThreadRef);
+  const jumpLabels = new Map<EnvironmentThreadShell, string>();
+  if (showHints) {
+    const context = threadShortcutContext(routeThreadRef);
+    for (const [index, command] of THREAD_JUMP_KEYBINDING_COMMANDS.entries()) {
+      const thread = rows[index];
+      if (!thread) break;
+      const label = shortcutLabelForCommand(keybindings, command, { context });
+      if (label) jumpLabels.set(thread, label);
+    }
+  }
+
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Register shortcuts for the visible rows while this sidebar is mounted.
+  useEffect(() => {
+    const navigate = (event: KeyboardEvent, index: number) => {
+      const target = rows[index];
+      if (!target) return false;
+      event.preventDefault();
+      event.stopPropagation();
+      openThread(target);
+      return true;
+    };
+    const step = (event: KeyboardEvent, direction: -1 | 1) => {
+      if (!routeThreadRef) return navigate(event, direction === 1 ? 0 : rows.length - 1);
+      const index = rows.findIndex(
+        (t) => t.environmentId === routeThreadRef.environmentId && t.id === routeThreadRef.threadId,
+      );
+      return index !== -1 && navigate(event, index + direction);
+    };
+    const commands: CommandHandlers = {
+      "thread.previous": (event) => step(event, -1),
+      "thread.next": (event) => step(event, 1),
+    };
+    for (const [index, command] of THREAD_JUMP_KEYBINDING_COMMANDS.entries()) {
+      commands[command] = (event) => navigate(event, index);
+    }
+    return registerCommands(commands, {
+      when: (event) =>
+        !event.repeat &&
+        !isCommandPaletteOpen() &&
+        !isModelPickerOpen() &&
+        !sidebar.current?.closest("[inert]") &&
+        !(event.target instanceof Element && event.target.closest("[data-keybinding-capture]")),
+      context: () => threadShortcutContext(routeThreadRef),
+    });
+  }, [openThread, routeThreadRef, rows]);
 
   const [renamingKey, setRenamingKey] = useState<string | null>(null);
   const rename = useRenameThread();
@@ -375,6 +455,7 @@ export function RaylaneSidebar() {
     <SessionRow
       key={`${thread.environmentId}:${thread.id}`}
       thread={thread}
+      jumpLabel={jumpLabels.get(thread) ?? null}
       active={activeKey === `${thread.environmentId}:${thread.id}`}
       onOpen={openThread}
       onMenu={threadMenu}
@@ -384,7 +465,7 @@ export function RaylaneSidebar() {
   );
 
   return (
-    <aside className="rl-side" aria-label={gt("Workspace")}>
+    <aside ref={sidebar} className="rl-side" aria-label={gt("Workspace")}>
       <div className="rl-brand" data-window-drag>
         <span className="rl-logo" aria-hidden>
           <i />
@@ -433,8 +514,7 @@ export function RaylaneSidebar() {
                 {pinned.map(row)}
               </section>
             ) : null}
-            {folders.map(({ group, threads: groupThreads }) => {
-              const open = expanded[group.projectKey] ?? true;
+            {folders.map(({ group, open, threads: groupThreads }) => {
               const projectRef =
                 group.memberProjectRefs[0] ?? scopeProjectRef(group.environmentId, group.id);
               return (
@@ -461,7 +541,7 @@ export function RaylaneSidebar() {
                       <PlusIcon size={13} />
                     </button>
                   </h6>
-                  {open ? sortThreadsForSidebar(groupThreads).map(row) : null}
+                  {open ? groupThreads.map(row) : null}
                 </section>
               );
             })}
