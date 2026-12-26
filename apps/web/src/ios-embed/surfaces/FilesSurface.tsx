@@ -142,9 +142,8 @@ export function FilesSurface({
       );
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   };
 
   const openFilePath = async (filePath: string, highlightLine?: number) => {
@@ -182,9 +181,8 @@ export function FilesSurface({
       });
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setFileLoading(false);
     }
+    setFileLoading(false);
   };
 
   // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Loads initial directory listing and optional initialFilePath from host gateway over the iOS bridge.
@@ -263,9 +261,8 @@ export function FilesSurface({
       setSearchResults(res.results);
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setSearching(false);
     }
+    setSearching(false);
   };
 
   if (!projectId) {

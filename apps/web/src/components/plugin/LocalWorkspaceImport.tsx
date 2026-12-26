@@ -138,9 +138,8 @@ function ConnectedImport(props: Props) {
       await task();
     } catch (e) {
       setError(e instanceof Error ? e.message : gt("Import failed."));
-    } finally {
-      setPending(false);
     }
+    setPending(false);
   }
   const scan = () =>
     run(async () => {
