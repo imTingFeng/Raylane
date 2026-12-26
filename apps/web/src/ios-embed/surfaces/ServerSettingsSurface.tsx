@@ -253,9 +253,8 @@ export function ServerSettingsSurface({
       }
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   };
 
   // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Fetches redacted ServerSettings and provider catalog over the iOS native bridge on connect.
@@ -293,9 +292,8 @@ export function ServerSettingsSurface({
       setNotice(l10nText(`Saved ${label.en}.`, `已保存${label.zh}。`));
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   };
 
   const openCategory = (next: SettingsCategoryId) => {
