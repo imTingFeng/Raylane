@@ -38,6 +38,16 @@ jobs:
                 color: "fbca04",
                 description: "Issue needs maintainer review and initial categorization.",
               },
+              {
+                name: "via-triage",
+                color: "c5def5",
+                description: "Report prepared through the triage workflow.",
+              },
+              {
+                name: "needs more info",
+                color: "d876e3",
+                description: "Waiting for the reporter to provide requested details.",
+              },
             ];
 
             for (const label of managedLabels) {
