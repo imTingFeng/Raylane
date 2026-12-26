@@ -1,34 +1,19 @@
-<!--
-Read CONTRIBUTING.md before opening a PR. Review capacity is limited, and meeting
-the requirements does not guarantee review or merging. Solve one underlying problem.
-The same requirements apply to drafts. Draft status does not defer triage or closure.
-Use a conventional commit title in plain language, such as "fix(web): new threads no longer spike CPU".
--->
+<!-- Use a Conventional Commit title in plain English. Target develop until the approved cutover. -->
 
 ## Problem
 
-<!-- Explain the problem in a sentence or two. Include expected behavior and
-reproduction steps or environment where relevant. -->
+<!-- Link the Issue or maintainer request. Small editorial corrections can explain the issue here. -->
 
 ## Change
 
-<!-- Explain how this fixes the problem. If it spans components or clients,
-explain why those changes are needed for the same fix. Split independent fixes. -->
+<!-- Explain the fix and any compatibility or upgrade considerations. -->
 
 ## Scope
 
-<!-- We accept bug fixes, not features. Link the issue that shows the bug. For a
-small fix of an obvious bug, say why it needs no issue. If a maintainer asked for
-this PR, link the request. -->
+<!-- Identify affected platforms and any related changes that need to land together. -->
 
 ## Verification
 
-<!-- Describe the focused tests or manual checks you ran and the observed results
-for the changed behavior. State anything you could not check. "Tests pass" alone
-is insufficient; broad repo-wide checks are not required.
+<!-- Include the commands or scenarios tested, observed results, and any checks still pending. Distinguish a source review from an installed build or device test. -->
 
-For UI changes, include clear before/after screenshots. Include a short recording
-when motion, timing, transitions, or interaction details are needed to demonstrate
-the change. Upload evidence to GitHub and embed or link it here. Never commit PR-only assets. -->
-
-<!-- If you used an agent, end with the model and harness that did the work. -->
+<!-- For UI changes, attach redacted before/after evidence to the PR. Keep credentials, private logs and pairing links out. If an agent helped, identify the model and harness. -->

@@ -1,3 +1,4 @@
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
 import { visibleThreadPullRequests } from "@raylane/client-runtime/thread-pull-requests";
 import {
   EnvironmentId,
@@ -12,7 +13,11 @@ import { lazy, Suspense } from "react";
 
 import type { ShortcutMatchContext } from "~/keybindings";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
-import { type LinkedItemsSurface, useRightPanelStore } from "~/rightPanelStore";
+import {
+  type LinkedItemsSurface,
+  type RightPanelSurface,
+  useRightPanelStore,
+} from "~/rightPanelStore";
 import { useQuietThreadShell, useServerConfigs } from "~/state/entities";
 import { RightPanelSheet } from "../../RightPanelSheet";
 import { ThreadPullRequestsMiniList } from "../../ThreadStatusIndicators";
@@ -20,7 +25,13 @@ import { PullRequestDetailGhost } from "../../pullRequest/PullRequestGhosts";
 import { PullRequestsUnavailableState } from "../../pullRequest/PullRequestsUnavailableState";
 import { pullRequestPanelContext } from "../../pullRequest/pullRequestDetail.logic";
 import { ThreadDetailsIssueRows } from "../ThreadDetailsIssueRows";
+import { Spinner } from "../../ui/spinner";
 
+const FamilyCollaborationOverviewPanel = lazy(() =>
+  import("../FamilyCollaborationOverviewPanel").then((m) => ({
+    default: m.FamilyCollaborationOverviewPanel,
+  })),
+);
 const IssueDetailPanel = lazy(() =>
   import("../../issue/IssueDetailPanel").then((m) => ({ default: m.IssueDetailPanel })),
 );
@@ -37,7 +48,40 @@ interface V2LinkedItemsPanelProps {
   readonly animationDurationMs: number;
 }
 
-export function V2LinkedItemsPanel({
+export function V2LinkedItemsPanel(
+  props: Omit<V2LinkedItemsPanelProps, "surface"> & {
+    readonly surface: LinkedItemsSurface | Extract<RightPanelSurface, { kind: "collaboration" }>;
+  },
+) {
+  const gt = useGT();
+  const { surface, threadRef } = props;
+  if (surface.kind !== "collaboration")
+    return <LinkedIssuesAndPullRequests {...props} surface={surface} />;
+  return (
+    <aside
+      data-v2-panel-kind="collaboration"
+      aria-label={gt("Multi-agent tree overview")}
+      className="absolute inset-y-0 end-0 z-30 flex min-h-0 w-full max-w-md flex-col border-s bg-background shadow-sm lg:static lg:w-[min(42vw,28rem)] lg:shadow-none"
+    >
+      <header className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
+        <h2 className="flex-1 text-sm font-medium">{gt("Multi-agent tree overview")}</h2>
+        <button
+          type="button"
+          className="v2-header-ghost"
+          aria-label={gt("Close")}
+          onClick={() => useRightPanelStore.getState().close(threadRef)}
+        >
+          <XIcon size={15} aria-hidden />
+        </button>
+      </header>
+      <Suspense fallback={<Spinner size="sm" />}>
+        <FamilyCollaborationOverviewPanel key={scopedThreadKey(threadRef)} threadRef={threadRef} />
+      </Suspense>
+    </aside>
+  );
+}
+
+function LinkedIssuesAndPullRequests({
   threadRef,
   surface,
   getShortcutContext,

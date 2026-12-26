@@ -239,9 +239,8 @@ export function ControlCenterSurface({
       syncMetrics(planeRes, nextApprovals);
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   };
 
   const loadSubSection = async (target: ControlSection) => {
@@ -353,9 +352,8 @@ export function ControlCenterSurface({
       await refreshCore();
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setBusyKey(null);
     }
+    setBusyKey(null);
   };
 
   const handlePatchConfig = async (plugin: ControlPlanePluginItem) => {
@@ -397,9 +395,8 @@ export function ControlCenterSurface({
       await refreshCore();
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setBusyKey(null);
     }
+    setBusyKey(null);
   };
 
   const handleReloadPlugins = async () => {
@@ -414,9 +411,8 @@ export function ControlCenterSurface({
       await refreshCore();
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setBusyKey(null);
     }
+    setBusyKey(null);
   };
 
   const handleApproval = async (requestId: string, decision: "approve" | "reject") => {
@@ -434,9 +430,8 @@ export function ControlCenterSurface({
       await refreshCore();
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setBusyKey(null);
     }
+    setBusyKey(null);
   };
 
   const handleTaskToggle = async (task: ScheduledTaskItem, enabled: boolean) => {
@@ -456,9 +451,8 @@ export function ControlCenterSurface({
       await loadSubSection("tasks");
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setBusyKey(null);
     }
+    setBusyKey(null);
   };
 
   const handleTaskRunNow = async (task: ScheduledTaskItem) => {
@@ -471,9 +465,8 @@ export function ControlCenterSurface({
       );
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setBusyKey(null);
     }
+    setBusyKey(null);
   };
 
   const pendingApprovals = approvals.filter((item) => item.status === "pending");

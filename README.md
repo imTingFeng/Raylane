@@ -3,19 +3,19 @@
 <p align="center">
   <strong>Open, zero-telemetry, plugin-first multi-agent AI coding workspace</strong><br />
   <strong>English</strong> · <a href="./README.zh-CN.md">简体中文</a><br />
-  <a href="https://cobyte.didyou.eat">cobyte.didyou.eat</a> ·
+  <a href="https://github.com/imTingFeng/Raylane">GitHub</a> ·
   <a href="https://github.com/imTingFeng/Raylane/releases">Releases</a> ·
   <a href="./docs/raylane/README.md">Architecture Docs</a> ·
   <a href="./docs/raylane/DEVELOPMENT_STATUS.md">Status Ledger</a>
 </p>
 
 <p align="center">
-  <a href="https://cobyte.didyou.eat">
+  <a href="https://github.com/imTingFeng/Raylane">
     <img src="./.github/readme/hero.webp" width="100%" alt="Raylane desktop workspace and mobile approval companion" />
   </a>
 </p>
 
-> **Independent Open-Source Project Notice**: **Raylane** is an independent open-source project evolved from MIT-licensed source code originally created by T3 Tools, Inc. Raylane is **not affiliated with, endorsed by, or sponsored by T3 Tools, Inc.** All local runtime state is strictly isolated under `~/.raylane/` (never mutating `~/.bytedock/`, `~/.t3-plus/`, or `~/.t3/`), and all outbound commercial telemetry / crash reporting is stripped and statically gated in CI (`scripts/check-zero-telemetry.ts`).
+> **Independent Open-Source Project Notice**: **Raylane** is an independent open-source project evolved from MIT-licensed source code originally created by T3 Tools, Inc. Raylane is **not affiliated with, endorsed by, or sponsored by T3 Tools, Inc.** All local runtime state is strictly isolated under `~/.raylane/` (never mutating `~/.cobyte/`, `~/.bytedock/`, `~/.t3-plus/`, or `~/.t3/`), and all outbound commercial telemetry / crash reporting is stripped and statically gated in CI (`scripts/check-zero-telemetry.ts`).
 
 ---
 

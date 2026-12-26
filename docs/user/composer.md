@@ -122,7 +122,7 @@ that support Web Locks also recover cleanup after a crash, without deleting a
 temporary chat still owned by another open window. Keep the app's local storage
 until pending cleanup has completed.
 
-Temporary chats are not an incognito mode. T3 marks conversation records as deleted
+Temporary chats are not an incognito mode. Raylane marks conversation records as deleted
 but retains database history. Project changes, Git checkpoints, provider-owned
 history, logs and backups are not erased by closing a temporary chat.
 
@@ -326,7 +326,6 @@ and use **Attach again** or remove the missing file before sending.
 Use the composer's microphone or `mod+shift+d` to dictate into your draft. Audio
 is transcribed on an environment you choose in **Settings → Voice**, or on the Mac
 with Apple Speech in the macOS desktop app; nothing is sent until you choose one.
-See [Voice input](./voice-input.md).
 
 ## Voice input on mobile
 
@@ -341,7 +340,7 @@ choose the environment, and confirm. Finished recordings go only to that environ
 even when a draft belongs to another one. This also works on phones without local
 speech recognition. If the chosen environment disconnects, dictation stops; it never
 switches hosts. Choose **This device** to revoke access and discard pending audio.
-For [cloud dictation](./voice-input.md#choose-where-audio-goes), open **Cloud providers**
+For cloud dictation, open **Cloud providers**
 under the environment in **Settings → Voice** and confirm which provider may receive recordings.
 On Android, keep Raylane open while recording and transcribing.
 

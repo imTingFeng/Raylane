@@ -136,6 +136,7 @@ export function BrowserPreviewSurface({
           const mime = snap?.mimeType ?? "image/png";
           setSnapshotUrl(img.startsWith("data:") ? img : `data:${mime};base64,${img}`);
           setHtmlPreviewText(null);
+          setLoading(false);
           return;
         }
       }
@@ -163,9 +164,8 @@ export function BrowserPreviewSurface({
       }
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   };
 
   const handleViewportToggle = (next: ViewportPreset) => {

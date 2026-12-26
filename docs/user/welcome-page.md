@@ -10,7 +10,7 @@ To see the page again, go to **Settings → About → Welcome page** and select
 
 The hosted app at app.cobyte.didyou.eat does not open the page. With no computer connected,
 it asks you to sign in to Raylane Connect, then to install Raylane and run
-`t3 connect` on your computer. From home, it adds compatible computers linked to your account and
+`raylane connect` on your computer. From home, it adds compatible computers linked to your account and
 opens the app. To add more computers later, use **Settings → Environments**.
 
 If Raylane cannot confirm the workspace during startup, it shows

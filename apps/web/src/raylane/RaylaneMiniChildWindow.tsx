@@ -333,26 +333,26 @@ export const RaylaneMiniChildWindow = memo(function RaylaneMiniChildWindow({
   const items = thread?.projection.turnItems ?? [];
   const entries = buildMiniEntries(items, settled);
 
+  const sendDraft = async (target: ScopedThreadRef, text: string) => {
+    const res = await startTurn({
+      environmentId: target.environmentId,
+      input: {
+        threadId: target.threadId,
+        message: { messageId: newMessageId(), role: "user", text, attachments: [] },
+        runtimeMode: thread?.projection.thread.runtimeMode ?? DEFAULT_RUNTIME_MODE,
+        interactionMode: DEFAULT_INTERACTION_MODE,
+        dispatchMode: "queue",
+      },
+    });
+    if (res._tag === "Success") setDraft("");
+  };
+
   const handleSend = async (event: FormEvent) => {
     event.preventDefault();
     const text = draft.trim();
     if (!childRef || !text || !canOperate || sending) return;
     setSending(true);
-    try {
-      const res = await startTurn({
-        environmentId: childRef.environmentId,
-        input: {
-          threadId: childRef.threadId,
-          message: { messageId: newMessageId(), role: "user", text, attachments: [] },
-          runtimeMode: thread?.projection.thread.runtimeMode ?? DEFAULT_RUNTIME_MODE,
-          interactionMode: DEFAULT_INTERACTION_MODE,
-          dispatchMode: "queue",
-        },
-      });
-      if (res._tag === "Success") setDraft("");
-    } finally {
-      setSending(false);
-    }
+    await sendDraft(childRef, text).finally(() => setSending(false));
   };
 
   return (

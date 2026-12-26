@@ -1,6 +1,10 @@
 import "~/index.css";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { scopeProjectRef } from "@raylane/client-runtime/environment";
+import {
+  createDefaultWorkspaceLayout,
+  setDirectoryMode,
+} from "@raylane/client-runtime/state/workspace-layout";
 import { ProjectId } from "@raylane/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@raylane/contracts/settings";
 import type * as Context from "effect/Context";
@@ -43,12 +47,15 @@ vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
   trackRpcRequestSent: () => {},
 }));
 
-async function openDesktopDirectory() {
+async function setUpDirectory(width = 1400) {
   const previous = useWorkspaceLayoutStore.getState().layout;
   const previousUi = useUiStateStore.getState();
   const { innerWidth, innerHeight } = window;
-  await page.viewport(1400, 900);
-  useWorkspaceLayoutStore.getState().setDirectoryMode("docked");
+  await page.viewport(width, 900);
+  // Other browser files can leave the main draft behind a saved dock tab.
+  useWorkspaceLayoutStore.setState({
+    layout: setDirectoryMode(createDefaultWorkspaceLayout(), "docked"),
+  });
   useUiStateStore.getState().setSidebarProjectScopeKeys([]);
   return {
     [Symbol.asyncDispose]() {
@@ -61,8 +68,13 @@ async function openDesktopDirectory() {
   };
 }
 
+function draftProjectPicker() {
+  return page.getByRole("heading").getByRole("combobox");
+}
+
 it("keeps two empty folders and limits both new-thread pickers until All projects is chosen", async () => {
-  await using _directory = await openDesktopDirectory();
+  // The project filter lives in the session directory, exposed by the narrow-screen drawer.
+  await using _directory = await setUpDirectory(740);
   const other = threadWithHistory("outside", 1);
   using _environment = installFakeEnvironment([other], {
     extraProjects: [
@@ -80,6 +92,9 @@ it("keeps two empty folders and limits both new-thread pickers until All project
   await router.load();
   await using _app = await render(<AppRoot router={router} />, { router: false });
 
+  const drawer = page.getByRole("button", { name: "Open session directory drawer" });
+  await userEvent.click(drawer);
+  await userEvent.click(page.getByRole("button", { name: "Dock session directory" }));
   const outside = page.getByRole("button", { name: other.title, exact: true });
   await expect.element(outside).toBeVisible();
   const projects = page.getByRole("button", { name: "Filter by project" });
@@ -111,12 +126,10 @@ it("keeps two empty folders and limits both new-thread pickers until All project
   );
   await expectFilteredOptions();
   await userEvent.click(page.getByRole("option", { name: /beta/ }));
-  await vi.waitFor(() =>
-    expect(document.querySelector("[data-draft-project-trigger]")?.textContent).toContain("beta"),
-  );
-  await userEvent.click(
-    page.elementLocator(document.querySelector<HTMLElement>("[data-draft-project-trigger]")!),
-  );
+  const picker = draftProjectPicker();
+  await expect.element(picker).toBeVisible();
+  await expect.element(picker).toHaveTextContent("beta");
+  await userEvent.click(picker);
   await expectFilteredOptions();
   await userEvent.keyboard("{Escape}");
 
@@ -129,11 +142,10 @@ it("keeps two empty folders and limits both new-thread pickers until All project
   await vi.waitFor(() => expect(document.querySelector("[data-draft-project-trigger]")).toBeNull());
   await expect.element(outside).not.toBeInTheDocument();
   await router.navigate({ to: "/" });
-  await vi.waitFor(() =>
-    expect(document.querySelector("[data-draft-project-trigger]")?.textContent).toMatch(
-      /^(alpha|beta)$/,
-    ),
-  );
+  await expect.element(picker).toBeVisible();
+  await vi.waitFor(() => expect(picker.element().textContent).toMatch(/^(alpha|beta)$/));
+  // The new home route opens a fresh narrow workspace with the directory tucked away.
+  await userEvent.click(drawer);
   await userEvent.click(projects);
   await userEvent.click(page.getByRole("menuitemcheckbox", { name: "All projects" }));
   await userEvent.keyboard("{Escape}");
@@ -141,7 +153,7 @@ it("keeps two empty folders and limits both new-thread pickers until All project
 });
 
 it("the new-thread project picker follows the manual sidebar project order", async () => {
-  await using _directory = await openDesktopDirectory();
+  await using _directory = await setUpDirectory();
   using _environment = installFakeEnvironment([], {
     extraProjects: [
       { id: ProjectId.make("project-alpha"), title: "alpha" },
@@ -172,13 +184,11 @@ it("the new-thread project picker follows the manual sidebar project order", asy
     router: false,
   });
   // The shell snapshot has arrived once the sidebar lists the project.
-  await expect.element(page.getByText("render", { exact: true }).first()).toBeVisible();
-  const trigger = await vi.waitFor(() => {
-    const button = document.querySelector<HTMLElement>("[data-draft-project-trigger]");
-    if (!button) throw new Error("The draft project picker did not render.");
-    return button;
-  });
-  await userEvent.click(page.elementLocator(trigger));
+  await expect.element(page.getByRole("button", { name: "New session in render" })).toBeVisible();
+  const picker = draftProjectPicker();
+  await expect.element(picker).toBeVisible();
+  await expect.element(picker).toHaveTextContent("render");
+  await userEvent.click(picker);
   await expect.element(page.getByRole("option", { name: "beta" })).toBeVisible();
 
   // The draft's own project leads; the rest keep the sidebar's order.

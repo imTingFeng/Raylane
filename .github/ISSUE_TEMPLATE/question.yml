@@ -1,0 +1,13 @@
+name: Usage question
+description: Ask a non-sensitive question about setup, behavior or development.
+title: "[Question] "
+labels:
+  - needs-triage
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: Include the Raylane version, operating system and steps you tried. Omit personal paths, tokens and pairing links.
+    validations:
+      required: true

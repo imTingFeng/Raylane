@@ -2,30 +2,28 @@
 
 [English](./raylane-adoption-plan.md)
 
-**首个里程碑**是完成第 1～4 节和第 5 节的分支整合、工作目录独立，再转到 Raylane 内继续开发、修复问题和准备发布。历史会话单独迁移，不阻塞切换。在最后一节验收通过前保留旧安装。
+**设备验收与仓库阶段分开记录。** 使用现有 CoByte 远程会话，在独立工作树中开发 Raylane。切换工具前，在隔离环境验证第 1–5 节和第 13–14 节的远程恢复能力。历史会话可以另行迁移，保留原安装以便回退。
 
 空框表示结果仍需确认，部分功能已有实现。勾选时记录版本、环境和实际结果。清单本身不授权导入账号、发布、推送或删除。
 
 ## 核对基线 · 2026-12-25
 
-- 远端有三个分支。`develop` 的 `359cc97b` 已整合 Raylane 工作区。本文提交前，`fix/raylane-rename-regressions` 的 `e17be2c4` 领先四个提交。`main` 的 `45227469` 仍是 CoByte。
+分支处理、测试证据和开发基线见[第一阶段决策记录](./phase-one-decisions.zh-CN.md)。下方个人使用验收单独跟踪各设备的任务。
+
+- [开源协作与发布计划](./open-source-release-architecture.zh-CN.md)记录了已确认的方向、npm 查询结果和换机步骤。当前仍从 `develop` 开分支，单主干切换尚未执行。
+- 归档基线为 `develop` 的 `a92b23aa`。`main` 和 `develop` 分别有 1 和 109 个独有提交。先核对远端品牌清理分支 `8493e7b4` 和本地迁移测试 `48ac4519`。
 - [x] `feat/raylane-client-ui` 已通过 `78af62f4` 合入，远端分支已删除。
-- 之前的 Windows 主机仍保留本地 `feat/raylane-client-ui` 与 `feat/raylane-migration`，后者当时与 `develop` 一致。本次核对的主机没有这两个本地分支，当前仓库有独立的 `.git` 目录。
-- 据原主机记录，`E:\Program\Raylane` 已安装 Client `0.1.0-local.34` 和 Server `0.1.0-local.36`，当时本机接口返回 HTTP 200。本次核对的主机没有该安装目录及下述测试报告，账号盘点亦沿用原记录，需回原机复核。
+- [ ] 每台设备分别记录系统、Client 和 Server 版本、源码提交、安装方式与实测结果。本机路径、账号名称和原始证据单独私存。
 
 ## P0 · 切换日常开发
 
 ### 1. 订阅和模型
 
-上次记录显示签名问题已修复，识别到 7 个供应商配置文件和 12 个登录状态文件。导入前先复核以下起点。
+迁移测试使用临时样本，与日常 Server、数据库、端口和远程连接隔离。报告不得包含会话登录信息、密钥或令牌。
 
 - [ ] 在控制中心审批后完成受保护的供应商导入，确认目标 Server 身份保持不变。
-- [ ] Codex 当时已认证，验证真实对话和额度。
-- [ ] Antigravity 当时已启用，迁移账号和登录状态，确认原个人订阅、模型和额度。
-- [ ] Claude (CoByte) 已导入配置，完成认证并启用。
-- [ ] Colab 已导入配置，完成认证并启用。
-- [ ] FableAI 已导入配置，完成认证并启用。
-- [ ] 默认 Claude 当时未认证，核对重复实例后决定是否保留。
+- [ ] 在私有清单记录待验证的供应商，检查重复实例。停用的账号需主动启用。
+- [ ] 逐项验证获准使用的供应商在目标环境中的认证、订阅、模型和额度。
 - [ ] 逐个核对模型列表、自定义模型与思考强度。
 - [ ] 验证额度、用量统计与刷新机制，每个实际使用的供应商至少完成一次真实对话。
 
@@ -36,7 +34,7 @@
 - [ ] 核对快捷键、外观、语言和个人偏好。
 - [ ] 核对自动化和定时任务，避免两个 Server 重复执行。
 - [ ] 新建会话，确认能够读取项目指令和开发上下文。
-- [ ] 核实 Git 作者和提交者均使用 `imTingFeng`，不带公司邮箱。
+- [ ] 公开提交前核实 Git 作者和提交者身份，使用本人指定的个人邮箱或 GitHub 隐私邮箱。
 
 ### 3. 真实开发验收
 
@@ -55,7 +53,7 @@
 
 原记录称首批 6 个改名失败已修复，另发现 6 个。此前超时的 860 个文件已低并发重跑，其中 342 个失败在旧版本同名测试中也能复现。将这些历史失败与确认的改名回归分开记录。
 
-原机报告位于 `%LOCALAPPDATA%\Temp\raylane-recheck-359cc97b\original-95.csv` 和同目录的 `retry-failures.csv`。
+基线与重试报告私存。对外只提供脱敏的用例名、平台信息和结果。
 
 - [ ] 修复 5 个 TypeScript / Swift 配对协议固定样本，验证 iOS、桌面端和 Server 互操作。（2026-12-25 Windows，`fix/raylane-rename-regressions`：已同步更新 `packages/surface-bridge/src/remote.test.ts`、`ios/Tests/RaylaneCoreTests/GoldenVectorFixture.swift` 及 APNs `raylane.push.v1` 跨端样本；TS 侧 9 个相关测试文件 82 用例全过，TS/Swift 24 项 Track 0 向量与 APNs 密文字节级一致；待 macOS 实跑 `swift test` 最终勾闭。）
 - [x] 修复 GitHub 仓库解析中 1 个用户名大小写规范化断言。（2026-12-25 Windows，`fix/raylane-rename-regressions`：`packages/source-control-github/src/server/gitHubRepositoryResolution.test.ts` 18/18 通过。）
@@ -63,19 +61,21 @@
 
 ### 5. 分支和工作目录
 
-**保护 Git 公共目录。** 原机的 `E:\Raylane` 依赖 `E:\CoByte\.git`。在原机用 `git worktree list` 和 `git rev-parse --path-format=absolute --git-common-dir` 复核。只要还有工作树依赖它，就不能删除 `E:\CoByte`。
+**保护 Git 公共目录。** 移动或清理工作树前检查 `git worktree list` 与 `git rev-parse --path-format=absolute --git-common-dir`。其他工作树仍依赖公共目录时必须保留。
 
-- [ ] 验证修复并通过必要检查，获批后将 `fix/raylane-rename-regressions` 合入 `develop` 并推送 `develop`。
+- [x] 已确认远端 `origin/develop` 的 `a92b23aa` 包含改名修复分支末次提交 `e17be2c4`。平台验证继续按第 4 节跟踪。
 - [ ] 确认远端已包含修复分支后再清理。原机的两个本地功能分支删除前分别复查是否有独有提交。
-- [ ] 将 `E:\Raylane` 整理为独立主仓库，复核历史、远端、本地改动和工作树依赖。
-- [ ] 检查 `E:\CoByte-resume` 和临时工作树，仅清理确认不用且获批的对象，统一后续开发分支和工作树路径。
+- [ ] 核实主仓库、历史、远端、本地改动和工作树依赖。
+- [ ] 确认没有独有改动并取得授权后再清理不用的工作树。
 
 ### 6. 品牌更名收尾
 
-- [ ] 排查运行时旧名、仓库地址、旧 GitHub 用户名、CLI 命令、环境变量和配置目录。
+- [x] 排查运行时旧名、仓库地址、旧 GitHub 用户名、CLI 命令、环境变量和配置目录。
 - [ ] 检查 Windows 启动器、快捷方式、卸载信息、安装包名称、图标与版本信息。
-- [ ] 检查 GitHub Actions、主分支发布配置、README、开发文档与安装说明。
+- [x] 检查 GitHub Actions、主分支发布配置、README、开发文档与安装说明。
 - [ ] 核实迁移与恢复路径后清理不再需要的兼容逻辑，保留历史提交与设计归档。
+
+2026-12-25 Windows · [品牌审计报告](./brand-cleanup-audit.md)记录了从 `develop` 的 `25274c87` 创建的 `chore/raylane-brand-cleanup` 分支。已勾选项限源码与配置审查。Windows 打包脚本及安装器配置测试已通过，安装后的快捷方式、注册表、卸载和版本资源仍待实机核对。外部服务、签名及迁移恢复仍待验收。
 
 ## P1 · Client 初版验收
 
@@ -141,7 +141,7 @@
 
 ### 14. 远程访问与 WebRTC
 
-- [ ] 实测本机与家中电脑互连，切换 LAN、WebRTC 和 Relay，记录 P2P 直连成功率与延迟。
+- [ ] 两台测试机使用独立配对连接。验证 LAN、WebRTC 和 Relay，记录直连成功率与延迟，保留现有远程配对。
 - [ ] 验证网络中断自动恢复和 Relay 不可用时的降级。
 - [ ] 远程访问项目、会话和终端，验证多主机切换。
 - [ ] 用 macOS 浏览器连接 Windows Server，验证 iPhone 在 Wi-Fi 和蜂窝网络间切换。
@@ -171,18 +171,16 @@
 
 ### 18. npm 包与插件
 
-- [ ] 确认 `raylane` 包与 `@raylane` 组织所有权，配置 `@raylane/plugin-sdk` 和 `@raylane/plugin-ui-renderer`。
-- [ ] 配置 npm Trusted Publishing，执行 SDK 发布包完整性检查。
-- [ ] 使用正式签名替换本地测试签名，重新生成插件发布目录，验证在线安装与离线加载。
+- [ ] 按[注册表查询记录](./open-source-release-architecture.zh-CN.md)核对 `raylane`、`@raylane` 和两个 SDK 的实际权限。公开查询没有确认归属或可注册性。
+- [ ] 验证 CLI 和 SDK 包内容、受信任发布配置和来源证明。保持工作区包私有，发布需单独批准。
+- [ ] 用正式签名重新生成插件目录，验证在线安装和离线加载。
 
 ### 19. GitHub 切换与发布体系
 
-- [ ] 获批后将验证完成的 `develop` 合入 `main`，核对默认分支、分支保护及 Actions Secrets 与 Variables。
-- [ ] 配置正式域名，核对 Relay、插件下载和更新服务地址。
-- [ ] 配置 Windows 正式代码签名，验证自动更新渠道并制作首个正式版安装包。
-- [ ] 发布已获批的 GitHub Release。
-- [ ] 发布已获批的 npm 包。
-- [ ] 分发已获批的 TestFlight 版本。
+- [ ] 按[分阶段计划](./open-source-release-architecture.zh-CN.md)复核分支、开源治理与 CI。获批后经 PR 切换到受保护的单主干 `main`。
+- [ ] 验证 `raylane.didyou.eat` 的安装脚本、下载镜像、私有更新中继和插件目录。
+- [ ] 验证 Windows 可选组件安装器，特别是仅装 Client 的远程连接。跟进 SignPath 申请和 Apple 签名、公证。
+- [ ] 先验证旧版本升级、通道隔离和产物校验，获批后再分别发布 GitHub Release、npm 包和 TestFlight 构建。
 
 ## 最后一步 · 退出 CoByte
 
