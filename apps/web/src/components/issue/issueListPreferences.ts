@@ -32,7 +32,7 @@ const DEFAULT_ISSUE_LIST_PREFERENCES = {
   status: "open",
 } as const satisfies IssueListPreferences;
 
-const STORAGE_KEY = "t3.issues.preferences";
+const STORAGE_KEY = "raylane.issues.preferences";
 
 const BoundedPreference = Schema.String.check(Schema.isMaxLength(200));
 export const IssueListPreferencesSchema = Schema.Struct({
@@ -84,7 +84,8 @@ export function issueListPreferences(search: {
 
 export function readIssueListPreferences(): IssueListPreferences {
   try {
-    const raw = storage()?.getItem(STORAGE_KEY);
+    const preferences = storage();
+    const raw = preferences?.getItem(STORAGE_KEY) ?? preferences?.getItem("t3.issues.preferences");
     if (!raw) return DEFAULT_ISSUE_LIST_PREFERENCES;
     const decoded = decodePreferences(JSON.parse(raw));
     return decoded._tag === "Some"

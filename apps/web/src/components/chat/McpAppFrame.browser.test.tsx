@@ -187,8 +187,21 @@ describe("McpAppFrame", () => {
     expect(commands.labels).toEqual([]);
   });
 
-  it("answers an app whose document carries the bootstrap", async () => {
-    setup(injectMcpAppDocumentBootstrap(`<script>${HOST_REQUESTS}</script>`));
+  it.each([
+    ["current", injectMcpAppDocumentBootstrap(`<script>${HOST_REQUESTS}</script>`)],
+    [
+      "older",
+      `<script>
+const channel = new MessageChannel();
+channel.port1.onmessage = ({ data }) => {
+  if ("alive" in data) channel.port1.postMessage({ alive: data.alive });
+};
+parent.postMessage({ t3: "t3-mcp-app-document" }, "*", [channel.port2]);
+${HOST_REQUESTS}
+</script>`,
+    ],
+  ])("answers an app from the %s server bootstrap", async (_version, html) => {
+    setup(html);
     await using screen = await render(
       <McpAppFrame
         environmentId={EnvironmentId.make("environment")}

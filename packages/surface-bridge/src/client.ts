@@ -342,7 +342,7 @@ export class RelayClientConnector {
   private streamingThreadId: string | null = null;
   private desiredThreadId: string | null = null;
   private heartbeatInFlight = false;
-  private flushingOutbox = false;
+  private flushingGeneration: number | undefined;
 
   constructor(options: RelayClientConnectorOptions = {}) {
     this.connectionId = options.connectionId ?? crypto.randomUUID();
@@ -1269,7 +1269,9 @@ export class RelayClientConnector {
     const useDelta = !options?.force && this.shell.seq > 0;
     const result = await this.call<RelayShellSnapshot>(
       "sync.shell",
-      useDelta ? { afterSequence: this.shell.seq } : {},
+      useDelta
+        ? { afterSequence: this.shell.seq, afterApprovalVersion: this.shell.approvalVersion ?? 0 }
+        : {},
     );
     if (result.unchanged) {
       return this.shell;
@@ -1710,9 +1712,9 @@ export class RelayClientConnector {
   }
 
   private async flushOutbox(): Promise<void> {
-    if (this.flushingOutbox || this.phase !== "connected") return;
-    this.flushingOutbox = true;
     const generation = this.sessionGeneration;
+    if (this.flushingGeneration === generation || this.phase !== "connected") return;
+    this.flushingGeneration = generation;
     try {
       const pending = this.outbox.slice();
       for (const item of pending) {
@@ -1726,11 +1728,12 @@ export class RelayClientConnector {
         if (item.stopped) continue;
         try {
           await this.call(item.op, item.params);
+          if (generation !== this.sessionGeneration) return;
           this.removeOutboxItem(item.commandId);
         } catch (error) {
-          const manuallyAborted =
-            generation !== this.sessionGeneration || this.lifecycle.signal.aborted;
-          if (isTransientRelayError(error, manuallyAborted)) {
+          // A cancelled replay has no acknowledgement. Leave its command ID for the next connection.
+          if (generation !== this.sessionGeneration) return;
+          if (isTransientRelayError(error)) {
             this.handleTransportFailure(error, item.op, generation);
             return;
           }
@@ -1741,7 +1744,7 @@ export class RelayClientConnector {
         }
       }
     } finally {
-      this.flushingOutbox = false;
+      if (this.flushingGeneration === generation) this.flushingGeneration = undefined;
     }
   }
 

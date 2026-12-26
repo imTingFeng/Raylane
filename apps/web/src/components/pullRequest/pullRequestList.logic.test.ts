@@ -412,10 +412,26 @@ describe("remembered pull request list controls", () => {
     };
   };
 
+  it("reads older pull request filters without writing to the old key", () => {
+    const storage = makeStorage();
+    const older = { involvement: "all", state: "open", q: "old filter" } as const;
+    storage.setItem("t3.pullRequests.preferences", JSON.stringify(older));
+    expect(readPullRequestListPreferences(storage)).toEqual(older);
+    expect(storage.getItem("raylane.pullRequests.preferences")).toBeNull();
+    const current = { ...older, q: "new filter" };
+    writePullRequestListPreferences(current, storage);
+    expect(readPullRequestListPreferences(storage)).toEqual(current);
+    expect(storage.getItem("t3.pullRequests.preferences")).toBe(JSON.stringify(older));
+  });
+
   // regression: #9188 corrupt stored list controls broke the page
   it("falls back to the default controls when storage is corrupt", () => {
     const storage = makeStorage();
-    storage.setItem("t3.pullRequests.preferences", "{not json");
+    storage.setItem(
+      "t3.pullRequests.preferences",
+      JSON.stringify({ involvement: "all", state: "open", q: "previous" }),
+    );
+    storage.setItem("raylane.pullRequests.preferences", "{not json");
     expect(readPullRequestListPreferences(storage)).toEqual({ involvement: "all", state: "open" });
   });
 

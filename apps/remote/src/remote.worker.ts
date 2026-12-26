@@ -199,6 +199,15 @@ function scheduleRtcRetry() {
   }, delay);
 }
 
+/** Release the old stream before resubscribing on Relay so its pending cleanup cannot block delivery. */
+function fallbackToRelay(notifyMain = true) {
+  const resumeStream = stream && streamViaRtc;
+  if (resumeStream) abortStream();
+  teardownRtc(notifyMain);
+  scheduleRtcRetry();
+  if (resumeStream && paired) updateStream();
+}
+
 function requestBrowserOffer(gen: number): Promise<string> {
   if (rtcPendingOffer) {
     clearTimeout(rtcPendingOffer.timer);
@@ -441,10 +450,7 @@ async function rpcFor<T>(
     } catch (error) {
       if (error instanceof HttpError || signal?.aborted) throw error;
       // Seamless automatic failover to Relay E2EE with a fresh PoP nonce and same commandId.
-      if (rtcGen === activeGen) {
-        teardownRtc(true);
-        scheduleRtcRetry();
-      }
+      if (rtcGen === activeGen) fallbackToRelay();
       return rpcFor<T>(activeConn, op, args, signal, true, { viaRelay: true });
     }
   }
@@ -541,7 +547,12 @@ async function refreshThread(history = false) {
     ? { threadId: id, historyCursor: thread.historyCursor }
     : { threadId: id, ...(thread === emptyThread ? {} : { afterSequence: thread.seq }) };
   const data = await rpc<Thread & { unchanged?: boolean; delta?: boolean }>("sync.thread", args);
-  if (id !== selected || !visible || data.unchanged) return;
+  if (id !== selected || !visible) return;
+  if (data.unchanged) {
+    // A restored snapshot can already be current, but a new worker has no live subscription.
+    updateStream();
+    return;
+  }
   const messages = history
     ? [...data.messages, ...thread.messages]
     : data.delta
@@ -1399,7 +1410,7 @@ worker.onmessage = (event: MessageEvent<Action>) => {
     if (typeof action.supported === "boolean") rtcSupported = action.supported;
     rtcEnabled = action.enabled;
     if (!rtcEnabled) {
-      teardownRtc(true);
+      fallbackToRelay();
     } else {
       publishTransport();
       if (paired && connection && visible && rtcSupported && rtcPhase === "idle") {
@@ -1440,12 +1451,7 @@ worker.onmessage = (event: MessageEvent<Action>) => {
         updateStream();
       }
     } else {
-      const hadStream = Boolean(stream && streamViaRtc);
-      teardownRtc(false);
-      scheduleRtcRetry();
-      if (hadStream && selected && visible && thread.running) {
-        updateStream();
-      }
+      fallbackToRelay(false);
     }
     return;
   }
@@ -1476,6 +1482,10 @@ worker.onmessage = (event: MessageEvent<Action>) => {
   if (action.type === "rtc.end") {
     const active = rtcPendingStreams.get(action.id);
     if (active) {
+      if (action.error && !action.status) {
+        fallbackToRelay();
+        return;
+      }
       active.cleanup();
       try {
         if (action.error) {

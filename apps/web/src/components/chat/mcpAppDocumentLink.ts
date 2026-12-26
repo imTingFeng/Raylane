@@ -1,4 +1,4 @@
-import { MCP_APP_DOCUMENT_MESSAGE } from "@raylane/shared/mcpApp";
+import { LEGACY_MCP_APP_DOCUMENT_MESSAGE, MCP_APP_DOCUMENT_MESSAGE } from "@raylane/shared/mcpApp";
 
 const MAX_UNCONFIRMED_MESSAGES = 256;
 
@@ -39,7 +39,11 @@ export function attachMcpAppDocumentLink(
       if (event.source === null || event.source !== frame.contentWindow) return;
       if (current.link === false) return;
       if (current.link === null) {
-        const port = event.data?.t3 === MCP_APP_DOCUMENT_MESSAGE ? (event.ports[0] ?? null) : null;
+        const handshake =
+          event.data?.raylane === undefined
+            ? event.data?.t3 === LEGACY_MCP_APP_DOCUMENT_MESSAGE
+            : event.data.raylane === MCP_APP_DOCUMENT_MESSAGE;
+        const port = handshake ? (event.ports[0] ?? null) : null;
         if (port === null) {
           current.link = false;
           current.onMissing();

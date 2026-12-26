@@ -388,7 +388,7 @@ const settingCopy: Readonly<Partial<Record<string, SettingCopy>>> = {
     description: ["Switches the hosted app release channel.", "切换托管应用的发布渠道。"],
   },
   "cli-command": {
-    title: ["t3 command", "t3 命令"],
+    title: ["raylane command", "raylane 命令"],
   },
   "mobile-app": {
     title: ["Mobile app", "移动应用"],

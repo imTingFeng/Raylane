@@ -1876,6 +1876,9 @@ describe("cached pull request detail", () => {
 
   it("keeps only the 20 most recently saved pull requests", () => {
     const storage = makeStorage();
+    const older = "t3.pullRequests.detail:env-1:project-1:acme/web#1";
+    storage.setItem(older, "retained");
+    storage.setItem("raylane.pullRequests.recentDetails", JSON.stringify([older]));
     const numbered = (number: number) => ({ ...reference, number });
     for (let number = 1; number <= 21; number += 1) {
       writePullRequestDetailSnapshot(storage, "env-1", numbered(number), detail({ number }));
@@ -1883,7 +1886,8 @@ describe("cached pull request detail", () => {
     expect(readPullRequestDetailSnapshot(storage, "env-1", numbered(1))).toBeNull();
     expect(readPullRequestDetailSnapshot(storage, "env-1", numbered(2))?.number).toBe(2);
     expect(readPullRequestDetailSnapshot(storage, "env-1", numbered(21))?.number).toBe(21);
-    expect(storage.size()).toBe(21);
+    expect(storage.getItem(older)).toBe("retained");
+    expect(storage.size()).toBe(22);
   });
 
   it("saving a pull request again keeps it as the newest without growing the list", () => {
@@ -2013,7 +2017,7 @@ describe("cached pull request detail", () => {
   // regression: #9294 corrupt cached PR chrome broke reopening
   it("shrugs off corrupt storage and no storage at all", () => {
     const storage = makeStorage();
-    storage.setItem("t3.pullRequests.detail:env-1:project-1:acme/web#7", "{not json");
+    storage.setItem("raylane.pullRequests.detail:env-1:project-1:acme/web#7", "{not json");
     expect(readPullRequestDetailSnapshot(storage, "env-1", reference)).toBeNull();
     expect(readPullRequestDetailSnapshot(undefined, "env-1", reference)).toBeNull();
     const hosted = { ...reference, host: "github.com" };
