@@ -2,13 +2,12 @@
 import * as NodeFS from "node:fs";
 import * as NodeModule from "node:module";
 import * as NodePath from "node:path";
-import {
-  installedTreeDigest,
-  readOfficialCatalog,
-  selectRegistryAssetForPlatform,
-} from "@raylane/plugin-kernel";
+import { readOfficialCatalog } from "@raylane/plugin-kernel";
 import * as Effect from "effect/Effect";
-import { BUNDLED_DEFAULT_OFFICIAL_PLUGINS } from "./packaged-artifact-hygiene.ts";
+import {
+  BUNDLED_DEFAULT_OFFICIAL_PLUGINS,
+  verifyPluginDistribution,
+} from "./plugin-distribution.ts";
 import { selectCliRuntimeExternalDependencies } from "./cli-external-packages.ts";
 import { selectDesktopRuntimeExternalDependencies } from "./desktop-external-packages.ts";
 
@@ -101,17 +100,9 @@ export function stageWindowsDependencies(
 export type Distribution = "server" | "desktop" | "web";
 
 export function verifyServerPlugins(directory: string, version: string) {
-  const catalog = Effect.runSync(
-    readOfficialCatalog(directory, {
-      allowLocalTestKey: /^\d+\.\d+\.\d+-local\.\d+$/.test(version),
-    }),
-  );
-  for (const id of BUNDLED_DEFAULT_OFFICIAL_PLUGINS) {
-    const entry = catalog.plugins.find((plugin) => plugin.id === id && plugin.trust === "official");
-    const expected = entry && selectRegistryAssetForPlatform(entry, "win32-x64")?.treeSha256;
-    if (!expected || installedTreeDigest(NodePath.join(directory, id)) !== expected)
-      throw new Error("Invalid signed plugin tree: " + id);
-  }
+  const allowLocalTestKey = /^\d+\.\d+\.\d+-local\.\d+$/.test(version);
+  const catalog = Effect.runSync(readOfficialCatalog(directory, { allowLocalTestKey }));
+  verifyPluginDistribution(directory, catalog, allowLocalTestKey);
 }
 
 const required: Record<Distribution, readonly string[]> = {

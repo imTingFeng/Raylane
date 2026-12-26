@@ -8,13 +8,11 @@ import { readOfficialCatalog } from "@raylane/plugin-kernel";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-export const BUNDLED_DEFAULT_OFFICIAL_PLUGINS = [
-  "builtin.legacy-importer",
-  "official.scm-github",
-  "official.scm-gitlab",
-  "official.preview",
-  "official.snapshot",
-] as const;
+import {
+  BUNDLED_DEFAULT_OFFICIAL_PLUGINS,
+  verifyPluginDistribution,
+} from "./plugin-distribution.ts";
+export { BUNDLED_DEFAULT_OFFICIAL_PLUGINS };
 
 export type BundledDefaultOfficialPluginId = (typeof BUNDLED_DEFAULT_OFFICIAL_PLUGINS)[number];
 
@@ -392,7 +390,7 @@ async function inspectContent(
 /**
  * Verifies that packaged desktop ASAR archives, `.unpacked` native payloads, and `resources/`
  * contain zero `.patch`/`.pdb`/`.glb`/`@clerk/*` bloat, zero duplicate `playwright-core`
- * trees across ASARs, all 4 default-bundled official plugin manifests, and strict single-arch
+ * trees across ASARs, the four bundled extensions and the core importer, and strict single-arch
  * Mach-O hygiene on macOS (`arm64` vs `x64`).
  */
 export const assertCleanPackagedArtifacts = Effect.fn(
@@ -493,7 +491,7 @@ export const assertCleanPackagedArtifacts = Effect.fn(
       });
     }
 
-    // 4. Verify the 4 default-bundled official plugin manifests are staged in resources/bundled-plugins/.
+    // 4. Verify the four extensions and the core importer are staged in resources/bundled-plugins/.
     if (input.expectBundledPlugins !== false) {
       for (const pluginId of BUNDLED_DEFAULT_OFFICIAL_PLUGINS) {
         const manifestPath = NodePath.join(
@@ -532,6 +530,20 @@ export const assertCleanPackagedArtifacts = Effect.fn(
         ? { trustedPublicKeys: input.trustedCatalogPublicKeys }
         : {}),
     }).pipe(
+      Effect.flatMap((catalog) =>
+        Effect.try({
+          try: () =>
+            verifyPluginDistribution(
+              NodePath.join(input.resourcesDir, "bundled-plugins"),
+              catalog,
+              input.allowLocalTestCatalog === true,
+            ),
+          catch: (cause) => ({
+            _tag: "InvalidPluginDistribution" as const,
+            message: cause instanceof Error ? cause.message : String(cause),
+          }),
+        }),
+      ),
       Effect.catch((error) =>
         Effect.sync(() => {
           result.violations.push({
