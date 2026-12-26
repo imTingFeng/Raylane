@@ -98,6 +98,12 @@ jobs:
               "apps/web/node_modules/playwright/cli.js", "install", "--with-deps", "--only-shell", "chromium",
             ], { stdio: "inherit" });
           }
+          // These Node suites launch Chromium from the server's playwright-core package.
+          if ([...testFiles].some((file) => /^apps\/server\/src\/preview\/ServerBrowser(?:Page|Contexts)?\.test\.ts$/.test(file))) {
+            execFileSync(process.execPath, [
+              "apps/server/node_modules/playwright-core/cli.js", "install", "--with-deps", "--only-shell", "chromium",
+            ], { stdio: "inherit" });
+          }
 
           const nodeTests = [];
           const byPackage = new Map();
@@ -122,11 +128,11 @@ jobs:
             byPackage.set(pkgDir, list);
           }
 
-          let failed = false;
+          const failed = [];
           if (nodeTests.length > 0) {
             console.log(`Running node --test on: ${nodeTests.join(", ")}`);
             const res = spawnSync("node", ["--test", ...nodeTests], { stdio: "inherit" });
-            if (res.status !== 0) failed = true;
+            if (res.status !== 0) failed.push("node --test");
           }
 
           for (const [pkgDir, files] of byPackage.entries()) {
@@ -140,8 +146,11 @@ jobs:
               cwd,
               stdio: "inherit",
             });
-            if (res.status !== 0) failed = true;
+            if (res.status !== 0) failed.push(pkgDir);
           }
 
-          if (failed) process.exit(1);
+          if (failed.length) {
+            console.error("Failed test groups:", failed.join(", "));
+            process.exit(1);
+          }
           EOF
