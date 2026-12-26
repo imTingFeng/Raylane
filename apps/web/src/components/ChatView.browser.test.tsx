@@ -652,15 +652,22 @@ it("retries and regenerates prompt suggestions without duplicate requests or rep
   await expect.element(retry).toHaveAttribute("data-state", "generating");
   await vi.waitFor(() => expect(suggestPrompt).toHaveBeenCalledTimes(3));
   const editor = page.getByTestId("composer-editor");
-  await editor.fill("保留我正在输入的内容");
+  const draft = "保留我正在输入的内容";
+  const threadRef = scopeThreadRef(ENVIRONMENT_ID, thread.id);
+  const prompt = () => useComposerDraftStore.getState().getComposerDraft(threadRef)?.prompt ?? "";
+  await userEvent.click(editor);
+  await insertText(draft);
+  await vi.waitFor(() => expect(prompt()).toBe(draft));
   await expect.element(retry).toHaveAttribute("data-state", "unavailable");
   const newSuggestion = "再检查一下实际运行的结果。";
-  resolveRegenerate({ suggestion: newSuggestion });
   suggestPrompt.mockReturnValue(Effect.succeed({ suggestion: newSuggestion }));
-  await expect.element(editor).toHaveTextContent("保留我正在输入的内容");
-  await editor.fill("");
-  await expect.element(page.getByText(newSuggestion, { exact: true })).toBeVisible();
+  await act(() => resolveRegenerate({ suggestion: newSuggestion }));
+  await expect.element(editor).toHaveTextContent(draft);
+  // Let the editor process the deletion before checking the empty draft's suggestion.
+  await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}{Backspace}");
+  await vi.waitFor(() => expect(prompt()).toBe(""));
   await expect.element(retry).toHaveAttribute("data-state", "ready");
+  await expect.element(page.getByText(newSuggestion, { exact: true })).toBeVisible();
   expect((editor.element() as HTMLElement).textContent).toBe("");
 });
 
@@ -1644,11 +1651,17 @@ it("a mounted thread view lets go of the thread structures it has replaced", asy
     shown.push(new WeakRef(appAtomRegistry.get(structureAtom)!.projection));
     await open(other.id, "Answer 2 for other.");
   }
-  await cdp().send("HeapProfiler.collectGarbage");
-
   // The thread keeps its latest structure, and the timeline may remember the one before it.
-  const kept = shown.slice(0, -2).flatMap((structure, round) => (structure.deref() ? [round] : []));
-  expect(kept).toEqual([]);
+  const replaced = shown.slice(0, -2);
+  // A collection can race with pending cleanup. Each deref keeps its target alive for this job.
+  await vi.waitFor(
+    async () => {
+      await cdp().send("HeapProfiler.collectGarbage");
+      const kept = replaced.flatMap((structure, round) => (structure.deref() ? [round] : []));
+      expect(kept).toEqual([]);
+    },
+    { timeout: 5_000 },
+  );
 });
 
 it("a project file stays in the originating checkout until a link from another thread replaces it", async () => {
