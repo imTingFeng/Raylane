@@ -101,7 +101,7 @@ export const resolveServerInstallation = Effect.gen(function* () {
     } satisfies ServerInstallation;
   }
   const match = /^(.*)\/lib\/node_modules\/raylane\/(?:dist\/bin\.mjs|bin\/raylane\.mjs)$/.exec(
-    entry,
+    platform === "win32" ? entry.replaceAll("\\", "/") : entry,
   );
   if (!match) {
     const runner = detectCliRunner(entry);

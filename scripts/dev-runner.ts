@@ -67,7 +67,7 @@ function sharedBackendTargetHost(host: string | undefined): string {
   return "127.0.0.1";
 }
 
-export const DEFAULT_T3_HOME = Effect.map(Effect.service(Path.Path), (path) =>
+export const DEFAULT_RAYLANE_HOME = Effect.map(Effect.service(Path.Path), (path) =>
   path.join(NodeOS.homedir(), ".raylane"),
 );
 
@@ -285,7 +285,7 @@ const resolveBaseDir = Effect.fn("dev-runner.resolveBaseDir")(function* (
     return path.resolve(configured);
   }
 
-  return yield* DEFAULT_T3_HOME;
+  return yield* DEFAULT_RAYLANE_HOME;
 });
 
 interface CreateDevRunnerEnvInput {
@@ -332,7 +332,8 @@ export const createDevRunnerEnv = Effect.fn("dev-runner.createDevRunnerEnv")(fun
   const path = yield* Path.Path;
   // The server stores an explicit home's state in userdata, which for ~/.raylane is the live
   // install. Left implicit, dev state goes to ~/.raylane/dev.
-  const isLiveHome = resolvedBaseDir === path.join(yield* HostProcess.HomeDirectory, ".raylane");
+  const liveHome = path.join(yield* HostProcess.HomeDirectory, ".raylane");
+  const isLiveHome = path.relative(liveHome, resolvedBaseDir) === "";
   if (configuredBaseDir !== undefined && !isLiveHome) {
     output.RAYLANE_HOME = resolvedBaseDir;
   } else {
@@ -810,7 +811,7 @@ export const runDevRunnerWithInput = Effect.fn("dev-runner.runDevRunnerWithInput
     serverOffset !== offset || webOffset !== offset
       ? ` selectedOffset(server=${serverOffset},web=${webOffset})`
       : "";
-  const baseDir = env.RAYLANE_HOME ?? (yield* DEFAULT_T3_HOME);
+  const baseDir = env.RAYLANE_HOME ?? (yield* DEFAULT_RAYLANE_HOME);
 
   yield* Effect.logInfo(
     `[dev-runner] mode=${input.mode} source=${source}${selectionSuffix} serverPort=${String(env.RAYLANE_PORT)} webPort=${String(env.PORT)} baseDir=${baseDir}`,

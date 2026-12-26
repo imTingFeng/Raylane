@@ -1,5 +1,5 @@
 /* oxlint-disable react/no-array-index-key -- Positions identify source rows and columns. */
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { useClientSettings } from "~/hooks/useSettings";
 import { observeResize } from "~/lib/observeResize";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
@@ -261,6 +261,16 @@ function RowPage(
   );
 }
 
+// One rounded track pixel can span many pixels of a wrapped row. Keep subpixel
+// precision across rescaling, but respect a scroll position clamped by the viewport.
+function updateScrollPosition(
+  current: { top: number; trackTop: number },
+  { top, trackTop = top }: { top: number; trackTop?: number },
+) {
+  if (Math.abs(top - trackTop) >= 1) trackTop = top;
+  return current.top === top && current.trackTop === trackTop ? current : { top, trackTop };
+}
+
 function ScaledRows(
   props: Omit<Parameters<typeof RowPage>[0], "page" | "rowHeights"> & {
     hasHorizontalOverflow: boolean;
@@ -282,18 +292,18 @@ function ScaledRows(
     (settings) => `${settings.fontFamilySans}:${settings.fontSizeInterface}`,
   );
   const [layout, setLayout] = useState({ offset: 0, height: 0, rowHeight: 29 });
-  const [top, setTop] = useState(0);
+  const [scroll, setScroll] = useReducer(updateScrollPosition, { top: 0, trackTop: 0 });
   const handledReveal = useRef<string | null>(null);
   const pendingReveal = useRef<{ row: number; attempts: number } | null>(null);
   const pendingEnd = useRef(false);
-  const position = { top, height: props.viewportHeight };
+  const { viewportHeight } = props;
   const scrollHeight = Math.min(8_000_000, props.count * 29);
   // Chromium caps a scroll surface at 33 million pixels. Scale the track for
   // multi-million-line logs while retaining real row heights in the viewport.
   const headerRows = props.header ? 1 : 0;
-  const maxFirst = Math.max(0, props.count - headerRows - Math.floor(position.height / 29));
-  const scale = Math.max(1, scrollHeight - position.height) / Math.max(1, maxFirst * 29);
-  const first = Math.min(maxFirst, Math.floor(position.top / scale / 29)) + headerRows;
+  const maxFirst = Math.max(0, props.count - headerRows - Math.floor(viewportHeight / 29));
+  const scale = Math.max(1, scrollHeight - viewportHeight) / Math.max(1, maxFirst * 29);
+  const first = Math.min(maxFirst, Math.floor(scroll.trackTop / scale / 29)) + headerRows;
   // The final mounted rows keep their measured height and scroll natively.
   const nativeTail = first - headerRows === maxFirst;
   const scrollModel = useRef({ scale, maxFirst, heights: [] as number[] });
@@ -309,8 +319,9 @@ function ScaledRows(
     const node = ref.current;
     if (!node || (previous.scale === scale && previous.maxFirst === maxFirst)) return;
     const previousEnd = previous.maxFirst * 29 * previous.scale;
-    let logicalTop = Math.min(previous.maxFirst * 29, node.scrollTop / previous.scale);
-    let remaining = Math.max(0, node.scrollTop - previousEnd);
+    const previousTop = node.scrollTop === scroll.top ? scroll.trackTop : node.scrollTop;
+    let logicalTop = Math.min(previous.maxFirst * 29, previousTop / previous.scale);
+    let remaining = Math.max(0, previousTop - previousEnd);
     // Native-tail pixels cross rows of different heights before returning to the scaled track.
     for (const height of previous.heights) {
       logicalTop += Math.min(1, remaining / height) * 29;
@@ -324,8 +335,9 @@ function ScaledRows(
       remaining = Math.max(0, remaining - 1);
       if (!remaining) break;
     }
-    node.scrollTop = Math.min(maxFirst * 29, logicalTop) * scale + nativeOffset;
-    setTop(node.scrollTop);
+    const trackTop = Math.min(maxFirst * 29, logicalTop) * scale + nativeOffset;
+    node.scrollTop = trackTop;
+    setScroll({ top: node.scrollTop, trackTop });
   });
   // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Scroll the DOM viewport to a requested line after its virtual track has committed.
   useLayoutEffect(() => {
@@ -339,12 +351,12 @@ function ScaledRows(
     if (!node || !props.count || handledReveal.current === key) return;
     const row = Math.min(props.count, Math.max(1, props.revealLine)) - 1;
     node.scrollTop = Math.max(0, (row - headerRows) * 29) * scale;
-    setTop(node.scrollTop);
+    setScroll({ top: node.scrollTop });
     pendingEnd.current = false;
     pendingReveal.current = { row, attempts: 0 };
     handledReveal.current = key;
   }, [props.revealLine, props.revealRequestId, props.count, headerRows, scale]);
-  const atStart = position.top === 0;
+  const atStart = scroll.trackTop === 0;
   const rowHeight = () =>
     contentRef.current?.querySelector<HTMLElement>(`[data-preview-row="${first}"]`)?.offsetHeight ||
     29;
@@ -369,7 +381,7 @@ function ScaledRows(
     };
   }, []);
   const page = Math.floor(first / PREVIEW_PAGE_ROWS);
-  const visibleEnd = (first % PREVIEW_PAGE_ROWS) + Math.ceil(position.height / 29) + 1;
+  const visibleEnd = (first % PREVIEW_PAGE_ROWS) + Math.ceil(viewportHeight / 29) + 1;
   const sizesKey = `${props.sizes.join(",")}|${typographyKey}`;
   const pageCount = Math.min(
     Math.ceil(visibleEnd / PREVIEW_PAGE_ROWS),
@@ -508,7 +520,7 @@ function ScaledRows(
       return;
     }
     node.scrollTop += delta * (nativeTail ? 1 : (scale * 29) / Math.max(29, bounds.height));
-    setTop(node.scrollTop);
+    setScroll({ top: node.scrollTop });
   });
   // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Complete End-key scrolling after the final worker row has loaded and its DOM layout has settled.
   useLayoutEffect(() => {
@@ -530,7 +542,7 @@ function ScaledRows(
     )
       return;
     node.scrollTop = node.scrollHeight;
-    setTop(node.scrollTop);
+    setScroll({ top: node.scrollTop });
     if (Math.abs(row.getBoundingClientRect().bottom - node.getBoundingClientRect().bottom) < 1)
       pendingEnd.current = false;
   });
@@ -560,10 +572,13 @@ function ScaledRows(
           pendingEnd.current = event.key === "End";
           pendingReveal.current = null;
           node.scrollTop = event.key === "Home" ? 0 : node.scrollHeight;
-          setTop(node.scrollTop);
+          setScroll({ top: node.scrollTop });
         }
       }}
-      onScroll={(event) => setTop(event.currentTarget.scrollTop)}
+      onScroll={(event) => {
+        const top = event.currentTarget.scrollTop;
+        if (top !== scroll.top) setScroll({ top });
+      }}
     >
       <div className="relative" style={{ height: scrollHeight }}>
         {!props.source ? (
@@ -582,10 +597,10 @@ function ScaledRows(
                 ? 0
                 : nativeTail
                   ? maxFirst * scale * 29 - layout.offset
-                  : position.top +
+                  : scroll.top +
                     (atStart
                       ? 0
-                      : -layout.offset - ((position.top / scale / 29) % 1) * layout.rowHeight),
+                      : -layout.offset - ((scroll.trackTop / scale / 29) % 1) * layout.rowHeight),
           }}
         >
           {Array.from({ length: pageCount }, (_, offset) => (
