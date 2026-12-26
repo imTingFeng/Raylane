@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const { execFileSync, spawnSync } = require("node:child_process");
 const {
   chmodSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -52,72 +53,79 @@ const recordScript = read("actions/record-build-tag/action.yml")
   .replace(/^ {8}/gm, "")
   .replace(/^remote=.*$/m, 'remote="$TEST_REMOTE"');
 
-function recordTag(commitOf, failedFetches = 0) {
-  const directory = mkdtempSync(join(tmpdir(), "t3-record-tag-"));
+function createTagRecorder(t) {
+  const directory = mkdtempSync(join(tmpdir(), "raylane-record-tag-"));
   const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
-  try {
-    const remote = join(directory, "remote.git");
-    const work = join(directory, "work");
-    git(directory, "init", "--quiet", "--bare", remote);
-    git(directory, "init", "--quiet", "--initial-branch=main", work);
-    const commit = (message) => {
-      git(
-        work,
-        "-c",
-        "user.name=t",
-        "-c",
-        "user.email=t@example.com",
-        "commit",
-        "--quiet",
-        "--allow-empty",
-        "-m",
-        message,
-      );
-      return git(work, "rev-parse", "HEAD");
-    };
-    const shas = { first: commit("first") };
-    shas.head = commit("second");
-    git(work, "push", "--quiet", remote, "main");
-    git(work, "checkout", "--quiet", "--detach");
-    shas.elsewhere = commit("not on main");
-    git(work, "push", "--quiet", remote, "HEAD:refs/heads/other");
-    git(work, "checkout", "--quiet", "main");
-    // The first fetches fail, and the waits between attempts are skipped.
-    const bin = join(directory, "bin");
-    mkdirSync(bin);
-    writeFileSync(
-      join(bin, "git"),
-      `#!/bin/bash\nif [ "$1" = fetch ] && [ "$(wc -l < "$FETCHES")" -lt "$FAILED_FETCHES" ]; then echo x >> "$FETCHES"; exit 1; fi\nexec "$REAL_GIT" "$@"\n`,
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const remote = join(directory, "remote.git");
+  const work = join(directory, "work");
+  git(directory, "init", "--quiet", "--bare", remote);
+  git(directory, "init", "--quiet", "--initial-branch=main", work);
+  const commit = (message) => {
+    git(
+      work,
+      "-c",
+      "user.name=t",
+      "-c",
+      "user.email=t@example.com",
+      "commit",
+      "--quiet",
+      "--allow-empty",
+      "-m",
+      message,
     );
-    writeFileSync(join(bin, "sleep"), "#!/bin/bash\n");
-    chmodSync(join(bin, "git"), 0o755);
-    chmodSync(join(bin, "sleep"), 0o755);
+    return git(work, "rev-parse", "HEAD");
+  };
+  const shas = { first: commit("first") };
+  shas.head = commit("second");
+  git(work, "push", "--quiet", remote, "main");
+  git(work, "checkout", "--quiet", "--detach");
+  shas.elsewhere = commit("not on main");
+  git(work, "push", "--quiet", remote, "HEAD:refs/heads/other");
+  git(work, "checkout", "--quiet", "main");
+  // The first fetches fail, and the waits between attempts are skipped.
+  const bin = join(directory, "bin");
+  mkdirSync(bin);
+  writeFileSync(
+    join(bin, "git"),
+    `#!/bin/bash\nif [ "$1" = fetch ] && [ "$(wc -l < "$FETCHES")" -lt "$FAILED_FETCHES" ]; then echo x >> "$FETCHES"; exit 1; fi\nexec "$REAL_GIT" "$@"\n`,
+  );
+  writeFileSync(join(bin, "sleep"), "#!/bin/bash\n");
+  chmodSync(join(bin, "git"), 0o755);
+  chmodSync(join(bin, "sleep"), 0o755);
+  // Use the shell shipped with Git, even when Windows resolves bash to WSL.
+  const gitBash = join(git(work, "--exec-path"), "../../../bin/bash.exe");
+  const bash = existsSync(gitBash) ? gitBash : "bash";
+  const realGit = execFileSync(bash, ["-c", "command -v git"], { encoding: "utf8" }).trim();
+  let attempt = 0;
+  return (commitOf, failedFetches = 0) => {
+    const tag = "build/" + ++attempt;
     writeFileSync(join(directory, "fetches"), "");
-    const result = spawnSync("bash", ["-c", recordScript], {
+    const result = spawnSync(bash, ["-c", 'export PATH="$PWD/../bin:$PATH"\n' + recordScript], {
       cwd: work,
       encoding: "utf8",
       env: {
-        PATH: `${bin}:${process.env.PATH}`,
-        REAL_GIT: execFileSync("bash", ["-c", "command -v git"], { encoding: "utf8" }).trim(),
-        FETCHES: join(directory, "fetches"),
+        PATH: process.env.PATH,
+        REAL_GIT: realGit,
+        FETCHES: "../fetches",
         FAILED_FETCHES: String(failedFetches),
         HOME: directory,
         TEST_REMOTE: remote,
         GITHUB_REF: "refs/heads/main",
-        TAG: "build/1",
+        TAG: tag,
         MESSAGE: "",
         REPLACE: "false",
         COMMIT: commitOf(shas),
       },
     });
-    const tagged = git(directory, "ls-remote", remote, "refs/tags/build/1").split(/\s/)[0];
+    if (result.error) throw result.error;
+    const tagged = git(directory, "ls-remote", remote, "refs/tags/" + tag).split(/\s/)[0];
     return { status: result.status, tagged, shas };
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
+  };
 }
 
-test("the build record tags the named commit only when it is on the workflow's ref", () => {
+test("the build record tags the named commit only when it is on the workflow's ref", (t) => {
+  const recordTag = createTagRecorder(t);
   const onRef = recordTag((shas) => shas.first);
   assert.deepEqual([onRef.status, onRef.tagged], [0, onRef.shas.first]);
   const retried = recordTag((shas) => shas.first, 2);
@@ -142,11 +150,16 @@ test("release deploys give the Vercel token to the deploy step only", () => {
   }
 });
 
-test("the release version bump is pushed by a job that installs nothing, with a token for this repository only", () => {
+test("the release app proposes a version PR without installing dependencies or pushing to main", () => {
   const { finalize } = jobs("workflows/release.yml");
   const mint = steps(finalize).find((step) => step.includes("create-github-app-token"));
   assert.doesNotMatch(mint, /^\s+(?:owner|repositories):/m);
   assert.match(mint, /^\s+permission-contents: write$/m);
+  assert.match(mint, /^\s+permission-pull-requests: write$/m);
+  assert.match(finalize, /branch="chore\/release-\$RELEASE_TAG"/);
+  assert.deepEqual(finalize.match(/git push .+/g), ['git push origin "HEAD:refs/heads/$branch"']);
+  assert.match(finalize, /gh pr create --base main --head "\$branch"/);
+  assert.doesNotMatch(finalize, /gh pr merge|--force|--admin/);
   assert.ok(!runsProjectCode(finalize), "finalize holds a write token and runs code");
   assert.match(finalize, /run: node \.github\/scripts\/set-release-version\.cjs /);
 });
