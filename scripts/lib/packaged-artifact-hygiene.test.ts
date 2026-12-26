@@ -53,20 +53,13 @@ function makeFatMachO(cpuTypes: ReadonlyArray<number>): Uint8Array {
 }
 
 const seedBundledPlugins = Effect.fnUntraced(function* (resourcesDir: string) {
-  yield* Effect.forEach(BUNDLED_DEFAULT_OFFICIAL_PLUGINS, (pluginId) =>
-    writeFile(
-      NodePath.join(resourcesDir, "bundled-plugins", pluginId, "raylane-plugin.json"),
-      JSON.stringify({ id: pluginId, version: "1.0.0" }),
+  yield* Effect.promise(() =>
+    NodeFSP.cp(
+      NodePath.resolve(import.meta.dirname, "../../apps/desktop/bundled-plugins"),
+      NodePath.join(resourcesDir, "bundled-plugins"),
+      { recursive: true },
     ),
   );
-  for (const file of ["registry.json", "registry-public.pem"]) {
-    yield* Effect.promise(() =>
-      NodeFSP.copyFile(
-        NodePath.resolve(import.meta.dirname, "../../apps/desktop/bundled-plugins", file),
-        NodePath.join(resourcesDir, "bundled-plugins", file),
-      ),
-    );
-  }
 });
 
 afterEach(async () => {
@@ -190,11 +183,6 @@ describe("packaged-artifact-hygiene", () => {
           await createPackage(serverSrc, NodePath.join(resourcesDir, "server.asar"));
         });
         yield* seedBundledPlugins(resourcesDir);
-        yield* writeFile(
-          NodePath.join(resourcesDir, "bundled-plugins/builtin.legacy-importer/dist/importer.cjs"),
-          'const LEGACY_IMPORT_DENYLIST = new Set(["clerk", "anonymous-id"]); module.exports = { LEGACY_IMPORT_DENYLIST };',
-        );
-
         const defaultError = yield* Effect.flip(
           assertCleanPackagedArtifacts({
             resourcesDir,
@@ -227,7 +215,16 @@ describe("packaged-artifact-hygiene", () => {
             NodeFSP.readFile(NodePath.join(resourcesDir, "bundled-plugins/registry.json"), "utf8"),
           ),
         ) as { registryRaw: string };
-        const doc = JSON.parse(existingEnvelope.registryRaw) as Record<string, unknown>;
+        const doc = JSON.parse(existingEnvelope.registryRaw) as {
+          plugins: Array<{ assets: Array<{ url: string }> }>;
+        };
+        for (const plugin of doc.plugins) {
+          for (const asset of plugin.assets) {
+            asset.url =
+              "https://github.com/imTingFeng/Raylane/releases/download/v1.0.0/" +
+              new URL(asset.url).pathname.split("/").at(-1);
+          }
+        }
         const releaseRaw = JSON.stringify({ ...doc, keyId: "official-release" });
         const signatureBase64 = NodeCrypto.sign(
           null,

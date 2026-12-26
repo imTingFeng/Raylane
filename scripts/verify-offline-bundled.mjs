@@ -1,3 +1,7 @@
+import {
+  BUNDLED_DEFAULT_OFFICIAL_PLUGINS,
+  DISTRIBUTED_PLUGIN_IDS,
+} from "./lib/plugin-distribution.ts";
 import * as NodeAssert from "node:assert/strict";
 import * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "node:crypto";
@@ -217,13 +221,7 @@ try {
     .sort((a, b) => a.id.localeCompare(b.id));
   NodeAssert.deepEqual(
     bundled.map((p) => p.id),
-    [
-      "builtin.legacy-importer",
-      "official.preview",
-      "official.scm-github",
-      "official.scm-gitlab",
-      "official.snapshot",
-    ],
+    [...BUNDLED_DEFAULT_OFFICIAL_PLUGINS].sort(),
   );
   for (const p of bundled) {
     NodeAssert.ok(
@@ -236,18 +234,10 @@ try {
   const catalog = await rpc("getRegistryCatalog");
   NodeAssert.ok(catalog.signatureVerified, "The packaged registry signature must verify");
   NodeAssert.equal(catalog.hostPlatform, "win32-x64");
-  const transports = ["dingtalk", "feishu", "napcat-qq", "qq-official", "telegram", "wecom"];
-  const providers = ["cursor", "fx", "grok", "kiro", "muse", "opencode", "pi"];
-  const expected = [
-    "builtin.legacy-importer",
-    "official.context-xray",
-    "official.doc-office",
-    pluginId,
-    "official.speech-native",
-    ...transports.map((id) => "official.transport-" + id),
-    ...providers.map((id) => "official.provider-" + id),
-  ];
-  NodeAssert.deepEqual(catalog.entries.map((entry) => entry.id).sort(), expected.sort());
+  NodeAssert.deepEqual(
+    catalog.entries.map((entry) => entry.id).sort(),
+    [...DISTRIBUTED_PLUGIN_IDS].sort(),
+  );
   for (const entry of catalog.entries) {
     NodeAssert.ok(
       entry.compatible && entry.signatureVerified,
