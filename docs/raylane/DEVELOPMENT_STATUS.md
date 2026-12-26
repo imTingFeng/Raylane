@@ -100,7 +100,7 @@ The separate catalog has 18 signed entries, including the six bot transports. Th
 
 Two complete Chromium suites for the Control Center and file preview had 24 passes out of 25. The existing Markdown upward-drag selection test reproduced on the unchanged baseline, with first mounted line 301 against an expected maximum of 201. The new document and bot acceptance cases passed.
 
-The development installer uses an ephemeral catalog signing key and a local archive mirror. For public distribution, use a release key and publish the exact archives at their signed URLs. Windows GUI feel, third-party bot credentials and macOS device acceptance remain pending. See [plugin build and signing](./14-modular-core-and-plugin-distribution-policy.md#building-and-signing-the-official-plugin-catalog) and the [Wave 3 OpenSpec tasks](../../openspec/changes/cobyte-wave3-heavy-plugins/tasks.md).
+The development installer uses an ephemeral catalog signing key and a local archive mirror. For public distribution, use a release key and publish the exact archives at their signed URLs. Windows GUI feel, third-party bot credentials and macOS device acceptance remain pending. See [plugin build and signing](./14-modular-core-and-plugin-distribution-policy.md#building-and-signing-the-official-plugin-catalog) and the [Wave 3 OpenSpec tasks](../../openspec/changes/raylane-wave3-heavy-plugins/tasks.md).
 
 ### Remote Client Phase 1 MVP acceptance · Windows x64 · 2026-12-01
 
@@ -110,7 +110,7 @@ Adds an opt-in host gateway (`builtin.remote-gateway` / `@cobyte/plugin-remote-g
 - Go relay loopback latency: single-hop **P50 0.145–0.151 ms**, **P99 0.457–0.784 ms**; standalone process peak working set **17.51 MB** across 5,000 requests.
 - Encrypted heartbeat round-trip: **213 B** HTTP bodies (160 B request / 53 B response); active SSE kill-switch terminates in **0.5 ms** (single device kick) and **3.3 ms** (global pause).
 - Three-surface synchronization verified over real HTTP + SQLite Orchestrator-v2 (concurrent mobile `commandId` idempotency, desktop WS + web + mobile convergence, approval & question finalization). Baseline A/B comparison against `5922b4a` confirmed 0 newly introduced regressions in desktop render metrics or `test:perf:v2-wire`.
-- Live mobile device, public VPS/4G, native tray click, and 30-minute soak sign-off remain pending. See the [pairing guide](./remote-client.md) and [Remote Phase 1 OpenSpec tasks](../../openspec/changes/cobyte-remote-mvp-phase1/tasks.md).
+- Live mobile device, public VPS/4G, native tray click, and 30-minute soak sign-off remain pending. See the [pairing guide](./remote-client.md) and [Remote Phase 1 OpenSpec tasks](../../openspec/changes/raylane-remote-mvp-phase1/tasks.md).
 
 ### Combined Phase 2 Windows x64 NSIS acceptance · 2026-12-01
 

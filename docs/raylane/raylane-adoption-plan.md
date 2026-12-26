@@ -2,7 +2,7 @@
 
 [简体中文](./raylane-adoption-plan.zh-CN.md)
 
-**First milestone** — Finish sections 1–4 and the integration and checkout work in section 5. Then use Raylane for ongoing development, fixes and release preparation. Migrate conversation history separately. Keep the previous installation available until the final checks pass.
+**Workstation acceptance is separate from the repository timeline.** Keep the existing CoByte remote session running while developing Raylane in isolated worktrees. Before switching tools, verify sections 1–5 and remote recovery in sections 13–14 on an independent test system. History migration is optional. Keep the old installation available for rollback.
 
 An open box means the outcome still needs confirmation. Some features already exist. Record the build, environment and observed result when closing a check. The checklist grants no permission to import accounts, publish, push or delete anything.
 
@@ -13,22 +13,17 @@ Use the [phase-one decisions](./phase-one-decisions.md) for branch disposition, 
 - The [open-source development and release plan](./open-source-release-architecture.md) records decisions, registry observations and workstation handoff steps. Continue branching from `develop` until cutover.
 - The archive starts from `develop` at `a92b23aa`. Main and develop had 1 and 109 unique commits respectively. Review remote brand cleanup at `8493e7b4` and the local migration test at `48ac4519` first.
 - [x] `feat/raylane-client-ui` was merged in `78af62f4` and its remote branch was deleted.
-- The earlier Windows host retained local `feat/raylane-client-ui` and `feat/raylane-migration` branches. The latter matched `develop` then. Neither existed on the reviewing host, whose checkout has its own `.git` directory.
-- The earlier host reported Client `0.1.0-local.34` and Server `0.1.0-local.36` under `E:\Program\Raylane`, with HTTP 200 from the local server. The installation, account inventory and test reports below were unavailable on the reviewing host. Recheck them on the original machine.
+- [ ] Record the operating system, Client and Server versions, source revision, installation mode and test outcome for each machine. Store local paths, account names and raw evidence privately.
 
 ## P0 · Daily development
 
 ### 1. Subscriptions and models
 
-The previous audit reported a signing fix, seven provider configuration files and twelve login-state files. Recheck the following starting points before importing anything.
+Use disposable fixtures for migration tests. Keep the live server, its database, port and remote connection separate. Never copy login sessions, keys or tokens into a report.
 
 - [ ] Complete the protected provider import with approval in Control Center. Confirm the target server retains its identity.
-- [ ] Codex was authenticated. Verify a real turn and quota.
-- [ ] Antigravity was enabled. Migrate the account and login state, then confirm the personal subscription, models and limits.
-- [ ] Authenticate and enable the imported Claude (CoByte) instance.
-- [ ] Authenticate and enable the imported Colab instance.
-- [ ] Authenticate and enable the imported FableAI instance.
-- [ ] Decide whether to keep the unauthenticated default Claude instance after checking for duplicates.
+- [ ] List the providers to test privately. Check for duplicate instances and keep disabled accounts disabled until explicitly enabled.
+- [ ] For each approved provider, verify authentication, subscription, models and quota in the target environment.
 - [ ] Check each provider's model list, custom models and reasoning levels.
 - [ ] Check quota, usage accounting and refresh behavior. Complete a real turn with every provider in daily use.
 
@@ -39,7 +34,7 @@ The previous audit reported a signing fix, seven provider configuration files an
 - [ ] Check keybindings, appearance, language and personal preferences.
 - [ ] Reconcile automations and schedules before enabling them on a second server.
 - [ ] Start a new session and verify project instructions and development context load.
-- [ ] Verify the effective Git author and committer use `imTingFeng` and a non-corporate address.
+- [ ] Check both Git author and committer identities before creating public commits. Use the intended personal address or a private GitHub address.
 
 ### 3. Real work session
 
@@ -58,7 +53,7 @@ Use the [daily development audit](./raylane-daily-use.md) to find the controls. 
 
 The earlier report marked six initial failures fixed and identified six more. It recorded a low-concurrency rerun of 860 previously timed-out files. Of the failures, 342 also reproduced in same-named tests on the old version. Keep those cases separate from confirmed rename regressions.
 
-Original host only — `%LOCALAPPDATA%\Temp\raylane-recheck-359cc97b\original-95.csv` and `retry-failures.csv` in the same directory.
+Retain the baseline and retry reports privately. Share only sanitized case names, platform details and outcomes.
 
 - [ ] Correct five TypeScript/Swift pairing fixtures and verify interoperability across iOS, desktop and Server. (2026-12-25 Windows, `fix/raylane-rename-regressions`: updated `packages/surface-bridge/src/remote.test.ts`, `ios/Tests/RaylaneCoreTests/GoldenVectorFixture.swift`, and the `raylane.push.v1` APNs golden ciphertext across TS and Swift; all 9 TS suites / 82 tests passed and all 24 Track 0 fields plus APNs ciphertext match byte-for-byte; pending `swift test` on macOS to close.)
 - [x] Correct the GitHub username case-normalization assertion in repository parsing. (2026-12-25 Windows, `fix/raylane-rename-regressions`: `packages/source-control-github/src/server/gitHubRepositoryResolution.test.ts` 18/18 passed.)
@@ -66,19 +61,21 @@ Original host only — `%LOCALAPPDATA%\Temp\raylane-recheck-359cc97b\original-95
 
 ### 5. Branches and checkouts
 
-**Protect the common Git directory.** On the original host, `E:\Raylane` depended on `E:\CoByte\.git`. Check `git worktree list` and `git rev-parse --path-format=absolute --git-common-dir` there. Preserve the common directory for as long as any checkout depends on it.
+**Protect the shared Git directory.** Run `git worktree list` and `git rev-parse --path-format=absolute --git-common-dir` before moving or retiring any checkout. Preserve the common directory while other checkouts depend on it.
 
 - [x] Confirm the rename fix tip `e17be2c4` is in `origin/develop` at `a92b23aa`. Section 4 still tracks platform verification.
 - [ ] Confirm remote integration before retiring the fix branch. Recheck each original-host feature branch for unique work before removing it.
-- [ ] Make `E:\Raylane` an independent primary checkout. Recheck history, remotes, local changes and worktree dependencies.
-- [ ] Review `E:\CoByte-resume` and temporary worktrees, retire only approved unused ones and standardize future branch and checkout paths.
+- [ ] Verify the primary checkout, history, remotes, local changes and worktree dependencies.
+- [ ] Retire unused worktrees only after approval and verification that no unique changes remain.
 
 ### 6. Product identity
 
-- [ ] Audit runtime names, repository URLs, former GitHub identities, CLI commands, environment variables and configuration paths.
+- [x] Audit runtime names, repository URLs, former GitHub identities, CLI commands, environment variables and configuration paths.
 - [ ] Inspect Windows launchers, shortcuts, uninstall entries, installer names, icons and version metadata.
-- [ ] Review GitHub Actions, main-branch release settings, README, developer guides and installation instructions.
+- [x] Review GitHub Actions, main-branch release settings, README, developer guides and installation instructions.
 - [ ] Retire obsolete compatibility paths only after checking migration and recovery. Preserve historical commits and design archives.
+
+2026-12-25 Windows · [Brand audit](./brand-cleanup-audit.md) on `chore/raylane-brand-cleanup` from `develop` at `25274c87`. The checkmarks cover source and configuration review. Windows packaging and installer tests passed. Installed shortcuts, registry, uninstall and version resources still need an installed build. Hosted services, signing and migration recovery remain open.
 
 ## P1 · First Client release
 
@@ -144,7 +141,7 @@ Follow the [Windows acceptance record](../../openspec/changes/windows-component-
 
 ### 14. Remote access and WebRTC
 
-- [ ] Connect the local and home computers. Switch between LAN, WebRTC and relay, measuring P2P success rate and latency.
+- [ ] Connect two test hosts. Exercise LAN, WebRTC and Relay with independent pairing. Record direct connection success and latency. Do not replace a working production pairing.
 - [ ] Recover from network loss and exercise relay unavailability.
 - [ ] Access projects, sessions and terminals remotely and switch hosts.
 - [ ] Connect a macOS browser to Windows Server. Switch an iPhone between Wi-Fi and cellular.

@@ -3,19 +3,19 @@
 <p align="center">
   <strong>开源、零遥测、插件优先的多代理 AI 编程工作区</strong><br />
   <a href="./README.md">English</a> · <strong>简体中文</strong><br />
-  <a href="https://cobyte.didyou.eat">cobyte.didyou.eat</a> ·
+  <a href="https://github.com/imTingFeng/Raylane">GitHub</a> ·
   <a href="https://github.com/imTingFeng/Raylane/releases">版本发布</a> ·
   <a href="./docs/raylane/README.md">架构文档</a> ·
   <a href="./docs/raylane/DEVELOPMENT_STATUS.md">开发进度总账</a>
 </p>
 
 <p align="center">
-  <a href="https://cobyte.didyou.eat">
+  <a href="https://github.com/imTingFeng/Raylane">
     <img src="./.github/readme/hero.webp" width="100%" alt="Raylane 桌面端工作区与移动端审批伴侣" />
   </a>
 </p>
 
-> **独立开源项目声明**：**Raylane** 是一个独立演进的开源项目，源自 T3 Tools, Inc. 以 MIT 协议发布的初始代码。Raylane **与 T3 Tools, Inc. 不存在隶属、背书或赞助关系**。所有本地运行态数据严格隔离在 `~/.raylane/` 下（绝不修改 `~/.bytedock/`、`~/.t3-plus/` 或 `~/.t3/`），商业遥测与崩溃上报已全量剥离并由 CI 静态门禁强制校验（`scripts/check-zero-telemetry.ts`）。
+> **独立开源项目声明**：**Raylane** 是一个独立演进的开源项目，源自 T3 Tools, Inc. 以 MIT 协议发布的初始代码。Raylane **与 T3 Tools, Inc. 不存在隶属、背书或赞助关系**。所有本地运行态数据严格隔离在 `~/.raylane/` 下（绝不修改 `~/.cobyte/`、`~/.bytedock/`、`~/.t3-plus/` 或 `~/.t3/`），商业遥测与崩溃上报已全量剥离并由 CI 静态门禁强制校验（`scripts/check-zero-telemetry.ts`）。
 
 ---
 

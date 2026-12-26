@@ -60,14 +60,14 @@ without expanding shell expressions.
 Registry agents always run on the machine that hosts your Raylane server. That stays true when you
 connect through `app.cobyte.didyou.eat`, Raylane Connect, or a relay.
 
-Agents install under `tools/<agent-id>/<version>/` inside T3 home. Raylane verifies SHA-256 when the Registry entry
+Agents install under `tools/<agent-id>/<version>/` inside Raylane home. Raylane verifies SHA-256 when the Registry entry
 provides one; entries without a checksum retain the Registry's HTTPS distribution guarantee.
-Registry `npx` and `uvx` packages use T3-owned npm prefixes and Python tool directories at the exact
+Registry `npx` and `uvx` packages use Raylane-owned npm prefixes and Python tool directories at the exact
 version published by the Registry. Their commands are available in a new server terminal for
-sign-in and direct use. Removing an agent's last provider instance removes T3-managed binary files
+sign-in and direct use. Removing an agent's last provider instance removes Raylane-managed binary files
 but keeps package installs. To use an existing local binary, set **Executable override** explicitly.
 
-Raylane checks the Registry for new versions in the background and installs them for T3-managed
+Raylane checks the Registry for new versions in the background and installs them for Raylane-managed
 agents on the next provider check; a check is skipped while that agent is starting a session.
 Refreshing providers in Settings checks the Registry right away.
 
@@ -141,7 +141,7 @@ Devin runs its commands through Raylane's terminals, and those commands follow t
 permission mode. For other agents, Raylane shows the command, output, and exit status the agent
 reports but does not run or stop their terminals.
 
-Registry agents can schedule work and use T3's MCP tools. Child-task presentation depends on what
+Registry agents can schedule work and use Raylane's MCP tools. Child-task presentation depends on what
 the agent exposes: ACP has no portable native subagent-lineage contract, so richer delegation views
 remain agent-specific.
 
@@ -154,7 +154,7 @@ conversation, without the turns you rolled back.
 Select an ACP model in **Settings → Threads → Text generation model** to use it for generated text,
 such as thread titles, commit messages, and pull request descriptions. Branch names use this model
 unless a source-control writer model is configured. Each request opens a separate session outside
-the project checkout. T3 requests session deletion when the agent supports it. The agent controls
+the project checkout. Raylane requests session deletion when the agent supports it. The agent controls
 whether it retains session history.
 
 ## Advanced configuration

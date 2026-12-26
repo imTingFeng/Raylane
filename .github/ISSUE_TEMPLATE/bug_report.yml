@@ -9,7 +9,7 @@ body:
     attributes:
       value: |
         Use this form for broken behavior, regressions, crashes, or reliability problems.
-        Feature requests belong in [Discussions](https://github.com/imTingFeng/Raylane/discussions/categories/ideas).
+        Use the feature request form for improvements. Report vulnerabilities privately through the security policy.
         Search existing issues first and keep the report focused on one problem.
 
   - type: checkboxes
@@ -31,7 +31,8 @@ body:
         - apps/web
         - apps/server
         - apps/desktop
-        - apps/mobile
+        - apps/remote
+        - ios
         - packages/contracts or packages/shared
         - Build, CI, or release tooling
         - Docs
@@ -99,7 +100,7 @@ body:
     id: logs
     attributes:
       label: Logs or stack traces
-      description: Paste the most relevant output only. Redact secrets.
+      description: Paste the most relevant output only. Redact credentials, pairing links, personal paths and private messages.
       render: shell
 
   - type: upload

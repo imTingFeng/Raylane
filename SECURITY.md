@@ -25,20 +25,20 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
 
 ## Principals
 
-| Principal                                                                     | How it gets in                                                           | What it may do                                                                                                        |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| Anyone who reaches the port                                                   | Network                                                                  | Read the environment descriptor, pair with a valid one-time credential, run OAuth flows. Nothing else.                |
-| Full-scope client (desktop, paired browser or phone, `t3 auth session issue`) | Pairing or token exchange                                                | Everything the server's OS user can do. This is the default grant.                                                    |
-| Narrow client                                                                 | Pairing link with explicit scopes                                        | Only the RPCs and routes its scopes allow. Can never widen its own grant.                                             |
-| MCP client (outside agent, subject `mcp-client`)                              | OAuth on `/mcp`                                                          | Only `/mcp`, within a read-only grant or a runtime-mode ceiling. Every other route rejects it.                        |
-| Linked environment (peer link)                                                | OAuth client `raylane-peer-link`                                         | Work it starts carries an immutable `linkOrigin` and never exceeds the access it was paired with.                     |
-| Agent run by T3                                                               | Thread's runtime mode and thread credential                              | Within its runtime mode, managed policy, and the MCP access declared per tool.                                        |
-| Guest link                                                                    | HMAC token for one share                                                 | Read one thread and propose messages. Never a session; no RPC, WebSocket, or MCP path accepts it.                     |
-| Signed asset URL                                                              | Minted with `filesystem:read`                                            | One file, by device and inode identity, until it expires.                                                             |
-| Webhook sender                                                                | A task's webhook URL, plus its signing secret when the task requires one | Start that one task's run with content of its choosing. Nothing in the request is trusted beyond the signature check. |
-| Self-hosted remote relay                                                      | Operator-configured host registration                                    | Forwards encrypted requests. The remote gateway on the host verifies the paired device.                               |
-| Managed policy                                                                | Admin-deployed file, read at startup                                     | Ceilings and locks the server enforces for every client.                                                              |
-| Preview pages, HTML renders, file previews, agent output                      | Rendered by clients                                                      | Untrusted content. It must never run script in the app's origin or reach Electron IPC or Node.                        |
+| Principal                                                                          | How it gets in                                                           | What it may do                                                                                                        |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Anyone who reaches the port                                                        | Network                                                                  | Read the environment descriptor, pair with a valid one-time credential, run OAuth flows. Nothing else.                |
+| Full-scope client (desktop, paired browser or phone, `raylane auth session issue`) | Pairing or token exchange                                                | Everything the server's OS user can do. This is the default grant.                                                    |
+| Narrow client                                                                      | Pairing link with explicit scopes                                        | Only the RPCs and routes its scopes allow. Can never widen its own grant.                                             |
+| MCP client (outside agent, subject `mcp-client`)                                   | OAuth on `/mcp`                                                          | Only `/mcp`, within a read-only grant or a runtime-mode ceiling. Every other route rejects it.                        |
+| Linked environment (peer link)                                                     | OAuth client `raylane-peer-link`                                         | Work it starts carries an immutable `linkOrigin` and never exceeds the access it was paired with.                     |
+| Agent run by Raylane                                                               | Thread's runtime mode and thread credential                              | Within its runtime mode, managed policy, and the MCP access declared per tool.                                        |
+| Guest link                                                                         | HMAC token for one share                                                 | Read one thread and propose messages. Never a session; no RPC, WebSocket, or MCP path accepts it.                     |
+| Signed asset URL                                                                   | Minted with `filesystem:read`                                            | One file, by device and inode identity, until it expires.                                                             |
+| Webhook sender                                                                     | A task's webhook URL, plus its signing secret when the task requires one | Start that one task's run with content of its choosing. Nothing in the request is trusted beyond the signature check. |
+| Self-hosted remote relay                                                           | Operator-configured host registration                                    | Forwards encrypted requests. The remote gateway on the host verifies the paired device.                               |
+| Managed policy                                                                     | Admin-deployed file, read at startup                                     | Ceilings and locks the server enforces for every client.                                                              |
+| Preview pages, HTML renders, file previews, agent output                           | Rendered by clients                                                      | Untrusted content. It must never run script in the app's origin or reach Electron IPC or Node.                        |
 
 ## A real finding crosses one of these
 
@@ -85,7 +85,7 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
   all others" removes them.
 - `filesystem:read` reads anything the server's OS user can read, including
   paths outside projects.
-- Plain HTTP on a LAN or tailnet is the user's choice. `t3 serve` warns when
+- Plain HTTP on a LAN or tailnet is the user's choice. `raylane serve` warns when
   advertising a non-loopback HTTP address. The iOS app allows arbitrary loads so
   it can reach these addresses.
 - `access-control-allow-origin: *` on the environment API. Auth is a bearer
@@ -128,9 +128,7 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
 - Session issuance, pairing, token exchange: [`auth/http.ts`](apps/server/src/auth/http.ts), [`auth/EnvironmentAuth.ts`](apps/server/src/auth/EnvironmentAuth.ts), [`auth/dpop.ts`](apps/server/src/auth/dpop.ts)
 - Per-RPC scopes: [`auth/RpcAuthorization.ts`](apps/server/src/auth/RpcAuthorization.ts). [`clientRpcPermissions.ts`](packages/contracts/src/clientRpcPermissions.ts) only drives client UI and is never the boundary.
 - MCP: [`auth/McpOAuth.ts`](apps/server/src/auth/McpOAuth.ts), [`mcp/McpToolAccess.ts`](apps/server/src/mcp/McpToolAccess.ts), [`mcp/threadAccess.ts`](apps/server/src/mcp/threadAccess.ts), [`mcp/linkOrigin.ts`](apps/server/src/mcp/linkOrigin.ts)
-- Guest links: [`guest/GuestShareService.ts`](apps/server/src/guest/GuestShareService.ts)
 - Files and assets: [`workspace/WorkspaceFileSystem.ts`](apps/server/src/workspace/WorkspaceFileSystem.ts), [`assets/AssetAccess.ts`](apps/server/src/assets/AssetAccess.ts)
-- Managed policy: [`apps/server/src/policy`](apps/server/src/policy)
 - Remote gateway and relay trust model: [Go relay](infra/raylane-relay/README.md) and [Cloudflare relay](infra/raylane-relay-cf/README.md).
 - Desktop preview isolation: [`preview/WebviewPreferences.ts`](apps/desktop/src/preview/WebviewPreferences.ts)
 
@@ -161,7 +159,7 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
   credential, or code execution above the actor's grant, keeps its severity.
 - Check the reported commit against `main`. Reports often trail fixes.
 - Prove a finding with a failing test at the lowest layer that shows it, as
-  [Verifying](AGENTS.md#verifying) describes. Do not run a PoC against
+  [Verification](AGENTS.md#verification) describes. Do not run a PoC against
   `~/.raylane/userdata` or any live environment; use a dev server on seeded data.
 - Treat report attachments as untrusted. Extract them into an empty directory
   outside the worktree and read PoCs before running anything.

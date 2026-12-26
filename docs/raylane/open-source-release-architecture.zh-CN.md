@@ -2,7 +2,7 @@
 
 [English](./open-source-release-architecture.md) · 2026-12-25 · `imTingFeng/Raylane`
 
-**本次只归档，暂缓实施。** 切换获批并完成前，继续遵守 [AGENTS.md](../../AGENTS.md) 和[现行开发流程](../../.agents/skills/raylane-dev-workflow/SKILL.md)。本次没有修改 CI、分支保护、npm 归属、签名、DNS 或发布状态。
+切换获批并完成前，遵守 [AGENTS.md](../../AGENTS.md) 和[现行开发流程](../../.agents/skills/raylane-dev-workflow/SKILL.md)。托管权限、CI 设置、签名和发布单独验收。
 
 ## 1. 已确认的方向
 
@@ -11,7 +11,7 @@
 - **协作方式**最终收敛到单主干 `main`。包括维护者在内，日常改动都走短分支、PR、CI 必检、Squash Merge。切换前仍从 `develop` 开分支。
 - **正式域名**使用自有域名下的 `raylane.didyou.eat`。部署方式和下载路径尚待落实。
 - **Windows** 主推[可选组件安装器](./windows-component-preview.md)。必须能只装 Client 作为连接入口，直接连接已有 Server。同时保留只装 Server 和两端同装。
-- **签名**方面，已有 Apple Developer 个人账号，后续核对权限。Windows 计划申请 [SignPath Foundation](https://signpath.org/)。签名配置和审批结果均未验证。
+- **签名**需核实 Apple Developer 权限。Windows 拟使用 [SignPath Foundation](https://signpath.org/)。审批和签名均待验证。
 - **npm** 后续需要处理，先分别核实 CLI 包名和组织归属。暂缓实际改造、账号变更和发布。
 
 ## 2. 换设备接手
@@ -21,8 +21,8 @@
 | `origin/main` · `45227469`                        | 默认分支，仍是 CoByte。独有 1 个修正 CI 仓库所有者的提交，整合时保留其意图。                                                    |
 | `origin/develop` · `a92b23aa`                     | Raylane 集成基线，相对 main 独有 109 个提交。两边已分叉。                                                                       |
 | `origin/chore/raylane-brand-cleanup` · `8493e7b4` | 从 `25274c87` 分出，10 个独有补丁涉及 349 个文件。先看品牌清理、Windows 测试、Chromium 隔离及尚未通过的测试记录，避免重复修改。 |
-| `chore/test-selective-migration` · `48ac4519`     | 公司机本地分支，从 `25274c87` 分出。独有 1 个独立服务端迁移测试提交，少了集成分支最近 2 个提交。缺失时从交接包单独恢复。        |
-| `origin/chore/archive-release-plan`               | 文档分支，基于 `a92b23aa`。首次归档 `0b5eff19` 已推送，独立迁移测试仍仅本地保留。                                               |
+| `chore/test-selective-migration` · `48ac4519`     | 原机独有。2026-12-26 接手机未找到此提交，按 A02 单独恢复验证。                                                                  |
+| `origin/chore/archive-release-plan` · `189d2809`  | 从 `a92b23aa` 分出，包含首次归档 `0b5eff19`。按 A01 核对与品牌审计重叠的三个文件。                                              |
 
 先确认工作区干净、`origin` 指向 `imTingFeng/Raylane`，再抓取远端。使用离线包时先按随包说明恢复。
 
@@ -86,6 +86,8 @@ git branch -a --contains 48ac4519
 | 原生 iOS      | 核实 `eat.didyou.raylane` 与三个扩展。TestFlight 和 App Store 独立于桌面端发布。                                                                |
 
 ## 6. 建议执行顺序
+
+第 0 阶段对应 A01–A04，第 1 阶段对应 A05 和拟议的 A08 切换。并行启动 A06 插件审查和 A07 全新环境验证，进入第 2 阶段前两项均须通过。主干切换时机单独确认，保留现有 CoByte 远程连接。
 
 - [ ] **0 · 核对差异。** 重做第 2 节检查，分别审查品牌清理和迁移测试，复现未通过的测试。
 - [ ] **1 · 开源治理与 CI。** 拆分小 PR，处理现有发布流程直推，验证必检项后启用保护。获批后通过评审过的 PR 整合分叉历史。同步更新分支规则、开发技能、工作流过滤和扩展边界检查基线。验证主干保护、`Check` 必过、禁直推和强推、Squash Merge。依赖和恢复路径核实前保留 `develop`。

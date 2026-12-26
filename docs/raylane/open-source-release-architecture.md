@@ -2,7 +2,7 @@
 
 [简体中文](./open-source-release-architecture.zh-CN.md) · 2026-12-25 · `imTingFeng/Raylane`
 
-**Planning checkpoint. Implementation is on hold.** Keep following [AGENTS.md](../../AGENTS.md) and the [current workflow](../../.agents/skills/raylane-dev-workflow/SKILL.md) until the transition is approved and completed. This archive changes no CI, branch protection, npm ownership, signing, DNS or releases.
+Until the reviewed cutover is approved and complete, follow [AGENTS.md](../../AGENTS.md) and the [current development workflow](../../.agents/skills/raylane-dev-workflow/SKILL.md). Hosted permissions, CI settings, signing and publication require separate verification.
 
 ## 1. Maintainer decisions
 
@@ -11,7 +11,7 @@ The [phase-one record](./phase-one-decisions.md) expands these decisions and sep
 - **Development** will converge on one long-lived branch, `main`. Use short-lived branches, pull requests, required CI and squash merges for everyday work, including maintainer changes. Until cutover, branch from `develop`.
 - **Domain** is `raylane.didyou.eat` under the existing domain. Hosting and download routes are still proposals.
 - **Windows** will lead with the [selectable component installer](./windows-component-preview.md). A user must be able to install just Client to connect to an existing Server. Keep Server-only and combined installations.
-- **Signing** will use the existing personal Apple Developer account subject to entitlement checks. Apply to [SignPath Foundation](https://signpath.org/) for Windows later. Neither signing setup nor approval has been verified.
+- **Signing** requires verification of Apple Developer access. The proposed Windows route is [SignPath Foundation](https://signpath.org/). Neither approval nor signing has been verified.
 - **npm** setup is outstanding. Check the CLI name and organization separately before publication. Further implementation, account changes and publishing are deferred.
 
 ## 2. Resume on another machine
@@ -21,8 +21,8 @@ The [phase-one record](./phase-one-decisions.md) expands these decisions and sep
 | `origin/main` · `45227469`                        | Default branch, still CoByte. One unique commit adjusts the CI owner. Preserve its intent during integration.                                                       |
 | `origin/develop` · `a92b23aa`                     | Raylane integration base, 109 unique commits relative to main. These branches diverged.                                                                             |
 | `origin/chore/raylane-brand-cleanup` · `8493e7b4` | Ten unique patches since `25274c87` across 349 files. Review brand changes, Windows tests, Chromium isolation and the recorded failures before repeating this work. |
-| `chore/test-selective-migration` · `48ac4519`     | Local branch off `25274c87`. One standalone migration test commit, two integration commits behind. Recover separately from the handoff bundle if absent.            |
-| `origin/chore/archive-release-plan`               | Documentation branch off `a92b23aa`. The initial archive `0b5eff19` was pushed. The separate migration test remains local.                                          |
+| `chore/test-selective-migration` · `48ac4519`     | Original host only. On 2026-12-26 the receiving checkout lacked this commit. Verify recovery separately under A02.                                                  |
+| `origin/chore/archive-release-plan` · `189d2809`  | Documentation based on `a92b23aa`. Includes the first archive `0b5eff19`. Reconcile three files with the brand audit under A01.                                     |
 
 Start with a clean checkout and verify that `origin` points to `imTingFeng/Raylane` before fetching. If using the offline bundle, follow its recovery note first.
 
@@ -86,6 +86,8 @@ Use GitHub Releases for public binaries, checksums and build provenance. Conside
 | Native iOS     | Validate `eat.didyou.raylane` and three extensions. Keep TestFlight and App Store distribution independent of desktop releases.                                                           |
 
 ## 6. Proposed sequence
+
+Use A01–A04 for stage 0 and A05 plus the proposed A08 transition for stage 1. Start the A06 plugin review and A07 clean-machine checks in parallel. Require both before stage 2. Confirm cutover timing separately and preserve the current CoByte remote connection.
 
 - [ ] **0 · Reconcile.** Repeat section 2, review the cleanup branch and migration test separately and reproduce outstanding failures.
 - [ ] **1 · Governance and CI.** Prepare focused PRs, review the existing direct release push and test required checks before enabling protection. Integrate the diverged histories through a reviewed PR with approval. Update the branch rules, development skill, workflow filters and seam base together. Verify protected `main`, required `Check`, blocked direct/force pushes and squash merges. Keep `develop` until all dependencies and recovery options are verified.
