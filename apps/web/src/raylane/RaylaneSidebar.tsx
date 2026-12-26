@@ -429,12 +429,15 @@ export function RaylaneSidebar() {
       return true;
     };
     const step = (event: KeyboardEvent, direction: -1 | 1) => {
-      if (!focusedThreadRef) return navigate(event, direction === 1 ? 0 : rows.length - 1);
-      const index = rows.findIndex(
-        (t) =>
-          t.environmentId === focusedThreadRef.environmentId && t.id === focusedThreadRef.threadId,
-      );
-      return index !== -1 && navigate(event, index + direction);
+      const index = focusedThreadRef
+        ? rows.findIndex(
+            (t) =>
+              t.environmentId === focusedThreadRef.environmentId &&
+              t.id === focusedThreadRef.threadId,
+          )
+        : -1;
+      if (index === -1) return navigate(event, direction === 1 ? 0 : rows.length - 1);
+      return navigate(event, index + direction);
     };
     const commands: CommandHandlers = {
       "thread.previous": (event) => step(event, -1),
