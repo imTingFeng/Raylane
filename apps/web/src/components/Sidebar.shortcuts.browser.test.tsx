@@ -1,5 +1,11 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import {
+  createDefaultWorkspaceLayout,
+  createSessionDockPanel,
+  focusDockGroup,
+  splitDockGroup,
+} from "@raylane/client-runtime/state/workspace-layout";
 import { DEFAULT_CLIENT_SETTINGS } from "@raylane/contracts/settings";
 import type * as Context from "effect/Context";
 import { expect, it, vi } from "vite-plus/test";
@@ -8,6 +14,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 import { AppRoot } from "~/AppRoot";
 // The thread route loads ChatView lazily; its first transform would eat the test's timeout.
 import "~/components/ChatView";
+import { useWorkspaceLayoutStore } from "~/components/workspace/workspaceLayoutStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { useRightPanelStore } from "~/rightPanelStore";
 import { getRouter } from "~/router";
@@ -40,6 +47,7 @@ vi.mock(import("~/state/server"), async (original) => {
   const { compileResolvedKeybindingsConfig } = await import("@raylane/shared/keybindings");
   const keybindings = compileResolvedKeybindingsConfig([
     { key: "mod+shift+]", command: "thread.next", when: "!previewFocus && !previewOpen" },
+    { key: "mod+shift+k", command: "thread.previous", when: "!previewFocus && !previewOpen" },
     { key: "mod+1", command: "thread.jump.1", when: "!previewFocus" },
   ]);
   return { ...actual, primaryServerKeybindingsAtom: Atom.make(keybindings) };
@@ -100,4 +108,48 @@ it("leaves thread shortcuts and their hints to the preview when their rules excl
     expect(router.history.location.pathname).toBe(`/${ENVIRONMENT_ID}/${second.id}`),
   );
   await whileHoldingControl(() => expect(jumpHint()).not.toBeNull());
+});
+
+it("continues thread traversal from the focused split while the main route stays put", async () => {
+  const first = threadWithHistory("split-a", 1);
+  const second = threadWithHistory("split-b", 1);
+  const third = threadWithHistory("split-c", 1);
+  using _environment = installFakeEnvironment([first, second, third]);
+  using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  await page.viewport(1400, 900);
+  const main = createDefaultWorkspaceLayout();
+  const split = splitDockGroup(
+    main,
+    main.activeGroupId,
+    "horizontal",
+    createSessionDockPanel({ environmentId: ENVIRONMENT_ID, threadId: second.id }),
+  );
+  useWorkspaceLayoutStore.setState({ layout: focusDockGroup(split, main.activeGroupId) });
+  const firstPath = `/${ENVIRONMENT_ID}/${first.id}`;
+  const thirdPath = `/${ENVIRONMENT_ID}/${third.id}`;
+  const router = getRouter(createMemoryHistory({ initialEntries: [firstPath] }));
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+  const sidebar = page.getByRole("complementary", { name: "Workspace" });
+  const expectFocused = async (thread: typeof first, path: string) => {
+    await expect
+      .element(sidebar.getByRole("button", { name: thread.title, exact: true }))
+      .toHaveAttribute("aria-current", "page");
+    expect(router.history.location.pathname).toBe(path);
+  };
+  const next = () => userEvent.keyboard("{Control>}{Shift>}]{/Shift}{/Control}");
+  const previous = () => userEvent.keyboard("{Control>}{Shift>}k{/Shift}{/Control}");
+  await expectFocused(first, firstPath);
+  await next();
+  await expectFocused(second, firstPath);
+  await next();
+  await expectFocused(third, thirdPath);
+  await previous();
+  await expectFocused(second, thirdPath);
+  await previous();
+  await expectFocused(first, firstPath);
 });

@@ -1,7 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
   AuthOrchestrationOperateScope,
+  EnvironmentId,
   THREAD_JUMP_KEYBINDING_COMMANDS,
+  ThreadId,
   type ContextMenuItem,
 } from "@raylane/contracts";
 import {
@@ -46,6 +48,7 @@ import {
   createSessionDockPanel,
   createSessionPanelId,
   DOCK_PANEL_DRAG_MIME,
+  findDockGroupById,
   findGroupContainingPanel,
   V2_OBJECT_DRAG_MIME,
   WORKSPACE_MAIN_PANEL_ID,
@@ -222,6 +225,19 @@ export function RaylaneSidebar() {
   const expanded = useUiStateStore((s) => s.projectExpandedById);
   const setExpanded = useUiStateStore((s) => s.setProjectExpanded);
   const { defaultProjectRef, handleNewThread, routeThreadRef } = useHandleNewThread();
+  // Focusing a split leaves the main pane's route unchanged.
+  const focusedSession = useWorkspaceLayoutStore(({ layout }) => {
+    const group = findDockGroupById(layout.root, layout.activeGroupId);
+    const panel = group && layout.panels[group.activePanelId];
+    return panel?.kind === "session" ? panel : null;
+  });
+  const focusedThreadRef =
+    focusedSession?.environmentId && focusedSession.threadId
+      ? scopeThreadRef(
+          EnvironmentId.make(focusedSession.environmentId),
+          ThreadId.make(focusedSession.threadId),
+        )
+      : routeThreadRef;
 
   const projectByKey = new Map(projects.map((p) => [`${p.environmentId}:${p.id}`, p] as const));
   const visible = filterSidebarV2VisibleThreads(
@@ -230,7 +246,7 @@ export function RaylaneSidebar() {
     delegated,
     projectByKey,
   );
-  const activeKey = routeThreadRef ? scopedThreadKey(routeThreadRef) : null;
+  const activeKey = focusedThreadRef ? scopedThreadKey(focusedThreadRef) : null;
   const searching = query.trim().length > 0;
   const matches = searching ? searchSidebarThreads(visible, query).titleMatches : [];
   const pinned = sortPinnedThreadsForSidebar(visible.filter((t) => t.pinnedAt != null));
@@ -285,10 +301,10 @@ export function RaylaneSidebar() {
   const rows = searching
     ? matches
     : [...pinned, ...folders.flatMap((folder) => folder.threads), ...(settledOpen ? settled : [])];
-  const showHints = useThreadJumpHintsVisible(keybindings, routeThreadRef);
+  const showHints = useThreadJumpHintsVisible(keybindings, focusedThreadRef);
   const jumpLabels = new Map<EnvironmentThreadShell, string>();
   if (showHints) {
-    const context = threadShortcutContext(routeThreadRef);
+    const context = threadShortcutContext(focusedThreadRef);
     for (const [index, command] of THREAD_JUMP_KEYBINDING_COMMANDS.entries()) {
       const thread = rows[index];
       if (!thread) break;
@@ -308,9 +324,10 @@ export function RaylaneSidebar() {
       return true;
     };
     const step = (event: KeyboardEvent, direction: -1 | 1) => {
-      if (!routeThreadRef) return navigate(event, direction === 1 ? 0 : rows.length - 1);
+      if (!focusedThreadRef) return navigate(event, direction === 1 ? 0 : rows.length - 1);
       const index = rows.findIndex(
-        (t) => t.environmentId === routeThreadRef.environmentId && t.id === routeThreadRef.threadId,
+        (t) =>
+          t.environmentId === focusedThreadRef.environmentId && t.id === focusedThreadRef.threadId,
       );
       return index !== -1 && navigate(event, index + direction);
     };
@@ -328,9 +345,9 @@ export function RaylaneSidebar() {
         !isModelPickerOpen() &&
         !sidebar.current?.closest("[inert]") &&
         !(event.target instanceof Element && event.target.closest("[data-keybinding-capture]")),
-      context: () => threadShortcutContext(routeThreadRef),
+      context: () => threadShortcutContext(focusedThreadRef),
     });
-  }, [openThread, routeThreadRef, rows]);
+  }, [openThread, focusedThreadRef, rows]);
 
   const [renamingKey, setRenamingKey] = useState<string | null>(null);
   const rename = useRenameThread();
