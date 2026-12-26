@@ -218,7 +218,7 @@ describe("Plugin #0: plugin-upstream-radar Stage 1 D-class gate, A/B/C/D triage 
         title: "feat(web): add interactive prompt library panel",
         touchedFiles: [
           "apps/web/src/components/prompts/PromptLibraryPanel.tsx",
-          "apps/web/src/components/chat/RightPanelSurfaceContent.tsx",
+          "apps/web/src/components/workspace/WorkspaceDockShell.tsx",
         ],
         diffText: `+export function PromptLibraryPanel() { return null; }`,
       },
