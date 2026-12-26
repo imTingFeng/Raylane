@@ -46,29 +46,16 @@ var NodeWorkerThreads = __toESM(require("node:worker_threads"), 1);
 
 // packages/shared/src/raylanePaths.ts
 function resolveLegacyReadOnlyImportCandidates(homeDirectory, joinPath) {
-  const bytedockBase = joinPath(homeDirectory, ".bytedock");
-  const plusBase = joinPath(homeDirectory, ".t3-plus");
-  const officialBase = joinPath(homeDirectory, ".t3");
-  return [
-    {
-      sourceBrand: "bytedock",
-      baseDir: bytedockBase,
-      settingsPath: joinPath(bytedockBase, "userdata", "settings.json"),
-      keybindingsPath: joinPath(bytedockBase, "userdata", "keybindings.json")
-    },
-    {
-      sourceBrand: "t3-plus",
-      baseDir: plusBase,
-      settingsPath: joinPath(plusBase, "userdata", "settings.json"),
-      keybindingsPath: joinPath(plusBase, "userdata", "keybindings.json")
-    },
-    {
-      sourceBrand: "t3",
-      baseDir: officialBase,
-      settingsPath: joinPath(officialBase, "userdata", "settings.json"),
-      keybindingsPath: joinPath(officialBase, "userdata", "keybindings.json")
-    }
-  ];
+  const brands = ["bytedock", "t3-plus", "t3", "cobyte"];
+  return brands.map((sourceBrand) => {
+    const baseDir = joinPath(homeDirectory, "." + sourceBrand);
+    return {
+      sourceBrand,
+      baseDir,
+      settingsPath: joinPath(baseDir, "userdata", "settings.json"),
+      keybindingsPath: joinPath(baseDir, "userdata", "keybindings.json")
+    };
+  });
 }
 
 // packages/shared/src/externalTunnelLauncher.ts
@@ -669,7 +656,7 @@ public static class RaylaneTunnelNative {
   private static bool IsForbiddenLegacyNormalizedPath(string normPath) {
     if (string.IsNullOrEmpty(normPath)) return false;
     string[] homes = GetCandidateHomeDirs();
-    string[] legacyNames = new string[] { ".t3", ".t3-plus", ".bytedock" };
+    string[] legacyNames = new string[] { ".cobyte", ".t3", ".t3-plus", ".bytedock" };
     for (int i = 0; i < homes.Length; i++) {
       for (int j = 0; j < legacyNames.Length; j++) {
         string legacyRoot = homes[i] + "\\\\" + legacyNames[j];
@@ -3001,7 +2988,7 @@ function getCandidateHomeDirs() {
 function isLegacyPath(targetNorm) {
   const homes = getCandidateHomeDirs();
   for (const h of homes) {
-    for (const seg of [".t3", ".t3-plus", ".bytedock"]) {
+    for (const seg of [".cobyte", ".t3", ".t3-plus", ".bytedock"]) {
       if (isWithinRoot(targetNorm, normPath(path.join(h, seg)))) return true;
     }
   }
@@ -5706,6 +5693,7 @@ var LINUX_PIDFD_TERMINATE_PY = [
 // plugins/plugin-legacy-importer/importer.ts
 function inferLegacySourceBrand(baseDir) {
   const rootName = NodePath2.basename(resolveLegacyRootDir(baseDir)).toLowerCase();
+  if (rootName === ".cobyte") return "cobyte";
   if (rootName === ".bytedock") return "bytedock";
   if (rootName === ".t3-plus") return "t3-plus";
   if (rootName === ".t3") return "t3";
@@ -5847,6 +5835,8 @@ function inspectAcpRuntimeReadOnly(rootDir, platformArch = resolveAcpPlatformArc
 }
 function legacyBrandDisplayName(brand) {
   switch (brand) {
+    case "cobyte":
+      return "CoByte";
     case "bytedock":
       return "ByteDock";
     case "t3-plus":
@@ -5861,16 +5851,19 @@ function resolveSupplementarySources(primaryBaseDir, explicitDirs) {
   const primaryRoot = resolveLegacyRootDir(primaryBaseDir);
   const primaryUserdata = NodePath2.resolve(resolveUserdataDir(primaryBaseDir));
   const candidates = [];
+  const primaryBrand = inferLegacySourceBrand(primaryBaseDir);
   if (explicitDirs !== void 0) {
     for (const dir of explicitDirs) {
       const trimmed = dir.trim();
       if (!trimmed) continue;
       candidates.push({ baseDir: trimmed, brand: inferLegacySourceBrand(trimmed) });
     }
-  } else if (inferLegacySourceBrand(primaryBaseDir) !== "custom") {
+  } else if (primaryBrand !== "custom" && primaryBrand !== "cobyte") {
     const parentHome = NodePath2.dirname(primaryRoot);
     for (const candidate of resolveLegacyReadOnlyImportCandidates(parentHome, NodePath2.join)) {
-      candidates.push({ baseDir: candidate.baseDir, brand: candidate.sourceBrand });
+      if (candidate.sourceBrand !== "cobyte") {
+        candidates.push({ baseDir: candidate.baseDir, brand: candidate.sourceBrand });
+      }
     }
   }
   const seen = /* @__PURE__ */ new Set([primaryUserdata.toLowerCase()]);
@@ -6362,7 +6355,7 @@ function discoverLegacySourcesReadOnly(homeDir = NodeOS2.homedir()) {
     (c) => scanLegacySourceReadOnly({ baseDir: c.baseDir, brand: c.sourceBrand })
   );
 }
-var IMPORTER_FORBIDDEN_LEGACY_NAMES = [".t3", ".t3-plus", ".bytedock"];
+var IMPORTER_FORBIDDEN_LEGACY_NAMES = [".cobyte", ".t3", ".t3-plus", ".bytedock"];
 function resolveLongestExistingRealpath(inputPath) {
   const resolved = NodePath2.resolve(inputPath);
   const trailing = [];
@@ -7612,7 +7605,7 @@ async function copyLegacyCategories(options) {
           outcomes.push({ category, status: "skipped-missing", filesCopied: 0, bytesCopied: 0 });
           break;
         }
-        if (NodeFS2.existsSync(targetDb) && !overwrite && !deferLockedStateDb) {
+        if (NodeFS2.existsSync(targetDb) && !overwrite) {
           outcomes.push({
             category,
             status: "skipped-exists",
@@ -7624,6 +7617,16 @@ async function copyLegacyCategories(options) {
         }
         if (deferLockedStateDb) {
           const stagedPath = NodePath2.join(options.targetStateDir, PENDING_STATE_DB_FILENAME);
+          if (!overwrite && NodeFS2.existsSync(stagedPath)) {
+            outcomes.push({
+              category,
+              status: "skipped-exists",
+              filesCopied: 0,
+              bytesCopied: 0,
+              targetPath: stagedPath
+            });
+            break;
+          }
           const bytes = await snapshotSqliteReadOnly(srcDb, stagedPath);
           restartRequired = true;
           outcomes.push({
@@ -7655,7 +7658,7 @@ async function copyLegacyCategories(options) {
           outcomes.push({ category, status: "skipped-missing", filesCopied: 0, bytesCopied: 0 });
           break;
         }
-        if (NodeFS2.existsSync(targetDb) && !overwrite && !deferLockedStateDb) {
+        if (NodeFS2.existsSync(targetDb) && !overwrite) {
           outcomes.push({
             category,
             status: "skipped-exists",
@@ -7667,6 +7670,16 @@ async function copyLegacyCategories(options) {
         }
         if (deferLockedStateDb) {
           const stagedPath = NodePath2.join(options.targetStateDir, PENDING_USAGE_DB_FILENAME);
+          if (!overwrite && NodeFS2.existsSync(stagedPath)) {
+            outcomes.push({
+              category,
+              status: "skipped-exists",
+              filesCopied: 0,
+              bytesCopied: 0,
+              targetPath: stagedPath
+            });
+            break;
+          }
           const bytes = await snapshotSqliteReadOnly(srcDb, stagedPath);
           restartRequired = true;
           outcomes.push({

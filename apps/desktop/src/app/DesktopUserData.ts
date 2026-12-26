@@ -39,10 +39,8 @@ export const resolveUserDataPath = Effect.fn("desktop.userData.resolveUserDataPa
   }) {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const names = input.isDevelopment
-      ? { current: "raylane-dev", legacies: ["bytedock-dev", "T3 Code (Dev)"] as const }
-      : { current: "raylane", legacies: ["bytedock", "t3code-plus", "t3code"] as const };
-    const destinationPath = path.join(input.appDataDirectory, names.current);
+    if (input.isDevelopment) return path.join(input.appDataDirectory, "raylane-dev");
+    const destinationPath = path.join(input.appDataDirectory, "raylane");
     const inspect = (resourcePath: string) =>
       fs
         .exists(resourcePath)
@@ -51,54 +49,11 @@ export const resolveUserDataPath = Effect.fn("desktop.userData.resolveUserDataPa
             DesktopUserDataInitializationError.fromFileSystem(cause, "inspect", resourcePath),
           ),
         );
-    if (input.isDevelopment) {
-      for (const legacyName of names.legacies) {
-        const legacyPath = path.join(input.appDataDirectory, legacyName);
-        if (yield* inspect(legacyPath)) return legacyPath;
-      }
-      return destinationPath;
-    }
     // Chromium databases require their own profile for each running version.
     if (input.platform !== "win32") return destinationPath;
     const destinationState = path.join(destinationPath, "Local State");
-    if (yield* inspect(destinationState)) return destinationPath;
-    let sourceState: string | undefined;
-    for (const legacyName of names.legacies) {
-      const candidate = path.join(input.appDataDirectory, legacyName, "Local State");
-      if (yield* inspect(candidate)) {
-        sourceState = candidate;
-        break;
-      }
-    }
-    if (!sourceState) return destinationPath;
-    // Windows safeStorage keys live here. Copy only these preferences, never locked databases.
-    const state = yield* fs
-      .readFileString(sourceState)
-      .pipe(
-        Effect.mapError((cause) =>
-          DesktopUserDataInitializationError.fromFileSystem(cause, "read", sourceState),
-        ),
-      );
-    yield* fs
-      .makeDirectory(destinationPath, { recursive: true })
-      .pipe(
-        Effect.mapError((cause) =>
-          DesktopUserDataInitializationError.fromFileSystem(
-            cause,
-            "create-directory",
-            destinationPath,
-          ),
-        ),
-      );
-    yield* fs.writeFileString(destinationState, state, { flag: "wx" }).pipe(
-      Effect.catchIf(
-        (error) => error.reason._tag === "AlreadyExists",
-        () => Effect.void,
-      ),
-      Effect.mapError((cause) =>
-        DesktopUserDataInitializationError.fromFileSystem(cause, "write", destinationState),
-      ),
-    );
+    // Let Chromium create its own Windows profile and keys, even alongside an older install.
+    yield* inspect(destinationState);
     return destinationPath;
   },
 );

@@ -108,8 +108,8 @@ const SAMPLE_SCAN: LegacyScanPayload = {
   ],
 };
 
-describe("LegacyMigrationPanel one-click flow", () => {
-  it("auto-scans, selects all available categories including providerAuth and acpRuntime, syncs Defender exclusions with legacy removal, and relaunches in one click", async () => {
+describe("LegacyMigrationPanel explicit import", () => {
+  it("requires a scan, category selection and confirmation, then leaves restart to the user", async () => {
     mockRunInvoke.mockReset();
     const relaunchApp = vi.fn().mockResolvedValue(true);
     const applyDefender = vi.fn().mockResolvedValue({
@@ -171,14 +171,20 @@ describe("LegacyMigrationPanel one-click flow", () => {
       );
 
       await using _screen = await render(
-        <LegacyMigrationPanel environmentId={EnvironmentId.make("env-local")} mode="panel" />,
+        <LegacyMigrationPanel environmentId={EnvironmentId.make("env-local")} />,
       );
 
+      expect(mockRunInvoke).not.toHaveBeenCalled();
+      await userEvent.click(page.getByRole("button", { name: "Scan Local Sources" }));
       await expect.element(page.getByText(/Antigravity ACP v1\.5\.17/)).toBeVisible();
-      const migrateBtn = page.getByRole("button", { name: /One-Click Migrate & Restart/i });
-      await expect.element(migrateBtn).toBeEnabled();
-
-      await userEvent.click(migrateBtn);
+      const review = page.getByRole("button", { name: "Review import" });
+      await expect.element(review).toBeDisabled();
+      await userEvent.click(page.getByRole("checkbox", { name: /Projects & Threads/ }));
+      await userEvent.click(review);
+      await userEvent.click(page.getByRole("button", { name: "Cancel" }));
+      expect(mockRunInvoke).toHaveBeenCalledTimes(1);
+      await userEvent.click(review);
+      await userEvent.click(page.getByRole("button", { name: "Confirm import" }));
 
       expect(mockRunInvoke).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -189,23 +195,13 @@ describe("LegacyMigrationPanel one-click flow", () => {
               sourceBaseDir: "C:\\Users\\test\\.t3-plus",
               overwrite: true,
               deferLockedStateDb: true,
-              categories: expect.arrayContaining([
-                "settings",
-                "keybindings",
-                "stateDb",
-                "attachments",
-                "usageDb",
-                "secrets",
-                "providerAuth",
-                "acpRuntime",
-                "antigravitySessions",
-              ]),
+              categories: ["stateDb"],
             }),
           }),
         }),
       );
-      expect(applyDefender).toHaveBeenCalledWith({ removeLegacyExclusions: true });
-      expect(relaunchApp).toHaveBeenCalledWith("legacy-t3-migration");
+      expect(applyDefender).not.toHaveBeenCalled();
+      expect(relaunchApp).not.toHaveBeenCalled();
     } finally {
       Object.defineProperty(window, "desktopBridge", {
         configurable: true,
@@ -213,6 +209,30 @@ describe("LegacyMigrationPanel one-click flow", () => {
         value: originalBridge,
       });
     }
+  });
+
+  it("clears previous selections after a failed scan and never substitutes a missing custom folder", async () => {
+    mockRunInvoke.mockReset();
+    mockRunInvoke
+      .mockResolvedValueOnce(AsyncResult.success({ result: SAMPLE_SCAN }))
+      .mockResolvedValueOnce(AsyncResult.success({ result: null }))
+      .mockResolvedValueOnce(AsyncResult.success({ result: SAMPLE_SCAN }));
+    await using _screen = await render(
+      <LegacyMigrationPanel environmentId={EnvironmentId.make("env-local")} />,
+    );
+    const scan = page.getByRole("button", { name: "Scan Local Sources" });
+    const review = page.getByRole("button", { name: "Review import" });
+    await userEvent.click(scan);
+    await userEvent.click(page.getByRole("checkbox", { name: /Projects & Threads/ }));
+    await expect.element(review).toBeEnabled();
+    await userEvent.click(scan);
+    await expect.element(page.getByText("Could not scan local profiles.")).toBeVisible();
+    await expect.element(review).not.toBeInTheDocument();
+    await page.getByRole("textbox").fill("/missing/profile");
+    await userEvent.click(scan);
+    await expect.element(page.getByRole("radio")).not.toBeChecked();
+    await expect.element(review).not.toBeInTheDocument();
+    expect(mockRunInvoke).toHaveBeenCalledTimes(3);
   });
 
   it("prioritizes ByteDock over T3 Code Plus and T3 Code, renders ByteDock label, and supports desktop Browse Folder", async () => {
@@ -252,6 +272,13 @@ describe("LegacyMigrationPanel one-click flow", () => {
       excludedTelemetryItems: [],
     };
 
+    const coByteSource: LegacyScanSource = {
+      ...byteDockSource,
+      brand: "cobyte",
+      baseDir: "/home/test/.cobyte",
+      userdataDir: "/home/test/.cobyte/userdata",
+    };
+    expect(pickBestLegacySource([byteDockSource, coByteSource])?.brand).toBe("cobyte");
     // Priority check regardless of input order: bytedock > t3-plus > t3
     expect(pickBestLegacySource([t3Source, t3PlusSource, byteDockSource])?.brand).toBe("bytedock");
     expect(pickBestLegacySource([t3Source, t3PlusSource])?.brand).toBe("t3-plus");
@@ -262,16 +289,18 @@ describe("LegacyMigrationPanel one-click flow", () => {
           result: {
             targetStateDir: "C:\\Users\\test\\.raylane\\userdata",
             hasImportReceipt: false,
-            sources: [byteDockSource, t3PlusSource, t3Source],
+            sources: [byteDockSource, t3PlusSource, t3Source, coByteSource],
           } satisfies LegacyScanPayload,
         }),
       );
 
       await using _screen = await render(
-        <LegacyMigrationPanel environmentId={EnvironmentId.make("env-local")} mode="panel" />,
+        <LegacyMigrationPanel environmentId={EnvironmentId.make("env-local")} />,
       );
 
+      await userEvent.click(page.getByRole("button", { name: "Scan Local Sources" }));
       await expect.element(page.getByText("ByteDock (~/.bytedock)")).toBeVisible();
+      await expect.element(page.getByText("CoByte (~/.cobyte)")).toBeVisible();
       await expect.element(page.getByText("T3 Code Plus (~/.t3-plus)")).toBeVisible();
       await expect.element(page.getByText("T3 Code (~/.t3)")).toBeVisible();
 

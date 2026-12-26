@@ -1,5 +1,21 @@
 # Threads from older Raylane versions
 
+## Importing a separate CoByte, ByteDock or T3 Code profile
+
+Raylane starts with its own profile. It does not scan other profiles at startup or copy
+their browser cookies, stashed prompts, unsent drafts, layout or theme automatically.
+
+In **Settings → Storage, Diagnostics & Updates → Legacy Workspace Importer**, choose
+**Scan Local Sources** or browse to a profile folder. Check the source and select the
+categories you need. **Review import** shows the source, destination and selected categories.
+Cancel to leave both profiles unchanged.
+
+**Confirm import** copies the selected data and can replace files in Raylane. Selecting
+**Projects & Threads** replaces the destination workspace database on restart. It does
+not merge two histories. The source profile stays unchanged. Restart when ready if prompted.
+
+## Upgrading a database in the same Raylane data directory
+
 On your first V2 launch, Raylane copies the V1 database, `state.sqlite`, into `statev2.sqlite`
 in the same data directory and migrates the copy. Your threads appear automatically, with full
 transcripts imported as needed. You do not need to run an import command.
@@ -9,10 +25,8 @@ V1 is open. Opening V2 again resumes your V2 history. The copy happens only once
 and changes in either version do not sync to the other. Settings, attachments, and workspace files
 remain shared.
 
-The V2 desktop app uses a separate browser profile, so browser cookies and caches do not carry
-over from V1. You may need to sign in again to websites opened inside the app. On its first launch,
-the V2 desktop app copies stashed prompts, unsent drafts, layout, and theme from V1. Anything you
-change in V2 afterwards stays in V2.
+The V2 desktop app uses a separate browser profile. You may need to sign in again to websites
+opened inside the app.
 
 The migrated thread keeps its title, project, provider and model selection, permission and
 interaction modes, branch or worktree, archive state, settlement state, snooze and pin state, and

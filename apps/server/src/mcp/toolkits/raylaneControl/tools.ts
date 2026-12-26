@@ -267,7 +267,9 @@ const RaylanePluginActionTool = Tool.make("raylane_plugin_action", {
     payload: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
     customSourceDir: Schema.optionalKey(Schema.String),
     sourceBaseDir: Schema.optionalKey(Schema.String),
-    sourceBrand: Schema.optionalKey(Schema.Literals(["bytedock", "t3-plus", "t3", "custom"])),
+    sourceBrand: Schema.optionalKey(
+      Schema.Literals(["cobyte", "bytedock", "t3-plus", "t3", "custom"]),
+    ),
     categories: Schema.optionalKey(Schema.Array(Schema.String)),
     overwrite: Schema.optionalKey(Schema.Boolean),
     deferLockedStateDb: Schema.optionalKey(Schema.Boolean),

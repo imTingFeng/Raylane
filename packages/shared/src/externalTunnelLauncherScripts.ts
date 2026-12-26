@@ -616,7 +616,7 @@ public static class RaylaneTunnelNative {
   private static bool IsForbiddenLegacyNormalizedPath(string normPath) {
     if (string.IsNullOrEmpty(normPath)) return false;
     string[] homes = GetCandidateHomeDirs();
-    string[] legacyNames = new string[] { ".t3", ".t3-plus", ".bytedock" };
+    string[] legacyNames = new string[] { ".cobyte", ".t3", ".t3-plus", ".bytedock" };
     for (int i = 0; i < homes.Length; i++) {
       for (int j = 0; j < legacyNames.Length; j++) {
         string legacyRoot = homes[i] + "\\\\" + legacyNames[j];
@@ -2955,7 +2955,7 @@ function getCandidateHomeDirs() {
 function isLegacyPath(targetNorm) {
   const homes = getCandidateHomeDirs();
   for (const h of homes) {
-    for (const seg of [".t3", ".t3-plus", ".bytedock"]) {
+    for (const seg of [".cobyte", ".t3", ".t3-plus", ".bytedock"]) {
       if (isWithinRoot(targetNorm, normPath(path.join(h, seg)))) return true;
     }
   }

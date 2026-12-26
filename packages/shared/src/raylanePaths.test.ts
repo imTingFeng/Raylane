@@ -42,7 +42,13 @@ describe("raylanePaths", () => {
 
   it("enumerates read-only legacy import candidates without pointing into ~/.raylane", () => {
     const candidates = resolveLegacyReadOnlyImportCandidates("/Users/alice", NodePath.posix.join);
-    assert.equal(candidates.length, 3);
+    assert.equal(candidates.length, 4);
+    assert.deepStrictEqual(candidates[3], {
+      sourceBrand: "cobyte",
+      baseDir: "/Users/alice/.cobyte",
+      settingsPath: "/Users/alice/.cobyte/userdata/settings.json",
+      keybindingsPath: "/Users/alice/.cobyte/userdata/keybindings.json",
+    });
     assert.equal(candidates[0]?.sourceBrand, "bytedock");
     assert.equal(candidates[0]?.baseDir, "/Users/alice/.bytedock");
     assert.equal(candidates[0]?.settingsPath, "/Users/alice/.bytedock/userdata/settings.json");

@@ -7,8 +7,8 @@ import * as PlatformError from "effect/PlatformError";
 
 import { clearStaleGpuCaches, resolveUserDataPath } from "./DesktopUserData.ts";
 
-it.effect.each(["bytedock", "t3code", "t3code-plus"])(
-  "preserves Windows credential keys from %s without copying browser databases",
+it.effect.each(["cobyte", "bytedock", "t3code", "t3code-plus"])(
+  "leaves the Windows profile of %s separate on first launch and restart",
   (sourceName) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -26,9 +26,10 @@ it.effect.each(["bytedock", "t3code", "t3code-plus"])(
         isDevelopment: false,
         platform: "win32",
       });
-      assert.equal(yield* fs.readFileString(path.join(destination, "Local State")), state);
+      assert.isFalse(yield* fs.exists(destination));
       assert.equal(yield* fs.readFileString(path.join(source, "Local State")), state);
       assert.isFalse(yield* fs.exists(path.join(destination, "IndexedDB")));
+      yield* fs.makeDirectory(destination);
       yield* fs.writeFileString(path.join(destination, "Local State"), "existing V2 state");
       yield* resolveUserDataPath({
         appDataDirectory: directory,

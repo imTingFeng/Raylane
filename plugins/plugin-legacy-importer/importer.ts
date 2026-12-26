@@ -31,6 +31,7 @@ import {
 /** Infers legacy source brand from the resolved root folder name (handling optional trailing userdata/). */
 export function inferLegacySourceBrand(baseDir: string): LegacySourceBrand {
   const rootName = NodePath.basename(resolveLegacyRootDir(baseDir)).toLowerCase();
+  if (rootName === ".cobyte") return "cobyte";
   if (rootName === ".bytedock") return "bytedock";
   if (rootName === ".t3-plus") return "t3-plus";
   if (rootName === ".t3") return "t3";
@@ -237,6 +238,8 @@ interface SupplementarySourceRef {
 
 function legacyBrandDisplayName(brand: LegacySourceBrand): string {
   switch (brand) {
+    case "cobyte":
+      return "CoByte";
     case "bytedock":
       return "ByteDock";
     case "t3-plus":
@@ -261,16 +264,20 @@ function resolveSupplementarySources(
   const primaryUserdata = NodePath.resolve(resolveUserdataDir(primaryBaseDir));
   const candidates: Array<{ readonly baseDir: string; readonly brand: LegacySourceBrand }> = [];
 
+  const primaryBrand = inferLegacySourceBrand(primaryBaseDir);
   if (explicitDirs !== undefined) {
     for (const dir of explicitDirs) {
       const trimmed = dir.trim();
       if (!trimmed) continue;
       candidates.push({ baseDir: trimmed, brand: inferLegacySourceBrand(trimmed) });
     }
-  } else if (inferLegacySourceBrand(primaryBaseDir) !== "custom") {
+  } else if (primaryBrand !== "custom" && primaryBrand !== "cobyte") {
     const parentHome = NodePath.dirname(primaryRoot);
     for (const candidate of resolveLegacyReadOnlyImportCandidates(parentHome, NodePath.join)) {
-      candidates.push({ baseDir: candidate.baseDir, brand: candidate.sourceBrand });
+      // Discovering CoByte must not expand the scope of a different profile's import.
+      if (candidate.sourceBrand !== "cobyte") {
+        candidates.push({ baseDir: candidate.baseDir, brand: candidate.sourceBrand });
+      }
     }
   }
 
@@ -755,7 +762,7 @@ function inspectSqliteCountsReadOnly(dbPath: string): {
 }
 
 /**
- * Scans a ByteDock (`~/.bytedock`), T3 Code Plus (`~/.t3-plus`), or T3 Code (`~/.t3`) directory
+ * Scans a CoByte (`~/.cobyte`), ByteDock (`~/.bytedock`), T3 Code Plus (`~/.t3-plus`), or T3 Code (`~/.t3`) directory
  * strictly read-only. All three share the `<root>/userdata/` layout and SQLite v2 schema.
  */
 export function scanLegacySourceReadOnly(input: {
@@ -910,7 +917,7 @@ export function scanLegacySourceReadOnly(input: {
   };
 }
 
-/** Auto-discovers `~/.bytedock` (ByteDock), `~/.t3-plus` (T3 Code Plus), and `~/.t3` (T3 Code) read-only. */
+/** Discovers `~/.cobyte` (CoByte), `~/.bytedock` (ByteDock), `~/.t3-plus` (T3 Code Plus), and `~/.t3` (T3 Code) read-only. */
 export function discoverLegacySourcesReadOnly(
   homeDir: string = NodeOS.homedir(),
 ): ReadonlyArray<LegacySourceScanResult> {
@@ -925,7 +932,7 @@ interface SafeTargetWriteGuard {
   readonly sourceRootDir?: string;
 }
 
-const IMPORTER_FORBIDDEN_LEGACY_NAMES = [".t3", ".t3-plus", ".bytedock"] as const;
+const IMPORTER_FORBIDDEN_LEGACY_NAMES = [".cobyte", ".t3", ".t3-plus", ".bytedock"] as const;
 
 function resolveLongestExistingRealpath(inputPath: string): string {
   const resolved = NodePath.resolve(inputPath);
@@ -1302,7 +1309,7 @@ const IMPORT_LOCK_FILENAME = ".import.lock";
 const TUNNEL_IMPORT_PENDING_JOURNAL_FILENAME = ".tunnel-import-pending.json";
 
 /**
- * Executes a non-destructive read-only import from ByteDock, T3 Code Plus, or T3 Code into `~/.raylane/userdata`.
+ * Executes a non-destructive read-only import from CoByte, ByteDock, T3 Code Plus, or T3 Code into `~/.raylane/userdata`.
  * Resolves after the receipt is written. Only one import may own a target's staging files at a time.
  */
 export async function runLegacyReadOnlyImport(
@@ -2465,7 +2472,7 @@ async function copyLegacyCategories(options: LegacyImportRunOptions): Promise<Le
           outcomes.push({ category, status: "skipped-missing", filesCopied: 0, bytesCopied: 0 });
           break;
         }
-        if (NodeFS.existsSync(targetDb) && !overwrite && !deferLockedStateDb) {
+        if (NodeFS.existsSync(targetDb) && !overwrite) {
           outcomes.push({
             category,
             status: "skipped-exists",
@@ -2477,6 +2484,16 @@ async function copyLegacyCategories(options: LegacyImportRunOptions): Promise<Le
         }
         if (deferLockedStateDb) {
           const stagedPath = NodePath.join(options.targetStateDir, PENDING_STATE_DB_FILENAME);
+          if (!overwrite && NodeFS.existsSync(stagedPath)) {
+            outcomes.push({
+              category,
+              status: "skipped-exists",
+              filesCopied: 0,
+              bytesCopied: 0,
+              targetPath: stagedPath,
+            });
+            break;
+          }
           const bytes = await snapshotSqliteReadOnly(srcDb, stagedPath);
           restartRequired = true;
           outcomes.push({
@@ -2509,7 +2526,7 @@ async function copyLegacyCategories(options: LegacyImportRunOptions): Promise<Le
           outcomes.push({ category, status: "skipped-missing", filesCopied: 0, bytesCopied: 0 });
           break;
         }
-        if (NodeFS.existsSync(targetDb) && !overwrite && !deferLockedStateDb) {
+        if (NodeFS.existsSync(targetDb) && !overwrite) {
           outcomes.push({
             category,
             status: "skipped-exists",
@@ -2521,6 +2538,16 @@ async function copyLegacyCategories(options: LegacyImportRunOptions): Promise<Le
         }
         if (deferLockedStateDb) {
           const stagedPath = NodePath.join(options.targetStateDir, PENDING_USAGE_DB_FILENAME);
+          if (!overwrite && NodeFS.existsSync(stagedPath)) {
+            outcomes.push({
+              category,
+              status: "skipped-exists",
+              filesCopied: 0,
+              bytesCopied: 0,
+              targetPath: stagedPath,
+            });
+            break;
+          }
           const bytes = await snapshotSqliteReadOnly(srcDb, stagedPath);
           restartRequired = true;
           outcomes.push({
