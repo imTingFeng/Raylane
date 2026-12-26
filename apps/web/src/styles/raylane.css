@@ -330,6 +330,111 @@ html.electron-macos:not(.electron-fullscreen) .rl-side {
 .rl-search input::placeholder {
   color: var(--muted-foreground);
 }
+.rl-view-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.rl-view-tools button,
+.rl-range-dial button,
+.rl-hidden-list button {
+  padding: 4px 7px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.rl-view-tools button:hover,
+.rl-hidden-list button:hover,
+.rl-range-dial button:hover {
+  color: var(--foreground);
+  background: var(--accent);
+}
+.rl-view-tools button[aria-pressed="true"],
+[data-scope-trigger][data-active] {
+  color: var(--foreground);
+  background: var(--card);
+  font-weight: 500;
+}
+.rl-view-summary {
+  font-size: 11px;
+}
+.rl-view-summary > button:last-child,
+.rl-view-tools [data-scope-trigger] {
+  margin-left: auto;
+}
+.rl-view-tools [data-scope-trigger] {
+  position: relative;
+  padding: 6px;
+  border-radius: 50%;
+}
+.rl-scope-progress {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  transform: rotate(-90deg);
+}
+.rl-range-dial {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 200px;
+  font-size: 12px;
+}
+.rl-range-dial::before {
+  content: "";
+  position: absolute;
+  inset: 14%;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+.rl-range-dial button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 32px;
+  max-width: 42%;
+  background: var(--popover);
+  text-wrap: balance;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.rl-range-dial button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.rl-hidden-list {
+  display: grid;
+  gap: 2px;
+  max-height: min(260px, 50vh);
+  overflow-y: auto;
+  font-size: 12px;
+}
+.rl-hidden-list button {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  text-align: left;
+}
+.rl-hidden-list span,
+.rl-row-project {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rl-row-project {
+  max-width: 30%;
+  font-size: 10.5px;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
 .rl-list {
   flex: 1;
   min-height: 0;

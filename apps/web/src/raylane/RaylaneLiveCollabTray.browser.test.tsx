@@ -1,7 +1,9 @@
+import "~/index.css";
 import { EnvironmentId, ThreadId } from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import { Atom } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import { act, fakeTimers, render } from "../../test/render";
 import {
   focusRaylaneLiveAgent,
@@ -14,12 +16,35 @@ const approvals = Atom.make([]);
 vi.mock("~/state/threads", () => ({ childThreadApprovalsAtom: () => approvals }));
 vi.mock("~/state/entities", () => ({
   useQuietThreadShells: () => [],
-  useQuietThreadProjection: (ref: unknown) =>
+  useQuietThreadProjection: (ref: { threadId: string } | null) =>
     !ref
       ? null
       : {
           projection: {
-            subagents: [],
+            subagents:
+              ref.threadId === "collab"
+                ? [
+                    {
+                      id: "docs",
+                      childThreadId: "child-docs",
+                      status: "running",
+                      title: "Write guide",
+                    },
+                    {
+                      id: "review",
+                      childThreadId: "child-review",
+                      status: "waiting",
+                      title: "Subagent: /root/code_review",
+                      coordinatorStepKind: "review_delivery",
+                    },
+                    {
+                      id: "setup",
+                      childThreadId: "child-setup",
+                      status: "completed",
+                      title: "Setup",
+                    },
+                  ]
+                : [],
             turnItems: [
               {
                 id: "build",
@@ -37,7 +62,69 @@ vi.mock("~/components/chat/CommandOutputPanel", () => ({
   useCommandOutputStreaming: () => false,
   CommandOutputPanel: () => null,
 }));
-vi.mock("./RaylaneSubagentCard", () => ({ RaylaneSubagentCard: () => null }));
+vi.mock("./RaylaneMiniChildWindow", () => ({ RaylaneMiniChildWindow: () => null }));
+
+it("selects a live task from the collapsed tray without duplicating background work", async () => {
+  const onStop = vi.fn(async () => {});
+  await using screen = await render(
+    <div style={{ width: 320 }}>
+      <RaylaneLiveCollabTray
+        threadRef={{
+          environmentId: EnvironmentId.make("local"),
+          threadId: ThreadId.make("collab"),
+        }}
+        onOpenThread={vi.fn()}
+        backgroundWork={{
+          tasks: [
+            { kind: "command", taskId: "build" },
+            { kind: "subagent", taskId: "review", childThreadId: ThreadId.make("child-review") },
+            {
+              kind: "command",
+              taskId: "validate",
+              description: "Validate workspace configuration",
+            },
+            { kind: "command", taskId: "collect", description: "Collect desktop artifacts" },
+          ],
+          turnItems: [],
+          stopsGeneration: true,
+          stopping: false,
+          stopDisabled: false,
+          onStop,
+        }}
+      />
+    </div>,
+  );
+  const collapse = screen.getByRole("button", { name: "Collapse" });
+  await collapse.click();
+  const count = screen.getByText("Running · 5");
+  const stop = screen.getByRole("button", { name: "Stop generation" });
+  const strip = screen.getByRole("group", { name: "Running" }).element();
+  const left = () => [count, stop].map((item) => item.element().getBoundingClientRect().left);
+  const fixed = left();
+  await act(() => {
+    strip.dispatchEvent(new WheelEvent("wheel", { deltaY: 100, bubbles: true, cancelable: true }));
+  });
+  expect(strip.scrollLeft).toBeGreaterThan(0);
+  expect(left()).toEqual(fixed);
+  await stop.click();
+  expect(onStop).toHaveBeenCalledTimes(1);
+  const guide = screen.getByRole("button", { name: "Write guide", exact: true });
+  const review = screen.getByRole("button", { name: "Code Review", exact: true });
+  await act(() => (guide.element() as HTMLButtonElement).focus());
+  await userEvent.keyboard("{ArrowRight}");
+  await expect.element(review).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+  const selected = screen.container.querySelector<HTMLElement>(
+    ".rl-a-item[data-open] .rl-a-item-hd",
+  );
+  expect(selected?.querySelector(".rl-a-title")?.textContent).toBe("Code Review");
+  expect(selected).toBe(document.activeElement);
+  await collapse.click();
+  await screen.getByRole("button", { name: "Build", exact: true }).click();
+  const command = screen.container.querySelector<HTMLElement>(".rl-proc-hd");
+  expect(command?.getAttribute("aria-expanded")).toBe("true");
+  expect(command).toBe(document.activeElement);
+});
 
 it("keeps interrupt actions off individual commands and names the affected work", async () => {
   const threadRef = { environmentId: EnvironmentId.make("local"), threadId: ThreadId.make("chat") };

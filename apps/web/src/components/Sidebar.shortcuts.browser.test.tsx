@@ -152,4 +152,19 @@ it("continues thread traversal from the focused split while the main route stays
   await expectFocused(second, thirdPath);
   await previous();
   await expectFocused(first, firstPath);
+
+  // Filtering can leave the focused session outside the visible shortcut rows.
+  const search = sidebar.getByRole("textbox", { name: "Search sessions" });
+  await search.fill(second.title);
+  await expect
+    .element(sidebar.getByRole("button", { name: first.title, exact: true }))
+    .not.toBeInTheDocument();
+  await next();
+  await expectFocused(second, firstPath);
+  await search.fill(third.title);
+  await expect
+    .element(sidebar.getByRole("button", { name: second.title, exact: true }))
+    .not.toBeInTheDocument();
+  await previous();
+  await expectFocused(third, thirdPath);
 });

@@ -1,3 +1,5 @@
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
+import type { SideThreadOpenIntent } from "@raylane/client-runtime/side-thread";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -5,8 +7,10 @@ import {
 import type { ChildThreadApproval } from "@raylane/client-runtime/state/thread-requests";
 import {
   AuthOrchestrationOperateScope,
+  isProviderNativeSubagentThread,
   type OrchestrationV2Subagent,
   type OrchestrationV2TurnItem,
+  type RuntimeMode,
   type ScopedThreadRef,
   type ThreadId,
 } from "@raylane/contracts";
@@ -19,6 +23,7 @@ import {
   TerminalIcon,
 } from "lucide-react";
 import { memo, useState, type FormEvent } from "react";
+import { create } from "zustand";
 
 import ChatMarkdown from "~/components/ChatMarkdown";
 import { ComposerPendingApprovalActions } from "~/components/chat/ComposerPendingApprovalActions";
@@ -291,13 +296,104 @@ function MiniApprovalCard({ entry }: { readonly entry: ChildThreadApproval }) {
   );
 }
 
-/**
- * Streamlined embedded mini-session window for an expanded L1/L2 subagent.
- * Shows the child's real conversation (user turns, Markdown replies, collapsible commands & file
- * edits, approvals) with a compact follow-up input, without full ChatView chrome bloat.
- */
+/** Tray and timeline cards share unsent text, independent of the full thread composer. */
+interface MiniDraft {
+  readonly text: string;
+  readonly sending: boolean;
+  readonly error: string | null;
+}
+
+const useMiniDrafts = create<ReadonlyMap<string, MiniDraft>>(() => new Map());
+
+function writeMiniDraft(key: string, draft: MiniDraft) {
+  const drafts = new Map(useMiniDrafts.getState());
+  if (draft.text || draft.sending || draft.error) drafts.set(key, draft);
+  else drafts.delete(key);
+  useMiniDrafts.setState(drafts, true);
+}
+
+/** Keep the send in flight across card switches and clear only the submitted revision. */
+function MiniChildComposer({
+  childRef,
+  title,
+  runtimeMode,
+}: {
+  readonly childRef: ScopedThreadRef;
+  readonly title: string;
+  readonly runtimeMode: RuntimeMode;
+}) {
+  const gt = useGT();
+  const key = scopedThreadKey(childRef);
+  const draft = useMiniDrafts((drafts) => drafts.get(key));
+  const startTurn = useOrchestrationCommand(threadEnvironment.startTurn, { reportFailure: false });
+  const handleSend = async (event: FormEvent) => {
+    event.preventDefault();
+    const text = draft?.text.trim();
+    if (!draft || !text || draft.sending || useMiniDrafts.getState().get(key) !== draft) return;
+    const submitted = { ...draft, sending: true, error: null };
+    writeMiniDraft(key, submitted);
+    const result = await startTurn({
+      environmentId: childRef.environmentId,
+      input: {
+        threadId: childRef.threadId,
+        message: { messageId: newMessageId(), role: "user", text, attachments: [] },
+        runtimeMode,
+        interactionMode: DEFAULT_INTERACTION_MODE,
+        dispatchMode: "queue",
+      },
+    });
+    const current = useMiniDrafts.getState().get(key);
+    if (!current) return;
+    let error = null;
+    if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+      const failure = squashAtomCommandFailure(result);
+      error = failure instanceof Error && failure.message ? failure.message : gt("Failed");
+    }
+    writeMiniDraft(key, {
+      text: result._tag === "Success" && current === submitted ? "" : current.text,
+      sending: false,
+      error,
+    });
+  };
+
+  return (
+    <>
+      {draft?.error ? (
+        <div role="alert" className="rl-err-line">
+          {draft.error}
+        </div>
+      ) : null}
+      <form className="rl-mini-composer" onSubmit={(event) => void handleSend(event)}>
+        <span className="max-w-1/3 truncate text-xs text-muted-foreground">{title}</span>
+        <input
+          aria-label={gt("Message {title}", { title })}
+          value={draft?.text ?? ""}
+          onChange={(event) =>
+            writeMiniDraft(key, {
+              text: event.target.value,
+              sending: draft?.sending ?? false,
+              error: null,
+            })
+          }
+          placeholder={gt("Send")}
+        />
+        <button
+          type="submit"
+          className="rl-mini-send"
+          disabled={draft?.sending || !draft?.text.trim()}
+          aria-label={gt("Send")}
+        >
+          <SendHorizontalIcon size={12} aria-hidden />
+        </button>
+      </form>
+    </>
+  );
+}
+
+/** Embedded L1/L2 conversation with its own follow-up input and inline approvals. */
 export const RaylaneMiniChildWindow = memo(function RaylaneMiniChildWindow({
   childRef,
+  title,
   modelLabel,
   fallbackProgress,
   fallbackResult,
@@ -307,13 +403,14 @@ export const RaylaneMiniChildWindow = memo(function RaylaneMiniChildWindow({
   onOpenThread,
 }: {
   readonly childRef: ScopedThreadRef | null;
+  readonly title: string;
   readonly modelLabel: string | null;
   readonly fallbackProgress?: string | undefined;
   readonly fallbackResult?: string | null | undefined;
   readonly status: OrchestrationV2Subagent["status"];
   readonly approvals: ReadonlyArray<ChildThreadApproval>;
   readonly canReply: boolean;
-  readonly onOpenThread?: ((threadId: ThreadId) => void) | undefined;
+  readonly onOpenThread?: ((threadId: ThreadId, intent: SideThreadOpenIntent) => void) | undefined;
 }) {
   const gt = useGT();
   const thread = useThreadProjection(childRef);
@@ -321,10 +418,6 @@ export const RaylaneMiniChildWindow = memo(function RaylaneMiniChildWindow({
     childRef?.environmentId ?? null,
     AuthOrchestrationOperateScope,
   );
-  const startTurn = useOrchestrationCommand(threadEnvironment.startTurn, { reportFailure: false });
-  const [draft, setDraft] = useState("");
-  const [sending, setSending] = useState(false);
-
   const settled =
     status === "completed" ||
     status === "failed" ||
@@ -333,27 +426,7 @@ export const RaylaneMiniChildWindow = memo(function RaylaneMiniChildWindow({
   const items = thread?.projection.turnItems ?? [];
   const entries = buildMiniEntries(items, settled);
 
-  const sendDraft = async (target: ScopedThreadRef, text: string) => {
-    const res = await startTurn({
-      environmentId: target.environmentId,
-      input: {
-        threadId: target.threadId,
-        message: { messageId: newMessageId(), role: "user", text, attachments: [] },
-        runtimeMode: thread?.projection.thread.runtimeMode ?? DEFAULT_RUNTIME_MODE,
-        interactionMode: DEFAULT_INTERACTION_MODE,
-        dispatchMode: "queue",
-      },
-    });
-    if (res._tag === "Success") setDraft("");
-  };
-
-  const handleSend = async (event: FormEvent) => {
-    event.preventDefault();
-    const text = draft.trim();
-    if (!childRef || !text || !canOperate || sending) return;
-    setSending(true);
-    await sendDraft(childRef, text).finally(() => setSending(false));
-  };
+  const providerNative = thread && isProviderNativeSubagentThread(thread.projection.thread);
 
   return (
     <div className="rl-mini-win">
@@ -364,10 +437,10 @@ export const RaylaneMiniChildWindow = memo(function RaylaneMiniChildWindow({
             <button
               type="button"
               className="rl-mini-popout"
-              onClick={() => onOpenThread(childRef.threadId)}
+              onClick={() => onOpenThread(childRef.threadId, "panel")}
             >
               <Columns2Icon size={11} aria-hidden />
-              <span>{gt("Open thread")}</span>
+              <span>{gt("Open in side panel")}</span>
             </button>
           ) : null}
         </div>
@@ -453,23 +526,12 @@ export const RaylaneMiniChildWindow = memo(function RaylaneMiniChildWindow({
         ))}
       </div>
 
-      {canReply && childRef && canOperate ? (
-        <form className="rl-mini-composer" onSubmit={(event) => void handleSend(event)}>
-          <input
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            placeholder={gt("Send")}
-            disabled={sending}
-          />
-          <button
-            type="submit"
-            className="rl-mini-send"
-            disabled={sending || draft.trim().length === 0}
-            aria-label={gt("Send")}
-          >
-            <SendHorizontalIcon size={12} aria-hidden />
-          </button>
-        </form>
+      {canReply && childRef && canOperate && !providerNative ? (
+        <MiniChildComposer
+          childRef={childRef}
+          title={title}
+          runtimeMode={thread?.projection.thread.runtimeMode ?? DEFAULT_RUNTIME_MODE}
+        />
       ) : null}
     </div>
   );

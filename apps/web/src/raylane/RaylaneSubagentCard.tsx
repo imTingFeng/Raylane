@@ -13,6 +13,7 @@ import type { ChildThreadApproval } from "@raylane/client-runtime/state/thread-r
 import {
   AuthOrchestrationOperateScope,
   isOrchestrationV2WorkActive,
+  isProviderNativeSubagentThread,
   type EnvironmentId,
   type OrchestrationV2Subagent,
   type ProviderDriverKind,
@@ -256,7 +257,7 @@ export const RaylaneSubagentCard = memo(function RaylaneSubagentCard({
             status: l2Status,
             startedAt: shell.latestRun?.startedAt ?? shell.createdAt,
             completedAt: shell.latestRun?.completedAt ?? null,
-            origin: "app_owned",
+            origin: isProviderNativeSubagentThread(shell.source) ? "provider_native" : "app_owned",
           }}
         />
       );
@@ -323,6 +324,7 @@ export const RaylaneSubagentCard = memo(function RaylaneSubagentCard({
           <div className="rl-b-detail">
             <RaylaneMiniChildWindow
               childRef={childRef}
+              title={title}
               modelLabel={modelLabel}
               fallbackProgress={agent.progress}
               fallbackResult={agent.result}
@@ -411,6 +413,7 @@ export const RaylaneSubagentCard = memo(function RaylaneSubagentCard({
           <div className="rl-a-body">
             <RaylaneMiniChildWindow
               childRef={childRef}
+              title={title}
               modelLabel={modelLabel}
               fallbackProgress={agent.progress}
               fallbackResult={agent.result}

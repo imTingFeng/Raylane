@@ -36,3 +36,14 @@ The timeline shares layout records between branch transitions. Parallel children
 - The tray tests simulate eight idle hours, a newly started command, an overdue command on reconnect, repeated command IDs and eviction of old UI choices.
 - The timeline graph test exercises 10,000 messages with six concurrent children. The chat retention test checks that old projections can be garbage collected after switching threads.
 - Connection and recovery tests exercise dropped connections, silent sockets, history synchronization and restart recovery with isolated fixtures. They do not restart the installed Server or establish real-provider uptime.
+
+## Client workspace and the HTML reference
+
+Use the [workspace demo](raylane-workspace-demo.zh-CN.html) to compare the interaction paths below. The client uses live session data. The demo uses sample data.
+
+- In the sidebar, switch between **Projects** and **Recent**. Recent orders active sessions by activity across projects. Pinned and settled sessions keep their own sections. Expand **Needs attention** or **Running** to reach tasks even in a hidden project. Each session has one position in the keyboard navigation order.
+- Select **Filter** to capture a time boundary. The boundary stays fixed until another selection. Today starts at local midnight and the week starts on Monday. Pinned sessions, pending requests and running work stay available. Right-click a project or session to hide it. Search includes hidden sessions. Use **Hidden** for individual restores or **Restore all** to clear the filter and hidden entries. These choices last for the current sidebar mount.
+- Collapse the task tray to browse short task titles. Scroll or use the arrow keys, Home and End. Selecting a task opens the corresponding child or command. The stop action still targets the pending group.
+- Switching or closing a child card keeps unsent text in this client window. The tray and history use the same draft for the same child and environment. The main composer keeps its own text. A failed send leaves the draft available for retry. Open the child in the side panel for the full conversation. Provider-owned nested agents have no reply field.
+
+The browser tests cover these interactions with fixtures. They do not establish installed desktop behavior, cross-device persistence, provider availability or full visual parity. Separate checks remain for the unified read-only question flow, the status bar compression controls and the assistant automation views.
