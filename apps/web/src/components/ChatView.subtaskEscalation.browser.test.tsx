@@ -13,7 +13,6 @@ import "~/components/ChatView";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { getRouter } from "~/router";
-import { useThreadDetailsPreferences } from "./chat/threadDetailsPreferences";
 import {
   ENVIRONMENT_ID,
   type FakeDriver,
@@ -25,6 +24,7 @@ import {
   threadWithHistory,
 } from "../../test/fakeEnvironment";
 import { render } from "../../test/render";
+import { openThreadLineage, prepareThreadLineage } from "../../test/threadLineage";
 
 vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (importOriginal) => {
   const [actual, { fakeDriver }, Layer] = await Promise.all([
@@ -65,21 +65,12 @@ vi.mock(import("~/i18n/runtime"), async () => {
   };
 });
 
-function pinThreadDetailsOpen(): Disposable {
-  const previous = useThreadDetailsPreferences.getState();
-  useThreadDetailsPreferences.setState({ pinned: true, open: true, detailsCollapsed: false });
-  return {
-    [Symbol.dispose]() {
-      useThreadDetailsPreferences.setState(previous);
-    },
-  };
-}
-
 function enableTestSettings() {
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
     confirmThreadDelete: false,
+    threadDetailsItems: { lineage: true },
   });
 }
 
@@ -181,7 +172,6 @@ it("shows Escalate to L1 on L1 selection toolbar, creates sibling L1 draft witho
 });
 
 it("offers parent-row horizontal escalation in L1 Lineage panel and hides it on L2 and Side Chat", async () => {
-  using _details = pinThreadDetailsOpen();
   const l0: FakeThread = {
     ...threadWithHistory("esc-lin-l0", 1),
     title: "Root Coordinator",
@@ -209,7 +199,7 @@ it("offers parent-row horizontal escalation in L1 Lineage panel and hides it on 
     acceptCommands: true,
   });
   enableTestSettings();
-  await page.viewport(1400, 900);
+  await using _details = await prepareThreadLineage();
 
   const router = getRouter(
     createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${l1.id}`] }),
@@ -218,7 +208,8 @@ it("offers parent-row horizontal escalation in L1 Lineage panel and hides it on 
   await using screen = await render(<AppRoot router={router} />, { router: false });
 
   await expect.element(screen.getByText(`Answer 0 for ${l1.id}.`, { exact: true })).toBeVisible();
-  const lineageEscalateButton = page.getByRole("button", {
+  const lineage = await openThreadLineage();
+  const lineageEscalateButton = lineage.getByRole("button", {
     name: "Escalate to Root Coordinator as new L1",
   });
   await expect.element(lineageEscalateButton).toBeVisible();
