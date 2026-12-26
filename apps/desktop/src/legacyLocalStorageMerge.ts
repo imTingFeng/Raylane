@@ -8,6 +8,7 @@ const COMPOSER_DRAFTS_KEY = "raylane:composer-drafts:v1";
 const NOT_IMPORTED_KEYS = new Set([
   // Identifies one running install to the server; two apps must not share it.
   "t3.backgroundActivity.clientId",
+  "raylane.backgroundActivity.clientId",
   "raylane:snap-shot-setup-resume:v1",
 ]);
 /** Matches MAX_STASH_ENTRIES in apps/web/src/promptStashStore.ts. */

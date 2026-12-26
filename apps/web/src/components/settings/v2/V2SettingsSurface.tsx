@@ -406,7 +406,7 @@ const V2_EXTRA_SEARCH_ITEMS: ReadonlyArray<V2ExtraSearchDefinition> = [
     title: msg("Legacy Workspace Importer"),
     category: "storage-diagnostics",
     anchor: "legacy-import",
-    searchTerms: "import migrate legacy t3 bytedock workspace copy",
+    searchTerms: "import migrate legacy cobyte t3 bytedock workspace copy",
   },
   {
     id: "v2-open-source-licenses",
@@ -2077,9 +2077,8 @@ function V2SettingsSurfaceInner({
                 >
                   <div className="px-5 sm:px-6">
                     <LegacyMigrationPanel
+                      key={resolvedEnvironmentId}
                       environmentId={resolvedEnvironmentId}
-                      active={activeCategory === "storage-diagnostics"}
-                      mode="panel"
                     />
                   </div>
                 </V2SectionBlock>

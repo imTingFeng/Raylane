@@ -769,12 +769,14 @@ describe("ExternalTunnelService runtime", () => {
                   ).toBe(true);
                 }
 
-                const scanLegacy = yield* Effect.result(
-                  svc.scan({ searchPath: legacyT3 }).pipe(Stream.runCollect),
-                );
-                expect(scanLegacy._tag).toBe("Failure");
-                if (scanLegacy._tag === "Failure") {
-                  expect(scanLegacy.failure.code).toBe("legacy_path_forbidden");
+                for (const source of [legacyT3, NodePath.join(fakeHome, ".cobyte")]) {
+                  const scanLegacy = yield* Effect.result(
+                    svc.scan({ searchPath: source }).pipe(Stream.runCollect),
+                  );
+                  expect(scanLegacy._tag).toBe("Failure");
+                  if (scanLegacy._tag === "Failure") {
+                    expect(scanLegacy.failure.code).toBe("legacy_path_forbidden");
+                  }
                 }
 
                 const scanJunction = yield* Effect.result(

@@ -199,10 +199,7 @@ const runStubbedDesktop = (stub: StubbedDesktop) =>
           registerDesktopProtocol: () => Effect.void,
         } as unknown as ElectronProtocol.ElectronProtocol["Service"]),
         Effect.provideService(DesktopLegacyLocalStorage.DesktopLegacyLocalStorage, {
-          load: () =>
-            stub.environment.clientOnly
-              ? Effect.die("a standalone client must not import the combined desktop profile")
-              : Effect.void,
+          load: () => Effect.die("startup must not open an older Chromium profile"),
         } as unknown as DesktopLegacyLocalStorage.DesktopLegacyLocalStorage["Service"]),
         Effect.provideService(DesktopSnapShot.DesktopSnapShot, {
           initialize: Effect.void,

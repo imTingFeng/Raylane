@@ -42,41 +42,28 @@ export function resolveRaylaneDirectoryLayout(
 }
 
 export interface LegacyImportCandidate {
-  readonly sourceBrand: "bytedock" | "t3-plus" | "t3";
+  readonly sourceBrand: "cobyte" | "bytedock" | "t3-plus" | "t3";
   readonly baseDir: string;
   readonly settingsPath: string;
   readonly keybindingsPath: string;
 }
 
 /**
- * Enumerates candidate legacy ByteDock / T3 directories for a one-time read-only import wizard.
+ * Enumerates candidate legacy CoByte / ByteDock / T3 directories for a one-time read-only import wizard.
  * Raylane must NEVER open or write to these paths in read-write mode.
  */
 export function resolveLegacyReadOnlyImportCandidates(
   homeDirectory: string,
   joinPath: JoinPathFn,
 ): ReadonlyArray<LegacyImportCandidate> {
-  const bytedockBase = joinPath(homeDirectory, ".bytedock");
-  const plusBase = joinPath(homeDirectory, ".t3-plus");
-  const officialBase = joinPath(homeDirectory, ".t3");
-  return [
-    {
-      sourceBrand: "bytedock",
-      baseDir: bytedockBase,
-      settingsPath: joinPath(bytedockBase, "userdata", "settings.json"),
-      keybindingsPath: joinPath(bytedockBase, "userdata", "keybindings.json"),
-    },
-    {
-      sourceBrand: "t3-plus",
-      baseDir: plusBase,
-      settingsPath: joinPath(plusBase, "userdata", "settings.json"),
-      keybindingsPath: joinPath(plusBase, "userdata", "keybindings.json"),
-    },
-    {
-      sourceBrand: "t3",
-      baseDir: officialBase,
-      settingsPath: joinPath(officialBase, "userdata", "settings.json"),
-      keybindingsPath: joinPath(officialBase, "userdata", "keybindings.json"),
-    },
-  ];
+  const brands = ["bytedock", "t3-plus", "t3", "cobyte"] as const;
+  return brands.map((sourceBrand) => {
+    const baseDir = joinPath(homeDirectory, "." + sourceBrand);
+    return {
+      sourceBrand,
+      baseDir,
+      settingsPath: joinPath(baseDir, "userdata", "settings.json"),
+      keybindingsPath: joinPath(baseDir, "userdata", "keybindings.json"),
+    };
+  });
 }

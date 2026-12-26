@@ -191,6 +191,113 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
     }
   });
 
+  it("imports selected CoByte preferences without replacing the paired server or staging its history", async () => {
+    const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-selective-"));
+    try {
+      const sourceRoot = NodePath.join(home, ".cobyte");
+      const source = createLegacyFixture(sourceRoot, "source");
+      const target = createLegacyFixture(NodePath.join(home, ".raylane"), "target");
+      const keybindings = NodePath.join(target, "keybindings.json");
+      const pair = NodePath.join(target, "secrets", "server-signing-key.bin");
+      const db = NodePath.join(target, "statev2.sqlite");
+      NodeFS.writeFileSync(keybindings, "previous bindings");
+      NodeFS.writeFileSync(pair, "target identity");
+      NodeFS.writeFileSync(
+        NodePath.join(source, "secrets", "server-signing-key.bin"),
+        "source identity",
+      );
+      const before = (dir: string) =>
+        ["settings.json", "keybindings.json", "statev2.sqlite", "usage-estimates.sqlite"].map(
+          (name) => NodeFS.readFileSync(NodePath.join(dir, name)),
+        );
+      const sourceSnapshot = before(source);
+      const targetSnapshot = before(target);
+
+      expect(inferLegacySourceBrand(source)).toBe("cobyte");
+      expect(inferLegacySourceBrand(NodePath.join(home, ".cobyte-copy"))).toBe("custom");
+      expect(discoverLegacySourcesReadOnly(home)).toContainEqual(
+        expect.objectContaining({
+          brand: "cobyte",
+          baseDir: sourceRoot,
+          exists: true,
+          threadCount: 2,
+        }),
+      );
+      const report = await runLegacyReadOnlyImport({
+        sourceBaseDir: sourceRoot,
+        targetStateDir: target,
+        categories: ["keybindings"],
+        overwrite: true,
+        deferLockedStateDb: true,
+      });
+      expect(report.sourceBrand).toBe("cobyte");
+      expect(report.outcomes).toMatchObject([{ category: "keybindings", status: "imported" }]);
+      expect(NodeFS.readFileSync(keybindings)).toEqual(sourceSnapshot[1]);
+      const backup = keybindings + ".pre-import.bak";
+      expect(NodeFS.readFileSync(backup, "utf8")).toBe("previous bindings");
+      NodeFS.copyFileSync(backup, keybindings);
+      expect(before(target)).toEqual(targetSnapshot);
+
+      const skipped = await runLegacyReadOnlyImport({
+        sourceBaseDir: sourceRoot,
+        targetStateDir: target,
+        categories: ["stateDb", "usageDb"],
+        overwrite: false,
+        deferLockedStateDb: true,
+      });
+      expect(skipped.outcomes.map((item) => item.status)).toEqual([
+        "skipped-exists",
+        "skipped-exists",
+      ]);
+      expect(skipped.restartRequired).toBe(false);
+      expect(applyPendingStateDbImportIfPresent(target)).toBe(false);
+      expect(NodeFS.readFileSync(pair, "utf8")).toBe("target identity");
+      expect(before(target)).toEqual(targetSnapshot);
+      const history = new NodeSqlite.DatabaseSync(db, { readOnly: true });
+      try {
+        expect(
+          history
+            .prepare("SELECT title FROM orchestration_v2_projection_threads WHERE id = 'thr-1'")
+            .get()?.title,
+        ).toBe("Thread A (target)");
+      } finally {
+        history.close();
+      }
+      expect(before(source)).toEqual(sourceSnapshot);
+    } finally {
+      NodeFS.rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  it("preserves pending database snapshots when a new import forbids overwrites", async () => {
+    const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-pending-"));
+    try {
+      const sourceBaseDir = NodePath.join(home, ".cobyte");
+      createLegacyFixture(sourceBaseDir, "pending");
+      const targetStateDir = NodePath.join(home, ".raylane", "userdata");
+      NodeFS.mkdirSync(targetStateDir, { recursive: true });
+      const pending = ["statev2.sqlite", "usage-estimates.sqlite"].map((name) =>
+        NodePath.join(targetStateDir, name + ".pending-import"),
+      );
+      for (const path of pending) NodeFS.writeFileSync(path, "previously approved");
+      const report = await runLegacyReadOnlyImport({
+        sourceBaseDir,
+        targetStateDir,
+        categories: ["stateDb", "usageDb"],
+        deferLockedStateDb: true,
+        overwrite: false,
+      });
+      expect(report.outcomes.map((outcome) => outcome.status)).toEqual([
+        "skipped-exists",
+        "skipped-exists",
+      ]);
+      for (const path of pending)
+        expect(NodeFS.readFileSync(path, "utf8")).toBe("previously approved");
+    } finally {
+      NodeFS.rmSync(home, { recursive: true, force: true });
+    }
+  });
+
   it("auto-discovers ~/.bytedock, ~/.t3-plus, and ~/.t3, verifies shared compatibility, excludes telemetry, and leaves sources strictly read-only", async () => {
     const fakeHome = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-import-home-"));
     try {
@@ -201,7 +308,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
 
       // 1. Auto-discovery checks ~/.bytedock, ~/.t3-plus, and ~/.t3 via the exact same schema scanner
       const discovered = discoverLegacySourcesReadOnly(fakeHome);
-      assert.strictEqual(discovered.length, 3);
+      assert.strictEqual(discovered.length, 4);
       assert.strictEqual(discovered[0]?.brand, "bytedock");
       assert.strictEqual(discovered[0]?.exists, false);
 
@@ -388,7 +495,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
       );
 
       const discovered = discoverLegacySourcesReadOnly(fakeHome);
-      assert.strictEqual(discovered.length, 3);
+      assert.strictEqual(discovered.length, 4);
       assert.strictEqual(discovered[0]?.brand, "bytedock");
       assert.strictEqual(discovered[0]?.exists, true);
       assert.strictEqual(discovered[0]?.schemaCompatible, true);

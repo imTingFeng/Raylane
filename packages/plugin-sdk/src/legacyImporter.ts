@@ -1,4 +1,4 @@
-export type LegacySourceBrand = "bytedock" | "t3-plus" | "t3" | "custom";
+export type LegacySourceBrand = "cobyte" | "bytedock" | "t3-plus" | "t3" | "custom";
 
 export type LegacyImportCategory =
   | "settings"

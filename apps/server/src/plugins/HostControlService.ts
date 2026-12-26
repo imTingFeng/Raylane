@@ -780,7 +780,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
             new ControlPlaneError({
               code: "action_failed",
               requestId: request.requestId,
-              message: `Legacy ByteDock / T3 Code Plus / T3 Code read-only import failed: ${formatCauseMessage(cause)}`,
+              message: `Legacy CoByte / ByteDock / T3 Code Plus / T3 Code read-only import failed: ${formatCauseMessage(cause)}`,
             }),
         });
         yield* controlPlane.approvals.recordAudit({
@@ -1120,7 +1120,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
         lowRisk:
           "Read operations, normal plugin toggles/configs, non-privileged server settings, keybindings, UI control, open_editor, and safe local plugin scaffolding apply directly.",
         highRisk:
-          "Firewall relaxations, unapproved local plugins, high-risk settings, provider instance mutations, legacy ByteDock / T3 Code Plus / T3 Code import, storage cleanup, database reclaim, external tunnel actions, and terminal control require a live local main Raylane session and human approval in Raylane Control Center.",
+          "Firewall relaxations, unapproved local plugins, high-risk settings, provider instance mutations, legacy CoByte / ByteDock / T3 Code Plus / T3 Code import, storage cleanup, database reclaim, external tunnel actions, and terminal control require a live local main Raylane session and human approval in Raylane Control Center.",
         secrets:
           "Plaintext secrets are never read, echoed, or accepted in configs/settings; always use secretRef / request_secret.",
       },
@@ -1261,13 +1261,14 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
             {
               action: "legacy_scan",
               risk: "read-only",
-              description: "Scan local ByteDock / T3 Code Plus / T3 Code directories read-only.",
+              description:
+                "Scan local CoByte / ByteDock / T3 Code Plus / T3 Code directories read-only.",
             },
             {
               action: "legacy_import",
               risk: "high-risk",
               description:
-                "Request read-only import from ByteDock / T3 Code Plus / T3 Code into Raylane (main-session + human approval required).",
+                "Request read-only import from CoByte / ByteDock / T3 Code Plus / T3 Code into Raylane (main-session + human approval required).",
             },
             {
               action: "invoke",
@@ -2022,7 +2023,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
             status: "approval_required",
             applied: false,
             approval: req,
-            message: `Legacy ByteDock / T3 Code Plus / T3 Code read-only import requires human approval in Control Center (requestId: ${req.requestId}).`,
+            message: `Legacy CoByte / ByteDock / T3 Code Plus / T3 Code read-only import requires human approval in Control Center (requestId: ${req.requestId}).`,
           } satisfies HostControlOutcome;
         }
       }
@@ -2333,7 +2334,7 @@ export const makeHostControlService = (deps: HostControlDependencies): HostContr
         code: "main_session_required",
         pluginId,
         message:
-          'Use action="legacy_import" so legacy ByteDock / T3 Code Plus / T3 Code import passes through Raylane human approval.',
+          'Use action="legacy_import" so legacy CoByte / ByteDock / T3 Code Plus / T3 Code import passes through Raylane human approval.',
       });
     }
     const callerKind: "host-client" | "mcp" =

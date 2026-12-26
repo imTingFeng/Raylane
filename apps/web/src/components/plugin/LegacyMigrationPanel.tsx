@@ -13,13 +13,14 @@ import {
   FolderOpenIcon,
   RefreshCwIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 import { connectionAtomRuntime } from "../../connection/runtime";
 import { m } from "../../i18n/messages";
 import { readLocalApi } from "../../localApi";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
+import { LegacyMigrationReview } from "./LegacyMigrationReview";
 
 export type LegacyCategory =
   | "settings"
@@ -42,7 +43,7 @@ export interface LegacyScanCategory {
 }
 
 export interface LegacyScanSource {
-  readonly brand: "bytedock" | "t3-plus" | "t3" | "custom";
+  readonly brand: "cobyte" | "bytedock" | "t3-plus" | "t3" | "custom";
   readonly baseDir: string;
   readonly userdataDir: string;
   readonly exists: boolean;
@@ -87,13 +88,14 @@ function formatBytes(bytes: number): string {
 }
 
 const LEGACY_BRAND_PRIORITY: Readonly<Record<LegacyScanSource["brand"], number>> = {
+  cobyte: -1,
   bytedock: 0,
   "t3-plus": 1,
   t3: 2,
   custom: 3,
 };
 
-/** Picks the best detected local ByteDock / T3 Code Plus / T3 Code source that has migratable data. */
+/** Picks the best detected local source that has migratable data. */
 export function pickBestLegacySource(
   sources: ReadonlyArray<LegacyScanSource>,
 ): LegacyScanSource | null {
@@ -122,13 +124,6 @@ export function pickBestLegacySource(
   );
 }
 
-function defaultCategoriesForSource(
-  source: LegacyScanSource | null,
-): ReadonlyArray<LegacyCategory> {
-  if (!source) return [];
-  return source.categories.filter((cat) => cat.available).map((cat) => cat.category);
-}
-
 function canPickDesktopFolder(): boolean {
   return typeof window !== "undefined" && typeof window.desktopBridge?.pickFolder === "function";
 }
@@ -146,42 +141,25 @@ function canSyncWindowsDefenderExclusions(): boolean {
 
 interface LegacyMigrationPanelProps {
   readonly environmentId: EnvironmentId | null;
-  readonly active?: boolean;
-  readonly mode?: "panel" | "startup";
-  readonly initialScan?: LegacyScanPayload | null;
-  readonly onSkip?: () => void;
-  readonly onImportFinished?: (result: LegacyImportResultPayload) => void;
 }
 
-export function LegacyMigrationPanel({
-  environmentId,
-  active = true,
-  mode = "panel",
-  initialScan = null,
-  onSkip,
-  onImportFinished,
-}: LegacyMigrationPanelProps) {
+export function LegacyMigrationPanel({ environmentId }: LegacyMigrationPanelProps) {
   const gt = useGT();
   const runInvoke = useAtomCommand(legacyInvokeCommand);
 
-  const initialSources = initialScan?.sources ?? [];
-  const initialBest = pickBestLegacySource(initialSources);
-
+  const [reviewing, setReviewing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [restarting, setRestarting] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
-  const [targetStateDir, setTargetStateDir] = useState<string>(initialScan?.targetStateDir ?? "");
-  const [scanSources, setScanSources] = useState<ReadonlyArray<LegacyScanSource>>(initialSources);
-  const [selectedSourceDir, setSelectedSourceDir] = useState<string>(initialBest?.baseDir ?? "");
+  const [targetStateDir, setTargetStateDir] = useState<string>("");
+  const [scanSources, setScanSources] = useState<ReadonlyArray<LegacyScanSource>>([]);
+  const [selectedSourceDir, setSelectedSourceDir] = useState<string>("");
   const [customSourceDir, setCustomSourceDir] = useState<string>("");
-  const [selectedCategories, setSelectedCategories] = useState<ReadonlyArray<LegacyCategory>>(() =>
-    defaultCategoriesForSource(initialBest),
-  );
+  const [selectedCategories, setSelectedCategories] = useState<ReadonlyArray<LegacyCategory>>([]);
   const [importResult, setImportResult] = useState<LegacyImportResultPayload | null>(null);
-  const [categoriesExpanded, setCategoriesExpanded] = useState<boolean>(mode === "panel");
+  const [categoriesExpanded, setCategoriesExpanded] = useState(true);
   const hasDefenderBridge = canSyncWindowsDefenderExclusions();
-  const [syncDefenderExclusions, setSyncDefenderExclusions] = useState<boolean>(hasDefenderBridge);
-  const hasAutoScannedRef = useRef<boolean>(initialSources.length > 0);
+  const [syncDefenderExclusions, setSyncDefenderExclusions] = useState(false);
 
   const hasRelaunchBridge = canRelaunchDesktopApp();
   const hasFolderPickerBridge = canPickDesktopFolder();
@@ -214,61 +192,29 @@ export function LegacyMigrationPanel({
   const applyScanPayload = (payload: LegacyScanPayload, preferredCustomDir?: string) => {
     const sources = payload.sources ?? [];
     setTargetStateDir(payload.targetStateDir ?? "");
-    setScanSources(sources);
-    const preferredCustom = preferredCustomDir
+    setScanSources(
+      sources.filter(
+        (src, index) =>
+          sources.findIndex((candidate) => candidate.baseDir === src.baseDir) === index,
+      ),
+    );
+    const best = preferredCustomDir
       ? sources.find(
           (src) => src.exists && (src.brand === "custom" || src.baseDir === preferredCustomDir),
         )
-      : undefined;
-    const best = preferredCustom ?? pickBestLegacySource(sources);
-    if (best) {
-      setSelectedSourceDir(best.baseDir);
-      setSelectedCategories(defaultCategoriesForSource(best));
-    }
+      : pickBestLegacySource(sources);
+    setSelectedSourceDir(best?.baseDir ?? "");
   };
 
-  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- auto-scans local ByteDock / T3 Code Plus / T3 Code directories when the migration view opens so counts stay fresh
-  useEffect(() => {
-    if (!active) {
-      if (mode === "panel") {
-        hasAutoScannedRef.current = false;
-      }
-      return;
-    }
-    if (!environmentId || hasAutoScannedRef.current) return;
-    hasAutoScannedRef.current = true;
-    let cancelled = false;
-    void (async () => {
-      setBusy(true);
-      setErrorText(null);
-      const res = await runInvoke({
-        environmentId,
-        input: {
-          pluginId: "builtin.legacy-importer",
-          method: "scan",
-          payload: {},
-        },
-      });
-      if (cancelled) return;
-      if (AsyncResult.isSuccess(res) && res.value.result) {
-        const payload = res.value.result as LegacyScanPayload;
-        const sources = payload.sources ?? [];
-        setTargetStateDir(payload.targetStateDir ?? "");
-        setScanSources(sources);
-        const best = pickBestLegacySource(sources);
-        if (best) {
-          setSelectedSourceDir(best.baseDir);
-          setSelectedCategories(defaultCategoriesForSource(best));
-        }
-      } else {
-        setErrorText(gt("Failed to scan local ByteDock / T3 Code Plus / T3 Code directories."));
-      }
-      setBusy(false);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [active, environmentId, gt, mode, runInvoke]);
+  const clearScan = () => {
+    setTargetStateDir("");
+    setScanSources([]);
+    setSelectedSourceDir("");
+    setSelectedCategories([]);
+    setSyncDefenderExclusions(false);
+    setErrorText(null);
+    setImportResult(null);
+  };
 
   const handleScanLegacy = async (dirOverride?: string) => {
     if (!environmentId) {
@@ -277,8 +223,7 @@ export function LegacyMigrationPanel({
     }
     const targetCustomDir = (dirOverride ?? customSourceDir).trim();
     setBusy(true);
-    setErrorText(null);
-    setImportResult(null);
+    clearScan();
     const res = await runInvoke({
       environmentId,
       input: {
@@ -290,7 +235,7 @@ export function LegacyMigrationPanel({
     if (AsyncResult.isSuccess(res) && res.value.result) {
       applyScanPayload(res.value.result as LegacyScanPayload, targetCustomDir || undefined);
     } else {
-      setErrorText(gt("Failed to scan local ByteDock / T3 Code Plus / T3 Code directories."));
+      setErrorText(gt("Could not scan local profiles."));
     }
     setBusy(false);
   };
@@ -313,7 +258,8 @@ export function LegacyMigrationPanel({
 
   const handleSelectSource = (src: LegacyScanSource) => {
     setSelectedSourceDir(src.baseDir);
-    setSelectedCategories(defaultCategoriesForSource(src));
+    setSelectedCategories([]);
+    setSyncDefenderExclusions(false);
     setImportResult(null);
     setErrorText(null);
   };
@@ -345,7 +291,8 @@ export function LegacyMigrationPanel({
       )
     : [];
 
-  const handleRunOneClickImport = async () => {
+  const handleImport = async () => {
+    setReviewing(false);
     if (!environmentId) {
       setErrorText(gt("No connected Raylane server environment."));
       return;
@@ -381,21 +328,14 @@ export function LegacyMigrationPanel({
             // Non-fatal: data migration already succeeded; Defender exclusions can be retried in Settings.
           }
         }
-        setBusy(false);
-        onImportFinished?.(payload);
-        if (payload.restartRequired && canRelaunchDesktopApp()) {
-          await triggerRelaunch();
-        }
-      } else {
-        setBusy(false);
       }
     } else {
       const reason = AsyncResult.isFailure(res)
         ? errorDisplayMessage(squashAtomCommandFailure(res), m)
         : null;
       setErrorText(reason ?? gt("Legacy read-only import failed."));
-      setBusy(false);
     }
+    setBusy(false);
   };
 
   const selectedTotalBytes = activeSource
@@ -414,45 +354,46 @@ export function LegacyMigrationPanel({
 
       <p className="text-xs text-muted-foreground">
         <T>
-          Reads ~/.bytedock (ByteDock), ~/.t3-plus (T3 Code Plus), and ~/.t3 (T3 Code) strictly
-          read-only into Raylane. Never modifies source folders and excludes telemetry and sign-in
-          data.
+          Scan CoByte, ByteDock and T3 Code profiles. Raylane copies only the categories you select
+          and leaves the source unchanged.
         </T>
       </p>
 
-      {mode === "panel" ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="text"
-            value={customSourceDir}
-            onChange={(e) => setCustomSourceDir(e.currentTarget.value)}
-            placeholder={gt("Optional custom ByteDock / T3 Code Plus / T3 Code folder path")}
-            className="min-w-0 flex-1 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-foreground"
-          />
-          {hasFolderPickerBridge ? (
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              disabled={busy || restarting}
-              onClick={() => void handleBrowseCustomSource()}
-            >
-              <FolderOpenIcon className="size-3.5" />
-              <T>Browse Folder</T>
-            </Button>
-          ) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="text"
+          value={customSourceDir}
+          disabled={busy || restarting}
+          onChange={(e) => {
+            setCustomSourceDir(e.currentTarget.value);
+            clearScan();
+          }}
+          placeholder={gt("Custom profile folder (optional)")}
+          className="min-w-0 flex-1 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-foreground"
+        />
+        {hasFolderPickerBridge ? (
           <Button
             type="button"
             size="xs"
             variant="outline"
             disabled={busy || restarting}
-            onClick={() => void handleScanLegacy()}
+            onClick={() => void handleBrowseCustomSource()}
           >
-            <RefreshCwIcon className="size-3.5" />
-            <T>Scan Local Sources</T>
+            <FolderOpenIcon className="size-3.5" />
+            <T>Browse Folder</T>
           </Button>
-        </div>
-      ) : null}
+        ) : null}
+        <Button
+          type="button"
+          size="xs"
+          variant="outline"
+          disabled={busy || restarting}
+          onClick={() => void handleScanLegacy()}
+        >
+          <RefreshCwIcon className="size-3.5" />
+          <T>Scan Local Sources</T>
+        </Button>
+      </div>
 
       {targetStateDir ? (
         <div className="text-xs text-muted-foreground">
@@ -464,68 +405,68 @@ export function LegacyMigrationPanel({
 
       {scanSources.length > 0 ? (
         <div className="flex flex-col gap-2">
-          {scanSources
-            .filter((src) => mode === "panel" || src.exists)
-            .map((src) => {
-              const acpCat = src.categories.find(
-                (cat) => cat.category === "acpRuntime" && cat.available,
-              );
-              const authCat = src.categories.find(
-                (cat) => cat.category === "providerAuth" && cat.available,
-              );
-              const sessionsCat = src.categories.find(
-                (cat) => cat.category === "antigravitySessions" && cat.available,
-              );
-              return (
-                <label
-                  key={src.baseDir}
-                  className="flex cursor-pointer items-start gap-2 rounded-md border border-border bg-background/60 p-2.5 text-xs"
-                >
-                  <input
-                    type="radio"
-                    name={`legacy-source-${mode}`}
-                    checked={selectedSourceDir === src.baseDir}
-                    disabled={!src.exists || busy || restarting}
-                    onChange={() => handleSelectSource(src)}
-                    className="mt-0.5"
-                  />
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium text-foreground">
-                        {src.brand === "bytedock"
+          {scanSources.map((src) => {
+            const acpCat = src.categories.find(
+              (cat) => cat.category === "acpRuntime" && cat.available,
+            );
+            const authCat = src.categories.find(
+              (cat) => cat.category === "providerAuth" && cat.available,
+            );
+            const sessionsCat = src.categories.find(
+              (cat) => cat.category === "antigravitySessions" && cat.available,
+            );
+            return (
+              <label
+                key={src.baseDir}
+                className="flex cursor-pointer items-start gap-2 rounded-md border border-border bg-background/60 p-2.5 text-xs"
+              >
+                <input
+                  type="radio"
+                  name="legacy-source"
+                  checked={selectedSourceDir === src.baseDir}
+                  disabled={!src.exists || busy || restarting}
+                  onChange={() => handleSelectSource(src)}
+                  className="mt-0.5"
+                />
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium text-foreground">
+                      {src.brand === "cobyte"
+                        ? gt("CoByte (~/.cobyte)")
+                        : src.brand === "bytedock"
                           ? gt("ByteDock (~/.bytedock)")
                           : src.brand === "t3-plus"
                             ? gt("T3 Code Plus (~/.t3-plus)")
                             : src.brand === "t3"
                               ? gt("T3 Code (~/.t3)")
                               : src.baseDir}
-                      </span>
-                      <span className="font-mono text-2xs text-muted-foreground">
-                        {src.exists
-                          ? src.schemaCompatible
-                            ? gt("Compatible")
-                            : gt("Empty")
-                          : gt("Not found")}
-                      </span>
-                    </div>
-                    <span className="truncate font-mono text-2xs text-muted-foreground">
-                      {src.userdataDir}
                     </span>
-                    {src.exists ? (
-                      <span className="text-2xs text-muted-foreground">
-                        <T>
-                          Projects: <Var>{src.projectCount ?? 0}</Var> · Threads:{" "}
-                          <Var>{src.threadCount ?? 0}</Var>
-                        </T>
-                        {authCat ? ` · ${authCat.detail}` : ""}
-                        {acpCat ? ` · ${acpCat.detail}` : ""}
-                        {sessionsCat ? ` · ${sessionsCat.detail}` : ""}
-                      </span>
-                    ) : null}
+                    <span className="font-mono text-2xs text-muted-foreground">
+                      {src.exists
+                        ? src.schemaCompatible
+                          ? gt("Compatible")
+                          : gt("Empty")
+                        : gt("Not found")}
+                    </span>
                   </div>
-                </label>
-              );
-            })}
+                  <span className="truncate font-mono text-2xs text-muted-foreground">
+                    {src.userdataDir}
+                  </span>
+                  {src.exists ? (
+                    <span className="text-2xs text-muted-foreground">
+                      <T>
+                        Projects: <Var>{src.projectCount ?? 0}</Var> · Threads:{" "}
+                        <Var>{src.threadCount ?? 0}</Var>
+                      </T>
+                      {authCat ? ` · ${authCat.detail}` : ""}
+                      {acpCat ? ` · ${acpCat.detail}` : ""}
+                      {sessionsCat ? ` · ${sessionsCat.detail}` : ""}
+                    </span>
+                  ) : null}
+                </div>
+              </label>
+            );
+          })}
         </div>
       ) : null}
 
@@ -591,37 +532,34 @@ export function LegacyMigrationPanel({
           ) : null}
 
           <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-            {onSkip ? (
-              <Button
-                type="button"
-                size="xs"
-                variant="ghost"
-                disabled={busy || restarting}
-                onClick={onSkip}
-              >
-                <T>Skip, use default setup</T>
-              </Button>
-            ) : null}
             <Button
               type="button"
               size="xs"
               variant="default"
-              disabled={busy || restarting || effectiveCategories.length === 0}
-              onClick={() => void handleRunOneClickImport()}
+              disabled={busy || restarting || !targetStateDir || effectiveCategories.length === 0}
+              onClick={() => setReviewing(true)}
             >
               <DownloadIcon className="size-3.5" />
               {restarting ? (
                 <T>Restarting Raylane…</T>
               ) : busy ? (
                 <T>Migrating…</T>
-              ) : hasRelaunchBridge ? (
-                <T>One-Click Migrate &amp; Restart</T>
               ) : (
-                <T>Run Read-Only Import</T>
+                <T>Review import</T>
               )}
             </Button>
           </div>
         </section>
+      ) : null}
+
+      {reviewing && activeSource ? (
+        <LegacyMigrationReview
+          source={activeSource.userdataDir}
+          target={targetStateDir}
+          categories={effectiveCategories.map(categoryLabel)}
+          onClose={() => setReviewing(false)}
+          onConfirm={() => void handleImport()}
+        />
       ) : null}
 
       {importResult ? (

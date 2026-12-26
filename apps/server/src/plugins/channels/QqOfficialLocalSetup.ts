@@ -18,6 +18,7 @@ const QQ_APP_ID_RE = /^[1-9]\d{4,20}$/;
 const MAX_LOCAL_FILE_BYTES = 64 * 1024;
 const FORBIDDEN_SCAN_SEGMENTS = new Set([
   ".raylane",
+  ".cobyte",
   ".bytedock",
   ".t3",
   ".t3-plus",
