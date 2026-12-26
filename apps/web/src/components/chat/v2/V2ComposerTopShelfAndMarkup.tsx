@@ -359,6 +359,69 @@ type MarkupTool = "select" | "box" | "arrow" | "text" | "mosaic";
 const MASK_COLOR = "#161b26";
 const SWATCHES = ["#2563eb", "#f7a23b", "#f45b5b", "#16a34a", MASK_COLOR] as const;
 
+async function exportMarkedImage(
+  image: HTMLImageElement | null | undefined,
+  label: string,
+  ops: ReadonlyArray<V2MarkupOp>,
+) {
+  if (!image?.naturalWidth) throw new Error("The image has not loaded.");
+  const canvas = document.createElement("canvas");
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Image editing is unavailable.");
+  ctx.drawImage(image, 0, 0);
+  for (const op of ops) {
+    if (op.kind === "text") {
+      ctx.font = `${Math.round(canvas.height * 0.03)}px sans-serif`;
+      ctx.fillStyle = op.color ?? SWATCHES[0];
+      ctx.fillText(op.text, op.x * canvas.width, op.y * canvas.height);
+    } else if (op.kind === "mosaic") {
+      ctx.fillStyle = MASK_COLOR;
+      const left = Math.floor(Math.min(op.x1, op.x2) * canvas.width);
+      const top = Math.floor(Math.min(op.y1, op.y2) * canvas.height);
+      ctx.fillRect(
+        left,
+        top,
+        Math.ceil(Math.max(op.x1, op.x2) * canvas.width) - left,
+        Math.ceil(Math.max(op.y1, op.y2) * canvas.height) - top,
+      );
+    } else {
+      ctx.strokeStyle = op.color ?? SWATCHES[0];
+      ctx.lineWidth = Math.max(2, canvas.height * 0.004);
+      const x1 = op.x1 * canvas.width;
+      const y1 = op.y1 * canvas.height;
+      const x2 = op.x2 * canvas.width;
+      const y2 = op.y2 * canvas.height;
+      if (op.kind === "box") {
+        ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        const head = Math.max(8, canvas.height * 0.016);
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - head * Math.cos(angle - 0.5), y2 - head * Math.sin(angle - 0.5));
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - head * Math.cos(angle + 0.5), y2 - head * Math.sin(angle + 0.5));
+        ctx.stroke();
+      }
+    }
+  }
+  const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+  if (!png) throw new Error("PNG encoding failed.");
+  const file = new File([png], label.replace(/(?:\.[^.]+)?$/, ".png"), {
+    type: "image/png",
+  });
+  if (file.size <= PROVIDER_SEND_TURN_MAX_IMAGE_BYTES) return file;
+  const compressed = await prepareImageForAttachment(file, PROVIDER_SEND_TURN_MAX_IMAGE_BYTES);
+  if (!compressed.ok) throw new Error("The marked image exceeds the upload limit.");
+  return compressed.file;
+}
+
 function V2MarkupCanvasModal({
   source,
   onSave,
@@ -440,70 +503,7 @@ function V2MarkupCanvasModal({
     setFailed(false);
     try {
       const image = canvasRef.current?.querySelector("img");
-      if (!image?.naturalWidth) throw new Error("The image has not loaded.");
-      const canvas = document.createElement("canvas");
-      canvas.width = image.naturalWidth;
-      canvas.height = image.naturalHeight;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("Image editing is unavailable.");
-      ctx.drawImage(image, 0, 0);
-      for (const op of ops) {
-        if (op.kind === "text") {
-          ctx.font = `${Math.round(canvas.height * 0.03)}px sans-serif`;
-          ctx.fillStyle = op.color ?? SWATCHES[0];
-          ctx.fillText(op.text, op.x * canvas.width, op.y * canvas.height);
-        } else if (op.kind === "mosaic") {
-          ctx.fillStyle = MASK_COLOR;
-          const left = Math.floor(Math.min(op.x1, op.x2) * canvas.width);
-          const top = Math.floor(Math.min(op.y1, op.y2) * canvas.height);
-          ctx.fillRect(
-            left,
-            top,
-            Math.ceil(Math.max(op.x1, op.x2) * canvas.width) - left,
-            Math.ceil(Math.max(op.y1, op.y2) * canvas.height) - top,
-          );
-        } else {
-          ctx.strokeStyle = op.color ?? SWATCHES[0];
-          ctx.lineWidth = Math.max(2, canvas.height * 0.004);
-          const x1 = op.x1 * canvas.width;
-          const y1 = op.y1 * canvas.height;
-          const x2 = op.x2 * canvas.width;
-          const y2 = op.y2 * canvas.height;
-          if (op.kind === "box") {
-            ctx.strokeRect(
-              Math.min(x1, x2),
-              Math.min(y1, y2),
-              Math.abs(x2 - x1),
-              Math.abs(y2 - y1),
-            );
-          } else {
-            ctx.beginPath();
-            ctx.moveTo(x1, y1);
-            ctx.lineTo(x2, y2);
-            ctx.stroke();
-            const angle = Math.atan2(y2 - y1, x2 - x1);
-            const head = Math.max(8, canvas.height * 0.016);
-            ctx.beginPath();
-            ctx.moveTo(x2, y2);
-            ctx.lineTo(x2 - head * Math.cos(angle - 0.5), y2 - head * Math.sin(angle - 0.5));
-            ctx.moveTo(x2, y2);
-            ctx.lineTo(x2 - head * Math.cos(angle + 0.5), y2 - head * Math.sin(angle + 0.5));
-            ctx.stroke();
-          }
-        }
-      }
-      const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-      if (!png) throw new Error("PNG encoding failed.");
-      const file = new File([png], source.label.replace(/(?:\.[^.]+)?$/, ".png"), {
-        type: "image/png",
-      });
-      if (file.size <= PROVIDER_SEND_TURN_MAX_IMAGE_BYTES) {
-        onSave(file);
-        return;
-      }
-      const compressed = await prepareImageForAttachment(file, PROVIDER_SEND_TURN_MAX_IMAGE_BYTES);
-      if (!compressed.ok) throw new Error("The marked image exceeds the upload limit.");
-      onSave(compressed.file);
+      onSave(await exportMarkedImage(image, source.label, ops));
     } catch {
       setFailed(true);
       setSaving(false);

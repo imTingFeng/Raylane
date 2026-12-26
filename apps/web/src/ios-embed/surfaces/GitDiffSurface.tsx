@@ -132,9 +132,8 @@ export function GitDiffSurface({
       if (detailRes) setDetail(detailRes);
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   };
 
   // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Fetches initial Git status and project branches/worktrees from host gateway when workspace context changes.
@@ -195,9 +194,8 @@ export function GitDiffSurface({
       setDiffFiles(parseUnifiedDiff(res.diff ?? "", path));
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setDiffLoading(false);
     }
+    setDiffLoading(false);
   };
 
   const runGitAction = async (
@@ -221,9 +219,8 @@ export function GitDiffSurface({
       after?.(res);
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setBusyAction(null);
     }
+    setBusyAction(null);
   };
 
   const handleCiteSelection = () => {

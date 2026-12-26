@@ -91,9 +91,8 @@ function Controls({
       }
     } catch {
       setFailed(true);
-    } finally {
-      setWorking(false);
     }
+    setWorking(false);
   };
   const labels = {
     ready: gt("Running"),

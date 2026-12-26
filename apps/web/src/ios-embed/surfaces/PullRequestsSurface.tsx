@@ -164,9 +164,8 @@ export function PullRequestsSurface({
       }
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   };
 
   const loadIssues = async () => {
@@ -185,9 +184,8 @@ export function PullRequestsSurface({
       setIssues(asArray<IssueItem>(res?.issues ?? res?.items ?? res));
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   };
 
   // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Loads pull requests or issues from host gateway when active section or filter changes.
@@ -292,9 +290,8 @@ export function PullRequestsSurface({
           `检查项：${check.name}\n状态：${formatCheckStatus(check.status, "zh-Hans")}\n${check.description ?? ""}\n${localizedErr.zh}`.trim(),
         ),
       );
-    } finally {
-      setBusyAction(null);
     }
+    setBusyAction(null);
   };
 
   const runPrAction = async (action: "merge" | "ready" | "close" | "reopen") => {
@@ -326,9 +323,8 @@ export function PullRequestsSurface({
       await loadPullRequests();
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setBusyAction(null);
     }
+    setBusyAction(null);
   };
 
   const submitPrReview = async (verdict: "approve" | "comment" | "request-changes") => {
@@ -363,9 +359,8 @@ export function PullRequestsSurface({
       );
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setBusyAction(null);
     }
+    setBusyAction(null);
   };
 
   const openIssueDetail = async (issue: IssueItem) => {
@@ -403,9 +398,8 @@ export function PullRequestsSurface({
       setNotice(l10nText(`Posted comment on ${issueKey}.`, `已在 ${issueKey} 发表评论。`));
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setBusyAction(null);
     }
+    setBusyAction(null);
   };
 
   const updateIssueState = async (stateName: string) => {
@@ -431,9 +425,8 @@ export function PullRequestsSurface({
       await loadIssues();
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setBusyAction(null);
     }
+    setBusyAction(null);
   };
 
   if (!projectId) {
