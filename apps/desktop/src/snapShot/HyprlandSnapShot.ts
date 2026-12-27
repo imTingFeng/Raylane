@@ -177,9 +177,11 @@ export async function captureHyprlandWindow(
   }
   if (state.status !== "ready") throw new CaptureSetupRequiredError({ state: state.message });
   const executable = hyprlandCaptureExecutable(paths);
-  const directory = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-hyprland-capture-"));
+  const directory = await NodeFSP.mkdtemp(
+    NodePath.join(NodeOS.tmpdir(), "raylane-hyprland-capture-"),
+  );
   const cleanup = () => NodeFSP.rm(directory, { recursive: true, force: true });
-  let retained = false;
+  let cleanupAfterExit: Promise<void> | undefined;
   try {
     const result = decodeCapture(await run(executable, ["capture", directory]));
     const png = await readPortalPng(
@@ -194,8 +196,9 @@ export async function captureHyprlandWindow(
           }).catch(() => undefined)
         : undefined;
     if (effects) {
-      retained = true;
-      void effects.closed.then(cleanup).catch(() => undefined);
+      // The helper exits during complete(). Both paths must share one removal.
+      cleanupAfterExit = effects.closed.then(cleanup);
+      void cleanupAfterExit.catch(() => undefined);
     }
     const activation = new AbortController();
     let targetTitle = "";
@@ -214,7 +217,7 @@ export async function captureHyprlandWindow(
         complete: async () => {
           await effects?.complete();
           activation.abort();
-          await cleanup();
+          await cleanupAfterExit;
         },
         close: () => {
           effects?.close();
@@ -223,6 +226,6 @@ export async function captureHyprlandWindow(
       },
     };
   } finally {
-    if (!retained) await cleanup();
+    if (!cleanupAfterExit) await cleanup();
   }
 }

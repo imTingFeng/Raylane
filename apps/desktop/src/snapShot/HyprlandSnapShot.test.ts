@@ -1,4 +1,5 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Isolated installation/config fixtures; no user's desktop state.
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
@@ -6,6 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 const execute = vi.hoisted(() => vi.fn());
 const startEffects = vi.hoisted(() => vi.fn());
 vi.mock("node:child_process", () => ({ execFile: execute }));
+vi.mock("node:fs/promises", { spy: true });
 vi.mock("./NativeCaptureFeedback.ts", () => ({ startNativeCaptureFeedback: startEffects }));
 vi.mock("electron", () => ({
   nativeImage: {
@@ -35,7 +37,7 @@ const window = {
   clientBounds: { x: -1920, y: 20, width: 800, height: 600 },
 };
 beforeEach(async () => {
-  directory = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-hypr-test-"));
+  directory = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-hypr-test-"));
   paths = {
     bundle: NodePath.join(directory, "bundle"),
     dataHome: NodePath.join(directory, "user data"),
@@ -69,7 +71,10 @@ afterEach(async () => {
 });
 it("installs offline at a stable executable path and probes only capabilities", async () => {
   await setup.perform("install-hyprland-helper");
-  expect((await NodeFSP.stat(hyprlandCaptureExecutable(paths))).mode & 0o777).toBe(0o755);
+  const executable = await NodeFSP.stat(hyprlandCaptureExecutable(paths));
+  expect(executable.isFile()).toBe(true);
+  // Windows exposes read/write flags only, without POSIX execute bits.
+  if (HostProcess.Platform.defaultValue() !== "win32") expect(executable.mode & 0o777).toBe(0o755);
   expect(await setup.state()).toMatchObject({ status: "ready", feedbackAvailable: true });
   expect(execute.mock.calls.map(([file, args]) => [file, args])).toEqual([
     [hyprlandCaptureExecutable(paths), ["check"]],
@@ -135,14 +140,29 @@ it("captures exact-window metadata for accessibility and focuses only through th
   const result = await captureHyprlandWindow(paths);
   expect(result.png).toEqual(png);
   expect(result.window).toEqual(window);
-  await result.feedback?.activate("T3 destination");
+  await result.feedback?.activate("Raylane destination");
   expect(execute.mock.calls.find(([, args]) => args[0] === "activate")?.slice(0, 2)).toEqual([
     hyprlandCaptureExecutable(paths),
-    ["activate", String(process.pid), "T3 destination"],
+    ["activate", String(process.pid), "Raylane destination"],
   ]);
   const captureDirectory = execute.mock.calls.find(([, args]) => args[0] === "capture")![1][1];
   await expect(NodeFSP.stat(captureDirectory)).rejects.toMatchObject({ code: "ENOENT" });
   result.feedback?.close();
+});
+it("removes the capture once when feedback completion closes the overlay", async () => {
+  await setup.perform("install-hyprland-helper");
+  const closed = Promise.withResolvers<void>();
+  startEffects.mockResolvedValue({
+    animationStarted: true,
+    closed: closed.promise,
+    complete: async () => closed.resolve(),
+  });
+  const result = await captureHyprlandWindow(paths, { flash: true, animate: true });
+  const dir = execute.mock.calls.find(([, args]) => args[0] === "capture")![1][1];
+  expect(await NodeFSP.readFile(NodePath.join(dir, "capture.png"))).toEqual(png);
+  await result.feedback?.complete();
+  await expect(NodeFSP.stat(dir)).rejects.toMatchObject({ code: "ENOENT" });
+  expect(vi.mocked(NodeFSP.rm).mock.calls.filter(([path]) => path === dir)).toHaveLength(1);
 });
 it("does not guess accessibility metadata when the captured window changed", async () => {
   await setup.perform("install-hyprland-helper");
