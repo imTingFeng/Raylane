@@ -132,11 +132,11 @@ function parsePushParams(raw: unknown): TunnelPushParams {
       if (typeof item.b64 !== "string" || item.b64.length > TUNNEL_MAX_FRAME_BYTES * 2) {
         throw new TunnelProtocolError(400, "Invalid tunnel data frame.");
       }
-      const approxBytes = Math.ceil((item.b64.length * 3) / 4);
-      if (approxBytes > TUNNEL_MAX_FRAME_BYTES) {
+      const decodedBytes = Buffer.byteLength(item.b64, "base64");
+      if (decodedBytes > TUNNEL_MAX_FRAME_BYTES) {
         throw new TunnelProtocolError(400, "Tunnel data frame exceeds limit.");
       }
-      totalDecodedBytes += approxBytes;
+      totalDecodedBytes += decodedBytes;
       if (totalDecodedBytes > TUNNEL_MAX_BATCH_BYTES) {
         throw new TunnelProtocolError(413, "Tunnel push batch exceeds byte limit.");
       }
@@ -534,18 +534,14 @@ export class RemoteTunnelManager {
     try {
       yield { seq: 0, kind: "ready", tunnelSessionId: session.tunnelSessionId };
       while (!signal.aborted && !session.destroyed && session.activeReaderId === readerId) {
-        let emitted = false;
-        for (let i = 0; i < session.replay.length; i++) {
-          const entry = session.replay[i]!;
-          if (entry.seq <= cursor) continue;
+        // An ACK can remove the front of the queue while the reader is suspended at yield.
+        const first = session.replay[0];
+        const entry = first ? session.replay[Math.max(0, cursor + 1 - first.seq)] : undefined;
+        if (entry) {
           cursor = entry.seq;
-          emitted = true;
           yield entry.frame;
-          if (signal.aborted || session.destroyed || session.activeReaderId !== readerId) {
-            return;
-          }
+          continue;
         }
-        if (emitted) continue;
         await new Promise<void>((resolve) => {
           if (signal.aborted || session.destroyed || session.activeReaderId !== readerId) {
             resolve();

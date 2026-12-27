@@ -3,6 +3,7 @@ import { scopedThreadKey } from "@raylane/client-runtime/environment";
 import {
   type DesktopPreviewColorScheme,
   type DesktopPreviewFavicon,
+  type PreviewAnnotationPayload,
   type PreviewEvent,
   type PreviewListResult,
   type PreviewSessionSnapshot,
@@ -10,6 +11,7 @@ import {
 } from "@raylane/contracts";
 import { Atom } from "effect/reactivity";
 
+import type { ComposerImageAttachment } from "./composerDraftStore";
 import { PREVIEW_RECENT_URL_LIMIT } from "./components/preview/previewConstants";
 import { appAtomRegistry } from "./rpc/atomRegistry";
 
@@ -162,6 +164,38 @@ const removeSession = (current: ThreadPreviewState, tabId: string): ThreadPrevie
     desktopOverlay: snapshot ? (desktopByTabId[snapshot.tabId] ?? null) : null,
   };
 };
+
+type PreviewAnnotationSender = (
+  annotation: PreviewAnnotationPayload,
+  image: ComposerImageAttachment | null,
+) => void;
+
+const previewAnnotationSenders = Atom.family((key: string) =>
+  Atom.make<ReadonlyArray<PreviewAnnotationSender>>([]).pipe(
+    Atom.withLabel(`preview:senders:${key}`),
+  ),
+);
+
+export function registerPreviewAnnotationSender(
+  ref: ScopedThreadRef,
+  send: PreviewAnnotationSender,
+) {
+  const atom = previewAnnotationSenders(scopedThreadKey(ref));
+  const release = appAtomRegistry.mount(atom);
+  // A screenshot may finish after its composer has switched to a different thread.
+  const sender: PreviewAnnotationSender = (annotation, image) => {
+    if (appAtomRegistry.get(atom).includes(sender)) send(annotation, image);
+  };
+  appAtomRegistry.update(atom, (current) => [...current, sender]);
+  return () => {
+    appAtomRegistry.update(atom, (current) => current.filter((entry) => entry !== sender));
+    release();
+  };
+}
+
+export function usePreviewAnnotationSender(ref: ScopedThreadRef | null) {
+  return useAtomValue(previewAnnotationSenders(ref ? scopedThreadKey(ref) : "")).at(-1);
+}
 
 export function useThreadPreviewState(ref: ScopedThreadRef | null | undefined): ThreadPreviewState {
   const atom = ref ? previewStateAtom(scopedThreadKey(ref)) : emptyPreviewStateAtom;
@@ -542,6 +576,7 @@ export function resetPreviewStateForTests(): void {
 }
 
 export const __testing = {
+  previewAnnotationSenders,
   EMPTY_THREAD_PREVIEW_STATE,
   RECENT_URL_LIMIT: PREVIEW_RECENT_URL_LIMIT,
 };

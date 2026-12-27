@@ -44,7 +44,7 @@ import { updateClientSettings, useClientSettings } from "~/hooks/useSettings";
 import { confirmTerminalClose, isTerminalCloseConfirmPending } from "~/lib/terminalCloseConfirm";
 import { focusTerminal } from "~/lib/terminalFocus";
 import { ensureLocalApi } from "~/localApi";
-import { useThreadPreviewState } from "~/previewStateStore";
+import { usePreviewAnnotationSender, useThreadPreviewState } from "~/previewStateStore";
 import { selectThreadRightPanelState, useRightPanelStore } from "~/rightPanelStore";
 import { useProject, useQuietThreadShell, useThreadStatus } from "~/state/entities";
 import { environmentThreadDetails } from "~/state/threads";
@@ -415,6 +415,7 @@ function V2PreviewAuxPane({
 }) {
   const { threadRef } = useResolvedThreadContext(resolveSessionPanelTarget(panel, target));
   const previewState = useThreadPreviewState(threadRef);
+  const onSendAnnotation = usePreviewAnnotationSender(threadRef);
   const activeTabId = previewState.activeTabId;
   const activeSession = activeTabId ? previewState.sessions[activeTabId] : previewState.snapshot;
   const activeOverlay = activeTabId
@@ -447,7 +448,12 @@ function V2PreviewAuxPane({
       />
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {threadRef ? (
-          <PreviewPanel mode="inline" threadRef={threadRef} visible={isActive} />
+          <PreviewPanel
+            mode="inline"
+            threadRef={threadRef}
+            visible={isActive}
+            {...(onSendAnnotation ? { onSendAnnotation } : {})}
+          />
         ) : (
           <div className="flex flex-1 items-center justify-center p-6 text-center text-xs text-muted-foreground">
             <T>Open a thread to launch an embedded preview.</T>

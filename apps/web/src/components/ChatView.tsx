@@ -217,7 +217,11 @@ import {
   useRightPanelStore,
 } from "../rightPanelStore";
 // cobyte-idea-sync:raylane-web-ui-v2
-import { isPreviewSupportedInRuntime, useThreadPreviewState } from "../previewStateStore";
+import {
+  isPreviewSupportedInRuntime,
+  registerPreviewAnnotationSender,
+  useThreadPreviewState,
+} from "../previewStateStore";
 // end-cobyte-idea-sync:raylane-web-ui-v2
 import {
   ThreadPreviewMiniPlayer,
@@ -3316,6 +3320,13 @@ export default function ChatView(props: ChatViewProps) {
   const onWorktreeSetupWorkLocallyStable = useStableCallback(onWorktreeSetupWorkLocally);
   // cobyte-idea-sync:raylane-web-ui-v2
   const onComposerSendStable = useStableCallback(onSend);
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- the docked preview mounts outside the owning composer
+  useLayoutEffect(() => {
+    if (!activeThreadRef || !canOperateThread) return;
+    return registerPreviewAnnotationSender(activeThreadRef, (annotation, image) => {
+      void onComposerSendStable(undefined, "auto", "foreground", { annotation, image });
+    });
+  }, [activeThreadRef, canOperateThread, onComposerSendStable]);
   const onComposerResumeStable = useStableCallback(onResume);
   // end-cobyte-idea-sync:raylane-web-ui-v2
   const composerSendBusy =

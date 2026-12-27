@@ -7,12 +7,15 @@ import { RelayClientConnector } from "@raylane/surface-bridge/client";
 import { createNodeRtcPeer } from "@raylane/surface-bridge/rtc-node";
 import { decodeRemoteBody, encodeRemoteReply } from "@raylane/surface-bridge/transport";
 import {
+  TUNNEL_MAX_BATCH_BYTES,
+  TUNNEL_MAX_FRAME_BYTES,
   base64ToBytes,
   bytesToBase64,
   type TunnelDownFrame,
   type TunnelUpFrame,
 } from "@raylane/surface-bridge/tunnel";
 import { RemoteGateway } from "./index.ts";
+import { RemoteTunnelManager } from "./tunnel.ts";
 
 function randomRouteToken(): string {
   return NodeCrypto.randomBytes(16).toString("hex");
@@ -128,6 +131,52 @@ describe("RemoteTunnelManager & RelayClientConnector E2EE tunnel", () => {
     while (cleanups.length > 0) {
       await cleanups.pop()?.();
     }
+  });
+
+  it("keeps replay contiguous when a push acknowledges a suspended reader", async () => {
+    const manager = new RemoteTunnelManager({
+      maxStreams: 1,
+      dial: async () => new NodeNet.Socket(),
+    });
+    cleanups.push(() => manager.closeAll());
+    const tunnelSessionId = "session_0123456789abcdef";
+    // The first open occupies the only slot. The next three queue synchronous close frames.
+    manager.push("device", {
+      tunnelSessionId,
+      pushSeq: 1,
+      ackSeq: 0,
+      frames: [1, 2, 3, 4].map((streamId) => ({ op: "open", streamId })),
+    });
+    const reader = manager.openStream("device", { tunnelSessionId }, new AbortController().signal);
+    expect((await reader.next()).value).toMatchObject({ kind: "ready" });
+    expect((await reader.next()).value).toMatchObject({ seq: 1, streamId: 2 });
+    manager.push("device", { tunnelSessionId, pushSeq: 2, ackSeq: 1, frames: [] });
+    expect((await reader.next()).value).toMatchObject({ seq: 2, streamId: 3 });
+    expect((await reader.next()).value).toMatchObject({ seq: 3, streamId: 4 });
+    await reader.return();
+  });
+
+  it("applies the decoded byte limits to padded frames and batches", () => {
+    const manager = new RemoteTunnelManager({ dial: async () => new NodeNet.Socket() });
+    cleanups.push(() => manager.closeAll());
+    const data = (size: number) => ({
+      op: "data",
+      streamId: 1,
+      b64: bytesToBase64(new Uint8Array(size)),
+    });
+    const push = (frames: ReturnType<typeof data>[]) =>
+      manager.push("device", {
+        tunnelSessionId: "session_0123456789abcdef",
+        pushSeq: 1,
+        ackSeq: 0,
+        frames,
+      });
+    const full = Array.from({ length: TUNNEL_MAX_BATCH_BYTES / TUNNEL_MAX_FRAME_BYTES }, () =>
+      data(TUNNEL_MAX_FRAME_BYTES),
+    );
+    expect(() => push([data(TUNNEL_MAX_FRAME_BYTES + 1)])).toThrow(/frame exceeds limit/u);
+    expect(() => push([...full, data(1)])).toThrow(/batch exceeds byte limit/u);
+    expect(push(full)).toMatchObject({ appliedPushSeq: 1 });
   });
 
   async function createHarness(options?: {
