@@ -2,6 +2,16 @@ import { scopeThreadRef } from "@raylane/client-runtime/environment";
 import { EnvironmentId, RunId, ThreadId } from "@raylane/contracts";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
+import {
+  useWorkspaceLayoutStore,
+  visibleThreadPanel,
+} from "./components/workspace/workspaceLayoutStore";
+import {
+  applyPreviewServerSnapshot,
+  readThreadPreviewState,
+  resetPreviewStateForTests,
+  updatePreviewServerSnapshot,
+} from "./previewStateStore";
 import { useClosedViewStore } from "./closedViewStore";
 import { linkedThreadTitle } from "./linkedThreadSurface";
 import { reopenClosedView } from "./reopenClosedView";
@@ -21,6 +31,8 @@ const refA = scopeThreadRef("env-1" as EnvironmentId, ThreadId.make("thread-A"))
 const refB = scopeThreadRef("env-1" as EnvironmentId, ThreadId.make("thread-B"));
 
 beforeEach(() => {
+  useWorkspaceLayoutStore.setState(useWorkspaceLayoutStore.getInitialState());
+  resetPreviewStateForTests();
   useClosedViewStore.setState({ entries: [] });
   useRightPanelStore.setState({
     byThreadKey: {},
@@ -390,6 +402,19 @@ describe("rightPanelStore", () => {
       ),
     ).toBe(true);
     expect(selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, refA)).toBe("diff");
+  });
+
+  it("docks only accepted proactive diffs in the intended thread", () => {
+    const store = useRightPanelStore.getState();
+    const visibleDiff = (ref: typeof refA) =>
+      visibleThreadPanel(useWorkspaceLayoutStore.getState().layout, ref, "diff");
+    const staleRevision = store.getUserActionRevision(refB);
+    store.markUserAction(refB);
+    expect(store.openProactive(refB, completedDiff, staleRevision)).toBe(false);
+    expect(visibleDiff(refB)).toBeNull();
+    expect(store.openProactive(refA, completedDiff, store.getUserActionRevision(refA))).toBe(true);
+    expect(visibleDiff(refA)).toMatchObject({ kind: "diff", threadId: refA.threadId });
+    expect(visibleDiff(refB)).toBeNull();
   });
 
   it("offers each completed diff once across dismissal, panel changes, and reload", async () => {
@@ -1302,6 +1327,31 @@ describe("rightPanelStore", () => {
       activeSurfaceId: null,
       surfaces: [],
     });
+  });
+
+  it("selects a background browser tab when it is opened in the dock", () => {
+    const first = {
+      threadId: refA.threadId,
+      tabId: "tab-a",
+      navStatus: { _tag: "Loading", url: "http://localhost:5173/", title: "" },
+      canGoBack: false,
+      canGoForward: false,
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    } as const;
+    const second = { ...first, tabId: "tab-b" };
+    applyPreviewServerSnapshot(refA, first);
+    updatePreviewServerSnapshot(refA, second);
+    expect(readThreadPreviewState(refA).activeTabId).toBe(first.tabId);
+
+    useRightPanelStore.getState().openBrowser(refA, second.tabId);
+
+    expect(readThreadPreviewState(refA)).toMatchObject({
+      activeTabId: second.tabId,
+      snapshot: second,
+    });
+    expect(
+      visibleThreadPanel(useWorkspaceLayoutStore.getState().layout, refA, "preview"),
+    ).not.toBeNull();
   });
 
   it("closing the active surface activates a neighboring surface", () => {

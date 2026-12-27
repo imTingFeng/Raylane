@@ -22,6 +22,7 @@ import {
   linkedThreadSurface,
   type LinkedThreadSurface,
 } from "./linkedThreadSurface";
+import { setActivePreviewTab } from "./previewStateStore";
 import type { ThreadPanelPresentation } from "./rightPanelLayout";
 import type { ChatFileAttachment } from "./types";
 
@@ -881,6 +882,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
           opened = true;
           return automaticUpdate(state, threadKey, (current) => upsertSurface(current, request));
         });
+        if (opened && request.kind === "diff") openThreadDockPanel(ref, "diff");
         return opened;
       },
       open: (ref, kind) => {
@@ -988,6 +990,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             return upsertSurface({ ...current, surfaces: withoutPlaceholder }, surface);
           }),
         );
+        if (tabId) setActivePreviewTab(ref, tabId);
         openThreadDockPanel(rightPanelHostRef(ref), "preview");
       },
       openPullRequest: (ref, target) =>
