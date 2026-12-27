@@ -217,8 +217,8 @@ export async function captureKdeWindow(
   const state = await new KdeCaptureSetup(paths).state();
   if (state.status !== "ready") throw new CaptureSetupRequiredError({ state: state.message });
   const { executable } = kdeCapturePaths(paths);
-  const directory = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-kde-capture-"));
-  let retained = false;
+  const directory = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-kde-capture-"));
+  let cleanupAfterExit: Promise<void> | undefined;
   const cleanup = () => NodeFSP.rm(directory, { recursive: true, force: true });
   try {
     const result = decodeCapture(await run(executable, ["capture", directory]));
@@ -235,8 +235,9 @@ export async function captureKdeWindow(
           }).catch(() => undefined)
         : undefined;
     if (effects) {
-      retained = true;
-      void effects.closed.then(cleanup).catch(() => undefined);
+      // The helper exits during complete(). Both paths must share one removal.
+      cleanupAfterExit = effects.closed.then(cleanup);
+      void cleanupAfterExit.catch(() => undefined);
     }
     let targetTitle = "";
     const close = () => {
@@ -251,7 +252,7 @@ export async function captureKdeWindow(
         activate: async (title) => {
           targetTitle = title;
           const activation = await NodeFSP.mkdtemp(
-            NodePath.join(NodeOS.tmpdir(), "t3-kde-activate-"),
+            NodePath.join(NodeOS.tmpdir(), "raylane-kde-activate-"),
           );
           try {
             await run(
@@ -269,12 +270,12 @@ export async function captureKdeWindow(
         complete: async () => {
           await effects?.complete();
           feedback.abort();
-          await cleanup();
+          await cleanupAfterExit;
         },
         close,
       },
     };
   } finally {
-    if (!retained) await cleanup();
+    if (!cleanupAfterExit) await cleanup();
   }
 }

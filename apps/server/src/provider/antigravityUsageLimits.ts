@@ -51,7 +51,7 @@ const LoadCodeAssistResponse = Schema.Struct({
   cloudaicompanionProject: Schema.optional(Schema.String),
 });
 // The 1.5.x CLI never writes acp_token.json: it keeps its sign-in in the OS keyring, or in
-// antigravity-oauth-token without one or when T3 bypasses the keyring. It stores no OAuth client, so T3 cannot refresh it.
+// antigravity-oauth-token without one or when Raylane bypasses the keyring. It stores no OAuth client, so Raylane cannot refresh it.
 const CliToken = Schema.Struct({
   token: Schema.Struct({
     access_token: Schema.NonEmptyString,
@@ -199,11 +199,11 @@ export function readWindowsCliCredential(
     throw new Error(`no credential access on ${architecture}`);
   }
   const { DataType, load, open } = requireExternal("ffi-rs") as typeof import("ffi-rs");
-  open({ library: "t3-advapi32", path: "advapi32.dll" });
-  open({ library: "t3-kernel32", path: "kernel32.dll" });
+  open({ library: "raylane-advapi32", path: "advapi32.dll" });
+  open({ library: "raylane-kernel32", path: "kernel32.dll" });
   const copy = (into: Buffer, from: bigint) =>
     load({
-      library: "t3-kernel32",
+      library: "raylane-kernel32",
       funcName: "RtlMoveMemory",
       retType: DataType.Void,
       paramsType: [DataType.U8Array, DataType.BigInt, DataType.BigInt],
@@ -211,7 +211,7 @@ export function readWindowsCliCredential(
     });
   const out = Buffer.alloc(8);
   const read = load({
-    library: "t3-advapi32",
+    library: "raylane-advapi32",
     funcName: "CredReadW",
     retType: DataType.I32,
     // CRED_TYPE_GENERIC
@@ -236,7 +236,7 @@ export function readWindowsCliCredential(
     return blob;
   } finally {
     load({
-      library: "t3-advapi32",
+      library: "raylane-advapi32",
       funcName: "CredFree",
       retType: DataType.Void,
       paramsType: [DataType.BigInt],

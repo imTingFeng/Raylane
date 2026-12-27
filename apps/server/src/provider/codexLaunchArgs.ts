@@ -19,7 +19,7 @@ const codexLaunchArgv = (launchArgs?: string): ReadonlyArray<string> => tokenize
 // mode keeps OS-enforced read-only write denial while letting trailing user launchArgs win.
 export const WINDOWS_CODEX_DEFAULT_SANDBOX_CONFIG = 'windows.sandbox="unelevated"';
 
-// T3 unsubscribes only when it unloads a thread; Codex's own unload delay would stack on that.
+// Raylane unsubscribes only when it unloads a thread; Codex's own unload delay would stack on that.
 export const codexAppServerArgs = (
   launchArgs?: string,
   platform: NodeJS.Platform = HostProcess.Platform.defaultValue(),

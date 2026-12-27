@@ -80,6 +80,12 @@ jobs:
             process.exit(0);
           }
 
+          if (testFiles.has("apps/desktop/scripts/browser-secret-native.test.mjs")) {
+            execFileSync("sudo", ["apt-get", "update"], { stdio: "inherit" });
+            execFileSync("sudo", ["apt-get", "install", "-y", "libsecret-1-dev", "pkg-config"], {
+              stdio: "inherit",
+            });
+          }
           if ([...testFiles].some((file) => /\.browser\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file))) {
             execFileSync(process.execPath, [
               "apps/web/node_modules/playwright/cli.js", "install", "--with-deps", "--only-shell", "chromium",

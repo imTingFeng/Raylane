@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 const execute = vi.hoisted(() => vi.fn());
 const startEffects = vi.hoisted(() => vi.fn());
 vi.mock("node:child_process", () => ({ execFile: execute }));
+vi.mock("node:fs/promises", { spy: true });
 vi.mock("./NativeCaptureFeedback.ts", () => ({ startNativeCaptureFeedback: startEffects }));
 vi.mock("electron", () => ({
   nativeImage: {
@@ -30,7 +31,7 @@ const window = {
 };
 
 beforeEach(async () => {
-  directory = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-kde-test-"));
+  directory = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-kde-test-"));
   paths = {
     bundle: NodePath.join(directory, "bundled-helper"),
     dataHome: NodePath.join(directory, "user data"),
@@ -138,7 +139,7 @@ it("refuses symlink destinations and unrelated desktop entries", async () => {
   expect(await NodeFSP.readFile(paths.bundle, "utf8")).toBe("bundled executable");
 });
 
-it("captures with verified identity, cleans private files, and activates only the owning T3 PID/title", async () => {
+it("captures with verified identity, cleans private files, and activates only the owning Raylane PID/title", async () => {
   await setup.perform("install-kde-helper");
   const capture = await captureKdeWindow(paths);
   expect(capture.png).toEqual(png);
@@ -176,6 +177,7 @@ it("retains the frozen screenshot for feedback and removes it after the renderer
   expect(animateTo).toHaveBeenCalledWith("Draft", frame);
   await capture.feedback?.complete();
   await expect(NodeFSP.stat(args[1])).rejects.toMatchObject({ code: "ENOENT" });
+  expect(vi.mocked(NodeFSP.rm).mock.calls.filter(([path]) => path === args[1])).toHaveLength(1);
 });
 
 it("keeps a successfully captured image when optional KDE effects fail", async () => {

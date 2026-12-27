@@ -11,6 +11,9 @@ import { GNOME_CAPTURE_FILES, GNOME_CAPTURE_UUID } from "./gnomeCaptureBundle.ts
 const SHELL = "org.gnome.Shell";
 const SHELL_PATH = "/org/gnome/Shell";
 const EXTENSIONS = "org.gnome.Shell.Extensions";
+// Both versions use the same capture endpoint. Disable the old owner explicitly
+// before offering to install or enable the current bundle.
+const LEGACY_CAPTURE_UUID = "snap-shot@cobyte.didyou.eat";
 const NumberValue = Schema.Struct({ value: Schema.Number });
 const decodeInfo = Schema.decodeUnknownSync(
   Schema.Struct({
@@ -56,7 +59,7 @@ export async function installGnomeCaptureBundle({ bundle, dataHome }: SetupPaths
     if (installed.version > metadata.version)
       throw new Error("A newer extension is installed. Update Raylane instead of replacing it.");
   }
-  const staged = await NodeFSP.mkdtemp(NodePath.join(parent, ".t3-capture-install-"));
+  const staged = await NodeFSP.mkdtemp(NodePath.join(parent, ".raylane-capture-install-"));
   let backup: string | undefined;
   try {
     for (const name of GNOME_CAPTURE_FILES) {
@@ -131,21 +134,28 @@ export class GnomeCaptureSetup {
     }
   }
 
+  private async extensionInfo(uuid: string) {
+    return decodeInfo(
+      await this.call({
+        interface: EXTENSIONS,
+        member: "GetExtensionInfo",
+        signature: "s",
+        body: [uuid],
+      }),
+    );
+  }
+
   async state(): Promise<DesktopCaptureExtensionState> {
     try {
-      const [properties, info, bundled, installed] = await Promise.all([
+      const [properties, info, legacy, bundled, installed] = await Promise.all([
         this.call({
           interface: "org.freedesktop.DBus.Properties",
           member: "GetAll",
           signature: "s",
           body: [EXTENSIONS],
         }).then(decodeProperties),
-        this.call({
-          interface: EXTENSIONS,
-          member: "GetExtensionInfo",
-          signature: "s",
-          body: [GNOME_CAPTURE_UUID],
-        }).then(decodeInfo),
+        this.extensionInfo(GNOME_CAPTURE_UUID),
+        this.extensionInfo(LEGACY_CAPTURE_UUID),
         NodeFSP.readFile(NodePath.join(this.paths.bundle, "metadata.json"), "utf8").then(
           decodeMetadata,
         ),
@@ -165,6 +175,12 @@ export class GnomeCaptureSetup {
             return undefined;
           }),
       ]);
+      if (legacy.state?.value === 1)
+        return {
+          status: "enabled",
+          message:
+            "The previous capture extension is running. Disable it here before switching to the bundled Raylane extension.",
+        };
       const major = properties.ShellVersion.value.split(".")[0]!;
       if (!bundled["shell-version"].includes(major))
         return {
@@ -221,21 +237,26 @@ export class GnomeCaptureSetup {
   }
 
   async perform(action: "install-extension" | "enable-extension" | "disable-extension") {
-    const state = await this.state();
-    if (action === "install-extension") {
-      if (state.status !== "not-installed" && state.status !== "update-required")
-        throw new Error(state.message);
-      await installGnomeCaptureBundle(this.paths);
-      // GNOME discovers a newly installed local extension at the next login.
-      return;
+    let uuid = GNOME_CAPTURE_UUID;
+    if (action === "disable-extension") {
+      if ((await this.extensionInfo(LEGACY_CAPTURE_UUID)).state?.value === 1)
+        uuid = LEGACY_CAPTURE_UUID;
+    } else {
+      const state = await this.state();
+      if (action === "install-extension") {
+        if (state.status !== "not-installed" && state.status !== "update-required")
+          throw new Error(state.message);
+        await installGnomeCaptureBundle(this.paths);
+        // GNOME discovers a newly installed local extension at the next login.
+        return;
+      }
+      if (state.status !== "disabled") throw new Error(state.message);
     }
-    if (action === "enable-extension" && state.status !== "disabled")
-      throw new Error(state.message);
     const result = await this.call({
       interface: EXTENSIONS,
       member: action === "enable-extension" ? "EnableExtension" : "DisableExtension",
       signature: "s",
-      body: [GNOME_CAPTURE_UUID],
+      body: [uuid],
     });
     if (result !== true)
       throw new Error("GNOME has not loaded the extension. Sign out and back in, then try again.");

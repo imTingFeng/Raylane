@@ -131,11 +131,13 @@ function runShellEnvironment(input: {
   readonly failure?: PlatformError.PlatformError;
   readonly processSpawner?: ChildProcessSpawner.ChildProcessSpawner["Service"];
 }) {
+  // Resolve before the simulated login environment replaces Windows TEMP and SystemRoot.
+  const directory = NodeOS.tmpdir();
   const layerEnvironment = Layer.effect(
     DesktopEnvironment.DesktopEnvironment,
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const stateDir = input.stateDir ?? (yield* fs.makeTempDirectoryScoped());
+      const stateDir = input.stateDir ?? (yield* fs.makeTempDirectoryScoped({ directory }));
       return DesktopEnvironment.DesktopEnvironment.of({
         platform: input.platform,
         stateDir,
@@ -185,10 +187,10 @@ function runShellEnvironment(input: {
 
 describe("DesktopShellEnvironment", () => {
   it.effect.each([
-    { platform: "linux" as const, runtime: { APPDIR: "/opt/t3.AppDir/" }, scrub: true },
+    { platform: "linux" as const, runtime: { APPDIR: "/opt/Raylane.AppDir/" }, scrub: true },
     { platform: "linux" as const, runtime: { APPIMAGE: "/opt/T3.AppImage" }, scrub: true },
     { platform: "linux" as const, runtime: {}, scrub: false },
-    { platform: "darwin" as const, runtime: { APPDIR: "/opt/t3.AppDir/" }, scrub: false },
+    { platform: "darwin" as const, runtime: { APPDIR: "/opt/Raylane.AppDir/" }, scrub: false },
   ])(
     "keeps AppImage mounts out of cached and discovered PATH: %j",
     ({ platform, runtime, scrub }) =>
@@ -197,12 +199,13 @@ describe("DesktopShellEnvironment", () => {
         const stateDir = yield* fs.makeTempDirectoryScoped();
         const cachePath = `${stateDir}/shell-environment-cache.json`;
         const inheritedPath =
-          "/tmp/.mount_T3-Codold123/usr/bin:/launcher/bin:/opt/t3.AppDir/usr/bin";
-        const cachedPath = "/cached/bin:/tmp/.mount_T3-Codcache1/usr/bin";
-        const discoveredPath = "/fresh/bin:/tmp/.mount_T3-Codprobe1/usr/bin";
-        const retainedPath = "/tmp/tools:/tmp/.mount_Other123/usr/bin:/opt/t3.AppDir-backup/bin";
+          "/tmp/.mount_T3-Codold123/usr/bin:/launcher/bin:/opt/Raylane.AppDir/usr/bin";
+        const cachedPath = "/cached/bin:/tmp/.mount_Raylancache1/usr/bin";
+        const discoveredPath = "/fresh/bin:/tmp/.mount_Raylane-probe1/usr/bin";
+        const retainedPath =
+          "/tmp/tools:/tmp/.mount_Other123/usr/bin:/opt/Raylane.AppDir-backup/bin";
         const cleanInherited = scrub
-          ? `/launcher/bin${runtime.APPDIR ? "" : ":/opt/t3.AppDir/usr/bin"}`
+          ? `/launcher/bin${runtime.APPDIR ? "" : ":/opt/Raylane.AppDir/usr/bin"}`
           : inheritedPath;
         const cleanCached = scrub ? "/cached/bin" : cachedPath;
         const cleanDiscovered = scrub ? "/fresh/bin" : discoveredPath;
@@ -270,12 +273,12 @@ describe("DesktopShellEnvironment", () => {
     { platform: "darwin" as const, env: { PATH: "/usr/bin" }, expectedPath: "/usr/bin" },
     {
       platform: "linux" as const,
-      env: { APPDIR: "/tmp/.mount_T3-Codnew123", PATH: ":/tmp/.mount_T3-Codold123/bin::/usr/bin:" },
+      env: { APPDIR: "/tmp/.mount_Raylannew123", PATH: ":/tmp/.mount_T3-Codold123/bin::/usr/bin:" },
       expectedPath: "::/usr/bin:",
     },
     {
       platform: "linux" as const,
-      env: { APPDIR: "/tmp/.mount_T3-Codnew123", PATH: "/tmp/.mount_T3-Codnew123/bin" },
+      env: { APPDIR: "/tmp/.mount_Raylannew123", PATH: "/tmp/.mount_Raylannew123/bin" },
       expectedPath: undefined,
     },
   ])(

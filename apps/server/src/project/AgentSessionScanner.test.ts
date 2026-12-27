@@ -203,7 +203,7 @@ const codexRolloutLine = (cwd: string) =>
 const decodeImportSource = Schema.decodeUnknownSync(AgentSessionImportSource);
 
 it.effect.skipIf(!symlinksSupported)(
-  "allows the portable Antigravity history workspace through a legacy T3 home alias without exposing other state directories",
+  "allows the portable Antigravity history workspace through a legacy Raylane home alias without exposing other state directories",
   () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

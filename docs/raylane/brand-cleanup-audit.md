@@ -1,6 +1,121 @@
 # Raylane product identity audit
 
-Windows, 2026-12-25 · `chore/raylane-brand-cleanup` · baseline `develop` at `25274c87`
+## Integration review
+
+The integration worktree `chore/raylane-brand-baseline` started at `4f4896ed` on 2026-12-26 and followed `develop` through `ae24a03d` to `78105473`. The original `chore/raylane-brand-cleanup` snapshot remains at `8493e7b4`. The common ancestor is `25274c87`. The decisions below supersede the original audit where the branches differed. See [development baseline](./phase-one-decisions.md) for the maintainer's choices.
+
+### Reconciliation
+
+Of 349 paths changed on the brand branch, 58 already had the same content at `4f4896ed`. The 260 changes unique to the brand branch were carried over or rebuilt. Each of the 31 paths changed differently on both branches was reviewed against the common ancestor.
+
+| Paths                                                                                  | Treatment                                                                                                                                                                           |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Desktop app and tests (2), web translations (10)                                       | Merged changes to the app and tests in place. Preserved independent edits to all ten catalogs and checked each key against both inputs.                                             |
+| Desktop user data and tests (2), provider turn startup test (1), preview host (1)      | Kept independent first startup, the current provider fixture and detection of existing AppArmor profiles. Windows startup does not copy Chromium Local State from a legacy profile. |
+| CLI invocation and tests (2), tunnel service and tests (2)                             | Aligned launcher detection with the contract and client. Kept explicit recognition of old migration sources and tunnel path protections.                                            |
+| Service launcher and tests (2), Git driver and tests (2), palette search and tests (2) | Preserved Raylane-first lookup of existing service paths, branch metadata and older temporary refs. Windows fixes and regression tests build on those behaviors.                    |
+| Security guidance (1), user guides (2), adoption plans (2)                             | Retained develop's reporting guidance, corrected links and current checklist. Updated the English and Chinese identity checkpoints together.                                        |
+
+The next three changes to `develop` covered remote continuity, client identity and CI policy. Of their 133 paths, 100 matched the initial integration exactly and 16 had changed only on `develop`. The other 17 included eight catalogs with 177 additional name corrections, the launcher contract, preference handling, the MCP document handshake and their tests and ledger. The integration kept all 133 paths exactly as delivered at `ae24a03d`. This preserved the remote reconnect fixes, release checks and cache eviction safeguards. The remaining working diff had 178 paths.
+
+On 2026-12-27 the worktree advanced to `78105473` after the Windows, web and governance changes landed. The 178 local paths were saved before the update, including the untracked Chromium helper. Of 45 incoming paths, 33 were disjoint. All 12 overlaps came from the Windows change ([#11](https://github.com/imTingFeng/Raylane/pull/11), head `6cbb9c84`).
+
+| Overlap                                                                         | Result at `78105473`                                                                                                                              |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex runtime, Codex driver and maintenance resolver tests, Chromium helper (4) | Kept the files from `develop` in full. The earlier local Chromium helper remains outside the worktree.                                            |
+| Server browser and page tests (2)                                               | Retained isolated contexts and the shared browser lifecycle. Updated recorder names, page messages and reference expectations.                    |
+| Git driver and its tests (2)                                                    | Preserved the stdin empty-tree lookup from a subdirectory. Changed the temporary index name and test fixtures.                                    |
+| Storage cleanup tests (1)                                                       | Retained platform coverage and exercised native file locking, allocation and cleanup.                                                             |
+| SSH tunnel tests (1)                                                            | Kept real Git Bash launches on Windows and the POSIX process ownership and permission checks. Added home expansion assertions for both launchers. |
+| Changed-file runner and tests (2)                                               | Kept the Windows groups and 900-second step deadline. Isolated task-folder rollback and split Git core into complementary runs.                   |
+
+Later Windows verification exposed two slow mock-clock cases in the SSH launcher harness. That helper was outside the 12 original overlaps. In total, 36 of the 45 incoming paths still match `develop` exactly. The other nine retain the upstream changes and the local edits described here. All 133 paths from the preceding update still match `develop`.
+
+New writes use Raylane names. Compatible Git base and pull-request hints and issue and pull-request list preferences fall back to earlier values only when the new key is absent. An unrecognized installation descriptor cannot supply a legacy update command. Importing data still requires explicit selection and the signed read-only importer. No settings or accounts were imported.
+
+### Reproducible assets
+
+Two independent Zig 0.15.2 builds from [the PTY bridge source](../../apps/web/scripts/ghostty-write-pty.zig) produced identical 117-byte modules matching the original branch. A Node WebAssembly check called the exported function and verified that all four arguments reached `env.raylane_write_pty`. This change concerns the PTY bridge only. To reproduce it, use the final `zig build-exe` invocation in [the build script](../../apps/web/scripts/build-libghostty-wasm.sh#L115) with `-femit-bin` pointing to a temporary file. Compare it with the vendored module and run `vp test run apps/web/src/terminal/ghostty/runtimeAbi.test.ts` to exercise terminal replies.
+
+### Runtime and migration boundaries
+
+- Desktop reads `RAYLANE_HOME`, `RAYLANE_DESKTOP_APP_USER_MODEL_ID` and `RAYLANE_DEV_REMOTE_SERVER_ENTRY_PATH`. Inherited CoByte overrides cannot select the new data directory. The default branch prefix is `raylane`. A saved prefix, including `t3`, survives a settings round trip.
+- Raylane uses its own Git refresh file, in-memory page origin, ACP cgroup names and Antigravity helper marker. The ACP cleanup test protects legacy siblings as well as current, live and populated groups.
+- Windows reads an older Antigravity rule record only when the Raylane record is absent. A separate temporary profile verified that managed copies refresh, profile edits survive and the old record remains unchanged. An unreadable source does not count as a deletion. The driver also reads the legacy mode cache only if its current file is absent. A disabled driver test covers precedence, corrupt current data and unchanged legacy contents without launching the CLI.
+- New installation descriptors use `raylane-launcher`. A descriptor with the older `t3-launcher` tag is normalized only when its launcher path ends in a `raylane` component. The path `/opt/bin/t3` does not qualify. The MCP app bootstrap accepts the older color scheme key and passes one port with both handshake names. Keep the named source branches available and retain both sets of preference records until migration and recovery have been checked.
+- The signed catalog has 22 entries. The repository verifier accepted the local test signature and the installed tree digest matched each of the five checked-in plugin directories, including the importer. Production policy rejected the test key as expected. The 17 older source URLs and five unconfirmed Raylane assets are unchanged. Release signing and delivery still require verified artifacts.
+
+### Regression review
+
+The clean `4f4896ed` tree reproduced the Windows Git driver, maintenance resolver and SSH failures, slow checkpoint captures and the slow Codex probe. It also reproduced 25 failures in the ACP registry tests. The original 345-file run below predates this integration. Preserve its counts as historical evidence.
+
+- Git now computes the empty tree from stdin so nested repositories and unborn branches work on Windows. Tests coordinate with the operation under test and use valid host paths and Git's own shell.
+- The Codex probe fixture cannot select a real local CLI. Rewind fixtures use a test clock during baseline capture. The separate checkpoint service tests still exercise the live policy's five-second limit.
+- The Windows storage tests use native path comparisons, actual file locks and a non-resident tracked file. The large checkpoint case still creates 12,283 numbered refs and cleans them through the real service. Only that temporary Windows repository asks Git for reftable storage.
+- The ACP registry tests now use native paths and disposable npm and uv commands on Windows. The POSIX tests still run their shell fixtures. The Antigravity file-lock fixture watches the workspace it created, so renaming its temporary prefix cannot strand the test.
+- Windows runs the SSH launcher scripts with Git Bash. Linux also checks POSIX process ownership and file modes. Git, storage and Chromium batches remain selected independently. The Chromium fixtures share a browser within each suite and isolate test contexts.
+
+#### Targeted checks on the initial integration
+
+Ubuntu 24.04 under WSL with Node 26.13.1 and Git 2.43 ran 43 distinct files in three groups on top of `4f4896ed`. In total, 3,808 cases passed and eight were skipped. The first 28 files passed 1,340 cases with seven skips. This includes 383 Git driver, 243 storage, 125 resolver, 58 SSH, 33 checkpoint, 45 ACP registry and 95 Ghostty cases. The skips require Git 2.45 or newer (two), a Chromium headless executable (three) or Windows (two). The SSH tests use local disposable fixtures. The registry index tests run without a host npm installation.
+
+Fourteen additional files passed 1,037 cases. These included all four files skipped as a whole on Windows. The native helper compiled with GCC 13 and ran ten tests against a disposable service fixture. The remaining skipped case requires the macOS file lock. The React Compiler suite passed all 1,431 cases.
+
+Windows with Node 26.13.1 passed 376 Git driver cases and 241 storage cases. Nine Git and two storage cases used platform skips. Ubuntu covered the directory permission and non-UTF-8 filename cases. Two Windows runs completed all 167 server Chromium cases without invoking the test watchdog. A later run hit the Git batch deadline, three Chromium teardown timeouts and a screenshot timeout under load. A blank-page probe reproduced the delay between browser disconnect and the Windows child exit event. The three optional HTML rendering cases ran with a local Chromium headless executable.
+
+On Windows the three checkpoint suites passed all 33 cases in a separate serial run. The previously timed-out repository restore completed in 34.9 seconds against its unchanged 120-second test limit. Slow process creation can still affect integration runs on busy hosts.
+
+The initial diff selected the same 152 test files before and after batching, including one Node test file. Windows scheduled 131 regular files, two Git and storage files, two server Chromium files and 16 browser files exactly once. The unbatched Linux grouping selected the same set. The Linux results above cover the targeted files actually run.
+
+On Windows, the React Compiler filter initially matched only four of the 42 changed web sources. Directory traversal returned backslashes for nested paths. Normalizing test names to Git paths made all 42 cases run exactly once, including 38 nested files. Changing the coverage suite itself also selects it in full.
+
+#### Verification at `ae24a03d`
+
+The Windows worktree and the isolated Ubuntu copy had the same 178 changed paths. Both selected 91 Vitest files and one Node test file, each scheduled once. Files already integrated into `develop` no longer need to appear in the working diff for verification.
+
+On Ubuntu 24.04, `vp run check:changed develop --concurrency 1` passed at the default deadlines with Node 26.13.1, Git 2.43 and Playwright Chromium 156.0.8078.4. Formatting, lint, both Knip passes, GraphQL and all 37 typechecks passed. Vitest passed 4,757 cases and Node passed eight. The three skipped cases require Git reftable support (two) or Windows (one). All 167 server Chromium, 58 SSH, 45 ACP registry and 243 storage cases passed. This includes a real Chromium shutdown on Linux.
+
+A separate run of 12 files exercised remote reconnects, the surface bridge, launcher metadata, client preferences, the MCP handshake and checkpoints. It passed 237 cases and skipped the Windows-only CLI shim case. Desktop packaging passed all 64 cases with the standard Linux `/tmp` directory. A temporary parent under `.cache` had previously caused 18 ASAR tests to fail because native files were not unpacked. Use a short temporary path outside hidden directories when reproducing these checks.
+
+On Windows at `ae24a03d`, formatting, lint, typechecking, Knip, seams, telemetry and translations passed. A separate run passed both reftable cases with Git 2.53. Ten additional files passed 204 cases with five platform skips and a browser shutdown warning. The combined run failed. One rollback test hit its 120-second limit. The storage and Git steps ran out of time under the former 2,700-second batch setting. All 167 Chromium assertions passed, but three teardown hooks timed out. These timings describe the earlier runner only.
+
+#### Independent stability fixes at `78105473`
+
+- Git, storage and task-folder rollback tests now copy a clean repository template per test. Each suite prepares its own template once. Copies include the working tree, refs and index and precede any linked checkout. The large Windows reftable case still initializes a separate repository. The rollback integration file runs in its own Windows batch.
+- The first Linux run found a race in Antigravity installation. With the installation and ACP sources from `78105473`, three of six independent launches reported a child abort as a cancellation. A broken stdin could win the race with stdout closing. The [ACP protocol](../../packages/effect-acp/src/protocol.ts) now uses the same 250 ms exit diagnostic for a failed write as for stdout EOF. A child that is still running retains its transport error. The new protocol test failed on the original implementation. The installer test still sends an immediate `SIGABRT` and checks the page-size diagnostic. The same abort case passed 12 independent starts after the fix. Explicit cancellation during download and verification remains covered.
+- On Windows, two Git Bash tests spent most of their 30-second limit launching processes to advance a fixture clock. The [launcher harness](../../packages/ssh/src/launcherTestHarness.ts) now advances ordinary one-second ticks with shell builtins. Fractional sleeps, marker removal and clock jumps keep the existing executable. Both launcher formats still run under Git Bash. Only the test harness uses the accelerated clock.
+- A standalone Windows run of the Git core suite took 996 seconds. The [runner](../../scripts/check-changed.ts) now gives pull, remote and worktree operations one step and uses the inverse expression for all remaining cases, including multiline titles. The [runner tests](../../scripts/check-changed.test.ts) verify the two selections are complementary. The standalone run recorded 385 cases. Each matched exactly one partition, with 125 in the first and 260 in the second. Linux still runs the entire file together.
+- KDE and Hyprland removed the same temporary screenshot directory on both native helper exit and renderer completion. Windows reported `EPERM` on a directory removal. On Linux the new assertions counted two removals for each backend before the fix. The completion path now awaits the helper's cleanup promise. Both tests verify that the file stays available until completion and the directory is removed only once.
+- The separate Windows npm and uv fixtures, NTFS storage cases, checkpoint clock isolation and Antigravity file-lock test above are test changes. Keep them separate from product renames when preparing reviews.
+
+#### Verification at `78105473`
+
+The working diff covers 181 paths. It includes the new [Git fixture](../../apps/server/src/testUtils/gitRepository.testkit.ts) and [Windows ACP fixture](../../packages/provider-acp-registry/src/server/testing/AcpRegistrySupport.windows.fixture.cjs). The selector found the same 93 Vitest files and one Node file on both platforms. Windows used six regular groups, four integration files and two separate Chromium files. Only Git core needed two invocations. Linux used one Vitest group. No step deadline, test timeout or skip condition was increased.
+
+On 2026-12-27 both platforms ran `vp run check:changed develop --concurrency 1` with Node 26.13.1 and the default 900-second step deadline. The results below count each case once.
+
+| Platform                       | Vitest passed | Node passed | Skipped | Failed | Timed out |
+| ------------------------------ | ------------: | ----------: | ------: | -----: | --------: |
+| Windows, Git 2.53              |         4,633 |           8 |     166 |      0 |         0 |
+| Ubuntu 24.04 on WSL2, Git 2.43 |         4,809 |           8 |       3 |      0 |         0 |
+
+On Windows, the two Git steps took 455.1 and 533.2 seconds. They passed 124 and 252 cases, matching the 376 passes and nine skips of the unfiltered run. Vitest reported the other step's cases as skipped in each invocation. The table excludes those 385 records. Three suites require Linux (libsecret, capture shortcut configuration and agent scopes). All three ran on Ubuntu. The task-folder rollback suite passed all ten tests. Storage cleanup passed 241 tests and skipped two on Windows. The final run had no SSH or Git timeouts and no KDE cleanup failures.
+
+Ubuntu passed all 243 storage cases. Two Git cases require Git 2.45 or later for reftable support and one test requires Windows. An earlier Linux HTML rendering test exceeded its 20-second page load limit once. It passed in isolation and in the subsequent full checks with the same limit. Both platforms passed all 167 server Chromium cases using the local Playwright headless shell.
+
+Formatting, lint, Knip, GraphQL and typechecking for 37 packages passed. The zero-telemetry and i18n checks passed. The 14-seam check covered 179 tracked paths. A second pass included the two untracked fixtures and found no violations across the 181 paths.
+
+Additional checks overlap the two main runs and are excluded from the totals.
+
+- Windows passed 139 cases across ten files, with five POSIX-only CLI skips. The run covered the Windows launcher, signed importer, plugin control plane, desktop recording bridge, screenshot cleanup and PTY runtime.
+- Ubuntu passed 260 cases across 18 files covering reconnects, client preferences, the MCP handshake, checkpointing, the signed importer and control plane. The Windows CLI shim case was skipped. Two additional recording bridge suites passed 94 cases.
+- Five ACP and installer suites passed 118 cases on Linux and 111 on Windows with four platform skips. Both covered a child exit, an open child with a broken pipe and explicit installation cancellation.
+
+`node scripts/build-ios-webcore.ts --verify` matched the checked-in WebCore resource to its manifest. [Swift pairing](../../ios/Tests/RaylaneCoreTests/ServerCodePairingTests.swift) still needs the [macOS runner](../../.github/workflows/ios-swiftpm.yml) with `swift test --package-path ios`. These checks do not establish installed behavior, recovery from live data or release signing.
+
+## Original audit · 2026-12-25
+
+Windows · `chore/raylane-brand-cleanup` · baseline `develop` at `25274c87`
 
 ## Scope and decision rules
 
@@ -22,10 +137,10 @@ git grep -nIiE 'co[-_ .]?byte|byte[-_ .]?dock|t3([ ._-]?(code|plus))?|kaku1210'
 
 | Surface                     | Change and verification boundary                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Desktop and migration       | Development always uses its own `raylane-dev` profile. The production Windows profile can seed a missing Chromium Local State from a legacy profile, including CoByte. Existing destination state takes precedence. Exclude both generations of background client IDs from local storage import. Protect `.cobyte` alongside earlier homes in tunnel and channel path checks.                                                                                |
+| Desktop and migration       | Development always uses its own `raylane-dev` profile. The original Windows Local State seeding proposal was superseded by independent startup on develop. Exclude both generations of background client IDs from local storage import. Protect `.cobyte` alongside earlier homes in tunnel and channel path checks.                                                                                                                                         |
 | Server, CLI and Remote      | Use the Raylane launcher discriminant, executable, service paths, environment names and diagnostics across contracts and clients. Align bootstrap/readiness labels and preview messages across producers and consumers. Update both ends together. The MCP description budget grew by 10 bytes after spelling out Raylane.                                                                                                                                   |
 | Git and runtime state       | New temporary worktrees and branch configuration use Raylane names. Recognize older temporary refs in search and branch detection. Checkpoints write Raylane trailers and still read the earlier head-move timestamps. Updated development folders, process labels, log and temporary paths. Existing Git configuration is not rewritten in place. Antigravity reads the old mode cache only when the Raylane file is missing and saves to the Raylane file. |
-| Web and desktop integration | Updated local UI keys, preview selectors, cross-frame messages and the Ghostty PTY import in Zig, TypeScript and the checked-in Wasm. The Wasm import was edited directly and tested with the real module. Rebuild with Zig on a toolchain host for reproducibility.                                                                                                                                                                                         |
+| Web and desktop integration | Updated local UI keys, preview selectors, cross-frame messages and the Ghostty PTY import in Zig, TypeScript and the checked-in Wasm. The initial hand edit was replaced by a source build in the integration review above.                                                                                                                                                                                                                                  |
 | Native helpers              | Aligned Linux browser helper build, staging and lookup, GNOME extension metadata and capture feedback with KDE and Hyprland names. GNOME unit tests ran with Vite+. Native Linux desktop integration still needs a Linux host.                                                                                                                                                                                                                               |
 | Packaging                   | Reviewed Windows NSIS installation under `%LOCALAPPDATA%\Programs\Raylane`, launcher, component registration, shortcuts, uninstall metadata and icon inputs. Client and integrated desktop IDs remain distinct (`dev.raylane.client` and `dev.raylane.desktop`). Verified packaging configuration without installing, upgrading or uninstalling software.                                                                                                    |
 
@@ -45,7 +160,7 @@ Existing external configuration names include `COBYTE_TASK_CACHE_READ_TOKEN`, `C
 
 - Preserve MIT and trademark attribution, upstream references, design archives, release history, migration identifiers, representative historical fixtures and pinned third-party dependencies. The seam checker and ledger still use `cobyte-seam` and `cobyte-idea-sync` as machine-readable markers.
 - Preserve legacy home recognition, path protections and source identifiers. Workspace migration must use the signed importer with approval. Select the source explicitly for `~/.cobyte` when needed. Do not run a new instance against a legacy home. Tests used temporary fixtures. No operator data was imported or edited.
-- Keep externally defined token formats, protocol fields, safety rules and existing signed bytes intact. Retire migration-specific readers only after a recovery exercise. A previously stored local UI preference may reset where a key was renamed. Old per-branch merge-base and pull-request hints remain on disk, but new lookups use the Raylane namespace. Verify branch bases during migration.
+- Keep externally defined token formats, protocol fields, safety rules and existing signed bytes intact. Retire migration-specific readers only after a recovery exercise. The integration review above records the current read-only preference and branch metadata fallback.
 
 ## Platform acceptance still open
 
@@ -72,7 +187,7 @@ Existing external configuration names include `COBYTE_TASK_CACHE_READ_TOKEN`, `C
 - **Windows fixtures** — Use the host temp directory before mocking the shell environment, compare native paths, use a private named pipe for the Niri mock on Windows, and check executable mode on POSIX. The service ownership test now expects `raylane service restart`. The dev runner compares paths using native rules to keep drive-qualified and differently cased Windows spellings of the live home out of the explicit dev environment.
 - **Integrated follow-up** — `vp run check:changed 16392a65 --concurrency 3` passed for the 16 follow-up files before this log update. The ordinary batch passed 202 tests and skipped 11. The two server Chromium suites passed 114 and 53 tests. Formatting, lint, GraphQL, both Knip steps and all four affected typecheck tasks passed. Seams, zero telemetry and i18n passed separately.
 
-### Broader branch run and remaining work
+### Original branch run and outstanding cases at the time
 
 `vp run check:changed develop --concurrency 3` exited 1 on the intermediate 345-file diff. It used the 16-file limit before the four Git-intensive suites were isolated. Static checks, 37 package typechecks, both server Chromium suites, browser tests (165 passed), Node tests and React Compiler checks passed. Of ten ordinary batches, three passed, five failed and two reached 900 seconds. The second batch finished in 897.4 seconds. The final grouping has been checked for complete selection and tested on the follow-up diff. A clean run against the entire branch remains open.
 

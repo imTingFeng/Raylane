@@ -33,7 +33,7 @@ import {
 
 export const ANTIGRAVITY_AUTH_STDOUT_PREFIX =
   "Open the following link to authenticate the ACP server: ";
-export const ANTIGRAVITY_AUTH_BROWSER_MARKER = "__T3_ANTIGRAVITY_AUTH_URL__";
+export const ANTIGRAVITY_AUTH_BROWSER_MARKER = "__RAYLANE_ANTIGRAVITY_AUTH_URL__";
 export const ANTIGRAVITY_SIGN_IN_REQUIRED_MESSAGE =
   "Sign in to Antigravity in Settings before you continue.";
 
@@ -64,7 +64,7 @@ const browserHelperSource =
   `process.stderr.on("error",()=>process.exit(0)).write(` +
   `"${ANTIGRAVITY_AUTH_BROWSER_MARKER}"+JSON.stringify(process.argv[1])+"\\n",` +
   `()=>process.exit(0))`;
-const browserPreflightUrl = "https://example.invalid/t3-antigravity-browser-preflight";
+const browserPreflightUrl = "https://example.invalid/raylane-antigravity-browser-preflight";
 
 interface BrowserPreflightCacheEntry {
   verified: boolean;
@@ -253,7 +253,7 @@ function antigravityEnvironment(
       : auth.authMethod === "agent-platform" && auth.apiKey
         ? { GOOGLE_API_KEY: auth.apiKey }
         : {};
-  // Each launch unpacks about 1 GB; use T3-owned temp so the driver can reclaim files after force-kill.
+  // Each launch unpacks about 1 GB; use Raylane-owned temp so the driver can reclaim files after force-kill.
   const tempDirectory = runtimeTempDirectory ?? profile.tempDirectory;
   return {
     ...environment,
@@ -378,15 +378,20 @@ const copyAntigravityUserConfigFiles = Effect.fn("copyAntigravityUserConfigFiles
   function* (input: {
     readonly profileDirectory: string;
     readonly userHome: string;
-  }): Effect.fn.Return<void, never, FileSystem.FileSystem | Path.Path> {
+  }): Effect.fn.Return<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const manifestPath = path.join(input.profileDirectory, ".t3-rule-copies.json");
+    const manifestPath = path.join(input.profileDirectory, ".raylane-rule-copies.json");
     const readOptional = (file: string) =>
-      fs.readFileString(file).pipe(Effect.orElseSucceed((): string | undefined => undefined));
+      fs
+        .readFileString(file)
+        .pipe(Effect.catchReason("PlatformError", "NotFound", () => Effect.undefined));
     const manifestText = yield* readOptional(manifestPath);
+    const previous =
+      manifestText ??
+      (yield* readOptional(path.join(input.profileDirectory, ".t3-rule-copies.json")));
     const copies: Record<string, string> = {
-      ...Option.getOrElse(decodeRuleCopies(manifestText), () => ({})),
+      ...Option.getOrElse(decodeRuleCopies(previous), () => ({})),
     };
     for (const segments of antigravityUserConfigFiles) {
       const key = segments.join("/");
@@ -420,13 +425,7 @@ const copyAntigravityUserConfigFiles = Effect.fn("copyAntigravityUserConfigFiles
     }
     const nextManifestText = encodeRuleCopies(copies);
     if (nextManifestText === manifestText) return;
-    yield* fs
-      .writeFileString(manifestPath, nextManifestText)
-      .pipe(
-        Effect.catch((error) =>
-          Effect.logWarning("Antigravity rule copy record could not be written.", { error }),
-        ),
-      );
+    yield* fs.writeFileString(manifestPath, nextManifestText);
   },
 );
 
@@ -474,7 +473,7 @@ export const prepareAntigravityProfile = Effect.fn("prepareAntigravityProfile")(
     helperExecutable.includes("%s")
   ) {
     return yield* authSupportError(
-      "The T3 runtime path cannot be used to suppress Antigravity browser launches.",
+      "The Raylane runtime path cannot be used to suppress Antigravity browser launches.",
     );
   }
 
@@ -644,7 +643,11 @@ export const prepareAntigravityProfile = Effect.fn("prepareAntigravityProfile")(
   }
   yield* linkAntigravityUserConfig({ profileDirectory: geminiHome, userHome, platform });
   if (platform === "win32") {
-    yield* copyAntigravityUserConfigFiles({ profileDirectory: geminiHome, userHome });
+    yield* copyAntigravityUserConfigFiles({ profileDirectory: geminiHome, userHome }).pipe(
+      Effect.catch((error) =>
+        Effect.logWarning("Antigravity rule copy record could not be synchronized.", { error }),
+      ),
+    );
   }
   return profile;
 });

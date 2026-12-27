@@ -196,7 +196,7 @@ describe("ExternalTunnelService runtime", () => {
                 expect(redactedBundle.bundleJson).toContain("<REPLACE_WITH_HY2_AUTH>");
                 expect(redactedBundle.bundleJson).not.toContain("super-secret-hy2");
                 expect(redactedBundle.caddySnippet).toContain("reverse_proxy 127.0.0.1:3774");
-                expect(redactedBundle.caddySnippet).toContain("t3-macbook.example.com");
+                expect(redactedBundle.caddySnippet).toContain("raylane-macbook.example.com");
 
                 // Export with credentials includes them and imports into a fresh dir without network downloads
                 const fullBundle = yield* svc.exportBundle({

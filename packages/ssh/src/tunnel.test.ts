@@ -196,6 +196,16 @@ const localRemoteShellLayer = (home: string) =>
   );
 
 describe("ssh tunnel scripts", () => {
+  it.effect("expands the Raylane home setup in both remote launchers", () =>
+    Effect.gen(function* () {
+      for (const script of [yield* captureLauncher, yield* captureLauncherFor(ARCHIVE)]) {
+        assert.include(script, 'DEFAULT_SERVER_HOME="$HOME/.raylane"');
+        assert.include(script, 'mkdir -p "$(readlink .raylane)"');
+        assert.notMatch(script, /@@RAYLANE_[A-Z0-9_]+@@/u);
+      }
+    }),
+  );
+
   it.live("distinguishes an incompatible remote Node from a missing executable", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -1740,7 +1750,7 @@ server.listen(Number(flag("--port") ?? 0), "127.0.0.1", () => {
 // whose server writes the default runtime file the way `raylane serve` does.
 describe("archive launch script", () => {
   const windowsHost = HostProcess.Platform.defaultValue() === "win32";
-  const FAKE_T3 = `const fs = require("node:fs");
+  const FAKE_RAYLANE = `const fs = require("node:fs");
 const http = require("node:http");
 const net = require("node:net");
 const path = require("node:path");
@@ -1846,24 +1856,24 @@ const canBind = (port) =>
 
   // Installs a fake runtime per version so the runner never downloads. The
   // seeded remembered port keeps the test off the default 3773, which a live
-  // T3 on this machine may own.
+  // Raylane on this machine may own.
   const prepareLaunch = (versions: ReadonlyArray<string>) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-archive-launch-" });
       const home = `${root}/home`;
       const stateDir = `${home}/.raylane/ssh-launch/test-state`;
-      const fakeT3 = `${root}/fake-raylane.cjs`;
+      const fakeRaylane = `${root}/fake-raylane.cjs`;
       yield* fs.makeDirectory(stateDir, { recursive: true });
       yield* fs.writeFileString(`${stateDir}/port`, `${yield* freeLoopbackPort}\n`);
-      yield* fs.writeFileString(fakeT3, FAKE_T3);
+      yield* fs.writeFileString(fakeRaylane, FAKE_RAYLANE);
       for (const version of versions) {
         const runtimeDir = `${home}/.raylane/runtime/versions/${version}`;
         yield* fs.makeDirectory(runtimeDir, { recursive: true });
         // The runner gets only HOME, so `node` would resolve on sh's default PATH, which may not have it.
         yield* fs.writeFileString(
           `${runtimeDir}/raylane`,
-          `#!/bin/sh\nexec '${process.execPath}' '${fakeT3}' '${version}' "$@"\n`,
+          `#!/bin/sh\nexec '${process.execPath}' '${fakeRaylane}' '${version}' "$@"\n`,
         );
         yield* fs.chmod(`${runtimeDir}/raylane`, 0o755);
         yield* fs.writeFileString(`${runtimeDir}/.install-complete`, `${version}\n`);

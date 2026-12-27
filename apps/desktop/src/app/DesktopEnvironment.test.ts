@@ -3,6 +3,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import * as DesktopConfig from "./DesktopConfig.ts";
@@ -92,6 +93,34 @@ describe("DesktopEnvironment", () => {
       assert.equal(
         environment.clientAssetsDir,
         "/install/resources/server.asar/apps/server/dist/client",
+      );
+    }),
+  );
+
+  it.effect("keeps the desktop profile independent of inherited legacy overrides", () =>
+    Effect.gen(function* () {
+      const inherited = {
+        COBYTE_HOME: "/legacy",
+        COBYTE_DESKTOP_APP_USER_MODEL_ID: "legacy.desktop",
+        RAYLANE_DEV_REMOTE_T3_SERVER_ENTRY_PATH: "/legacy/server.mjs",
+      };
+      const input = { platform: "win32" } as const;
+      const defaults = yield* makeEnvironment(input, inherited);
+      assert.equal(defaults.stateDir, "/Users/alice/.raylane/userdata");
+      assert.equal(defaults.appUserModelId, "dev.raylane.desktop");
+      assert.isTrue(Option.isNone(defaults.devRemoteRaylaneServerEntryPath));
+
+      const configured = yield* makeEnvironment(input, {
+        ...inherited,
+        RAYLANE_HOME: " /custom ",
+        RAYLANE_DESKTOP_APP_USER_MODEL_ID: " dev.raylane.custom ",
+        RAYLANE_DEV_REMOTE_SERVER_ENTRY_PATH: " /custom/server.mjs ",
+      });
+      assert.equal(configured.stateDir, "/custom/userdata");
+      assert.equal(configured.appUserModelId, "dev.raylane.custom");
+      assert.deepStrictEqual(
+        configured.devRemoteRaylaneServerEntryPath,
+        Option.some("/custom/server.mjs"),
       );
     }),
   );

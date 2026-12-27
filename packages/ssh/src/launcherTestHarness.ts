@@ -96,8 +96,17 @@ if [ -f "$HOME/.raylane/ssh-launch/test-target/pid" ]; then
 fi
 node() ( . "$HOME/bin/node" )
 ps() ( . "$HOME/bin/ps" )
+# The normal poll advances a single-writer clock. Keep fractional sleeps and
+# marker/clock transitions in the fixture executable on PATH.
+sleep() {
+  if [ "$1" = 1 ] && [ "$TEST_CLEAR_MARKER" = 0 ] && [ -z "$TEST_CLOCK_JUMP" ]; then
+    printf '%s' "$(( $(<"$HOME/clock") + 1000 ))" > "$HOME/clock"
+  else
+    command sleep "$@"
+  fi
+}
 cat() {
-  if [ "$#" -eq 1 ] && [[ "$1" == "$HOME"/.raylane/ssh-launch/* ]]; then
+  if [ "$#" -eq 1 ] && [[ "$1" == "$HOME"/.raylane/ssh-launch/* || "$1" == "$HOME/clock" ]]; then
     [ -f "$1" ] || return 1
     printf '%s' "$(<"$1")"
   else

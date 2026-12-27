@@ -1,5 +1,5 @@
 // @effect-diagnostics-next-line nodeBuiltinImport:off - observes the children the launcher spawns with Node built-ins.
-import type * as NodeChildProcess from "node:child_process";
+import * as NodeChildProcess from "node:child_process";
 // @effect-diagnostics-next-line nodeBuiltinImport:off - the free-space probe is a plain Promise callback.
 import * as NodeFS from "node:fs";
 // @effect-diagnostics-next-line nodeBuiltinImport:off - models the service manager reading disk through the launcher's Promise callback.
@@ -1282,7 +1282,7 @@ process.exit(0);
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-owned-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-service-owned-" });
       const stateDir = path.join(root, "userdata");
       const recordPath = path.join(stateDir, "server-runtime.json");
       yield* fs.makeDirectory(stateDir, { recursive: true });
@@ -1298,11 +1298,24 @@ process.exit(0);
       assert.isTrue(yield* Effect.promise(() => stateDirOwned(root)));
       yield* fs.writeFileString(recordPath, JSON.stringify({ ...record, ownerId: "lock-aware" }));
       assert.isFalse(yield* Effect.promise(() => stateDirOwned(root)));
-      // This process started after 1970, so its PID was reused since that record.
+      // Exercise both lookup outcomes independently of how long PowerShell takes to start.
       yield* fs.writeFileString(
         recordPath,
         JSON.stringify({ ...record, startedAt: "1970-01-01T00:00:00Z" }),
       );
+      using probe = vi.spyOn(NodeChildProcess, "execFile");
+      probe.mockImplementationOnce((_command, _args, _options, callback) => {
+        callback?.(new Error("Start time lookup timed out"), "", "");
+        return new NodeChildProcess.ChildProcess();
+      });
+      assert.isTrue(yield* Effect.promise(() => stateDirOwned(root)));
+      if (HostProcess.Platform.defaultValue() === "win32") {
+        probe.mockImplementationOnce((_command, args, _options, callback) => {
+          assert.include(args?.join(" ") ?? "", `Get-Process -Id ${process.pid} `);
+          callback?.(null, "2000-01-01T00:00:00Z", "");
+          return new NodeChildProcess.ChildProcess();
+        });
+      }
       assert.isFalse(yield* Effect.promise(() => stateDirOwned(root)));
       yield* fs.writeFileString(recordPath, JSON.stringify({ ...record, pid: 2 ** 22 + 1 }));
       assert.isFalse(yield* Effect.promise(() => stateDirOwned(root)));

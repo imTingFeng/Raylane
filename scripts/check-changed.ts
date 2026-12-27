@@ -73,6 +73,8 @@ export function batchPaths(
   return batches;
 }
 
+const gitCoreTest = "apps/server/src/vcs/GitVcsDriverCore.test.ts";
+
 /** Keep slow Windows subprocess suites independent under the regular step deadline. */
 export function testBatches(files: readonly string[], platform: NodeJS.Platform) {
   const unit: string[] = [];
@@ -82,10 +84,11 @@ export function testBatches(files: readonly string[], platform: NodeJS.Platform)
   const isolatedSuites = new Set([
     "apps/server/src/git/GitManager.test.ts",
     "apps/server/src/vcs/GitVcsDriver.test.ts",
-    "apps/server/src/vcs/GitVcsDriverCore.test.ts",
+    gitCoreTest,
     "apps/server/src/storageCleanup.test.ts",
     "apps/server/src/checkpointing/CheckpointStore.test.ts",
     "apps/server/src/orchestration-v2/CheckpointCaptureService.test.ts",
+    "apps/server/src/orchestration-v2/CheckpointRollbackService.taskFolder.test.ts",
     "apps/server/src/provider/Drivers/CodexDriver.test.ts",
   ]);
   for (const file of files) {
@@ -110,6 +113,29 @@ export function testBatches(files: readonly string[], platform: NodeJS.Platform)
       name: batches.length > 1 ? `${name} ${index + 1}/${batches.length}` : name,
       files: paths,
     }));
+  });
+}
+
+export function testRuns(files: readonly string[], platform: NodeJS.Platform) {
+  return testBatches(files, platform).flatMap(({ name, files }) => {
+    if (platform !== "win32" || files.length !== 1 || files[0] !== gitCoreTest) {
+      return [{ name, files, args: ["--passWithNoTests"] }];
+    }
+    // Real Git subprocesses can take longer than one step on Windows. Derive the
+    // complement from the same pattern so new and multiline titles run exactly once.
+    const operations = "(?:pullCurrentBranch|worktree operations|remote operations)";
+    return [
+      {
+        name: `${name} (pull, worktrees and remotes)`,
+        files,
+        args: ["--testNamePattern", operations],
+      },
+      {
+        name: `${name} (remaining Git cases)`,
+        files,
+        args: ["--testNamePattern", `^(?![\\s\\S]*${operations})`],
+      },
+    ];
   });
 }
 
@@ -542,7 +568,7 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
       yield* fs.makeDirectory(tempParent, { recursive: true });
       const temp = yield* fs.makeTempDirectoryScoped({
         directory: tempParent,
-        prefix: "t3-patch-check-",
+        prefix: "raylane-patch-check-",
       });
       const copy = Effect.fnUntraced(function* (relative: string) {
         const dest = path.join(temp, relative);
@@ -611,12 +637,12 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
         ]
       : []),
     // From the repo root, the root vite.config.ts hands each file to its package's config.
-    ...testBatches(vitestTests, platform).map((group) => ({
+    ...testRuns(vitestTests, platform).map((group) => ({
       testFiles: group.files,
       ...command(`${group.name} (${group.files.length} files)`, [
         "test",
         "run",
-        "--passWithNoTests",
+        ...group.args,
         "--maxWorkers",
         String(concurrency),
         ...group.files,

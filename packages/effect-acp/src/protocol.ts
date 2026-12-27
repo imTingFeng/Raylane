@@ -573,6 +573,19 @@ export const makeAcpPatchedProtocol = Effect.fn("makeAcpPatchedProtocol")(functi
       ] as const;
     }).pipe(Effect.flatten);
 
+  // A child that exits during startup can break stdin before stdout reaches EOF.
+  // Either pipe can also close while the child is still alive.
+  const handlePipeTermination = (fallback: AcpError.AcpError) =>
+    handleTermination(() =>
+      options.terminationError
+        ? options.terminationError.pipe(
+            Effect.timeoutOption("250 millis"),
+            Effect.provideService(Clock.Clock, Clock.Clock.defaultValue()),
+            Effect.map(Option.getOrElse(() => fallback)),
+          )
+        : Effect.succeed(fallback),
+    );
+
   const respondWithSuccess = (requestId: AcpError.AcpRequestId, value: unknown) =>
     offerOutgoing({
       _tag: "Exit",
@@ -875,17 +888,7 @@ export const makeAcpPatchedProtocol = Effect.fn("makeAcpPatchedProtocol")(functi
             });
         return handleTermination(() => Effect.succeed(normalized));
       },
-      onSuccess: () =>
-        handleTermination(() => {
-          const ended = new AcpError.AcpInputStreamEndedError({});
-          if (!options.terminationError) return Effect.succeed(ended);
-          // Stdout can close without process exit; use a live-clock diagnostic grace period.
-          return options.terminationError.pipe(
-            Effect.timeoutOption("250 millis"),
-            Effect.provideService(Clock.Clock, Clock.Clock.defaultValue()),
-            Effect.map(Option.getOrElse(() => ended)),
-          );
-        }),
+      onSuccess: () => handlePipeTermination(new AcpError.AcpInputStreamEndedError({})),
     }),
     Effect.forkScoped,
   );
@@ -985,7 +988,7 @@ export const makeAcpPatchedProtocol = Effect.fn("makeAcpPatchedProtocol")(functi
                 detail: "Failed to write an outgoing ACP message",
                 cause,
               });
-            return handleTermination(() => Effect.succeed(error));
+            return handlePipeTermination(error);
           }),
         ),
       onSuccess: () =>

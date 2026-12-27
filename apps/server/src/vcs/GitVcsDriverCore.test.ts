@@ -8,7 +8,8 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as HostProcess from "@raylane/shared/HostProcess";
 import { assert, it, describe } from "@effect/vitest";
-import { afterAll, vi } from "vite-plus/test";
+import { vi } from "vite-plus/test";
+import { repositoryTemplate } from "../testUtils/gitRepository.testkit.ts";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Deferred from "effect/Deferred";
@@ -62,7 +63,7 @@ const decodeVcsRef = Schema.decodeUnknownSync(VcsRef);
 const decodeVcsListRefsResult = Schema.decodeUnknownSync(VcsListRefsResult);
 
 const layerServerConfig = ServerConfig.layerTest(process.cwd(), {
-  prefix: "t3-git-vcs-driver-test-",
+  prefix: "raylane-git-test-",
 });
 const layerTest = GitVcsDriver.layer.pipe(
   Layer.provideMerge(layerServerConfig),
@@ -397,18 +398,8 @@ const initRepoWithCommit = (
     // Git commits whatever already sits in cwd, so only an empty one can take the shared copy.
     const empty =
       !(yield* fileSystem.exists(cwd)) || (yield* fileSystem.readDirectory(cwd)).length === 0;
-    if (empty) {
-      if (!repoTemplate) {
-        const template = yield* fileSystem.makeTempDirectory({
-          prefix: "git-vcs-driver-template-",
-        });
-        yield* commitInitialRepo(template);
-        repoTemplate = template;
-      }
-      yield* fileSystem.copy(repoTemplate, cwd);
-    } else {
-      yield* commitInitialRepo(cwd);
-    }
+    if (empty) yield* copyInitialRepo(cwd);
+    else yield* commitInitialRepo(cwd);
     const head = yield* fileSystem.readFileString(pathService.join(cwd, ".git", "HEAD"));
     return { initialBranch: head.trim().replace(/^ref: refs\/heads\//, "") };
   });
@@ -429,11 +420,7 @@ const commitInitialRepo = (cwd: string, initArgs: ReadonlyArray<string> = []) =>
     yield* git(cwd, ["commit", "-m", "initial commit"]);
   });
 
-// Most tests start from the same one-commit repository; they copy it instead of spawning git.
-let repoTemplate: string | undefined;
-afterAll(() => {
-  if (repoTemplate) NodeFS.rmSync(repoTemplate, { recursive: true, force: true });
-});
+const copyInitialRepo = repositoryTemplate(commitInitialRepo);
 
 it.effect.each(["root", "nested", "worktree"] as const)(
   "skips clean filters while the %s index is locked and resumes after unlock",
@@ -2130,7 +2117,7 @@ describe("pullCurrentBranch", () => {
   );
 });
 
-it.effect.each(["a T3 branch creation", "an external worktree addition"] as const)(
+it.effect.each(["a Raylane branch creation", "an external worktree addition"] as const)(
   "refreshes an in-flight ref snapshot after %s",
   (mutation) =>
     Effect.scoped(
@@ -2150,7 +2137,7 @@ it.effect.each(["a T3 branch creation", "an external worktree addition"] as cons
               command.args.includes("for-each-ref") &&
               command.args.includes("refs/heads") &&
               command.args.includes("refs/remotes");
-            if (!isRefScan && (!isWorktreeScan || mutation === "a T3 branch creation")) {
+            if (!isRefScan && (!isWorktreeScan || mutation === "a Raylane branch creation")) {
               return yield* delegate.spawn(command);
             }
             if (!(yield* Ref.getAndSet(firstScan, false))) {
@@ -2183,7 +2170,7 @@ it.effect.each(["a T3 branch creation", "an external worktree addition"] as cons
         const inFlight = yield* list.pipe(Effect.forkChild({ startImmediately: true }));
         yield* Deferred.await(firstScanCompleted);
 
-        if (mutation === "a T3 branch creation") {
+        if (mutation === "a Raylane branch creation") {
           yield* driver.createRef({ cwd, refName });
           yield* Deferred.succeed(releaseOtherScans, undefined);
           assert.equal((yield* Fiber.join(inFlight)).refs[0]?.name, refName);
@@ -7548,7 +7535,10 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
           assert.equal(entrySeconds.length, 51);
           return entrySeconds.filter((seconds) => seconds >= indexSecond);
         });
-        while ((yield* racyEntries).length > 0 || (yield* fs.exists(`${indexPath}.t3-refresh`))) {
+        while (
+          (yield* racyEntries).length > 0 ||
+          (yield* fs.exists(`${indexPath}.raylane-refresh`))
+        ) {
           yield* Queue.take(indexChanges);
         }
         assert.isFalse(yield* fs.exists(`${indexPath}.lock`));
@@ -10745,7 +10735,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
           yield* git(origin, ["init", "--bare"]);
           yield* git(fork, ["init", "--bare"]);
           yield* git(cwd, ["remote", "add", "origin", origin]);
-          // e.g. the remote T3 adds when checking out a pull request from alice's fork.
+          // e.g. the remote Raylane adds when checking out a pull request from alice's fork.
           yield* git(cwd, ["remote", "add", "alice", fork]);
           yield* git(cwd, ["checkout", "-b", "alice/fix"]);
           yield* writeTextFile(cwd, "fix.txt", "fix\n");
