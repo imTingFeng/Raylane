@@ -1,5 +1,5 @@
 {
-  "uuid": "snap-shot@cobyte.didyou.eat",
+  "uuid": "raylane-snap-shot@didyou.eat",
   "name": "Raylane SnapShots",
   "description": "Allows Raylane to capture the focused window, identify it for optional accessibility text, and animate it into Raylane. Disable this extension to revoke access.",
   "shell-version": ["45", "46", "47", "48", "49", "50", "51"],

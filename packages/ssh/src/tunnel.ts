@@ -604,7 +604,7 @@ const REMOTE_MANAGED_SERVER_RUNNING_SCRIPT = `managed_server_running() {
 
 // NFS-shared homes can link ~/.raylane to a directory that does not exist yet, and
 // mkdir -p fails with EEXIST on a dangling symlink, so create its target first.
-const REMOTE_ENSURE_T3_HOME_SCRIPT = `if [ -L "$HOME/.raylane" ] && [ ! -e "$HOME/.raylane" ]; then
+const REMOTE_ENSURE_RAYLANE_HOME_SCRIPT = `if [ -L "$HOME/.raylane" ] && [ ! -e "$HOME/.raylane" ]; then
   (cd "$HOME" && mkdir -p "$(readlink .raylane)")
 fi`;
 
@@ -623,7 +623,7 @@ RUNNER_FILE="$STATE_DIR/run-raylane.sh"
 RUNNER_NEXT="$STATE_DIR/run-raylane.next.$$"
 LAUNCH_LOCK="$DEFAULT_SERVER_HOME/ssh-launch/.launch.lock"
 LAUNCH_BREAK_LOCK="$LAUNCH_LOCK.break"
-@@RAYLANE_ENSURE_T3_HOME_SCRIPT@@
+@@RAYLANE_ENSURE_HOME_SCRIPT@@
 mkdir -p "$STATE_DIR"
 # The state directory and log are for their owner only. A umask set here would reach the server.
 chmod 700 "$STATE_DIR"
@@ -1080,7 +1080,7 @@ const REMOTE_PAIRING_SCRIPT = `set -eu
 STATE_DIR="$HOME/.raylane/ssh-launch/@@RAYLANE_STATE_KEY@@"
 DEFAULT_SERVER_HOME="$HOME/.raylane"
 RUNNER_FILE="$STATE_DIR/run-raylane.sh"
-@@RAYLANE_ENSURE_T3_HOME_SCRIPT@@
+@@RAYLANE_ENSURE_HOME_SCRIPT@@
 mkdir -p "$STATE_DIR"
 cat >"$RUNNER_FILE" <<'SH'
 @@RAYLANE_RUNNER_SCRIPT@@
@@ -1199,7 +1199,7 @@ export function buildRemoteLaunchScript(input?: RemoteRaylaneRunnerOptions): str
     RAYLANE_PICK_PORT_SCRIPT: stripTrailingNewlines(REMOTE_PICK_PORT_SCRIPT),
     RAYLANE_WAIT_READY_SCRIPT: stripTrailingNewlines(REMOTE_WAIT_READY_SCRIPT),
     RAYLANE_MANAGED_SERVER_RUNNING_SCRIPT: REMOTE_MANAGED_SERVER_RUNNING_SCRIPT,
-    RAYLANE_ENSURE_T3_HOME_SCRIPT: REMOTE_ENSURE_T3_HOME_SCRIPT,
+    RAYLANE_ENSURE_HOME_SCRIPT: REMOTE_ENSURE_RAYLANE_HOME_SCRIPT,
     RAYLANE_DEFAULT_REMOTE_PORT: String(DEFAULT_REMOTE_PORT),
     RAYLANE_REMOTE_PORT_SCAN_WINDOW: String(REMOTE_PORT_SCAN_WINDOW),
     RAYLANE_READY_TIMEOUT_MS: String(REMOTE_READY_TIMEOUT_MS),
@@ -1215,7 +1215,7 @@ export function buildRemoteLaunchScript(input?: RemoteRaylaneRunnerOptions): str
 function buildRemotePairingScript(stateKey: string, input?: RemoteRaylaneRunnerOptions): string {
   return applyScriptPlaceholders(REMOTE_PAIRING_SCRIPT, {
     RAYLANE_STATE_KEY: stateKey,
-    RAYLANE_ENSURE_T3_HOME_SCRIPT: REMOTE_ENSURE_T3_HOME_SCRIPT,
+    RAYLANE_ENSURE_HOME_SCRIPT: REMOTE_ENSURE_RAYLANE_HOME_SCRIPT,
     RAYLANE_RUNNER_SCRIPT: stripTrailingNewlines(buildRemoteRaylaneRunnerScript(input)),
   });
 }

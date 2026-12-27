@@ -122,7 +122,7 @@ const make = Effect.gen(function* () {
       ].join("\n\n");
 
       // A neutral cwd keeps background generation separate from project instructions and files.
-      const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "t3-prompt-suggestion-" });
+      const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-prompt-suggestion-" });
       const result = yield* textGeneration.generatePromptSuggestion({
         cwd,
         prompt,

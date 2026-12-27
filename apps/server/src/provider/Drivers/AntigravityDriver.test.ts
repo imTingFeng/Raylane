@@ -78,7 +78,7 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
   options: {
     readonly config?: Partial<AntigravitySettings>;
     readonly enabled?: boolean;
-    /** Extra instance variables, such as ones a parent T3 turn already exported. */
+    /** Extra instance variables, such as ones a parent Raylane turn already exported. */
     readonly environment?: ReadonlyArray<{ readonly name: string; readonly value: string }>;
   } = {},
 ) {
@@ -88,7 +88,7 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const nodePath = yield* HostProcess.ExecutablePath;
   const baseEnv = yield* HostProcess.Environment;
-  const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-antigravity-driver-" });
+  const root = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-antigravity-driver-" });
   const instanceId = ProviderInstanceId.make(path.basename(root));
   const mockAgentPath = yield* path.fromFileUrl(
     new URL("../../../scripts/acp-mock-agent.ts", import.meta.url),
@@ -295,7 +295,7 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
 });
 
 const layerDeps = ServerConfig.layerTest(process.cwd(), {
-  prefix: "t3-antigravity-driver-config-",
+  prefix: "raylane-antigravity-driver-config-",
 }).pipe(
   Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
   Layer.provideMerge(
@@ -680,6 +680,57 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
       }),
   );
 
+  const createDisabledDriver = Effect.fnUntraced(function* (instanceId: ProviderInstanceId) {
+    const config = yield* ServerConfig.ServerConfig;
+    return yield* AntigravityDriver.create({
+      instanceId,
+      displayName: "Test account",
+      enabled: false,
+      config: AntigravityDriver.defaultConfig(),
+      environment: [],
+    }).pipe(
+      Effect.provide(
+        Layer.mock(AntigravityInstallation.AntigravityInstallation)({
+          managedDirectory: config.stateDir,
+          resolve: () => Effect.die("Unexpected executable resolution"),
+          acquire: () => Effect.die("Unexpected executable launch"),
+        }),
+      ),
+    );
+  });
+
+  it.effect("reads legacy runtime modes only when the Raylane record is absent", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const config = yield* ServerConfig.ServerConfig;
+      const instanceId = ProviderInstanceId.make("antigravity-runtime-modes");
+      const { profile } = yield* resolveAntigravityInstanceDirectories(config.stateDir, instanceId);
+      const legacy = path.join(profile, "t3-runtime-modes.json");
+      const current = path.join(profile, "raylane-runtime-modes.json");
+      const { authMethod } = AntigravityDriver.defaultConfig();
+      const previous = JSON.stringify({ authMethod, modes: ["auto"] });
+      const readModes = createDisabledDriver(instanceId).pipe(
+        Effect.flatMap((instance) => instance.snapshot.getSnapshot),
+        Effect.map((snapshot) => snapshot.supportedRuntimeModes),
+        Effect.scoped,
+      );
+      yield* fs.makeDirectory(profile, { recursive: true });
+      yield* fs.writeFileString(legacy, previous);
+      expect(yield* readModes).toEqual(["auto"]);
+      expect(yield* fs.exists(current)).toBe(false);
+      yield* fs.writeFileString(
+        current,
+        JSON.stringify({ authMethod, modes: ["approval-required"] }),
+      );
+      expect(yield* readModes).toEqual(["approval-required"]);
+      yield* fs.writeFileString(current, "invalid");
+      expect(yield* readModes).not.toContain("auto");
+      expect(yield* fs.readFileString(legacy)).toBe(previous);
+      expect(yield* fs.readFileString(current)).toBe("invalid");
+    }),
+  );
+
   it.effect.skipIf(windowsHost)(
     "removes runtime temp directories left by a previous server on create",
     () =>
@@ -698,21 +749,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
           yield* fs.makeDirectory(orphan, { recursive: true });
           yield* fs.writeFileString(path.join(orphan, "payload.bin"), "stale");
         }
-        yield* AntigravityDriver.create({
-          instanceId,
-          displayName: "Sweep",
-          enabled: false,
-          config: AntigravityDriver.defaultConfig(),
-          environment: [],
-        }).pipe(
-          Effect.provide(
-            Layer.mock(AntigravityInstallation.AntigravityInstallation)({
-              managedDirectory: config.stateDir,
-              resolve: () => Effect.die("unused"),
-              acquire: () => Effect.die("unused"),
-            }),
-          ),
-        );
+        yield* createDisabledDriver(instanceId);
         expect(yield* fs.exists(directories.runtimeTemp)).toBe(false);
         expect(yield* fs.exists(legacyRoot)).toBe(false);
       }),
@@ -740,7 +777,7 @@ it.layer(layerTest, { excludeTestServices: true })(
       const path = yield* Path.Path;
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
       const nodePath = yield* HostProcess.ExecutablePath;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-ag-standby-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-ag-standby-" });
       const instanceId = ProviderInstanceId.make(path.basename(root));
       const mockAgentPath =
         options.mockScriptPath ??

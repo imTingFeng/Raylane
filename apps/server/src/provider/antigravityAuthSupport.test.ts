@@ -55,10 +55,10 @@ const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Unknown
 describe("Antigravity process environment", () => {
   const profile: AntigravityProfile = {
     platform: "linux",
-    geminiHome: "/t3/userdata/providers/antigravity/profile",
-    acpDirectory: "/t3/userdata/providers/antigravity/profile/antigravity-acp",
-    tokenPath: "/t3/userdata/providers/antigravity/profile/antigravity-acp/acp_token.json",
-    tempDirectory: "/t3/userdata/providers/antigravity/profile/antigravity-acp/tmp",
+    geminiHome: "/raylane/userdata/providers/antigravity/profile",
+    acpDirectory: "/raylane/userdata/providers/antigravity/profile/antigravity-acp",
+    tokenPath: "/raylane/userdata/providers/antigravity/profile/antigravity-acp/acp_token.json",
+    tempDirectory: "/raylane/userdata/providers/antigravity/profile/antigravity-acp/tmp",
     browserCommand: "managed-browser-helper",
   };
 
@@ -588,11 +588,11 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
         profileDirectory: path.join(directory, "profile"),
         baseEnv: { PATH: path.dirname(process.execPath) },
       });
-      expect(profile.browserCommand).not.toContain("/packaged/t3");
+      expect(profile.browserCommand).not.toContain("/packaged/raylane");
       expect(yield* fs.exists(profile.acpDirectory)).toBe(true);
     }).pipe(
       Effect.provideService(HostProcess.IsExecutable, true),
-      Effect.provideService(HostProcess.ExecutablePath, "/packaged/t3"),
+      Effect.provideService(HostProcess.ExecutablePath, "/packaged/raylane"),
     ),
   );
 
@@ -756,6 +756,8 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
       yield* fs.writeFileString(userSkillsJson, '{"entries":[]}');
 
       yield* prepare;
+      expect(yield* fs.exists(path.join(profileDirectory, ".raylane-rule-copies.json"))).toBe(true);
+      expect(yield* fs.exists(path.join(profileDirectory, ".t3-rule-copies.json"))).toBe(false);
       expect(yield* fs.readFileString(profileAgents)).toBe("global agents rule");
       expect(yield* fs.readFileString(profileGemini)).toBe("global gemini rule");
       expect(yield* fs.readFileString(profileSkillsJson)).toBe('{"entries":[]}');
@@ -779,6 +781,47 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
       expect(yield* fs.readFileString(profileAgents)).toBe("profile agents edit");
       expect(yield* fs.readFileString(profileGemini)).toBe("profile's own rule");
       expect(yield* fs.exists(profileSkillsJson)).toBe(false);
+    }),
+  );
+
+  it.effect("reads the old Windows rule record once and never overwrites profile edits", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped();
+      const userHome = path.join(root, "home");
+      const userGemini = path.join(userHome, ".gemini");
+      const profileDirectory = path.join(root, "profile");
+      const oldRecord = path.join(profileDirectory, ".t3-rule-copies.json");
+      const record = path.join(profileDirectory, ".raylane-rule-copies.json");
+      const previous = JSON.stringify({ "AGENTS.md": "old agents", "GEMINI.md": "old gemini" });
+      const profileAgents = path.join(profileDirectory, "AGENTS.md");
+      const profileGemini = path.join(profileDirectory, "GEMINI.md");
+      yield* fs.makeDirectory(userGemini, { recursive: true });
+      yield* fs.makeDirectory(profileDirectory);
+      yield* fs.writeFileString(oldRecord, previous);
+      yield* fs.writeFileString(profileAgents, "old agents");
+      yield* fs.writeFileString(profileGemini, "profile edit");
+      yield* fs.writeFileString(path.join(userGemini, "AGENTS.md"), "new agents");
+      yield* fs.writeFileString(path.join(userGemini, "GEMINI.md"), "new gemini");
+
+      const prepare = prepareAntigravityProfile({ profileDirectory, userHome, platform: "win32" });
+      yield* prepare;
+      expect(yield* fs.readFileString(profileAgents)).toBe("new agents");
+      expect(yield* fs.readFileString(profileGemini)).toBe("profile edit");
+      expect(decodeJson(yield* fs.readFileString(record))).toEqual({ "AGENTS.md": "new agents" });
+
+      yield* fs.writeFileString(profileGemini, "old gemini");
+      yield* prepare;
+      expect(yield* fs.readFileString(profileGemini)).toBe("old gemini");
+      expect(yield* fs.readFileString(oldRecord)).toBe(previous);
+
+      // An unreadable source must not look like a removed rule.
+      const source = path.join(userGemini, "AGENTS.md");
+      yield* fs.remove(source);
+      yield* fs.makeDirectory(source);
+      yield* prepare;
+      expect(yield* fs.readFileString(profileAgents)).toBe("new agents");
     }),
   );
 
@@ -811,7 +854,7 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
     }),
   );
 
-  const preflightUrl = "https://example.invalid/t3-antigravity-browser-preflight";
+  const preflightUrl = "https://example.invalid/raylane-antigravity-browser-preflight";
   const preflightMarker = `${ANTIGRAVITY_AUTH_BROWSER_MARKER}"${preflightUrl}"\n`;
   const preflightHelper = Effect.fn("preflightHelper")(function* (
     exitDelay: Effect.Effect<void>,
@@ -877,7 +920,7 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
     "supervises the Windows desktop preflight and keeps Electron as the browser helper",
     () =>
       Effect.gen(function* () {
-        const electron = "C:/T3/Raylane.exe";
+        const electron = "C:/Raylane/Raylane.exe";
         const helper = yield* preflightHelper(Effect.void);
         const profile = yield* prepareWithHelper(electron, helper.spawner, "win32").pipe(
           Effect.provideService(HostProcess.ExecutablePath, electron),
@@ -904,7 +947,7 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
 
   it.effect("preflights the same Electron directly when the supervisor cannot initialize", () =>
     Effect.gen(function* () {
-      const electron = "C:/T3/Raylane.exe";
+      const electron = "C:/Raylane/Raylane.exe";
       const supervisor = yield* preflightHelper(Effect.void, { exitCode: 125 });
       const direct = yield* preflightHelper(Effect.void);
       const spawner = ChildProcessSpawner.make((command) =>
@@ -948,7 +991,7 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
     "rejects a Windows desktop preflight that exits successfully without a result file",
     () =>
       Effect.gen(function* () {
-        const electron = "C:/T3/Raylane.exe";
+        const electron = "C:/Raylane/Raylane.exe";
         const helper = yield* preflightHelper(Effect.void, { omitResultFile: true });
         const result = yield* prepareWithHelper(electron, helper.spawner, "win32").pipe(
           Effect.provideService(HostProcess.ExecutablePath, electron),
@@ -962,7 +1005,7 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
       }),
   );
 
-  it.effect.each(["C:/T3/Raylane.exe", "C:/Program Files/nodejs/node.exe"])(
+  it.effect.each(["C:/Raylane/Raylane.exe", "C:/Program Files/nodejs/node.exe"])(
     "rejects unexpected output or an unsuccessful preflight for %s",
     (executable) =>
       Effect.gen(function* () {

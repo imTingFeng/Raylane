@@ -1,4 +1,5 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Private Unix sockets exercise the real compositor transport.
+// @effect-diagnostics nodeBuiltinImport:off -- Private IPC endpoints exercise the real compositor transport.
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeNet from "node:net";
 import * as NodeOS from "node:os";
@@ -41,8 +42,11 @@ let version: string;
 const send = (socket: NodeNet.Socket, value: unknown) => socket.write(`${JSON.stringify(value)}\n`);
 
 beforeEach(async () => {
-  directory = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-niri-test-"));
-  socketPath = NodePath.join(directory, "ipc");
+  directory = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-niri-test-"));
+  socketPath =
+    HostProcess.Platform.defaultValue() === "win32"
+      ? NodePath.join("\\\\.\\pipe", NodePath.basename(directory))
+      : NodePath.join(directory, "ipc");
   sockets = new Set();
   events = [];
   calls = [];
