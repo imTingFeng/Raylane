@@ -246,6 +246,33 @@ it.effect(
     }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)), Effect.scoped),
 );
 
+it.effect("publishes complete bridge snapshots during parallel source checks", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const snapshots: string[] = [];
+    const events: DesktopUpdateCenterState[] = [];
+    using _fetch = githubPages({});
+    const center = yield* fixture("develop", events).pipe(
+      Effect.provideService(FileSystem.FileSystem, {
+        ...fs,
+        rename: (from, to) =>
+          Effect.gen(function* () {
+            yield* fs.rename(from, to);
+            if (path.basename(to) === QUICK_LOCAL_UPDATE_BRIDGE_STATUS_FILE) {
+              snapshots.push(yield* fs.readFileString(to));
+            }
+          }),
+      }),
+    );
+
+    yield* center.check;
+    assert.isNotEmpty(snapshots);
+    for (const json of snapshots) yield* decodeBridgeStatus(json);
+    assert.lengthOf(snapshots, events.length);
+  }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)), Effect.scoped),
+);
+
 it.effect("shows the update range's commit messages with an explicit total when truncated", () =>
   Effect.gen(function* () {
     const newer = Array.from({ length: 15 }, (_, index) => ({

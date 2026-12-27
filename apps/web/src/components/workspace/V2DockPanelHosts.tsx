@@ -18,7 +18,11 @@ import {
   TurnItemId,
   type ScopedThreadRef,
 } from "@raylane/contracts";
-import { projectScriptCwd, projectScriptRuntimeEnv } from "@raylane/shared/projectScripts";
+import {
+  projectScriptCwd,
+  projectScriptRuntimeEnv,
+  resolveProjectScripts,
+} from "@raylane/shared/projectScripts";
 import { resolveTerminalSessionLabel } from "@raylane/shared/terminalLabelsCopy";
 import { useAtomValue } from "@effect/atom-react";
 import * as Schema from "effect/Schema";
@@ -40,7 +44,11 @@ import { Button } from "~/components/ui/button";
 import { DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { useWorkspaceRevision } from "~/hooks/useWorkspaceRevision";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
-import { updateClientSettings, useClientSettings } from "~/hooks/useSettings";
+import {
+  updateClientSettings,
+  useClientSettings,
+  useEnvironmentSettings,
+} from "~/hooks/useSettings";
 import { confirmTerminalClose, isTerminalCloseConfirmPending } from "~/lib/terminalCloseConfirm";
 import { focusTerminal } from "~/lib/terminalFocus";
 import { ensureLocalApi } from "~/localApi";
@@ -398,6 +406,34 @@ function V2DiffAuxPane({
   );
 }
 
+function ProjectPreviewPanel({
+  threadRef,
+  project,
+  visible,
+}: {
+  readonly threadRef: ScopedThreadRef;
+  readonly project: ReturnType<typeof useProject>;
+  readonly visible: boolean;
+}) {
+  const configuredUrls = useEnvironmentSettings(threadRef.environmentId, (settings) =>
+    project
+      ? resolveProjectScripts(settings, project).flatMap((script) =>
+          script.previewUrl ? [script.previewUrl] : [],
+        )
+      : [],
+  );
+  const onSendAnnotation = usePreviewAnnotationSender(threadRef);
+  return (
+    <PreviewPanel
+      mode="inline"
+      threadRef={threadRef}
+      visible={visible}
+      configuredUrls={configuredUrls}
+      {...(onSendAnnotation ? { onSendAnnotation } : {})}
+    />
+  );
+}
+
 function V2PreviewAuxPane({
   panel,
   target,
@@ -413,9 +449,8 @@ function V2PreviewAuxPane({
   readonly onToggleFloat?: (() => void) | undefined;
   readonly onPark: () => void;
 }) {
-  const { threadRef } = useResolvedThreadContext(resolveSessionPanelTarget(panel, target));
+  const { threadRef, project } = useResolvedThreadContext(resolveSessionPanelTarget(panel, target));
   const previewState = useThreadPreviewState(threadRef);
-  const onSendAnnotation = usePreviewAnnotationSender(threadRef);
   const activeTabId = previewState.activeTabId;
   const activeSession = activeTabId ? previewState.sessions[activeTabId] : previewState.snapshot;
   const activeNavStatus = activeSession?.navStatus;
@@ -443,12 +478,7 @@ function V2PreviewAuxPane({
       />
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {threadRef ? (
-          <PreviewPanel
-            mode="inline"
-            threadRef={threadRef}
-            visible={isActive}
-            {...(onSendAnnotation ? { onSendAnnotation } : {})}
-          />
+          <ProjectPreviewPanel threadRef={threadRef} project={project} visible={isActive} />
         ) : (
           <div className="flex flex-1 items-center justify-center p-6 text-center text-xs text-muted-foreground">
             <T>Open a thread to launch an embedded preview.</T>

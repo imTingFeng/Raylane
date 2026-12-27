@@ -32,6 +32,7 @@ import {
   type ComposerImageAttachment,
   type ComposerThreadTarget,
 } from "../composerDraftStore";
+import { usePromptStashStore } from "../promptStashStore";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentCatalog } from "../connection/catalog";
 import { assetEnvironment } from "../state/assets";
@@ -132,8 +133,34 @@ function stampDraftFileUpload(job: DraftFileOwner, attachmentId: string): void {
     .setFileUpload(draftTarget, job.image.id, job.environmentId, attachmentId);
 }
 
-function deletePendingUpload(environmentId: EnvironmentId, attachmentId: string): void {
+function deletePendingUpload(
+  environmentId: EnvironmentId,
+  attachmentId: string,
+  ownerId: string,
+): void {
   if (!readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)) return;
+  // Restored copies have separate queue IDs but no local bytes. Keep the upload for other owners.
+  for (const draft of Object.values(useComposerDraftStore.getState().draftsByThreadKey)) {
+    if (
+      draft.files.some(
+        (file) =>
+          file.id !== ownerId &&
+          file.uploadEnvironmentId === environmentId &&
+          file.uploadedAttachmentId === attachmentId,
+      )
+    )
+      return;
+  }
+  if (
+    usePromptStashStore
+      .getState()
+      .entries.some((entry) =>
+        entry.files?.some(
+          (file) => file.environmentId === environmentId && file.attachmentId === attachmentId,
+        ),
+      )
+  )
+    return;
   deletePendingAttachmentUpload({
     registry: appAtomRegistry,
     remove: attachmentEnvironment.remove,
@@ -306,7 +333,7 @@ const uploadJob = Effect.fn("WebAttachmentUploads.upload")(function* (job: Uploa
     });
     stampDraftFileUpload(job, result.attachmentId);
     if (job.previous) {
-      deletePendingUpload(job.previous.environmentId, job.previous.attachmentId);
+      deletePendingUpload(job.previous.environmentId, job.previous.attachmentId, job.image.id);
     }
     return result.attachmentId;
   }
@@ -381,7 +408,7 @@ export function startAttachmentUpload(input: {
   ) {
     cancelAttachmentUpload(input.image.id);
     if (existing.status === "failed" && existing.attachmentId) {
-      deletePendingUpload(existing.environmentId, existing.attachmentId);
+      deletePendingUpload(existing.environmentId, existing.attachmentId, input.image.id);
     }
     setUploadState(input.image.id, existing.previous);
     // Retargeting a scratch draft cleared the file's upload stamp; restore it for reloads.
@@ -472,13 +499,13 @@ export function releaseAttachmentUpload(imageId: string): void {
   const upload = readAttachmentUpload(imageId);
   cancelAttachmentUpload(imageId);
   if (upload?.status === "ready") {
-    deletePendingUpload(upload.environmentId, upload.attachmentId);
+    deletePendingUpload(upload.environmentId, upload.attachmentId, imageId);
   } else if (upload) {
     if (upload.status === "failed" && upload.attachmentId) {
-      deletePendingUpload(upload.environmentId, upload.attachmentId);
+      deletePendingUpload(upload.environmentId, upload.attachmentId, imageId);
     }
     if (upload.previous) {
-      deletePendingUpload(upload.previous.environmentId, upload.previous.attachmentId);
+      deletePendingUpload(upload.previous.environmentId, upload.previous.attachmentId, imageId);
     }
   }
   clearUploadState(imageId);
@@ -505,7 +532,7 @@ export function releasePersistedAttachmentUpload(input: {
   ) {
     releaseAttachmentUpload(input.id);
   }
-  deletePendingUpload(input.environmentId, input.attachmentId);
+  deletePendingUpload(input.environmentId, input.attachmentId, input.id);
 }
 
 export function retryAttachmentUpload(input: {
@@ -520,7 +547,7 @@ export function retryAttachmentUpload(input: {
   // The failed upload stays cached until dropped, and the retry must start a fresh one.
   if (held) uploads.invalidate(jobKey(held.job));
   if (previous?.status === "failed" && previous.attachmentId) {
-    deletePendingUpload(previous.environmentId, previous.attachmentId);
+    deletePendingUpload(previous.environmentId, previous.attachmentId, input.image.id);
   }
   if (previous && "previous" in previous && previous.previous) {
     setUploadState(input.image.id, previous.previous);

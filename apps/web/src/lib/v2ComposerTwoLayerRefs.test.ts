@@ -323,6 +323,56 @@ describe("v2ComposerTwoLayerRefs", () => {
     ).toBeNull();
   });
 
+  it("gives a copied restored file its own queue id and keeps its pending upload in the same environment", () => {
+    const env = EnvironmentId.make("same-owner");
+    const source = scopeThreadRef(env, ThreadId.make("source"));
+    const target = scopeThreadRef(env, ThreadId.make("target"));
+    const foreign = scopeThreadRef(EnvironmentId.make("other"), target.threadId);
+    const store = useComposerDraftStore.getState();
+    store.addFiles(source, [
+      {
+        type: "file",
+        id: "restored",
+        name: "doc.txt",
+        mimeType: "text/plain",
+        sizeBytes: 12,
+        file: null,
+        uploadedAttachmentId: "pending",
+        uploadEnvironmentId: env,
+      },
+    ]);
+    try {
+      const drop = (destination: typeof target) =>
+        registerV2ObjectDropInComposerDraft({
+          payload: {
+            objectKind: "composer-source",
+            contextId: toKindScopedComposerContextId("file", "restored"),
+            inlineKind: "file",
+            label: "doc.txt",
+            sourceDraftKey: scopedThreadKey(source),
+          },
+          targetEnvironmentId: destination.environmentId,
+          targetThreadId: destination.threadId,
+          composerDraftTarget: destination,
+          attachmentDraftTarget: destination,
+          targetDraftKey: scopedThreadKey(destination),
+        });
+      expect(drop(foreign)).toEqual({ ok: false, reason: "attachment-rejected" });
+      expect(drop(target).ok).toBe(true);
+      const copied = store.getComposerDraft(target)?.files[0];
+      expect(copied).toMatchObject({
+        file: null,
+        uploadedAttachmentId: "pending",
+        uploadEnvironmentId: env,
+      });
+      expect(copied?.id).not.toBe("restored");
+    } finally {
+      store.clearComposerContent(source);
+      store.clearComposerContent(target);
+      store.clearComposerContent(foreign);
+    }
+  });
+
   it("registers real Layer-1 draft records for edit-file, thread, and cross-composer drops with zero unavailable markers and deduplicates repeated drops", () => {
     const envId = EnvironmentId.make("env-local");
     const targetRef = scopeThreadRef(envId, ThreadId.make("target-thread"));
@@ -342,6 +392,8 @@ describe("v2ComposerTwoLayerRefs", () => {
         {
           type: "file",
           id: "file-src-1",
+          uploadedAttachmentId: "pending-source-file",
+          uploadEnvironmentId: envId,
           name: "config.ts",
           mimeType: "text/plain",
           sizeBytes: sampleFile.size,
@@ -517,7 +569,12 @@ describe("v2ComposerTwoLayerRefs", () => {
     expect(targetDraft.reviewComments).toHaveLength(1);
     expect(targetDraft.threadContexts).toHaveLength(1);
     expect(targetDraft.files).toHaveLength(1);
+    expect(targetDraft.files[0]?.id).not.toBe("file-src-1");
+    expect(targetDraft.files[0]?.file).toBe(sampleFile);
+    expect(targetDraft.files[0]?.uploadedAttachmentId).toBeUndefined();
+    expect(targetDraft.files[0]?.uploadEnvironmentId).toBeUndefined();
     expect(targetDraft.images).toHaveLength(1);
+    expect(targetDraft.images[0]?.id).not.toBe("img-src-1");
 
     const assembledPrompt = [
       editDrop1.markdown,

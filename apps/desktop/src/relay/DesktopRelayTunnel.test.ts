@@ -232,6 +232,43 @@ describe("DesktopRelayTunnel", () => {
     expect(received).toBe(size);
   });
 
+  it("cancels a blocked upload so another stream can open without resetting the tunnel", async () => {
+    const { bridge, client } = await connectLoopback((socket) => socket.resume());
+    const send = bridge.connector.pushTunnel.bind(bridge.connector);
+    const blocked = Promise.withResolvers<TunnelPushParams>();
+    const cancelled = Promise.withResolvers<TunnelPushParams>();
+    const reopened = Promise.withResolvers<TunnelPushParams>();
+    vi.spyOn(bridge.connector, "pushTunnel").mockImplementation(async (params) => {
+      const reply = await send(params);
+      if (params.frames.some((frame) => frame.op === "data")) {
+        blocked.resolve(params);
+        await cancelled.promise;
+      }
+      if (params.frames.some((frame) => frame.op === "close" && frame.streamId === 1)) {
+        cancelled.resolve(params);
+      }
+      if (params.frames.some((frame) => frame.op === "open" && frame.streamId === 2)) {
+        reopened.resolve(params);
+      }
+      return reply;
+    });
+
+    client.write("blocked");
+    const upload = await blocked.promise;
+    const port = client.remotePort!;
+    client.destroy();
+    const next = NodeNet.createConnection({ host: "127.0.0.1", port });
+    cleanups.push(() => {
+      next.destroy();
+    });
+    const close = await cancelled.promise;
+    const open = await reopened.promise;
+    expect(close.frames).toEqual([{ op: "close", streamId: 1 }]);
+    expect(close.pushSeq).toBe(upload.pushSeq + 1);
+    expect(open.pushSeq).toBe(close.pushSeq + 1);
+    expect(open.tunnelSessionId).toBe(upload.tunnelSessionId);
+  });
+
   it("returns downstream credit while the host is still draining an upload", async () => {
     const { bridge, client } = await connectLoopback((socket) => {
       socket.pipe(socket);

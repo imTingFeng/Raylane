@@ -76,6 +76,7 @@ export class DesktopRelayTunnel {
   private lastSentAckSeq = 0;
   private readonly streams = new Map<number, LocalClientStream>();
   private readonly pendingFrames: PendingUpFrame[] = [];
+  private readonly pendingCloses: TunnelUpFrame[] = [];
   private queuedUpBytes = 0;
   private readonly pendingCredits = new Map<number, number>();
   private pendingCreditBytes = 0;
@@ -162,6 +163,7 @@ export class DesktopRelayTunnel {
       stream.socket.destroy();
     }
     this.streams.clear();
+    this.pendingCloses.length = 0;
     this.socketsPaused = false;
   }
 
@@ -239,9 +241,26 @@ export class DesktopRelayTunnel {
     stream.localClosed = true;
     this.streams.delete(stream.streamId);
     this.pendingCredits.delete(stream.streamId);
-    if (!this.stopped && !stream.hostClosed) {
-      this.enqueueUpFrame({ op: "close", streamId: stream.streamId }, 24);
+    // A cancelled upload must not wait for its own drain or replay queued data after close.
+    let unopened = false;
+    for (let index = this.pendingFrames.length - 1; index >= 0; index--) {
+      const pending = this.pendingFrames[index]!;
+      if (pending.frame.streamId !== stream.streamId) continue;
+      if (pending.frame.op === "open") unopened = true;
+      this.queuedUpBytes -= pending.approxBytes;
+      this.pendingFrames.splice(index, 1);
     }
+    if (!this.stopped && !stream.hostClosed && !unopened) {
+      this.pendingCloses.push({ op: "close", streamId: stream.streamId });
+    }
+    this.resumeLocalReads();
+    this.scheduleFlush(true);
+  }
+
+  private resumeLocalReads(): void {
+    if (!this.socketsPaused || this.queuedUpBytes >= MAX_QUEUED_UP_BYTES / 2) return;
+    this.socketsPaused = false;
+    for (const active of this.streams.values()) active.socket.resume();
   }
 
   private enqueueUpFrame(frame: TunnelUpFrame, approxBytes: number): void {
@@ -289,15 +308,17 @@ export class DesktopRelayTunnel {
       while (!this.stopped) {
         const hasAckOrCredits =
           this.pendingCreditBytes > 0 || this.lastAppliedSeq > this.lastSentAckSeq;
-        const frameLimit = this.inFlightFrameSession ? 0 : TUNNEL_MAX_BATCH_FRAMES;
-        if (!hasAckOrCredits && (frameLimit === 0 || this.pendingFrames.length === 0)) break;
+        const sendingCloses = this.pendingCloses.length > 0;
+        const hasData = !this.inFlightFrameSession && this.pendingFrames.length > 0;
+        if (!hasAckOrCredits && !sendingCloses && !hasData) break;
 
         if (this.connector.getSnapshot().phase !== "connected") {
           await sleep(150, this.lifecycle.signal);
           continue;
         }
 
-        const batchFrames: TunnelUpFrame[] = [];
+        const batchFrames = this.pendingCloses.splice(0, TUNNEL_MAX_BATCH_FRAMES);
+        const frameLimit = hasData && !sendingCloses ? TUNNEL_MAX_BATCH_FRAMES : 0;
         let batchBytes = 0;
         while (this.pendingFrames.length > 0 && batchFrames.length < frameLimit) {
           const next = this.pendingFrames[0]!;
@@ -310,12 +331,7 @@ export class DesktopRelayTunnel {
           batchBytes += next.approxBytes;
         }
 
-        if (this.socketsPaused && this.queuedUpBytes < MAX_QUEUED_UP_BYTES / 2) {
-          this.socketsPaused = false;
-          for (const active of this.streams.values()) {
-            active.socket.resume();
-          }
-        }
+        this.resumeLocalReads();
 
         const credits: Array<readonly [number, number]> = [];
         for (const [streamId, bytes] of this.pendingCredits) {
@@ -336,7 +352,7 @@ export class DesktopRelayTunnel {
         };
 
         this.lastSentAckSeq = ackSeq;
-        if (batchFrames.length === 0) {
+        if (sendingCloses || batchFrames.length === 0) {
           await this.pushWithRetry(payload);
         } else {
           // Keep one data batch in flight. Control pushes can return credit while it drains.
@@ -368,7 +384,7 @@ export class DesktopRelayTunnel {
             return;
           }
           // A control push may overtake its preceding data batch on a different transport.
-          if (error.status === 409 && payload.frames.length > 0) break;
+          if (error.status === 409 && payload.frames.some((frame) => frame.op !== "close")) break;
         }
         if (attempt < MAX_PUSH_RETRIES) {
           await sleep(Math.min(1_500, 150 * 2 ** attempt), this.lifecycle.signal);

@@ -30,6 +30,7 @@ import {
   type ComposerContextReference,
 } from "~/lib/composerContextReferences";
 import { inferReviewCommentFenceLanguage, type ReviewCommentContext } from "~/reviewCommentContext";
+import { randomUUID } from "./utils";
 import type { V2ObjectDragPayload } from "./v2ComposerTwoLayerRefs";
 
 export interface RegisterV2ObjectDropInput {
@@ -201,7 +202,7 @@ function importDraftSourceMatch(
       if (existing) {
         return succeedWithReference(imageContextReference(existing));
       }
-      const cloned = cloneImageAttachmentForDraft(match.item);
+      const cloned = cloneImageAttachmentForDraft({ ...match.item, id: randomUUID() });
       const accepted = store.addImages(input.attachmentDraftTarget, [cloned]);
       if (!accepted.includes(cloned.id)) {
         return { ok: false, reason: "attachment-rejected" };
@@ -218,7 +219,17 @@ function importDraftSourceMatch(
       if (existing) {
         return succeedWithReference(fileContextReference(existing));
       }
-      const cloned: ComposerFileAttachment = { ...match.item };
+      const cloned: ComposerFileAttachment = { ...match.item, id: randomUUID() };
+      if (cloned.file) {
+        // Local bytes can back an independent upload, even across environments.
+        delete cloned.uploadedAttachmentId;
+        delete cloned.uploadEnvironmentId;
+      } else if (
+        !cloned.uploadedAttachmentId ||
+        cloned.uploadEnvironmentId !== input.targetEnvironmentId
+      ) {
+        return { ok: false, reason: "attachment-rejected" };
+      }
       const accepted = store.addFiles(input.attachmentDraftTarget, [cloned], {
         appendReference: false,
       });

@@ -185,6 +185,41 @@ describe("RemoteTunnelManager & RelayClientConnector E2EE tunnel", () => {
     },
   );
 
+  it("acknowledges cancellation even when another host stream is still blocked", async () => {
+    const sockets = [new NodeNet.Socket(), new NodeNet.Socket()];
+    const attempted = Promise.withResolvers<void>();
+    const write = vi.fn(() => {
+      attempted.resolve();
+      return false;
+    });
+    for (const socket of sockets) vi.spyOn(socket, "write").mockImplementation(write);
+    let dial = 0;
+    const manager = new RemoteTunnelManager({ dial: async () => sockets[dial++]! });
+    cleanups.push(() => manager.closeAll());
+    const session = { tunnelSessionId: "session_0123456789abcdef", ackSeq: 0 };
+    const ids = [1, 2];
+    await manager.push("device", {
+      ...session,
+      pushSeq: 1,
+      frames: ids.map((streamId) => ({ op: "open", streamId })),
+    });
+    const upload = manager.push("device", {
+      ...session,
+      pushSeq: 2,
+      frames: ids.map((streamId) => ({ op: "data", streamId, b64: "AQ==" })),
+    });
+    await attempted.promise;
+    for (const streamId of ids) {
+      await manager.push("device", {
+        ...session,
+        pushSeq: streamId + 2,
+        frames: [{ op: "close", streamId }],
+      });
+      expect(sockets[streamId - 1]!.destroyed).toBe(true);
+    }
+    expect((await upload).appliedPushSeq).toBe(2);
+  });
+
   it("closes an overfull connected stream before accepting more bytes", async () => {
     const socket = new NodeNet.Socket();
     const write = vi.spyOn(socket, "write").mockReturnValue(false);

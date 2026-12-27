@@ -8,7 +8,13 @@ import {
   setDirectoryMode,
   type WorkspaceDockLayoutState,
 } from "@raylane/client-runtime/state/workspace-layout";
-import { EnvironmentId, ProjectId, ThreadId } from "@raylane/contracts";
+import {
+  EnvironmentId,
+  ProjectId,
+  ThreadId,
+  type ScopedThreadRef,
+  type ScopedProjectRef,
+} from "@raylane/contracts";
 import { useEffect } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
@@ -30,12 +36,18 @@ const mockShellState = vi.hoisted(() => ({
       readonly runtime: { readonly status: string } | null;
     }
   >(),
+  previewOwner: {
+    environmentId: "env-local" as EnvironmentId,
+    id: "preview-owner" as ThreadId,
+    projectId: "proj-1" as ProjectId,
+  },
   projects: [
     {
       environmentId: "env-local" as EnvironmentId,
       id: "proj-1" as ProjectId,
       title: "raylane",
       workspaceRoot: "/repo/raylane",
+      scripts: [{ previewUrl: "https://localhost:8443/app?mode=dev" }, {}],
       archivedAt: null,
     },
   ],
@@ -68,8 +80,23 @@ vi.mock(import("~/components/ThreadRouteView"), () => ({
 vi.mock(import("~/state/entities"), async (original) => ({
   ...(await original()),
   readProjects: () => mockShellState.projects as never,
+  useQuietThreadShell: (ref: ScopedThreadRef | null) =>
+    (ref?.threadId === mockShellState.previewOwner.id &&
+    ref.environmentId === mockShellState.previewOwner.environmentId
+      ? mockShellState.previewOwner
+      : null) as never,
+  useProject: (ref: ScopedProjectRef | null) =>
+    (mockShellState.projects.find(
+      (project) => project.id === ref?.projectId && project.environmentId === ref.environmentId,
+    ) ?? null) as never,
   readThreadShell: (ref: { readonly environmentId: string; readonly threadId: string }) =>
     (mockShellState.threadsByKey.get(`${ref.environmentId}:${ref.threadId}`) ?? null) as never,
+}));
+
+vi.mock(import("~/components/preview/PreviewPanel"), () => ({
+  PreviewPanel: ({ configuredUrls }) => (
+    <output data-testid="preview-configured-urls">{configuredUrls?.join(",")}</output>
+  ),
 }));
 
 vi.mock(import("~/state/session"), async (original) => ({
@@ -83,6 +110,7 @@ vi.mock(import("~/state/use-atom-command"), () => ({
 
 import { DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { WorkspaceDockShell } from "./WorkspaceDockShell";
+import { V2EqualCitizenPaneHost } from "./V2DockPanelHosts";
 import { useWorkspaceLayoutStore } from "./workspaceLayoutStore";
 
 // Browser files share the origin's saved layout, including session and draft IDs.
@@ -93,6 +121,23 @@ function installLayout(layout: WorkspaceDockLayoutState) {
 }
 
 describe("WorkspaceDockShell V2 session host stability and Side Chat exit sync", () => {
+  it("discovers script URLs from the preview pane's project even on another route", async () => {
+    const { environmentId, id: threadId } = mockShellState.previewOwner;
+    await using screen = await render(
+      <V2EqualCitizenPaneHost
+        panel={{ kind: "preview", id: "preview", environmentId, threadId }}
+        target={{
+          kind: "server",
+          threadRef: scopeThreadRef(environmentId, ThreadId.make("elsewhere")),
+        }}
+        onOpenPanel={() => {}}
+      />,
+    );
+    await expect
+      .element(screen.getByTestId("preview-configured-urls"))
+      .toHaveTextContent("https://localhost:8443/app?mode=dev");
+  });
+
   it("uses a drawer on narrow screens and restores the original dock when widened", async () => {
     const original = setDirectoryMode(createPresetWorkspaceLayout("single"), "docked");
     using _layout = installLayout(original);

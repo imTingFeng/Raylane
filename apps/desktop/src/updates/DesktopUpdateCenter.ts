@@ -167,9 +167,10 @@ export const make = Effect.gen(function* () {
     autoInstallPending: null,
   });
   const lastResultRef = yield* Ref.make<QuickLocalUpdateLastResult | null>(null);
-  const writeBridgeStatus = Effect.fn("desktop.updateCenter.writeBridgeStatus")(function* (
-    state: DesktopUpdateCenterState,
-  ) {
+  // Source checks and bridge requests share one staging file. Snapshot both refs inside the gate.
+  const bridgeStatusGate = yield* Semaphore.make(1);
+  const writeBridgeStatus = Effect.fn("desktop.updateCenter.writeBridgeStatus")(function* () {
+    const state = yield* Ref.get(stateRef);
     if (!state.supported || !state.localAllowed) return;
     const lastResult = yield* Ref.get(lastResultRef);
     const updatedAt = DateTime.formatIso(yield* DateTime.now);
@@ -193,15 +194,17 @@ export const make = Effect.gen(function* () {
     });
     const tempPath = `${bridgeStatusPath}.tmp-${Math.trunc(process.pid)}`;
     yield* fs.makeDirectory(environment.stateDir, { recursive: true });
-    yield* fs.writeFileString(tempPath, `${payload}\n`);
-    yield* fs.rename(tempPath, bridgeStatusPath);
-  });
+    // An interrupted check must finish its write before another publisher reuses the path.
+    yield* fs
+      .writeFileString(tempPath, `${payload}\n`)
+      .pipe(Effect.andThen(fs.rename(tempPath, bridgeStatusPath)), Effect.uninterruptible);
+  }, bridgeStatusGate.withPermits(1));
   const publish = Effect.fn("desktop.updateCenter.publish")(function* (
     change: Partial<DesktopUpdateCenterState>,
   ) {
     const next = yield* Ref.updateAndGet(stateRef, (state) => ({ ...state, ...change }));
     yield* windows.sendAll(IpcChannels.UPDATE_CENTER_STATE_CHANNEL, next);
-    yield* writeBridgeStatus(next).pipe(Effect.ignore);
+    yield* writeBridgeStatus().pipe(Effect.ignore);
     return next;
   });
   const timerRef = yield* Ref.make<Fiber.Fiber<void> | null>(null);
@@ -516,7 +519,7 @@ export const make = Effect.gen(function* () {
     result: QuickLocalUpdateLastResult,
   ) {
     yield* Ref.set(lastResultRef, result);
-    yield* writeBridgeStatus(yield* Ref.get(stateRef)).pipe(Effect.ignore);
+    yield* writeBridgeStatus().pipe(Effect.ignore);
   });
 
   const cancelAutoInstall = Effect.gen(function* () {
@@ -1028,7 +1031,7 @@ export const make = Effect.gen(function* () {
   const restart = Effect.gen(function* () {
     yield* stop;
     const state = yield* Ref.get(stateRef);
-    yield* writeBridgeStatus(state).pipe(Effect.ignore);
+    yield* writeBridgeStatus().pipe(Effect.ignore);
     if (!state.supported) return;
 
     if (state.localAllowed) {

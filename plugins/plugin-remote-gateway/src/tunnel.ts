@@ -480,8 +480,8 @@ export class RemoteTunnelManager {
     const session = this.getOrCreateSession(deviceId, params.tunnelSessionId);
     // Apply the bounded batch synchronously so retries share the wait without replaying writes.
     const reply = this.applyPush(session, params);
-    // Credits can unblock a host that must finish its response before reading another byte.
-    if (params.frames.length === 0) return reply;
+    // Credits and cancellations must not wait for stalled writes on any multiplexed stream.
+    if (params.frames.every((frame) => frame.op === "close")) return reply;
     const writes: Promise<void>[] = [];
     for (const stream of session.streams.values()) {
       if (stream.writeReady) writes.push(stream.writeReady.promise);
