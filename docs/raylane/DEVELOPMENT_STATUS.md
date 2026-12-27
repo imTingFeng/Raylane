@@ -1,5 +1,9 @@
 # Raylane Development Status & Release Ledger
 
+## Single development branch
+
+Use `main` for new work and reviewed squash PRs. The [governance guide](../operations/repository-governance.md) describes recovery and verification. Earlier entries record their original branch names. Source integration is independent of publishing and device acceptance.
+
 ## Open-source planning checkpoint · 2026-12-25
 
 The [phase-one decision record](./phase-one-decisions.md) ([简体中文](./phase-one-decisions.zh-CN.md)) tracks 16 maintainer decisions and eight pending acceptance tasks. The archive branch is on the remote. The selective migration test remains local. The reporting guides list three channels, with private GitHub reporting subject to availability.

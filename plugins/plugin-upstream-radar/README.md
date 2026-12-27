@@ -70,7 +70,7 @@ vp run --filter @raylane/plugin-upstream-radar typecheck
 vp lint plugins/plugin-upstream-radar
 vp fmt --check plugins/plugin-upstream-radar
 node scripts/check-zero-telemetry.ts
-node scripts/check-seams.ts --base develop
+node scripts/check-seams.ts --base main
 vp run knip:check
 ```
 
@@ -83,7 +83,7 @@ vp run knip:check
 
 ### Post-Merge Follow-Up (Outside Track 7 Write Boundary)
 
-Once `feat/upstream-radar-automation` merges into `develop`, integrators wiring this plugin into the live host runtime and UI should complete these isolated follow-ups in a separate integration commit:
+Integrators wiring this plugin into the live host runtime and UI should complete these isolated follow-ups in a separate integration commit:
 
 1. **Status Ledger**: Check off the `plugin-upstream-radar` automation item in `docs/raylane/DEVELOPMENT_STATUS.md`.
 2. **Host Plugin Registration**: Register `UPSTREAM_RADAR_MANIFEST` and RPC methods (`status`, `runPatrol`, `recordCalibrationRound`, `unlockStage2`, `lockStage2`, `listClassCCards`, `resolveClassCCard`) in `apps/server/src/plugins/BuiltinPluginManifests.ts` and `BuiltinPluginRuntime.ts`, and mount `upstreamRadarServerPlugin` via the existing `schedule-bridge` seam.

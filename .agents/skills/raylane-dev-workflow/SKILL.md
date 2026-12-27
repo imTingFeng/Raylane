@@ -9,15 +9,15 @@ Follow the matching flow below based on the user's intent, while honoring all ru
 
 ## Quick Intent Routing
 
-| User Intent / Trigger Phrases                                                                 | Flow                                                                                 | Branch Strategy                                                           | Auto-Mutate / Auto-Publish?                                                                                       |
-| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| **Triage / Diagnose**: `有个问题 ...`, `查一下 ...`, "there is an issue...", "investigate..." | [1. Diagnose](#1-diagnose-有个问题--investigate)                                     | Stay on current branch (read-only)                                        | Read-only unless user also asks to fix directly (e.g. `有问题直接修`).                                            |
-| **Bug Fix**: `修复 ...`, `修一下 ...`, "fix..."                                               | [2. Bug Fix](#2-bug-fix-修复--fix)                                                   | Branch `fix/<slug>` from `develop`                                        | Implement and verify. Commit locally when authorized.                                                             |
-| **Feature Development**: `开发 ...`, `实现 ...`, `重构 ...`, "implement / build..."           | [3. Feature Development](#3-feature-development-开发--implement)                     | Always branch `feat/<slug>` (or `chore/<slug>`) from up-to-date `develop` | Plan non-trivial work, implement and verify. Commit locally when authorized.                                      |
-| **Package & Release**: `出包`, `打包发布`, "release build"                                    | [4. Package & Release](#4-package--release-出包--local-quick-update--github-release) | Clean committed `develop` (or `main` when cutting a release)              | Local Windows x64 NSIS build into `release/` + `notify-local-update` **AND** upload installer to GitHub Releases. |
-| **Local Package Only**: `本地打包`, `走快捷更新`                                              | [4A. Local Quick Local Update Build](#4a-local-windows-x64-build-quick-local-update) | Clean committed `develop`                                                 | Local `release/` build + `local-package.json` + `notify-local-update` only (skip GitHub upload).                  |
+| User Intent / Trigger Phrases                                                                 | Flow                                                                                 | Branch Strategy                                                        | Auto-Mutate / Auto-Publish?                                                                                       |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Triage / Diagnose**: `有个问题 ...`, `查一下 ...`, "there is an issue...", "investigate..." | [1. Diagnose](#1-diagnose-有个问题--investigate)                                     | Stay on current branch (read-only)                                     | Read-only unless user also asks to fix directly (e.g. `有问题直接修`).                                            |
+| **Bug Fix**: `修复 ...`, `修一下 ...`, "fix..."                                               | [2. Bug Fix](#2-bug-fix-修复--fix)                                                   | Branch `fix/<slug>` from `main`                                        | Implement and verify. Commit locally when authorized.                                                             |
+| **Feature Development**: `开发 ...`, `实现 ...`, `重构 ...`, "implement / build..."           | [3. Feature Development](#3-feature-development-开发--implement)                     | Always branch `feat/<slug>` (or `chore/<slug>`) from up-to-date `main` | Plan non-trivial work, implement and verify. Commit locally when authorized.                                      |
+| **Package & Release**: `出包`, `打包发布`, "release build"                                    | [4. Package & Release](#4-package--release-出包--local-quick-update--github-release) | Clean committed `main`                                                 | Local Windows x64 NSIS build into `release/` + `notify-local-update` **AND** upload installer to GitHub Releases. |
+| **Local Package Only**: `本地打包`, `走快捷更新`                                              | [4A. Local Quick Local Update Build](#4a-local-windows-x64-build-quick-local-update) | Clean committed `main`                                                 | Local `release/` build + `local-package.json` + `notify-local-update` only (skip GitHub upload).                  |
 
-Branch every change from `develop`, including documentation and AI contributions. A PR, passing CI (`Check`) and maintainer confirmation are required before squash merging into `develop` or `main`. Obtain authorization for each Git operation, including commits, pushes, opening PRs and merges. Use sibling `git worktree add` folders (never `/tmp`) when working in parallel, and remove temporary worktrees once merged.
+Branch every change from `main`, including documentation and AI contributions. A PR, passing CI (`Check`) and maintainer confirmation are required before squash merging into `main`. Obtain authorization for each Git operation, including commits, pushes, opening PRs and merges. Use sibling `git worktree add` folders (never `/tmp`) when working in parallel, and remove temporary worktrees once merged.
 
 ---
 
@@ -37,7 +37,7 @@ Branch every change from `develop`, including documentation and AI contributions
 ## 2. Bug Fix (`修复 ...` / Fix)
 
 1. **Branch selection**:
-   - Create `fix/<short-slug>` from `develop`, including for small fixes.
+   - Create `fix/<short-slug>` from `main`, including for small fixes.
 2. **Root-cause fix**:
    - Check every affected surface (`packages/contracts`, `apps/server`, `apps/web`, `apps/desktop`, `packages/client-runtime`, `plugins/`, 10-language i18n, MCP tools).
    - Keep differentiated product logic in `plugins/` and respect the 14 seams in `seam-ledger.json`.
@@ -47,7 +47,7 @@ Branch every change from `develop`, including documentation and AI contributions
    - Typecheck affected packages: `vp run --filter <pkg> typecheck`
    - Seam & telemetry checks:
      ```powershell
-     node scripts/check-seams.ts --base develop
+     node scripts/check-seams.ts --base main
      node scripts/check-zero-telemetry.ts
      ```
    - i18n parity (when UI strings changed): `node scripts/i18n-check.ts`
@@ -57,23 +57,23 @@ Branch every change from `develop`, including documentation and AI contributions
 4. **Local commit**:
    - When authorized, commit with an English Conventional Commit message (`fix(<scope>): ...`).
    - On Windows PowerShell, prepend `<repo>\node_modules\.bin` to `$env:PATH` so `.vite-hooks/pre-commit` finds `vp staged`.
-   - When authorized, open a PR targeting `develop`. Wait for CI and maintainer confirmation before a squash merge.
+   - When authorized, open a PR targeting `main`. Wait for CI and maintainer confirmation before a squash merge.
 
 ---
 
 ## 3. Feature Development (`开发 ...` / Implement)
 
-1. **Branch from `develop`**:
-   - Ensure `develop` is clean and up to date, then create `feat/<short-slug>` (or `chore/<short-slug>`). Prefer a sibling `git worktree add` for parallel or long-running features.
+1. **Branch from `main`**:
+   - Ensure `main` is clean and up to date, then create `feat/<short-slug>` (or `chore/<short-slug>`). Prefer a sibling `git worktree add` for parallel or long-running features.
 2. **Align scope before coding**:
    - Survey affected packages, `seam-ledger.json`, wire contracts, and `openspec/changes/`.
    - For non-trivial or cross-module features, outline a concise plan (goals, non-goals, affected surfaces, seam/plugin boundary, test plan) and confirm key decisions with the user. For formal major capabilities, create/update an OpenSpec package under `openspec/changes/<change-id>/` (`proposal.md`, `specs/`, `design.md`, `tasks.md`).
 3. **Implement across all required surfaces**:
    - Wire contracts (`packages/contracts`) → backend Effect services / plugins (`apps/server`, `plugins/`) → shared client state (`packages/client-runtime`) → UI (`apps/web`, `apps/desktop`) → 10-language i18n catalogs → unit/integration tests (and browser verification via `test-raylane-app` when UI verification is requested).
-4. **Run all verification gates** listed in Section 2 step 3 (`vp test run`, `typecheck`, `check-seams.ts --base develop`, `check-zero-telemetry.ts`, `i18n-check.ts`, `vp fmt`, `vp lint --quiet`, `vp run knip:check`).
+4. **Run all verification gates** listed in Section 2 step 3 (`vp test run`, `typecheck`, `check-seams.ts --base main`, `check-zero-telemetry.ts`, `i18n-check.ts`, `vp fmt`, `vp lint --quiet`, `vp run knip:check`).
 5. **Commit & hand off**:
    - When authorized, commit on the working branch using English Conventional Commits.
-   - When authorized, open a PR targeting `develop`. After the reviewed squash merge, check for unique work before cleaning up temporary worktrees.
+   - When authorized, open a PR targeting `main`. After the reviewed squash merge, check for unique work before cleaning up temporary worktrees.
 
 ---
 
@@ -111,7 +111,7 @@ When the user says **`出包`** (or asks to build and publish an installer), per
 Execute this phase whenever the user requests **`出包`** or explicitly asks to upload/publish to GitHub:
 
 1. **Sync git branches & version tag**:
-   - Verify the approved release PR has landed on the intended target. Use its reviewed commit for the release. Never push directly to `develop` or `main`.
+   - Verify the approved release PR has landed on the intended target. Use its reviewed commit for the release. Never push directly to `main`.
    - Determine the release tag `v<version>` matching the built installer version (`-preview.N` and `-plus.YYYYMMDD.N` are marked `--prerelease`; stable `X.Y.Z` is a standard release). If the tag choice is ambiguous, confirm briefly before creating the tag.
    - If optional plugins changed and belong in the release, also build and sign them (`vp run dist:plugins:build` + `vp run dist:plugins:sign`).
 2. **Compute checksum & upload release assets**:

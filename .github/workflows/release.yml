@@ -27,7 +27,7 @@ on:
         required: false
         type: string
       publish_feed:
-        description: "Publish signed Beta/Internal build to the online update feed (auto: true for main/develop/release/*, false for other branches; false: unsigned isolated build without signing environment access)."
+        description: "Publish signed Beta/Internal build to the online update feed (auto: true for main/release/*, false for other branches; false: unsigned isolated build without signing environment access)."
         required: false
         default: auto
         type: choice
@@ -86,14 +86,14 @@ jobs:
             if (!branch) throw new Error('Select a source_branch for this channel.');
             const { data: source } = await github.rest.repos.getBranch({ ...context.repo, branch });
             const trustedSourceRef =
-              /^(?:main|develop|release\/[^\s]+)$/.test(source.name) &&
+              /^(?:main|release\/[^\s]+)$/.test(source.name) &&
               !source.name.includes('..');
             const requestedPublishFeed = (process.env.PUBLISH_FEED || 'auto').trim().toLowerCase();
             let publishFeed = false;
             if (requestedPublishFeed === 'true') {
               if (!trustedSourceRef) {
                 throw new Error(
-                  `publish_feed=true requires a trusted source_branch (main, develop, or release/*); got '${source.name}'.`,
+                  `publish_feed=true requires a trusted source_branch (main or release/*); got '${source.name}'.`,
                 );
               }
               publishFeed = true;
@@ -103,7 +103,7 @@ jobs:
               publishFeed = trustedSourceRef;
               if (!trustedSourceRef) {
                 core.notice(
-                  `Source branch '${source.name}' is outside trusted release branches (main, develop, release/*); running unsigned isolated build (publish_feed=false) without signing environment access.`,
+                  `Source branch '${source.name}' is outside trusted release branches (main, release/*); running unsigned isolated build (publish_feed=false) without signing environment access.`,
                 );
               }
             } else {

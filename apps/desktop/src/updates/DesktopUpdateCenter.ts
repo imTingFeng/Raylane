@@ -488,11 +488,12 @@ export const make = Effect.gen(function* () {
                 status: "unsupported" as const,
                 message: "This build is missing repository, branch, or commit metadata.",
               };
+            // Keep historical build metadata intact while following the replacement branch.
+            const branch = build.sourceBranch === "develop" ? "main" : build.sourceBranch;
             const feed = yield* github(
-              `${build.repository}/commits/${encodeURIComponent(build.sourceBranch)}.atom`,
+              `${build.repository}/commits/${encodeURIComponent(branch)}.atom`,
             );
-            if (feed === null)
-              return yield* fail(`Remote branch ${build.sourceBranch} was not found.`);
+            if (feed === null) return yield* fail(`Remote branch ${branch} was not found.`);
             const result = compareBranchCommits(build, branchFeedCommits(feed));
             return {
               ...result,

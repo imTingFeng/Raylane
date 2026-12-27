@@ -289,6 +289,9 @@ describe("buildUpdateSessionPayload", () => {
     expect(payload.prompt).toContain("0.1.7");
     expect(payload.prompt).toContain("0.1.8");
     expect(payload.prompt).toContain("Improved terminal throughput");
+    expect(payload.prompt).toContain("Check");
+    expect(payload.prompt).toContain("squash");
+    expect(payload.prompt).not.toContain("origin/develop");
     expect(payload.prompt).toContain("D:\\Project\\AgentLearn\\raylane");
     expect(payload.prompt).toContain(
       "第一阶段：只读巡检与变更确认（立即执行，完成后必须暂停并等待我确认）",
@@ -313,8 +316,10 @@ describe("buildUpdateSessionPayload", () => {
       language: "en",
     });
 
-    expect(payload.titleSeed).toBe("Raylane repo sync (develop: a0ba2f4f0000 → fb95f7db6eaf)");
+    expect(payload.titleSeed).toBe("Raylane repo sync (main: a0ba2f4f0000 → fb95f7db6eaf)");
     expect(payload.prompt).toContain("diverged");
+    expect(payload.prompt).toContain("origin/main");
+    expect(payload.prompt).not.toContain("origin/develop");
     expect(payload.prompt).toContain(
       "Stage 1: Read-Only Inspection & Confirmation (Run immediately, then pause and wait for my confirmation)",
     );

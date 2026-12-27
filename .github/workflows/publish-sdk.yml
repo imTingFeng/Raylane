@@ -75,14 +75,7 @@ jobs:
         run: node scripts/check-zero-telemetry.ts
 
       - name: Seam & reverse-dependency gate
-        shell: bash
-        run: |
-          set -euo pipefail
-          if git rev-parse --verify origin/develop >/dev/null 2>&1; then
-            node scripts/check-seams.ts --base origin/develop
-          else
-            node scripts/check-seams.ts
-          fi
+        run: node scripts/check-seams.ts --base origin/main
 
       - name: Typecheck & test SDK packages
         run: |

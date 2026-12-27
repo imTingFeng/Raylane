@@ -75,7 +75,7 @@ In GitHub (**Settings → Environments** and **Settings → Secrets and variable
    - `desktop-beta-build`
    - `desktop-internal-build`
    - `desktop-internal-publish`
-   - **Recommended protection rules**: configure **Required Reviewers** on **both** `desktop-internal-build` (when signing secrets are stored there) and `desktop-internal-publish`, and restrict `desktop-beta-build` / `desktop-internal-build` deployment branches to protected branches (`main`, `develop`, `release/*`). `release.yml` also enforces in `resolve_branch_build` that untrusted branches never enter signing environments and instead run an isolated unsigned build with `publish_feed=false`.
+   - **Recommended protection rules**: configure **Required Reviewers** on **both** `desktop-internal-build` (when signing secrets are stored there) and `desktop-internal-publish`, and restrict `desktop-beta-build` / `desktop-internal-build` deployment branches to protected branches (`main`, `release/*`). `release.yml` also enforces in `resolve_branch_build` that untrusted branches never enter signing environments and instead run an isolated unsigned build with `publish_feed=false`.
 2. Set the unified repository (or environment) **Variable**:
    - `RAYLANE_INTERNAL_RELEASE_URL` = `https://updates-internal.example.com`
    - The workflows automatically derive `RAYLANE_DESKTOP_INTERNAL_UPDATE_URL` and `RAYLANE_DESKTOP_INTERNAL_UPDATE_FEED_URL` (`https://updates-internal.example.com/internal.json`) unless explicit overrides are set.
@@ -104,7 +104,7 @@ In GitHub (**Settings → Environments** and **Settings → Secrets and variable
 ## 4. Trigger Releases Across All 3 Channels
 
 - **Stable**: Push a version tag `vX.Y.Z` on `main`, or dispatch `.github/workflows/release.yml` on `main` with `channel=stable` and `version=X.Y.Z`.
-- **Beta**: Dispatch `.github/workflows/release.yml` from `main` with `channel=beta` and `source_branch=<branch>` (for example `develop`). Publishes a GitHub prerelease and updates `update-feed/beta.json`.
+- **Beta**: Dispatch `.github/workflows/release.yml` from `main` with `channel=beta` and `source_branch=<branch>` (for example `main`). Publishes a GitHub prerelease and updates `update-feed/beta.json`.
 - **Internal**: Dispatch `.github/workflows/release.yml` from `main` with `channel=internal` and `source_branch=<branch>`. Stages installers and `desktop-build-info.json` to `PUT /staging/:runId/:target/:fileName` using GitHub OIDC and promotes them via `PUT /promote/:runId`.
 
 ---

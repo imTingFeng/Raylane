@@ -565,7 +565,7 @@ function runCli(): void {
   if (baseRef) {
     diffTarget = baseRef;
   } else {
-    for (const candidate of ["develop", "main"]) {
+    for (const candidate of ["origin/main", "main"]) {
       const mergeBase = NodeChildProcess.spawnSync("git", ["merge-base", "HEAD", candidate], {
         cwd: repoRoot,
         encoding: "utf8",

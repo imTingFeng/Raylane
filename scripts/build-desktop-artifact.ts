@@ -4227,7 +4227,9 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     databaseMigration,
     channel,
     channelVisibility: channel === "internal" || preview ? "protected" : "public",
-    isReleaseBuild: !preview && (sourceBranch === "main" || releaseWorkflow),
+    // A local main checkout also builds installers for Quick Local Update.
+    isReleaseBuild:
+      !preview && (releaseWorkflow || (env.GITHUB_ACTIONS === "true" && sourceBranch === "main")),
     platform:
       options.platform === "win" ? "win32" : options.platform === "mac" ? "darwin" : "linux",
     arch: options.arch,

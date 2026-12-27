@@ -131,7 +131,7 @@ const fixture = Effect.fn("updateCenterTest.fixture")(function* (
 });
 
 it.effect(
-  "checks published releases for main builds and source for development builds, only while enabled",
+  "checks releases for main builds and follows main commits for legacy develop builds when enabled",
   () =>
     Effect.gen(function* () {
       const requests: string[] = [];
@@ -155,7 +155,7 @@ it.effect(
               "<h2>Changes</h2><ul><li>Display actual update notes</li><li>Preserve request limits</li></ul>",
             ),
           ),
-          "imTingFeng/Raylane/commits/develop.atom": feed(
+          "imTingFeng/Raylane/commits/main.atom": feed(
             commitEntry("a".repeat(40), "feat: portable migrations\n\nKeep <backups> & logs."),
           ),
         },
@@ -209,7 +209,7 @@ it.effect("shows the update range's commit messages with an explicit total when 
       message: `Change ${index + 1}\n\nCommit body ${index + 1}`,
     })).reverse();
     using _fetch = githubPages({
-      "imTingFeng/Raylane/commits/develop.atom": feed(
+      "imTingFeng/Raylane/commits/main.atom": feed(
         ...newer.map((commit) => commitEntry(commit.sha, commit.message)),
         commitEntry("a".repeat(40), "The installed build"),
       ),
@@ -359,7 +359,7 @@ it.effect("a manual refresh joining a local poll still checks the remote sources
     let reads = 0;
     using fetch = githubPages({
       "latest.yml": "version: 0.1.7\n",
-      "imTingFeng/Raylane/commits/develop.atom": feed(
+      "imTingFeng/Raylane/commits/main.atom": feed(
         commitEntry("a".repeat(40), "Build portable migrations"),
       ),
     });

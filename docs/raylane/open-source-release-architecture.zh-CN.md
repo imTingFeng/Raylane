@@ -2,13 +2,13 @@
 
 [English](./open-source-release-architecture.md) · 2026-12-25 · `imTingFeng/Raylane`
 
-切换获批并完成前，遵守 [AGENTS.md](../../AGENTS.md) 和[现行开发流程](../../.agents/skills/raylane-dev-workflow/SKILL.md)。托管权限、CI 设置、签名和发布单独验收。
+开发遵守 [AGENTS.md](../../AGENTS.md) 和[现行开发流程](../../.agents/skills/raylane-dev-workflow/SKILL.md)。托管权限、CI 设置、签名和发布单独验收。
 
 ## 1. 已确认的方向
 
 [第一阶段决策记录](./phase-one-decisions.zh-CN.md)细化了以下方向，并区分已有检查和待办事项。首次切换与日常 PR 均在评审和维护者确认后压缩合并。
 
-- **协作方式**最终收敛到单主干 `main`。包括维护者在内，日常改动都走短分支、PR、CI 必检、Squash Merge。切换前仍从 `develop` 开分支。
+- **协作方式**使用单主干 `main`。包括维护者在内，日常改动都走短分支、PR、CI 必检、Squash Merge。从最新 `main` 开短期分支。
 - **正式域名**使用自有域名下的 `raylane.didyou.eat`。部署方式和下载路径尚待落实。
 - **Windows** 主推[可选组件安装器](./windows-component-preview.md)。必须能只装 Client 作为连接入口，直接连接已有 Server。同时保留只装 Server 和两端同装。
 - **签名**需核实 Apple Developer 权限。Windows 拟使用 [SignPath Foundation](https://signpath.org/)。审批和签名均待验证。

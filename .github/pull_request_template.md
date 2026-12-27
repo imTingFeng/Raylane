@@ -1,4 +1,4 @@
-<!-- Use a Conventional Commit title in plain English. Target develop until the approved cutover. -->
+<!-- Use a Conventional Commit title in plain English. Target main from a short-lived branch. -->
 
 ## Problem
 

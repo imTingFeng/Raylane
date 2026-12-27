@@ -10,7 +10,7 @@ An open box means the outcome still needs confirmation. Some features already ex
 
 Use the [phase-one decisions](./phase-one-decisions.md) for branch disposition, test evidence and the development baseline. The personal adoption checks below track separate workstation tasks.
 
-- The [open-source development and release plan](./open-source-release-architecture.md) records decisions, registry observations and workstation handoff steps. Continue branching from `develop` until cutover.
+- The [open-source development and release plan](./open-source-release-architecture.md) records decisions, registry observations and workstation handoff steps. Use short-lived branches from `main` and open PRs against `main`.
 - The archive starts from `develop` at `a92b23aa`. Main and develop had 1 and 109 unique commits respectively. Review remote brand cleanup at `8493e7b4` and the local migration test at `48ac4519` first.
 - [x] `feat/raylane-client-ui` was merged in `78af62f4` and its remote branch was deleted.
 - [ ] Record the operating system, Client and Server versions, source revision, installation mode and test outcome for each machine. Store local paths, account names and raw evidence privately.

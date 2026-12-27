@@ -1,7 +1,6 @@
 const { execFileSync } = require("node:child_process");
 
 const repository = "imTingFeng/Raylane";
-const branches = ["main", "develop"];
 const labels = ["bug", "enhancement", "needs-triage", "via-triage", "needs more info"];
 
 function read(path) {
@@ -51,11 +50,17 @@ function audit(request = read, report = () => {}) {
     "Default branch is main",
     typeof repo?.default_branch === "string" ? repo.default_branch === "main" : undefined,
   );
+  const mainRules = get("/rules/branches/main");
+  const rules = Array.isArray(mainRules) ? mainRules : undefined;
+  const squashOnly = rules?.some((rule) => {
+    const methods = rule.parameters?.allowed_merge_methods;
+    return rule.type === "pull_request" && methods?.length === 1 && methods[0] === "squash";
+  });
   const methods = [repo?.allow_squash_merge, repo?.allow_merge_commit, repo?.allow_rebase_merge];
   check(
     "Squash is the only merge method",
     methods.every((v) => typeof v === "boolean")
-      ? methods[0] && !methods[1] && !methods[2]
+      ? methods[0] && ((!methods[1] && !methods[2]) || squashOnly)
       : undefined,
   );
   check("Public issues", repo?.has_issues);
@@ -73,23 +78,19 @@ function audit(request = read, report = () => {}) {
     );
   }
 
-  for (const branch of branches) {
-    const effective = get("/rules/branches/" + branch);
-    const rules = Array.isArray(effective) ? effective : undefined;
-    const requires = (type) => rules?.some((rule) => rule.type === type);
-    check(branch + ": protected", get("/branches/" + branch)?.protected);
-    check(branch + ": require PR", requires("pull_request"));
-    check(
-      branch + ": require Check",
-      rules?.some(
-        (rule) =>
-          rule.type === "required_status_checks" &&
-          rule.parameters?.required_status_checks?.some((entry) => entry.context === "Check"),
-      ),
-    );
-    check(branch + ": block force pushes", requires("non_fast_forward"));
-    check(branch + ": prevent deletion", requires("deletion"));
-  }
+  const requires = (type) => rules?.some((rule) => rule.type === type);
+  check("main: protected", get("/branches/main")?.protected);
+  check("main: require PR", requires("pull_request"));
+  check(
+    "main: require Check",
+    rules?.some(
+      (rule) =>
+        rule.type === "required_status_checks" &&
+        rule.parameters?.required_status_checks?.some((entry) => entry.context === "Check"),
+    ),
+  );
+  check("main: block force pushes", requires("non_fast_forward"));
+  check("main: prevent deletion", requires("deletion"));
   return results;
 }
 

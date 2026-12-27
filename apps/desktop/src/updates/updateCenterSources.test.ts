@@ -68,6 +68,12 @@ describe("update source comparisons", () => {
     assert.isTrue(supportsLocalUpdate(build, true));
     assert.isTrue(supportsLocalUpdate({ ...build, sourceBranch: "feature/x" }, true));
     assert.isFalse(supportsLocalUpdate({ ...build, sourceBranch: "main" }, true));
+    assert.isTrue(
+      supportsLocalUpdate({ ...build, sourceBranch: "main", isReleaseBuild: false }, true),
+    );
+    assert.isFalse(
+      supportsLocalUpdate({ ...build, sourceBranch: "main", isReleaseBuild: true }, true),
+    );
     assert.isFalse(supportsLocalUpdate(build, false));
     assert.isFalse(supportsLocalUpdate({ ...build, platform: "darwin" }, true));
   });

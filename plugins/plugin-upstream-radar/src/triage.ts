@@ -569,7 +569,7 @@ export function buildClassCEvaluationCard(
       verificationPlan: [
         "Validate raylane-plugin.json against @raylane/plugin-sdk manifest schema.",
         "Add unit tests covering core feature semantics and reverse-dependency boundaries.",
-        "Run node scripts/check-zero-telemetry.ts and node scripts/check-seams.ts --base develop.",
+        "Run node scripts/check-zero-telemetry.ts and node scripts/check-seams.ts --base main.",
       ],
     },
     operatorActions: ["approve_plugin_port", "defer", "skip"],

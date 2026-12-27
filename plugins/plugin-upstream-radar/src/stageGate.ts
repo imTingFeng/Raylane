@@ -468,7 +468,7 @@ export function lockStage2(
 function buildVerificationCommands(classification: UpstreamClassification): ReadonlyArray<string> {
   const commands: Array<string> = [
     "node scripts/check-zero-telemetry.ts",
-    "node scripts/check-seams.ts --base develop",
+    "node scripts/check-seams.ts --base main",
     "vp run check:changed",
   ];
   if (classification.requiresReplayFixture) {

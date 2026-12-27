@@ -3,8 +3,8 @@ export const updateCenterMessages = {
   "updates.check": ["Check now", "立即检查"],
   "updates.enabled": ["Check for updates", "检查更新"],
   "updates.enabledDescription": [
-    "Checks every 30 minutes. main builds check the latest Raylane release; development builds check upstream Raylane and this build's branch. iOS releases are checked separately in the AI session. Turning this off hides the title bar entry.",
-    "每 30 分钟检查一次。main 分支的正式版检查 Raylane 最新发布；开发版检查上游 Raylane 和当前构建的分支。iOS 发布由 AI 会话另行核实。关闭后隐藏标题栏入口。",
+    "Checks every 30 minutes. Release builds check the latest Raylane release. Development builds check upstream and the source branch. iOS releases are checked separately in the AI session. Turning this off hides the title bar entry.",
+    "每 30 分钟检查一次。正式版检查 Raylane 最新发布。开发版检查上游和源码分支。iOS 发布由 AI 会话另行核实。关闭后隐藏标题栏入口。",
   ],
   "updates.quick": ["Quick local update", "快捷本地更新"],
   "updates.quickDescription": [

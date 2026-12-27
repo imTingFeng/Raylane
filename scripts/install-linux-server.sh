@@ -7,7 +7,7 @@
 #
 # Environment overrides:
 #   RAYLANE_REPO_URL         Git repository URL (default: https://github.com/imTingFeng/Raylane.git)
-#   RAYLANE_BRANCH           Git branch to track (default: develop)
+#   RAYLANE_BRANCH           Git branch to track (default: main)
 #   RAYLANE_SRC_DIR          Local source checkout directory (default: $HOME/raylane-plus)
 #   RAYLANE_HOME             Raylane data directory (default: $HOME/.raylane)
 #   RAYLANE_INSTALL_BIN_DIR  Where the `raylane` wrapper goes (default: $HOME/.local/bin)
@@ -49,7 +49,7 @@ if [ "$(id -u)" -eq 0 ]; then
 fi
 
 REPO_URL="${RAYLANE_REPO_URL:-https://github.com/imTingFeng/Raylane.git}"
-BRANCH="${RAYLANE_BRANCH:-develop}"
+BRANCH="${RAYLANE_BRANCH:-main}"
 SRC_DIR="${RAYLANE_SRC_DIR:-$HOME/raylane-plus}"
 RAYLANE_HOME="${RAYLANE_HOME:-$HOME/.raylane}"
 BIN_DIR="${RAYLANE_INSTALL_BIN_DIR:-$HOME/.local/bin}"

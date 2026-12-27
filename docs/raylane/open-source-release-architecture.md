@@ -2,13 +2,13 @@
 
 [简体中文](./open-source-release-architecture.zh-CN.md) · 2026-12-25 · `imTingFeng/Raylane`
 
-Until the reviewed cutover is approved and complete, follow [AGENTS.md](../../AGENTS.md) and the [current development workflow](../../.agents/skills/raylane-dev-workflow/SKILL.md). Hosted permissions, CI settings, signing and publication require separate verification.
+Follow [AGENTS.md](../../AGENTS.md) and the [current development workflow](../../.agents/skills/raylane-dev-workflow/SKILL.md). Hosted permissions, CI settings, signing and publication require separate verification.
 
 ## 1. Maintainer decisions
 
 The [phase-one record](./phase-one-decisions.md) expands these decisions and separates completed checks from planned work. For the first cutover and routine PRs, use squash merges after review and maintainer confirmation.
 
-- **Development** will converge on one long-lived branch, `main`. Use short-lived branches, pull requests, required CI and squash merges for everyday work, including maintainer changes. Until cutover, branch from `develop`.
+- **Development** uses one long-lived branch, `main`. Use short-lived branches, pull requests, required CI and squash merges for everyday work, including maintainer changes. Branch from the latest `main`.
 - **Domain** is `raylane.didyou.eat` under the existing domain. Hosting and download routes are still proposals.
 - **Windows** will lead with the [selectable component installer](./windows-component-preview.md). A user must be able to install just Client to connect to an existing Server. Keep Server-only and combined installations.
 - **Signing** requires verification of Apple Developer access. The proposed Windows route is [SignPath Foundation](https://signpath.org/). Neither approval nor signing has been verified.

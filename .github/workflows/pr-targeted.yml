@@ -14,7 +14,11 @@ concurrency:
 
 jobs:
   targeted:
-    name: PR Targeted Gates
+    name: PR Targeted Gates${{ matrix.suffix }}
+    strategy:
+      fail-fast: false
+      matrix:
+        suffix: ${{ fromJSON(github.event.pull_request.changed_files > 500 && '[" 1"," 2"," 3"," 4"," 5"," 6"," 7"," 8"]' || '[""]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -48,6 +52,9 @@ jobs:
 
       - name: Run changed test files
         shell: bash
+        env:
+          SHARD_INDEX: ${{ strategy.job-index }}
+          SHARD_COUNT: ${{ strategy.job-total }}
         run: |
           node <<'EOF'
           const { execFileSync, spawnSync } = require("node:child_process");
@@ -75,24 +82,31 @@ jobs:
             }
           }
 
-          if (testFiles.size === 0) {
+          // Partition after deduplication so a test and its adjacent source never schedule it twice.
+          const index = Number(process.env.SHARD_INDEX);
+          const count = Number(process.env.SHARD_COUNT);
+          if (!Number.isInteger(index) || !Number.isInteger(count) || index < 0 || index >= count) {
+            throw new Error("Invalid targeted test shard");
+          }
+          const selected = [...testFiles].sort().filter((_, i) => i % count === index);
+          if (selected.length === 0) {
             console.log("No test files changed or adjacent to PR changes.");
             process.exit(0);
           }
 
-          if (testFiles.has("apps/desktop/scripts/browser-secret-native.test.mjs")) {
+          if (selected.includes("apps/desktop/scripts/browser-secret-native.test.mjs")) {
             execFileSync("sudo", ["apt-get", "update"], { stdio: "inherit" });
             execFileSync("sudo", ["apt-get", "install", "-y", "libsecret-1-dev", "pkg-config"], {
               stdio: "inherit",
             });
           }
-          if ([...testFiles].some((file) => /\.browser\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file))) {
+          if (selected.some((file) => /\.browser\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file))) {
             execFileSync(process.execPath, [
               "apps/web/node_modules/playwright/cli.js", "install", "--with-deps", "--only-shell", "chromium",
             ], { stdio: "inherit" });
           }
           // These Node suites launch Chromium from the server's playwright-core package.
-          if ([...testFiles].some((file) => /^apps\/server\/src\/preview\/ServerBrowser(?:Page|Contexts)?\.test\.ts$/.test(file))) {
+          if (selected.some((file) => /^apps\/server\/src\/preview\/ServerBrowser(?:Page|Contexts)?\.test\.ts$/.test(file))) {
             execFileSync(process.execPath, [
               "apps/server/node_modules/playwright-core/cli.js", "install", "--with-deps", "--only-shell", "chromium",
             ], { stdio: "inherit" });
@@ -110,8 +124,12 @@ jobs:
             return ".";
           }
 
-          for (const rel of [...testFiles].sort()) {
-            if (rel.startsWith(".github/scripts/") && rel.endsWith(".test.cjs")) {
+          for (const rel of selected) {
+            if (
+              (rel.startsWith(".github/scripts/") && rel.endsWith(".test.cjs")) ||
+              rel.startsWith("infra/raylane-relay-cf/") ||
+              rel.startsWith("mobile-shell/")
+            ) {
               nodeTests.push(rel);
               continue;
             }

@@ -10,7 +10,7 @@
 
 分支处理、测试证据和开发基线见[第一阶段决策记录](./phase-one-decisions.zh-CN.md)。下方个人使用验收单独跟踪各设备的任务。
 
-- [开源协作与发布计划](./open-source-release-architecture.zh-CN.md)记录了已确认的方向、npm 查询结果和换机步骤。当前仍从 `develop` 开分支，单主干切换尚未执行。
+- [开源协作与发布计划](./open-source-release-architecture.zh-CN.md)记录了已确认的方向、npm 查询结果和换机步骤。日常开发从 `main` 创建短期分支，PR 统一以 `main` 为目标。
 - 归档基线为 `develop` 的 `a92b23aa`。`main` 和 `develop` 分别有 1 和 109 个独有提交。先核对远端品牌清理分支 `8493e7b4` 和本地迁移测试 `48ac4519`。
 - [x] `feat/raylane-client-ui` 已通过 `78af62f4` 合入，远端分支已删除。
 - [ ] 每台设备分别记录系统、Client 和 Server 版本、源码提交、安装方式与实测结果。本机路径、账号名称和原始证据单独私存。
