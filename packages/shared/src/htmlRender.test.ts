@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  HTML_RENDER_CONTAIN_SCROLL_FRAGMENT,
   htmlRenderFileName,
+  htmlRenderThemeFragment,
   injectHtmlRenderBootstrap,
   readHtmlRenderImageRequest,
   readHtmlRenderLinkRequest,
@@ -17,6 +19,16 @@ describe("htmlRenderFileName", () => {
     expect(htmlRenderFileName(`${fits}🚀 report`)).toBe(`${fits}🚀.html`);
     expect(htmlRenderFileName(`${crosses}🚀 report`)).toBe(`${crosses}.html`);
   });
+});
+
+it("keeps theme and scroll flags readable by previously published attachments", () => {
+  const theme = { appearance: "dark", variables: { "--background": "#123456" } } as const;
+  const fragment = htmlRenderThemeFragment(theme);
+  const inline = fragment + HTML_RENDER_CONTAIN_SCROLL_FRAGMENT;
+  const encoded = /[#&]t3-theme=([^&]*)/.exec(inline)?.[1];
+  expect(encoded).toBe(encodeURIComponent(JSON.stringify(theme)));
+  expect(inline).toMatch(/[#&]t3-contain-scroll(?:&|$)/);
+  expect(fragment).not.toContain("contain-scroll");
 });
 
 describe("injectHtmlRenderBootstrap", () => {

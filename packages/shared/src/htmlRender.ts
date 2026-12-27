@@ -371,13 +371,15 @@ export function htmlRenderResult(id: string | number) {
   return { jsonrpc: "2.0", id, result: {} } as const;
 }
 
-const THEME_FRAGMENT_KEY = "raylane-theme";
+// Published attachments keep their original bootstrap. Its URL keys must stay
+// stable even when the generated document's internal style ID changes.
+const THEME_FRAGMENT_KEY = "t3-theme";
 
 export function htmlRenderThemeFragment(theme: HtmlRenderTheme): string {
   return `#${THEME_FRAGMENT_KEY}=${encodeURIComponent(JSON.stringify(theme))}`;
 }
 
-const CONTAIN_SCROLL_FRAGMENT_KEY = "raylane-contain-scroll";
+const CONTAIN_SCROLL_FRAGMENT_KEY = "t3-contain-scroll";
 
 /** Appended after the theme fragment for a frame whose page must not scroll the host. */
 export const HTML_RENDER_CONTAIN_SCROLL_FRAGMENT = `&${CONTAIN_SCROLL_FRAGMENT_KEY}`;
