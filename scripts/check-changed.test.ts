@@ -18,6 +18,7 @@ import * as TestClock from "effect/testing/TestClock";
 import {
   batchPaths,
   testBatches,
+  testRuns,
   comparisonBase,
   defaultConcurrency,
   docReaderTests,
@@ -558,6 +559,7 @@ it("bounds Windows test batches and isolates server integration and Chromium sui
     "apps/server/src/storageCleanup.test.ts",
     "apps/server/src/checkpointing/CheckpointStore.test.ts",
     "apps/server/src/orchestration-v2/CheckpointCaptureService.test.ts",
+    "apps/server/src/orchestration-v2/CheckpointRollbackService.taskFolder.test.ts",
     "apps/server/src/provider/Drivers/CodexDriver.test.ts",
   ];
   const files = [...units, ...integration, ...chromium, ...browser];
@@ -577,6 +579,31 @@ it("bounds Windows test batches and isolates server integration and Chromium sui
     browser,
   ]);
   expect(testBatches([], "win32")).toEqual([]);
+});
+
+it("partitions only the Windows Git core suite into complementary runs", () => {
+  const core = "apps/server/src/vcs/GitVcsDriverCore.test.ts";
+  const other = "apps/server/src/vcs/GitVcsDriver.test.ts";
+  const runs = testRuns([core, other], "win32");
+  expect(runs.map((run) => run.files)).toEqual([[core], [core], [other]]);
+  expect(new Set(runs.map((run) => run.name)).size).toBe(runs.length);
+  const patterns = runs.slice(0, 2).map(({ args }) => {
+    expect(args[0]).toBe("--testNamePattern");
+    return new RegExp(args[1]!);
+  });
+  for (const [title, first] of [
+    ["pullCurrentBranch updates the current ref", true],
+    ["GitVcsDriver core integration worktree operations creates a linked checkout", true],
+    ["GitVcsDriver core integration\nremote operations pushes a branch", true],
+    ["GitVcsDriver core integration repository status reads the index", false],
+    ["a future suite\nwith an unknown title", false],
+  ] as const) {
+    expect(patterns.map((pattern) => pattern.test(title))).toEqual([first, !first]);
+  }
+  expect(runs[2]?.args).toEqual(["--passWithNoTests"]);
+  expect(testRuns([core, other], "linux").map(({ files, args }) => ({ files, args }))).toEqual([
+    { files: [core, other], args: ["--passWithNoTests"] },
+  ]);
 });
 
 it("keeps every Windows path in order across command line batches", () => {

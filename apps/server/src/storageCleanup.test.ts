@@ -1,3 +1,4 @@
+import * as NodeSqlite from "node:sqlite";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Clock from "effect/Clock";
@@ -28,6 +29,7 @@ import {
 } from "@raylane/contracts";
 import * as HostProcess from "@raylane/shared/HostProcess";
 import * as ServerConfig from "./config.ts";
+import { repositoryTemplate } from "./testUtils/gitRepository.testkit.ts";
 import * as StorageCleanup from "./storageCleanup.ts";
 import * as CheckpointCaptureIndex from "./vcs/checkpointCaptureIndex.ts";
 import * as GitVcsDriver from "./vcs/GitVcsDriver.ts";
@@ -331,6 +333,29 @@ const allocatedBytes = (fs: FileSystem.FileSystem, file: string) =>
     ),
   );
 
+// Very small files can be resident on NTFS and occupy zero allocated blocks.
+const trackedContents = "original\n".repeat(512);
+
+const seedCleanupRepo = Effect.fnUntraced(function* (
+  repo: string,
+  initOptions: readonly string[] = [],
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const git = yield* GitVcsDriver.GitVcsDriver;
+  const run = (...args: string[]) => git.execute({ operation: "cleanup-test", cwd: repo, args });
+  yield* run(...initOptions, "init", "-b", "main");
+  yield* fs.writeFileString(
+    `${repo}/.git/config`,
+    "[user]\n\temail = cleanup@example.test\n\tname = Cleanup test\n[maintenance]\n\tauto = false\n",
+    { flag: "a" },
+  );
+  yield* fs.writeFileString(`${repo}/tracked.txt`, trackedContents);
+  yield* fs.writeFileString(`${repo}/.gitignore`, ".env\ndist/\nnode_modules/\n");
+  yield* run("add", ".");
+  yield* run("commit", "-m", "initial");
+});
+const copyCleanupRepo = repositoryTemplate(seedCleanupRepo);
+
 const cleanupFixture = (
   storageCleanup: StorageCleanupSettings = {
     ...DEFAULT_SERVER_SETTINGS.storageCleanup,
@@ -338,6 +363,7 @@ const cleanupFixture = (
     worktreeOnDelete: true,
   },
   sqlOverride?: SqlClient.SqlClient,
+  initOptions: readonly string[] = [],
 ) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
@@ -346,13 +372,8 @@ const cleanupFixture = (
     const repo = yield* fs.realPath(yield* fs.makeTempDirectoryScoped({ prefix: "cleanup-repo-" }));
     const command = (cwd: string, args: string[]) =>
       git.execute({ operation: "cleanup-test", cwd, args });
-    yield* command(repo, ["init", "-b", "main"]);
-    yield* command(repo, ["config", "user.email", "cleanup@example.test"]);
-    yield* command(repo, ["config", "user.name", "Cleanup test"]);
-    yield* fs.writeFileString(`${repo}/tracked.txt`, "original\n");
-    yield* fs.writeFileString(`${repo}/.gitignore`, ".env\ndist/\nnode_modules/\n");
-    yield* command(repo, ["add", "."]);
-    yield* command(repo, ["commit", "-m", "initial"]);
+    if (initOptions.length > 0) yield* seedCleanupRepo(repo, initOptions);
+    else yield* copyCleanupRepo(repo);
     yield* fs.makeDirectory(config.worktreesDir, { recursive: true });
     const path = yield* Path.Path;
     const managedPath = (...segments: string[]) => path.join(config.worktreesDir, ...segments);
@@ -651,6 +672,26 @@ const cleanupFixture = (
       },
     };
   });
+const casingCleanupFixture = (platform: "win32" | "linux") =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    return yield* cleanupFixture().pipe(
+      Effect.provideService(HostProcess.Platform, platform),
+      Effect.provideService(FileSystem.FileSystem, {
+        ...fs,
+        // Keep case comparisons independent of the host volume's realpath case folding.
+        realPath: (target) =>
+          fs
+            .realPath(target)
+            .pipe(
+              Effect.map((resolved) =>
+                resolved.toUpperCase() === target.toUpperCase() ? target : resolved,
+              ),
+            ),
+      }),
+    );
+  });
+
 const pausedMeasurementFixture = (storageCleanup?: StorageCleanupSettings) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
@@ -677,11 +718,36 @@ const cleanupTestLayer = GitVcsDriver.layer.pipe(
   Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "storage-cleanup-" })),
   Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
 );
+// POSIX permissions and Windows file sharing can each prevent removal of Git metadata.
+const blockMetadataRemoval = Effect.fnUntraced(function* (directory: string) {
+  const fs = yield* FileSystem.FileSystem;
+  yield* fs.makeDirectory(directory, { recursive: true });
+  if (yield* HostProcess.isWindows) {
+    const lock = new NodeSqlite.DatabaseSync(`${directory}/busy.sqlite`);
+    const release = Effect.sync(() => {
+      if (lock.isOpen) lock.close();
+    });
+    yield* Effect.addFinalizer(() => release);
+    lock.exec("BEGIN EXCLUSIVE");
+    return release;
+  }
+  yield* fs.writeFileString(`${directory}/f`, "x\n");
+  yield* fs.chmod(directory, 0o555);
+  const release = fs.chmod(directory, 0o755);
+  yield* Effect.addFinalizer(() => release.pipe(Effect.ignore));
+  return release;
+});
+
 const annexWorktree = Effect.fnUntraced(function* (
   fixture: Effect.Success<ReturnType<typeof cleanupFixture>>,
   worktree: string,
 ) {
   const adminDir = (yield* fixture.command(worktree, ["rev-parse", "--absolute-git-dir"])).stdout;
+  if (yield* HostProcess.isWindows) {
+    // Windows resolves "../.." against the link's parent before following the directory link.
+    const common = yield* fixture.command(fixture.repo, ["rev-parse", "--absolute-git-dir"]);
+    yield* fixture.fs.writeFileString(`${adminDir.trim()}/commondir`, common.stdout.trim() + "\n");
+  }
   yield* fixture.fs.remove(`${worktree}/.git`);
   yield* fixture.fs.symlink(adminDir.trim(), `${worktree}/.git`);
 });
@@ -702,10 +768,12 @@ const runCleanupTest = <A, E>(
 const legacyCheckpointRef = (threadId: string, turn: number) =>
   `refs/raylane/checkpoints/${Base64Url.encode(threadId)}/turn/${turn}`;
 
-const checkpointCleanupFixture = Effect.fn("test.checkpointCleanupFixture")(function* () {
+const checkpointCleanupFixture = Effect.fn("test.checkpointCleanupFixture")(function* (
+  initOptions: readonly string[] = [],
+) {
   const sql = yield* SqlClient.SqlClient;
   const git = yield* GitVcsDriver.GitVcsDriver;
-  const fixture = yield* cleanupFixture(DEFAULT_SERVER_SETTINGS.storageCleanup, sql);
+  const fixture = yield* cleanupFixture(DEFAULT_SERVER_SETTINGS.storageCleanup, sql, initOptions);
   const { repo, worktree, command } = fixture;
   const timestamp = DateTime.formatIso(at(0));
   yield* sql`INSERT INTO projection_projects ${sql.insert({
@@ -867,7 +935,11 @@ describe("checkpoint ref cleanup", () => {
   it.live("cleans more checkpoint refs than default git output holds", () =>
     runCleanupTest(
       Effect.gen(function* () {
-        const { service, repo, addThread, listRefs } = yield* checkpointCleanupFixture();
+        // Avoid thousands of loose ref lock files on Windows. Older Git ignores this init option.
+        const initOptions = (yield* HostProcess.isWindows)
+          ? ["-c", "init.defaultRefFormat=reftable"]
+          : [];
+        const { service, repo, addThread, listRefs } = yield* checkpointCleanupFixture(initOptions);
         const git = yield* GitVcsDriver.GitVcsDriver;
         const prefix = (yield* addThread("many-checkpoints", { deleted: true }))[0]!.slice(0, -1);
         yield* git.execute({
@@ -879,6 +951,7 @@ describe("checkpoint ref cleanup", () => {
             (_, ordinal) => `update ${prefix}${ordinal} HEAD\n`,
           ).join(""),
         });
+        expect((yield* listRefs()).length).toBeGreaterThanOrEqual(12_283);
         yield* service.runNow;
         expect(yield* listRefs()).toEqual([]);
       }).pipe(Effect.provide(Sqlite.layerMemory)),
@@ -1035,7 +1108,7 @@ it.live("removes a task folder's clean worktrees and keeps the one with uncommit
         yield* command(folder, ["init", "-b", "main"]);
         yield* command(folder, ["config", "user.email", "cleanup@example.test"]);
         yield* command(folder, ["config", "user.name", "Cleanup test"]);
-        yield* fs.writeFileString(`${folder}/tracked.txt`, "original\n");
+        yield* fs.writeFileString(`${folder}/tracked.txt`, trackedContents);
         yield* command(folder, ["add", "."]);
         yield* command(folder, ["commit", "-m", "initial"]);
         return { name, path: folder };
@@ -1096,10 +1169,7 @@ it.live("removes a task folder's clean worktrees and keeps the one with uncommit
         "--absolute-git-dir",
       ])).stdout.trim();
       const stuck = `${adminDir}/scratch`;
-      yield* fs.makeDirectory(stuck);
-      yield* fs.writeFileString(`${stuck}/f`, "x\n");
-      yield* fs.chmod(stuck, 0o555);
-      yield* Effect.addFinalizer(() => fs.chmod(stuck, 0o755).pipe(Effect.ignore));
+      const release = yield* blockMetadataRemoval(stuck);
       const second = yield* service.runNow;
 
       expect(second.entries.filter((entry) => entry.path?.startsWith(root))).toEqual(
@@ -1116,12 +1186,12 @@ it.live("removes a task folder's clean worktrees and keeps the one with uncommit
         ].map((entry) => expect.objectContaining(entry)),
       );
       expect(yield* fs.exists(root)).toBe(false);
-      yield* fs.chmod(stuck, 0o755);
+      yield* release;
       expect((yield* service.runNow).entries).toEqual([
         expect.objectContaining({ path: apiWorktree, outcome: "removed" }),
       ]);
       expect(yield* fs.exists(adminDir)).toBe(false);
-      expect(yield* fs.readFileString(`${api.path}/tracked.txt`)).toBe("original\n");
+      expect(yield* fs.readFileString(`${api.path}/tracked.txt`)).toBe(trackedContents);
     }),
   ),
 );
@@ -1227,7 +1297,7 @@ it.live("keeps nested submodule files protected by the current keep rule", () =>
         (yield* service.runNow).entries.find((entry) => entry.path === worktree),
       ).toMatchObject({ outcome: "kept" });
       expect(yield* fs.readFileString(`${child}/tracked.txt`)).toBe("local edit\n");
-      yield* fs.writeFileString(`${child}/tracked.txt`, "original\n");
+      yield* fs.writeFileString(`${child}/tracked.txt`, trackedContents);
       setPolicy("any-local-files");
       yield* fs.writeFileString(`${child}/.env`, "local secret\n");
       expect(
@@ -2114,7 +2184,7 @@ describe("deleted thread worktrees", () => {
               reason: "Has uncommitted changes (1 file)",
             });
             yield* fixture.fs
-              .writeFileString(`${fixture.worktree}/tracked.txt`, "original\n")
+              .writeFileString(`${fixture.worktree}/tracked.txt`, trackedContents)
               .pipe(Effect.orDie);
           }),
         );
@@ -2394,7 +2464,7 @@ describe("orphan worktree reports", () => {
             },
           ]);
           expect(report.bytesFreed).toBe(0);
-          expect(yield* fixture.fs.readFileString(`${orphan}/tracked.txt`)).toBe("original\n");
+          expect(yield* fixture.fs.readFileString(`${orphan}/tracked.txt`)).toBe(trackedContents);
           expect(yield* fixture.fs.readFileString(`${outside}/external`)).toBe("outside data");
           expect(
             (yield* fixture.command(orphan, ["rev-parse", "--is-inside-work-tree"])).stdout.trim(),
@@ -2775,9 +2845,7 @@ describe("orphan worktree reports", () => {
     (platform) =>
       runCleanupTest(
         Effect.gen(function* () {
-          const fixture = yield* cleanupFixture().pipe(
-            Effect.provideService(HostProcess.Platform, platform),
-          );
+          const fixture = yield* casingCleanupFixture(platform);
           fixture.setThreads([]);
           const referenced = fixture.managedPath("repository", "Referenced");
           const project = fixture.managedPath("repository", "Project");
@@ -2806,9 +2874,7 @@ describe("orphan worktree reports", () => {
     ([platform, field]) =>
       runCleanupTest(
         Effect.gen(function* () {
-          const fixture = yield* cleanupFixture().pipe(
-            Effect.provideService(HostProcess.Platform, platform),
-          );
+          const fixture = yield* casingCleanupFixture(platform);
           const upper = fixture.worktree.toUpperCase();
           yield* fixture.openTerminal(
             field === "cwd"
@@ -2830,9 +2896,7 @@ describe("orphan worktree reports", () => {
     (platform) =>
       runCleanupTest(
         Effect.gen(function* () {
-          const fixture = yield* cleanupFixture().pipe(
-            Effect.provideService(HostProcess.Platform, platform),
-          );
+          const fixture = yield* casingCleanupFixture(platform);
           fixture.setOpenSessionCwd(fixture.worktree.toUpperCase());
           const report = yield* fixture.service.runNow;
           expect(report.entries[0]).toMatchObject(
@@ -2987,8 +3051,9 @@ describe("storage cleanup reports and local file policies", () => {
       Effect.gen(function* () {
         yield* TestClock.setTime(NOW_MS);
         const fixture = yield* cleanupFixture();
-        const scratchRoot = `${fixture.config.baseDir}/scratch`;
-        const folder = `${scratchRoot}/quiet-otter`;
+        const path = yield* Path.Path;
+        const scratchRoot = path.join(fixture.config.baseDir, "scratch");
+        const folder = path.join(scratchRoot, "quiet-otter");
         yield* fixture.fs.makeDirectory(folder, { recursive: true });
         yield* fixture.fs.writeFileString(`${folder}/notes.md`, "scratch\n");
         fixture.setProjectRoots([scratchRoot]);
@@ -3043,15 +3108,16 @@ describe("storage cleanup reports and local file policies", () => {
         Effect.gen(function* () {
           yield* TestClock.setTime(NOW_MS);
           const fixture = yield* cleanupFixture();
-          const scratchRoot = `${fixture.config.baseDir}/scratch`;
-          const folder = `${scratchRoot}/quiet-otter`;
+          const path = yield* Path.Path;
+          const scratchRoot = path.join(fixture.config.baseDir, "scratch");
+          const folder = path.join(scratchRoot, "quiet-otter");
           yield* fixture.fs.makeDirectory(
             repository === undefined ? folder : `${folder}/${repository}`,
             { recursive: true },
           );
           yield* fixture.fs.writeFileString(`${folder}/notes.md`, "scratch\n");
           // No thread owns this one, so it is listed and never removed.
-          const leftover = `${scratchRoot}/leftover`;
+          const leftover = path.join(scratchRoot, "leftover");
           yield* fixture.fs.makeDirectory(leftover);
           yield* fixture.fs.utimes(leftover, 1, 1);
           fixture.setProjectRoots([scratchRoot]);
@@ -3100,10 +3166,7 @@ describe("storage cleanup reports and local file policies", () => {
         ])).stdout.trim();
         // Stands in for root-owned files a container wrote into the worktree's git dir.
         const stuck = `${adminDir}/scratch/fanal`;
-        yield* fixture.fs.makeDirectory(stuck, { recursive: true });
-        yield* fixture.fs.writeFileString(`${stuck}/f`, "x\n");
-        yield* fixture.fs.chmod(stuck, 0o555);
-        yield* Effect.addFinalizer(() => fixture.fs.chmod(stuck, 0o755).pipe(Effect.ignore));
+        const release = yield* blockMetadataRemoval(stuck);
         yield* fixture.service.runNow;
         // Git may delete these before it reaches the folder it cannot, and then stops listing
         // the worktree.
@@ -3118,14 +3181,17 @@ describe("storage cleanup reports and local file policies", () => {
         ]);
         expect((yield* fixture.service.runNow).entries).toEqual(later.entries);
         expect(yield* fixture.fs.exists(stuck)).toBe(true);
-        yield* fixture.fs.chmod(stuck, 0o755);
+        yield* release;
         expect((yield* fixture.service.runNow).entries).toEqual([
           expect.objectContaining({ path: fixture.worktree, outcome: "removed" }),
         ]);
         expect(yield* fixture.fs.exists(adminDir)).toBe(false);
         expect((yield* fixture.service.runNow).entries).toEqual([]);
         // An unreadable record may still name leftovers, so it is reported and kept as it is.
-        const record = `${fixture.config.stateDir}/storage-cleanup-leftovers.json`;
+        const record = (yield* Path.Path).join(
+          fixture.config.stateDir,
+          "storage-cleanup-leftovers.json",
+        );
         yield* fixture.fs.writeFileString(record, "{");
         expect((yield* fixture.service.runNow).entries).toEqual([
           expect.objectContaining({ path: record, outcome: "failed" }),
@@ -3143,13 +3209,10 @@ describe("storage cleanup reports and local file policies", () => {
           "--absolute-git-dir",
         ])).stdout.trim();
         const stuck = `${adminDir}/scratch`;
-        yield* fixture.fs.makeDirectory(stuck);
-        yield* fixture.fs.writeFileString(`${stuck}/f`, "x\n");
-        yield* fixture.fs.chmod(stuck, 0o555);
-        yield* Effect.addFinalizer(() => fixture.fs.chmod(stuck, 0o755).pipe(Effect.ignore));
+        const release = yield* blockMetadataRemoval(stuck);
         yield* fixture.service.runNow;
         // The user repairs and prunes the leftover, then the thread resumes under the same name.
-        yield* fixture.fs.chmod(stuck, 0o755);
+        yield* release;
         yield* fixture.command(fixture.repo, ["worktree", "prune"]);
         yield* fixture.command(fixture.repo, ["worktree", "add", fixture.worktree, "feature"]);
         // Only the cleanup rules remove it now: its metadata is no longer a leftover.
@@ -3210,7 +3273,7 @@ describe("storage cleanup reports and local file policies", () => {
             reason: "Contains a project checkout",
           });
           expect(yield* fixture.fs.readFileString(`${fixture.worktree}/tracked.txt`)).toBe(
-            "original\n",
+            trackedContents,
           );
         }),
       ),
@@ -3272,13 +3335,13 @@ describe("storage cleanup reports and local file policies", () => {
             }),
           );
           setPolicy("tracked-changes");
-          const nodeModules = `${worktree}/node_modules`;
-          yield* fs.makeDirectory(`${nodeModules}/.pnpm/pkg@1.0.0`, { recursive: true });
+          const path = yield* Path.Path;
+          const nodeModules = path.join(worktree, "node_modules");
+          const packageDir = path.join(nodeModules, ".pnpm", "pkg@1.0.0");
+          const packageFile = path.join(packageDir, "index.js");
+          yield* fs.makeDirectory(packageDir, { recursive: true });
           yield* fs.makeDirectory(`${nodeModules}/.vite`);
-          yield* fs.writeFileString(
-            `${nodeModules}/.pnpm/pkg@1.0.0/index.js`,
-            "clone ".repeat(10_000),
-          );
+          yield* fs.writeFileString(packageFile, "clone ".repeat(10_000));
           yield* fs.writeFileString(`${nodeModules}/.vite/deps.js`, "cache");
           if (store !== "no-manifest")
             yield* fs.writeFileString(
@@ -3291,7 +3354,7 @@ describe("storage cleanup reports and local file policies", () => {
             ),
             `${nodeModules}/.vite/deps.js`,
             ...(store === "no-manifest" ? [] : [`${nodeModules}/.modules.yaml`]),
-            ...(store === "same-device" ? [] : [`${nodeModules}/.pnpm/pkg@1.0.0/index.js`]),
+            ...(store === "same-device" ? [] : [packageFile]),
           ];
           const bytes = (yield* Effect.forEach(counted, (file) => allocatedBytes(fs, file))).reduce(
             (sum, size) => sum + size,
@@ -3299,9 +3362,7 @@ describe("storage cleanup reports and local file policies", () => {
           );
           const report = yield* service.runNow;
           expect(report.entries[0]).toMatchObject({ outcome: "removed", bytes });
-          expect(statted.includes(`${nodeModules}/.pnpm/pkg@1.0.0/index.js`)).toBe(
-            store !== "same-device",
-          );
+          expect(statted.includes(packageFile)).toBe(store !== "same-device");
         }),
       ),
   );
@@ -3451,7 +3512,7 @@ describe("storage cleanup reports and local file policies", () => {
         );
         yield* fs.makeDirectory(`${fixture.worktree}/node_modules/pkg`, { recursive: true });
         yield* fs.writeFileString(`${fixture.worktree}/node_modules/pkg/index.js`, "export {};\n");
-        slowPath = `${yield* fs.realPath(fixture.worktree)}/node_modules`;
+        slowPath = (yield* Path.Path).join(yield* fs.realPath(fixture.worktree), "node_modules");
         const run = yield* fixture.service.runNow.pipe(Effect.forkChild);
         yield* Deferred.await(walking);
         yield* TestClock.adjust("31 seconds");
@@ -3635,9 +3696,11 @@ describe("storage cleanup reports and local file policies", () => {
           threadTitle: "Thread",
         });
         expect(locked?.reason).toContain("Git index is locked");
-        expect(yield* fs.readFileString(`${worktree}/tracked.txt`)).toBe("original\n");
+        expect(yield* fs.readFileString(`${worktree}/tracked.txt`)).toBe(trackedContents);
         yield* fs.remove(`${index.trim()}.lock`);
         const gitFile = yield* fs.readFileString(`${worktree}/.git`);
+        // Windows refuses to truncate Git's hidden pointer with the default write flag.
+        yield* fs.remove(`${worktree}/.git`);
         yield* fs.writeFileString(`${worktree}/.git`, "gitdir: /missing-git-directory\n");
         expect((yield* service.runNow).entries[0]).toMatchObject(changed);
         yield* fs.writeFileString(`${worktree}/.git`, gitFile);
@@ -3905,13 +3968,12 @@ describe("storage cleanup reports and local file policies", () => {
         const trackingRef = yield* fs.readFileString(`${repo}/.git/refs/remotes/origin/main`);
         yield* fs.writeFileString(`${repo}/.git/refs/remotes/origin/main 2`, trackingRef);
         const fetchLog = `${remote}/fetches.log`;
-        const uploadPack = `${remote}/upload-pack.sh`;
-        yield* fs.writeFileString(
-          uploadPack,
-          `#!/bin/sh\necho fetch >> '${fetchLog}'\nexec git-upload-pack "$@"\n`,
-        );
-        yield* fs.chmod(uploadPack, 0o755);
-        yield* command(repo, ["config", "remote.origin.uploadpack", uploadPack]);
+        // Git runs this through its own shell and passes the bare repository as the first argument.
+        yield* command(repo, [
+          "config",
+          "remote.origin.uploadpack",
+          'f() { echo fetch >> "$1/fetches.log"; git upload-pack "$@"; }; f',
+        ]);
 
         const report = yield* service.runNow;
         expect((yield* fs.readFileString(fetchLog)).trim().split("\n")).toHaveLength(1);
