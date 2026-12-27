@@ -9,6 +9,7 @@ import {
   TUNNEL_MAX_FRAME_BYTES,
   base64ToBytes,
   bytesToBase64,
+  type TunnelPushParams,
   type TunnelUpFrame,
 } from "@raylane/surface-bridge/tunnel";
 
@@ -72,7 +73,7 @@ export class DesktopRelayTunnel {
   private nextStreamId = 0;
   private nextPushSeq = 0;
   private lastAppliedSeq = 0;
-  private lastAckedSeq = 0;
+  private lastSentAckSeq = 0;
   private readonly streams = new Map<number, LocalClientStream>();
   private readonly pendingFrames: PendingUpFrame[] = [];
   private queuedUpBytes = 0;
@@ -80,6 +81,7 @@ export class DesktopRelayTunnel {
   private pendingCreditBytes = 0;
   private flushTimer: ReturnType<typeof setTimeout> | undefined;
   private flushing = false;
+  private inFlightFrameSession: string | undefined;
   private socketsPaused = false;
   private stopped = false;
 
@@ -172,7 +174,8 @@ export class DesktopRelayTunnel {
     this.tunnelSessionId = makeTunnelSessionId();
     this.nextPushSeq = 0;
     this.lastAppliedSeq = 0;
-    this.lastAckedSeq = 0;
+    this.lastSentAckSeq = 0;
+    this.inFlightFrameSession = undefined;
     if (this.streamAbort) {
       this.transportHandoverRequested = true;
       this.streamAbort.abort();
@@ -254,7 +257,7 @@ export class DesktopRelayTunnel {
     this.pendingCreditBytes += bytes;
     const immediate =
       this.pendingCreditBytes >= CREDIT_FLUSH_THRESHOLD_BYTES ||
-      this.lastAppliedSeq - this.lastAckedSeq >= 16;
+      this.lastAppliedSeq - this.lastSentAckSeq >= 16;
     this.scheduleFlush(immediate);
   }
 
@@ -285,8 +288,9 @@ export class DesktopRelayTunnel {
     try {
       while (!this.stopped) {
         const hasAckOrCredits =
-          this.pendingCreditBytes > 0 || this.lastAppliedSeq > this.lastAckedSeq;
-        if (this.pendingFrames.length === 0 && !hasAckOrCredits) break;
+          this.pendingCreditBytes > 0 || this.lastAppliedSeq > this.lastSentAckSeq;
+        const frameLimit = this.inFlightFrameSession ? 0 : TUNNEL_MAX_BATCH_FRAMES;
+        if (!hasAckOrCredits && (frameLimit === 0 || this.pendingFrames.length === 0)) break;
 
         if (this.connector.getSnapshot().phase !== "connected") {
           await sleep(150, this.lifecycle.signal);
@@ -295,7 +299,7 @@ export class DesktopRelayTunnel {
 
         const batchFrames: TunnelUpFrame[] = [];
         let batchBytes = 0;
-        while (this.pendingFrames.length > 0 && batchFrames.length < TUNNEL_MAX_BATCH_FRAMES) {
+        while (this.pendingFrames.length > 0 && batchFrames.length < frameLimit) {
           const next = this.pendingFrames[0]!;
           if (batchFrames.length > 0 && batchBytes + next.approxBytes > TUNNEL_MAX_BATCH_BYTES) {
             break;
@@ -331,41 +335,47 @@ export class DesktopRelayTunnel {
           frames: batchFrames,
         };
 
-        let pushed = false;
-        for (let attempt = 0; attempt <= MAX_PUSH_RETRIES && !this.stopped; attempt++) {
-          if (this.tunnelSessionId !== sessionId) {
-            pushed = true;
-            break;
-          }
-          try {
-            await this.connector.pushTunnel(payload, this.lifecycle.signal);
-            this.lastAckedSeq = Math.max(this.lastAckedSeq, ackSeq);
-            pushed = true;
-            break;
-          } catch (error) {
-            if (this.stopped || this.lifecycle.signal.aborted) return;
-            if (error instanceof RelayHttpError && (error.status === 403 || error.status === 409)) {
-              if (error.status === 403) {
-                this.stop("Remote tunnel requires Full control access on the host.");
-                return;
-              }
-              this.resetTunnelSession();
-              pushed = true;
-              break;
-            }
-            if (attempt < MAX_PUSH_RETRIES) {
-              await sleep(Math.min(1_500, 150 * 2 ** attempt), this.lifecycle.signal);
-            }
-          }
-        }
-
-        if (!pushed && !this.stopped) {
-          this.resetTunnelSession();
+        this.lastSentAckSeq = ackSeq;
+        if (batchFrames.length === 0) {
+          await this.pushWithRetry(payload);
+        } else {
+          // Keep one data batch in flight. Control pushes can return credit while it drains.
+          this.inFlightFrameSession = sessionId;
+          void this.pushWithRetry(payload).finally(() => {
+            if (this.inFlightFrameSession !== sessionId) return;
+            this.inFlightFrameSession = undefined;
+            this.scheduleFlush(true);
+          });
         }
       }
     } finally {
       this.flushing = false;
     }
+  }
+
+  private async pushWithRetry(payload: TunnelPushParams): Promise<void> {
+    const { tunnelSessionId } = payload;
+    for (let attempt = 0; attempt <= MAX_PUSH_RETRIES; attempt++) {
+      if (this.stopped || this.tunnelSessionId !== tunnelSessionId) return;
+      try {
+        await this.connector.pushTunnel(payload, this.lifecycle.signal);
+        return;
+      } catch (error) {
+        if (this.stopped || this.tunnelSessionId !== tunnelSessionId) return;
+        if (error instanceof RelayHttpError) {
+          if (error.status === 403) {
+            this.stop("Remote tunnel requires Full control access on the host.");
+            return;
+          }
+          // A control push may overtake its preceding data batch on a different transport.
+          if (error.status === 409 && payload.frames.length > 0) break;
+        }
+        if (attempt < MAX_PUSH_RETRIES) {
+          await sleep(Math.min(1_500, 150 * 2 ** attempt), this.lifecycle.signal);
+        }
+      }
+    }
+    this.resetTunnelSession();
   }
 
   private async runDownstreamLoop(): Promise<void> {

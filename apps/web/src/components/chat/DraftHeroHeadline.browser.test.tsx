@@ -13,8 +13,9 @@ import { page, userEvent } from "vite-plus/test/browser";
 
 import { AppRoot } from "~/AppRoot";
 import { openCommandPalette } from "~/commandPaletteBus";
-// The draft route loads ChatView lazily; importing it here keeps its first transform out of the test's timeout.
+// Load the split route's chat and dock modules before timing the project picker workflow.
 import "~/components/ChatView";
+import "~/raylane/RaylaneShell";
 import { DraftId, useComposerDraftStore } from "~/composerDraftStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { getRouter } from "~/router";

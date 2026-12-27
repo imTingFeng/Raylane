@@ -151,15 +151,24 @@ export function watchServerLogic(
       report("rejected");
     }
   };
+  let watcher: NodeFS.FSWatcher | undefined;
   try {
     NodeFS.mkdirSync(directory, { recursive: true });
+    // Arm the directory before reading. An atomic rename can beat watchFile's first async stat.
+    watcher = NodeFS.watch(directory, { persistent: false }, (_, name) => {
+      if (name === "current.server") reload();
+    });
+    watcher.on("error", () => {
+      watcher?.close();
+      reset("disabled");
+    });
     reload();
-    NodeFS.watchFile(file, { persistent: false, interval: 1000 }, reload);
   } catch {
+    watcher?.close();
     reset("disabled");
   }
   return () => {
-    NodeFS.unwatchFile(file, reload);
+    watcher?.close();
     active = bundled;
   };
 }

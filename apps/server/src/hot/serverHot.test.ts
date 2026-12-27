@@ -16,7 +16,8 @@ it("updates existing references, retains the last valid snapshot on rejection an
   const file = NodePath.join(base, "current.server");
   const state = () =>
     JSON.parse(NodeFS.readFileSync(NodePath.join(base, "status.json"), "utf8")).state as string;
-  const publish = (target = version, corrupt = false) => {
+  const pending = file + ".tmp";
+  const writeSnapshot = (path: string, target = version, corrupt = false) => {
     const code =
       'var RaylaneLogic={quotaFamily(id){if(id==="invalid") throw Error();return "Updated"},renewalCooldownMs(){return 120000},defaultRouteForStrategy(){return "direct"}}';
     const body = Buffer.from(
@@ -24,20 +25,22 @@ it("updates existing references, retains the last valid snapshot on rejection an
     );
     const signature = NodeCrypto.sign("sha256", body, privateKey);
     if (corrupt) signature.fill(0);
-    NodeFS.writeFileSync(file + ".tmp", Buffer.concat([signature, body]));
-    NodeFS.renameSync(file + ".tmp", file);
+    NodeFS.writeFileSync(path, Buffer.concat([signature, body]));
   };
   const { quotaFamily, renewalCooldownMs } = serverLogic;
-  publish("0.1.0-local.33");
+  writeSnapshot(file, "0.1.0-local.33");
+  // Stage the valid replacement so no signing work separates startup from the rename.
+  writeSnapshot(pending);
   const stop = watchServerLogic(dir, { version, modulus });
   try {
     expect(state()).toBe("rejected");
     expect(quotaFamily("gemini-test")).toBe("Gemini");
-    publish();
+    NodeFS.renameSync(pending, file);
     await expect.poll(state, { timeout: 5000 }).toBe("applied");
     expect(renewalCooldownMs()).toBe(120000);
     expect(quotaFamily("gemini-test")).toBe("Updated");
-    publish(version, true);
+    writeSnapshot(pending, version, true);
+    NodeFS.renameSync(pending, file);
     await expect.poll(state, { timeout: 5000 }).toBe("rejected");
     expect(quotaFamily("gemini-test")).toBe("Updated");
     expect(quotaFamily("invalid")).toBe("invalid");

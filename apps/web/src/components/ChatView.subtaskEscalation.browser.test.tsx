@@ -12,6 +12,7 @@ import { AppRoot } from "~/AppRoot";
 // Load the split route's chat and dock modules before timing the selection workflow.
 import "~/components/ChatView";
 import "~/raylane/RaylaneShell";
+import { useWorkspaceLayoutStore } from "~/components/workspace/workspaceLayoutStore";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { getRouter } from "~/router";
@@ -98,6 +99,8 @@ it("shows Escalate to L1 on L1 selection toolbar, creates sibling L1 draft witho
     acceptCommands: true,
   });
   enableTestSettings();
+  // Start on the routed chat, even if a previous test persisted a different active dock tab.
+  useWorkspaceLayoutStore.getState().resetLayout();
   await page.viewport(1400, 900);
 
   const router = getRouter(

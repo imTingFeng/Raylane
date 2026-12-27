@@ -168,6 +168,15 @@ describe("RemoteTunnelManager & RelayClientConnector E2EE tunnel", () => {
       expect(write).toHaveBeenCalledTimes(1);
       expect(acknowledged).not.toHaveBeenCalled();
 
+      const control = await manager.push("device", {
+        tunnelSessionId,
+        pushSeq: 3,
+        ackSeq: 0,
+        credits: [[1, 1024]],
+        frames: [],
+      });
+      expect(control.appliedPushSeq).toBe(3);
+      expect(acknowledged).not.toHaveBeenCalled();
       if (event === "close") socket.destroy();
       else socket.emit("drain");
       expect(await first).toEqual({ ok: true, appliedPushSeq: 2 });

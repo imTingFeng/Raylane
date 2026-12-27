@@ -2,7 +2,7 @@
 import * as NodeCrypto from "node:crypto";
 import * as NodeHttp from "node:http";
 import * as NodeNet from "node:net";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { RelayClientConnector, RelayClientSnapshot } from "@raylane/surface-bridge/client";
 import { RelayHttpError } from "@raylane/surface-bridge/client";
 import {
@@ -195,6 +195,55 @@ describe("DesktopRelayTunnel", () => {
     while (cleanups.length > 0) {
       await cleanups.pop()?.();
     }
+  });
+
+  it("returns downstream credit while the host is still draining an upload", async () => {
+    const server = NodeNet.createServer((socket) => {
+      socket.pipe(socket);
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    cleanups.push(() => new Promise<void>((resolve) => server.close(() => resolve())));
+    const addr = server.address();
+    if (!addr || typeof addr === "string") throw new Error("Expected TCP address");
+    const bridge = makeFakeHostBridge(addr.port);
+    cleanups.push(() => bridge.destroyAll());
+    const send = bridge.connector.pushTunnel.bind(bridge.connector);
+    const credit = Promise.withResolvers<TunnelPushParams>();
+    const drained = Promise.withResolvers<void>();
+    let uploadSeq = 0;
+    let overtakingControl: TunnelPushParams | undefined;
+    vi.spyOn(bridge.connector, "pushTunnel").mockImplementation(async (params) => {
+      if (params.credits?.length && !overtakingControl) {
+        overtakingControl = params;
+        throw new RelayHttpError(409, "Out-of-order tunnel push sequence.");
+      }
+      const reply = await send(params);
+      if (params.frames.some((frame) => frame.op === "data")) {
+        uploadSeq = params.pushSeq;
+        await credit.promise;
+        drained.resolve();
+      } else if (params.credits?.length) {
+        credit.resolve(params);
+      }
+      return reply;
+    });
+    const tunnel = new DesktopRelayTunnel(bridge.connector);
+    cleanups.push(() => tunnel.stop());
+    const endpoint = await tunnel.start();
+    const client = NodeNet.createConnection({ host: "127.0.0.1", port: endpoint.port });
+    cleanups.push(() => {
+      client.destroy();
+    });
+    client.resume();
+    client.write("ping");
+
+    const control = await credit.promise;
+    expect(control).toEqual(overtakingControl);
+    expect(control.frames).toEqual([]);
+    expect(control.pushSeq).toBe(uploadSeq + 1);
+    expect(control.ackSeq).toBe(1);
+    expect(control.credits).toEqual([[1, 4]]);
+    await drained.promise;
   });
 
   it("multiplexes HTTP + 192 KiB blob + WebSocket and survives live transport handover without dropping the WebSocket", async () => {
