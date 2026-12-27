@@ -8,6 +8,8 @@ import { createNodeRtcPeer } from "@raylane/surface-bridge/rtc-node";
 import { decodeRemoteBody, encodeRemoteReply } from "@raylane/surface-bridge/transport";
 import {
   TUNNEL_MAX_BATCH_BYTES,
+  TUNNEL_MAX_BATCH_FRAMES,
+  TUNNEL_MAX_REPLAY_FRAMES,
   TUNNEL_MAX_FRAME_BYTES,
   base64ToBytes,
   bytesToBase64,
@@ -154,6 +156,39 @@ describe("RemoteTunnelManager & RelayClientConnector E2EE tunnel", () => {
     expect((await reader.next()).value).toMatchObject({ seq: 2, streamId: 3 });
     expect((await reader.next()).value).toMatchObject({ seq: 3, streamId: 4 });
     await reader.return();
+  });
+
+  it("resets an active reader when the replay queue evicts an unread frame", async () => {
+    const manager = new RemoteTunnelManager({
+      maxStreams: 1,
+      dial: async () => new NodeNet.Socket(),
+    });
+    cleanups.push(() => manager.closeAll());
+    const tunnelSessionId = "session_0123456789abcdef";
+    let pushSeq = 0;
+    let streamId = 0;
+    const open = (count: number) =>
+      manager.push("device", {
+        tunnelSessionId,
+        pushSeq: ++pushSeq,
+        ackSeq: 0,
+        frames: Array.from({ length: count }, () => ({ op: "open", streamId: ++streamId })),
+      });
+    open(2);
+    const reader = manager.openStream("device", { tunnelSessionId }, new AbortController().signal);
+    expect((await reader.next()).value).toMatchObject({ kind: "ready" });
+    expect((await reader.next()).value).toMatchObject({ seq: 1 });
+    // One stream holds the slot. Every further open queues a close while the reader is suspended.
+    for (
+      let remaining = TUNNEL_MAX_REPLAY_FRAMES + 1;
+      remaining > 0;
+      remaining -= TUNNEL_MAX_BATCH_FRAMES
+    ) {
+      open(Math.min(remaining, TUNNEL_MAX_BATCH_FRAMES));
+    }
+    expect((await reader.next()).value).toEqual({ seq: 0, kind: "reset", reason: "replay_gap" });
+    expect((await reader.next()).done).toBe(true);
+    expect(manager.activeSessionCount).toBe(0);
   });
 
   it("applies the decoded byte limits to padded frames and batches", () => {

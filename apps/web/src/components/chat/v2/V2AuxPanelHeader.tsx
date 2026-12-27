@@ -122,32 +122,38 @@ export const V2AuxPanelHeader = memo(function V2AuxPanelHeader({
       ) : null}
       {kind === "preview" ? (
         <>
-          <button
-            type="button"
-            className="v2-aux-ghost"
-            disabled={!canBack}
-            onClick={() => onPreviewBack?.()}
-            aria-label={gt("Back")}
-          >
-            ←
-          </button>
-          <button
-            type="button"
-            className="v2-aux-ghost"
-            disabled={!canForward}
-            onClick={() => onPreviewForward?.()}
-            aria-label={gt("Forward")}
-          >
-            →
-          </button>
-          <button
-            type="button"
-            className="v2-aux-ghost"
-            onClick={() => onPreviewReload?.()}
-            aria-label={gt("Reload preview")}
-          >
-            ↻
-          </button>
+          {onPreviewBack ? (
+            <button
+              type="button"
+              className="v2-aux-ghost"
+              disabled={!canBack}
+              onClick={onPreviewBack}
+              aria-label={gt("Back")}
+            >
+              ←
+            </button>
+          ) : null}
+          {onPreviewForward ? (
+            <button
+              type="button"
+              className="v2-aux-ghost"
+              disabled={!canForward}
+              onClick={onPreviewForward}
+              aria-label={gt("Forward")}
+            >
+              →
+            </button>
+          ) : null}
+          {onPreviewReload ? (
+            <button
+              type="button"
+              className="v2-aux-ghost"
+              onClick={onPreviewReload}
+              aria-label={gt("Reload preview")}
+            >
+              ↻
+            </button>
+          ) : null}
           {onPreviewAnnotate ? (
             <button
               type="button"

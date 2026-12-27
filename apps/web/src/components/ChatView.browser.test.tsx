@@ -1887,6 +1887,36 @@ it("shows the side chat entry as an icon in the composer footer", async () => {
   expect(buttons[0]?.textContent).toBe("");
 });
 
+it("opens and closes a linked environment thread in the side panel without leaving the host chat", async () => {
+  const parent = threadWithHistory("linked-panel-parent", 1);
+  using _environment = installFakeEnvironment([parent]);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const path = `/${ENVIRONMENT_ID}/${parent.id}`;
+  const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
+  await router.load();
+  await using screen = await render(<AppRoot router={router} />, { router: false });
+  const editor = screen.getByRole("textbox", { name: `Message ${parent.title}`, exact: true });
+  await expect.element(editor).toBeVisible();
+  await act(() =>
+    useRightPanelStore.getState().openLinkedThread(scopeThreadRef(ENVIRONMENT_ID, parent.id), {
+      viaEnvironmentId: ENVIRONMENT_ID,
+      environmentId: EnvironmentId.make("linked-machine"),
+      threadId: ThreadId.make("linked-thread"),
+      label: "Build box",
+      title: "Remote build",
+    }),
+  );
+  const panel = screen.getByRole("complementary", { name: "Remote build" });
+  await expect.element(panel).toBeVisible();
+  expect(router.history.location.pathname).toBe(path);
+  await panel.getByRole("button", { name: "Close", exact: true }).click();
+  await expect.element(panel).not.toBeInTheDocument();
+  await expect.element(editor).toBeVisible();
+});
+
 it("selecting a side-chat tab focuses that side chat's composer", async () => {
   const style = document.createElement("style");
   style.textContent = stylesheet;

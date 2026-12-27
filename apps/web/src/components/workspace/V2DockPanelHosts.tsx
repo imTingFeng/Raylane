@@ -418,9 +418,6 @@ function V2PreviewAuxPane({
   const onSendAnnotation = usePreviewAnnotationSender(threadRef);
   const activeTabId = previewState.activeTabId;
   const activeSession = activeTabId ? previewState.sessions[activeTabId] : previewState.snapshot;
-  const activeOverlay = activeTabId
-    ? previewState.desktopByTabId[activeTabId]
-    : previewState.desktopOverlay;
   const activeNavStatus = activeSession?.navStatus;
   const previewUrl = activeNavStatus && "url" in activeNavStatus ? activeNavStatus.url : undefined;
 
@@ -433,8 +430,6 @@ function V2PreviewAuxPane({
       <V2AuxPanelHeader
         kind="preview"
         {...(previewUrl ? { previewUrl } : {})}
-        canBack={activeOverlay?.canGoBack ?? false}
-        canForward={activeOverlay?.canGoForward ?? false}
         onOpenExternal={(url) => {
           void ensureLocalApi()
             .shell.openExternal(url)

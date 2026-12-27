@@ -350,10 +350,16 @@ export type LinkedItemsSurface = Extract<
   { kind: "pull-request" | "issue" | "pull-requests" }
 >;
 
-export function isLinkedItemsSurface(
+export type LinkedPanelSurface =
+  | LinkedItemsSurface
+  | Extract<RightPanelSurface, { kind: "collaboration" | "linked-thread" }>;
+
+export function isLinkedPanelSurface(
   surface: RightPanelSurface | null,
-): surface is LinkedItemsSurface {
+): surface is LinkedPanelSurface {
   return (
+    surface?.kind === "linked-thread" ||
+    surface?.kind === "collaboration" ||
     surface?.kind === "issue" ||
     surface?.kind === "pull-request" ||
     surface?.kind === "pull-requests"

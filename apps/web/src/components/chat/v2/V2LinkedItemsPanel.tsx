@@ -12,10 +12,11 @@ import { ArrowLeftIcon, XIcon } from "lucide-react";
 import { lazy, Suspense } from "react";
 
 import type { ShortcutMatchContext } from "~/keybindings";
+import { linkedThreadTitle } from "~/linkedThreadSurface";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import {
   type LinkedItemsSurface,
-  type RightPanelSurface,
+  type LinkedPanelSurface,
   useRightPanelStore,
 } from "~/rightPanelStore";
 import { useQuietThreadShell, useServerConfigs } from "~/state/entities";
@@ -27,6 +28,9 @@ import { pullRequestPanelContext } from "../../pullRequest/pullRequestDetail.log
 import { ThreadDetailsIssueRows } from "../ThreadDetailsIssueRows";
 import { Spinner } from "../../ui/spinner";
 
+const LinkedThread = lazy(() =>
+  import("../LinkedThreadPane").then((m) => ({ default: m.LinkedThread })),
+);
 const FamilyCollaborationOverviewPanel = lazy(() =>
   import("../FamilyCollaborationOverviewPanel").then((m) => ({
     default: m.FamilyCollaborationOverviewPanel,
@@ -50,21 +54,25 @@ interface V2LinkedItemsPanelProps {
 
 export function V2LinkedItemsPanel(
   props: Omit<V2LinkedItemsPanelProps, "surface"> & {
-    readonly surface: LinkedItemsSurface | Extract<RightPanelSurface, { kind: "collaboration" }>;
+    readonly surface: LinkedPanelSurface;
   },
 ) {
   const gt = useGT();
   const { surface, threadRef } = props;
-  if (surface.kind !== "collaboration")
+  if (surface.kind !== "collaboration" && surface.kind !== "linked-thread")
     return <LinkedIssuesAndPullRequests {...props} surface={surface} />;
+  const title =
+    surface.kind === "linked-thread"
+      ? linkedThreadTitle(surface, gt("Thread on {label}", { label: surface.label }))
+      : gt("Multi-agent tree overview");
   return (
     <aside
-      data-v2-panel-kind="collaboration"
-      aria-label={gt("Multi-agent tree overview")}
+      data-v2-panel-kind={surface.kind}
+      aria-label={title}
       className="absolute inset-y-0 end-0 z-30 flex min-h-0 w-full max-w-md flex-col border-s bg-background shadow-sm lg:static lg:w-[min(42vw,28rem)] lg:shadow-none"
     >
       <header className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
-        <h2 className="flex-1 text-sm font-medium">{gt("Multi-agent tree overview")}</h2>
+        <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{title}</h2>
         <button
           type="button"
           className="v2-header-ghost"
@@ -75,7 +83,16 @@ export function V2LinkedItemsPanel(
         </button>
       </header>
       <Suspense fallback={<Spinner size="sm" />}>
-        <FamilyCollaborationOverviewPanel key={scopedThreadKey(threadRef)} threadRef={threadRef} />
+        {surface.kind === "linked-thread" ? (
+          <div className="min-h-0 flex-1">
+            <LinkedThread key={surface.id} panelRef={threadRef} surface={surface} visible />
+          </div>
+        ) : (
+          <FamilyCollaborationOverviewPanel
+            key={scopedThreadKey(threadRef)}
+            threadRef={threadRef}
+          />
+        )}
       </Suspense>
     </aside>
   );

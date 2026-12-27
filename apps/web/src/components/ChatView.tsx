@@ -210,7 +210,7 @@ import { FileMetadataThreadProvider } from "../hooks/FileMetadataThreadProvider"
 import { RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY } from "../rightPanelLayout";
 import { PopoverCreateHandle } from "./ui/popover";
 import {
-  isLinkedItemsSurface, // cobyte-idea-sync:raylane-web-ui-v2
+  isLinkedPanelSurface, // cobyte-idea-sync:raylane-web-ui-v2
   selectActiveRightPanelSurface,
   selectThreadPanelOpen,
   selectThreadRightPanelState,
@@ -1212,11 +1212,7 @@ export default function ChatView(props: ChatViewProps) {
       browserAvailable && visibleThreadPanel(state.layout, activeThreadRef, "preview") !== null,
   );
   const linkedSurface =
-    !embedded &&
-    (isLinkedItemsSurface(activeRightPanelSurface) ||
-      activeRightPanelSurface?.kind === "collaboration")
-      ? activeRightPanelSurface
-      : null;
+    !embedded && isLinkedPanelSurface(activeRightPanelSurface) ? activeRightPanelSurface : null;
   const rightPanelOpen =
     useWorkspaceLayoutStore((state) => activeThreadTool(state.layout, activeThreadRef) !== null) ||
     linkedSurface !== null;

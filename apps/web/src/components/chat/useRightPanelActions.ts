@@ -21,7 +21,7 @@ import {
 import { useDiffPanelStore } from "../../diffPanelStore";
 import { type ThreadPanelPresentation } from "../../rightPanelLayout";
 import {
-  isLinkedItemsSurface,
+  isLinkedPanelSurface,
   selectThreadPanelOpen,
   type RightPanelSurface,
   useRightPanelStore,
@@ -265,7 +265,7 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
     setMenuOwner(open ? threadKey : null);
   });
   const parkActiveTool = useStableCallback(() => {
-    if (activeThreadRef && isLinkedItemsSurface(activeRightPanelSurface)) {
+    if (activeThreadRef && isLinkedPanelSurface(activeRightPanelSurface)) {
       useRightPanelStore.getState().close(activeThreadRef);
       return true;
     }

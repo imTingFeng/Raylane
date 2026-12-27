@@ -534,9 +534,14 @@ export class RemoteTunnelManager {
     try {
       yield { seq: 0, kind: "ready", tunnelSessionId: session.tunnelSessionId };
       while (!signal.aborted && !session.destroyed && session.activeReaderId === readerId) {
-        // An ACK can remove the front of the queue while the reader is suspended at yield.
-        const first = session.replay[0];
-        const entry = first ? session.replay[Math.max(0, cursor + 1 - first.seq)] : undefined;
+        // ACKs and eviction both trim the contiguous replay prefix while yield is suspended.
+        const index = cursor - (session.lastSeq - session.replay.length);
+        if (index < 0) {
+          this.destroySession(session);
+          yield { seq: 0, kind: "reset", reason: "replay_gap" };
+          return;
+        }
+        const entry = session.replay[index];
         if (entry) {
           cursor = entry.seq;
           yield entry.frame;
