@@ -82,6 +82,7 @@ function makeFakeHostBridge(targetPort: number) {
   let streamOpens = 0;
   let waiter: (() => void) | undefined;
   let denyWith403 = false;
+  const firstClose = Promise.withResolvers<void>();
 
   const wake = () => {
     const fn = waiter;
@@ -157,6 +158,7 @@ function makeFakeHostBridge(targetPort: number) {
             cursor = frame.seq;
             sent = true;
             yield frame;
+            if (frame.kind === "close") firstClose.resolve();
             if (signal.aborted) return;
           }
           if (sent) continue;
@@ -176,6 +178,7 @@ function makeFakeHostBridge(targetPort: number) {
 
   return {
     connector,
+    firstClose: firstClose.promise,
     getStreamOpens: () => streamOpens,
     setDenyWith403: () => {
       denyWith403 = true;
@@ -197,16 +200,42 @@ describe("DesktopRelayTunnel", () => {
     }
   });
 
-  it("returns downstream credit while the host is still draining an upload", async () => {
-    const server = NodeNet.createServer((socket) => {
-      socket.pipe(socket);
-    });
+  async function connectLoopback(onConnection: (socket: NodeNet.Socket) => void) {
+    const server = NodeNet.createServer(onConnection);
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     cleanups.push(() => new Promise<void>((resolve) => server.close(() => resolve())));
     const addr = server.address();
     if (!addr || typeof addr === "string") throw new Error("Expected TCP address");
     const bridge = makeFakeHostBridge(addr.port);
     cleanups.push(() => bridge.destroyAll());
+    const tunnel = new DesktopRelayTunnel(bridge.connector);
+    cleanups.push(() => tunnel.stop());
+    const endpoint = await tunnel.start();
+    const client = NodeNet.createConnection({ host: "127.0.0.1", port: endpoint.port });
+    cleanups.push(() => {
+      client.destroy();
+    });
+    return { bridge, client };
+  }
+
+  it("drains a normal host close before disconnecting a slow local reader", async () => {
+    const size = 8 * 1024 * 1024;
+    const { bridge, client } = await connectLoopback((socket) => {
+      socket.end(Buffer.alloc(size, 0x7a));
+    });
+
+    // Hold the reader until both EOF and close have reached the tunnel with writes still queued.
+    client.pause();
+    await bridge.firstClose;
+    let received = 0;
+    for await (const chunk of client) received += chunk.byteLength;
+    expect(received).toBe(size);
+  });
+
+  it("returns downstream credit while the host is still draining an upload", async () => {
+    const { bridge, client } = await connectLoopback((socket) => {
+      socket.pipe(socket);
+    });
     const send = bridge.connector.pushTunnel.bind(bridge.connector);
     const credit = Promise.withResolvers<TunnelPushParams>();
     const drained = Promise.withResolvers<void>();
@@ -226,13 +255,6 @@ describe("DesktopRelayTunnel", () => {
         credit.resolve(params);
       }
       return reply;
-    });
-    const tunnel = new DesktopRelayTunnel(bridge.connector);
-    cleanups.push(() => tunnel.stop());
-    const endpoint = await tunnel.start();
-    const client = NodeNet.createConnection({ host: "127.0.0.1", port: endpoint.port });
-    cleanups.push(() => {
-      client.destroy();
     });
     client.resume();
     client.write("ping");

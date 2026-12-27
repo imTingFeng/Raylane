@@ -422,16 +422,11 @@ export class DesktopRelayTunnel {
               this.scheduleFlush(false);
               continue;
             }
-            const ok = stream.socket.write(bytes);
-            if (ok) {
-              this.recordCredit(frame.streamId, bytes.byteLength);
-            } else {
-              const sid = frame.streamId;
-              const len = bytes.byteLength;
-              stream.socket.once("drain", () => {
-                this.recordCredit(sid, len);
-              });
-            }
+            const { streamId } = frame;
+            const { byteLength } = bytes;
+            stream.socket.write(bytes, (error) => {
+              if (!error && !stream.hostClosed) this.recordCredit(streamId, byteLength);
+            });
           } else if (frame.kind === "eof") {
             if (stream && !stream.localClosed) {
               stream.socket.end();
@@ -440,10 +435,10 @@ export class DesktopRelayTunnel {
           } else if (frame.kind === "close") {
             if (stream) {
               stream.hostClosed = true;
-              stream.localClosed = true;
-              this.streams.delete(frame.streamId);
               this.pendingCredits.delete(frame.streamId);
-              stream.socket.destroy();
+              // Keep draining sockets tracked until local close so a reset can still abort them.
+              if (frame.reason !== undefined) stream.socket.destroy();
+              else stream.socket.destroySoon();
             }
             this.scheduleFlush(false);
           }
