@@ -71,9 +71,12 @@
 ### 6. 品牌更名收尾
 
 - [x] 排查运行时旧名、仓库地址、旧 GitHub 用户名、CLI 命令、环境变量和配置目录。
+- [x] 核对品牌分支与独立启动、Raylane 偏好优先和迁移保护逻辑，从源码重新构建并验证 Ghostty PTY 桥接模块。
 - [ ] 检查 Windows 启动器、快捷方式、卸载信息、安装包名称、图标与版本信息。
 - [x] 检查 GitHub Actions、主分支发布配置、README、开发文档与安装说明。
 - [ ] 核实迁移与恢复路径后清理不再需要的兼容逻辑，保留历史提交与设计归档。
+
+2026-12-27 · [集成核对记录](./brand-cleanup-audit.md#integration-review)从 `develop` 的 `4f4896ed` 开始对照保留的品牌分支 `8493e7b4`，先后纳入 `ae24a03d` 和 `78105473` 的改动。从源码重建的 PTY 桥接模块与仓库产物一致。[Windows 和 Ubuntu 变更检查](./brand-cleanup-audit.md#verification-at-78105473)均在默认时限内通过。macOS 上的 Swift 配对、实机安装、迁移恢复与正式签名仍需单独验收。
 
 2026-12-25 Windows · [品牌审计报告](./brand-cleanup-audit.md)记录了从 `develop` 的 `25274c87` 创建的 `chore/raylane-brand-cleanup` 分支。已勾选项限源码与配置审查。Windows 打包脚本及安装器配置测试已通过，安装后的快捷方式、注册表、卸载和版本资源仍待实机核对。外部服务、签名及迁移恢复仍待验收。
 
