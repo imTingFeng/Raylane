@@ -80,7 +80,7 @@ it.layer(NodeServices.layer)("ClaudeHome", (it) => {
   });
 
   it.effect(
-    "drops the launching Claude session and Electron's run-as-Node flag, and labels processes cobyte unless overridden",
+    "drops the launching Claude session and Electron's run-as-Node flag, and labels processes raylane unless overridden",
     () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
@@ -101,7 +101,7 @@ it.layer(NodeServices.layer)("ClaudeHome", (it) => {
         ];
 
         expect(yield* mergeClaudeProcessEnvironment({ homePath }, undefined, host)).toEqual({
-          CLAUDE_CODE_ENTRYPOINT: "cobyte",
+          CLAUDE_CODE_ENTRYPOINT: "raylane",
           KEEP: "1",
         });
         expect(yield* mergeClaudeProcessEnvironment({ homePath }, instance, host)).toEqual({

@@ -1,4 +1,4 @@
-import { EnvironmentId, type ServerSelfUpdateCapability } from "@cobyte/contracts";
+import { EnvironmentId, type ServerSelfUpdateCapability } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -99,13 +99,13 @@ describe("collectServerUpdateTargets", () => {
       ["no-scope", "no permission"],
       ["busy", "already updating"],
       ["manual", "needs a manual update"],
-      ["wsl-backend", "update CoByte on that machine"],
+      ["wsl-backend", "update Raylane on that machine"],
     ]);
   });
 
   it("says why a disconnected server was skipped when its connection says", () => {
     const replaced =
-      "This address now runs a different CoByte install (b7a4, not 0359). Remove this connection and add it again.";
+      "This address now runs a different Raylane install (b7a4, not 0359). Remove this connection and add it again.";
     const { skipped } = collectServerUpdateTargets(
       [
         machine("replaced", "0.0.40", "boot-service", {
@@ -200,7 +200,7 @@ describe("collectChannelSwitchTargets", () => {
     ]);
     expect(targets.every((target) => target.targetDatabaseMigration === 69)).toBe(true);
     expect(skipped.map((entry) => [entry.label, entry.reason])).toEqual([
-      ["newer-service", "run `t3 update --channel stable --allow-downgrade` there"],
+      ["newer-service", "run `raylane update --channel stable --allow-downgrade` there"],
       [
         "new-service",
         "its database has changes 0.1.3 does not support yet; stay on Beta until Stable has them",
@@ -369,7 +369,7 @@ describe("runUpdateEverything", () => {
 });
 
 describe("describeUpdateEverything", () => {
-  it("gives each machine one row with its CoByte and provider updates", () => {
+  it("gives each machine one row with its Raylane and provider updates", () => {
     const id = EnvironmentId.make;
     const { rows } = describeUpdateEverything({
       localVersion: "1.1.0",

@@ -1,6 +1,5 @@
-# On-demand Windows test lane. Manual only: nothing in the suite passes on
-# Windows yet, so this exists to give contributors (and agents) a cloud Windows
-# box to iterate against. Once the suite is green here, fold it into ci.yml.
+# Manual Windows lane for targeted checks or a full clean-run rehearsal.
+# Keep separate from the required Linux suite until hosted coverage is verified.
 #
 #   gh workflow run windows-tests.yml --ref <branch> -f package=packages/shared
 #   gh workflow run windows-tests.yml --ref <branch> -f package=apps/server \
@@ -62,7 +61,7 @@ jobs:
 
       - name: Ensure Electron runtime is installed
         if: inputs.package == '' || inputs.package == 'apps/desktop'
-        run: vp run --filter "@cobyte/desktop" ensure:electron
+        run: vp run --filter "@raylane/desktop" ensure:electron
 
       # `vp run ... test -- <files>` does not forward positional args to vitest,
       # so file-scoped runs call `vp test run` inside the package instead.
@@ -72,7 +71,7 @@ jobs:
           $package = '${{ inputs.package }}'
           $files = '${{ inputs.files }}'
           if ($package -eq '') {
-            vp run --parallel --concurrency-limit 4 --filter '!cobyte' --filter '!@cobyte/monorepo' test
+            vp run --parallel --concurrency-limit 4 --filter '!raylane' --filter '!@raylane/monorepo' test
           } elseif ($files -eq '') {
             vp run --filter "./$package" test
           } else {

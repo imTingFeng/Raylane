@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -165,7 +165,7 @@ describe("BrowserSession", () => {
           storage.root !== "" && partition.startsWith("persist:")
             ? `${storage.root}/Partitions/${partition}`
             : null,
-        getUserAgent: vi.fn(() => "Mozilla/5.0 Electron/41.5.0 cobyte/0.0.27"),
+        getUserAgent: vi.fn(() => "Mozilla/5.0 Electron/41.5.0 raylane/0.0.27"),
         setPermissionRequestHandler: vi.fn(),
         setPermissionCheckHandler: vi.fn(),
         setUserAgent: vi.fn(),
@@ -184,7 +184,7 @@ describe("BrowserSession", () => {
       const first = yield* browserSessions.getSession("scope-a");
       const second = yield* browserSessions.getSession("scope-a");
 
-      assert.strictEqual(partition, "persist:cobyte-preview-f051bb2c68cb7b2fe969");
+      assert.strictEqual(partition, "persist:raylane-preview-f051bb2c68cb7b2fe969");
       assert.strictEqual(first, second);
       assert.strictEqual(fromPartition.mock.calls.length, 1);
     }).pipe(Effect.provide(layer)),
@@ -203,7 +203,7 @@ describe("BrowserSession", () => {
 
       assert.strictEqual(
         yield* browserSessions.getPartition("scope-a"),
-        "persist:cobyte-preview-f051bb2c68cb7b2fe969",
+        "persist:raylane-preview-f051bb2c68cb7b2fe969",
       );
     }).pipe(Effect.provide(layer)),
   );
@@ -215,8 +215,8 @@ describe("BrowserSession", () => {
       const legacyDefault = yield* browserSessions.getPartition("a::b");
       const nondefaultProfile = yield* browserSessions.getPartition("a::b", true, "profile");
 
-      assert.strictEqual(legacyDefault, "persist:cobyte-preview-78f0be89237d77f7a70e");
-      assert.strictEqual(nondefaultProfile, "persist:cobyte-preview-profile-78f0be89237d77f7a70e");
+      assert.strictEqual(legacyDefault, "persist:raylane-preview-78f0be89237d77f7a70e");
+      assert.strictEqual(nondefaultProfile, "persist:raylane-preview-profile-78f0be89237d77f7a70e");
       assert.notStrictEqual(nondefaultProfile, legacyDefault);
       assert.isTrue(browserSessions.isPartition(legacyDefault));
       assert.isTrue(browserSessions.isPartition(nondefaultProfile));
@@ -226,9 +226,9 @@ describe("BrowserSession", () => {
   it.effect("keeps the native User-Agent except for the Electron token sent to Teams", () =>
     Effect.gen(function* () {
       const nativeUserAgent =
-        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) CoByte(Alpha)/0.0.33 Chrome/146.0.7680.216 Electron/41.5.0 Safari/537.36";
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Raylane(Alpha)/0.0.33 Chrome/146.0.7680.216 Electron/41.5.0 Safari/537.36";
       const teamsUserAgent =
-        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) CoByte(Alpha)/0.0.33 Chrome/146.0.7680.216 Safari/537.36";
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Raylane(Alpha)/0.0.33 Chrome/146.0.7680.216 Safari/537.36";
       fromPartition.mockReset();
       fromPartition.mockImplementation((partition: string) => {
         let userAgent = nativeUserAgent;
@@ -553,7 +553,7 @@ describe("BrowserSession", () => {
       getMediaAccessStatus.mockReset();
       getMediaAccessStatus.mockReturnValue("not-determined");
 
-      // A device macOS has not decided yet: ask the OS, which adds CoByte to Privacy & Security.
+      // A device macOS has not decided yet: ask the OS, which adds Raylane to Privacy & Security.
       assert.isTrue(yield* requestMedia("https://first.test/", ["video"]));
       assert.deepStrictEqual(askForMediaAccess.mock.calls, [["camera"]]);
       assert.strictEqual(showMessageBox.mock.calls.length, 1);
@@ -583,7 +583,7 @@ describe("BrowserSession", () => {
       // Only the microphone is blocked, so the message does not send the user looking for Camera.
       assert.strictEqual(
         showMessageBox.mock.calls[2]?.[0].message,
-        "macOS blocked CoByte from using your microphone",
+        "macOS blocked Raylane from using your microphone",
       );
       assert.isFalse(yield* requestMedia("https://second.test/", ["video", "audio"]));
       assert.strictEqual(showMessageBox.mock.calls.length, 3);
@@ -627,7 +627,7 @@ describe("BrowserSession", () => {
       assert.strictEqual(askForMediaAccess.mock.calls.length, 0);
       assert.strictEqual(
         yield* Deferred.await(recoveryShown),
-        "macOS blocked CoByte from using your camera and microphone",
+        "macOS blocked Raylane from using your camera and microphone",
       );
     }).pipe(Effect.provide(layerDarwin)),
   );
@@ -951,7 +951,7 @@ describe("BrowserSession", () => {
       assert.strictEqual(showMessageBox.mock.calls.length, 1);
       assert.isFalse(
         yield* (yield* FileSystem.FileSystem).exists(
-          `${browserSession!.storagePath}/cobyte-certificate-approvals.json`,
+          `${browserSession!.storagePath}/raylane-certificate-approvals.json`,
         ),
       );
     }).pipe(Effect.scoped, Effect.provide(Layer.merge(layer, NodeServices.layer))),
@@ -1023,7 +1023,7 @@ describe("BrowserSession", () => {
       yield* browserSessions.getSession("scope-a");
       const browserSession = sessions.get(partition);
       // What a clear whose removal failed leaves behind: memory forgot, the file did not.
-      const file = `${browserSession!.storagePath}/cobyte-certificate-approvals.json`;
+      const file = `${browserSession!.storagePath}/raylane-certificate-approvals.json`;
       yield* fileSystem.makeDirectory(browserSession!.storagePath!, { recursive: true });
       yield* fileSystem.writeFileString(
         file,

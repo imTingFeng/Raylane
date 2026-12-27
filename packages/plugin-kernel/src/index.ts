@@ -1,5 +1,5 @@
-export type { ContextXrayObserver } from "@cobyte/plugin-sdk/cacheGuard";
-export type { CoBytePluginManifest, PluginRuntimeDescriptor } from "@cobyte/plugin-sdk/manifest";
+export type { ContextXrayObserver } from "@raylane/plugin-sdk/cacheGuard";
+export type { RaylanePluginManifest, PluginRuntimeDescriptor } from "@raylane/plugin-sdk/manifest";
 export {
   decodeSignedPluginRegistryEnvelope,
   isApiVersionCompatible,
@@ -10,7 +10,7 @@ export {
   type PluginRegistryDocument,
   type PluginRegistryEntry,
   type SignedPluginRegistryEnvelope,
-} from "@cobyte/plugin-sdk/registry";
+} from "@raylane/plugin-sdk/registry";
 export * from "./hostModules.ts";
 export * from "./compiler.ts";
 export * from "./revision.ts";

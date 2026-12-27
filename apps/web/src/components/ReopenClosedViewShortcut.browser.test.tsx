@@ -1,5 +1,5 @@
-import type { ResolvedKeybindingsConfig, ScopedThreadRef } from "@cobyte/contracts";
-import { DEFAULT_RESOLVED_KEYBINDINGS } from "@cobyte/shared/keybindings";
+import type { ResolvedKeybindingsConfig, ScopedThreadRef } from "@raylane/contracts";
+import { DEFAULT_RESOLVED_KEYBINDINGS } from "@raylane/shared/keybindings";
 import {
   createMemoryHistory,
   createRootRoute,

@@ -2,8 +2,8 @@ import {
   BearerConnectionTarget,
   RelayConnectionTarget,
   SshConnectionTarget,
-} from "@cobyte/client-runtime/connection";
-import { EnvironmentId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/connection";
+import { EnvironmentId } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { folderDropTarget } from "./folderDrop";

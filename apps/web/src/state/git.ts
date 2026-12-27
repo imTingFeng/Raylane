@@ -1,4 +1,4 @@
-import { createGitEnvironmentAtoms } from "@cobyte/client-runtime/state/git";
+import { createGitEnvironmentAtoms } from "@raylane/client-runtime/state/git";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 

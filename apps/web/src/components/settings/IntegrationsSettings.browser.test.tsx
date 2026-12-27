@@ -1,6 +1,6 @@
-import { PrimaryConnectionTarget } from "@cobyte/client-runtime/connection";
-import { EnvironmentId, ProjectId, ServerConfig } from "@cobyte/contracts";
-import { DEFAULT_CLIENT_SETTINGS } from "@cobyte/contracts/settings";
+import { PrimaryConnectionTarget } from "@raylane/client-runtime/connection";
+import { EnvironmentId, ProjectId, ServerConfig } from "@raylane/contracts";
+import { DEFAULT_CLIENT_SETTINGS } from "@raylane/contracts/settings";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { expect, it, vi } from "vite-plus/test";
@@ -30,7 +30,7 @@ const config = Schema.decodeSync(ServerConfig)({
     policy: "loopback-browser",
     bootstrapMethods: ["one-time-token"],
     sessionMethods: ["browser-session-cookie"],
-    sessionCookieName: "cobyte_session",
+    sessionCookieName: "raylane_session",
   },
   cwd: "/workspace/browser",
   keybindingsConfigPath: "/workspace/keybindings.json",

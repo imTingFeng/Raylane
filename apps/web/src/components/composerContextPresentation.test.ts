@@ -1,4 +1,4 @@
-import { ChatAttachmentId, ComposerContextId, EnvironmentId, ThreadId } from "@cobyte/contracts";
+import { ChatAttachmentId, ComposerContextId, EnvironmentId, ThreadId } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { composerFileNeedsReattach } from "~/composerDraftStore";

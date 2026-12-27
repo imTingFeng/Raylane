@@ -1,7 +1,7 @@
 import { expect } from "e2e";
 
-import { COBYTE_HOME } from "../e2e.config.ts";
-import { makeState, runPromise, test, WEB } from "./cobyte.ts";
+import { RAYLANE_HOME } from "../e2e.config.ts";
+import { makeState, runPromise, test, WEB } from "./raylane.ts";
 
 test(
   "A worktree thread stopped mid-turn and moved to the project checkout runs its next message",
@@ -10,7 +10,7 @@ test(
     const project = await t3.project("demo");
     // The question recording waits for an answer, so the turn is running in its new worktree.
     const started = await runPromise(
-      makeState(COBYTE_HOME).cli(
+      makeState(RAYLANE_HOME).cli(
         [
           "thread",
           "start",

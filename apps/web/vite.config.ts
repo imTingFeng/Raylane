@@ -12,27 +12,32 @@ import { defineConfig, type Connect, type Plugin } from "vite-plus";
 import * as Hash from "effect/Hash";
 import pkg from "./package.json" with { type: "json" };
 
-import { DEV_PROXIED_PATH_PREFIXES } from "@cobyte/shared/devProxy";
+import { DEV_PROXIED_PATH_PREFIXES } from "@raylane/shared/devProxy";
 
 import { resolveIdentityDomain, loadRepoEnv } from "../../scripts/lib/public-config";
+import { resolveWebIconOverrides } from "../../scripts/lib/brand-assets";
 import { resolveTaggedSourceVersion } from "../../scripts/lib/tagged-source-version";
 import { thirdPartyLicensesPlugin } from "../../scripts/lib/third-party-licenses";
 import { tailwindPlugins } from "./vite/tailwind";
 import { warmBundledDevPlugin } from "./vite/warmBundledDev";
-import { formatAppDisplayName, resolveWebAppStageLabel } from "./src/branding.logic";
+import {
+  formatAppDisplayName,
+  resolveWebAppStageLabel,
+  WEB_PRODUCT_NAME,
+} from "./src/branding.logic";
 
 const repoEnv = loadRepoEnv();
 Object.assign(process.env, repoEnv);
 
 // Signal single-origin dev explicitly; loadRepoEnv can restore deleted URL keys from .env.
-const isSingleOriginDev = process.env.COBYTE_SINGLE_ORIGIN_DEV === "1";
+const isSingleOriginDev = process.env.RAYLANE_SINGLE_ORIGIN_DEV === "1";
 
 const port = Number(process.env.PORT ?? 5733);
 const explicitHost = process.env.HOST?.trim();
 const host = explicitHost || "localhost";
 const configuredWsUrl = isSingleOriginDev ? undefined : process.env.VITE_WS_URL?.trim();
 const configuredHttpUrl = isSingleOriginDev ? undefined : process.env.VITE_HTTP_URL?.trim();
-const configuredRelayUrl = repoEnv.VITE_COBYTE_RELAY_URL?.trim() || "";
+const configuredRelayUrl = repoEnv.VITE_RAYLANE_RELAY_URL?.trim() || "";
 const configuredIdentityPublishableKey = repoEnv.VITE_IDENTITY_PUBLISHABLE_KEY?.trim() || "";
 const configuredIdentityJwtTemplate = repoEnv.VITE_IDENTITY_JWT_TEMPLATE?.trim() || "";
 const configuredIdentityCliOAuthClientId = repoEnv.VITE_IDENTITY_CLI_OAUTH_CLIENT_ID?.trim() || "";
@@ -41,9 +46,9 @@ const configuredRelayTracingDataset = repoEnv.VITE_RELAY_OTLP_TRACES_DATASET?.tr
 const configuredRelayTracingToken = repoEnv.VITE_RELAY_OTLP_TRACES_TOKEN?.trim() || "";
 const configuredHostedAppChannel = process.env.VITE_HOSTED_APP_CHANNEL?.trim() || "";
 const configuredReleaseChannel =
-  process.env.COBYTE_BUILT_DEV === "1" ? "dev" : process.env.VITE_RELEASE_CHANNEL?.trim() || "";
+  process.env.RAYLANE_BUILT_DEV === "1" ? "dev" : process.env.VITE_RELEASE_CHANNEL?.trim() || "";
 const configuredDesktopUpdateRepository =
-  process.env.COBYTE_DESKTOP_UPDATE_REPOSITORY?.trim() ||
+  process.env.RAYLANE_DESKTOP_UPDATE_REPOSITORY?.trim() ||
   process.env.GITHUB_REPOSITORY?.trim() ||
   "";
 const configuredHostedAppUrl = (() => {
@@ -59,13 +64,13 @@ const configuredHostedAppUrl = (() => {
   }
   return undefined;
 })();
-const sourcemapEnv = process.env.COBYTE_WEB_SOURCEMAP?.trim().toLowerCase();
+const sourcemapEnv = process.env.RAYLANE_WEB_SOURCEMAP?.trim().toLowerCase();
 
 // `vp run dev --share --built` rebuilds on every change. The license manifest
 // is about 2 s of each build, and nothing in that mode reads it.
-const builtDev = process.env.COBYTE_BUILT_DEV === "1";
+const builtDev = process.env.RAYLANE_BUILT_DEV === "1";
 
-const bundledDevEnv = process.env.COBYTE_BUNDLED_DEV?.trim().toLowerCase();
+const bundledDevEnv = process.env.RAYLANE_BUNDLED_DEV?.trim().toLowerCase();
 const bundledDev = bundledDevEnv === "1" || bundledDevEnv === "true";
 
 // Bundled dev and `build --watch` pass Rolldown `exclude` but not Vite's default `ignored`, so
@@ -131,7 +136,17 @@ const browserTestProject = {
       enabled: true,
       headless: true,
       // UI assertions use English even when the host's system language differs.
-      provider: playwright({ contextOptions: { locale: "en-US" } }),
+      provider: playwright({
+        contextOptions: { locale: "en-US" },
+        ...(process.env.RAYLANE_TEST_BROWSER_CHANNEL
+          ? {
+              launchOptions: {
+                channel: process.env.RAYLANE_TEST_BROWSER_CHANNEL,
+                args: ["--disable-gpu"],
+              },
+            }
+          : {}),
+      }),
       instances: [{ browser: "chromium" }],
       screenshotFailures: false,
       commands: {
@@ -171,8 +186,8 @@ const renderScenariosProject = {
       commands: {
         ...browserTestProject.test.browser.commands,
         writeRenderReport: async (_context, scenario: string, json: string) => {
-          const directory = process.env.COBYTE_RENDER_REPORT_DIR;
-          if (!directory) throw new Error("COBYTE_RENDER_REPORT_DIR is not set");
+          const directory = process.env.RAYLANE_RENDER_REPORT_DIR;
+          if (!directory) throw new Error("RAYLANE_RENDER_REPORT_DIR is not set");
           await NodeFSP.writeFile(`${directory}/${scenario}.json`, json);
         },
       },
@@ -210,12 +225,12 @@ function resolveDevProxyTarget(
   }
 }
 
-const devProxyTarget = resolveDevProxyTarget(process.env.COBYTE_PORT, configuredWsUrl);
+const devProxyTarget = resolveDevProxyTarget(process.env.RAYLANE_PORT, configuredWsUrl);
 
 // Brotli quality 5 encodes in hundreds of ms; default quality 11 would replace transfer stalls with encode stalls.
 function devCompressionPlugin(): Plugin {
   return {
-    name: "cobyte:dev-compression",
+    name: "raylane:dev-compression",
     apply: "serve",
     configureServer(server) {
       server.middlewares.use(
@@ -231,7 +246,7 @@ function devCompressionPlugin(): Plugin {
 // which blanks the app at boot. Fail the build instead of shipping it.
 function chunkCycleGuardPlugin(): Plugin {
   return {
-    name: "cobyte:chunk-cycle-guard",
+    name: "raylane:chunk-cycle-guard",
     apply: "build",
     generateBundle(_options, bundle) {
       const done = new Set<string>();
@@ -255,7 +270,7 @@ function chunkCycleGuardPlugin(): Plugin {
 // a copy of every changed chunk from every rebuild. Fixed names overwrite the previous copy.
 function bundledDevStableNamesPlugin(): Plugin {
   return {
-    name: "cobyte:bundled-dev-stable-names",
+    name: "raylane:bundled-dev-stable-names",
     apply: "serve",
     outputOptions: (options) => ({
       ...options,
@@ -268,10 +283,11 @@ function bundledDevStableNamesPlugin(): Plugin {
 // Stamps index.html's title with the name branding.ts resolves once the app
 // loads, so a tab opens on the right channel instead of flashing another's.
 // Desktop swaps in its injected branding from an inline script in index.html.
-function bootstrapTitlePlugin(): Plugin {
+function bootstrapTitlePlugin(mode: string): Plugin {
   let development = false;
+  const baseName = WEB_PRODUCT_NAME;
   return {
-    name: "cobyte:bootstrap-title",
+    name: "raylane:bootstrap-title",
     configResolved(config) {
       // The same flag Vite exposes to the app as import.meta.env.DEV.
       development = !config.isProduction;
@@ -281,20 +297,39 @@ function bootstrapTitlePlugin(): Plugin {
         hostedAppChannel: configuredHostedAppChannel,
         development,
       });
-      const title = formatAppDisplayName({ baseName: "CoByte", stageLabel });
-      return html.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
+      const title = formatAppDisplayName({ baseName, stageLabel });
+      return html
+        .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
+        .replace('aria-label="Raylane splash screen"', `aria-label="${baseName} splash screen"`)
+        .replace('alt="Raylane"', `alt="${baseName}"`);
+    },
+    async writeBundle({ dir }) {
+      if (mode !== "client" || !dir) return;
+      for (const icon of resolveWebIconOverrides("client", dir)) {
+        await NodeFSP.copyFile(
+          new URL(`../../${icon.sourceRelativePath}`, import.meta.url),
+          icon.targetRelativePath,
+        );
+      }
+      const path = `${dir}/manifest.webmanifest`;
+      const manifest = JSON.parse(await NodeFSP.readFile(path, "utf8"));
+      await NodeFSP.writeFile(
+        path,
+        JSON.stringify({ ...manifest, name: baseName, short_name: baseName }),
+      );
     },
   };
 }
 
 // Allow Tailnet hosts for sharing; Tailscale-controlled DNS prevents attacker rebinding.
-const configuredAllowedHosts = (process.env.COBYTE_DEV_ALLOWED_HOSTS ?? "")
+const configuredAllowedHosts = (process.env.RAYLANE_DEV_ALLOWED_HOSTS ?? "")
   .split(",")
   .map((entry) => entry.trim())
   .filter((entry) => entry.length > 0);
 const allowedHosts = [".ts.net", ...configuredAllowedHosts];
 
-export default defineConfig(({ command }) => {
+export default defineConfig(({ command, mode }) => {
+  const clientOnly = mode === "client";
   // `vp dev` and `--built` dev pair this client with a server run from source, which reports the
   // manifest version. Only a production build is paired with a packed server.
   const configuredAppVersion =
@@ -327,7 +362,7 @@ export default defineConfig(({ command }) => {
           }
         },
       },
-      bootstrapTitlePlugin(),
+      bootstrapTitlePlugin(mode),
       devCompressionPlugin(),
       chunkCycleGuardPlugin(),
       builtDev
@@ -339,7 +374,9 @@ export default defineConfig(({ command }) => {
               { bundle: "web", path: new URL("./package.json", import.meta.url) },
               { bundle: "web", path: new URL("../remote/package.json", import.meta.url) },
               { bundle: "desktop", path: new URL("../remote/package.json", import.meta.url) },
-              { bundle: "server", path: new URL("../server/package.json", import.meta.url) },
+              ...(clientOnly
+                ? []
+                : [{ bundle: "server", path: new URL("../server/package.json", import.meta.url) }]),
               { bundle: "desktop", path: new URL("../desktop/package.json", import.meta.url) },
             ],
           }),
@@ -361,10 +398,10 @@ export default defineConfig(({ command }) => {
       ],
     },
     define: {
-      "import.meta.env.VITE_WS_URL": JSON.stringify(configuredWsUrl ?? ""),
+      "import.meta.env.VITE_WS_URL": JSON.stringify(clientOnly ? "" : (configuredWsUrl ?? "")),
       // Override .env URLs with empty values in single-origin dev so clients use window.location.origin.
-      "import.meta.env.VITE_HTTP_URL": JSON.stringify(configuredHttpUrl ?? ""),
-      "import.meta.env.VITE_COBYTE_RELAY_URL": JSON.stringify(configuredRelayUrl),
+      "import.meta.env.VITE_HTTP_URL": JSON.stringify(clientOnly ? "" : (configuredHttpUrl ?? "")),
+      "import.meta.env.VITE_RAYLANE_RELAY_URL": JSON.stringify(configuredRelayUrl),
       "import.meta.env.VITE_IDENTITY_PUBLISHABLE_KEY": JSON.stringify(
         configuredIdentityPublishableKey,
       ),
@@ -382,7 +419,7 @@ export default defineConfig(({ command }) => {
       "import.meta.env.VITE_RELAY_OTLP_TRACES_TOKEN": JSON.stringify(configuredRelayTracingToken),
       "import.meta.env.VITE_HOSTED_APP_URL": JSON.stringify(configuredHostedAppUrl ?? ""),
       "import.meta.env.VITE_HOSTED_APP_CHANNEL": JSON.stringify(configuredHostedAppChannel),
-      "import.meta.env.COBYTE_DESKTOP_UPDATE_REPOSITORY": JSON.stringify(
+      "import.meta.env.RAYLANE_DESKTOP_UPDATE_REPOSITORY": JSON.stringify(
         configuredDesktopUpdateRepository,
       ),
       "import.meta.env.VITE_RELEASE_CHANNEL": JSON.stringify(configuredReleaseChannel),
@@ -406,7 +443,7 @@ export default defineConfig(({ command }) => {
         clientFiles: ["./src/main.tsx"],
       },
       watch: { exclude: rolldownWatchExclude },
-      ...(devProxyTarget
+      ...(!clientOnly && devProxyTarget
         ? {
             // Share prefixes with the backend catch-all so the proxy and 404 lists cannot drift.
             proxy: Object.fromEntries(
@@ -439,7 +476,7 @@ export default defineConfig(({ command }) => {
       devSourcemap: buildSourcemap !== false,
     },
     build: {
-      outDir: "dist",
+      outDir: clientOnly ? "dist-client" : "dist",
       emptyOutDir: true,
       manifest: true,
       sourcemap: buildSourcemap,

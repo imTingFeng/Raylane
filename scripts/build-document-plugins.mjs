@@ -128,7 +128,7 @@ for (const [kind, name] of [
     }
     clientAssets.sort((a, b) => a.path.localeCompare(b.path));
     await NodeFSP.writeFile(
-      NodePath.join(stage, "cobyte-plugin.json"),
+      NodePath.join(stage, "raylane-plugin.json"),
       JSON.stringify(
         {
           id: pluginId,
@@ -154,7 +154,7 @@ for (const [kind, name] of [
       archive,
       "-C",
       stage,
-      "cobyte-plugin.json",
+      "raylane-plugin.json",
       "client",
       "dist",
       "notices",

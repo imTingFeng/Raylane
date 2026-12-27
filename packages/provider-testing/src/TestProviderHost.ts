@@ -1,9 +1,9 @@
-import { DEFAULT_SERVER_SETTINGS, type ServerSettings } from "@cobyte/contracts";
+import { DEFAULT_SERVER_SETTINGS, type ServerSettings } from "@raylane/contracts";
 import {
   noCompatibilityPolicy,
   type ProviderCompatibilityLookup,
-} from "@cobyte/provider-core/server/compatibility";
-import * as ProviderHost from "@cobyte/provider-core/server/ProviderHost";
+} from "@raylane/provider-core/server/compatibility";
+import * as ProviderHost from "@raylane/provider-core/server/ProviderHost";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -23,7 +23,7 @@ export interface TestProviderHostOptions {
 export class TestProviderHostSettings extends Context.Service<
   TestProviderHostSettings,
   { readonly set: (settings: ServerSettings) => Effect.Effect<void> }
->()("@cobyte/provider-testing/TestProviderHost/TestProviderHostSettings") {}
+>()("@raylane/provider-testing/TestProviderHost/TestProviderHostSettings") {}
 
 export const layer = (
   options: TestProviderHostOptions = {},

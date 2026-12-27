@@ -10,7 +10,7 @@ const legacyQuota = Schema.Struct({
 
 export function geminiPromptUsage(result: PromptResponse): Usage | undefined {
   if (result.usage) {
-    // Gemini reports candidate and thinking tokens separately. CoByte includes thinking in output.
+    // Gemini reports candidate and thinking tokens separately. Raylane includes thinking in output.
     const outputTokens = result.usage.outputTokens + (result.usage.thoughtTokens ?? 0);
     return { ...result.usage, outputTokens, totalTokens: result.usage.inputTokens + outputTokens };
   }

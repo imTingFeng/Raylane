@@ -1,9 +1,9 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
-import type { AuthConnectDevice, EnvironmentId } from "@cobyte/contracts";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
+import type { AuthConnectDevice, EnvironmentId } from "@raylane/contracts";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import * as DateTime from "effect/DateTime";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { useState } from "react";
@@ -64,7 +64,7 @@ export function ConnectDeviceApprovalSettings({
   };
 
   return (
-    <SettingsSection id="connect-devices" title={gt("CoByte Connect devices")}>
+    <SettingsSection id="connect-devices" title={gt("Raylane Connect devices")}>
       {requests.map((request) => {
         const connectRequest = request.connectDeviceRequest;
         if (!connectRequest) return null;
@@ -155,7 +155,7 @@ export function ConnectDeviceApprovalSettings({
       {devices.length === 0 && requests.length === 0 ? (
         <div className={ITEM_ROW_CLASSNAME}>
           <p className="text-xs text-muted-foreground/60">
-            <T>No device has connected through CoByte Connect yet.</T>
+            <T>No device has connected through Raylane Connect yet.</T>
           </p>
         </div>
       ) : null}

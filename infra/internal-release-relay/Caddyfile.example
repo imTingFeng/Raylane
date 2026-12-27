@@ -1,4 +1,4 @@
-# Example Caddy configuration for CoByte Internal Release Relay.
+# Example Caddy configuration for Raylane Internal Release Relay.
 #
 # SECURITY REQUIREMENT:
 # Always proxy requests through the authenticated Node service on 127.0.0.1:8788.

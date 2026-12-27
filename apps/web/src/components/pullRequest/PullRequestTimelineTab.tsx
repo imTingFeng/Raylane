@@ -2,9 +2,9 @@ import {
   parsePullRequestAnchor,
   pullRequestAnchorMatchesUrl,
   resolvePullRequestReviewAnchor,
-} from "@cobyte/shared/pullRequestAnchor";
+} from "@raylane/shared/pullRequestAnchor";
 import { holdLinkedNodeInView } from "./holdLinkedNodeInView";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
 import { useAtomCommand } from "~/state/use-atom-command";
 import type {
   EnvironmentId,
@@ -13,7 +13,7 @@ import type {
   PullRequestDetailView,
   PullRequestRef,
   ScopedThreadRef,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   ChevronDownIcon,
   CircleCheckIcon,
@@ -51,12 +51,12 @@ import {
   type PullRequestTimelineEvent,
   type PullRequestTimelineThread,
 } from "./pullRequestDetail.logic";
-import { canEditPullRequestComment } from "@cobyte/client-runtime/pull-request-editing";
+import { canEditPullRequestComment } from "@raylane/client-runtime/pull-request-editing";
 import { PullRequestMarkdown } from "./PullRequestMarkdown";
 import { PullRequestMoreReplies } from "./PullRequestMoreReplies";
 import { PullRequestMarkdownEditor } from "./PullRequestMarkdownEditor";
 import { PullRequestReactionBar } from "./PullRequestReactions";
-import { canReactPullRequestComment } from "@cobyte/client-runtime/pull-request-reactions";
+import { canReactPullRequestComment } from "@raylane/client-runtime/pull-request-reactions";
 import { PullRequestResolveThreadButton } from "./PullRequestResolveThreadButton";
 import {
   PullRequestActorAvatar,
@@ -904,12 +904,12 @@ export function PullRequestTimelineTab({
       onRevealSettled?.(url);
     });
   });
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- reveals a link destination after activity loading and virtual list mounting
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- reveals a link destination after activity loading and virtual list mounting
   useEffect(() => {
     reveal();
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- runs for each clicked link and again when activity resolves its row
   }, [revealUrl, targetIndex]);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- the hold observes DOM outside React and must end with the tab
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- the hold observes DOM outside React and must end with the tab
   useEffect(() => () => stopHolding.current?.(), []);
   const openOnHost = (url: string) => {
     void readLocalApi()?.shell.openExternal(url);

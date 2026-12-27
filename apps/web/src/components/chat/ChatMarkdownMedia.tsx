@@ -1,5 +1,5 @@
-import { mediaFileReference, mediaUrlReference } from "@cobyte/client-runtime/media-reference";
-import type { AssetResource, EnvironmentId, SOURCE_CONTROL_MEDIA_ASSET } from "@cobyte/contracts";
+import { mediaFileReference, mediaUrlReference } from "@raylane/client-runtime/media-reference";
+import type { AssetResource, EnvironmentId, SOURCE_CONTROL_MEDIA_ASSET } from "@raylane/contracts";
 import { msg, useGT, useMessages } from "gt-react";
 import { TriangleAlertIcon } from "lucide-react";
 import {
@@ -19,7 +19,7 @@ import {
   buildAssetPosterUrl,
   buildAssetThumbnailUrl,
   buildStableAssetCacheKey,
-  isCoByteAssetUrl,
+  isRaylaneAssetUrl,
   isLoopbackOriginUrl,
 } from "../../assets/mediaPreviewUrl";
 import type { MessageResolver } from "../../i18n/messages";
@@ -507,7 +507,7 @@ export const ChatMarkdownAssetImage = memo(function ChatMarkdownAssetImage(props
       : null;
   const isRemoteThumb =
     previewThumbUrl !== null &&
-    isCoByteAssetUrl(previewThumbUrl) &&
+    isRaylaneAssetUrl(previewThumbUrl) &&
     !isLoopbackOriginUrl(previewThumbUrl);
   const cachedThumb = useCachedRemoteMediaUrl({
     enabled: props.kind !== "video" && isRemoteThumb && thumbCacheKey !== null,

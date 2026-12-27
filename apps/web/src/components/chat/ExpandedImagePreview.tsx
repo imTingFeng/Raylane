@@ -1,4 +1,4 @@
-import type { SnapShotSource } from "@cobyte/contracts";
+import type { SnapShotSource } from "@raylane/contracts";
 
 import type { ComposerFileAttachment } from "../../composerDraftStore";
 import { type ChatFileAttachment, type ChatImageAttachment, isVideoAttachment } from "../../types";
@@ -7,16 +7,16 @@ import type {
   AssetResource,
   EnvironmentId,
   ScopedThreadRef,
-} from "@cobyte/contracts";
-import { videoMimeType } from "@cobyte/shared/video";
+} from "@raylane/contracts";
+import { videoMimeType } from "@raylane/shared/video";
 import { msg } from "gt-react";
 import { m } from "~/i18n/messages";
-import { resolveMediaSource } from "@cobyte/client-runtime/media-source";
-import { resolveAssetUrl } from "@cobyte/client-runtime/state/assets";
+import { resolveMediaSource } from "@raylane/client-runtime/media-source";
+import { resolveAssetUrl } from "@raylane/client-runtime/state/assets";
 import {
   squashAtomCommandFailure,
   type AtomCommandResult,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import { resolveExternalWebLinkHost } from "./externalLinkContextMenu";
 import type { MediaActionSource } from "../media/MediaActions";
 import { resolveProtocolRelativeMediaUrl } from "../media/mediaContent";

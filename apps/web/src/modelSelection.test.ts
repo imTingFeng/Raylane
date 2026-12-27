@@ -6,14 +6,14 @@ import {
   ProviderDriverKind,
   ProviderInstanceId,
   type ServerProvider,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   DEFAULT_CLIENT_SETTINGS,
   DEFAULT_UNIFIED_SETTINGS,
   type UnifiedSettings,
-} from "@cobyte/contracts/settings";
+} from "@raylane/contracts/settings";
 import { describe, expect, it } from "vite-plus/test";
-import { createModelSelection } from "@cobyte/shared/model";
+import { createModelSelection } from "@raylane/shared/model";
 import { deriveEffectiveComposerModelState } from "./composerDraftStore";
 import { getComposerProviderState } from "./components/chat/composerProviderState";
 import { resolveComposerProviderSelection } from "./components/ChatView.logic";

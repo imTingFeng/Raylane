@@ -1,4 +1,4 @@
-import type { EnvironmentId, EnvironmentMachineKind } from "@cobyte/contracts";
+import type { EnvironmentId, EnvironmentMachineKind } from "@raylane/contracts";
 import { T, useGT } from "gt-react";
 
 import { m, type MessageResolver } from "../i18n/messages";

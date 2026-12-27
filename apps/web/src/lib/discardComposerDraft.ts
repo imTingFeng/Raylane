@@ -12,7 +12,7 @@ import {
 } from "../composerDraftStore";
 import { showThreadUndoNotice } from "../hooks/showThreadUndoNotice";
 import { m } from "../i18n/messages";
-import * as ThreadUndo from "@cobyte/client-runtime/state/thread-undo";
+import * as ThreadUndo from "@raylane/client-runtime/state/thread-undo";
 import { releaseDraftAttachments } from "./attachmentUploadQueue";
 
 export function discardComposerDraft(target: ComposerThreadTarget): void {

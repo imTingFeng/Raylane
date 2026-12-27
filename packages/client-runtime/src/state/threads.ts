@@ -9,9 +9,9 @@ import {
   type OrchestrationV2ThreadStreamItem,
   type OrchestrationV2TurnItem,
   type ThreadId as ThreadIdType,
-} from "@cobyte/contracts";
-import { boundedSnapshotProjection } from "@cobyte/shared/orchestrationV2BoundedSnapshot";
-import { pendingBackgroundTurnItems } from "@cobyte/shared/orchestrationV2PendingBackgroundWork";
+} from "@raylane/contracts";
+import { boundedSnapshotProjection } from "@raylane/shared/orchestrationV2BoundedSnapshot";
+import { pendingBackgroundTurnItems } from "@raylane/shared/orchestrationV2PendingBackgroundWork";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";

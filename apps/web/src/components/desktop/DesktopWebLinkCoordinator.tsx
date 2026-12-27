@@ -1,14 +1,14 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m } from "~/i18n/messages";
-import { scopeProjectRef, scopeThreadRef } from "@cobyte/client-runtime/environment";
+import { scopeProjectRef, scopeThreadRef } from "@raylane/client-runtime/environment";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
-import type { EnvironmentId, ScopedThreadRef } from "@cobyte/contracts";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
-import { promptLinkAppPath } from "@cobyte/shared/promptLinks";
-import { readPairingAppLink, resolveRemotePairingTarget } from "@cobyte/shared/remote";
+} from "@raylane/client-runtime/state/runtime";
+import type { EnvironmentId, ScopedThreadRef } from "@raylane/contracts";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
+import { promptLinkAppPath } from "@raylane/shared/promptLinks";
+import { readPairingAppLink, resolveRemotePairingTarget } from "@raylane/shared/remote";
 import { useRouter } from "@tanstack/react-router";
 import * as Effect from "effect/Effect";
 import { AtomRegistry } from "effect/reactivity";
@@ -253,7 +253,7 @@ export function DesktopWebLinkCoordinator() {
     });
   });
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- subscribes to desktop web link opens over the bridge and marks the renderer ready
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- subscribes to desktop web link opens over the bridge and marks the renderer ready
   useEffect(() => {
     if (!ready || webLinks === undefined) return;
     let subscribed = true;

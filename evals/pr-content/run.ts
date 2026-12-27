@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import * as NodeUtil from "node:util";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { CodexSettings, ProviderInstanceId } from "@cobyte/contracts";
+import { CodexSettings, ProviderInstanceId } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -91,7 +91,8 @@ const fixtures = [
   },
   {
     id: "conventional-commits-title",
-    source: "kaku1210/CoByte#40562: Conventional Commits style dropped the prefix from PR titles",
+    source:
+      "imTingFeng/Raylane#40562: Conventional Commits style dropped the prefix from PR titles",
     launchArgs: undefined,
     titlePrefix: undefined,
     producedBy: undefined,

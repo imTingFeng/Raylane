@@ -1,15 +1,15 @@
 import {
   parseGitRemoteHost,
   unknownRemoteProvider,
-} from "@cobyte/source-control-core/shared/definition";
+} from "@raylane/source-control-core/shared/definition";
 import {
   probeSourceControlProvider,
   refineUnknownRemoteProvider,
-} from "@cobyte/source-control-core/server/discovery";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { SpawnExecutableResolution } from "@cobyte/shared/shell";
-import { processOutput } from "@cobyte/source-control-testing/TestSourceControlHost";
-import { VcsProcessSpawnError } from "@cobyte/contracts";
+} from "@raylane/source-control-core/server/discovery";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { SpawnExecutableResolution } from "@raylane/shared/shell";
+import { processOutput } from "@raylane/source-control-testing/TestSourceControlHost";
+import { VcsProcessSpawnError } from "@raylane/contracts";
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";

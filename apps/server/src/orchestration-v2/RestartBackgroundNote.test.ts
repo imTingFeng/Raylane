@@ -7,7 +7,7 @@ import {
   RunId,
   type OrchestrationV2Run,
   type OrchestrationV2Subagent,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 
 import {

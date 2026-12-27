@@ -18,8 +18,8 @@ import {
   type ProviderInstanceId,
   type RuntimeMode,
   type ServerProvider,
-} from "@cobyte/contracts";
-import type { EffortDisplay } from "@cobyte/contracts/settings";
+} from "@raylane/contracts";
+import type { EffortDisplay } from "@raylane/contracts/settings";
 import { cn } from "~/lib/utils";
 import { resolveComposerTraitsInput } from "./composerProviderState";
 import { useApplyThreadModelPick } from "./useApplyThreadModelPick";
@@ -58,8 +58,6 @@ export function ComposerControlsBar(props: {
   promptUltrathink: PromptUltrathink;
   onPromptEdit: (edit: (prompt: string) => string) => void;
   effortDisplay: EffortDisplay;
-  /** The strip under a new thread names the permissions, so the row does not repeat them. */
-  permissionsShownInStrip: boolean;
   compatibleRuntimeMode: RuntimeMode;
   defaultRuntimeMode: RuntimeMode | undefined;
   compatibleRuntimeModeOptions: ReadonlyArray<RuntimeModeOption>;
@@ -145,7 +143,7 @@ export function ComposerControlsBar(props: {
     overflowShowsPermissions,
     pickerOwnsModeShortcut,
   } = resolveComposerControlsOwnership({
-    matchesDefault: accessMatchesDefault || props.permissionsShownInStrip,
+    matchesDefault: routeKind !== "draft" && accessMatchesDefault,
     collapsed: composerControlsCollapsed,
     measuredHiddenBlockCount,
   });

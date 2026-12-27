@@ -23,12 +23,12 @@ import type {
   ProjectSearchContentsResult,
   ProjectSearchEntriesInput,
   ProjectSearchEntriesResult,
-} from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { isExplicitRelativePath, isWindowsAbsolutePath } from "@cobyte/shared/path";
-import { normalizeSearchQuery } from "@cobyte/shared/searchRanking";
+} from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { isExplicitRelativePath, isWindowsAbsolutePath } from "@raylane/shared/path";
+import { normalizeSearchQuery } from "@raylane/shared/searchRanking";
 
-import { expandHomePath } from "@cobyte/provider-core/server/pathExpansion";
+import { expandHomePath } from "@raylane/provider-core/server/pathExpansion";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import * as WorkspacePaths from "./WorkspacePaths.ts";
 import * as WorkspaceSearchIndex from "./WorkspaceSearchIndex.ts";
@@ -116,7 +116,7 @@ export class WorkspaceEntries extends Context.Service<
     ) => Effect.Effect<ProjectSearchContentsResult, WorkspaceEntriesError>;
     readonly refresh: (cwd: string) => Effect.Effect<void>;
   }
->()("cobyte/workspace/WorkspaceEntries") {}
+>()("raylane/workspace/WorkspaceEntries") {}
 
 /** Ignored files offered for copying; more than this is a build folder, not config. */
 const IGNORED_FILES_LIMIT = 200;

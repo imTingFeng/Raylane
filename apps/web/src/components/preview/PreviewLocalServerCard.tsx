@@ -1,4 +1,4 @@
-import type { ScopedThreadRef } from "@cobyte/contracts";
+import type { ScopedThreadRef } from "@raylane/contracts";
 import { msg, useMessages } from "gt-react";
 
 import type { MessageResolver } from "../../i18n/messages";

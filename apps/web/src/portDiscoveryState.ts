@@ -4,8 +4,8 @@ import {
   type DiscoveredLocalServer,
   type EnvironmentId,
   type ThreadId,
-} from "@cobyte/contracts";
-import { isLoopbackHost } from "@cobyte/shared/preview";
+} from "@raylane/contracts";
+import { isLoopbackHost } from "@raylane/shared/preview";
 
 import { previewEnvironment } from "./state/preview";
 import { useEnvironmentQuery } from "./state/query";

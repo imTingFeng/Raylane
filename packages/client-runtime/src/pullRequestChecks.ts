@@ -1,4 +1,4 @@
-import type { PullRequestCheck, PullRequestChecks, PullRequestDetail } from "@cobyte/contracts";
+import type { PullRequestCheck, PullRequestChecks, PullRequestDetail } from "@raylane/contracts";
 
 export function resolvePullRequestDetailChecks(
   detail: PullRequestDetail | null,

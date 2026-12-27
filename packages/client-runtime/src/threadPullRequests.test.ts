@@ -2,7 +2,7 @@ import {
   ProjectId,
   type ThreadPullRequestLink,
   type ThreadPullRequestSnapshot,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import {
@@ -48,9 +48,9 @@ function link(
 ): ThreadPullRequestLink {
   return {
     host: "github.com",
-    repository: "kaku1210/CoByte",
+    repository: "imTingFeng/Raylane",
     number,
-    url: `https://github.com/kaku1210/CoByte/pull/${number}`,
+    url: `https://github.com/imTingFeng/Raylane/pull/${number}`,
     source: "manual",
     linkedAt: `2026-01-01T00:00:${String(number).padStart(2, "0")}.000Z`,
     snapshot: null,
@@ -174,7 +174,7 @@ describe("resolveThreadCurrentPullRequest", () => {
       kind: "native" as const,
       id: "s1",
       number: 1,
-      url: "https://github.com/kaku1210/CoByte/stacks/1",
+      url: "https://github.com/imTingFeng/Raylane/stacks/1",
       base: "main",
       layers: [
         { number: 10, headBranch: "a", state: "open" as const },
@@ -263,7 +263,7 @@ describe("resolveThreadPullRequestChains", () => {
           kind: "native",
           id: "80",
           number: 80,
-          url: "https://github.com/kaku1210/CoByte/stacks/80",
+          url: "https://github.com/imTingFeng/Raylane/stacks/80",
           base: "main",
           layers: (number < 83
             ? [79, 37, 38, 39, 76, 18, 20]
@@ -298,7 +298,7 @@ describe("resolveThreadPullRequestChains", () => {
           kind: "native",
           id: "s1",
           number: 1,
-          url: "https://github.com/kaku1210/CoByte/stacks/1",
+          url: "https://github.com/imTingFeng/Raylane/stacks/1",
           base: "main",
           layers: numbers.map((number) => ({ number, headBranch: `pr-${number}`, state: "open" })),
         },
@@ -316,7 +316,7 @@ describe("resolveThreadPullRequestChains", () => {
       kind: "native" as const,
       id: "s1",
       number: 1,
-      url: "https://github.com/kaku1210/CoByte/stacks/1",
+      url: "https://github.com/imTingFeng/Raylane/stacks/1",
       base: "main",
       layers: [
         { number: 5, headBranch: "a", state: "merged" as const },
@@ -366,7 +366,7 @@ describe("chain selection and badge state", () => {
       kind: "native" as const,
       id: "native-1",
       number: 1,
-      url: "https://github.com/kaku1210/CoByte/stacks/1",
+      url: "https://github.com/imTingFeng/Raylane/stacks/1",
       base: "main",
       layers: [
         { number: 2, headBranch: "base", state: "merged" as const },
@@ -407,7 +407,7 @@ describe("chain selection and badge state", () => {
 
   it("keeps branch matching case-sensitive while ignoring repository case", () => {
     const bottom = link(1, {
-      repository: "kaku1210/CoByte",
+      repository: "imTingFeng/Raylane",
       snapshot: snapshot({ headBranch: "Base" }),
     });
     const top = link(2, { snapshot: snapshot({ headBranch: "top", baseBranch: "base" }) });
@@ -472,8 +472,8 @@ describe("threadPullRequestSearchTerms", () => {
       ],
     });
     expect(terms).toContain("#12");
-    expect(terms).toContain("kaku1210/CoByte#12");
-    expect(terms).toContain("https://github.com/kaku1210/CoByte/pull/12");
+    expect(terms).toContain("imTingFeng/Raylane#12");
+    expect(terms).toContain("https://github.com/imTingFeng/Raylane/pull/12");
     expect(terms).toContain("Fix login");
     expect(terms).toContain("#34");
     expect(terms.join(" ")).not.toContain("56");
@@ -483,9 +483,9 @@ describe("threadPullRequestSearchTerms", () => {
 it("searches the legacy projection when old environments decode to an empty links list", () => {
   const linkedPullRequest = {
     projectId: ProjectId.make("project"),
-    repository: "kaku1210/CoByte",
+    repository: "imTingFeng/Raylane",
     number: 12,
-    url: "https://github.com/kaku1210/CoByte/pull/12",
+    url: "https://github.com/imTingFeng/Raylane/pull/12",
   };
   expect(threadPullRequestSearchTerms({ pullRequests: [], linkedPullRequest })).toContain("#12");
   expect(

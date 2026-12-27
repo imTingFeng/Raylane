@@ -7,8 +7,8 @@ import {
   UsageLimitSourceId,
   type ServerProviderUsageWindow,
   type UsageLimitSourceSnapshot,
-} from "@cobyte/contracts";
-import * as SecretResolver from "@cobyte/secret-provider-core/server/SecretResolver";
+} from "@raylane/contracts";
+import * as SecretResolver from "@raylane/secret-provider-core/server/SecretResolver";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";

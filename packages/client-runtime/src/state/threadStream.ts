@@ -2,8 +2,8 @@ import type {
   OrchestrationV2ThreadHistoryPage,
   OrchestrationV2ThreadProjection,
   OrchestrationV2ThreadStreamItem,
-} from "@cobyte/contracts";
-import { boundedSnapshotProjection } from "@cobyte/shared/orchestrationV2BoundedSnapshot";
+} from "@raylane/contracts";
+import { boundedSnapshotProjection } from "@raylane/shared/orchestrationV2BoundedSnapshot";
 
 import { applyOrchestrationV2ProjectionEvent } from "./orchestrationV2Projection.ts";
 import {

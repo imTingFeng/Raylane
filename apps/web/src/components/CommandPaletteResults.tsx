@@ -1,6 +1,6 @@
 import { startPaletteThreadDrag } from "./CommandPalette.drag";
 import { useLegendListRef } from "~/hooks/useLegendListRef";
-import { type ResolvedKeybindingsConfig } from "@cobyte/contracts";
+import { type ResolvedKeybindingsConfig } from "@raylane/contracts";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import { ChevronRightIcon } from "lucide-react";
 import { type ReactNode, type RefObject, useState } from "react";

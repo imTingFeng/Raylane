@@ -1,4 +1,4 @@
-import type { ScopedThreadRef } from "@cobyte/contracts";
+import type { ScopedThreadRef } from "@raylane/contracts";
 import { type ComponentProps, useLayoutEffect } from "react";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { useIncrementalTimelineEntries } from "../../hooks/useIncrementalTimelineEntries";
@@ -50,7 +50,7 @@ export function ThreadTimeline({
     nextEntries: entries,
     rememberedForActive: peekRememberedThreadTimeline<typeof entries>(activeThreadKey),
   });
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- stores the committed ready timeline in the module-level cache used during thread switches
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- stores the committed ready timeline in the module-level cache used during thread switches
   useLayoutEffect(() => {
     if (detailLoading || entries.length === 0 || timelineHasEphemeralPreviewUrls(entries)) {
       return;

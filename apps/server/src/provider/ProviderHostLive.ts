@@ -1,5 +1,5 @@
-import * as ProviderHost from "@cobyte/provider-core/server/ProviderHost";
-import { ProviderCredentialError } from "@cobyte/provider-core/server/errors";
+import * as ProviderHost from "@raylane/provider-core/server/ProviderHost";
+import { ProviderCredentialError } from "@raylane/provider-core/server/errors";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";

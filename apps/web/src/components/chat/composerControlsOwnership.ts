@@ -1,10 +1,10 @@
 /**
  * Where the permissions chip shows, whether the mode block overflows, and which control answers
  * the composer.mode shortcut. The model picker's footer always holds Permissions, so the chip
- * only shows while the mode differs from the default. The rule: composer.mode has one target.
+ * stays visible on new drafts and on threads that override the default. The shortcut has one target.
  */
 export function resolveComposerControlsOwnership(input: {
-  /** Permissions hide while the mode is the default, or while the new-thread strip names it. */
+  /** Existing threads let the picker own the default mode. Drafts keep an explicit choice. */
   readonly matchesDefault: boolean;
   readonly collapsed: boolean;
   /** How many trailing blocks the width measurement moved into the overflow menu. */

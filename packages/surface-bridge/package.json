@@ -1,5 +1,5 @@
 {
-  "name": "@cobyte/surface-bridge",
+  "name": "@raylane/surface-bridge",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -8,12 +8,17 @@
     ".": "./src/index.ts",
     "./client": "./src/client.ts",
     "./remote": "./src/remote.ts",
-    "./transport": "./src/transport.ts"
+    "./rtc": "./src/rtc.ts",
+    "./rtc-browser": "./src/rtcBrowser.ts",
+    "./rtc-node": "./src/rtcNode.ts",
+    "./transport": "./src/transport.ts",
+    "./tunnel": "./src/tunnel.ts"
   },
   "scripts": {
     "typecheck": "effect-tsgo tsrs --noEmit"
   },
   "dependencies": {
-    "@cobyte/plugin-ui-renderer": "workspace:*"
+    "@raylane/plugin-ui-renderer": "workspace:*",
+    "werift": "0.29.4"
   }
 }

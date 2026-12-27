@@ -1,1 +1,1 @@
-export { providerClients } from "@cobyte/client-runtime/provider-clients";
+export { providerClients } from "@raylane/client-runtime/provider-clients";

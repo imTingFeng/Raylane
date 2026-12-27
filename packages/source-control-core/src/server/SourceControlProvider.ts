@@ -10,7 +10,7 @@ import type {
   SourceControlProviderKind,
   SourceControlRepositoryCloneUrls,
   SourceControlRepositoryVisibility,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 export interface SourceControlLinkSubject {
   readonly title: string;
@@ -244,4 +244,4 @@ export class SourceControlProvider extends Context.Service<
       readonly force?: boolean;
     }) => Effect.Effect<void, SourceControlProviderError>;
   }
->()("@cobyte/source-control-core/server/SourceControlProvider") {}
+>()("@raylane/source-control-core/server/SourceControlProvider") {}

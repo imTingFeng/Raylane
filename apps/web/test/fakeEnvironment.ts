@@ -1,6 +1,7 @@
 // An in-process environment for app render scenarios: a fetch stub for its HTTP API and a
 // session that answers the shell, thread and config subscriptions from fixtures. Other RPCs
 // stay pending so nothing retries on timers. Everything above the wire is the app's own.
+import { useWorkspaceLayoutStore } from "../src/components/workspace/workspaceLayoutStore";
 import {
   type AssetCreateUrlResult,
   AuthStandardClientScopes,
@@ -44,15 +45,15 @@ import {
   type ThreadPromptSuggestionInput,
   type ThreadPromptSuggestionResult,
   type ResolvedKeybindingsConfig,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import type {
   ConnectionAttemptError,
   ConnectionCatalogEntry,
   EnvironmentConnectionLease,
   RouteCheck,
-} from "@cobyte/client-runtime/connection";
-import type { WsRpcProtocolClient } from "@cobyte/client-runtime/rpc";
-import { DEFAULT_RESOLVED_KEYBINDINGS } from "@cobyte/shared/keybindings";
+} from "@raylane/client-runtime/connection";
+import type { WsRpcProtocolClient } from "@raylane/client-runtime/rpc";
+import { DEFAULT_RESOLVED_KEYBINDINGS } from "@raylane/shared/keybindings";
 import { APP_VERSION } from "~/branding";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -88,7 +89,7 @@ const auth = {
   policy: "loopback-browser",
   bootstrapMethods: ["one-time-token"],
   sessionMethods: ["browser-session-cookie"],
-  sessionCookieName: "cobyte_session",
+  sessionCookieName: "raylane_session",
 };
 
 const readyProvider = (
@@ -129,13 +130,13 @@ const makeServerConfig = (
     },
     auth,
     cwd: "/workspace/render",
-    keybindingsConfigPath: "/workspace/.cobyte/keybindings.json",
+    keybindingsConfigPath: "/workspace/.raylane/keybindings.json",
     keybindings: [],
     issues: [],
     providers,
     availableEditors: [],
     observability: {
-      logsDirectoryPath: "/workspace/.cobyte/logs",
+      logsDirectoryPath: "/workspace/.raylane/logs",
       localTracingEnabled: false,
       otlpTracesEnabled: false,
       otlpMetricsEnabled: false,
@@ -253,6 +254,7 @@ export interface FakeThread {
   readonly olderSettled?: true;
   readonly id: ThreadId;
   readonly title: string;
+  readonly projectId?: ProjectId;
   /** Defaults to GPT-5.4 on Codex. */
   readonly modelSelection?: ModelSelection;
   /** The first is the thread's active provider thread. */
@@ -346,7 +348,7 @@ function shellOf(thread: FakeThread): OrchestrationV2ThreadShell {
   const rootThreadId = thread.rootThreadId ?? parentThreadId ?? thread.id;
   return {
     id: thread.id,
-    projectId: PROJECT_ID,
+    projectId: thread.projectId ?? PROJECT_ID,
     title: thread.title,
     providerInstanceId: modelSelection.instanceId,
     modelSelection,
@@ -699,6 +701,7 @@ export function installFakeEnvironment(
     readonly rpcHandlers?: Readonly<Record<string, (input: never) => unknown>>;
   },
 ): Disposable {
+  const previousLayout = useWorkspaceLayoutStore.getState().layout;
   threads = fixtures;
   baseServerConfig = {
     ...makeServerConfig(
@@ -765,7 +768,7 @@ export function installFakeEnvironment(
   globalThis.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.href);
     if (url.origin !== window.location.origin) return realFetch(input, init);
-    if (url.pathname === "/.well-known/cobyte/environment") return json(encodedDescriptor);
+    if (url.pathname === "/.well-known/raylane/environment") return json(encodedDescriptor);
     if (url.pathname === "/api/auth/session") {
       return json({
         authenticated: true,
@@ -782,6 +785,7 @@ export function installFakeEnvironment(
   return {
     [Symbol.dispose]: () => {
       globalThis.fetch = realFetch;
+      useWorkspaceLayoutStore.setState({ layout: previousLayout });
       threads = [];
       baseServerConfig = makeServerConfig([CODEX_PROVIDER]);
       dispatched = [];

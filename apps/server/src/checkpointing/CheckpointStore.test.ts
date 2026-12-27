@@ -4,8 +4,8 @@ import * as NodePath from "node:path";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { it } from "@effect/vitest";
-import { CheckpointRef, ThreadId, type VcsError } from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import { CheckpointRef, ThreadId, type VcsError } from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -22,7 +22,7 @@ import * as ServerConfig from "../config.ts";
 
 function checkpointRefForThreadTurn(threadId: ThreadId, turnCount: number): CheckpointRef {
   return CheckpointRef.make(
-    `refs/cobyte/checkpoints/${Base64Url.encode(threadId)}/turn/${turnCount}`,
+    `refs/raylane/checkpoints/${Base64Url.encode(threadId)}/turn/${turnCount}`,
   );
 }
 
@@ -716,8 +716,8 @@ it.layer(layerTest)("CheckpointStore.layer", (it) => {
           yield* initRepoWithCommit(NodePath.join(tmp, clone));
         }
         const refs = {
-          fromCheckpointRef: CheckpointRef.make("refs/cobyte/test/nested/0"),
-          toCheckpointRef: CheckpointRef.make("refs/cobyte/test/nested/1"),
+          fromCheckpointRef: CheckpointRef.make("refs/raylane/test/nested/0"),
+          toCheckpointRef: CheckpointRef.make("refs/raylane/test/nested/1"),
         };
         // Captured before the clone was tracked, so this snapshot holds it as a gitlink.
         yield* checkpointStore.captureCheckpoint({
@@ -762,7 +762,7 @@ it.layer(layerTest)("CheckpointStore.layer", (it) => {
         const head = yield* git(tmp, ["rev-parse", "HEAD"]);
 
         expect(yield* checkpointStore.resolveCleanHead(tmp)).toBe(head);
-        const checkpointRef = CheckpointRef.make("refs/cobyte/test/clean/head");
+        const checkpointRef = CheckpointRef.make("refs/raylane/test/clean/head");
         yield* checkpointStore.captureHeadCheckpoint({ cwd: tmp, checkpointRef, head, seenAt: 1 });
         expect(yield* git(tmp, ["ls-tree", "-r", checkpointRef])).toBe(
           yield* git(tmp, ["ls-tree", "-r", "HEAD"]),
@@ -783,7 +783,7 @@ it.layer(layerTest)("CheckpointStore.layer", (it) => {
         yield* writeTextFile(NodePath.join(tmp, "later.txt"), "later\n");
         yield* git(tmp, ["add", "later.txt"]);
         yield* git(tmp, ["commit", "-m", "later"], { committedAt: "@1000 +0000" });
-        const toCheckpointRef = CheckpointRef.make("refs/cobyte/test/clean/after");
+        const toCheckpointRef = CheckpointRef.make("refs/raylane/test/clean/after");
         yield* checkpointStore.captureCheckpoint({ cwd: tmp, checkpointRef: toCheckpointRef });
         expect(
           yield* checkpointStore.listAuthoredPaths({

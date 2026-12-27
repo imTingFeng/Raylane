@@ -6,7 +6,7 @@ import {
   finishNextImageCompression,
   holdImageCompression,
 } from "./image-compression-hold.ts";
-import { test, WEB } from "./cobyte.ts";
+import { test, WEB } from "./raylane.ts";
 
 /** Copies a PNG over the 2000 px limit, so pasting it compresses; noise keeps it large. */
 const copyWidePng = (browser: Browser, noise: boolean) =>

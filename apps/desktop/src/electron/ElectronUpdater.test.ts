@@ -6,7 +6,7 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import { autoUpdater } from "electron-updater";
 import type * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "node:crypto";
@@ -37,7 +37,7 @@ vi.hoisted(() => {
   electronModule.exports = {
     app: {
       getVersion: () => "1.0.0",
-      getName: () => "CoByte",
+      getName: () => "Raylane",
       isPackaged: true,
       quit: () => undefined,
       once: () => undefined,
@@ -100,7 +100,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")(
         const path = yield* Path.Path;
         const dir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-appimage-install-" });
         const appImagePath = path.join(dir, "T3-Code.AppImage");
-        const stagedPath = path.join(dir, "CoByte-1.0.1.AppImage");
+        const stagedPath = path.join(dir, "Raylane-1.0.1.AppImage");
         const fdReportPath = path.join(dir, "relaunched-fds.txt");
         yield* fileSystem.writeFileString(appImagePath, "old AppImage");
         yield* fileSystem.writeFileString(
@@ -167,10 +167,10 @@ describe("ElectronUpdater channel feed resolution and auth boundaries", () => {
     const parsed = ElectronUpdater.parseAppUpdateYmlConfig(
       [
         "provider: github",
-        "owner: kaku1210",
-        "repo: CoByte",
+        "owner: imTingFeng",
+        "repo: Raylane",
         'betaUpdateFeedUrl: "https://updates.example.com/beta.json"',
-        "internalUpdateFeedUrl: 'https://relay.cobyte.internal/update-feed/internal.json'",
+        "internalUpdateFeedUrl: 'https://relay.raylane.internal/update-feed/internal.json'",
       ].join("\r\n"),
     );
     assert.isDefined(parsed);
@@ -180,35 +180,35 @@ describe("ElectronUpdater channel feed resolution and auth boundaries", () => {
     );
     assert.equal(
       ElectronUpdater.resolveChannelFeedUrl(parsed, "internal")?.href,
-      "https://relay.cobyte.internal/update-feed/internal.json",
+      "https://relay.raylane.internal/update-feed/internal.json",
     );
 
     const githubOnly = ElectronUpdater.parseAppUpdateYmlConfig(
-      "provider: github\nowner: acme\nrepo: CoByteFork\n",
+      "provider: github\nowner: acme\nrepo: RaylaneFork\n",
     );
     assert.equal(
       ElectronUpdater.resolveChannelFeedUrl(githubOnly, "beta")?.href,
-      "https://github.com/acme/CoByteFork/releases/download/update-feed/beta.json",
+      "https://github.com/acme/RaylaneFork/releases/download/update-feed/beta.json",
     );
     // Internal channel must never fall back to a public GitHub repository feed.
     assert.isUndefined(
       ElectronUpdater.resolveChannelFeedUrl(githubOnly, "internal", {
-        fallbackBetaRepository: "kaku1210/CoByte",
+        fallbackBetaRepository: "imTingFeng/Raylane",
       }),
     );
 
     const genericInternal = ElectronUpdater.parseAppUpdateYmlConfig(
-      "provider: generic\nchannel: internal\nurl: https://relay.cobyte.internal/desktop/\n",
+      "provider: generic\nchannel: internal\nurl: https://relay.raylane.internal/desktop/\n",
     );
     assert.equal(
       ElectronUpdater.resolveChannelFeedUrl(genericInternal, "internal")?.href,
-      "https://relay.cobyte.internal/desktop/internal.json",
+      "https://relay.raylane.internal/desktop/internal.json",
     );
     assert.isUndefined(
       ElectronUpdater.resolveChannelFeedUrl(
         {
           provider: "generic",
-          internalUpdateFeedUrl: "https://relay.cobyte.internal/internal.json?token=leak",
+          internalUpdateFeedUrl: "https://relay.raylane.internal/internal.json?token=leak",
         },
         "internal",
       ),
@@ -226,7 +226,7 @@ describe("ElectronUpdater channel feed resolution and auth boundaries", () => {
         deviceToken: ciphertext,
         platform: "win32",
       }),
-      { "X-CoByte-Update-Channel": "beta" },
+      { "X-Raylane-Update-Channel": "beta" },
     );
 
     assert.deepStrictEqual(
@@ -236,7 +236,7 @@ describe("ElectronUpdater channel feed resolution and auth boundaries", () => {
         platform: "win32",
       }),
       {
-        "X-CoByte-Update-Channel": "internal",
+        "X-Raylane-Update-Channel": "internal",
         Authorization: "Bearer dev-token-123",
       },
     );
@@ -251,26 +251,26 @@ describe("ElectronUpdater channel feed resolution and auth boundaries", () => {
       ElectronUpdater.ElectronUpdateFeedError,
     );
 
-    const targetUrl = new URL("https://relay.cobyte.internal/artifacts/CoByte-1.2.3-x64.exe");
+    const targetUrl = new URL("https://relay.raylane.internal/artifacts/Raylane-1.2.3-x64.exe");
     const authorized = ElectronUpdater.authorizeProtectedDownloadRequest(
       {
         url: targetUrl.href,
         method: "GET",
         requestHeaders: {
-          "User-Agent": "CoByte",
+          "User-Agent": "Raylane",
           Cookie: "session=ambient",
           authorization: "Bearer stale",
           "Proxy-Authorization": "Basic leak",
         },
       },
       targetUrl,
-      "https://relay.cobyte.internal",
+      "https://relay.raylane.internal",
       "Bearer dev-token-123",
     );
     assert.deepStrictEqual(authorized, {
       requestHeaders: {
-        "User-Agent": "CoByte",
-        "X-CoByte-Update-Channel": "internal",
+        "User-Agent": "Raylane",
+        "X-Raylane-Update-Channel": "internal",
         Authorization: "Bearer dev-token-123",
       },
     });
@@ -278,12 +278,12 @@ describe("ElectronUpdater channel feed resolution and auth boundaries", () => {
     assert.deepStrictEqual(
       ElectronUpdater.authorizeProtectedDownloadRequest(
         {
-          url: "https://evil.example.com/artifacts/CoByte-1.2.3-x64.exe",
+          url: "https://evil.example.com/artifacts/Raylane-1.2.3-x64.exe",
           method: "GET",
           requestHeaders: {},
         },
         targetUrl,
-        "https://relay.cobyte.internal",
+        "https://relay.raylane.internal",
         "Bearer dev-token-123",
       ),
       { cancel: true },
@@ -293,7 +293,7 @@ describe("ElectronUpdater channel feed resolution and auth boundaries", () => {
       ElectronUpdater.authorizeProtectedDownloadRequest(
         { url: targetUrl.href, method: "POST", requestHeaders: {} },
         targetUrl,
-        "https://relay.cobyte.internal",
+        "https://relay.raylane.internal",
         "Bearer dev-token-123",
       ),
       { cancel: true },
@@ -316,7 +316,7 @@ describe("ElectronUpdater channel feed resolution and auth boundaries", () => {
 
   it("resolves registered relay origin for Internal when app-update.yml omits internalUpdateFeedUrl and validates relay origins", () => {
     const githubOnly = ElectronUpdater.parseAppUpdateYmlConfig(
-      "provider: github\nowner: kaku1210\nrepo: CoByte\n",
+      "provider: github\nowner: imTingFeng\nrepo: Raylane\n",
     );
     assert.equal(
       ElectronUpdater.resolveChannelFeedUrl(githubOnly, "internal", {
@@ -408,19 +408,19 @@ describe("ElectronUpdater channel feed resolution and auth boundaries", () => {
         "provider: generic",
         "channel: internal",
         "url: https://internal.example.com",
-        'stableUpdateRepository: "kaku1210/CoByte"',
+        'stableUpdateRepository: "imTingFeng/Raylane"',
       ].join("\n"),
     );
-    assert.equal(genericInternal?.stableUpdateRepository, "kaku1210/CoByte");
+    assert.equal(genericInternal?.stableUpdateRepository, "imTingFeng/Raylane");
     assert.deepStrictEqual(ElectronUpdater.resolveStableGitHubFeed(genericInternal), {
       provider: "github",
-      owner: "kaku1210",
-      repo: "CoByte",
+      owner: "imTingFeng",
+      repo: "Raylane",
       channel: "latest",
     });
     assert.equal(
       ElectronUpdater.resolveChannelFeedUrl(genericInternal, "beta")?.href,
-      "https://github.com/kaku1210/CoByte/releases/download/update-feed/beta.json",
+      "https://github.com/imTingFeng/Raylane/releases/download/update-feed/beta.json",
     );
 
     const genericWithoutStableRepo = ElectronUpdater.parseAppUpdateYmlConfig(
@@ -428,12 +428,12 @@ describe("ElectronUpdater channel feed resolution and auth boundaries", () => {
     );
     assert.deepStrictEqual(
       ElectronUpdater.resolveStableGitHubFeed(genericWithoutStableRepo, {
-        fallbackRepository: "kaku1210/CoByte",
+        fallbackRepository: "imTingFeng/Raylane",
       }),
       {
         provider: "github",
-        owner: "kaku1210",
-        repo: "CoByte",
+        owner: "imTingFeng",
+        repo: "Raylane",
         channel: "latest",
       },
     );
@@ -448,7 +448,7 @@ describe("ElectronUpdater channel feed resolution and auth boundaries", () => {
 
   it("classifies mid-stream body read failures as retryable network errors and invalid JSON as manifest errors", async () => {
     const feed = {
-      provider: "cobyte-json" as const,
+      provider: "raylane-json" as const,
       url: new URL("https://updates.example.com/beta.json"),
       channel: "beta" as const,
       platform: "win32" as const,
@@ -560,7 +560,7 @@ describe("ElectronUpdater channel feed resolution and auth boundaries", () => {
           receivedErrors.push(err);
         });
         yield* updater.setFeedURL({
-          provider: "cobyte-json",
+          provider: "raylane-json",
           url: new URL("https://internal.example.com/internal.json"),
           channel: "internal",
           platform: "win32",
@@ -574,8 +574,8 @@ describe("ElectronUpdater channel feed resolution and auth boundaries", () => {
 
         yield* updater.setFeedURL({
           provider: "github",
-          owner: "kaku1210",
-          repo: "CoByte",
+          owner: "imTingFeng",
+          repo: "Raylane",
           channel: "latest",
         });
         const secondCheckFiber = yield* Effect.forkChild(Effect.exit(updater.checkForUpdates));
@@ -602,11 +602,11 @@ describe("ElectronUpdater channel feed resolution and auth boundaries", () => {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const tempDir = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "cobyte-r7-4-beta-sha-",
+          prefix: "raylane-r7-4-beta-sha-",
         });
         const betaBinary = Buffer.from("MZ-r7-4-verified-beta-installer-payload", "utf8");
         const betaSha256 = NodeCrypto.createHash("sha256").update(betaBinary).digest("hex");
-        const betaFilePath = path.join(tempDir, "CoByte-1.2.6-beta.1-x64.exe");
+        const betaFilePath = path.join(tempDir, "Raylane-1.2.6-beta.1-x64.exe");
         yield* fileSystem.writeFile(betaFilePath, betaBinary);
 
         const originalCheckForUpdates = autoUpdater.checkForUpdates;
@@ -632,7 +632,7 @@ describe("ElectronUpdater channel feed resolution and auth boundaries", () => {
                     version: "1.2.5-internal.1",
                     files: [
                       {
-                        url: "https://internal.example.com/downloads/1.2.5-internal.1/win-x64/CoByte.exe",
+                        url: "https://internal.example.com/downloads/1.2.5-internal.1/win-x64/Raylane.exe",
                         sha2: "a".repeat(64),
                         sha512: "unused",
                       },
@@ -646,7 +646,7 @@ describe("ElectronUpdater channel feed resolution and auth boundaries", () => {
                   version: "1.2.6-beta.1",
                   files: [
                     {
-                      url: "https://github.com/kaku1210/CoByte/releases/download/v1.2.6-beta.1/CoByte-1.2.6-beta.1-x64.exe",
+                      url: "https://github.com/imTingFeng/Raylane/releases/download/v1.2.6-beta.1/Raylane-1.2.6-beta.1-x64.exe",
                       sha2: betaSha256,
                       sha512: "unused",
                     },
@@ -702,7 +702,7 @@ describe("ElectronUpdater channel feed resolution and auth boundaries", () => {
 
         const internalToken = encryptInternalDeviceToken("r7-4-internal-token", "win32");
         yield* updater.setFeedURL({
-          provider: "cobyte-json",
+          provider: "raylane-json",
           url: new URL("https://internal.example.com/internal.json"),
           channel: "internal",
           platform: "win32",
@@ -721,9 +721,9 @@ describe("ElectronUpdater channel feed resolution and auth boundaries", () => {
 
         // Switch to Beta and trigger Beta checkForUpdates BEFORE Internal download settles.
         const betaFeed = {
-          provider: "cobyte-json" as const,
+          provider: "raylane-json" as const,
           url: new URL(
-            "https://github.com/kaku1210/CoByte/releases/download/update-feed/beta.json",
+            "https://github.com/imTingFeng/Raylane/releases/download/update-feed/beta.json",
           ),
           channel: "beta" as const,
           platform: "win32" as const,

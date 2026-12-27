@@ -12,10 +12,10 @@ import {
   type RelayAgentActivitySnapshotResponse,
   type RelayLiveActivityRegistrationRequest,
   type RelayOkResponse,
-  type RelayCoByteChatLinkRequestResponse,
-  type RelayCoByteChatLinkResponse,
+  type RelayRaylaneChatLinkRequestResponse,
+  type RelayRaylaneChatLinkResponse,
   RelayProtectedError,
-} from "@cobyte/contracts/relay/client";
+} from "@raylane/contracts/relay/client";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -80,9 +80,9 @@ export const ManagedRelayRequestAction = Schema.Literals([
   "unregister relay mobile device",
   "register relay live activity",
   "read relay agent activity snapshot",
-  "read linked CoByte Chat account",
-  "start CoByte Chat linking",
-  "unlink CoByte Chat account",
+  "read linked Raylane Chat account",
+  "start Raylane Chat linking",
+  "unlink Raylane Chat account",
 ]);
 export type ManagedRelayRequestAction = typeof ManagedRelayRequestAction.Type;
 
@@ -99,9 +99,9 @@ export const ManagedRelayRequestActivity = Schema.Literals([
   "Relay mobile device unregistration",
   "Relay Live Activity registration",
   "Relay agent activity snapshot",
-  "Relay CoByte Chat link lookup",
-  "Relay CoByte Chat link request",
-  "Relay CoByte Chat unlinking",
+  "Relay Raylane Chat link lookup",
+  "Relay Raylane Chat link request",
+  "Relay Raylane Chat unlinking",
 ]);
 export type ManagedRelayRequestActivity = typeof ManagedRelayRequestActivity.Type;
 
@@ -118,9 +118,9 @@ const REQUEST_TIMED_OUT_TEXT: Record<ManagedRelayRequestActivity, string> = {
   "Relay mobile device unregistration": msg("Relay mobile device unregistration timed out."),
   "Relay Live Activity registration": msg("Relay Live Activity registration timed out."),
   "Relay agent activity snapshot": msg("Relay agent activity snapshot timed out."),
-  "Relay CoByte Chat link lookup": msg("Relay CoByte Chat link lookup timed out."),
-  "Relay CoByte Chat link request": msg("Relay CoByte Chat link request timed out."),
-  "Relay CoByte Chat unlinking": msg("Relay CoByte Chat unlinking timed out."),
+  "Relay Raylane Chat link lookup": msg("Relay Raylane Chat link lookup timed out."),
+  "Relay Raylane Chat link request": msg("Relay Raylane Chat link request timed out."),
+  "Relay Raylane Chat unlinking": msg("Relay Raylane Chat unlinking timed out."),
 };
 
 export class ManagedRelayRequestTimeoutError extends Schema.TaggedError<ManagedRelayRequestTimeoutError>()(
@@ -207,17 +207,17 @@ const REQUEST_FAILED_TEXT: Record<
     failed: msg("Could not read relay agent activity snapshot."),
     failedWithDetail: msg("Could not read relay agent activity snapshot:"),
   },
-  "read linked CoByte Chat account": {
-    failed: msg("Could not read linked CoByte Chat account."),
-    failedWithDetail: msg("Could not read linked CoByte Chat account:"),
+  "read linked Raylane Chat account": {
+    failed: msg("Could not read linked Raylane Chat account."),
+    failedWithDetail: msg("Could not read linked Raylane Chat account:"),
   },
-  "start CoByte Chat linking": {
-    failed: msg("Could not start CoByte Chat linking."),
-    failedWithDetail: msg("Could not start CoByte Chat linking:"),
+  "start Raylane Chat linking": {
+    failed: msg("Could not start Raylane Chat linking."),
+    failedWithDetail: msg("Could not start Raylane Chat linking:"),
   },
-  "unlink CoByte Chat account": {
-    failed: msg("Could not unlink CoByte Chat account."),
-    failedWithDetail: msg("Could not unlink CoByte Chat account:"),
+  "unlink Raylane Chat account": {
+    failed: msg("Could not unlink Raylane Chat account."),
+    failedWithDetail: msg("Could not unlink Raylane Chat account:"),
   },
 };
 
@@ -299,7 +299,7 @@ export class ManagedRelayRetiredError extends Schema.TaggedError<ManagedRelayRet
   {},
 ) {
   override get message() {
-    return "CoByte Connect has been retired.";
+    return "Raylane Connect has been retired.";
   }
 }
 
@@ -323,7 +323,7 @@ export class ManagedRelayDpopSigner extends Context.Service<
       input: ManagedRelayDpopProofInput,
     ) => Effect.Effect<string, ManagedRelayDpopProofCreationError>;
   }
->()("@cobyte/client-runtime/relay/managedRelay/ManagedRelayDpopSigner") {}
+>()("@raylane/client-runtime/relay/managedRelay/ManagedRelayDpopSigner") {}
 
 export class ManagedRelayClient extends Context.Service<
   ManagedRelayClient,
@@ -347,13 +347,13 @@ export class ManagedRelayClient extends Context.Service<
       readonly identityToken: string;
       readonly environmentId: RelayClientEnvironmentRecord["environmentId"];
     }) => Effect.Effect<RelayOkResponse, ManagedRelayClientError>;
-    readonly getCoByteChatLink: (input: {
+    readonly getRaylaneChatLink: (input: {
       readonly identityToken: string;
-    }) => Effect.Effect<RelayCoByteChatLinkResponse, ManagedRelayClientError>;
-    readonly createCoByteChatLinkRequest: (input: {
+    }) => Effect.Effect<RelayRaylaneChatLinkResponse, ManagedRelayClientError>;
+    readonly createRaylaneChatLinkRequest: (input: {
       readonly identityToken: string;
-    }) => Effect.Effect<RelayCoByteChatLinkRequestResponse, ManagedRelayClientError>;
-    readonly unlinkCoByteChat: (input: {
+    }) => Effect.Effect<RelayRaylaneChatLinkRequestResponse, ManagedRelayClientError>;
+    readonly unlinkRaylaneChat: (input: {
       readonly identityToken: string;
     }) => Effect.Effect<RelayOkResponse, ManagedRelayClientError>;
     readonly getEnvironmentStatus: (input: {
@@ -384,7 +384,7 @@ export class ManagedRelayClient extends Context.Service<
     }) => Effect.Effect<RelayAgentActivitySnapshotResponse, ManagedRelayClientError>;
     readonly resetTokenCache: Effect.Effect<void>;
   }
->()("@cobyte/client-runtime/relay/managedRelay/ManagedRelayClient") {}
+>()("@raylane/client-runtime/relay/managedRelay/ManagedRelayClient") {}
 
 // Former account operations fail locally, including for clients with cached credentials.
 const retired = Effect.fn("ManagedRelayClient.retired")(() =>
@@ -399,9 +399,9 @@ export const layer = Layer.succeed(
     createEnvironmentLinkChallenge: retired,
     linkEnvironment: retired,
     unlinkEnvironment: retired,
-    getCoByteChatLink: retired,
-    createCoByteChatLinkRequest: retired,
-    unlinkCoByteChat: retired,
+    getRaylaneChatLink: retired,
+    createRaylaneChatLinkRequest: retired,
+    unlinkRaylaneChat: retired,
     getEnvironmentStatus: retired,
     connectEnvironment: retired,
     registerDevice: retired,

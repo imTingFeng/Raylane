@@ -1,4 +1,4 @@
-import { WS_METHODS } from "@cobyte/contracts";
+import { WS_METHODS } from "@raylane/contracts";
 import type { Atom } from "effect/reactivity";
 
 import type { EnvironmentRegistry } from "../connection/registry.ts";

@@ -1,5 +1,5 @@
-import type { ExecutionEnvironmentCapabilities } from "@cobyte/contracts";
-import { ThreadId } from "@cobyte/contracts";
+import type { ExecutionEnvironmentCapabilities } from "@raylane/contracts";
+import { ThreadId } from "@raylane/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import {
   canStartThreadPullRequestWatch,

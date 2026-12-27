@@ -1,4 +1,4 @@
-import type { PreviewAnnotationPayload } from "@cobyte/contracts";
+import type { PreviewAnnotationPayload } from "@raylane/contracts";
 
 import { dataUrlToFile } from "./imageCompression";
 

@@ -9,9 +9,9 @@ import {
   type CoordinatorRoleTemplateConfig,
   type ServerProvider,
   type ServerSettings,
-} from "@cobyte/contracts";
-import { resolveCoordinatorModels } from "@cobyte/shared/coordinator";
-import { createModelSelection } from "@cobyte/shared/model";
+} from "@raylane/contracts";
+import { resolveCoordinatorModels } from "@raylane/shared/coordinator";
+import { createModelSelection } from "@raylane/shared/model";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

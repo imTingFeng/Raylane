@@ -1,5 +1,5 @@
 import { Spinner } from "~/components/ui/spinner";
-import { AuthFilesystemReadScope, type ProjectContentMatch } from "@cobyte/contracts";
+import { AuthFilesystemReadScope, type ProjectContentMatch } from "@raylane/contracts";
 
 import { T, useGT, useMessages } from "gt-react";
 import { useState, type ReactNode } from "react";
@@ -181,7 +181,7 @@ function OpenContentSearchDialog(props: {
             label={gt("Match case")}
             onClick={() => setCaseSensitive((current) => !current)}
           >
-            {/* oxlint-disable-next-line cobyte/no-untranslated-copy -- match-case glyph; the label carries the meaning */}
+            {/* oxlint-disable-next-line raylane/no-untranslated-copy -- match-case glyph; the label carries the meaning */}
             {"Aa"}
           </SearchOptionButton>
           <SearchOptionButton

@@ -1,4 +1,4 @@
-import { DEFAULT_RESOLVED_KEYBINDINGS } from "@cobyte/shared/keybindings";
+import { DEFAULT_RESOLVED_KEYBINDINGS } from "@raylane/shared/keybindings";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { act, render } from "../../../test/render";

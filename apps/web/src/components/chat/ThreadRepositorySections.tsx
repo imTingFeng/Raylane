@@ -7,19 +7,19 @@ import {
   threadRepositorySections,
   type ThreadRepositorySection,
   type ThreadRepositorySections as RepositorySections,
-} from "@cobyte/client-runtime/state/thread-repositories";
-import { formatDiffCount } from "@cobyte/client-runtime/diff-count";
+} from "@raylane/client-runtime/state/thread-repositories";
+import { formatDiffCount } from "@raylane/client-runtime/diff-count";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import type {
   EnvironmentId,
   ProjectId,
   ScopedThreadRef,
   TaskFolder,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import {
   ChevronDownIcon,

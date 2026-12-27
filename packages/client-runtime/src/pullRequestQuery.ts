@@ -1,4 +1,4 @@
-import type { PullRequestListFilters } from "@cobyte/contracts";
+import type { PullRequestListFilters } from "@raylane/contracts";
 
 const REVIEW_VALUES: Record<string, PullRequestListFilters["review"]> = {
   approved: "approved",

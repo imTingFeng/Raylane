@@ -1,5 +1,5 @@
 /* oxlint-disable react/no-array-index-key -- Positions identify source rows and columns. */
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useReducer, useRef, useState } from "react";
 import { useClientSettings } from "~/hooks/useSettings";
 import { observeResize } from "~/lib/observeResize";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
@@ -24,7 +24,7 @@ export default function VirtualTablePreview(props: {
   const widthRef = useRef(0);
   const measureRef = useRef<HTMLTableElement>(null);
   const [measured, setMeasured] = useState<number[] | null>(null);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Measure the viewport before paint and observe container resizes to invalidate column measurements.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Measure the viewport before paint and observe container resizes to invalidate column measurements.
   useLayoutEffect(() => {
     const node = ref.current;
     if (!node) return;
@@ -40,7 +40,7 @@ export default function VirtualTablePreview(props: {
     update();
     return observeResize(node, update);
   }, []);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Read the browser's laid-out table column widths before displaying the virtual table.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Read the browser's laid-out table column widths before displaying the virtual table.
   useLayoutEffect(() => {
     if (!width || !props.header || !measureRef.current || measured) return;
     const widths = [...measureRef.current.querySelectorAll("thead th")].map(
@@ -188,7 +188,7 @@ function RowPage(
   const rows = props.getRows(props.page);
   // A page stays mounted while the worker fills it, preserving the scroll position.
   const { loadPage, page } = props;
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Request this page's rows from the indexing worker when they are missing or incomplete.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Request this page's rows from the indexing worker when they are missing or incomplete.
   useEffect(() => {
     const expected = Math.min(PREVIEW_PAGE_ROWS, props.count - page * PREVIEW_PAGE_ROWS);
     if (!rows || rows.length < expected) loadPage?.(page);
@@ -261,6 +261,16 @@ function RowPage(
   );
 }
 
+// One rounded track pixel can span many pixels of a wrapped row. Keep subpixel
+// precision across rescaling, but respect a scroll position clamped by the viewport.
+function updateScrollPosition(
+  current: { top: number; trackTop: number },
+  { top, trackTop = top }: { top: number; trackTop?: number },
+) {
+  if (Math.abs(top - trackTop) >= 1) trackTop = top;
+  return current.top === top && current.trackTop === trackTop ? current : { top, trackTop };
+}
+
 function ScaledRows(
   props: Omit<Parameters<typeof RowPage>[0], "page" | "rowHeights"> & {
     hasHorizontalOverflow: boolean;
@@ -282,22 +292,22 @@ function ScaledRows(
     (settings) => `${settings.fontFamilySans}:${settings.fontSizeInterface}`,
   );
   const [layout, setLayout] = useState({ offset: 0, height: 0, rowHeight: 29 });
-  const [top, setTop] = useState(0);
+  const [scroll, setScroll] = useReducer(updateScrollPosition, { top: 0, trackTop: 0 });
   const handledReveal = useRef<string | null>(null);
   const pendingReveal = useRef<{ row: number; attempts: number } | null>(null);
   const pendingEnd = useRef(false);
-  const position = { top, height: props.viewportHeight };
+  const { viewportHeight } = props;
   const scrollHeight = Math.min(8_000_000, props.count * 29);
   // Chromium caps a scroll surface at 33 million pixels. Scale the track for
   // multi-million-line logs while retaining real row heights in the viewport.
   const headerRows = props.header ? 1 : 0;
-  const maxFirst = Math.max(0, props.count - headerRows - Math.floor(position.height / 29));
-  const scale = Math.max(1, scrollHeight - position.height) / Math.max(1, maxFirst * 29);
-  const first = Math.min(maxFirst, Math.floor(position.top / scale / 29)) + headerRows;
+  const maxFirst = Math.max(0, props.count - headerRows - Math.floor(viewportHeight / 29));
+  const scale = Math.max(1, scrollHeight - viewportHeight) / Math.max(1, maxFirst * 29);
+  const first = Math.min(maxFirst, Math.floor(scroll.trackTop / scale / 29)) + headerRows;
   // The final mounted rows keep their measured height and scroll natively.
   const nativeTail = first - headerRows === maxFirst;
   const scrollModel = useRef({ scale, maxFirst, heights: [] as number[] });
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Measure native tail rows and preserve the DOM scroll position when the virtual track scale changes.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Measure native tail rows and preserve the DOM scroll position when the virtual track scale changes.
   useLayoutEffect(() => {
     const previous = scrollModel.current;
     const heights = nativeTail
@@ -309,8 +319,9 @@ function ScaledRows(
     const node = ref.current;
     if (!node || (previous.scale === scale && previous.maxFirst === maxFirst)) return;
     const previousEnd = previous.maxFirst * 29 * previous.scale;
-    let logicalTop = Math.min(previous.maxFirst * 29, node.scrollTop / previous.scale);
-    let remaining = Math.max(0, node.scrollTop - previousEnd);
+    const previousTop = node.scrollTop === scroll.top ? scroll.trackTop : node.scrollTop;
+    let logicalTop = Math.min(previous.maxFirst * 29, previousTop / previous.scale);
+    let remaining = Math.max(0, previousTop - previousEnd);
     // Native-tail pixels cross rows of different heights before returning to the scaled track.
     for (const height of previous.heights) {
       logicalTop += Math.min(1, remaining / height) * 29;
@@ -324,10 +335,11 @@ function ScaledRows(
       remaining = Math.max(0, remaining - 1);
       if (!remaining) break;
     }
-    node.scrollTop = Math.min(maxFirst * 29, logicalTop) * scale + nativeOffset;
-    setTop(node.scrollTop);
+    const trackTop = Math.min(maxFirst * 29, logicalTop) * scale + nativeOffset;
+    node.scrollTop = trackTop;
+    setScroll({ top: node.scrollTop, trackTop });
   });
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Scroll the DOM viewport to a requested line after its virtual track has committed.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Scroll the DOM viewport to a requested line after its virtual track has committed.
   useLayoutEffect(() => {
     const node = ref.current;
     if (props.revealLine == null) {
@@ -339,12 +351,12 @@ function ScaledRows(
     if (!node || !props.count || handledReveal.current === key) return;
     const row = Math.min(props.count, Math.max(1, props.revealLine)) - 1;
     node.scrollTop = Math.max(0, (row - headerRows) * 29) * scale;
-    setTop(node.scrollTop);
+    setScroll({ top: node.scrollTop });
     pendingEnd.current = false;
     pendingReveal.current = { row, attempts: 0 };
     handledReveal.current = key;
   }, [props.revealLine, props.revealRequestId, props.count, headerRows, scale]);
-  const atStart = position.top === 0;
+  const atStart = scroll.trackTop === 0;
   const rowHeight = () =>
     contentRef.current?.querySelector<HTMLElement>(`[data-preview-row="${first}"]`)?.offsetHeight ||
     29;
@@ -358,7 +370,7 @@ function ScaledRows(
     pendingEnd.current = false;
     node.scrollTop += delta * (nativeTail ? 1 : (scale * 29) / rowHeight());
   });
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Install a non-passive native wheel listener so virtual scrolling can prevent the browser's default scroll.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Install a non-passive native wheel listener so virtual scrolling can prevent the browser's default scroll.
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
@@ -369,13 +381,13 @@ function ScaledRows(
     };
   }, []);
   const page = Math.floor(first / PREVIEW_PAGE_ROWS);
-  const visibleEnd = (first % PREVIEW_PAGE_ROWS) + Math.ceil(position.height / 29) + 1;
+  const visibleEnd = (first % PREVIEW_PAGE_ROWS) + Math.ceil(viewportHeight / 29) + 1;
   const sizesKey = `${props.sizes.join(",")}|${typographyKey}`;
   const pageCount = Math.min(
     Math.ceil(visibleEnd / PREVIEW_PAGE_ROWS),
     Math.ceil(props.count / PREVIEW_PAGE_ROWS) - page,
   );
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Measure mounted rows across all columns before paint so horizontal column virtualization keeps row heights and vertical scroll position stable.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Measure mounted rows across all columns before paint so horizontal column virtualization keeps row heights and vertical scroll position stable.
   useLayoutEffect(() => {
     const probe = rowProbeRef.current;
     if (!props.hasHorizontalOverflow || !probe) return;
@@ -451,7 +463,7 @@ function ScaledRows(
     props.hasHorizontalOverflow && rowHeights.key.startsWith(`${sizesKey}|`)
       ? rowHeights.heights
       : undefined;
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Measure mounted row offsets and observe content resizes to position the virtual rows against the scroll track.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Measure mounted row offsets and observe content resizes to position the virtual rows against the scroll track.
   useLayoutEffect(() => {
     if (atStart) return;
     const node = contentRef.current;
@@ -470,7 +482,7 @@ function ScaledRows(
     update();
     return observeResize(node, update);
   }, [first, atStart]);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Correct the DOM scroll position once a requested worker row has loaded and its actual bounds are measurable.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Correct the DOM scroll position once a requested worker row has loaded and its actual bounds are measurable.
   useLayoutEffect(() => {
     const pending = pendingReveal.current;
     const node = ref.current;
@@ -508,9 +520,9 @@ function ScaledRows(
       return;
     }
     node.scrollTop += delta * (nativeTail ? 1 : (scale * 29) / Math.max(29, bounds.height));
-    setTop(node.scrollTop);
+    setScroll({ top: node.scrollTop });
   });
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Complete End-key scrolling after the final worker row has loaded and its DOM layout has settled.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Complete End-key scrolling after the final worker row has loaded and its DOM layout has settled.
   useLayoutEffect(() => {
     const node = ref.current;
     const content = contentRef.current;
@@ -530,7 +542,7 @@ function ScaledRows(
     )
       return;
     node.scrollTop = node.scrollHeight;
-    setTop(node.scrollTop);
+    setScroll({ top: node.scrollTop });
     if (Math.abs(row.getBoundingClientRect().bottom - node.getBoundingClientRect().bottom) < 1)
       pendingEnd.current = false;
   });
@@ -560,10 +572,13 @@ function ScaledRows(
           pendingEnd.current = event.key === "End";
           pendingReveal.current = null;
           node.scrollTop = event.key === "Home" ? 0 : node.scrollHeight;
-          setTop(node.scrollTop);
+          setScroll({ top: node.scrollTop });
         }
       }}
-      onScroll={(event) => setTop(event.currentTarget.scrollTop)}
+      onScroll={(event) => {
+        const top = event.currentTarget.scrollTop;
+        if (top !== scroll.top) setScroll({ top });
+      }}
     >
       <div className="relative" style={{ height: scrollHeight }}>
         {!props.source ? (
@@ -582,10 +597,10 @@ function ScaledRows(
                 ? 0
                 : nativeTail
                   ? maxFirst * scale * 29 - layout.offset
-                  : position.top +
+                  : scroll.top +
                     (atStart
                       ? 0
-                      : -layout.offset - ((position.top / scale / 29) % 1) * layout.rowHeight),
+                      : -layout.offset - ((scroll.trackTop / scale / 29) % 1) * layout.rowHeight),
           }}
         >
           {Array.from({ length: pageCount }, (_, offset) => (

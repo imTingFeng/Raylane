@@ -1,6 +1,22 @@
-# Threads from older CoByte versions
+# Threads from older Raylane versions
 
-On your first V2 launch, CoByte copies the V1 database, `state.sqlite`, into `statev2.sqlite`
+## Importing a separate CoByte, ByteDock or T3 Code profile
+
+Raylane starts with its own profile. It does not scan other profiles at startup or copy
+their browser cookies, stashed prompts, unsent drafts, layout or theme automatically.
+
+In **Settings → Storage, Diagnostics & Updates → Legacy Workspace Importer**, choose
+**Scan Local Sources** or browse to a profile folder. Check the source and select the
+categories you need. **Review import** shows the source, destination and selected categories.
+Cancel to leave both profiles unchanged.
+
+**Confirm import** copies the selected data and can replace files in Raylane. Selecting
+**Projects & Threads** replaces the destination workspace database on restart. It does
+not merge two histories. The source profile stays unchanged. Restart when ready if prompted.
+
+## Upgrading a database in the same Raylane data directory
+
+On your first V2 launch, Raylane copies the V1 database, `state.sqlite`, into `statev2.sqlite`
 in the same data directory and migrates the copy. Your threads appear automatically, with full
 transcripts imported as needed. You do not need to run an import command.
 
@@ -9,14 +25,12 @@ V1 is open. Opening V2 again resumes your V2 history. The copy happens only once
 and changes in either version do not sync to the other. Settings, attachments, and workspace files
 remain shared.
 
-The V2 desktop app uses a separate browser profile, so browser cookies and caches do not carry
-over from V1. You may need to sign in again to websites opened inside the app. On its first launch,
-the V2 desktop app copies stashed prompts, unsent drafts, layout, and theme from V1. Anything you
-change in V2 afterwards stays in V2.
+The V2 desktop app uses a separate browser profile. You may need to sign in again to websites
+opened inside the app.
 
 The migrated thread keeps its title, project, provider and model selection, permission and
 interaction modes, branch or worktree, archive state, settlement state, snooze and pin state, and
-linked pull request. CoByte also brings over user and assistant messages, their timestamps, and
+linked pull request. Raylane also brings over user and assistant messages, their timestamps, and
 supported attachments. Large histories may appear in stages while the server imports transcripts.
 
 The migration does not recreate the old provider's live session. It also does not convert old run
@@ -26,7 +40,7 @@ present.
 
 ## Continuing a migrated thread
 
-The first new message starts a fresh provider session. CoByte selects intact user and assistant
+The first new message starts a fresh provider session. Raylane selects intact user and assistant
 messages using the same [handoff budget](./portable-handoffs.md) as a provider switch. Omitted text
 remains in the thread and can be retrieved by the agent. The migration retains its separate
 32,000-character recovery excerpt; neither that excerpt nor the handoff replaces the full imported
@@ -38,9 +52,9 @@ handoff is also a good choice when the old conversation contains conflicting ins
 
 ## Keeping a recovery copy
 
-CoByte does not currently have a whole-thread export command. Before a major server update, stop
+Raylane does not currently have a whole-thread export command. Before a major server update, stop
 the server and copy its `userdata` directory to a safe location. The default is
-`~/.cobyte/userdata`; a server started with `--base-dir <path>` uses `<path>/userdata`.
+`~/.raylane/userdata`; a server started with `--base-dir <path>` uses `<path>/userdata`.
 
 If a migrated transcript is missing from the app, keep that copy unchanged. You can inspect the
 old transcript without starting a server against it:

@@ -1,6 +1,6 @@
-import type { PullRequestAction } from "@cobyte/contracts";
+import type { PullRequestAction } from "@raylane/contracts";
 import { contextMenuSourceOf } from "../../contextMenuSource";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
 import { T } from "gt-react";
 import { SearchIcon } from "lucide-react";
 import { PullRequestChangeBreakdownStat } from "./PullRequestChangeBreakdownStat";

@@ -1,4 +1,4 @@
-import { AuthAccessReadScope } from "@cobyte/contracts";
+import { AuthAccessReadScope } from "@raylane/contracts";
 import { AlertTriangleIcon, RefreshCwIcon, Settings2Icon, XIcon } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -94,7 +94,7 @@ export function ExternalTunnelAlertBanner() {
                 type="button"
                 size="xs"
                 variant="outline"
-                onClick={() => void navigate({ to: "/settings/tunnel" })}
+                onClick={() => void navigate({ to: "/settings/$", params: { _splat: "tunnel" } })}
               >
                 <Settings2Icon aria-hidden className="size-3.5" />
                 {gt("Tunnel settings")}

@@ -1,6 +1,6 @@
-import type { EnvironmentId, UsageLimitsReport } from "@cobyte/contracts";
-import type { TimestampFormat } from "@cobyte/contracts/settings";
-import { limitsNotice } from "@cobyte/shared/usageLimitsCopy";
+import type { EnvironmentId, UsageLimitsReport } from "@raylane/contracts";
+import type { TimestampFormat } from "@raylane/contracts/settings";
+import { limitsNotice } from "@raylane/shared/usageLimitsCopy";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { GaugeIcon } from "lucide-react";
 

@@ -1,4 +1,4 @@
-import * as Kernel from "@cobyte/plugin-kernel";
+import * as Kernel from "@raylane/plugin-kernel";
 
 export function isAuthenticInstallation(root: string, expectedDigest: string | undefined): boolean {
   if (!expectedDigest) return false;

@@ -11,14 +11,14 @@ import {
   EnvironmentThemeId,
   environmentThemeFileHasColors,
   THEME_CSS_MAX_LENGTH,
-} from "@cobyte/contracts";
-import { fromJsonStringPretty } from "@cobyte/shared/schemaJson";
-import { themeCssLoadsRemoteFiles } from "@cobyte/shared/themeCss";
+} from "@raylane/contracts";
+import { fromJsonStringPretty } from "@raylane/shared/schemaJson";
+import { themeCssLoadsRemoteFiles } from "@raylane/shared/themeCss";
 import {
   MOBILE_DEFAULT_THEME_ID,
   MOBILE_THEME_IDS,
   UNPUBLISHABLE_THEME_IDS,
-} from "@cobyte/shared/themePalettes";
+} from "@raylane/shared/themePalettes";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -139,7 +139,7 @@ export class EnvironmentThemeService extends Context.Service<
     /** Subscribes before reading to retain changes during connection. */
     readonly streamChanges: Stream.Stream<ReadonlyArray<EnvironmentTheme>>;
   }
->()("cobyte/environmentTheme/EnvironmentThemeService") {}
+>()("raylane/environmentTheme/EnvironmentThemeService") {}
 
 /** True when anything, a dangling symlink included, is at the path. */
 const pathIsTaken = (filePath: string): boolean => {

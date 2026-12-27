@@ -2,15 +2,15 @@ import type {
   StorageCleanupReport,
   StorageCleanupSettings,
   WorktreeCleanupRules,
-} from "@cobyte/contracts";
-import { resolvePastedPath } from "@cobyte/shared/path";
-import { resolveWorktreeCleanup } from "@cobyte/shared/projectSettings";
+} from "@raylane/contracts";
+import { resolvePastedPath } from "@raylane/shared/path";
+import { resolveWorktreeCleanup } from "@raylane/shared/projectSettings";
 import { useRef, useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import { formatBytes } from "../../lib/formatBytes";
 import { environmentAtomList, environmentIdsKey } from "../../state/environmentAtomList";
 import { serverEnvironment } from "../../state/server";
@@ -73,7 +73,7 @@ export function WorktreesDirectoryRow() {
     <SettingsRow
       {...setting("storage-worktrees-location")}
       description={gt(
-        "Folder where new worktrees are created, on any drive, such as D:\\worktrees or ~/worktrees. Existing worktrees stay where they are. Leave empty to use the T3 home folder.",
+        "Folder where new worktrees are created, on any drive, such as D:\\worktrees or ~/worktrees. Existing worktrees stay where they are. Leave empty to use the Raylane home folder.",
       )}
       serverScoped
       settingKeys={["worktreesDirectory"]}

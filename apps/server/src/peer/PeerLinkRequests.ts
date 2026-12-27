@@ -21,14 +21,14 @@ import {
   type RunId,
   type ThreadId,
   TurnItemId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as KeyedLock from "@cobyte/shared/KeyedLock";
+import * as KeyedLock from "@raylane/shared/KeyedLock";
 
 import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
@@ -79,7 +79,7 @@ export class PeerLinkRequests extends Context.Service<
       input: PeerLinkRequestAnswerInput,
     ) => Effect.Effect<void, PeerLinkRequestError>;
   }
->()("cobyte/peer/PeerLinkRequests") {}
+>()("raylane/peer/PeerLinkRequests") {}
 
 const make = Effect.gen(function* () {
   const threadManagement = yield* ThreadManagementService.ThreadManagementService;
@@ -188,7 +188,7 @@ const make = Effect.gen(function* () {
       // The card is shown in, and answered from, the caller's own thread.
       const threadScope = yield* McpInvocationContext.requireThreadScope(
         scope,
-        "cobyte_environment_link",
+        "raylane_environment_link",
       );
       const threadId = threadScope.thread.threadId;
       if (!(yield* peerLinks.enabled)) {
@@ -472,7 +472,7 @@ const outcomeNotice = (
     }
     case "failed":
       return {
-        text: `Linking ${target} failed: ${outcome.failure ?? "the other environment refused"}. Call cobyte_environment_link again if the user still wants it.`,
+        text: `Linking ${target} failed: ${outcome.failure ?? "the other environment refused"}. Call raylane_environment_link again if the user still wants it.`,
         notification: {
           source: { kind: "background_task" },
           outcome: "failed",

@@ -1,18 +1,18 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m } from "~/i18n/messages";
-import type { EnvironmentId, SourceControlSignInPrompt } from "@cobyte/contracts";
+import type { EnvironmentId, SourceControlSignInPrompt } from "@raylane/contracts";
 import {
   readHostCredentialSettings,
   type SourceControlAppSignIn,
   type SourceControlDefinition,
-} from "@cobyte/client-runtime/source-control-clients";
+} from "@raylane/client-runtime/source-control-clients";
 import { useAtomValue } from "@effect/atom-react";
 import * as Cause from "effect/Cause";
 import { msg, T, useGT, Var } from "gt-react";
 import { CheckIcon, ExternalLinkIcon, CopyIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
-import { CoByteAppIcon } from "~/components/CoByteAppIcon";
+import { RaylaneAppIcon } from "~/components/RaylaneAppIcon";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { useEnvironmentSettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
@@ -49,7 +49,7 @@ function ExternalLink(props: { readonly href: string; readonly children: ReactNo
 function AppMark(props: { readonly signedIn: boolean }) {
   return (
     <div className="relative size-10 shrink-0">
-      <CoByteAppIcon className="size-full" />
+      <RaylaneAppIcon className="size-full" />
       {props.signedIn ? (
         <span className="absolute -right-1 -bottom-1 grid size-4 place-items-center rounded-full bg-success text-white ring-2 ring-card">
           <CheckIcon aria-hidden className="size-2.5" strokeWidth={3} />

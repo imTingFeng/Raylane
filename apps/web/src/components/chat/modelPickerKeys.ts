@@ -1,4 +1,4 @@
-import type { ProviderInstanceId } from "@cobyte/contracts";
+import type { ProviderInstanceId } from "@raylane/contracts";
 
 const MODEL_KEY_PREFIX = "model:";
 const LEGACY_SECTION_KEY_PREFIX = "legacy-models:";

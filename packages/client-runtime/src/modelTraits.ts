@@ -1,10 +1,10 @@
-import type { ModelSelection, ProviderOptionDescriptor } from "@cobyte/contracts";
+import type { ModelSelection, ProviderOptionDescriptor } from "@raylane/contracts";
 import {
   buildProviderOptionSelectionsFromDescriptors,
   getProviderOptionCurrentLabel,
   getProviderOptionCurrentValue,
   isClaudeUltrathinkPrompt,
-} from "@cobyte/shared/model";
+} from "@raylane/shared/model";
 import { REASONING_EFFORT_OPTION_IDS } from "./state/threadExecution.ts";
 import { mFallback, msg } from "gt-i18n";
 import type { MFunctionType } from "gt-i18n/types";

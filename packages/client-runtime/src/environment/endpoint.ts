@@ -1,4 +1,4 @@
-export * from "@cobyte/shared/advertisedEndpoint";
+export * from "@raylane/shared/advertisedEndpoint";
 
 export const environmentEndpointUrl = (httpBaseUrl: string, pathname: string): string => {
   const url = new URL(httpBaseUrl);

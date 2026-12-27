@@ -40,7 +40,7 @@ const relaunchWithoutInheritedDescriptors = (updater: AppImageUpdater) => {
 };
 
 type JsonFeed = {
-  readonly provider: "cobyte-json";
+  readonly provider: "raylane-json";
   readonly url: URL;
   readonly channel: "beta" | "internal";
   readonly platform: NodeJS.Platform;
@@ -59,7 +59,7 @@ const STRIPPED_PROTECTED_REQUEST_HEADERS = new Set([
   "authorization",
   "proxy-authorization",
   "cookie",
-  "x-cobyte-update-channel",
+  "x-raylane-update-channel",
 ]);
 
 const STRIPPED_PROTECTED_RESPONSE_HEADERS = new Set(["set-cookie", "location"]);
@@ -130,7 +130,7 @@ export function parseAppUpdateYmlConfig(raw: string): AppUpdateYmlConfig | undef
 
 export function isLoopbackInternalRelayAllowed(override?: boolean): boolean {
   if (override !== undefined) return override;
-  return process.env.COBYTE_ALLOW_LOOPBACK_INTERNAL_RELAY === "1";
+  return process.env.RAYLANE_ALLOW_LOOPBACK_INTERNAL_RELAY === "1";
 }
 
 function isAllowedLoopbackHttpUrl(url: URL, allowLoopbackHttp: boolean): boolean {
@@ -265,7 +265,7 @@ const readDeviceToken = (
 export function buildJsonFeedRequestHeaders(
   feed: Pick<JsonFeed, "channel" | "deviceToken" | "platform">,
 ): Record<string, string> {
-  const headers: Record<string, string> = { "X-CoByte-Update-Channel": feed.channel };
+  const headers: Record<string, string> = { "X-Raylane-Update-Channel": feed.channel };
   if (feed.channel === "internal") {
     headers.Authorization = `Bearer ${readDeviceToken(feed.deviceToken, feed.platform)}`;
   }
@@ -301,7 +301,7 @@ export function authorizeProtectedDownloadRequest(
       sanitizedHeaders[key] = value;
     }
   }
-  sanitizedHeaders["X-CoByte-Update-Channel"] = "internal";
+  sanitizedHeaders["X-Raylane-Update-Channel"] = "internal";
   sanitizedHeaders.Authorization = authorization;
   return { requestHeaders: sanitizedHeaders };
 }
@@ -353,7 +353,7 @@ let activeNativeCheck: InFlightNativeCheck | null = null;
 let activeNativeDownload: InFlightNativeDownload | null = null;
 
 function applyFeedUrlToAutoUpdater(options: ElectronUpdaterFeedUrl): void {
-  if (typeof options === "object" && options.provider === "cobyte-json") {
+  if (typeof options === "object" && options.provider === "raylane-json") {
     const feed = options;
     autoUpdater.setFeedURL({
       provider: "custom",
@@ -604,13 +604,13 @@ export class ElectronUpdater extends Context.Service<
       listener: (...args: Args) => void,
     ) => Effect.Effect<void, never, Scope.Scope>;
   }
->()("@cobyte/desktop/electron/ElectronUpdater") {}
+>()("@raylane/desktop/electron/ElectronUpdater") {}
 
 function isSameJsonFeedTarget(current: JsonFeed | null, next: ElectronUpdaterFeedUrl): boolean {
   return (
     current !== null &&
     typeof next === "object" &&
-    next.provider === "cobyte-json" &&
+    next.provider === "raylane-json" &&
     current.channel === next.channel &&
     current.url.href === next.url.href &&
     current.platform === next.platform &&
@@ -628,7 +628,7 @@ export const make = ElectronUpdater.of({
       }
       lastFeedOptions = options;
       activeJsonFeed =
-        typeof options === "object" && options.provider === "cobyte-json" ? options : null;
+        typeof options === "object" && options.provider === "raylane-json" ? options : null;
       applyFeedUrlToAutoUpdater(options);
       return Effect.void;
     });

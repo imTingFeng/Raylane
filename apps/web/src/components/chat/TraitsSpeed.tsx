@@ -1,5 +1,5 @@
-import type { ProviderDriverKind, ProviderOptionDescriptor } from "@cobyte/contracts";
-import { getProviderOptionCurrentValue } from "@cobyte/shared/model";
+import type { ProviderDriverKind, ProviderOptionDescriptor } from "@raylane/contracts";
+import { getProviderOptionCurrentValue } from "@raylane/shared/model";
 import { msg, T } from "gt-react";
 import { ZapIcon } from "lucide-react";
 import { m, type MessageResolver } from "~/i18n/messages";

@@ -1,6 +1,6 @@
-import { createEnvironmentRpcCommand } from "@cobyte/client-runtime/state/runtime";
-import { WS_METHODS, type EnvironmentId } from "@cobyte/contracts";
-import type { JsonNode } from "@cobyte/plugin-ui-renderer/protocol";
+import { createEnvironmentRpcCommand } from "@raylane/client-runtime/state/runtime";
+import { WS_METHODS, type EnvironmentId } from "@raylane/contracts";
+import type { JsonNode } from "@raylane/plugin-ui-renderer/protocol";
 import { AsyncResult } from "effect/reactivity";
 import { T, useGT, Var } from "gt-react";
 import {
@@ -33,7 +33,7 @@ import { PluginNodeRenderer } from "./PluginNodeRenderer";
 import { setPendingDecisionGateCount, usePluginSlotState } from "./PluginSlotStore";
 
 const botsInvokeCommand = createEnvironmentRpcCommand(connectionAtomRuntime, {
-  label: "cobyte:bots-napcat:invoke",
+  label: "raylane:bots-napcat:invoke",
   tag: WS_METHODS.pluginsInvoke,
 });
 
@@ -251,7 +251,7 @@ function buildBotsOverviewCard(
   ).length;
 
   return {
-    k: "cobyte-bots-channels-overview",
+    k: "raylane-bots-channels-overview",
     t: "Card",
     p: {
       titleI18n: gt("Bots & Official IM Channels"),
@@ -416,7 +416,7 @@ export function BotsNapCatPanel({
     }
   };
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- loads live bots, decision gates, bindable threads, and official/community channel statuses when Bots & Channels opens or stream events update state
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- loads live bots, decision gates, bindable threads, and official/community channel statuses when Bots & Channels opens or stream events update state
   useEffect(() => {
     if (!environmentId) return;
     let cancelled = false;
@@ -626,7 +626,7 @@ export function BotsNapCatPanel({
         return next;
       });
       setStatusMessage(
-        threadId ? gt("Bot bound to CoByte thread.") : gt("Bot thread binding cleared."),
+        threadId ? gt("Bot bound to Raylane thread.") : gt("Bot thread binding cleared."),
       );
       await loadAll(environmentId);
     } else {
@@ -864,7 +864,7 @@ export function BotsNapCatPanel({
   const secretBadgeLabel = napcatStatus?.secretConfigured ? gt("Configured") : gt("Not configured");
 
   return (
-    <div data-cobyte-bots-panel="true" className="flex flex-col gap-4">
+    <div data-raylane-bots-panel="true" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <BotIcon className="size-4 text-primary" />
@@ -904,7 +904,7 @@ export function BotsNapCatPanel({
 
       {/* Official Zero-Ban Bot Channels Selector */}
       <section
-        data-cobyte-official-channels="true"
+        data-raylane-official-channels="true"
         className="flex flex-col gap-2.5 rounded-lg border border-border bg-card p-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -925,7 +925,7 @@ export function BotsNapCatPanel({
             return (
               <div
                 key={ch.pluginId}
-                data-cobyte-channel-card={ch.pluginId}
+                data-raylane-channel-card={ch.pluginId}
                 className={`flex flex-col justify-between gap-2 rounded-md border p-2.5 text-xs transition-colors ${
                   isSelected
                     ? "border-primary bg-primary/5"
@@ -1021,7 +1021,7 @@ export function BotsNapCatPanel({
       ) : (
         /* NapCatQQ Community Channel Setup (only shown when explicitly selected) */
         <section
-          data-cobyte-channel-setup="community.napcat-qq"
+          data-raylane-channel-setup="community.napcat-qq"
           className="flex flex-col gap-3 rounded-lg border border-warning/40 bg-card p-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1058,7 +1058,7 @@ export function BotsNapCatPanel({
 
           {napcatStatus && !napcatStatus.allowlistConfigured ? (
             <div
-              data-cobyte-napcat-fail-closed="true"
+              data-raylane-napcat-fail-closed="true"
               className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning"
             >
               <AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0" />
@@ -1201,7 +1201,7 @@ export function BotsNapCatPanel({
                 <T>Webhook &amp; API Token (ServerSecretStore)</T>
               </span>
               <span className="font-mono text-3xs text-muted-foreground">
-                {napcatStatus?.tokenSecretRef ?? "cobyte.napcat.webhook_token"}
+                {napcatStatus?.tokenSecretRef ?? "raylane.napcat.webhook_token"}
               </span>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -1323,7 +1323,7 @@ export function BotsNapCatPanel({
             </div>
             {simResult ? (
               <pre
-                data-cobyte-sim-result="true"
+                data-raylane-sim-result="true"
                 className="max-h-24 overflow-auto rounded-md border border-border bg-muted/30 p-2 font-mono text-3xs whitespace-pre-wrap text-foreground"
               >
                 {`${simResult.accepted ? "ACCEPTED" : "REJECTED"} (${simResult.reason})${simResult.replyText ? `\n${simResult.replyText}` : ""}`}
@@ -1356,7 +1356,7 @@ export function BotsNapCatPanel({
 
       {/* Separated Community / Optional Section (Default Off + Risk Notice) */}
       <section
-        data-cobyte-community-channels="true"
+        data-raylane-community-channels="true"
         className="flex flex-col gap-2 rounded-lg border border-warning/40 bg-warning/5 p-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1488,10 +1488,10 @@ export function BotsNapCatPanel({
             <div className="flex flex-wrap items-end gap-2">
               <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs">
                 <span className="text-muted-foreground">
-                  <T>Bound CoByte Thread</T>
+                  <T>Bound Raylane Thread</T>
                 </span>
                 <select
-                  aria-label={gt("Bound CoByte Thread")}
+                  aria-label={gt("Bound Raylane Thread")}
                   value={activeBindingValue}
                   onChange={(e) =>
                     setBindingDraftByBot((prev) => ({
@@ -1540,7 +1540,7 @@ export function BotsNapCatPanel({
                   <T>SOUL.md (Deterministic Prefix)</T>
                 </span>
                 <span
-                  data-cobyte-soul-hash={activeBot.soulPrefixHash}
+                  data-raylane-soul-hash={activeBot.soulPrefixHash}
                   className="rounded bg-muted px-1.5 py-0.5 font-mono text-3xs text-muted-foreground"
                 >
                   {`sha256: ${activeBot.soulPrefixHash.slice(0, 16)}`}
@@ -1608,7 +1608,7 @@ export function BotsNapCatPanel({
 
       {/* Decision Gates */}
       <section
-        data-cobyte-decision-gates="true"
+        data-raylane-decision-gates="true"
         className="flex flex-col gap-2.5 rounded-lg border border-border bg-card p-3"
       >
         <div className="flex items-center justify-between gap-2">
@@ -1662,7 +1662,7 @@ export function BotsNapCatPanel({
             {gates.slice(0, 12).map((gate) => (
               <div
                 key={gate.gateId}
-                data-cobyte-gate-id={gate.gateId}
+                data-raylane-gate-id={gate.gateId}
                 className="flex flex-col gap-1.5 rounded-md border border-border bg-background/70 p-2 text-xs"
               >
                 <div className="flex items-center justify-between gap-2">

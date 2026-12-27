@@ -1,4 +1,4 @@
-import { sessionHasLegacyPermissions, type EnvironmentId } from "@cobyte/contracts";
+import { sessionHasLegacyPermissions, type EnvironmentId } from "@raylane/contracts";
 import type { AnyRouter } from "@tanstack/react-router";
 import { msg } from "gt-react";
 import * as Schema from "effect/Schema";
@@ -27,7 +27,7 @@ const legacyPermissionEnvironmentsAtom = Atom.make((get) =>
 ).pipe(Atom.withLabel("web-legacy-permission-environments"));
 
 const dismissalKey = (environmentId: EnvironmentId) =>
-  `cobyte:permission-update:v1:${environmentId}`;
+  `raylane:permission-update:v1:${environmentId}`;
 
 /** Shows the notice and returns a withdraw that closes it without recording a dismissal. */
 function showPermissionNotice(
@@ -59,7 +59,7 @@ function showPermissionNotice(
       children: m(msg("Open Sharing & access")),
       onClick: () => {
         dismiss();
-        void router.navigate({ to: "/settings/access" });
+        void router.navigate({ to: "/settings/$", params: { _splat: "access" } });
       },
     },
     data: {

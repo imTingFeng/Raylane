@@ -1,7 +1,7 @@
-import type { AuthConnectDevice } from "@cobyte/contracts";
+import type { AuthConnectDevice } from "@raylane/contracts";
 
 /**
- * CoByte Connect device keys first seen on a host after `seenThrough`, a host-clock watermark each
+ * Raylane Connect device keys first seen on a host after `seenThrough`, a host-clock watermark each
  * client keeps for itself so a session the relay minted cannot mark its own arrival as read.
  * A client that has never looked starts from the newest key, so it does not announce itself.
  */

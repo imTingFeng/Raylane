@@ -1,12 +1,12 @@
 import { m } from "../i18n/messages";
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
 import {
   scopeProjectRef,
   scopedThreadKey,
   scopeThreadRef,
-} from "@cobyte/client-runtime/environment";
-import type { ScopedThreadRef } from "@cobyte/contracts";
+} from "@raylane/client-runtime/environment";
+import type { ScopedThreadRef } from "@raylane/contracts";
 import { linkOptions, useNavigate, useParams, useRouter } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { useEffect, useEffectEvent, useRef } from "react";
@@ -28,7 +28,6 @@ import {
 import {
   ISSUES_PANEL_REF,
   PULL_REQUESTS_PANEL_REF,
-  selectActiveRightPanel,
   selectSelectedRightPanelSurface,
   selectThreadRightPanelState,
   useRightPanelStore,
@@ -40,7 +39,7 @@ import { previewEnvironment } from "../state/preview";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import { environmentShell } from "../state/shell";
 import { useAtomCommand } from "../state/use-atom-command";
-import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
+import { useWorkspaceLayoutStore, visibleThreadPanel } from "./workspace/workspaceLayoutStore";
 import {
   buildDraftThreadRouteParams,
   buildThreadRouteParams,
@@ -90,12 +89,11 @@ export function ReopenClosedViewShortcut() {
       : draft
         ? (draft.promotedTo ?? scopeThreadRef(draft.environmentId, draft.threadId))
         : null;
-  const terminalOpen = useTerminalUiStateStore(
-    (state) =>
-      selectThreadTerminalUiState(state.terminalUiStateByThreadKey, threadRef).terminalOpen,
+  const terminalOpen = useWorkspaceLayoutStore(
+    (state) => visibleThreadPanel(state.layout, threadRef, "terminal") !== null,
   );
-  const previewOpen = useRightPanelStore(
-    (state) => selectActiveRightPanel(state.byThreadKey, threadRef) === "preview",
+  const previewOpen = useWorkspaceLayoutStore(
+    (state) => visibleThreadPanel(state.layout, threadRef, "preview") !== null,
   );
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const hasHistory = useClosedViewStore((state) => state.entries.length > 0);
@@ -213,7 +211,7 @@ export function ReopenClosedViewShortcut() {
       });
   });
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- subscribes to window keydown and the desktop menu action for the reopen closed view shortcut
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- subscribes to window keydown and the desktop menu action for the reopen closed view shortcut
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (
@@ -248,7 +246,7 @@ export function ReopenClosedViewShortcut() {
     };
   }, [keybindings, previewOpen, terminalOpen]);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- registers forwarded shortcut chords with the desktop preview bridge and clears them on cleanup
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- registers forwarded shortcut chords with the desktop preview bridge and clears them on cleanup
   useEffect(() => {
     const preview = window.desktopBridge?.preview;
     if (!preview) return;

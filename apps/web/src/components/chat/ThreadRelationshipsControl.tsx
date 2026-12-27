@@ -1,20 +1,20 @@
 import { useOpenThreadFamily } from "../../hooks/useOpenThreadFamily";
 import { useAtomValue } from "@effect/atom-react";
-import { threadKey } from "@cobyte/client-runtime/state/entities";
+import { threadKey } from "@raylane/client-runtime/state/entities";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { ThreadHoverCardPopup } from "../ThreadHoverCard";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import { SectionHeaderStatus } from "../ui/collapsible-section-header";
 import { SubagentTooltipContent } from "./SubagentTooltipContent";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
-import { scopedThreadKey, scopeThreadRef } from "@cobyte/client-runtime/environment";
+import { scopedThreadKey, scopeThreadRef } from "@raylane/client-runtime/environment";
 import {
   deriveWorkflowGroups,
   projectedSubagentsToRuntime,
   type RuntimeSubagent,
-} from "@cobyte/client-runtime/state/subagentRuntime";
-import { formatSubagentDisplayTitle } from "@cobyte/client-runtime/state/subagent-display";
-import { deriveProviderSubagentStatus } from "@cobyte/client-runtime/state/thread-execution";
+} from "@raylane/client-runtime/state/subagentRuntime";
+import { formatSubagentDisplayTitle } from "@raylane/client-runtime/state/subagent-display";
+import { deriveProviderSubagentStatus } from "@raylane/client-runtime/state/thread-execution";
 import {
   deriveThreadRelationshipGraph,
   immediateThreadRelationships,
@@ -25,11 +25,11 @@ import {
   resolveTaskTreeRootThreadId,
   type ThreadRelationshipEdge,
   type ThreadRelationshipWalkRow,
-} from "@cobyte/client-runtime/state/thread-relationships";
+} from "@raylane/client-runtime/state/thread-relationships";
 import {
   canDetachThreadProviderSession,
   resolveLatestMergeBackRun,
-} from "@cobyte/client-runtime/state/thread-workflows";
+} from "@raylane/client-runtime/state/thread-workflows";
 import {
   CommandId,
   SubtaskEscalationRequestId,
@@ -45,8 +45,8 @@ import {
   type ScopedThreadRef,
   type ServerProvider,
   type ThreadId,
-} from "@cobyte/contracts";
-import { deriveSubagentElapsedMs } from "@cobyte/shared/orchestrationTiming";
+} from "@raylane/contracts";
+import { deriveSubagentElapsedMs } from "@raylane/shared/orchestrationTiming";
 import { groupBy } from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import { useNavigate, useRouter } from "@tanstack/react-router";
@@ -73,7 +73,7 @@ import { newThreadId, randomUUID } from "~/lib/utils";
 import { useArchivedThreadSnapshots } from "../../lib/archivedThreadsState";
 import { useRightPanelStore } from "../../rightPanelStore";
 import { buildThreadRouteParams } from "../../threadRoutes";
-import type { SideThreadOpenIntent } from "@cobyte/client-runtime/side-thread";
+import type { SideThreadOpenIntent } from "@raylane/client-runtime/side-thread";
 import { useLinkedThreadOpener } from "../../state/linkedThreadView";
 import {
   readThreadProjection,

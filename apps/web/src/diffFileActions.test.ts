@@ -1,5 +1,5 @@
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
-import { EnvironmentId, ThreadId } from "@cobyte/contracts";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import { EnvironmentId, ThreadId } from "@raylane/contracts";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { openDiffFilePrimaryAction, resolveDiffPathForWorkspace } from "./diffFileActions";

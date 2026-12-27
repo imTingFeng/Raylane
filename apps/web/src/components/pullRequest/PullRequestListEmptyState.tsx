@@ -1,5 +1,5 @@
 import { RefreshIcon } from "~/components/ui/refresh-icon";
-import { splitsSurrogatePair } from "@cobyte/shared/assistantCitations";
+import { splitsSurrogatePair } from "@raylane/shared/assistantCitations";
 import { T, useGT, Var } from "gt-react";
 import { PlusIcon, SearchIcon } from "lucide-react";
 

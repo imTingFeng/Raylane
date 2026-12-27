@@ -3,7 +3,7 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Result from "effect/Result";
 import * as Scope from "effect/Scope";
-import * as PluginKernel from "@cobyte/plugin-kernel";
+import * as PluginKernel from "@raylane/plugin-kernel";
 import { BotChannelError } from "../BotChannelRouter.ts";
 import {
   OFFICIAL_WEBHOOK_SECURITY_HEADERS,

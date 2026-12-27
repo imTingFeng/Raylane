@@ -4,7 +4,7 @@ import {
   type ServerProvider,
   type ServerProviderUsageLimits,
   type UsageLimitSourceSnapshots,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   antigravityWindowLimitsModel,
   collectLimitAccounts,
@@ -14,8 +14,8 @@ import {
   hubRoutes,
   instanceHubs,
   type LimitPoolWindow,
-} from "@cobyte/shared/usageLimits";
-import { limitsNotice } from "@cobyte/shared/usageLimitsCopy";
+} from "@raylane/shared/usageLimits";
+import { limitsNotice } from "@raylane/shared/usageLimitsCopy";
 
 export type ThreadDetailsLimits =
   | { readonly kind: "instance"; readonly limits: ServerProviderUsageLimits }

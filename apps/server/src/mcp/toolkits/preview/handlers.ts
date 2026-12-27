@@ -21,7 +21,7 @@ import {
   type PreviewAutomationSnapshotMetadata,
   type PreviewAutomationStatus,
   type PreviewTabId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import {
   parseAttachmentUuid,
@@ -57,7 +57,7 @@ const invoke = Effect.fn("PreviewToolkit.invoke")(function* <A>(
   tabId?: PreviewTabId,
 ): Effect.fn.Return<
   { result: A; toolIcon?: ToolActivityIcon },
-  import("@cobyte/contracts").PreviewAutomationError,
+  import("@raylane/contracts").PreviewAutomationError,
   McpInvocationContext.McpInvocationContext | PreviewAutomationBroker.PreviewAutomationBroker
 > {
   const scope = yield* McpInvocationContext.requireThreadMcpCapability("preview");

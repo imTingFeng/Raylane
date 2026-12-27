@@ -1,6 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off -- A single-executable server resolves native packages via createRequire.
 import * as NodeModule from "node:module";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Effect from "effect/Effect";
 
 const requireExternal = NodeModule.createRequire(import.meta.url);
@@ -10,8 +10,8 @@ export const readWindowsKeyringToken = Effect.fn("AntigravityKeyring.readWindows
 ) {
   return yield* Effect.promise(async () => {
     const { open, close, load, DataType } = requireExternal("ffi-rs") as typeof import("ffi-rs");
-    const credentials = "t3-antigravity-credentials";
-    const memory = "t3-antigravity-credential-memory";
+    const credentials = "raylane-antigravity-credentials";
+    const memory = "raylane-antigravity-credential-memory";
     open({ library: credentials, path: "advapi32.dll" });
     try {
       open({ library: memory, path: "ntdll.dll" });

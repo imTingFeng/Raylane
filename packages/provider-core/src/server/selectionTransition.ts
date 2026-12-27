@@ -1,4 +1,4 @@
-import type { ModelSelection, OrchestrationV2ProviderCapabilities } from "@cobyte/contracts";
+import type { ModelSelection, OrchestrationV2ProviderCapabilities } from "@raylane/contracts";
 
 export interface ProviderSelectionTransitionInput {
   readonly current: ModelSelection;

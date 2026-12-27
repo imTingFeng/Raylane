@@ -4,7 +4,7 @@ import {
   resolveQuickCommandLabel,
   workspaceQuickActionLabel,
   type PinnedQuickCommand,
-} from "@cobyte/client-runtime/state/pinned-quick-commands";
+} from "@raylane/client-runtime/state/pinned-quick-commands";
 import { T, useGT, useMessages } from "gt-react";
 import {
   ArrowDownIcon,
@@ -59,7 +59,7 @@ export function QuickCommandsDockPane({
 
   return (
     <div
-      data-cobyte-workspace-pane="quick-commands"
+      data-raylane-workspace-pane="quick-commands"
       className="flex h-full min-h-0 flex-col gap-2.5 p-3"
     >
       <div className="flex items-center gap-2">

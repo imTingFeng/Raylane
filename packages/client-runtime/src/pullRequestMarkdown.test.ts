@@ -462,8 +462,8 @@ describe("change request media urls", () => {
     ["https://example.com/a.png", "https://example.com/a.png"],
     ["docs/a.png", "docs/a.png"],
   ])("resolves %s against the forge", (url, expected) => {
-    expect(resolveChangeRequestMediaUrl(url, "https://git.cafe/kaku1210/CoByte/pulls/31251")).toBe(
-      expected,
-    );
+    expect(
+      resolveChangeRequestMediaUrl(url, "https://git.cafe/imTingFeng/Raylane/pulls/31251"),
+    ).toBe(expected);
   });
 });

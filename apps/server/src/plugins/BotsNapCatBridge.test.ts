@@ -12,7 +12,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as HttpRouter from "effect/http/HttpRouter";
 
-import * as PluginKernel from "@cobyte/plugin-kernel";
+import * as PluginKernel from "@raylane/plugin-kernel";
 import type { ServerSecretStore } from "../auth/ServerSecretStore.ts";
 import { makePluginControlPlane, PluginControlPlane } from "./PluginControlPlane.ts";
 import { makeBotTransportTestRegistry } from "./channels/botTransportTestRegistry.ts";
@@ -23,7 +23,7 @@ const tempDirs: Array<string> = [];
 const activeServers: Array<NodeHttp.Server> = [];
 
 function makeTempEnv() {
-  const rootDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-bots-napcat-"));
+  const rootDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-bots-napcat-"));
   tempDirs.push(rootDir);
   const stateDir = NodePath.join(rootDir, "userdata");
   const logsDir = NodePath.join(stateDir, "logs");
@@ -127,7 +127,7 @@ async function startMockOneBotServer(options?: { readonly forceRedirect?: boolea
           JSON.stringify({
             status: "ok",
             retcode: 0,
-            data: { user_id: 999999, nickname: "CoByteMockBot" },
+            data: { user_id: 999999, nickname: "RaylaneMockBot" },
           }),
         );
         return;
@@ -174,7 +174,7 @@ afterEach(async () => {
   }
 });
 
-describe("CoByte Bots Core & NapCatQQ OneBot v11 end-to-end loop", () => {
+describe("Raylane Bots Core & NapCatQQ OneBot v11 end-to-end loop", () => {
   it.effect(
     "persists SOUL.md/MEMORY.md under <stateDir>/bots/, injects deterministic SOUL prefix, and hands off memory once after compact",
     () =>
@@ -288,7 +288,7 @@ describe("CoByte Bots Core & NapCatQQ OneBot v11 end-to-end loop", () => {
           ?.contribution.appendContext;
         const post2Text = postCompact2.contributions.find((c) => c.pluginId === "builtin.bots-core")
           ?.contribution.appendContext;
-        expect(post1Text).toContain("CoByte Bot Compaction Handoff");
+        expect(post1Text).toContain("Raylane Bot Compaction Handoff");
         expect(post2Text).toBe(botsContrib1?.contribution.appendContext);
       }),
   );
@@ -449,7 +449,7 @@ describe("CoByte Bots Core & NapCatQQ OneBot v11 end-to-end loop", () => {
           const setRes = yield* cp.napcat.setTokenSecret(secretValue);
           expect(setRes).toEqual({
             configured: true,
-            secretRef: "cobyte.napcat.webhook_token",
+            secretRef: "raylane.napcat.webhook_token",
           });
           expect(JSON.stringify(setRes)).not.toContain(secretValue);
           const statusAfterSecret = yield* cp.napcat.getStatus();
@@ -509,7 +509,7 @@ describe("CoByte Bots Core & NapCatQQ OneBot v11 end-to-end loop", () => {
           const stale = yield* Effect.promise(() =>
             postSigned(
               { post_type: "meta_event", time: nowSec - 600 },
-              { extraHeaders: { "X-CoByte-Seq": "9007199254740990" } },
+              { extraHeaders: { "X-Raylane-Seq": "9007199254740990" } },
             ),
           );
           expect(stale.status).toBe(409);
@@ -520,18 +520,18 @@ describe("CoByte Bots Core & NapCatQQ OneBot v11 end-to-end loop", () => {
             time: nowSec,
           };
           const metaOk = yield* Effect.promise(() =>
-            postSigned(metaPayload, { extraHeaders: { "X-CoByte-Seq": "1" } }),
+            postSigned(metaPayload, { extraHeaders: { "X-Raylane-Seq": "1" } }),
           );
           expect(metaOk.status).toBe(200);
           // Replaying same payload with huge seq must return 409 and NOT poison lastAcceptedSeq!
           const metaReplayPoison = yield* Effect.promise(() =>
-            postSigned(metaPayload, { extraHeaders: { "X-CoByte-Seq": "9007199254740991" } }),
+            postSigned(metaPayload, { extraHeaders: { "X-Raylane-Seq": "9007199254740991" } }),
           );
           expect(metaReplayPoison.status).toBe(409);
           const metaNextSeqOk = yield* Effect.promise(() =>
             postSigned(
               { post_type: "meta_event", meta_event_type: "heartbeat", time: nowSec, seqCheck: 2 },
-              { extraHeaders: { "X-CoByte-Seq": "2" } },
+              { extraHeaders: { "X-Raylane-Seq": "2" } },
             ),
           );
           expect(metaNextSeqOk.status).toBe(200);
@@ -632,7 +632,7 @@ describe("CoByte Bots Core & NapCatQQ OneBot v11 end-to-end loop", () => {
           const privBody = (yield* Effect.promise(() => tryPrivApprove.json())) as {
             readonly replyText?: string;
           };
-          expect(privBody.replyText).toContain("CoByte Control Center");
+          expect(privBody.replyText).toContain("Raylane Control Center");
           const approvalsAfter = yield* cp.approvals.listApprovals();
           expect(approvalsAfter.find((a) => a.requestId === cpApproval.requestId)?.status).toBe(
             "pending",
@@ -697,7 +697,7 @@ describe("CoByte Bots Core & NapCatQQ OneBot v11 end-to-end loop", () => {
           const connTest = yield* cp.napcat.testConnection();
           expect(connTest.ok).toBe(true);
           expect(connTest.loginInfo).toMatchObject({
-            data: { user_id: 999999, nickname: "CoByteMockBot" },
+            data: { user_id: 999999, nickname: "RaylaneMockBot" },
           });
 
           yield* cp.patchPluginConfig({

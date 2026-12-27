@@ -46,20 +46,20 @@ export interface RpcHttpResponse {
 interface WebKitHostWindow {
   webkit?: {
     messageHandlers?: {
-      cobyteBridge?: {
+      raylaneBridge?: {
         postMessage(payload: unknown): void;
       };
     };
   };
-  __COBYTE_IOS_ENV__?: IosEmbedBootstrapEnv;
-  __COBYTE_IOS_RECEIVE__?: (message: InboundBridgeMessage) => void;
+  __RAYLANE_IOS_ENV__?: IosEmbedBootstrapEnv;
+  __RAYLANE_IOS_RECEIVE__?: (message: InboundBridgeMessage) => void;
 }
 
 function readBootstrapLocale(
   target: unknown = typeof window !== "undefined" ? window : undefined,
 ): string | undefined {
   if (!target || typeof target !== "object") return undefined;
-  const raw = (target as WebKitHostWindow).__COBYTE_IOS_ENV__?.locale;
+  const raw = (target as WebKitHostWindow).__RAYLANE_IOS_ENV__?.locale;
   if (typeof raw !== "string") return undefined;
   const trimmed = raw.trim();
   return trimmed.length > 0 ? trimmed : undefined;
@@ -68,7 +68,7 @@ function readBootstrapLocale(
 function getWebKitTransport(): BridgeTransport | null {
   if (typeof window === "undefined") return null;
   const hostWindow = window as unknown as WebKitHostWindow;
-  const handler = hostWindow.webkit?.messageHandlers?.cobyteBridge;
+  const handler = hostWindow.webkit?.messageHandlers?.raylaneBridge;
   if (!handler || typeof handler.postMessage !== "function") {
     return null;
   }
@@ -120,7 +120,7 @@ function applyContextUpdate(
   };
 }
 
-export class CobyteIosBridge {
+export class RaylaneIosBridge {
   private readonly pending = new Map<string, PendingGatewayRequest>();
   private readonly listeners = new Set<() => void>();
   private readonly timeoutMs: number;
@@ -184,10 +184,10 @@ export class CobyteIosBridge {
     const handler = (message: InboundBridgeMessage) => {
       this.receive(message);
     };
-    hostWindow.__COBYTE_IOS_RECEIVE__ = handler;
+    hostWindow.__RAYLANE_IOS_RECEIVE__ = handler;
     return () => {
-      if (hostWindow.__COBYTE_IOS_RECEIVE__ === handler) {
-        delete hostWindow.__COBYTE_IOS_RECEIVE__;
+      if (hostWindow.__RAYLANE_IOS_RECEIVE__ === handler) {
+        delete hostWindow.__RAYLANE_IOS_RECEIVE__;
       }
       if (this.attachedTarget === target) {
         this.attachedTarget = undefined;
@@ -250,8 +250,8 @@ export class CobyteIosBridge {
       return Promise.reject(
         createLocalizedBridgeError(
           this.context.locale,
-          "iOS native cobyteBridge is not connected in this webview.",
-          "当前 WebView 未连接 iOS 原生 cobyteBridge。",
+          "iOS native raylaneBridge is not connected in this webview.",
+          "当前 WebView 未连接 iOS 原生 raylaneBridge。",
         ),
       );
     }
@@ -357,4 +357,4 @@ export class CobyteIosBridge {
   }
 }
 
-export const sharedIosBridge = new CobyteIosBridge();
+export const sharedIosBridge = new RaylaneIosBridge();

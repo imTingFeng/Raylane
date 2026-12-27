@@ -6,7 +6,7 @@ import {
   type ProjectId as ProjectIdType,
   type ScopedProjectRef,
   type ScopedThreadRef,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 export function scopeProjectRef(
   environmentId: EnvironmentIdType,

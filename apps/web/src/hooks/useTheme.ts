@@ -1,6 +1,6 @@
 import { pipe } from "effect/Function";
-import type { DesktopBridge } from "@cobyte/contracts";
-import { safeErrorLogAttributes } from "@cobyte/client-runtime/errors";
+import type { DesktopBridge } from "@raylane/contracts";
+import { safeErrorLogAttributes } from "@raylane/client-runtime/errors";
 import * as Schema from "effect/Schema";
 import { useSyncExternalStore } from "react";
 import {
@@ -25,6 +25,7 @@ import {
   type ThemeHalves,
   type ThemePreferenceMode,
 } from "../themePalette";
+import { applyV2AppearanceToRoot } from "../v2Appearance";
 
 type Theme = ThemePreference;
 type ThemeSnapshot = {
@@ -38,7 +39,7 @@ type ThemeSnapshot = {
 
 type DesktopThemeBridge = Pick<DesktopBridge, "setTheme">;
 
-const STORAGE_KEY = "cobyte:theme";
+const STORAGE_KEY = "raylane:theme";
 const MEDIA_QUERY = "(prefers-color-scheme: dark)";
 const DEFAULT_THEME_SNAPSHOT: ThemeSnapshot = {
   theme: "system",
@@ -335,6 +336,10 @@ function applyTheme(theme: Theme, { suppressTransitions = false, preservePreview
   );
   applyThemePalette(resolveThemeHalf(theme, themeHalves, resolvedAppearance), resolvedAppearance);
   document.documentElement.classList.toggle("dark", resolvedAppearance === "dark");
+  // Keep the V2 optical material attributes aligned with the rendered day/
+  // night state; system mode leaves them unset so the CSS tone defaults
+  // follow the `.dark` class V1 just toggled.
+  applyV2AppearanceToRoot();
   lastAppliedTheme = { theme, systemDark, followSystem, appearanceMode, themeHalves };
   syncBrowserChromeTheme();
   syncDesktopTheme(theme, followSystem, appearanceMode);

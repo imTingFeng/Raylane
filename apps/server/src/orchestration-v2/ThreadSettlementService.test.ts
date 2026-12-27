@@ -1,4 +1,4 @@
-import { SourceControlProviderKind } from "@cobyte/contracts";
+import { SourceControlProviderKind } from "@raylane/contracts";
 import { assert, describe, expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import {
@@ -23,8 +23,8 @@ import {
   type PullRequestSummary,
   type ServerSettings as ContractServerSettings,
   type ServerSettingsPatch,
-} from "@cobyte/contracts";
-import { applyServerSettingsPatch } from "@cobyte/shared/serverSettings";
+} from "@raylane/contracts";
+import { applyServerSettingsPatch } from "@raylane/shared/serverSettings";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";

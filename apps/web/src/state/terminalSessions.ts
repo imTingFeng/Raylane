@@ -6,7 +6,7 @@ import {
   selectRunningSubprocessTerminalIds,
   type KnownTerminalSession,
   type TerminalSessionState,
-} from "@cobyte/client-runtime/state/terminal";
+} from "@raylane/client-runtime/state/terminal";
 import {
   EnvironmentId,
   ThreadId,
@@ -14,7 +14,7 @@ import {
   AuthTerminalOperateScope,
   TerminalAttachInput,
   type TerminalSummary,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -264,10 +264,13 @@ const terminalDrawerSessionsFamily = Atom.family((key: string) => {
   );
 });
 
-export function useTerminalDrawerSessions(environmentId: EnvironmentId, threadId: ThreadId) {
+export function useTerminalDrawerSessions(
+  environmentId: EnvironmentId | null,
+  threadId: ThreadId | null,
+) {
   const canRead = useEnvironmentScope(environmentId, AuthTerminalReadScope);
   return useAtomValue(
-    canRead
+    canRead && environmentId !== null && threadId !== null
       ? terminalDrawerSessionsFamily(JSON.stringify([environmentId, threadId]))
       : noTerminalDrawerSessions,
   );

@@ -1,7 +1,7 @@
 import { expect } from "e2e";
 import type { Browser } from "@e2e-dev/web";
 
-import { test, WEB } from "./cobyte.ts";
+import { test, WEB } from "./raylane.ts";
 
 // Two 1x1 PNGs, one red and one blue, that encode to the same number of bytes.
 const RED_PIXEL =

@@ -6,9 +6,9 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 
-import { symlinksSupported } from "@cobyte/shared/testing/symlinks";
-import * as SourceControlHost from "@cobyte/source-control-core/server/SourceControlHost";
-import * as TestSourceControlHost from "@cobyte/source-control-testing/TestSourceControlHost";
+import { symlinksSupported } from "@raylane/shared/testing/symlinks";
+import * as SourceControlHost from "@raylane/source-control-core/server/SourceControlHost";
+import * as TestSourceControlHost from "@raylane/source-control-testing/TestSourceControlHost";
 
 import * as GitHubChangeRequestTemplate from "./gitHubChangeRequestTemplate.ts";
 

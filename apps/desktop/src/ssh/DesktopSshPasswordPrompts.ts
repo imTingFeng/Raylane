@@ -1,6 +1,6 @@
-import type { DesktopSshPasswordPromptRequest } from "@cobyte/contracts";
-import { DesktopSshPasswordPromptResolutionInputSchema } from "@cobyte/contracts";
-import type { SshPasswordRequest } from "@cobyte/ssh/auth";
+import type { DesktopSshPasswordPromptRequest } from "@raylane/contracts";
+import { DesktopSshPasswordPromptResolutionInputSchema } from "@raylane/contracts";
+import type { SshPasswordRequest } from "@raylane/ssh/auth";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
@@ -67,7 +67,7 @@ export class DesktopSshPromptWindowUnavailableError extends Schema.TaggedError<D
 ) {
   override get message(): string {
     const request = this.requestId === null ? "before a request id was assigned" : this.requestId;
-    return `CoByte window is unavailable during ${this.stage} for SSH authentication to ${this.destination} (request: ${request}).`;
+    return `Raylane window is unavailable during ${this.stage} for SSH authentication to ${this.destination} (request: ${request}).`;
   }
 }
 
@@ -190,7 +190,7 @@ export class DesktopSshPasswordPrompts extends Context.Service<
       input: DesktopSshPasswordPromptResolutionInput,
     ) => Effect.Effect<void, DesktopSshPasswordPromptResolveError>;
   }
->()("@cobyte/desktop/ssh/DesktopSshPasswordPrompts") {}
+>()("@raylane/desktop/ssh/DesktopSshPasswordPrompts") {}
 
 interface PendingSshPasswordPrompt {
   readonly requestId: string;

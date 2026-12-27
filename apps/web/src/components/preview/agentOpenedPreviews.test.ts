@@ -1,10 +1,10 @@
-import { scopedThreadKey, scopeThreadRef } from "@cobyte/client-runtime/environment";
+import { scopedThreadKey, scopeThreadRef } from "@raylane/client-runtime/environment";
 import {
   type DeviceServiceState,
   type EnvironmentId,
   type PreviewSessionSnapshot,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { browserMiniPlayerSource, usePreviewMiniPlayerStore } from "../../previewMiniPlayerStore";

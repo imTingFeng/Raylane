@@ -1,10 +1,10 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
-import type { ThreadTitleRegenerationOutcome } from "@cobyte/contracts";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
+import type { ThreadTitleRegenerationOutcome } from "@raylane/contracts";
 import {
   type AtomCommandResult,
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import { msg } from "gt-react";
 
 import { m } from "../i18n/messages";

@@ -1,14 +1,15 @@
 import {
   type AuthClientPresentationMetadata,
+  type DesktopRelayTunnelBootstrap,
   type DesktopSshEnvironmentBootstrap,
   type DesktopSshEnvironmentTarget,
   EnvironmentId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import type * as Option from "effect/Option";
 
-import type { ConnectionAttemptError } from "../connection/model.ts";
+import { ConnectionBlockedError, type ConnectionAttemptError } from "../connection/model.ts";
 
 export interface PreparedSshEnvironment {
   readonly bootstrap: DesktopSshEnvironmentBootstrap;
@@ -16,6 +17,16 @@ export interface PreparedSshEnvironment {
 }
 
 export interface ProvisionedSshEnvironment extends PreparedSshEnvironment {
+  readonly environmentId: EnvironmentId;
+  readonly label: string;
+}
+
+export interface PreparedP2pRelayEnvironment {
+  readonly bootstrap: DesktopRelayTunnelBootstrap;
+  readonly bearerToken: string;
+}
+
+export interface ProvisionedP2pRelayEnvironment extends PreparedP2pRelayEnvironment {
   readonly environmentId: EnvironmentId;
   readonly label: string;
 }
@@ -31,14 +42,14 @@ export class CloudSession extends Context.Service<
     readonly identity: Effect.Effect<Option.Option<CloudSessionIdentity>>;
     readonly identityToken: Effect.Effect<string, ConnectionAttemptError>;
   }
->()("@cobyte/client-runtime/platform/capabilities/CloudSession") {}
+>()("@raylane/client-runtime/platform/capabilities/CloudSession") {}
 
 export class RelayDeviceIdentity extends Context.Service<
   RelayDeviceIdentity,
   {
     readonly deviceId: Effect.Effect<Option.Option<string>, ConnectionAttemptError>;
   }
->()("@cobyte/client-runtime/platform/capabilities/RelayDeviceIdentity") {}
+>()("@raylane/client-runtime/platform/capabilities/RelayDeviceIdentity") {}
 
 /**
  * A random id this client keeps across launches. Environments it connects to
@@ -47,7 +58,7 @@ export class RelayDeviceIdentity extends Context.Service<
  */
 export class AnalyticsDevice extends Context.Reference<{
   readonly id: Effect.Effect<Option.Option<string>>;
-}>("@cobyte/client-runtime/platform/capabilities/AnalyticsDevice", {
+}>("@raylane/client-runtime/platform/capabilities/AnalyticsDevice", {
   defaultValue: () => ({ id: Effect.succeedNone }),
 }) {}
 
@@ -56,14 +67,14 @@ export class ClientPresentation extends Context.Service<
   {
     readonly metadata: AuthClientPresentationMetadata;
   }
->()("@cobyte/client-runtime/platform/capabilities/ClientPresentation") {}
+>()("@raylane/client-runtime/platform/capabilities/ClientPresentation") {}
 
 export class PrimaryEnvironmentAuth extends Context.Service<
   PrimaryEnvironmentAuth,
   {
     readonly bearerToken: Effect.Effect<Option.Option<string>, ConnectionAttemptError>;
   }
->()("@cobyte/client-runtime/platform/capabilities/PrimaryEnvironmentAuth") {}
+>()("@raylane/client-runtime/platform/capabilities/PrimaryEnvironmentAuth") {}
 
 export class SshEnvironmentGateway extends Context.Service<
   SshEnvironmentGateway,
@@ -92,4 +103,34 @@ export class SshEnvironmentGateway extends Context.Service<
       target: DesktopSshEnvironmentTarget,
     ) => Effect.Effect<void, ConnectionAttemptError>;
   }
->()("@cobyte/client-runtime/platform/capabilities/SshEnvironmentGateway") {}
+>()("@raylane/client-runtime/platform/capabilities/SshEnvironmentGateway") {}
+
+export class P2pRelayEnvironmentGateway extends Context.Reference<{
+  readonly provision: (
+    relayConnectionId: string,
+    expectedEnvironmentId?: EnvironmentId,
+  ) => Effect.Effect<ProvisionedP2pRelayEnvironment, ConnectionAttemptError>;
+  readonly prepare: (input: {
+    readonly connectionId: string;
+    readonly expectedEnvironmentId: EnvironmentId;
+    readonly relayConnectionId: string;
+    readonly bearerToken?: string;
+  }) => Effect.Effect<PreparedP2pRelayEnvironment, ConnectionAttemptError>;
+}>("@raylane/client-runtime/platform/capabilities/P2pRelayEnvironmentGateway", {
+  defaultValue: () => ({
+    provision: () =>
+      Effect.fail(
+        new ConnectionBlockedError({
+          reason: "unsupported",
+          detail: "Raylane P2P environments are only available in the desktop app.",
+        }),
+      ),
+    prepare: () =>
+      Effect.fail(
+        new ConnectionBlockedError({
+          reason: "unsupported",
+          detail: "Raylane P2P environments are only available in the desktop app.",
+        }),
+      ),
+  }),
+}) {}

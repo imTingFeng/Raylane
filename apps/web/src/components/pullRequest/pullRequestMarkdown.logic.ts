@@ -1,11 +1,11 @@
-import { changeRequestReferenceAutolinker } from "@cobyte/client-runtime/pull-request-references";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
+import { changeRequestReferenceAutolinker } from "@raylane/client-runtime/pull-request-references";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
 import type { Nodes } from "hast";
 
 import {
   splitPullRequestBody as splitBody,
   type PullRequestBodySegment,
-} from "@cobyte/client-runtime/pull-request-markdown";
+} from "@raylane/client-runtime/pull-request-markdown";
 import {
   markdownReferenceDefinitions,
   wordsHast,

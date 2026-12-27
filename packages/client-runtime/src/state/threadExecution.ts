@@ -5,7 +5,7 @@ import {
   latestUnheldRun,
   threadErrorSummary,
   usageLimitRunPresentedAsLatest,
-} from "@cobyte/shared/orchestrationV2ThreadError";
+} from "@raylane/shared/orchestrationV2ThreadError";
 import {
   isOrchestrationV2WorkActive,
   isProviderNativeSubagentThread,
@@ -27,11 +27,11 @@ import {
   orchestrationV2RunWorkStartedAt,
   type RunId,
   type ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   backgroundWorkHoldsCompletion,
   derivePendingBackgroundWork,
-} from "@cobyte/shared/orchestrationV2PendingBackgroundWork";
+} from "@raylane/shared/orchestrationV2PendingBackgroundWork";
 import {
   DEFAULT_VARIANT_CHOICE_ID,
   getModelSelectionStringOptionValue,
@@ -39,9 +39,9 @@ import {
   getProviderOptionStatedValue,
   resolveSelectableModel,
   withLegacyUltracodeEffort,
-} from "@cobyte/shared/model";
-import { unsentManualContinuationSource } from "@cobyte/shared/orchestrationV2ManualContinuation";
-import { formatDuration } from "@cobyte/shared/orchestrationTiming";
+} from "@raylane/shared/model";
+import { unsentManualContinuationSource } from "@raylane/shared/orchestrationV2ManualContinuation";
+import { formatDuration } from "@raylane/shared/orchestrationTiming";
 import * as DateTime from "effect/DateTime";
 
 import {

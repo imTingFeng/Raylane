@@ -3,9 +3,9 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
-import { COBYTE_HOME } from "../e2e.config.ts";
+import { RAYLANE_HOME } from "../e2e.config.ts";
 import { run } from "./shell.ts";
-import { makeState, runPromise, test, WEB } from "./cobyte.ts";
+import { makeState, runPromise, test, WEB } from "./raylane.ts";
 
 // Stand in for the Azure CLI upstream. The real tracker builds WIQL and decodes its rows.
 const azureCli = String.raw`#!/usr/bin/env node
@@ -83,12 +83,12 @@ test(
       Effect.gen(function* () {
         const path = yield* Path.Path;
         const fs = yield* FileSystem.FileSystem;
-        const shim = path.join(COBYTE_HOME, "bin", "az");
+        const shim = path.join(RAYLANE_HOME, "bin", "az");
         yield* fs.writeFileString(shim, azureCli);
         yield* fs.chmod(shim, 0o755);
         return {
-          repository: path.join(COBYTE_HOME, "release"),
-          changed: path.join(COBYTE_HOME, "bin", "workflow-changed"),
+          repository: path.join(RAYLANE_HOME, "release"),
+          changed: path.join(RAYLANE_HOME, "bin", "workflow-changed"),
         };
       }),
     );
@@ -102,7 +102,7 @@ test(
         },
       ),
     );
-    const primary = makeState(COBYTE_HOME);
+    const primary = makeState(RAYLANE_HOME);
     await runPromise(primary.cli(["project", "add", repository, "--title", "Release"]));
     try {
       await t3.open("/issues?status=closed");

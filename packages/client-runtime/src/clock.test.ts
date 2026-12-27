@@ -1,4 +1,4 @@
-import { EnvironmentId } from "@cobyte/contracts";
+import { EnvironmentId } from "@raylane/contracts";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   deadlineStore,

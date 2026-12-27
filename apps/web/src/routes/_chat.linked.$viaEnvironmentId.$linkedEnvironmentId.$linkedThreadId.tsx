@@ -1,4 +1,4 @@
-import { EnvironmentId, ThreadId } from "@cobyte/contracts";
+import { EnvironmentId, ThreadId } from "@raylane/contracts";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { LinkedThreadPage } from "../components/chat/LinkedThreadPage";

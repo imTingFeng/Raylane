@@ -1,5 +1,5 @@
-import { EnvironmentId, type ServerConfig, ThreadId, TurnItemId } from "@cobyte/contracts";
-import type { RelayEnvironmentStatusResponse } from "@cobyte/contracts/relay";
+import { EnvironmentId, type ServerConfig, ThreadId, TurnItemId } from "@raylane/contracts";
+import type { RelayEnvironmentStatusResponse } from "@raylane/contracts/relay";
 import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -226,7 +226,7 @@ describe("linkableMachines", () => {
     ]);
   });
 
-  it("reaches a machine saved only over CoByte Connect at its Connect address", () => {
+  it("reaches a machine saved only over Raylane Connect at its Connect address", () => {
     const here = presentation("environment-here", "Here", { saved: ["http://localhost:3773"] });
     const box = presentation("environment-box", "Box");
     const [listed] = linkableMachines({
@@ -287,7 +287,7 @@ describe("linkableMachines", () => {
     ]);
   });
 
-  it("offers machines only on CoByte Connect after the saved ones, at their Connect address", () => {
+  it("offers machines only on Raylane Connect after the saved ones, at their Connect address", () => {
     const here = presentation("environment-here", "Here", { saved: ["http://localhost:3773"] });
     const vps = presentation("environment-vps", "VPS", { saved: ["https://vps.ts.net"] });
     const listed = linkableMachines({
@@ -422,7 +422,7 @@ describe("linkRequestTarget", () => {
     connected: true,
     connectOnly: false,
     linked: false,
-    urls: ["http://10.0.0.2:3773", "https://box.cobyteconnect.example/"],
+    urls: ["http://10.0.0.2:3773", "https://box.raylaneconnect.example/"],
   } as const;
 
   it("takes a machine from an address the agent gave only where this app already reaches it", () => {
@@ -437,11 +437,11 @@ describe("linkRequestTarget", () => {
     expect(linkRequestTargetName(unfamiliar)).toBe("https://other.example");
     // A username in the address must not pass for the host the code goes to.
     expect(
-      linkRequestTargetName({ url: "https://box.cobyteconnect.example@other.example/x" }),
+      linkRequestTargetName({ url: "https://box.raylaneconnect.example@other.example/x" }),
     ).toBe("https://other.example");
     // A known address in another spelling is the box, linked at its own addresses only.
     expect(
-      linkRequestTarget({ url: "https://BOX.cobyteconnect.example:443/mcp" }, [box], null),
+      linkRequestTarget({ url: "https://BOX.raylaneconnect.example:443/mcp" }, [box], null),
     ).toEqual({
       kind: "machine",
       environmentId: box.environmentId,
@@ -449,12 +449,12 @@ describe("linkRequestTarget", () => {
       urls: box.urls,
       linked: false,
     });
-    expect(linkRequestTarget({ url: "http://box.cobyteconnect.example" }, [box], null)).toEqual({
+    expect(linkRequestTarget({ url: "http://box.raylaneconnect.example" }, [box], null)).toEqual({
       kind: "address",
     });
     expect(linkRequestTarget({ url: "not a url" }, [box], null)).toEqual({ kind: "address" });
     expect(
-      linkRequestTarget({ url: "blob:https://box.cobyteconnect.example/1" }, [box], null),
+      linkRequestTarget({ url: "blob:https://box.raylaneconnect.example/1" }, [box], null),
     ).toEqual({ kind: "address" });
     // A private address two machines share names neither.
     const mini = { ...box, environmentId: EnvironmentId.make("environment-mini") };

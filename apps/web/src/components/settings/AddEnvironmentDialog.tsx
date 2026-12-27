@@ -1,15 +1,25 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import { pipe } from "effect/Function";
 import { ChevronsLeftRightEllipsisIcon, PlusIcon, RadioIcon, TerminalIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
-import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { T, useGT, useMessages, Var } from "gt-react";
-import { type DesktopDiscoveredSshHost, type DesktopSshEnvironmentTarget } from "@cobyte/contracts";
+import {
+  type DesktopDiscoveredSshHost,
+  type DesktopSshEnvironmentTarget,
+} from "@raylane/contracts";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import * as Option from "effect/Option";
 
 import { cn } from "../../lib/utils";
@@ -38,7 +48,7 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { Alert, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
 import { AnimatedHeight } from "../AnimatedHeight";
-import { CoByteRelayPairForm } from "./CoByteRelayConnectionsSection";
+import { RaylaneRelayPairForm } from "./RaylaneRelayConnectionsSection";
 import {
   connectPairing as connectPairingAtom,
   connectSshEnvironment as connectSshEnvironmentAtom,
@@ -76,10 +86,12 @@ export function AddEnvironmentDialog({
   error,
   savedEnvironments,
   initialHost = "",
+  trigger,
   onOpenChange,
   onErrorChange,
 }: {
   readonly open: boolean;
+  readonly trigger?: ReactElement;
   /** A machine the user chose elsewhere to pair with; they supply only the pairing code. */
   readonly prefill?: AddEnvironmentPrefill | null;
   readonly routeTarget: EnvironmentPresentation | null;
@@ -114,7 +126,7 @@ export function AddEnvironmentDialog({
     }
     return keys;
   })();
-  const [savedBackendMode, setSavedBackendMode] = useState<"remote" | "ssh" | "cobyte-relay">(
+  const [savedBackendMode, setSavedBackendMode] = useState<"remote" | "ssh" | "raylane-relay">(
     "remote",
   );
   const [savedBackendHost, setSavedBackendHost] = useState(prefill?.host ?? initialHost);
@@ -134,7 +146,7 @@ export function AddEnvironmentDialog({
   // The discovery atom is kept alive across dialog opens, so re-read SSH config
   // each time the SSH tab is shown; stale hosts stay visible while it refreshes.
   const refreshDesktopSshHosts = desktopSshHosts.refresh;
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- rereads desktop SSH config through the bridge each time the SSH tab is shown
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- rereads desktop SSH config through the bridge each time the SSH tab is shown
   useEffect(() => {
     if (isSshDiscoveryActive) refreshDesktopSshHosts();
   }, [isSshDiscoveryActive, refreshDesktopSshHosts]);
@@ -158,6 +170,8 @@ export function AddEnvironmentDialog({
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
       savedBackendSessionRef.current += 1;
+      setIsAddingSavedBackend(false);
+      onErrorChange(null);
       setSavedBackendMode("remote");
       setSavedBackendHost(initialHost);
       setSavedBackendPairingCode("");
@@ -176,8 +190,9 @@ export function AddEnvironmentDialog({
       label: "",
       ...(routeTarget ? { expectedEnvironmentId: routeTarget.environmentId } : {}),
     });
+    if (session !== savedBackendSessionRef.current) return;
     if (result._tag === "Failure") {
-      if (session === savedBackendSessionRef.current && !isAtomCommandInterrupted(result)) {
+      if (!isAtomCommandInterrupted(result)) {
         pipe(squashAtomCommandFailure(result), formatDesktopSshConnectionError, onErrorChange);
       }
       setIsAddingSavedBackend(false);
@@ -195,7 +210,6 @@ export function AddEnvironmentDialog({
           })
         : gt("{host} is ready over an SSH-managed tunnel.", { host: target.alias }),
     });
-    setIsAddingSavedBackend(false);
   };
 
   const handleAddSavedBackend = async () => {
@@ -216,6 +230,7 @@ export function AddEnvironmentDialog({
       return;
     }
 
+    const session = savedBackendSessionRef.current;
     setIsAddingSavedBackend(true);
     onErrorChange(null);
     let remotePairingInput: ReturnType<typeof parseRemotePairingFields>;
@@ -246,6 +261,7 @@ export function AddEnvironmentDialog({
       ...remotePairingInput,
       ...(expected ? { expectedEnvironmentId: expected.environmentId } : {}),
     });
+    if (session !== savedBackendSessionRef.current) return;
     if (result._tag === "Failure") {
       if (!isAtomCommandInterrupted(result)) {
         const error = squashAtomCommandFailure(result);
@@ -282,7 +298,6 @@ export function AddEnvironmentDialog({
             description: gt("The environment is saved and will reconnect on app startup."),
           },
     );
-    setIsAddingSavedBackend(false);
   };
 
   const handleSavedBackendSshFieldKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -304,16 +319,12 @@ export function AddEnvironmentDialog({
     try {
       resolved = await desktopBridge.resolveSshHost(target.alias);
     } catch (error) {
-      if (session === savedBackendSessionRef.current) {
-        onErrorChange(formatDesktopSshConnectionError(error));
-      }
+      if (session !== savedBackendSessionRef.current) return;
+      onErrorChange(formatDesktopSshConnectionError(error));
       setIsAddingSavedBackend(false);
       return;
     }
-    if (session !== savedBackendSessionRef.current) {
-      setIsAddingSavedBackend(false);
-      return;
-    }
+    if (session !== savedBackendSessionRef.current) return;
     if (target.port !== null) resolved = { ...resolved, port: target.port };
     setSavedBackendSshUsername(resolved.username ?? "");
     setSavedBackendSshPort(resolved.port === null ? "" : String(resolved.port));
@@ -369,7 +380,7 @@ export function AddEnvironmentDialog({
     setSavedBackendHost(value);
   };
   const renderConnectionModeCard = (input: {
-    readonly mode: "remote" | "ssh" | "cobyte-relay";
+    readonly mode: "remote" | "ssh" | "raylane-relay";
     readonly title: string;
     readonly description: string;
     readonly icon?: ReactNode;
@@ -604,25 +615,29 @@ export function AddEnvironmentDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <DialogTrigger
-              render={
-                <Button size="xs" variant="ghost-muted" aria-label={gt("Add environment")}>
-                  <PlusIcon className="size-3" />
-                  <span>
-                    <T>Add environment</T>
-                  </span>
-                </Button>
-              }
-            />
-          }
-        />
-        <TooltipPopup side="top">
-          <T>Add environment</T>
-        </TooltipPopup>
-      </Tooltip>
+      {trigger ? (
+        <DialogTrigger render={trigger} />
+      ) : (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <DialogTrigger
+                render={
+                  <Button size="xs" variant="ghost-muted" aria-label={gt("Add environment")}>
+                    <PlusIcon className="size-3" />
+                    <span>
+                      <T>Add environment</T>
+                    </span>
+                  </Button>
+                }
+              />
+            }
+          />
+          <TooltipPopup side="top">
+            <T>Add environment</T>
+          </TooltipPopup>
+        </Tooltip>
+      )}
       <DialogPopup className="max-h-[80dvh] sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>
@@ -639,7 +654,7 @@ export function AddEnvironmentDialog({
                 )
               : prefill
                 ? gt(
-                    "Create a pairing code on {environment}, in its Settings → Sharing & access or with `t3 auth pairing create`, and enter it here.",
+                    "Create a pairing code on {environment}, in its Settings → Sharing & access or with `raylane auth pairing create`, and enter it here.",
                     { environment: prefill.label },
                   )
                 : gt("Pair another environment to this client.")}
@@ -669,10 +684,10 @@ export function AddEnvironmentDialog({
                 : null}
               {desktopBridge?.relayConnector && !routeTarget
                 ? renderConnectionModeCard({
-                    mode: "cobyte-relay",
-                    title: gt("CoByte Relay"),
+                    mode: "raylane-relay",
+                    title: gt("Raylane Relay"),
                     description: gt(
-                      "Pair with another CoByte PC host over zero-knowledge E2EE relay.",
+                      "Pair with another Raylane PC host over zero-knowledge E2EE relay.",
                     ),
                     icon: <RadioIcon aria-hidden className="size-4" />,
                   })
@@ -681,13 +696,13 @@ export function AddEnvironmentDialog({
             <AnimatedHeight>
               {savedBackendMode === "ssh" ? (
                 renderSshFields()
-              ) : savedBackendMode === "cobyte-relay" ? (
-                <CoByteRelayPairForm
+              ) : savedBackendMode === "raylane-relay" ? (
+                <RaylaneRelayPairForm
                   onPaired={(connection) => {
                     handleOpenChange(false);
                     toastManager.add({
                       type: "success",
-                      title: gt("CoByte Relay connected"),
+                      title: gt("Raylane Relay connected"),
                       description: gt("{host} is now connected with end-to-end encryption.", {
                         host: connection.label,
                       }),

@@ -13,7 +13,7 @@ import { NAPCAT_PLUGIN_ID, QQ_OFFICIAL_PLUGIN_ID } from "./BotTransportPlugins.t
 import { makeOfflineQqFeishuNapcat } from "./OfflineQqFeishuNapcat.ts";
 
 const testLayer = ServerSecretStore.layer.pipe(
-  Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "cobyte-offline-channel-" })),
+  Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "raylane-offline-channel-" })),
   Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
 );
 
@@ -88,7 +88,7 @@ it.effect(
 
       yield* napcat.setTokenSecret("test-napcat");
       expect(yield* makeSetup().napcat.hasConfiguredSecret()).toBe(true);
-      configs.set(NAPCAT_PLUGIN_ID, { tokenSecretRef: "cobyte.feishu.app_secret" });
+      configs.set(NAPCAT_PLUGIN_ID, { tokenSecretRef: "raylane.feishu.app_secret" });
       expect((yield* Effect.flip(napcat.setTokenSecret("test-invalid"))).message).toContain(
         "denied",
       );

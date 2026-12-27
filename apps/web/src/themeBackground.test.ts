@@ -1,9 +1,9 @@
-import { EnvironmentId } from "@cobyte/contracts";
+import { EnvironmentId } from "@raylane/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 const query = vi.hoisted(() => vi.fn());
 vi.mock(
-  import("@cobyte/client-runtime/state/runtime"),
+  import("@raylane/client-runtime/state/runtime"),
   () =>
     ({
       executeAtomQuery: query,

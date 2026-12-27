@@ -5,17 +5,17 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
 import * as Schema from "effect/Schema";
-import type { DesktopCaptureHelperState } from "@cobyte/contracts";
+import type { DesktopCaptureHelperState } from "@raylane/contracts";
 import type { LinuxWindowSnapshot } from "./LinuxSnapShot.ts";
 import { CaptureSetupRequiredError, readPortalPng } from "./linuxCaptureSession.ts";
 import { startNativeCaptureFeedback } from "./NativeCaptureFeedback.ts";
 import { HYPRLAND_CAPTURE_ACTION } from "./linuxCaptureSession.ts";
 export { isHyprlandCaptureSession } from "./linuxCaptureSession.ts";
 
-export const HYPRLAND_CAPTURE_EXECUTABLE = "cobyte-hyprland-snap-shot";
+export const HYPRLAND_CAPTURE_EXECUTABLE = "raylane-hyprland-snap-shot";
 export type HyprlandCapturePaths = { readonly bundle: string; readonly dataHome: string };
 export function hyprlandCaptureExecutable(paths: HyprlandCapturePaths) {
-  return NodePath.join(paths.dataHome, "cobyte", "hyprland-capture", HYPRLAND_CAPTURE_EXECUTABLE);
+  return NodePath.join(paths.dataHome, "raylane", "hyprland-capture", HYPRLAND_CAPTURE_EXECUTABLE);
 }
 
 function hyprlandCaptureBinding(appId: string, lua: boolean): string {
@@ -96,7 +96,7 @@ export class HyprlandCaptureSetup {
       const bundle = await regularFile(this.paths.bundle);
       if (!bundle)
         throw new Error(
-          "The Hyprland capture helper is missing from this build. Update or reinstall CoByte.",
+          "The Hyprland capture helper is missing from this build. Update or reinstall Raylane.",
         );
       if (!installed.equals(bundle))
         return {
@@ -177,9 +177,11 @@ export async function captureHyprlandWindow(
   }
   if (state.status !== "ready") throw new CaptureSetupRequiredError({ state: state.message });
   const executable = hyprlandCaptureExecutable(paths);
-  const directory = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-hyprland-capture-"));
+  const directory = await NodeFSP.mkdtemp(
+    NodePath.join(NodeOS.tmpdir(), "raylane-hyprland-capture-"),
+  );
   const cleanup = () => NodeFSP.rm(directory, { recursive: true, force: true });
-  let retained = false;
+  let cleanupAfterExit: Promise<void> | undefined;
   try {
     const result = decodeCapture(await run(executable, ["capture", directory]));
     const png = await readPortalPng(
@@ -194,8 +196,9 @@ export async function captureHyprlandWindow(
           }).catch(() => undefined)
         : undefined;
     if (effects) {
-      retained = true;
-      void effects.closed.then(cleanup).catch(() => undefined);
+      // The helper exits during complete(). Both paths must share one removal.
+      cleanupAfterExit = effects.closed.then(cleanup);
+      void cleanupAfterExit.catch(() => undefined);
     }
     const activation = new AbortController();
     let targetTitle = "";
@@ -214,7 +217,7 @@ export async function captureHyprlandWindow(
         complete: async () => {
           await effects?.complete();
           activation.abort();
-          await cleanup();
+          await cleanupAfterExit;
         },
         close: () => {
           effects?.close();
@@ -223,6 +226,6 @@ export async function captureHyprlandWindow(
       },
     };
   } finally {
-    if (!retained) await cleanup();
+    if (!cleanupAfterExit) await cleanup();
   }
 }

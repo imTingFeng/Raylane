@@ -23,7 +23,7 @@ import * as NodeOS from "node:os";
 
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
 import * as Console from "effect/Console";
@@ -48,6 +48,97 @@ const GiB = 1024 ** 3;
 export const defaultConcurrency = (cores: number, availableBytes: number) =>
   Math.max(1, Math.min(Math.floor(cores / 2), Math.floor(availableBytes / (6 * GiB))));
 
+// Leave room for the Node executable, Vite entry and quoting under CreateProcessW.
+export function batchPaths(
+  paths: ReadonlyArray<string>,
+  platform: NodeJS.Platform,
+  maxFiles = Infinity,
+) {
+  if (platform !== "win32") return paths.length ? [paths] : [];
+  const batches: string[][] = [];
+  let size = 0;
+  for (const path of paths) {
+    const length = path.length + 3;
+    if (
+      !batches.length ||
+      size + length > 24000 ||
+      batches[batches.length - 1]!.length >= maxFiles
+    ) {
+      batches.push([]);
+      size = 0;
+    }
+    batches[batches.length - 1]!.push(path);
+    size += length;
+  }
+  return batches;
+}
+
+const gitCoreTest = "apps/server/src/vcs/GitVcsDriverCore.test.ts";
+
+/** Keep slow Windows subprocess suites independent under the regular step deadline. */
+export function testBatches(files: readonly string[], platform: NodeJS.Platform) {
+  const unit: string[] = [];
+  const browser: string[] = [];
+  const chromium: string[] = [];
+  const integration: string[] = [];
+  const isolatedSuites = new Set([
+    "apps/server/src/git/GitManager.test.ts",
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    gitCoreTest,
+    "apps/server/src/storageCleanup.test.ts",
+    "apps/server/src/checkpointing/CheckpointStore.test.ts",
+    "apps/server/src/orchestration-v2/CheckpointCaptureService.test.ts",
+    "apps/server/src/orchestration-v2/CheckpointRollbackService.taskFolder.test.ts",
+    "apps/server/src/provider/Drivers/CodexDriver.test.ts",
+  ]);
+  for (const file of files) {
+    if (file.includes(".browser.test.")) browser.push(file);
+    else if (platform === "win32" && isolatedSuites.has(file)) integration.push(file);
+    else if (
+      platform === "win32" &&
+      /^apps\/server\/src\/preview\/ServerBrowser(?:Page)?\.test\.ts$/.test(file)
+    )
+      chromium.push(file);
+    else unit.push(file);
+  }
+  const groups = [
+    { name: "unit tests", files: unit, size: 16 },
+    { name: "server integration tests", files: integration, size: 1 },
+    { name: "server Chromium tests", files: chromium, size: 1 },
+    { name: "browser tests", files: browser, size: 16 },
+  ];
+  return groups.flatMap(({ name, files, size }) => {
+    const batches = batchPaths(files, platform, size);
+    return batches.map((paths, index) => ({
+      name: batches.length > 1 ? `${name} ${index + 1}/${batches.length}` : name,
+      files: paths,
+    }));
+  });
+}
+
+export function testRuns(files: readonly string[], platform: NodeJS.Platform) {
+  return testBatches(files, platform).flatMap(({ name, files }) => {
+    if (platform !== "win32" || files.length !== 1 || files[0] !== gitCoreTest) {
+      return [{ name, files, args: ["--passWithNoTests"] }];
+    }
+    // Real Git subprocesses can take longer than one step on Windows. Derive the
+    // complement from the same pattern so new and multiline titles run exactly once.
+    const operations = "(?:pullCurrentBranch|worktree operations|remote operations)";
+    return [
+      {
+        name: `${name} (pull, worktrees and remotes)`,
+        files,
+        args: ["--testNamePattern", operations],
+      },
+      {
+        name: `${name} (remaining Git cases)`,
+        files,
+        args: ["--testNamePattern", `^(?![\\s\\S]*${operations})`],
+      },
+    ];
+  });
+}
+
 export type Outcome = "pass" | "FAIL" | "TIMEOUT";
 
 export interface Step<R> {
@@ -57,6 +148,7 @@ export interface Step<R> {
   readonly weight?: number;
   // Vitest runs started together race to rebuild node_modules/.vitest-cache (ENOTEMPTY).
   readonly serial?: boolean;
+  readonly testFiles?: readonly string[];
 }
 
 // Interrupting a step at its timeout closes the scopes of the processes it
@@ -86,6 +178,9 @@ export const runSteps = Effect.fn("checkChanged.runSteps")(function* <R>(
             ? `killed after ${options.timeoutSeconds}s`
             : `${seconds.toFixed(1)}s`;
         yield* Console.log(`\n> vp ${step.name}  ${outcome}  ${time}`);
+        if (outcome === "TIMEOUT" && step.testFiles) {
+          yield* Console.log("Timed-out batch:\n  " + step.testFiles.join("\n  "));
+        }
         const output = Option.getOrUndefined(result)?.output.trimEnd();
         if (output) yield* Console.log(output);
         return { name: step.name, outcome, time };
@@ -251,9 +346,17 @@ const override = Effect.fn("checkChanged.override")(function* (
 
 // Tests that read a doc; a changed doc has no test beside it to select them.
 export const docReaderTests = (files: ReadonlyArray<string>) =>
-  files.includes("docs/user/cobyte-connect-troubleshooting.md")
+  files.includes("docs/user/raylane-connect-troubleshooting.md")
     ? ["apps/server/src/cloud/ConnectReachability.test.ts"]
     : [];
+
+// Server changes still trigger this check, but only the GitHub driver owns the generator.
+export const graphqlCheckTarget = (files: ReadonlyArray<string>) =>
+  files.some(
+    (file) => file.startsWith("apps/server/") || file.startsWith("packages/source-control-github/"),
+  )
+    ? "@raylane/source-control-github"
+    : undefined;
 
 const checkChanged = Effect.fn("checkChanged")(function* (input: {
   readonly ref: Option.Option<string>;
@@ -360,12 +463,16 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
     const dir = path.dirname(file);
     const prefix = `${path.basename(file).replace(CODE, "")}.`;
     for (const entry of yield* fs.readDirectory(inRoot(dir))) {
-      if (entry.startsWith(prefix) && TEST.test(entry)) tests.add(path.join(dir, entry));
+      if (entry.startsWith(prefix) && TEST.test(entry)) {
+        // Git uses forward slashes, including when a Windows checkout lists the same test.
+        tests.add(path.join(dir, entry).replaceAll(path.sep, "/"));
+      }
     }
   }
   for (const test of docReaderTests(files)) tests.add(test);
   // It reads files other than the ones beside it, so no changed file selects it.
-  if (affected.includes("cobyte")) tests.add("apps/server/src/provider/AgentContextBudget.test.ts");
+  if (affected.includes("raylane"))
+    tests.add("apps/server/src/provider/AgentContextBudget.test.ts");
   const { vitestTests, nodeTests } = splitTests(tests);
 
   // React Compiler coverage compiles every client source file, so run only the
@@ -461,7 +568,7 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
       yield* fs.makeDirectory(tempParent, { recursive: true });
       const temp = yield* fs.makeTempDirectoryScoped({
         directory: tempParent,
-        prefix: "t3-patch-check-",
+        prefix: "raylane-patch-check-",
       });
       const copy = Effect.fnUntraced(function* (relative: string) {
         const dest = path.join(temp, relative);
@@ -492,34 +599,25 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   ).pipe(Effect.catch((error) => Effect.succeed({ ok: false, output: error.message })));
 
   // CI's Lint job checks that generated GraphQL operations match their sources.
-  const graphql = ["apps/server", "packages/source-control-github"].filter((dir) =>
-    files.some((file) => file.startsWith(`${dir}/`)),
-  );
+  const graphql = graphqlCheckTarget(files);
   const filters = (names: ReadonlyArray<string>) => names.flatMap((name) => ["--filter", name]);
   const typecheckWorkers = Math.min(concurrency, affected.length);
   const command = (name: string, args: ReadonlyArray<string>) => ({ name, run: vp(args) });
   const compilerFiles = compilerApps.reduce((count, app) => count + app.names.length, 0);
-  // Browser startup and bundle transforms can starve the Windows subprocess
-  // integration tests. Keep both suites in the gate, with separate worker budgets.
-  const testGroups = [
-    { name: "unit tests", files: vitestTests.filter((file) => !file.includes(".browser.test.")) },
-    { name: "browser tests", files: vitestTests.filter((file) => file.includes(".browser.test.")) },
-  ];
-
   const steps: Array<Step<never>> = [
     ...(runPatchCheck ? [{ name: "unused patches", run: checkPatches }] : []),
-    ...(present.length > 0
-      ? [command("format", ["fmt", "--check", "--no-error-on-unmatched-pattern", ...present])]
-      : []),
-    ...(code.length > 0
-      ? [command("lint", ["lint", "--no-error-on-unmatched-pattern", ...code])]
-      : []),
+    ...batchPaths(present, platform).map((batch) =>
+      command("format", ["fmt", "--check", "--no-error-on-unmatched-pattern", ...batch]),
+    ),
+    ...batchPaths(code, platform).map((batch) =>
+      command("lint", ["lint", "--no-error-on-unmatched-pattern", ...batch]),
+    ),
     ...(runKnip
       ? knipPasses.map((args, index) => command(`knip ${index + 1}/${knipPasses.length}`, args))
       : []),
-    ...graphql.map((dir) =>
-      command(`graphql (${dir})`, ["run", "--filter", `./${dir}`, "generate", "--check"]),
-    ),
+    ...(graphql
+      ? [command(`graphql (${graphql})`, ["run", "--filter", graphql, "generate", "--check"])]
+      : []),
     ...(affected.length > 0
       ? [
           {
@@ -539,20 +637,19 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
         ]
       : []),
     // From the repo root, the root vite.config.ts hands each file to its package's config.
-    ...testGroups
-      .filter((group) => group.files.length > 0)
-      .map((group) => ({
-        ...command(`${group.name} (${group.files.length} files)`, [
-          "test",
-          "run",
-          "--passWithNoTests",
-          "--maxWorkers",
-          String(concurrency),
-          ...group.files,
-        ]),
-        weight: concurrency,
-        serial: true,
-      })),
+    ...testRuns(vitestTests, platform).map((group) => ({
+      testFiles: group.files,
+      ...command(`${group.name} (${group.files.length} files)`, [
+        "test",
+        "run",
+        ...group.args,
+        "--maxWorkers",
+        String(concurrency),
+        ...group.files,
+      ]),
+      weight: concurrency,
+      serial: true,
+    })),
     ...(nodeTests.length > 0
       ? [
           command(`node --test (${nodeTests.length} files)`, [
@@ -572,8 +669,10 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
               ...compilerApps.map((app) => app.test),
               "--maxWorkers",
               String(concurrency),
-              "-t",
-              compilerApps.flatMap((app) => app.pattern).join("|"),
+              ...(platform === "win32" &&
+              compilerApps.flatMap((app) => app.pattern).join("|").length > 24000
+                ? []
+                : ["-t", compilerApps.flatMap((app) => app.pattern).join("|")]),
             ]),
             serial: true,
           },
@@ -589,8 +688,7 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   }
   if (results.some((result) => result.outcome === "TIMEOUT")) {
     summary.push(
-      `  TIMEOUT: ran past ${timeoutSeconds}s and was killed; this is not a check failure. ` +
-        "Raise --timeout or lower --concurrency.",
+      `  TIMEOUT: a step exceeded ${timeoutSeconds}s and was killed. Check the listed files and concurrency.`,
     );
   }
   const ciOnly = Object.entries({

@@ -6,7 +6,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as Effect from "effect/Effect";
 
-import { resolveGitWorktreePath, resolveWorktreeCoByteHome } from "./devHome.ts";
+import { resolveGitWorktreePath, resolveWorktreeRaylaneHome } from "./devHome.ts";
 
 const makeRepo = (
   kind:
@@ -71,12 +71,12 @@ describe("resolveGitWorktreePath", () => {
   );
 });
 
-describe("resolveWorktreeCoByteHome", () => {
+describe("resolveWorktreeRaylaneHome", () => {
   it.effect("answers with .t3 before the dev runner creates it", () =>
     Effect.gen(function* () {
       const { root, nested } = yield* makeRepo("worktree");
-      const home = yield* resolveWorktreeCoByteHome(nested);
-      assert.equal(home, NodePath.join(NodePath.resolve(root), ".cobyte"));
+      const home = yield* resolveWorktreeRaylaneHome(nested);
+      assert.equal(home, NodePath.join(NodePath.resolve(root), ".raylane"));
       assert.isFalse(NodeFS.existsSync(home ?? ""));
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );

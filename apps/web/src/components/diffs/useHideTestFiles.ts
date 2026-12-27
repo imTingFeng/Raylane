@@ -2,7 +2,7 @@ import * as Schema from "effect/Schema";
 
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 
-const HIDE_TEST_FILES_STORAGE_KEY = "cobyte.diffHideTestFiles";
+const HIDE_TEST_FILES_STORAGE_KEY = "raylane.diffHideTestFiles";
 
 export function useHideTestFiles() {
   return useLocalStorage(HIDE_TEST_FILES_STORAGE_KEY, false, Schema.Boolean);

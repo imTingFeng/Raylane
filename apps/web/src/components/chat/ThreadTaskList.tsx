@@ -1,8 +1,8 @@
 import { useState } from "react";
 import * as DateTime from "effect/DateTime";
 import { ChevronDownIcon, ChevronRightIcon, ListTodoIcon } from "lucide-react";
-import type { ScopedThreadRef } from "@cobyte/contracts";
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
+import type { ScopedThreadRef } from "@raylane/contracts";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
 import { useQuietThreadProjection, useThreadHistory } from "../../state/entities";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";

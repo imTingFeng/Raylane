@@ -4,8 +4,8 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
-import { COBYTE_HOME } from "../e2e.config.ts";
-import { runPromise, test, WEB } from "./cobyte.ts";
+import { RAYLANE_HOME } from "../e2e.config.ts";
+import { runPromise, test, WEB } from "./raylane.ts";
 
 const SettingsJson = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown));
 const decodeSettings = Schema.decodeEffect(SettingsJson);
@@ -13,7 +13,7 @@ const encodeSettings = Schema.encodeEffect(SettingsJson);
 
 const threadRuntimeSettings = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
-  const settingsPath = (yield* Path.Path).join(COBYTE_HOME, "userdata/settings.json");
+  const settingsPath = (yield* Path.Path).join(RAYLANE_HOME, "userdata/settings.json");
   const original = yield* fs.readFileString(settingsPath);
   const settings = yield* decodeSettings(original);
   return {

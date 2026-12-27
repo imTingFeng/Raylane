@@ -1,9 +1,9 @@
 import * as ProviderRegistry from "../ProviderRegistry.ts";
-import type { ServerProvider } from "@cobyte/contracts";
+import type { ServerProvider } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
-import { makeManualOnlyProviderMaintenanceCapabilities } from "@cobyte/provider-core/server/maintenanceResolver";
+import { makeManualOnlyProviderMaintenanceCapabilities } from "@raylane/provider-core/server/maintenanceResolver";
 
 const makeProviderRegistryMock = (
   providers: ReadonlyArray<ServerProvider> = [],

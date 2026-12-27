@@ -1,10 +1,10 @@
-import { remapComposerContextAttachments } from "@cobyte/shared/composerContextReferences";
+import { remapComposerContextAttachments } from "@raylane/shared/composerContextReferences";
 import { appendUserInputAttachmentPaths } from "../provider/userInputAttachments.ts";
 import {
   AuthProvidersManageScope,
   type ChatAttachment,
   type OrchestrationV2Command,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Schema from "effect/Schema";
@@ -107,13 +107,21 @@ export const dispatchCommand = Effect.fn("ThreadMessageIntake.dispatchCommand")(
       ? yield* withQueuedAttachmentsOnSignOutText(incoming)
       : incoming;
   const threads = yield* ThreadManagement.ThreadManagementService;
+  if (
+    command.type === "delegated_task.request" &&
+    (command.delegatedImages !== undefined || command.visualEvaluation !== undefined)
+  ) {
+    return yield* new AttachmentClaims.AttachmentClaimError({
+      message: "Only the host can prepare images for a delegated task.",
+    });
+  }
   if (command.type === "runtime-request.respond" && command.attachmentsByQuestionId) {
     const config = yield* ServerConfig.ServerConfig;
     const incomingByQuestionId = command.attachmentsByQuestionId;
     yield* AttachmentClaims.validateAttachmentLimits(Object.values(incomingByQuestionId).flat());
     const claimedPaths: string[] = [];
     const prepared = yield* Effect.gen(function* () {
-      const attachmentsByQuestionId: import("@cobyte/contracts").UserInputAttachments = {};
+      const attachmentsByQuestionId: import("@raylane/contracts").UserInputAttachments = {};
       for (const [questionId, attachments] of Object.entries(incomingByQuestionId)) {
         const claimed = yield* AttachmentClaims.claimPendingAttachments({
           threadId: command.threadId,

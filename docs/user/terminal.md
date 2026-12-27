@@ -2,26 +2,26 @@
 
 ## Choose a shell
 
-Set `COBYTE_TERMINAL_SHELL` in the environment that launches the CoByte server
+Set `RAYLANE_TERMINAL_SHELL` in the environment that launches the Raylane server
 to choose the executable used for new terminals. Use an executable name or its
 full path, without surrounding quotes or command-line arguments. An unset or
 blank value keeps the platform default. If the executable cannot be started,
-CoByte tries its usual fallback shells.
+Raylane tries its usual fallback shells.
 
 On Windows, to use Git Bash from a standard Git for Windows installation, run
 this in PowerShell:
 
 ```powershell
-[Environment]::SetEnvironmentVariable('COBYTE_TERMINAL_SHELL', 'C:\Program Files\Git\bin\bash.exe', 'User')
+[Environment]::SetEnvironmentVariable('RAYLANE_TERMINAL_SHELL', 'C:\Program Files\Git\bin\bash.exe', 'User')
 ```
 
-Fully quit CoByte, then reopen it from the Start menu and create a new terminal.
+Fully quit Raylane, then reopen it from the Start menu and create a new terminal.
 If the app still inherits the old environment, sign out of Windows and sign in
 again. Git Bash starts as an interactive login shell. Use `bin\bash.exe`, not
 `git-bash.exe`, which launches a separate terminal window.
 
 To restore the default, remove the variable with the same command using `$null`
-as its second argument, then restart CoByte.
+as its second argument, then restart Raylane.
 
 This setting belongs to the machine hosting the server, including when you
 connect from another device. It does not change provider-run commands or the
@@ -30,10 +30,10 @@ shell used by automatic project setup and settle scripts.
 ## Terminal history
 
 Each terminal keeps up to 5,000 lines and 8 MiB of scrollback on its environment
-server. CoByte removes the oldest output when either limit is reached. A long
+server. Raylane removes the oldest output when either limit is reached. A long
 line can be shortened at the start. New terminal output is not truncated.
 
-These limits apply when you reconnect and when CoByte restores saved terminal
+These limits apply when you reconnect and when Raylane restores saved terminal
 history. A client can show less scrollback than the server keeps.
 
 On web and desktop, use Shift+PageUp and Shift+PageDown to read scrollback
@@ -56,12 +56,12 @@ Select Text shows the visible output, where you can copy text or tap a link.
 
 ## fish
 
-CoByte starts fish with `no-query-term`, avoiding startup waits for terminal
+Raylane starts fish with `no-query-term`, avoiding startup waits for terminal
 replies. This disables optional fish features that depend on those replies.
-CoByte's exported `fish_features` also hides any universal flags you set with
+Raylane's exported `fish_features` also hides any universal flags you set with
 `set -U fish_features`.
 
 To preserve those flags or enable queries with `query-term`, include them in
-`fish_features` in the environment that launches CoByte. A shell export applies
-when you launch CoByte from that shell; it does not configure a desktop app
+`fish_features` in the environment that launches Raylane. A shell export applies
+when you launch Raylane from that shell; it does not configure a desktop app
 launched from the Dock or Finder. Enabling queries can restore the startup wait.

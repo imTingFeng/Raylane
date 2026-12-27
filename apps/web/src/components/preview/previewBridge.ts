@@ -1,4 +1,4 @@
-import { PreviewCaptureFailure, type PreviewCaptureFailureEncoded } from "@cobyte/contracts";
+import { PreviewCaptureFailure, type PreviewCaptureFailureEncoded } from "@raylane/contracts";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 

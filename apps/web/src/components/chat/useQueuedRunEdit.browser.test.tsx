@@ -1,4 +1,4 @@
-import type { ThreadStructure } from "@cobyte/client-runtime/state/shell";
+import type { ThreadStructure } from "@raylane/client-runtime/state/shell";
 import {
   EnvironmentId,
   ChatAttachmentId,
@@ -8,13 +8,13 @@ import {
   RunId,
   ThreadId,
   type ScopedThreadRef,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useImperativeHandle, type RefObject } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
   ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
   threadContextRecord,
-} from "@cobyte/shared/composerContextReferences";
+} from "@raylane/shared/composerContextReferences";
 import { toastManager } from "../ui/toast";
 
 import { act, render } from "../../../test/render";

@@ -1,7 +1,7 @@
-import { AgentScope } from "@cobyte/shared/AgentScope";
-import * as KeyedLock from "@cobyte/shared/KeyedLock";
-import { resolveProjectSettings } from "@cobyte/shared/projectSettings";
-import { isDesktopBackendShuttingDown } from "@cobyte/shared/desktopShutdown";
+import { AgentScope } from "@raylane/shared/AgentScope";
+import * as KeyedLock from "@raylane/shared/KeyedLock";
+import { resolveProjectSettings } from "@raylane/shared/projectSettings";
+import { isDesktopBackendShuttingDown } from "@raylane/shared/desktopShutdown";
 import {
   CommandId,
   isOrchestrationV2WorkActive,
@@ -22,7 +22,7 @@ import {
   type OrchestrationV2TurnItem,
   type ProviderThreadId,
   type ProviderTurnId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -55,10 +55,10 @@ import {
 import { ProviderWorkspaceMissingError } from "../provider/Errors.ts";
 import * as ProviderInstallationGate from "../provider/ProviderInstallationGate.ts";
 import * as ProjectService from "../project/ProjectService.ts";
-import * as McpProviderSessions from "@cobyte/provider-core/server/McpProviderSessions";
+import * as McpProviderSessions from "@raylane/provider-core/server/McpProviderSessions";
 import * as ServerSettings from "../serverSettings.ts";
 import * as ServerConfig from "../config.ts";
-import * as PluginKernel from "@cobyte/plugin-kernel"; // cobyte-seam-import:open-session-rev-pin
+import * as PluginKernel from "@raylane/plugin-kernel"; // cobyte-seam-import:open-session-rev-pin
 import * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
 import * as EventSink from "./EventSink.ts";
@@ -70,14 +70,14 @@ import {
   mergeRestartCancelledBackgroundWork,
 } from "./RestartBackgroundNote.ts";
 import * as CommandOutputHub from "./CommandOutputHub.ts";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
 import * as ProviderEventIngestor from "./ProviderEventIngestor.ts";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
-import { makeProviderFailure } from "@cobyte/provider-core/server/failure";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
+import { makeProviderFailure } from "@raylane/provider-core/server/failure";
 import {
   endOrphanedNativeSubagent,
   endRunlessRootTurns,
-} from "@cobyte/provider-core/server/subagentProjection";
+} from "@raylane/provider-core/server/subagentProjection";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 
@@ -326,7 +326,7 @@ export interface ProviderSessionManagerV2Shape {
 export class ProviderSessionManagerV2 extends Context.Service<
   ProviderSessionManagerV2,
   ProviderSessionManagerV2Shape
->()("cobyte/orchestration-v2/ProviderSessionManager/ProviderSessionManagerV2") {}
+>()("raylane/orchestration-v2/ProviderSessionManager/ProviderSessionManagerV2") {}
 
 interface LiveSessionEntry {
   readonly attachedThreadIds: ReadonlySet<ThreadId>;

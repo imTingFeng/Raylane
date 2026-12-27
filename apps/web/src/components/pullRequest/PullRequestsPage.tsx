@@ -1,15 +1,15 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
-import { heldPullRequestListEntriesAtom } from "@cobyte/client-runtime/state/pull-requests";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
+import { heldPullRequestListEntriesAtom } from "@raylane/client-runtime/state/pull-requests";
 import { AsyncResult, Atom } from "effect/reactivity";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
-import { applyPullRequestDraftFilterChange } from "@cobyte/client-runtime/pull-request-query";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
+import { applyPullRequestDraftFilterChange } from "@raylane/client-runtime/pull-request-query";
 import { Spinner } from "~/components/ui/spinner";
 import type { PullRequestSpeedActionResult } from "~/components/pullRequest/PullRequestSpeedActions";
 import { usePullRequestCloseBatch } from "~/components/pullRequest/usePullRequestActions";
 import { SidebarPointerSensor } from "~/components/Sidebar.pointer";
 import { resolveSidebarSweepKeys } from "~/components/Sidebar.logic";
-import { sortProjectsByGroupOrder } from "@cobyte/client-runtime/state/project-grouping";
-import { resolveEnvironmentMachineKind } from "@cobyte/contracts";
+import { sortProjectsByGroupOrder } from "@raylane/client-runtime/state/project-grouping";
+import { resolveEnvironmentMachineKind } from "@raylane/contracts";
 import type {
   EnvironmentId,
   ProjectId,
@@ -20,7 +20,7 @@ import type {
   PullRequestListResult,
   PullRequestListState,
   PullRequestSummary,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowDownUpIcon, LayersIcon, Plug2Icon } from "lucide-react";
@@ -90,7 +90,7 @@ import { PullRequestListEmptyState } from "./PullRequestListEmptyState";
 import { PullRequestListGhost } from "./PullRequestGhosts";
 import { type PullRequestRowTarget } from "./PullRequestRow";
 import { PullRequestsUnavailableState } from "./PullRequestsUnavailableState";
-import { RightPanelTabs } from "../RightPanelTabs";
+import { FramelessDetailTabStrip } from "./pullRequestTabTypes";
 import { isCommandPaletteOpen } from "~/commandPaletteBus";
 import { isElectron } from "~/env";
 import { resolveShortcutCommand, shortcutLabelForCommand } from "~/keybindings";
@@ -157,10 +157,6 @@ const MAX_PAGE_SIZE = 500;
 const EMPTY_VIEWERS: PullRequestListResult["viewers"] = {};
 const EMPTY_PARTITIONS: PullRequestPartitionsSnapshot = { authored: [], reviewing: [] };
 const NO_LIST_TARGETS: ReadonlyArray<EnvironmentQueryTarget<PullRequestListInput>> = [];
-const EMPTY_PREVIEW_SESSIONS = {};
-const EMPTY_PREVIEW_DESKTOP_STATE = {};
-const EMPTY_TERMINAL_LABELS = new Map<string, string>();
-const EMPTY_PENDING_SURFACES = new Set<string>();
 const heldRowReaders = new WeakMap<
   EnvironmentPullRequestEntry,
   Map<string, ReturnType<typeof heldPullRequestListEntriesAtom<EnvironmentPullRequestEntry>>>
@@ -858,7 +854,7 @@ export function PullRequestsPage() {
     statsByRow,
     pending: statsQuery.isPending,
   }));
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- queues eager stats batches for the rows, reading known stats and visible keys held outside render
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- queues eager stats batches for the rows, reading known stats and visible keys held outside render
   useEffect(() => {
     if (statsPolicy !== "eager") return;
     const { statsByRow: known } = readStatsProgress();
@@ -878,7 +874,7 @@ export function PullRequestsPage() {
   }, [filterKey, entriesByStatsKey, statsPolicy]);
   // The observer outlives the rows it watches, so it reads the rows held at the time it fires.
   const readStatsRows = useEffectEvent(() => entriesByStatsKey);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- IntersectionObserver on rows requests stats for rows that scroll into view
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- IntersectionObserver on rows requests stats for rows that scroll into view
   useEffect(() => {
     if (statsPolicy !== "visible" || typeof IntersectionObserver === "undefined") return;
     visibleStatsKeys.current = { key: filterKey, values: new Set() };
@@ -928,7 +924,7 @@ export function PullRequestsPage() {
       if (statsObserver.current === observer) statsObserver.current = null;
     };
   }, [filterKey, statsPolicy]);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- prunes stats batches to the observer's visible rows once a stats request settles
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- prunes stats batches to the observer's visible rows once a stats request settles
   useEffect(() => {
     if (statsPolicy !== "visible" || statsQuery.isPending) return;
     const visible = visibleStatsKeys.current;
@@ -1020,7 +1016,7 @@ export function PullRequestsPage() {
     closeBatch,
     hostActionsOf,
   }));
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- cancels the pointer close-sweep sensor when the list changes or on unmount
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- cancels the pointer close-sweep sensor when the list changes or on unmount
   useEffect(
     () => () => closeSensorRef.current?.cancel(),
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- The pointer sensor lives outside React; a new list under a sweep in progress must end it.
@@ -1119,7 +1115,7 @@ export function PullRequestsPage() {
   const onGuideShown = () => setMaximized(true);
   // updateSearch leaves selectedUrl out, so a reload does not reveal the link again.
   const consumeLinkedUrl = useEffectEvent(() => updateSearch({}));
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- opens the URL-linked pull request in the right panel store
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- opens the URL-linked pull request in the right panel store
   useEffect(() => {
     if (!pullRequestsSupported || rightPanelRef === null || linkedSelection === null) return;
     useRightPanelStore.getState().openPullRequest(rightPanelRef, linkedSelection);
@@ -1257,7 +1253,7 @@ export function PullRequestsPage() {
       ) : !pullRequestsSupported ? (
         <PullRequestsUnavailableState
           title={gt("Pull requests unavailable")}
-          error={gt("Update your CoByte servers to browse pull requests.")}
+          error={gt("Update your Raylane servers to browse pull requests.")}
         />
       ) : firstLoad ? (
         <PullRequestListGhost rows={7} caption={gt("Loading pull requests…")} />
@@ -1552,7 +1548,7 @@ export function PullRequestsPage() {
     event.stopPropagation();
     if (!event.repeat) toggleRightPanelMaximized();
   });
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- document keydown listener for the right panel and copy-reference shortcuts
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- document keydown listener for the right panel and copy-reference shortcuts
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || isCommandPaletteOpen()) return;
@@ -1575,21 +1571,14 @@ export function PullRequestsPage() {
         <PullRequestsColumn {...columnProps} />
 
         {rightPanelPresent && renderedPullRequestSurface && panelEnvironmentId !== null ? (
-          <RightPanelTabs
-            mode="inline"
+          <FramelessDetailTabStrip
             open={rightPanelState.isOpen}
             maximized={rightPanelMaximized}
-            keybindings={keybindings}
-            getShortcutContext={getShortcutContext}
-            widthStorageKey="cobyte:pull-request-panel-width"
+            widthStorageKey="raylane:pull-request-panel-width"
             defaultWidth={typeof window === "undefined" ? 640 : Math.floor(window.innerWidth / 2)}
             surfaces={renderedRightPanelSurfaces}
             environmentId={panelEnvironmentId}
             activeSurfaceId={renderedPullRequestSurface.id}
-            pendingSurfaceIds={EMPTY_PENDING_SURFACES}
-            previewSessions={EMPTY_PREVIEW_SESSIONS}
-            desktopByTabId={EMPTY_PREVIEW_DESKTOP_STATE}
-            terminalLabelsById={EMPTY_TERMINAL_LABELS}
             onActivate={(surface) => {
               if (surface.kind === "pull-request") activateSurface(surface);
             }}
@@ -1607,22 +1596,6 @@ export function PullRequestsPage() {
               if (rightPanelRef !== null)
                 useRightPanelStore.getState().moveSurface(rightPanelRef, surfaceId, toIndex);
             }}
-            onCopyFilePath={() => undefined}
-            onAddBrowser={() => undefined}
-            onAddBrowserInProfile={() => undefined}
-            onAddTerminal={() => undefined}
-            onAddDiff={() => undefined}
-            onAddFiles={() => undefined}
-            onAddPullRequest={() => undefined}
-            onAddPullRequests={() => undefined}
-            onAddDevice={() => undefined}
-            browserAvailable={false}
-            terminalAvailable={false}
-            diffAvailable={false}
-            filesAvailable={false}
-            pullRequestAvailable={false}
-            pullRequestsAvailable={false}
-            deviceAvailable={false}
             pullRequestStatusSeeds={listedPullRequestTabStatuses}
           >
             <PullRequestDetailPanel
@@ -1701,7 +1674,7 @@ export function PullRequestsPage() {
                 if (phase === "done") refreshListAndStats(undefined, panelEnvironmentId);
               }}
             />
-          </RightPanelTabs>
+          </FramelessDetailTabStrip>
         ) : null}
       </div>
     </SidebarInset>

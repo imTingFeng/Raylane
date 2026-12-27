@@ -1,9 +1,9 @@
 import { SettingsGroup } from "./SettingsGroup";
-import { AuthSettingsWriteScope } from "@cobyte/contracts";
+import { AuthSettingsWriteScope } from "@raylane/contracts";
 import { usePrimaryEnvironmentId, usePrimaryEnvironment } from "../../state/environments";
 import { useEnvironmentScope, useEnvironmentsWithScope } from "../../state/session";
 import { InfoIcon, Undo2Icon } from "lucide-react";
-import { DEFAULT_SERVER_SETTINGS, type ServerSettings } from "@cobyte/contracts";
+import { DEFAULT_SERVER_SETTINGS, type ServerSettings } from "@raylane/contracts";
 import * as Equal from "effect/Equal";
 import { useGT } from "gt-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
@@ -456,8 +456,8 @@ export function SettingsRow({
     ? { state: "mixed", summary: gt("Mixed across selected environments") }
     : source === "project"
       ? { state: "overridden", summary: gt("Overridden for this project") }
-      : source === "cobyte.json"
-        ? { state: "inherited", summary: gt("Inherited from the repository's cobyte.json") }
+      : source === "raylane.json"
+        ? { state: "inherited", summary: gt("Inherited from the repository's raylane.json") }
         : source === "environment" && scopedKeys.length > 0
           ? {
               state: "inherited",
@@ -507,11 +507,13 @@ export function SettingsRow({
             {renderedInheritance ? (
               <span
                 className={cn(
-                  "inline-flex h-5 w-5 shrink-0 items-center justify-center",
-                  // Values set right here explain nothing new, so their marker waits for hover or focus.
-                  (inheritance.state === "default" || inheritance.state === "environment") &&
+                  "inline-flex min-h-5 min-w-5 shrink-0 items-center justify-center transition-opacity duration-150",
+                  // Resting default / inherited markers stay hidden until row hover or keyboard focus; active project overrides stay visible in accent.
+                  (inheritance.state === "default" ||
+                    inheritance.state === "inherited" ||
+                    inheritance.state === "environment") &&
                     overridingProjects.length === 0 &&
-                    "opacity-0 group-hover/settings-row:opacity-100 has-focus-visible:opacity-100 has-data-popup-open:opacity-100",
+                    "opacity-0 group-hover/settings-row:opacity-100 focus-within:opacity-100 has-focus-visible:opacity-100 has-data-popup-open:opacity-100",
                 )}
               >
                 {renderedInheritance}

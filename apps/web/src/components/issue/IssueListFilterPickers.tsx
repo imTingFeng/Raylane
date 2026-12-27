@@ -1,5 +1,10 @@
-import type { IssueCandidatesTarget } from "@cobyte/client-runtime/state/issues";
-import type { EnvironmentId, IssueInvolvement, IssueListState, ProjectId } from "@cobyte/contracts";
+import type { IssueCandidatesTarget } from "@raylane/client-runtime/state/issues";
+import type {
+  EnvironmentId,
+  IssueInvolvement,
+  IssueListState,
+  ProjectId,
+} from "@raylane/contracts";
 import { FolderGit2Icon, LayersIcon, ListFilterIcon, TagIcon, UserIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
 import { useState } from "react";

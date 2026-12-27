@@ -1,13 +1,13 @@
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import type {
   ScopedThreadRef,
   WorktreeApprovalDecision,
   WorktreeApprovalRequest,
   WorktreeApprovalRequestId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { msg, useMessages } from "gt-react";
 import {
   CheckIcon,
@@ -502,7 +502,7 @@ export function WorktreeApprovalBannerView({
               <ShieldAlertIcon className="size-3.5 shrink-0" aria-hidden />
               <span>
                 {uiText(
-                  "Covers CoByte-managed worktree creation (delegate_task, thread launch, retries). Direct shell git worktree add relies on provider runtime tool approval.",
+                  "Covers Raylane-managed worktree creation (delegate_task, thread launch, retries). Direct shell git worktree add relies on provider runtime tool approval.",
                 )}
               </span>
             </p>

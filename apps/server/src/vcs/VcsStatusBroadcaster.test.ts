@@ -1,4 +1,4 @@
-import { SourceControlProviderKind } from "@cobyte/contracts";
+import { SourceControlProviderKind } from "@raylane/contracts";
 import { assert, it, describe } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Deferred from "effect/Deferred";
@@ -24,15 +24,15 @@ import type {
   VcsStatusRemoteResult,
   VcsStatusResult,
   VcsStatusStreamEvent,
-} from "@cobyte/contracts";
-import { GitCommandError, GitManagerError } from "@cobyte/contracts";
-import { applyGitStatusStreamEvent } from "@cobyte/shared/git";
+} from "@raylane/contracts";
+import { GitCommandError, GitManagerError } from "@raylane/contracts";
+import { applyGitStatusStreamEvent } from "@raylane/shared/git";
 
 import * as VcsAutomaticFetchInterval from "./VcsAutomaticFetchInterval.ts";
 import * as VcsStatusBroadcaster from "./VcsStatusBroadcaster.ts";
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
 import * as GitWorkflowService from "../git/GitWorkflowService.ts";
-import { symlinksSupported } from "@cobyte/shared/testing/symlinks";
+import { symlinksSupported } from "@raylane/shared/testing/symlinks";
 
 const TEST_EPOCH = DateTime.makeUnsafe("1970-01-01T00:00:00.000Z");
 
@@ -62,7 +62,7 @@ const remoteStatusWithPr: VcsStatusRemoteResult = {
   pr: {
     number: 2978,
     title: "[codex] Rewrite client connection architecture",
-    url: "https://github.com/kaku1210/CoByte/pull/2978",
+    url: "https://github.com/imTingFeng/Raylane/pull/2978",
     baseRef: "main",
     headRef: "upstream-topic",
     state: "open",

@@ -1,5 +1,5 @@
 import * as NodeNet from "node:net";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -9,7 +9,7 @@ import * as Stream from "effect/Stream";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { ScenarioError } from "./shell.ts";
-import { runPromise, test, WEB } from "./cobyte.ts";
+import { runPromise, test, WEB } from "./raylane.ts";
 
 // Serves on the port its last argument ends in, and prints once it listens.
 const LISTENER = `require("node:http").createServer((_, res) => res.end("ok")).listen(Number(process.argv.at(-1).split("=").at(-1)), "127.0.0.1", () => console.log("listening"))`;
@@ -32,7 +32,7 @@ const listen = Effect.fn("scenario.listen")(function* (threadId: string, arg: st
   const hostEnvironment = yield* HostProcess.Environment;
   const child = yield* spawner.spawn(
     ChildProcess.make(yield* HostProcess.ExecutablePath, ["-e", LISTENER, "--", arg], {
-      env: { PATH: hostEnvironment.PATH, COBYTE_THREAD_ID: threadId },
+      env: { PATH: hostEnvironment.PATH, RAYLANE_THREAD_ID: threadId },
       extendEnv: false,
       stdin: "ignore",
       stdout: "pipe",

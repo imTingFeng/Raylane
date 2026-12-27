@@ -1,5 +1,5 @@
-import { pullRequestChecksRefreshIntervalMs } from "@cobyte/client-runtime/pull-request-checks";
-import type { PullRequestCheck } from "@cobyte/contracts";
+import { pullRequestChecksRefreshIntervalMs } from "@raylane/client-runtime/pull-request-checks";
+import type { PullRequestCheck } from "@raylane/contracts";
 
 import { useLiveRefresh } from "./useLiveRefresh";
 

@@ -12,17 +12,17 @@ import {
   linkRequestTarget,
   linkRequestTargetName,
   rankMachinesByHint,
-} from "@cobyte/client-runtime/link-request";
+} from "@raylane/client-runtime/link-request";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import {
   AuthAccessWriteScope,
   type AuthMcpClientAccess,
   type EnvironmentId,
   type OrchestrationV2ProjectedTurnItem,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import { T, useGT, useMessages, Var } from "gt-react";

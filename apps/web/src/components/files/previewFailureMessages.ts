@@ -1,6 +1,6 @@
-import { errorDisplayMessage } from "@cobyte/client-runtime/errors";
-import { isZipError } from "@cobyte/client-runtime/zip/error";
-import { ZIP_ERROR_MESSAGES } from "@cobyte/client-runtime/zip/error-messages";
+import { errorDisplayMessage } from "@raylane/client-runtime/errors";
+import { isZipError } from "@raylane/client-runtime/zip/error";
+import { ZIP_ERROR_MESSAGES } from "@raylane/client-runtime/zip/error-messages";
 import { msg } from "gt-react";
 
 import { m, type MessageResolver } from "~/i18n/messages";

@@ -24,13 +24,13 @@
 
 ## 2. 核心概念与实体边界
 
-| 概念                                 | 建议 Lineage 语义           | 侧栏主列表展示                              | 人 / AI 操作权限                                                                            | 典型用途                                           |
-| ------------------------------------ | --------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| **根会话（L0）**                     | `kind: null`                | 显示                                        | 人 + AI 均可                                                                                | 大任务总控、需求拆解、最终收口                     |
-| **任务子会话（`subtask`，L1 / L2）** | `kind: "subtask"`           | 隐藏（归属在任务树/总览下）                 | 人 + AI 双维护                                                                              | 划词拆分、人工新建子任务、CoByte app-owned AI 委派 |
-| **根级 `Side Chat`**                 | `sideChat: true`（归属 L0） | 隐藏（在根与各子会话的 Side Chat 面板共享） | 人 + AI 旁路问答                                                                            | 临时查问、背景核对；不可建子会话或嵌套 Side Chat   |
-| **历史普通分支（`fork`）**           | `kind: "fork"`              | 按现有逻辑保留                              | 保留原语义                                                                                  | 继承父时间线的对话分支                             |
-| **Provider 原生子 Agent**            | 外部只读 `subagent`         | 按现有逻辑                                  | 只读展示（[Orchestrator.ts](../../apps/server/src/orchestration-v2/Orchestrator.ts) L6722） | Codex / Claude 等运行时内部只读子代理              |
+| 概念                                 | 建议 Lineage 语义           | 侧栏主列表展示                              | 人 / AI 操作权限                                                                            | 典型用途                                            |
+| ------------------------------------ | --------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| **根会话（L0）**                     | `kind: null`                | 显示                                        | 人 + AI 均可                                                                                | 大任务总控、需求拆解、最终收口                      |
+| **任务子会话（`subtask`，L1 / L2）** | `kind: "subtask"`           | 隐藏（归属在任务树/总览下）                 | 人 + AI 双维护                                                                              | 划词拆分、人工新建子任务、Raylane app-owned AI 委派 |
+| **根级 `Side Chat`**                 | `sideChat: true`（归属 L0） | 隐藏（在根与各子会话的 Side Chat 面板共享） | 人 + AI 旁路问答                                                                            | 临时查问、背景核对；不可建子会话或嵌套 Side Chat    |
+| **历史普通分支（`fork`）**           | `kind: "fork"`              | 按现有逻辑保留                              | 保留原语义                                                                                  | 继承父时间线的对话分支                              |
+| **Provider 原生子 Agent**            | 外部只读 `subagent`         | 按现有逻辑                                  | 只读展示（[Orchestrator.ts](../../apps/server/src/orchestration-v2/Orchestrator.ts) L6722） | Codex / Claude 等运行时内部只读子代理               |
 
 ### 2.1 `L0 → L1 → L2` 两层矩阵
 
@@ -74,7 +74,7 @@
 ### P0-3：主动回传、阶段性进度汇报、被动挂载与委派自动唤醒的统一结算
 
 - **现状问题**：
-  - `cobyte_thread_send`（[ThreadManagementService.ts](../../apps/server/src/orchestration-v2/ThreadManagementService.ts) L876、[orchestratorMcp.ts](../../packages/contracts/src/orchestratorMcp.ts) L546）默认不一定走排队，可能将消息送入父会话正在执行的轮次。
+  - `raylane_thread_send`（[ThreadManagementService.ts](../../apps/server/src/orchestration-v2/ThreadManagementService.ts) L876、[orchestratorMcp.ts](../../packages/contracts/src/orchestratorMcp.ts) L546）默认不一定走排队，可能将消息送入父会话正在执行的轮次。
   - 已结束的 app-owned 子会话在收到人工或父 AI 后续消息后，服务端可能自动创建 follow-up task 并设 `completionWake: "always"`（[Orchestrator.ts](../../apps/server/src/orchestration-v2/Orchestrator.ts) L9721），导致与显式回传冲突、父会话重复处理两次。
 - **约束设计**：
   1. 用 `(childThreadId, childRunId, reportKind, resultVersion)` 唯一标识一份回传，其中 `reportKind: "interim" | "final"` 严格区分**阶段性进度汇报**与**终态交差结论**。
@@ -108,10 +108,10 @@
 ### P0-6：MCP 树内访问权限、L1 横向提级协议与防死循环
 
 - **现状问题**：
-  - `cobyte_thread_list` 目前按项目或全局查询，默认含 `subagent`、排除 `Side Chat`，缺少「仅返回当前调用方直系子任务」的过滤（[OrchestratorMcpService.ts](../../apps/server/src/mcp/OrchestratorMcpService.ts) L3160、[ThreadManagementService.ts](../../apps/server/src/orchestration-v2/ThreadManagementService.ts) L843）。
-  - `cobyte_thread_send`（映射到 `sendToThread`，[OrchestratorMcpService.ts](../../apps/server/src/mcp/OrchestratorMcpService.ts) L3362）受跨线程权限模式校验（[McpToolAccess.ts](../../apps/server/src/mcp/McpToolAccess.ts) L197），低权限 L1 可能无法直接驱动高权限 L0。
+  - `raylane_thread_list` 目前按项目或全局查询，默认含 `subagent`、排除 `Side Chat`，缺少「仅返回当前调用方直系子任务」的过滤（[OrchestratorMcpService.ts](../../apps/server/src/mcp/OrchestratorMcpService.ts) L3160、[ThreadManagementService.ts](../../apps/server/src/orchestration-v2/ThreadManagementService.ts) L843）。
+  - `raylane_thread_send`（映射到 `sendToThread`，[OrchestratorMcpService.ts](../../apps/server/src/mcp/OrchestratorMcpService.ts) L3362）受跨线程权限模式校验（[McpToolAccess.ts](../../apps/server/src/mcp/McpToolAccess.ts) L197），低权限 L1 可能无法直接驱动高权限 L0。
 - **约束设计**：
-  1. **树内可见性**：新增服务端鉴权后再分页的直系 `children` 查询（支持展示“待人工首发”的持久子会话），使父会话 AI 可盘点、读取（`cobyte_thread_read`）或接手推进（`cobyte_thread_send`）。
+  1. **树内可见性**：新增服务端鉴权后再分页的直系 `children` 查询（支持展示“待人工首发”的持久子会话），使父会话 AI 可盘点、读取（`raylane_thread_read`）或接手推进（`raylane_thread_send`）。
   2. **跨权限向上回报**：向上回报与提级使用结构化意图；低权限子会话允许向父端“入箱”提交回报/提级，但是否自动启动高权限父轮仍须满足父端权限策略。
   3. **L1 提级新建同级 L1（幂等协议）**：使用持久化 `requestId` + 来源 L1 标识。人工提级可在 L0 下直建草稿子会话；AI 提级提交根待办由 L0 接单创建同级 L1。重复接单返回同一 `childThreadId`；若根会话已归档、删除或不可达，返回明确终态错误。
   4. **防互发死循环**：所有跨节点自动转发/唤醒携带因果链 ID（`causationChain`），同一因果链重复回到同一节点时强制停止自动唤醒。
@@ -135,7 +135,7 @@
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **主动回传遇父等待/暂停/切模型** | 队列暂停（[Orchestrator.ts](../../apps/server/src/orchestration-v2/Orchestrator.ts) L2517）、人工消息释放暂停（L7465）、出队选模（L1016）                                                                                                                                                                                                                                                                                                      | 父会话处于等待审批/提问时仅入队、不打断原请求；父队列处于暂停态时仅入队并提示回父会话确认恢复，**不自动释放暂停队列**；回报出队时跟随父会话当前配置模型并展示实际模型与阻塞原因；UI 双击/MCP 重试复用同一回报 ID 保证幂等；子会话仍在运行时支持由人工指令或显式按钮触发 `[阶段性进度]` 中途回报（不提前结算最终委派任务）。                                                           |
 | **同源多次挂载、撤销与预算裁剪** | 同源覆盖（[Orchestrator.ts](../../apps/server/src/orchestration-v2/Orchestrator.ts) L5928）、增量范围（L8788）、聚合预算（[ContextHandoffDelivery.ts](../../apps/server/src/orchestration-v2/ContextHandoffDelivery.ts) L41）                                                                                                                                                                                                                  | 同版本重复点 `Bring back` 幂等返回原挂载；同源新版本替换尚未绑定的旧版；已消费部分按来源截止位置去重。父输入框展示待合并清单（来源、覆盖范围、版本），支持预览与撤销未绑定项。多份附件共享总上下文预算，每个来源保底保留结论摘要与 `childThreadId` 回查引用，并明示省略部分；最低预算也装不下时保留待处理清单提示人工裁剪。                                                           |
-| **划词草稿、断线恢复与来源锚点** | 划词锚点（[AssistantSelectionToolbar.tsx](../../apps/web/src/components/chat/AssistantSelectionToolbar.tsx) L127）、现有立即发送与超时删空会话（[useSideChat.ts](../../apps/web/src/components/chat/useSideChat.ts) L91）、本地草稿（[composerDraftStore.ts](../../apps/web/src/composerDraftStore.ts) L133）、无稳定 run 例外（[Orchestrator.ts](../../apps/server/src/orchestration-v2/Orchestrator.ts) L5704）                              | 划词拆分与一键拆分共用同一持久创建命令（带客户端幂等键），仅预填草稿不自动发、不因超时删空会话；断线重连找回同一子会话。保存选区快照与来源截止序号，父会话后续推进不漂移；后续进展由子会话按需 `cobyte_thread_read` 回查。父 AI 可见“待人工首发”状态，但未经显式接手不得抢先发送。                                                                                                    |
+| **划词草稿、断线恢复与来源锚点** | 划词锚点（[AssistantSelectionToolbar.tsx](../../apps/web/src/components/chat/AssistantSelectionToolbar.tsx) L127）、现有立即发送与超时删空会话（[useSideChat.ts](../../apps/web/src/components/chat/useSideChat.ts) L91）、本地草稿（[composerDraftStore.ts](../../apps/web/src/composerDraftStore.ts) L133）、无稳定 run 例外（[Orchestrator.ts](../../apps/server/src/orchestration-v2/Orchestrator.ts) L5704）                              | 划词拆分与一键拆分共用同一持久创建命令（带客户端幂等键），仅预填草稿不自动发、不因超时删空会话；断线重连找回同一子会话。保存选区快照与来源截止序号，父会话后续推进不漂移；后续进展由子会话按需 `raylane_thread_read` 回查。父 AI 可见“待人工首发”状态，但未经显式接手不得抢先发送。                                                                                                   |
 | **首轮摘要真实投递内容**         | fork 决策（[Orchestrator.ts](../../apps/server/src/orchestration-v2/Orchestrator.ts) L8451）、Side Chat 摘要（[ContextHandoffService.ts](../../apps/server/src/orchestration-v2/ContextHandoffService.ts) L249）、投递取值（[ContextHandoffDelivery.ts](../../apps/server/src/orchestration-v2/ContextHandoffDelivery.ts) L55）                                                                                                                | `subtask` 首轮强制跳过原生 fork，走独立摘要投递策略（不复用带“不要继续主任务”的 Side Chat 提示词，避免 `ContextHandoffDelivery` 因带 `history` 而跳过 `summaryText`）。确保 provider 实际收到：预算内结构化骨架（目标、约束、已做决定、未决项、来源截止点）+ 人工/委派指令 + `parentThreadId` 回查引用；测试直接断言 provider 收到的最终输入。                                        |
 | **父子归档、删除、Stop 与锁序**  | 归档检查（[Orchestrator.ts](../../apps/server/src/orchestration-v2/Orchestrator.ts) L4257）、删除回执处置（[ThreadDeletion.ts](../../apps/server/src/orchestration-v2/ThreadDeletion.ts) L130）、锁顺序（[Orchestrator.ts](../../apps/server/src/orchestration-v2/Orchestrator.ts) L15642）                                                                                                                                                    | 父会话点 Stop 仅取消本轮绑定的委派，不终止独立人工子会话。归档/删除存在持久子任务或待回传记录的父节点前，先列出受影响对象并执行明确规则。子任务删除或取消时同步终结父端等待态、关联提级请求与未投递挂载。所有多节点操作严格沿**根到叶**顺序取锁，避免子回传与父删除互锁。                                                                                                             |
 | **共享工作树路径归因与写入冲突** | checkpoint 扫描（[CheckpointService.ts](../../apps/server/src/orchestration-v2/CheckpointService.ts) L464）、HEAD 未变返回 `null`（[GitVcsDriver.ts](../../apps/server/src/vcs/GitVcsDriver.ts) L2071）、启动锁释放（[ProviderTurnStartService.ts](../../apps/server/src/orchestration-v2/ProviderTurnStartService.ts) L1879）、回滚保护（[CheckpointRestoreSafety.ts](../../apps/server/src/orchestration-v2/CheckpointRestoreSafety.ts) L9） | 总览明确区分三类路径状态：**① 计划修改、② 本 run 工具确认写入、③ 工作树观察到但归属待核实**（避免把共享工作树的混杂 diff 误归因给单个子会话）。不同路径并行；重叠文件在可控写工具上预约规范化路径（覆盖目录包含、重命名两端与别名），冲突时等待前写者退出后重读最新内容再写；不可拦截的 shell/provider 如需强顺序保证，按整个 checkout 串行安排写者。既有共享区文件回滚保护继续生效。 |
@@ -146,7 +146,7 @@
 
 ### 5.1 关键演进点
 
-- **Phase 2 LLM 语义压缩缓存**：现有 `TextGeneration` 接口（[textGeneration.ts](../../packages/provider-core/src/server/textGeneration.ts) L125）需扩展会话摘要用途；缓存键不能仅用 `(parentThreadId, sourceRunId)`（流式更新、重试或回滚会改变内容），必须纳入**内容版本/截止点 + 摘要策略版本**。同输入并发共享一次生成；超时/模型不可用/超预算时降级返回带原因标注的 MVP 骨架摘要，并保留可配合 `cobyte_thread_read` 分页回查的位置或 `itemId`（[orchestratorMcp.ts](../../packages/contracts/src/orchestratorMcp.ts) L441）。
+- **Phase 2 LLM 语义压缩缓存**：现有 `TextGeneration` 接口（[textGeneration.ts](../../packages/provider-core/src/server/textGeneration.ts) L125）需扩展会话摘要用途；缓存键不能仅用 `(parentThreadId, sourceRunId)`（流式更新、重试或回滚会改变内容），必须纳入**内容版本/截止点 + 摘要策略版本**。同输入并发共享一次生成；超时/模型不可用/超预算时降级返回带原因标注的 MVP 骨架摘要，并保留可配合 `raylane_thread_read` 分页回查的位置或 `itemId`（[orchestratorMcp.ts](../../packages/contracts/src/orchestratorMcp.ts) L441）。
 - **树形多 Agent 协作总览页**：基于根级家族快照（[orchestrationV2.ts](../../packages/contracts/src/orchestrationV2.ts) L3947）按需展开详情，取代仅看直属关系的局部控件（[ThreadRelationshipsControl.tsx](../../apps/web/src/components/chat/ThreadRelationshipsControl.tsx) L543）。清晰区分「会话状态 / 任务状态 / 投递状态」，避免用户仅浏览总览就误触发终态结果确认送达副作用（[OrchestratorMcpService.ts](../../apps/server/src/mcp/OrchestratorMcpService.ts) L3322）。
 - **L0 协调者角色模板**：按当前环境实际可用模型动态配置，README 中提及的 `neon` / `carbon` / `hydrogen` 仅作分层示例，不写死模型名。
 
@@ -219,23 +219,23 @@
 
 ### 8.1 新版 T3 实机全链路验收记录（2026-11-22）
 
-- **实测版本**：`CoByte 0.1.9-plus.20261122.1`（Windows x64，`develop@530ae284f8`，`environmentId: 45753abc-a4da-401d-90cc-09128179c8e1`）
+- **实测版本**：`Raylane 0.1.9-plus.20261122.1`（Windows x64，`develop@530ae284f8`，`environmentId: 45753abc-a4da-401d-90cc-09128179c8e1`）
 - **实测链路拓扑（共享 checkout `D:\Project\AgentLearn`）**：
   - **L0 根会话**：`c9013640-e79e-432f-8910-9d1fcdeb793d`（`antigravity_gemini_ultra_endto1217 / gemini-4-neon`，`full-access`，`creationSource: "mobile"`）
   - **L1-A 子任务**：`thread:delegated-task:command%3Amcp%3Ab784e9b4-e809-4c05-b09e-98595fe6251c%3Adelegate-task%3Alive-accept-l1a-20261122-01`（`gemini-4-carbon`，`thinking_level: low`）
   - **L2 子任务**：`thread:delegated-task:command%3Amcp%3Adc44847c-34aa-43ef-b07d-b83999604082%3Adelegate-task%3Alive-accept-l2-20261122-01`（`gemini-3.8-flash`，`thinking_level: low`）
   - **L1-Esc 对照探针**：`thread:delegated-task:command%3Amcp%3Ab784e9b4-e809-4c05-b09e-98595fe6251c%3Adelegate-task%3Alive-accept-l1esc-20261122-02`（`gemini-3.8-flash`，`thinking_level: low`）
 
-| 实测项                                       | 实机结果     | 关键观测证据                                                                                                                                                                                                                |
-| -------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **能力探测与分层模型派发（L0 → L1 → L2）**   | 通过         | `orchestrator_capabilities` 返回多 Provider 与多档可用模型；实际按 `gemini-4-neon → gemini-4-carbon → gemini-3.8-flash` 分层派发均在共享工作树启动成功，未擅自创建 worktree。                                               |
-| **共享工作树三层路径归因与重叠告警**         | 通过         | `cobyte_worktree_coordinate(inspect)` 确认 `serverEnforcedWorktreeGate: true`、`serverEnforcedWriteReservation: true`；L1-A `declare_plan` 后 `overlaps` 即时暴露 `layers: ["planned"]` 与历史写入的 `exact/warning` 重叠。 |
-| **运行中阶段性进度汇报（`interim`）**        | 通过         | L1-A 调用 `cobyte_thread_send(mode: "queue", reportKind: "interim")` 返回 `delivery: "started"` 与 L0 `ordinal:2` 回执；L0 于 `11:15:10` 收到 `[阶段性进度]` 中间轮，且未提前结算 L1-A 委派。                               |
-| **两层树深度硬拦截（L2 → L3 拒绝）**         | 通过         | L1-A 成功派发 L2 且 `cobyte_thread_list(scope: "children")` 可见；L2 尝试 `delegate_task` 建 L3 被服务端硬拒绝：`Task tree depth limit (2) exceeded: cannot create L3 child under L2 thread ...`。                          |
-| **读结果去重取消冗余唤醒**                   | 通过         | L1-A 45s `wait` 超时后 L2 完成并入队 L1-A `ordinal:2` 唤醒；L1-A 调用 `cobyte_thread_read` 消费 L2 结果后，服务端自动取消未启动的冗余 `ordinal:2`（`status: "cancelled"`, `startedAt: null`），未重复执行。                 |
-| **终态自动唤醒回传与交付确认**               | 通过         | L1-A、L1-Esc 完成后均自动唤醒 L0 并附带完整结论；L0 调用 `task_status` 确认 `status: "completed"`、`workState: "result_available"` 及 `resultContextTransferId`，`cobyte_thread_list(scope: "children")` 返回 `total: 2`。  |
-| **L1 横向提级（`cobyte_subtask_escalate`）** | **暴露缺陷** | 两种合法实机路径均被误拦为 `Escalation loop detected`（见下方待跟进 #1），本次未能走通 `cobyte_subtask_escalate → L0 escalationRequestId 接单建同级 L1` 闭环。                                                              |
-| **L0 协调者开关与指令注入（Web UI）**        | 待桌面端补测 | 本次根会话自移动端发起（`creationSource: "mobile"`），未在桌面端 Composer 打开 `coordinatorMode.enabled = true`，故 `orchestrator_capabilities` 未下发 `coordinator` 分层推荐对象与 `<cobyte_coordinator_instructions>`。   |
+| 实测项                                        | 实机结果     | 关键观测证据                                                                                                                                                                                                                 |
+| --------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **能力探测与分层模型派发（L0 → L1 → L2）**    | 通过         | `orchestrator_capabilities` 返回多 Provider 与多档可用模型；实际按 `gemini-4-neon → gemini-4-carbon → gemini-3.8-flash` 分层派发均在共享工作树启动成功，未擅自创建 worktree。                                                |
+| **共享工作树三层路径归因与重叠告警**          | 通过         | `raylane_worktree_coordinate(inspect)` 确认 `serverEnforcedWorktreeGate: true`、`serverEnforcedWriteReservation: true`；L1-A `declare_plan` 后 `overlaps` 即时暴露 `layers: ["planned"]` 与历史写入的 `exact/warning` 重叠。 |
+| **运行中阶段性进度汇报（`interim`）**         | 通过         | L1-A 调用 `raylane_thread_send(mode: "queue", reportKind: "interim")` 返回 `delivery: "started"` 与 L0 `ordinal:2` 回执；L0 于 `11:15:10` 收到 `[阶段性进度]` 中间轮，且未提前结算 L1-A 委派。                               |
+| **两层树深度硬拦截（L2 → L3 拒绝）**          | 通过         | L1-A 成功派发 L2 且 `raylane_thread_list(scope: "children")` 可见；L2 尝试 `delegate_task` 建 L3 被服务端硬拒绝：`Task tree depth limit (2) exceeded: cannot create L3 child under L2 thread ...`。                          |
+| **读结果去重取消冗余唤醒**                    | 通过         | L1-A 45s `wait` 超时后 L2 完成并入队 L1-A `ordinal:2` 唤醒；L1-A 调用 `raylane_thread_read` 消费 L2 结果后，服务端自动取消未启动的冗余 `ordinal:2`（`status: "cancelled"`, `startedAt: null`），未重复执行。                 |
+| **终态自动唤醒回传与交付确认**                | 通过         | L1-A、L1-Esc 完成后均自动唤醒 L0 并附带完整结论；L0 调用 `task_status` 确认 `status: "completed"`、`workState: "result_available"` 及 `resultContextTransferId`，`raylane_thread_list(scope: "children")` 返回 `total: 2`。  |
+| **L1 横向提级（`raylane_subtask_escalate`）** | **暴露缺陷** | 两种合法实机路径均被误拦为 `Escalation loop detected`（见下方待跟进 #1），本次未能走通 `raylane_subtask_escalate → L0 escalationRequestId 接单建同级 L1` 闭环。                                                              |
+| **L0 协调者开关与指令注入（Web UI）**         | 待桌面端补测 | 本次根会话自移动端发起（`creationSource: "mobile"`），未在桌面端 Composer 打开 `coordinatorMode.enabled = true`，故 `orchestrator_capabilities` 未下发 `coordinator` 分层推荐对象与 `<raylane_coordinator_instructions>`。   |
 
 #### 实机暴露的待跟进问题
 
@@ -244,8 +244,8 @@
      - 场景 A：L1 收到 L2 完结回传（`incoming = [L0, L2]`）后再向 L0 首次提级（L1-A 实机复现）。
      - 场景 B：L0 在前序 L1 完结唤醒轮中派发新 L1（`incoming = [L1-A, L0]`）后，该新 L1 向 L0 首次提级（L1-Esc 实机复现）。
    - **修复**：新增可验证良性回流线程追溯（`resolveBenignEscalationChainThreadIds`）与 `benignChildReturnThreadIds` 参数，仅豁免经持久投影验证的“L2 完结/汇报回流”与“L0 非提级前序 L1 完结唤醒回流”，严格保留显式/隐式提级递归回流、外部 peer 唤醒与显式 `causationChain` 环路拦截；同时修正 `OrchestratorMcpService.escalateSubtask` 在冗余唤醒被取消时优先取当前活跃/有效 run。已补齐 `CausationChain.test.ts` 与 `SubtaskMcpGuards.test.ts`（含同 `requestId` 幂等重放）回归测试。
-2. **【低｜已修复】`cobyte_thread_read` 与 `cobyte_thread_list` 对「去重取消冗余唤醒」子线程的顶层状态口径不一致**（[OrchestratorMcpService.ts](../../apps/server/src/mcp/OrchestratorMcpService.ts)、[ThreadManagementService.ts](../../apps/server/src/orchestration-v2/ThreadManagementService.ts)）
-   - **现象**：L1-A 的 `ordinal:1` 于 `03:19:49` 正常 `completed`，早先入队后被去重取消的 `ordinal:2`（`startedAt: null`）序号更大；`cobyte_thread_list(scope: "children")` 展示 `status: "completed"`（`latestRunId: ordinal:1`），而 `cobyte_thread_read` 展示 `status: "cancelled"`（`latestRunId: ordinal:2`）。
-   - **修复**：将 `cobyte_thread_read`（`threadDetail`）与 `waitForThread` 默认 run 选取统一对齐至 `shell.latestRunId` / `shell.status` / `latestUnheldRun`，确保未启动即被去重取消的冗余唤醒不会覆盖实际活跃/已完结主 run 的顶层状态；已补齐 `OrchestratorMcpService.activity.test.ts` 与 `SubtaskMcpGuards.test.ts` 回归测试。
+2. **【低｜已修复】`raylane_thread_read` 与 `raylane_thread_list` 对「去重取消冗余唤醒」子线程的顶层状态口径不一致**（[OrchestratorMcpService.ts](../../apps/server/src/mcp/OrchestratorMcpService.ts)、[ThreadManagementService.ts](../../apps/server/src/orchestration-v2/ThreadManagementService.ts)）
+   - **现象**：L1-A 的 `ordinal:1` 于 `03:19:49` 正常 `completed`，早先入队后被去重取消的 `ordinal:2`（`startedAt: null`）序号更大；`raylane_thread_list(scope: "children")` 展示 `status: "completed"`（`latestRunId: ordinal:1`），而 `raylane_thread_read` 展示 `status: "cancelled"`（`latestRunId: ordinal:2`）。
+   - **修复**：将 `raylane_thread_read`（`threadDetail`）与 `waitForThread` 默认 run 选取统一对齐至 `shell.latestRunId` / `shell.status` / `latestUnheldRun`，确保未启动即被去重取消的冗余唤醒不会覆盖实际活跃/已完结主 run 的顶层状态；已补齐 `OrchestratorMcpService.activity.test.ts` 与 `SubtaskMcpGuards.test.ts` 回归测试。
 3. **【补测项】桌面端开启 `coordinatorMode.enabled = true` 的 L0 实机核验**
-   - 在桌面端 Composer 启用 L0 协调者模式后新建根会话，核验 `orchestrator_capabilities.coordinator` 分层推荐对象与 `<cobyte_coordinator_instructions>` 实机注入生效。
+   - 在桌面端 Composer 启用 L0 协调者模式后新建根会话，核验 `orchestrator_capabilities.coordinator` 分层推荐对象与 `<raylane_coordinator_instructions>` 实机注入生效。

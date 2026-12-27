@@ -4,16 +4,16 @@ import type {
   OrchestrationV2ProviderGoal,
   OrchestrationV2ProviderSession,
   ThreadId,
-} from "@cobyte/contracts";
-import type { EnvironmentThreadShell, ThreadStructure } from "@cobyte/client-runtime/state/shell";
+} from "@raylane/contracts";
+import type { EnvironmentThreadShell, ThreadStructure } from "@raylane/client-runtime/state/shell";
 import {
   presentPendingBackgroundWork,
   presentProviderGoal,
   type RunStopPresentation,
-} from "@cobyte/client-runtime/state/thread-execution";
-import { childThreadInputsTitle } from "@cobyte/client-runtime/state/threads";
-import { commandDisplayText } from "@cobyte/client-runtime/work-log/command-label";
-import { formatDuration } from "@cobyte/shared/orchestrationTimingCopy";
+} from "@raylane/client-runtime/state/thread-execution";
+import { childThreadInputsTitle } from "@raylane/client-runtime/state/threads";
+import { commandDisplayText } from "@raylane/client-runtime/work-log/command-label";
+import { formatDuration } from "@raylane/shared/orchestrationTimingCopy";
 import * as DateTime from "effect/DateTime";
 import { msg, T, Var } from "gt-react";
 import {

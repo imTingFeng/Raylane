@@ -1,4 +1,4 @@
-import type { VcsRef } from "@cobyte/contracts";
+import type { VcsRef } from "@raylane/contracts";
 
 export interface BaseRefChoice {
   readonly id: string;

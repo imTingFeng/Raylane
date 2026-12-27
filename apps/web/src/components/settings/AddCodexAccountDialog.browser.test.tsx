@@ -3,7 +3,7 @@ import {
   ProviderDriverKind,
   ProviderInstanceId,
   type ServerProvider,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { Atom } from "effect/reactivity";
 import { useState } from "react";
 import { page, userEvent } from "vite-plus/test/browser";

@@ -1,13 +1,13 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
-import { CommandId, ThreadId } from "@cobyte/contracts";
+import { CommandId, ThreadId } from "@raylane/contracts";
 import { expect } from "e2e";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-import { COBYTE_HOME } from "../e2e.config.ts";
+import { RAYLANE_HOME } from "../e2e.config.ts";
 import { SECOND_HOME, startSecondServer } from "./second-server.ts";
-import { makeState, rpcClient, runPromise, test, WEB } from "./cobyte.ts";
+import { makeState, rpcClient, runPromise, test, WEB } from "./raylane.ts";
 
 // A shell keeps an environment's 25 newest settled threads; older ones come from search.
 const NEWER_SETTLED = 25;
@@ -37,7 +37,7 @@ const linkEnvironments = Effect.fn("scenario.linkEnvironments")(function* (
   primaryOrigin: string,
   secondOrigin: string,
 ) {
-  const primary = yield* rpcClient(COBYTE_HOME, primaryOrigin);
+  const primary = yield* rpcClient(RAYLANE_HOME, primaryOrigin);
   const second = yield* rpcClient(SECOND_HOME, secondOrigin);
   for (const client of [primary, second]) {
     yield* client["server.updateSettings"]({ patch: { linkedEnvironmentsEnabled: true } });

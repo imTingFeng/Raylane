@@ -7,7 +7,7 @@ import type {
   PullRequestReviewThread,
   PullRequestThreadCommentsResult,
   PullRequestThreadComment,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   HammerIcon,
   MessageSquareIcon,
@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { T, useGT } from "gt-react";
 import { type ReactNode, useRef, useState } from "react";
-import { settlePromise, squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
+import { settlePromise, squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
 
 import { RelativeTime } from "~/components/RelativeTime";
 import { cn } from "~/lib/utils";

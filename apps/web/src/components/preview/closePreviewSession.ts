@@ -1,10 +1,10 @@
-import type { AtomCommandResult } from "@cobyte/client-runtime/state/runtime";
+import type { AtomCommandResult } from "@raylane/client-runtime/state/runtime";
 import type {
   EnvironmentId,
   PreviewCloseInput,
   PreviewSessionSnapshot,
   ScopedThreadRef,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import { rendersServerTabNatively } from "~/browser/previewRuntime";
 import { useClosedViewStore } from "~/closedViewStore";

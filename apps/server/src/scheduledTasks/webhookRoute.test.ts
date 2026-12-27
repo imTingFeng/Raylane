@@ -13,13 +13,13 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
-import { RELAY_HOOK_DELIVERY_TYP, signRelayJwt } from "@cobyte/shared/relayJwt";
+import { RELAY_HOOK_DELIVERY_TYP, signRelayJwt } from "@raylane/shared/relayJwt";
 import {
   EnvironmentHttpApi,
   EnvironmentId,
   ScheduledTaskWebhookDeliveryId,
   ScheduledTaskError,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   ScheduledTaskService,
   type WebhookTriggerRequest,
@@ -126,9 +126,9 @@ describe("webhook route", () => {
       yield* Effect.promise(() =>
         handler(
           post("/api/hooks/id/tok", "{}", {
-            "x-cobyte-relay-delivery-id": "relay-1",
-            "x-cobyte-relay-received-at": receivedAt,
-            "x-cobyte-relay-delivery": proof,
+            "x-raylane-relay-delivery-id": "relay-1",
+            "x-raylane-relay-received-at": receivedAt,
+            "x-raylane-relay-delivery": proof,
           }),
         ),
       );
@@ -152,7 +152,7 @@ describe("webhook route", () => {
     try {
       const response = await handler(
         new Request("http://env.local/api/hooks/id/tok", {
-          headers: { Cookie: "cobyte_session=session-secret", "x-github-event": "push" },
+          headers: { Cookie: "raylane_session=session-secret", "x-github-event": "push" },
         }),
       );
       expect(response.status).toBe(202);
@@ -182,7 +182,7 @@ describe("webhook route", () => {
       try {
         const response = await handler(post("/api/hooks/id/tok", "{}"));
         expect(response.status).toBe(status);
-        expect(response.headers.get("x-cobyte-hook-outcome")).toBe(outcome);
+        expect(response.headers.get("x-raylane-hook-outcome")).toBe(outcome);
         if (status === 429) expect(await response.json()).toEqual({ error: outcome });
       } finally {
         await dispose();
@@ -241,7 +241,7 @@ describe("webhook route", () => {
       );
       expect(response.status).toBe(405);
       expect(response.headers.get("allow")).toBe("GET, POST, PUT, PATCH");
-      expect(response.headers.get("x-cobyte-hook-outcome")).toBe("method_not_allowed");
+      expect(response.headers.get("x-raylane-hook-outcome")).toBe("method_not_allowed");
       expect(calls).toBe(0);
       const get = await handler(new Request("http://env.local/api/hooks/id/tok"));
       expect(get.status).toBe(202);

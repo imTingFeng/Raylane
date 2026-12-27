@@ -1,14 +1,14 @@
-import { formatProviderSkillDisplayName } from "@cobyte/shared/inlineSkills";
-import type { ServerProviderSkill } from "@cobyte/contracts";
+import { formatProviderSkillDisplayName } from "@raylane/shared/inlineSkills";
+import type { ServerProviderSkill } from "@raylane/contracts";
 import {
   dedupeProviderSkillsByName,
   isProviderSkillUserInvocable,
-} from "@cobyte/client-runtime/providerSkills";
+} from "@raylane/client-runtime/providerSkills";
 import {
   insertRankedSearchResult,
   normalizeSearchQuery,
   scoreQueryMatch,
-} from "@cobyte/shared/searchRanking";
+} from "@raylane/shared/searchRanking";
 
 export function scoreProviderSkill(skill: ServerProviderSkill, query: string): number | null {
   const normalizedName = skill.name.toLowerCase();

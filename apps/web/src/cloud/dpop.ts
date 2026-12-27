@@ -1,7 +1,7 @@
 import { msg } from "gt-react";
 import { m } from "../i18n/messages";
-import { DpopProof } from "@cobyte/client-runtime/relay";
-import { computeDpopJwkThumbprint, DpopPublicJwk } from "@cobyte/shared/dpop";
+import { DpopProof } from "@raylane/client-runtime/relay";
+import { computeDpopJwkThumbprint, DpopPublicJwk } from "@raylane/shared/dpop";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Signature from "effect/crypto/Signature";
@@ -22,7 +22,7 @@ export class BrowserDpopError extends Schema.TaggedError<BrowserDpopError>()("Br
 
 const isBrowserDpopError = Schema.is(BrowserDpopError);
 
-const DPOP_DATABASE_NAME = "cobyte:cloud-auth";
+const DPOP_DATABASE_NAME = "raylane:cloud-auth";
 const DPOP_DATABASE_VERSION = 1;
 const DPOP_KEY_STORE_NAME = "keys";
 const DPOP_KEY_ID = "relay-dpop-proof-key";

@@ -710,15 +710,15 @@ describe("withMessageSenderNote", () => {
     [
       thread,
       "Hi",
-      '[CoByte: the agent in CoByte thread "t" sent this message, not the user.]\n\nHi',
+      '[Raylane: the agent in Raylane thread "t" sent this message, not the user.]\n\nHi',
     ],
-    [thread, "", '[CoByte: the agent in CoByte thread "t" sent this message, not the user.]'],
+    [thread, "", '[Raylane: the agent in Raylane thread "t" sent this message, not the user.]'],
     [thread, " /git/review staged", " /git/review staged"],
     [thread, "$deploy ship it", "$deploy ship it"],
     [
       thread,
       "$25 left",
-      '[CoByte: the agent in CoByte thread "t" sent this message, not the user.]\n\n$25 left',
+      '[Raylane: the agent in Raylane thread "t" sent this message, not the user.]\n\n$25 left',
     ],
     [
       {
@@ -731,17 +731,17 @@ describe("withMessageSenderNote", () => {
         },
       },
       "Hi",
-      '[CoByte: the agent in CoByte thread "r" on linked environment "e" sent this message, not the user.]\n\nHi',
+      '[Raylane: the agent in Raylane thread "r" on linked environment "e" sent this message, not the user.]\n\nHi',
     ],
     [
       { createdBy: "user", creationSource: "web", scheduledTaskId: ScheduledTaskId.make("s") },
       "Hi",
-      '[CoByte: scheduled task "s" sent this prompt, not the user typing in this chat.]\n\nHi',
+      '[Raylane: scheduled task "s" sent this prompt, not the user typing in this chat.]\n\nHi',
     ],
     [
       { createdBy: "agent", creationSource: "mcp" },
       "Hi",
-      "[CoByte: this message came through CoByte's tools, not from the user typing in this chat.]\n\nHi",
+      "[Raylane: this message came through Raylane's tools, not from the user typing in this chat.]\n\nHi",
     ],
     [{ createdBy: "user", creationSource: "web" }, "Hi", "Hi"],
     [{ createdBy: "agent", creationSource: "server" }, "Hi", "Hi"],

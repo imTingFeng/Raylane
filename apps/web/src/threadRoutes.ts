@@ -1,7 +1,7 @@
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
-import type { EnvironmentShellStatus } from "@cobyte/client-runtime/state/shell";
-import type { EnvironmentThreadState } from "@cobyte/client-runtime/state/threads";
-import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@cobyte/contracts";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import type { EnvironmentShellStatus } from "@raylane/client-runtime/state/shell";
+import type { EnvironmentThreadState } from "@raylane/client-runtime/state/threads";
+import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@raylane/contracts";
 import * as Option from "effect/Option";
 import type { DraftId } from "./composerDraftStore";
 

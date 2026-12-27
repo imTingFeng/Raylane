@@ -7,7 +7,7 @@ import * as Fiber from "effect/Fiber";
 import * as Queue from "effect/Queue";
 import * as Scope from "effect/Scope";
 
-import * as PluginKernel from "@cobyte/plugin-kernel";
+import * as PluginKernel from "@raylane/plugin-kernel";
 import {
   auditOfficialOutboundUrl,
   BotChannelError,
@@ -42,7 +42,7 @@ import {
 import { QQ_OFFICIAL_PLUGIN_ID } from "./BotTransportPlugins.ts";
 import { makeQqLocalSetup, QQ_OPEN_ID_RE } from "./QqOfficialLocalSetup.ts";
 export { QQ_OFFICIAL_PLUGIN_ID };
-const QQ_OFFICIAL_NAMESPACE = "cobyte.qq_official";
+const QQ_OFFICIAL_NAMESPACE = "raylane.qq_official";
 const QQ_TOKEN_URL = "https://bots.qq.com/app/getAppAccessToken";
 const QQ_PROD_API_BASE = "https://api.sgroup.qq.com";
 const QQ_SANDBOX_API_BASE = "https://sandbox.api.sgroup.qq.com";

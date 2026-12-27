@@ -9,7 +9,7 @@ import {
   type CurrencyCode,
   type ServerProvider,
   type TaskComparisonSideSnapshot,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 import { resolveCoordinatorModels } from "./coordinator.ts";

@@ -1,4 +1,4 @@
-import type { DesktopBridge, DesktopCliCommandState } from "@cobyte/contracts";
+import type { DesktopBridge, DesktopCliCommandState } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { Atom } from "effect/reactivity";
@@ -8,14 +8,14 @@ import { msg } from "gt-react";
 
 import { m } from "../i18n/messages";
 
-type DesktopCliCommandBridge = DesktopBridge["cliCommand"];
+type DesktopCliCommandBridge = NonNullable<DesktopBridge["cliCommand"]>;
 
 class DesktopCliCommandUnavailableError extends Schema.TaggedError<DesktopCliCommandUnavailableError>()(
   "DesktopCliCommandUnavailableError",
   {},
 ) {
   override get message(): string {
-    return m(msg("The t3 command is unavailable."));
+    return m(msg("The raylane command is unavailable."));
   }
 }
 
@@ -24,7 +24,7 @@ class DesktopCliCommandLoadError extends Schema.TaggedError<DesktopCliCommandLoa
   { cause: Schema.Defect() },
 ) {
   override get message(): string {
-    return m(msg("Failed to load the cobyte command state."));
+    return m(msg("Failed to load the raylane command state."));
   }
 }
 

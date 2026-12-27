@@ -1,12 +1,12 @@
 import type { ToolCallDiffTarget } from "../../diffPanelStore";
-import type { SideThreadOpenIntent } from "@cobyte/client-runtime/side-thread";
-import type { ThreadRunSummary } from "@cobyte/client-runtime/state/models";
+import type { SideThreadOpenIntent } from "@raylane/client-runtime/side-thread";
+import type { ThreadRunSummary } from "@raylane/client-runtime/state/models";
 import type {
   ProviderApprovalDecision,
   ResponseContextRecord,
   RuntimeRequestId,
   WorktreeSetupSnapshot,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   type EnvironmentId,
   type MessageId,
@@ -17,19 +17,19 @@ import {
   type RunId,
   ThreadId,
   type TurnItemId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import type { AsyncResult, Atom } from "effect/reactivity";
-import type { CommandOutputView } from "@cobyte/client-runtime/state/command-output";
-import type { WorkflowOpening } from "@cobyte/client-runtime/state/subagentRuntime";
+import type { CommandOutputView } from "@raylane/client-runtime/state/command-output";
+import type { WorkflowOpening } from "@raylane/client-runtime/state/subagentRuntime";
 import { useEffect, useRef, createContext, type MouseEvent, type ReactNode } from "react";
 import { type LegendListRef } from "@legendapp/list/react";
-import type { CodexArtifactTemplate } from "@cobyte/shared/codexArtifactTemplates";
+import type { CodexArtifactTemplate } from "@raylane/shared/codexArtifactTemplates";
 import type { PendingApproval } from "../../session-logic";
 import { type ChatFileAttachment } from "../../types";
 import { type ExpandedImageItem, ExpandedImagePreview } from "./ExpandedImagePreview";
 import { type AssistantCitationTarget } from "./AssistantCitationSource";
 import { type MessagesTimelineRow, type WorkGroupScrollAnchor } from "./MessagesTimeline.logic";
-import { type TimestampFormat } from "@cobyte/contracts/settings";
+import { type TimestampFormat } from "@raylane/contracts/settings";
 import type { TurnItemDetailSource } from "../../state/queries";
 import { type HandoffTimelineRun } from "./V2LifecycleRow";
 
@@ -155,7 +155,7 @@ export type TimelineRow = MessagesTimelineRow;
 
 export function useInitialOutputReady(pending: boolean, onReady: (() => void) | undefined) {
   const notified = useRef(false);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- reveals a disclosure after its first async output commits
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- reveals a disclosure after its first async output commits
   useEffect(() => {
     if (!pending && !notified.current) {
       notified.current = true;

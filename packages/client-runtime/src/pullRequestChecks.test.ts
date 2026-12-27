@@ -1,4 +1,4 @@
-import type { PullRequestCheck, PullRequestDetail } from "@cobyte/contracts";
+import type { PullRequestCheck, PullRequestDetail } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { resolvePullRequestDetailChecks } from "./pullRequestChecks.ts";

@@ -1,12 +1,12 @@
 import {
   normalizeMarkdownLinkDestination,
   splitMarkdownLinkSearchAndHash,
-} from "@cobyte/shared/markdownLinks";
+} from "@raylane/shared/markdownLinks";
 
 export {
   classifyMarkdownImageSource,
   type MarkdownImageSource,
-} from "@cobyte/shared/markdownLinks";
+} from "@raylane/shared/markdownLinks";
 
 export function markdownImageSourceFragment(source: string): string {
   return splitMarkdownLinkSearchAndHash(normalizeMarkdownLinkDestination(source)).hash;

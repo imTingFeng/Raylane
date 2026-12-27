@@ -1,6 +1,6 @@
 import { msg } from "gt-i18n";
 import { translatableDetail } from "../errors/translatable.ts";
-import { EnvironmentId } from "@cobyte/contracts";
+import { EnvironmentId } from "@raylane/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -52,6 +52,10 @@ function routeConnectionKey(
     const { alias, hostname, username, port } = profile.target;
     return JSON.stringify([target._tag, target.environmentId, alias, hostname, username, port]);
   }
+  if (target._tag === "P2pRelayConnectionTarget") {
+    if (profile?._tag !== "P2pRelayConnectionProfile") return null;
+    return JSON.stringify([target._tag, target.environmentId, profile.relayConnectionId]);
+  }
   const baseUrls =
     target._tag === "PrimaryConnectionTarget"
       ? [target.httpBaseUrl, target.wsBaseUrl]
@@ -95,7 +99,7 @@ export class PullRequestRoutingPermissions extends Context.Reference<{
     permission: PullRequestRoutingPermission,
   ) => Effect.Effect<void, ConnectionAttemptError>;
   readonly forget: (environmentId: EnvironmentId) => Effect.Effect<void, ConnectionAttemptError>;
-}>("@cobyte/client-runtime/connection/PullRequestRoutingPermissions", {
+}>("@raylane/client-runtime/connection/PullRequestRoutingPermissions", {
   defaultValue: () => ({
     get: () => Effect.succeed("off"),
     changes: Stream.succeed([]),

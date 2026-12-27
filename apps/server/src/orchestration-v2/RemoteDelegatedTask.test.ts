@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { CommandId, EnvironmentId, ProviderDriverKind, ThreadId } from "@cobyte/contracts";
+import { CommandId, EnvironmentId, ProviderDriverKind, ThreadId } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as Orchestrator from "./Orchestrator.ts";

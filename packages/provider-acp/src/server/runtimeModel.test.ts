@@ -131,7 +131,7 @@ describe("AcpRuntimeModel", () => {
     } as EffectAcpSchema.InitializeResponse);
 
     expect(response.modes).toBeUndefined();
-    expect(response._meta).toMatchObject({ cobyteSessionLoadReady: "replay_idle" });
+    expect(response._meta).toMatchObject({ raylaneSessionLoadReady: "replay_idle" });
   });
 
   it("keeps initialize mode state whose modes have null descriptions", () => {
@@ -1387,14 +1387,14 @@ describe("extractMcpToolCallIdentity", () => {
       sessionUpdate: "tool_call",
       toolCallId: "exec-f4591587-0754-4bb4-990b-f2767894ba93",
       kind: "execute",
-      title: "mcp.cobyte.orchestrator_capabilities",
+      title: "mcp.raylane.orchestrator_capabilities",
       status: "in_progress",
-      rawInput: { server: "cobyte", tool: "orchestrator_capabilities", arguments: {} },
+      rawInput: { server: "raylane", tool: "orchestrator_capabilities", arguments: {} },
       _meta: { is_mcp_tool_call: true },
     });
 
     expect(extractMcpToolCallIdentity(toolCall)).toEqual({
-      server: "cobyte",
+      server: "raylane",
       tool: "orchestrator_capabilities",
     });
   });
@@ -1436,7 +1436,7 @@ describe("extractMcpToolCallIdentity", () => {
           '/usr/bin/node /srv/t3/bin.ts acp-mcp-call delegate_task {"task":"x"}',
         ],
       }),
-    ).toEqual({ server: "cobyte", tool: "delegate_task", input: { task: "x" } });
+    ).toEqual({ server: "raylane", tool: "delegate_task", input: { task: "x" } });
   });
 
   it("recovers T3 identity from pi-acp title-only fallback execs", () => {
@@ -1445,7 +1445,7 @@ describe("extractMcpToolCallIdentity", () => {
       toolCallId: "call_JdxnvzjHHrbvyASTLVekLYWV|fc_08f5a805a7159aa6016a7ec4afad548191",
       kind: "execute",
       title:
-        '"$COBYTE_ACP_MCP_NODE" "$COBYTE_ACP_MCP_ENTRYPOINT" acp-mcp-call orchestrator_capabilities \'{}\'',
+        '"$RAYLANE_ACP_MCP_NODE" "$RAYLANE_ACP_MCP_ENTRYPOINT" acp-mcp-call orchestrator_capabilities \'{}\'',
       status: "in_progress",
       rawInput: null,
       content: [
@@ -1458,7 +1458,7 @@ describe("extractMcpToolCallIdentity", () => {
 
     expect(toolCall.title).toBe("Ran command");
     expect(extractMcpToolCallIdentity(toolCall)).toEqual({
-      server: "cobyte",
+      server: "raylane",
       tool: "orchestrator_capabilities",
       input: {},
     });
@@ -1469,7 +1469,7 @@ describe("extractMcpToolCallIdentity", () => {
       sessionUpdate: "tool_call",
       toolCallId: "chatcmpl-tool-b2a6142ee1a510a5",
       kind: "other",
-      title: "cobyte_orchestrator_capabilities",
+      title: "raylane_orchestrator_capabilities",
       status: "pending",
       locations: [],
       rawInput: {},
@@ -1484,20 +1484,20 @@ describe("extractMcpToolCallIdentity", () => {
 
     expect(merged.title).toBe(created.title);
     expect(extractMcpToolCallIdentity(merged)).toEqual({
-      server: "cobyte",
+      server: "raylane",
       tool: "orchestrator_capabilities",
     });
   });
 
   it("recovers T3 identity across the registry agents' naming conventions", () => {
     for (const title of [
-      "cobyte___delegate_task",
-      "cobyte-delegate_task",
-      'mcp__cobyte__delegate_task: {"mode":"async"}',
-      'cobyte__delegate_task: {"mode":"async"}',
-      "delegate_task_cobyte",
-      "delegate_task (CoByte MCP Server): starting",
-      "cobyte/delegate_task",
+      "raylane___delegate_task",
+      "raylane-delegate_task",
+      'mcp__raylane__delegate_task: {"mode":"async"}',
+      'raylane__delegate_task: {"mode":"async"}',
+      "delegate_task_raylane",
+      "delegate_task (Raylane MCP Server): starting",
+      "raylane/delegate_task",
       "delegate_task",
       'delegate_task: {"mode":"async"}',
       // Kimi retitles with partial JSON and middle-truncates args over 50 characters.
@@ -1505,8 +1505,8 @@ describe("extractMcpToolCallIdentity", () => {
       'delegate_task: {"mode":"async","task":"Ru...cho child-result-42\'"}',
       // Antigravity: "Running <tool>" before agy 1.5.8, "Run mcp_<server>_<tool>" since, "?" on prompts.
       "Running delegate_task",
-      "Run mcp_cobyte_delegate_task",
-      "Run mcp_cobyte_delegate_task?",
+      "Run mcp_raylane_delegate_task",
+      "Run mcp_raylane_delegate_task?",
     ]) {
       const toolCall = toolCallFromUpdate({
         sessionUpdate: "tool_call",
@@ -1516,7 +1516,7 @@ describe("extractMcpToolCallIdentity", () => {
         status: "pending",
       });
       expect(extractMcpToolCallIdentity(toolCall), title).toEqual({
-        server: "cobyte",
+        server: "raylane",
         tool: "delegate_task",
       });
     }
@@ -1535,8 +1535,8 @@ describe("extractMcpToolCallIdentity", () => {
         }),
       );
 
-    expect(identityFor("mcp__editor_cobyte_f6129534__html_render")).toEqual({
-      server: "cobyte",
+    expect(identityFor("mcp__editor_raylane_f6129534__html_render")).toEqual({
+      server: "raylane",
       tool: "html_render",
     });
     expect(identityFor("mcp__editor_github_1234abcd__html_render")).toEqual({
@@ -1546,16 +1546,16 @@ describe("extractMcpToolCallIdentity", () => {
   });
 
   it("recovers T3 identity from Kiro's @-scoped titles", () => {
-    for (const tool of ["html_render", "cobyte_thread_read", "delegate_task"]) {
+    for (const tool of ["html_render", "raylane_thread_read", "delegate_task"]) {
       const toolCall = toolCallFromUpdate({
         sessionUpdate: "tool_call",
         toolCallId: "kiro-1",
         kind: "other",
-        title: `@cobyte/${tool}`,
+        title: `@raylane/${tool}`,
         status: "pending",
-        rawInput: { tool_id: `cobyte::${tool}`, arguments: { threadId: "thread-1" } },
+        rawInput: { tool_id: `raylane::${tool}`, arguments: { threadId: "thread-1" } },
       });
-      expect(extractMcpToolCallIdentity(toolCall), tool).toEqual({ server: "cobyte", tool });
+      expect(extractMcpToolCallIdentity(toolCall), tool).toEqual({ server: "raylane", tool });
     }
   });
 
@@ -1576,7 +1576,7 @@ describe("extractMcpToolCallIdentity", () => {
       title: "Rendering static SVG",
       kind: "execute",
       status: "pending",
-      rawInput: { path: "xd://mcp__cobyte_html_render", content: JSON.stringify(args) },
+      rawInput: { path: "xd://mcp__raylane_html_render", content: JSON.stringify(args) },
     });
     const completed = mergeToolCallState(
       created,
@@ -1588,12 +1588,12 @@ describe("extractMcpToolCallIdentity", () => {
           content: [{ type: "text", text }],
           details: {
             xdev: {
-              tool: "mcp__cobyte_html_render",
+              tool: "mcp__raylane_html_render",
               mode: "execute",
               args,
               tier: "write",
               inner: {
-                serverName: "cobyte",
+                serverName: "raylane",
                 mcpToolName: "html_render",
                 rawContent: [{ type: "text", text }],
                 provider: "acp",
@@ -1612,16 +1612,16 @@ describe("extractMcpToolCallIdentity", () => {
       title: "Reading html_render schema",
       kind: "read",
       status: "pending",
-      rawInput: { path: "xd://mcp__cobyte_html_render" },
+      rawInput: { path: "xd://mcp__raylane_html_render" },
     });
 
-    const expected = { server: "cobyte", tool: "html_render", input: args };
+    const expected = { server: "raylane", tool: "html_render", input: args };
     expect(extractMcpToolCallIdentity(created), "pending write").toEqual(expected);
     expect(extractMcpToolCallIdentity(completed), "completed write").toEqual(expected);
     expect(extractMcpToolCallIdentity(docRead), "doc read").toBeUndefined();
   });
 
-  it("does not claim an agent's own tool that shares a CoByte tool name", () => {
+  it("does not claim an agent's own tool that shares a Raylane tool name", () => {
     const toolCall = toolCallFromUpdate({
       sessionUpdate: "tool_call",
       toolCallId: "own-delegate-1",
@@ -1641,14 +1641,14 @@ describe("extractMcpToolCallIdentity", () => {
       status: "in_progress",
       _meta: {
         goose: {
-          toolCall: { toolName: "cobyte__task_status", extensionName: "cobyte" },
+          toolCall: { toolName: "raylane__task_status", extensionName: "raylane" },
           messageId: "message-1",
         },
       },
     });
 
     expect(extractMcpToolCallIdentity(toolCall)).toEqual({
-      server: "cobyte",
+      server: "raylane",
       tool: "task_status",
     });
   });
@@ -1661,12 +1661,16 @@ describe("extractMcpToolCallIdentity", () => {
       kind: "other",
       title: "unrelated display title",
       status: "pending",
-      _meta: { toolName: "mcp::cobyte::cobyte_thread_send", serverId: "cobyte", provenance: "mcp" },
+      _meta: {
+        toolName: "mcp::raylane::raylane_thread_send",
+        serverId: "raylane",
+        provenance: "mcp",
+      },
     });
 
     expect(extractMcpToolCallIdentity(toolCall)).toEqual({
-      server: "cobyte",
-      tool: "cobyte_thread_send",
+      server: "raylane",
+      tool: "raylane_thread_send",
     });
   });
 
@@ -1712,7 +1716,7 @@ describe("extractMcpToolCallIdentity", () => {
       sessionUpdate: "tool_call",
       toolCallId: "foreign-1",
       kind: "other",
-      title: "cobyte_delegate_task",
+      title: "raylane_delegate_task",
       status: "pending",
       _meta: { toolName: "delegate_task", serverId: "other-orchestrator" },
     });
@@ -1723,13 +1727,13 @@ describe("extractMcpToolCallIdentity", () => {
     });
   });
 
-  it("preserves server and tool identity for explicitly CoByte-qualified calls outside the display map", () => {
+  it("preserves server and tool identity for explicitly Raylane-qualified calls outside the display map", () => {
     for (const [title, expectedTool] of [
-      ["Run mcp_cobyte_cobyte_config_read", "cobyte_config_read"],
-      ["Run mcp_cobyte_tool_search", "tool_search"],
-      ["mcp__cobyte__cobyte_config_read", "cobyte_config_read"],
-      ['mcp__cobyte__tool_search: {"query":"plugins"}', "tool_search"],
-      ["cobyte_config_read (CoByte MCP Server)", "cobyte_config_read"],
+      ["Run mcp_raylane_raylane_config_read", "raylane_config_read"],
+      ["Run mcp_raylane_tool_search", "tool_search"],
+      ["mcp__raylane__raylane_config_read", "raylane_config_read"],
+      ['mcp__raylane__tool_search: {"query":"plugins"}', "tool_search"],
+      ["raylane_config_read (Raylane MCP Server)", "raylane_config_read"],
     ] as const) {
       const toolCall = toolCallFromUpdate({
         sessionUpdate: "tool_call",
@@ -1739,7 +1743,7 @@ describe("extractMcpToolCallIdentity", () => {
         status: "pending",
       });
       expect(extractMcpToolCallIdentity(toolCall), title).toEqual({
-        server: "cobyte",
+        server: "raylane",
         tool: expectedTool,
       });
     }
@@ -1748,18 +1752,18 @@ describe("extractMcpToolCallIdentity", () => {
       sessionUpdate: "tool_call",
       toolCallId: "qualified-meta-1",
       kind: "other",
-      title: "cobyte_config_read",
+      title: "raylane_config_read",
       status: "pending",
-      _meta: { serverId: "cobyte", toolName: "mcp__cobyte__cobyte_config_read" },
+      _meta: { serverId: "raylane", toolName: "mcp__raylane__raylane_config_read" },
     });
     expect(extractMcpToolCallIdentity(metaCall)).toEqual({
-      server: "cobyte",
-      tool: "cobyte_config_read",
+      server: "raylane",
+      tool: "raylane_config_read",
     });
   });
 
   it("does not brand path-like or unqualified unknown-tool titles", () => {
-    for (const title of ["cobyte/README.md", "cobyte_not_a_real_tool", "Run manage_task"]) {
+    for (const title of ["raylane/README.md", "raylane_not_a_real_tool", "Run manage_task"]) {
       const toolCall = toolCallFromUpdate({
         sessionUpdate: "tool_call",
         toolCallId: "path-1",

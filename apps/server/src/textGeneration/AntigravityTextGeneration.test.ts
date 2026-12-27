@@ -4,8 +4,8 @@ import {
   ANTIGRAVITY_DEFAULT_MODEL,
   ProviderInstanceId,
   ProviderSetupError,
-} from "@cobyte/contracts";
-import { symlinksSupported } from "@cobyte/shared/testing/symlinks";
+} from "@raylane/contracts";
+import { symlinksSupported } from "@raylane/shared/testing/symlinks";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -22,7 +22,7 @@ import { type AcpError, AcpRequestError } from "effect-acp/errors";
 import type * as AcpSchema from "effect-acp/compat";
 import { expect } from "vite-plus/test";
 
-import type * as AcpSessionRuntime from "@cobyte/provider-acp/server/AcpSessionRuntime";
+import type * as AcpSessionRuntime from "@raylane/provider-acp/server/AcpSessionRuntime";
 import { removeAntigravitySessionFiles } from "../provider/acp/AntigravitySessionFiles.ts";
 
 import {
@@ -70,7 +70,7 @@ const makeFixture = Effect.fn("makeAntigravityTextGenerationFixture")(function* 
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-antigravity-text-test-" });
+  const root = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-antigravity-text-test-" });
   const profileDirectory = path.join(root, "profile");
   const projectDirectory = path.join(root, "project");
   const conversations = path.join(profileDirectory, "antigravity-acp", "conversations");
@@ -418,8 +418,8 @@ it.layer(NodeServices.layer)("AntigravityTextGeneration", (it) => {
     (target) =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
         const locked = yield* Deferred.make<void>();
+        let workspaces: ReadonlyArray<string> = [];
         let failed = false;
         const fixture = yield* makeFixture().pipe(
           Effect.provideService(FileSystem.FileSystem, {
@@ -428,7 +428,7 @@ it.layer(NodeServices.layer)("AntigravityTextGeneration", (it) => {
               Effect.gen(function* () {
                 const matches =
                   target === "workspace"
-                    ? path.basename(file).startsWith("t3-antigravity-text-")
+                    ? workspaces.includes(file)
                     : file.endsWith(`${SESSION_ID}.db`);
                 if (matches && !failed) {
                   failed = true;
@@ -444,10 +444,12 @@ it.layer(NodeServices.layer)("AntigravityTextGeneration", (it) => {
               }),
           }),
         );
+        workspaces = fixture.state.workspaces;
         const fiber = yield* fixture.textGeneration
           .generateThreadTitle(fixture.titleInput)
           .pipe(Effect.forkChild);
-        yield* Deferred.await(locked);
+        yield* Effect.raceFirst(Deferred.await(locked), Fiber.join(fiber));
+        expect(failed).toBe(true);
         yield* TestClock.adjust("100 millis");
         expect(yield* Fiber.join(fiber)).toEqual({ title: "Repair login" });
         yield* fixture.assertCleaned;

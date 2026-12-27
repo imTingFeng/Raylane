@@ -6,7 +6,7 @@ import {
   EnvironmentId,
   FILL_PREVIEW_VIEWPORT,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { type ComponentProps } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -19,6 +19,10 @@ import type { PreviewableServer } from "./useDiscoveredLocalServers";
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(async (_tabId: string, _url: string): Promise<void> => undefined),
   rememberPreviewUrl: vi.fn(),
+  goBack: vi.fn(async () => undefined),
+  goForward: vi.fn(async () => undefined),
+  refresh: vi.fn(async () => undefined),
+  hasHistory: false,
   readPreparedConnection: vi.fn(() => ({ httpBaseUrl: "http://172.25.85.75:3773" })),
   readEnvironmentScope: vi.fn((_environmentId?: unknown, _scope?: unknown) => true),
   setAnnotationSendEnabled: vi.fn(async (_tabId: string, _enabled: boolean): Promise<void> => {}),
@@ -60,9 +64,9 @@ vi.mock(import("./previewBridge"), async (original) => ({
     pickElement: mocks.pickElement,
     setAnnotationSendEnabled: mocks.setAnnotationSendEnabled,
     cancelPickElement: mocks.cancelPickElement,
-    refresh: vi.fn(async () => undefined),
-    goBack: vi.fn(async () => undefined),
-    goForward: vi.fn(async () => undefined),
+    refresh: mocks.refresh,
+    goBack: mocks.goBack,
+    goForward: mocks.goForward,
     hardReload: vi.fn(async () => undefined),
     openDevTools: vi.fn(async () => undefined),
     setColorScheme: vi.fn(async () => undefined),
@@ -107,8 +111,8 @@ vi.mock(import("~/previewStateStore"), async (original) => ({
         navStatus: mocks.idleDesktopOverlay
           ? { _tag: "Idle" }
           : { _tag: "Success", url: "http://example.com/", title: "Example" },
-        canGoBack: false,
-        canGoForward: false,
+        canGoBack: mocks.hasHistory,
+        canGoForward: mocks.hasHistory,
         loading: mocks.loading,
         zoomFactor: 1,
         pictureInPicture: mocks.pictureInPicture,
@@ -187,6 +191,7 @@ import { useBrowserPointerStore } from "~/browser/browserPointerStore";
 import { previewRuntimeTabId } from "~/browser/previewRuntimeTabId";
 import { usePreviewMiniPlayerStore } from "~/previewMiniPlayerStore";
 import { dispatchPreviewAction } from "./previewActionBus";
+import { V2AuxPanelHeader } from "../chat/v2/V2AuxPanelHeader";
 import { PreviewView } from "./PreviewView";
 import { ToastProvider } from "~/components/ui/toast";
 
@@ -235,6 +240,7 @@ function setup() {
   mocks.idleDesktopTab = false;
   mocks.idleDesktopOverlay = false;
   mocks.loading = false;
+  mocks.hasHistory = false;
   mocks.nativeServerTab = false;
   mocks.streamedServerTab = false;
   mocks.serverEpoch = null;
@@ -250,6 +256,29 @@ function setup() {
 }
 
 describe("PreviewView", () => {
+  it("offers one working set of docked navigation controls for the current tab", async () => {
+    setup();
+    mocks.hasHistory = true;
+    await using _screen = await render(
+      <>
+        <V2AuxPanelHeader
+          kind="preview"
+          diffViewMode="split"
+          onToggleDiffViewMode={() => {}}
+          onPark={() => {}}
+        />
+        {view()}
+      </>,
+    );
+    await userEvent.click(page.getByRole("button", { name: "Back", exact: true }));
+    await userEvent.click(page.getByRole("button", { name: "Forward", exact: true }));
+    await userEvent.click(page.getByRole("button", { name: "Refresh", exact: true }));
+    expect(mocks.goBack).toHaveBeenCalledWith(TEST_RUNTIME_TAB_ID);
+    expect(mocks.goForward).toHaveBeenCalledWith(TEST_RUNTIME_TAB_ID);
+    expect(mocks.refresh).toHaveBeenCalledWith(TEST_RUNTIME_TAB_ID);
+    expect(page.getByRole("button", { name: "Reload preview" }).query()).toBeNull();
+  });
+
   it.each(["mailto:alice@example.com", "http://"])(
     "reports rejected address %s without navigating or recording it",
     async (address) => {

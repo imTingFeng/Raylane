@@ -1,4 +1,4 @@
-import type { EnvironmentId, ThreadId } from "@cobyte/contracts";
+import type { EnvironmentId, ThreadId } from "@raylane/contracts";
 import { CheckIcon, MessageSquareIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
 import { useState } from "react";

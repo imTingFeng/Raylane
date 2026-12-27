@@ -1,4 +1,4 @@
-import type { PullRequestRef, PullRequestStack } from "@cobyte/contracts";
+import type { PullRequestRef, PullRequestStack } from "@raylane/contracts";
 import { CheckIcon } from "lucide-react";
 import { MenuItem, MenuGroupLabel } from "../ui/menu";
 import { PullRequestStackLayerContent } from "./PullRequestStackLayerContent";

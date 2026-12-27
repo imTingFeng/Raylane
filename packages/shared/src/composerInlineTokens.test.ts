@@ -175,10 +175,10 @@ describe("collectComposerInlineTokens", () => {
 
   it("leaves a context reference link alone", () => {
     expect(
-      collectComposerInlineTokens("see [checkout.png](cobyte-context://v1/image/ctx_abc) ok"),
+      collectComposerInlineTokens("see [checkout.png](raylane-context://v1/image/ctx_abc) ok"),
     ).toEqual([]);
     expect(
-      collectComposerInlineTokens("see ![ctx_abc](cobyte-context://v1/image/ctx_abc) ok"),
+      collectComposerInlineTokens("see ![ctx_abc](raylane-context://v1/image/ctx_abc) ok"),
     ).toEqual([]);
   });
 

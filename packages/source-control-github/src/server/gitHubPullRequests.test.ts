@@ -10,18 +10,18 @@ it("names a fork's head repository from its owner when gh leaves nameWithOwner o
       {
         number: 642,
         title: "fix: use commit as the default git action without origin",
-        url: "https://github.com/kaku1210/CoByte/pull/642",
+        url: "https://github.com/imTingFeng/Raylane/pull/642",
         baseRefName: "main",
         headRefName: "fix/git-action-default-without-origin",
         isCrossRepository: true,
-        headRepository: { id: "R_1", name: "cobyte" },
+        headRepository: { id: "R_1", name: "raylane" },
         headRepositoryOwner: { login: "binbandit" },
       },
     ]),
   );
 
   expect(Result.getOrThrow(decoded)[0]).toMatchObject({
-    headRepositoryNameWithOwner: "binbandit/cobyte",
+    headRepositoryNameWithOwner: "binbandit/raylane",
     headRepositoryOwnerLogin: "binbandit",
   });
 });

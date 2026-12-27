@@ -4,7 +4,7 @@ import type {
   DesktopUpdateCenterBridge,
   DesktopUpdateCenterState,
   DesktopUpdateState,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { AtomRegistry } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
@@ -37,7 +37,7 @@ it("shows detection separately from local installation and honors both switches 
     build: {
       artifactVersion: "0.1.7-plus.20261109.3",
       upstreamVersion: "0.1.7",
-      repository: "kaku1210/CoByte",
+      repository: "imTingFeng/Raylane",
       sourceBranch: "develop",
       sourceRevision: "a".repeat(40),
       sourceDirty: true,
@@ -50,7 +50,7 @@ it("shows detection separately from local installation and honors both switches 
       status: "available",
       latest: "1.0.0",
       majorUpdate: true,
-      url: "https://github.com/kaku1210/CoByte/releases/tag/v1.0.0",
+      url: "https://github.com/imTingFeng/Raylane/releases/tag/v1.0.0",
       releaseNotes: { version: "1.0.0", items: ["Readable update summaries"], totalItems: 1 },
     },
     repository: {
@@ -62,7 +62,7 @@ it("shows detection separately from local installation and honors both switches 
         {
           sha: "a".repeat(40),
           message: "feat: portable migrations\n\nPreserve the previous installation.",
-          url: "https://github.com/kaku1210/CoByte/commit/" + "a".repeat(40),
+          url: "https://github.com/imTingFeng/Raylane/commit/" + "a".repeat(40),
         },
       ],
       commitCount: 1,
@@ -72,7 +72,7 @@ it("shows detection separately from local installation and honors both switches 
       status: "available",
       current: "0.1.7-plus.20261109.3",
       latest: "0.1.7-plus.20261110.1",
-      url: "https://github.com/kaku1210/CoByte/releases/tag/v0.1.7-plus.20261110.1",
+      url: "https://github.com/imTingFeng/Raylane/releases/tag/v0.1.7-plus.20261110.1",
     },
     local: {
       ...source,
@@ -158,10 +158,10 @@ it("shows detection separately from local installation and honors both switches 
   await expect.element(toggle).toBeVisible();
   await toggle.click();
   await expect
-    .element(page.getByRole("heading", { name: "Upstream CoByte", exact: true }))
+    .element(page.getByRole("heading", { name: "Upstream Raylane", exact: true }))
     .toBeVisible();
   await expect
-    .element(page.getByRole("heading", { name: "CoByte release", exact: true }))
+    .element(page.getByRole("heading", { name: "Raylane release", exact: true }))
     .not.toBeInTheDocument();
   await expect.element(page.getByText("Major version update", { exact: true })).toBeVisible();
   await expect
@@ -179,7 +179,7 @@ it("shows detection separately from local installation and honors both switches 
     .toBeVisible();
   await page.getByRole("button", { name: "Open in browser", exact: true }).first().click();
   expect(openExternal).toHaveBeenCalledWith(
-    "https://github.com/kaku1210/CoByte/releases/tag/v1.0.0",
+    "https://github.com/imTingFeng/Raylane/releases/tag/v1.0.0",
   );
   await expect
     .element(page.getByRole("button", { name: "Quick update with AI", exact: true }).first())
@@ -200,7 +200,7 @@ it("shows detection separately from local installation and honors both switches 
       preferences: {
         ...state.preferences,
         quickUpdateEnabled: true,
-        sourcePath: "D:\\Project\\cobyteplus",
+        sourcePath: "D:\\Project\\raylaneplus",
       },
     }),
   );
@@ -247,10 +247,10 @@ it("shows detection separately from local installation and honors both switches 
     .not.toBeInTheDocument();
   await toggle.click();
   await expect
-    .element(page.getByRole("heading", { name: "CoByte release", exact: true }))
+    .element(page.getByRole("heading", { name: "Raylane release", exact: true }))
     .toBeVisible();
   await expect
-    .element(page.getByRole("heading", { name: "Upstream CoByte", exact: true }))
+    .element(page.getByRole("heading", { name: "Upstream Raylane", exact: true }))
     .not.toBeInTheDocument();
   await expect
     .element(page.getByRole("heading", { name: "Local source", exact: true }))

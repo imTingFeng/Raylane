@@ -13,7 +13,7 @@ import {
   type OrchestrationV2Run,
   type OrchestrationV2ThreadProjection,
   type OrchestrationV2TurnItem,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
@@ -365,7 +365,7 @@ describe("derived thread state through a streamed message", () => {
     parentCheckpointId: null,
     ordinalWithinScope: ordinal,
     appRunOrdinal: ordinal,
-    ref: CheckpointRef.make(`refs/cobyte/checkpoint-${ordinal}`),
+    ref: CheckpointRef.make(`refs/raylane/checkpoint-${ordinal}`),
     status: "ready",
     files: [],
     capturedAt: v2Now,

@@ -6,7 +6,7 @@ import {
   type Project,
   type RuntimeRequestId,
   type ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 
 import {

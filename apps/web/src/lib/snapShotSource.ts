@@ -1,4 +1,4 @@
-import type { SnapShotAccessibilityNode, SnapShotSource } from "@cobyte/contracts";
+import type { SnapShotAccessibilityNode, SnapShotSource } from "@raylane/contracts";
 
 export function resizeSnapShotSource(
   source: SnapShotSource,

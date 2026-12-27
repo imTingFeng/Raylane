@@ -42,8 +42,8 @@ import type {
   PullRequestViewerPermissions,
   PullRequestVisibility,
   SourceControlProviderKind,
-} from "@cobyte/contracts";
-import { SourceControlProviderKind as SourceControlProviderKindSchema } from "@cobyte/contracts";
+} from "@raylane/contracts";
+import { SourceControlProviderKind as SourceControlProviderKindSchema } from "@raylane/contracts";
 
 export class PullRequestProviderError extends Schema.TaggedError<PullRequestProviderError>()(
   "PullRequestProviderError",

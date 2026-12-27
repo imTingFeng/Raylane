@@ -8,13 +8,13 @@ import type {
   ProjectScript,
   ResolvedKeybindingsConfig,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
-import { scopeProjectRef } from "@cobyte/client-runtime/environment";
-import { isScratchProject } from "@cobyte/client-runtime/state/projects";
+import { scopeProjectRef } from "@raylane/client-runtime/environment";
+import { isScratchProject } from "@raylane/client-runtime/state/projects";
 
 import type { ComposerThreadTarget, DraftId } from "../../composerDraftStore";
-import { useCoByteProjectFileScripts } from "../../hooks/useCoByteProjectFileScripts";
+import { useRaylaneProjectFileScripts } from "../../hooks/useRaylaneProjectFileScripts";
 import { type EnvMode, type EnvironmentOption } from "../BranchToolbar.logic";
 import { BranchToolbar } from "../BranchToolbar";
 import GitActionsControl from "../GitActionsControl";
@@ -40,9 +40,10 @@ import { ThreadDetailsItemsMenuItems } from "./ThreadDetailsItemsMenu";
 import { ThreadDetailsNote } from "./ThreadDetailsNote";
 import { resolveThreadDetailsVisibility, THREAD_DETAILS_ITEMS } from "./threadDetailsItems";
 import { useClientSettings } from "../../hooks/useSettings";
-import { useProject, useServerConfigs } from "../../state/entities";
+import { useProject, useQuietThreadShell, useServerConfigs } from "../../state/entities";
 import { filesystemEnvironment } from "../../state/filesystem";
 import { useEnvironmentQuery } from "../../state/query";
+import { ThreadDetailsIssueRows } from "./ThreadDetailsIssueRows";
 import { ThreadDetailsThreadPrRows } from "./ThreadDetailsPrRows";
 
 interface ThreadDetailsPanelProps extends Pick<
@@ -100,11 +101,12 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
   const usageCollapsed = useThreadDetailsPreferences((state) => state.usageCollapsed);
   const visible = useClientSettings(resolveThreadDetailsVisibility);
   const gt = useGT();
-  const fileScripts = useCoByteProjectFileScripts(
+  const fileScripts = useRaylaneProjectFileScripts(
     props.environmentId,
     props.activeProjectScripts && visible.scripts ? props.gitCwd : null,
   );
   const activeThreadRef = { environmentId: props.environmentId, threadId: props.threadId };
+  const thread = useQuietThreadShell(props.isServerThread ? activeThreadRef : null);
   const project = useProject(scopeProjectRef(props.environmentId, props.projectId));
   const serverConfig = useServerConfigs().get(props.environmentId);
   const tracksFolders = (project?.trackedFolders?.length ?? 0) > 0;
@@ -253,11 +255,17 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                       <BranchToolbar layout="panel" panelSection="branch" {...branchToolbarProps} />
                     ) : null}
                     {show.pullRequests ? (
-                      <ThreadDetailsThreadPrRows
-                        threadRef={activeThreadRef}
-                        project={project}
-                        composerTarget={props.composerDraftTarget}
-                      />
+                      <>
+                        <ThreadDetailsThreadPrRows
+                          threadRef={activeThreadRef}
+                          project={project}
+                          composerTarget={props.composerDraftTarget}
+                        />
+                        <ThreadDetailsIssueRows
+                          links={thread?.issues ?? []}
+                          threadRef={activeThreadRef}
+                        />
+                      </>
                     ) : null}
                     {show.git && props.gitCwd ? (
                       <GitActionsControl

@@ -3,9 +3,9 @@ import type {
   ServerConfig,
   ServerInstallation,
   ServerSelfUpdateCapability,
-} from "@cobyte/contracts";
-import type { ServerUpdateState } from "@cobyte/client-runtime/state/server";
-import { compareSemverVersions, parseSemver } from "@cobyte/shared/semver";
+} from "@raylane/contracts";
+import type { ServerUpdateState } from "@raylane/client-runtime/state/server";
+import { compareSemverVersions, parseSemver } from "@raylane/shared/semver";
 import * as Schema from "effect/Schema";
 import { msg } from "gt-react";
 
@@ -19,7 +19,7 @@ export interface VersionMismatch {
   readonly hint: string;
 }
 
-const VERSION_MISMATCH_DISMISSALS_STORAGE_KEY = "cobyte:version-mismatch-dismissals:v1";
+const VERSION_MISMATCH_DISMISSALS_STORAGE_KEY = "raylane:version-mismatch-dismissals:v1";
 
 const dismissedServerUpdateFailures = new WeakSet<ServerUpdateState>();
 
@@ -77,7 +77,7 @@ export function resolveVersionMismatch(
     clientVersion: normalizedClientVersion,
     serverVersion: normalizedServerVersion,
     hint: resolve(
-      msg("Version mismatch. Try syncing the client and server to the same CoByte version."),
+      msg("Version mismatch. Try syncing the client and server to the same Raylane version."),
     ),
   };
 }
@@ -107,15 +107,15 @@ export function manualServerUpdateCommand(
 ): string {
   const quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
   if (installation?.kind === "npm-global") {
-    return `npm install --global --prefix ${quote(installation.prefix)} t3@${targetVersion}`;
+    return `npm install --global --prefix ${quote(installation.prefix)} raylane@${targetVersion}`;
   }
-  if (installation?.kind === "t3-launcher") {
-    // An inherited COBYTE_HOME would otherwise send the update to a home the launcher is not in.
+  if (installation?.kind === "raylane-launcher") {
+    // An inherited RAYLANE_HOME would otherwise send the update to a home the launcher is not in.
     return `${quote(installation.launcher)} update --base-dir ${quote(installation.baseDir)} ${targetVersion}`;
   }
   const runner =
     installation?.kind === "pnpm-dlx" ? "pnpm dlx" : installation?.kind === "bunx" ? "bunx" : "npx";
-  return `${runner} t3@${targetVersion}`;
+  return `${runner} raylane@${targetVersion}`;
 }
 
 export function buildVersionMismatchDismissalKey(

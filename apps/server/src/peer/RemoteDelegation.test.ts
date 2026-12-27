@@ -20,7 +20,7 @@ import {
   type ServerProvider,
   ThreadId,
   TurnItemId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -28,6 +28,7 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
+import { pendingUploadsLayer } from "../mcp/DelegatedImages.ts";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
@@ -48,9 +49,9 @@ import { CodexProviderCapabilitiesV2 } from "../orchestration-v2/Adapters/CodexA
 import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
-import type * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+import type * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
-import * as ProviderContinuationRequests from "@cobyte/provider-core/server/ProviderContinuationRequests";
+import * as ProviderContinuationRequests from "@raylane/provider-core/server/ProviderContinuationRequests";
 import * as ThreadLaunch from "../orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import * as ProviderReplayHarness from "../orchestration-v2/testkit/ProviderReplayHarness.ts";
@@ -579,7 +580,7 @@ const boxToolkitLayer = (thread: BoxThread) => {
       ),
   });
   return Layer.merge(
-    McpHttpServer.layerOrchestratorToolkit,
+    McpHttpServer.layerOrchestratorToolkit.pipe(Layer.provide(pendingUploadsLayer)),
     McpHttpServer.layerProjectRegistration,
   ).pipe(
     Layer.provide(DocumentText.layer.pipe(Layer.provideMerge(NodeServices.layer))),
@@ -713,6 +714,7 @@ const makeLaptop = (
       Layer.provideMerge(Layer.merge(layerOrchestrator, ServerSettings.layerTest())),
     );
     const layerHere = McpHttpServer.layerOrchestratorToolkit.pipe(
+      Layer.provide(pendingUploadsLayer),
       Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
       Layer.provideMerge(
         RemoteDelegation.layer.pipe(
@@ -968,7 +970,7 @@ const captureThreadReads = (nativeFetch: typeof globalThis.fetch) => {
       } = JSON.parse(body);
       if (
         rpc.method === "tools/call" &&
-        rpc.params?.name === "cobyte_thread_read" &&
+        rpc.params?.name === "raylane_thread_read" &&
         rpc.params.arguments !== undefined
       ) {
         reads.push(rpc.params.arguments);
@@ -1002,7 +1004,7 @@ it.effect("a task delegated to the box wakes the laptop's parent when it ends th
       expect(yield* Ref.get(thread.launched)).toBe(delegated.remoteChild.threadId);
       // Its link opens the thread there, so the parent can mention it like any other.
       expect(delegated.link).toBe(
-        `[Laptop parent](cobyte-thread://v2/${box.environmentId}/${delegated.remoteChild.threadId})`,
+        `[Laptop parent](raylane-thread://v2/${box.environmentId}/${delegated.remoteChild.threadId})`,
       );
       // ...naming the parent here, so the thread there links back to it.
       expect(yield* Ref.get(thread.delegatedFrom)).toEqual({
@@ -2369,7 +2371,7 @@ it.effect("stopping the parent stops follow-up work on a task there that has its
       });
 
       // The parent sends the thread there a follow-up, which starts a run there as a new task.
-      const sent = yield* a.call("cobyte_thread_send", {
+      const sent = yield* a.call("raylane_thread_send", {
         environmentId: box.environmentId,
         threadId: delegated.remoteChild.threadId,
         message: "Now run the slow suite too.",
@@ -2432,12 +2434,12 @@ it.effect.each([
         yield* Deferred.succeed(thread.finished, undefined);
         yield* taskResult(a, delegated.taskId);
 
-        const sendFollowUp = a.call("cobyte_thread_send", {
+        const sendFollowUp = a.call("raylane_thread_send", {
           environmentId: box.environmentId,
           threadId: delegated.remoteChild.threadId,
           message: "Now run the slow suite too.",
         });
-        const sendQueued = a.call("cobyte_thread_send", {
+        const sendQueued = a.call("raylane_thread_send", {
           environmentId: box.environmentId,
           threadId: delegated.remoteChild.threadId,
           message: "Then the flaky suite.",
@@ -2501,12 +2503,12 @@ it.effect.each([
         yield* Deferred.succeed(thread.finished, undefined);
         yield* taskResult(a, delegated.taskId);
 
-        const followUp = yield* a.call("cobyte_thread_send", {
+        const followUp = yield* a.call("raylane_thread_send", {
           environmentId: box.environmentId,
           threadId: delegated.remoteChild.threadId,
           message: "Now run the slow suite too.",
         });
-        yield* a.call("cobyte_thread_send", {
+        yield* a.call("raylane_thread_send", {
           environmentId: box.environmentId,
           threadId: delegated.remoteChild.threadId,
           message: "Then the flaky suite.",
@@ -2579,7 +2581,7 @@ it.effect("a follow-up sent after the parent's own run ended is still a task", (
         ],
       });
 
-      const sent = yield* a.call("cobyte_thread_send", {
+      const sent = yield* a.call("raylane_thread_send", {
         environmentId: box.environmentId,
         threadId: delegated.remoteChild.threadId,
         message: "Now run the slow suite too.",
@@ -2639,7 +2641,7 @@ it.effect("a delayed Stop acknowledgement leaves a newer Stop owed", () =>
       });
       yield* Deferred.await(thread.stopStarted);
       // Work starts after the first Stop landed there, but before its acknowledgement returns.
-      const sent = yield* a.call("cobyte_thread_send", {
+      const sent = yield* a.call("raylane_thread_send", {
         environmentId: box.environmentId,
         threadId: delegated.remoteChild.threadId,
         message: "Run another check.",

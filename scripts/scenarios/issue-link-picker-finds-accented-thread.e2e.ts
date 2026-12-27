@@ -1,8 +1,8 @@
 /// <reference lib="dom" />
-import type { IssueDetail, IssueRef } from "@cobyte/contracts";
+import type { IssueDetail, IssueRef } from "@raylane/contracts";
 import { expect } from "e2e";
 
-import { test, WEB } from "./cobyte.ts";
+import { test, WEB } from "./raylane.ts";
 
 test(
   "The issue link picker finds a thread title without its accent",

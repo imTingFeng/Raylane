@@ -1,7 +1,7 @@
 import JSZip from "jszip";
 import { openRtf, openNotebook, openDocument, openEpub } from "./extendedDocumentPreview";
-import type { ScopedThreadRef } from "@cobyte/contracts";
-import { ProjectReadFileError } from "@cobyte/contracts";
+import type { ScopedThreadRef } from "@raylane/contracts";
+import { ProjectReadFileError } from "@raylane/contracts";
 import * as Schema from "effect/Schema";
 import { describe, expect, it, vi } from "vite-plus/test";
 

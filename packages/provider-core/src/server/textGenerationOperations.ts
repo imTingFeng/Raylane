@@ -6,9 +6,9 @@ import {
   type ModelSelection,
   TextGenerationError,
   ThreadPromptSuggestionResult,
-} from "@cobyte/contracts";
-import { formatGeneratedBranchName, sanitizeFeatureBranchName } from "@cobyte/shared/git";
-import { extractJsonObject } from "@cobyte/shared/schemaJson";
+} from "@raylane/contracts";
+import { formatGeneratedBranchName, sanitizeFeatureBranchName } from "@raylane/shared/git";
+import { extractJsonObject } from "@raylane/shared/schemaJson";
 
 import type {
   ContinuationSummaryGenerationResult,

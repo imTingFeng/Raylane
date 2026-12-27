@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
-import { parseThreadKey, threadKey } from "@cobyte/client-runtime/state/entities";
-import { visibilityParentKey } from "@cobyte/client-runtime/state/threads";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
+import { parseThreadKey, threadKey } from "@raylane/client-runtime/state/entities";
+import { visibilityParentKey } from "@raylane/client-runtime/state/threads";
 import * as Option from "effect/Option";
 import { Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { T } from "gt-react";
@@ -11,7 +11,6 @@ import ChatView from "./ChatView";
 import { BackgroundThreadContext, HiddenThreadContext } from "./chat/backgroundThread";
 import { Button } from "./ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
-import { SidebarInset } from "./ui/sidebar";
 import { useComposerDraftStore } from "../composerDraftStore";
 import { useSidebarPendingFileDropStore } from "../sidebarPendingFileDropStore";
 import {
@@ -29,8 +28,6 @@ import {
   resolveThreadRouteRenderState,
   type ThreadRouteTarget,
 } from "../threadRoutes";
-
-export { useOpenThreadFamily };
 
 /**
  * Unkeyed so navigating between server threads reuses one ChatView. Rendered by the `_chat`
@@ -133,7 +130,7 @@ export function ThreadRouteView({
   });
   const environmentHasAnyThreads = environmentThreadRefs.length > 0 || environmentHasDraftThreads;
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- clears pending file drops and navigates the router home once a server thread is confirmed missing
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- clears pending file drops and navigates the router home once a server thread is confirmed missing
   useEffect(() => {
     if (target.kind !== "server" || !bootstrapComplete) {
       return;
@@ -240,12 +237,12 @@ export function ThreadRouteView({
   }
 
   return (
-    <SidebarInset
-      className="h-svh min-h-0 overflow-hidden overscroll-y-none md:h-dvh"
+    <div
+      className="flex h-svh min-h-0 min-w-0 flex-1 flex-col overflow-hidden overscroll-y-none md:h-dvh"
       inert={background}
     >
       {content}
-    </SidebarInset>
+    </div>
   );
 }
 
@@ -261,7 +258,7 @@ function UnreachableEnvironmentState() {
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Button render={<Link to="/settings/connections" />} size="sm">
+        <Button render={<Link to="/settings/$" params={{ _splat: "connections" }} />} size="sm">
           <T>Open Environments</T>
         </Button>
       </EmptyContent>

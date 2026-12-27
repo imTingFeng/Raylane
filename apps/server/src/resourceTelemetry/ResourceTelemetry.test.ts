@@ -2,7 +2,7 @@ import type {
   DesktopHostTelemetrySnapshot,
   ResourceMonitorProcessSample,
   ResourceMonitorSnapshotEvent,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -82,8 +82,8 @@ function nativeSnapshot(input: {
       pid: MONITOR_PID,
       ppid: SERVER_PID,
       startTimeMs: 400,
-      name: "cobyte-resource-monitor",
-      command: "cobyte-resource-monitor",
+      name: "raylane-resource-monitor",
+      command: "raylane-resource-monitor",
       cpuTimeMs: input.sequence * 5,
     }),
   ];

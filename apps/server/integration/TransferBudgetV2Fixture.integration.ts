@@ -19,7 +19,7 @@ import {
   type OrchestrationV2DomainEvent,
   type RepositoryIdentity,
   type OrchestrationV2TurnItem,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import {
   diagnosticOutput,
@@ -810,7 +810,7 @@ export function staleTodoListThreadBatches(
           ordinalWithinScope: index + 1,
           appRunOrdinal: index + 1,
           ref: CheckpointRef.make(
-            `refs/cobyte/orchestration-v2/checkpoints/stale-todo-lists/ordinal/${index + 1}`,
+            `refs/raylane/orchestration-v2/checkpoints/stale-todo-lists/ordinal/${index + 1}`,
           ),
           status: "ready",
           files: Array.from({ length: 12 }, (_, file) => ({

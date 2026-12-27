@@ -1,5 +1,5 @@
-import type { ClientConnectionMethod, EnvironmentId } from "@cobyte/contracts";
-import type { RelayProtectedError } from "@cobyte/contracts/relay";
+import type { ClientConnectionMethod, EnvironmentId } from "@raylane/contracts";
+import type { RelayProtectedError } from "@raylane/contracts/relay";
 import type { ManagedRelayClientError } from "../relay/managedRelay.ts";
 import { msg } from "gt-i18n";
 import { dpopFailureText, relayProtectedErrorText } from "../relay/errorPresentation.ts";
@@ -55,7 +55,7 @@ export function environmentMismatchError(input: {
     reason: "configuration",
     ...translatableDetail(
       msg(
-        "This address now runs a different CoByte install ({actual}, not {expected}). Remove this connection and add it again.",
+        "This address now runs a different Raylane install ({actual}, not {expected}). Remove this connection and add it again.",
         { actual: input.actual, expected: input.expected },
       ),
     ),
@@ -145,7 +145,7 @@ function relayProtectedError(error: RelayProtectedError): ConnectionAttemptError
         detail,
         i18nMessage,
         traceId,
-        // The tunnel carried the request when CoByte is what failed to answer.
+        // The tunnel carried the request when Raylane is what failed to answer.
         hop:
           endpointFailure === "origin_unreachable" || endpointFailure === "invalid_response"
             ? "server"
@@ -233,7 +233,7 @@ export function mapRemoteEnvironmentError(
       ? { detail: `${cause.message} ${NETWORK_BLOCKING_HINT}` }
       : translatableDetail(...text, NETWORK_BLOCKING_HINT);
   };
-  // Over CoByte Connect the relay already reached the host, so a request that never
+  // Over Raylane Connect the relay already reached the host, so a request that never
   // arrives was blocked between this device and the tunnel.
   const unreachableHop = connectionMethod === "relay" ? "tunnel" : "server";
   const via = connectionMethod === "relay" ? "relay" : "direct";

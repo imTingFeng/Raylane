@@ -13,7 +13,7 @@ import {
   type ServerProvider,
   type ServerProviderModel,
   type ServerSettings,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
@@ -629,6 +629,47 @@ describe("legacy coordinator mode compatibility & panel-aligned delegation targe
     model: "a-premium",
   };
 
+  it("constrains both review methods to the active specialist template without changing ordinary reviews", () => {
+    const source = settingsWithPinned.coordinatorRoleTemplates[pinnedTplId]!;
+    const settings = {
+      ...settingsWithPinned,
+      coordinatorRoleTemplates: {
+        [pinnedTplId]: {
+          ...source,
+          conditionalRoutes: [
+            {
+              id: "expert",
+              enabled: true,
+              condition: "[raylane:reasoning] Analyze",
+              target: rootPremium,
+            },
+          ],
+        },
+      },
+    };
+    for (const method of ["single_turn", "deep"] as const) {
+      const request = {
+        method,
+        settings,
+        providers: [providerA, providerB],
+        projectId: null,
+        rootModelSelection: rootPremium,
+      };
+      expect(
+        resolveCoordinatorReviewTarget({
+          ...request,
+          coordinatorMode: { enabled: true, strategy: "auto", templateId: pinnedTplId },
+        }),
+      ).toMatchObject({ ok: false, blockedCode: "binding_disabled" });
+      expect(
+        resolveCoordinatorReviewTarget({
+          ...request,
+          coordinatorMode: { enabled: false, strategy: "off", templateId: pinnedTplId },
+        }),
+      ).toMatchObject({ ok: true });
+    }
+  });
+
   it("1.1: decodes and resolves all four legacy ThreadCoordinatorMode shapes without forcing auto strategy", () => {
     const decodeMode = Schema.decodeUnknownSync(ThreadCoordinatorMode);
 
@@ -1107,7 +1148,7 @@ describe("auto routing guardrail (advisory auto-route nudge)", () => {
         { type: "file_search" },
         { type: "web_search" },
         { type: "dynamic_tool", toolName: "read" },
-        { type: "dynamic_tool", toolName: "mcp__cobyte__cobyte_thread_read" },
+        { type: "dynamic_tool", toolName: "mcp__raylane__raylane_thread_read" },
         { type: "dynamic_tool", toolName: "Bash" },
         { type: "dynamic_tool", toolName: "task_status" },
         { type: "file_change" },

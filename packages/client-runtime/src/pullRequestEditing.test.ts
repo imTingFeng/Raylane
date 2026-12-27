@@ -4,7 +4,7 @@ import type {
   PullRequestComment,
   PullRequestDetail,
   PullRequestViewerPermissions,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

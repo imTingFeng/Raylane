@@ -147,13 +147,13 @@ describe("remote", () => {
   it("round-trips pairing urls through app links on every channel scheme", () => {
     const pairingUrl = "https://vps.example.com/pair#token=ABC123";
     const appLink = buildPairingAppLink(pairingUrl);
-    expect(appLink.startsWith("cobyte://pair?")).toBe(true);
+    expect(appLink.startsWith("raylane://pair?")).toBe(true);
     expect(readPairingAppLink(appLink)).toBe(pairingUrl);
-    expect(readPairingAppLink(appLink.replace("cobyte:", "cobyte-dev:"))).toBe(pairingUrl);
-    expect(readPairingAppLink("cobyte://pair")).toBeNull();
+    expect(readPairingAppLink(appLink.replace("raylane:", "raylane-dev:"))).toBe(pairingUrl);
+    expect(readPairingAppLink("raylane://pair")).toBeNull();
     expect(readPairingAppLink(appLink.replace("//pair?", "//pair/other?"))).toBeNull();
     expect(
-      readPairingAppLink(`cobyte://threads?pairingUrl=${encodeURIComponent(pairingUrl)}`),
+      readPairingAppLink(`raylane://threads?pairingUrl=${encodeURIComponent(pairingUrl)}`),
     ).toBeNull();
     expect(
       readPairingAppLink(`https://pair?pairingUrl=${encodeURIComponent(pairingUrl)}`),

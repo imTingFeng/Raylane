@@ -1,10 +1,10 @@
-import { toServerClock } from "@cobyte/client-runtime/clock";
+import { toServerClock } from "@raylane/client-runtime/clock";
 import {
   latestCommandOutputLine,
   type CommandOutputView,
-} from "@cobyte/client-runtime/state/command-output";
-import type { EnvironmentId, ThreadId, TurnItemId } from "@cobyte/contracts";
-import { formatDuration } from "@cobyte/shared/orchestrationTimingCopy";
+} from "@raylane/client-runtime/state/command-output";
+import type { EnvironmentId, ThreadId, TurnItemId } from "@raylane/contracts";
+import { formatDuration } from "@raylane/shared/orchestrationTimingCopy";
 import { useGT, useMessages } from "gt-react";
 
 import { tickTextContent } from "~/lib/tickTextContent";

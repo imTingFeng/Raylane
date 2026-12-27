@@ -1,4 +1,4 @@
-import { ProviderDriverKind, ProviderInstanceId } from "@cobyte/contracts";
+import { ProviderDriverKind, ProviderInstanceId } from "@raylane/contracts";
 import * as Schema from "effect/Schema";
 
 export class ProviderDriverError extends Schema.TaggedError<ProviderDriverError>()(

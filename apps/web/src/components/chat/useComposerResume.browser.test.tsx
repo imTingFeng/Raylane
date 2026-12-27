@@ -1,5 +1,5 @@
-import { EnvironmentId, ProviderInstanceId, RunId, ThreadId } from "@cobyte/contracts";
-import type { AtomCommandResult } from "@cobyte/client-runtime/state/runtime";
+import { EnvironmentId, ProviderInstanceId, RunId, ThreadId } from "@raylane/contracts";
+import type { AtomCommandResult } from "@raylane/client-runtime/state/runtime";
 import { AsyncResult } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
 

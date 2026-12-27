@@ -2,7 +2,7 @@
 import * as NodeFSP from "node:fs/promises";
 import * as NodeWorkerThreads from "node:worker_threads";
 
-import type { UsageRecord } from "@cobyte/provider-core/server/usage";
+import type { UsageRecord } from "@raylane/provider-core/server/usage";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";

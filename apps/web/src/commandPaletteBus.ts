@@ -2,7 +2,7 @@ import type {
   EnvironmentId,
   PullRequestLinkedThreadsResult,
   ScopedProjectRef,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import { dispatchCommandPalette, isCommandPaletteMounted } from "./commandPaletteStore";
 

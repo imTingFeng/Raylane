@@ -1,10 +1,10 @@
-import { EnvironmentId } from "@cobyte/contracts";
-import { mediaMimeType } from "@cobyte/shared/mediaPreview";
+import { EnvironmentId } from "@raylane/contracts";
+import { mediaMimeType } from "@raylane/shared/mediaPreview";
 import {
   getProjectFaviconCacheKey,
   getProjectFaviconResourceKey,
   isProjectFaviconFallbackUrl,
-} from "@cobyte/shared/projectFavicon";
+} from "@raylane/shared/projectFavicon";
 import * as Base64 from "effect/encoding/Base64";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";

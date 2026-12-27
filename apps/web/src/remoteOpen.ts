@@ -2,13 +2,13 @@ import {
   connectionRoutes,
   type ConnectionRoute,
   type ConnectionTarget,
-} from "@cobyte/client-runtime/connection";
+} from "@raylane/client-runtime/connection";
 import {
   REMOTE_CAPABLE_EDITOR_IDS,
   type EditorId,
   type EnvironmentId,
   type RemoteOpenTarget,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { Atom } from "effect/reactivity";
@@ -200,7 +200,7 @@ export async function openRemoteEditorUrl(url: string): Promise<boolean> {
   return true;
 }
 
-const REMOTE_OPEN_HINT_KEY = "cobyte:remote-open-hint-seen";
+const REMOTE_OPEN_HINT_KEY = "raylane:remote-open-hint-seen";
 
 export function useRemoteOpenHint(): readonly [seen: boolean, markSeen: () => void] {
   const [seen, setSeen] = useLocalStorage(REMOTE_OPEN_HINT_KEY, false, Schema.Boolean);

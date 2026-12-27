@@ -4,10 +4,10 @@ import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
-import { COBYTE_HOME } from "../e2e.config.ts";
-import { runPromise, test, WEB } from "./cobyte.ts";
+import { RAYLANE_HOME } from "../e2e.config.ts";
+import { runPromise, test, WEB } from "./raylane.ts";
 
-const EDITOR_ARGS = `${COBYTE_HOME}/editor-args.txt`;
+const EDITOR_ARGS = `${RAYLANE_HOME}/editor-args.txt`;
 
 /** The file's lines, or none while it does not exist. */
 const readLines = (file: string) =>

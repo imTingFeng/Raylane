@@ -1,9 +1,9 @@
-import type { UsageProviderKind } from "@cobyte/contracts";
+import type { UsageProviderKind } from "@raylane/contracts";
 import type {
   TranscriptUsageFormat,
   UsageRecord,
   UsageSpeed,
-} from "@cobyte/provider-core/server/usage";
+} from "@raylane/provider-core/server/usage";
 import * as Schema from "effect/Schema";
 
 import { CLAUDE_SYNTHETIC_MODEL } from "../provider/Drivers/claudeUsage.ts";

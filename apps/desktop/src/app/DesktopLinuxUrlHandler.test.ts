@@ -1,6 +1,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -36,8 +36,8 @@ const makeEnvironment = (path: Path.Path, overrides: Record<string, unknown> = {
     platform: "linux",
     isPackaged: true,
     isDevelopment: false,
-    displayName: "CoByte",
-    linuxDesktopEntryName: "dev.cobyte.CoByte.desktop",
+    displayName: "Raylane",
+    linuxDesktopEntryName: "dev.raylane.Raylane.desktop",
     linuxApplicationsDir: "/home/alice/.local/share/applications",
     desktopLauncherPath: Option.none(),
     appImagePath: Option.some("/home/alice/Applications/T3-Code.AppImage"),
@@ -186,42 +186,42 @@ const emptyRecording = (): RecordedRegistration => ({
 describe("DesktopLinuxUrlHandler", () => {
   it("renders a scheme-handler desktop entry with freedesktop Exec quoting", () => {
     const entry = DesktopLinuxUrlHandler.renderUrlHandlerDesktopEntry({
-      displayName: "CoByte (Nightly)",
+      displayName: "Raylane (Nightly)",
       execTarget: '/home/al ice/Apps/T3 "100%" $HOME\\x.AppImage',
-      scheme: "cobyte",
+      scheme: "raylane",
       iconPath: "/home/al ice/icons/T3\\x.png",
     });
 
     assert.include(entry, "[Desktop Entry]");
-    assert.include(entry, "Name=CoByte (Nightly)");
+    assert.include(entry, "Name=Raylane (Nightly)");
     assert.include(
       entry,
       'Exec="/home/al ice/Apps/T3 \\\\"100%%\\\\" \\\\$HOME\\\\\\\\x.AppImage" %U',
     );
     assert.include(entry, "NoDisplay=true");
     assert.notInclude(entry, "StartupWMClass=");
-    assert.include(entry, "MimeType=x-scheme-handler/cobyte;");
+    assert.include(entry, "MimeType=x-scheme-handler/raylane;");
     assert.include(entry, "Icon=/home/al ice/icons/T3\\\\x.png");
   });
 
   it.each([
-    { from: "CoByte-0.1.8-x86_64.AppImage", to: "CoByte-x86_64.AppImage", restored: true },
+    { from: "Raylane-0.1.8-x86_64.AppImage", to: "Raylane-x86_64.AppImage", restored: true },
     {
-      from: "CoByte-0.1.9-nightly.20261110.4449-arm64.AppImage",
-      to: "CoByte-Nightly-arm64.AppImage",
+      from: "Raylane-0.1.9-nightly.20261110.4449-arm64.AppImage",
+      to: "Raylane-Nightly-arm64.AppImage",
       restored: true,
     },
-    { from: "CoByte-0.1.8-x86_64.AppImage", to: "CoByte-0.1.9-x86_64.AppImage", restored: false },
-    { from: "cobyte.AppImage", to: "CoByte-x86_64.AppImage", restored: false },
-    { from: "CoByte-x86_64.AppImage", to: "CoByte-x86_64.AppImage", restored: false },
-    { from: "../CoByte-0.1.8-x86_64.AppImage", to: "CoByte-x86_64.AppImage", restored: false },
+    { from: "Raylane-0.1.8-x86_64.AppImage", to: "Raylane-0.1.9-x86_64.AppImage", restored: false },
+    { from: "raylane.AppImage", to: "Raylane-x86_64.AppImage", restored: false },
+    { from: "Raylane-x86_64.AppImage", to: "Raylane-x86_64.AppImage", restored: false },
+    { from: "../Raylane-0.1.8-x86_64.AppImage", to: "Raylane-x86_64.AppImage", restored: false },
   ])("finds the launch path an update from $from to $to removed", ({ from, to, restored }) => {
     for (const dir of ["/home/alice/Applications", '/home/al ice/My "100%" $Apps\\x']) {
       const previous = dir + "/" + from;
       const previousEntry = DesktopLinuxUrlHandler.renderUrlHandlerDesktopEntry({
-        displayName: "CoByte",
+        displayName: "Raylane",
         execTarget: previous,
-        scheme: "cobyte",
+        scheme: "raylane",
       });
       assert.equal(
         DesktopLinuxUrlHandler.replacedVersionedAppImagePath({
@@ -245,13 +245,13 @@ describe("DesktopLinuxUrlHandler", () => {
         assert.equal(recorded.files.length, 1);
         assert.equal(
           recorded.files[0]?.path,
-          "/home/alice/.local/share/applications/dev.cobyte.CoByte.desktop",
+          "/home/alice/.local/share/applications/dev.raylane.Raylane.desktop",
         );
         assert.include(
           recorded.files[0]?.content,
           "Exec=/home/alice/Applications/T3-Code.AppImage %U",
         );
-        assert.include(recorded.files[0]?.content, "MimeType=x-scheme-handler/cobyte;");
+        assert.include(recorded.files[0]?.content, "MimeType=x-scheme-handler/raylane;");
         assert.deepEqual(recorded.commands, [
           {
             command: "update-desktop-database",
@@ -259,7 +259,7 @@ describe("DesktopLinuxUrlHandler", () => {
           },
           {
             command: "xdg-mime",
-            args: ["default", "dev.cobyte.CoByte.desktop", "x-scheme-handler/cobyte"],
+            args: ["default", "dev.raylane.Raylane.desktop", "x-scheme-handler/raylane"],
           },
         ]);
       });
@@ -275,10 +275,10 @@ describe("DesktopLinuxUrlHandler", () => {
       assert.include(
         recorded.files[0]?.content,
         DesktopLinuxUrlHandler.renderUrlHandlerDesktopEntry({
-          displayName: "CoByte",
+          displayName: "Raylane",
           execTarget: process.execPath,
-          scheme: "cobyte",
-          iconPath: "/home/alice/.local/share/icons/dev.cobyte.CoByte.desktop.png",
+          scheme: "raylane",
+          iconPath: "/home/alice/.local/share/icons/dev.raylane.Raylane.desktop.png",
         }),
       );
     });
@@ -289,10 +289,10 @@ describe("DesktopLinuxUrlHandler", () => {
 
     return Effect.gen(function* () {
       yield* runRegister(recorded, {
-        environment: { desktopLauncherPath: Option.some("/opt/CoByte/cobyte") },
+        environment: { desktopLauncherPath: Option.some("/opt/Raylane/raylane") },
       });
 
-      assert.include(recorded.files[0]?.content, "Exec=/opt/CoByte/cobyte %U");
+      assert.include(recorded.files[0]?.content, "Exec=/opt/Raylane/raylane %U");
     });
   });
 
@@ -302,10 +302,10 @@ describe("DesktopLinuxUrlHandler", () => {
     return Effect.gen(function* () {
       yield* runRegister(recorded, {
         existingEntry: DesktopLinuxUrlHandler.renderUrlHandlerDesktopEntry({
-          displayName: "CoByte",
+          displayName: "Raylane",
           execTarget: "/home/alice/Applications/T3-Code.AppImage",
-          scheme: "cobyte",
-          iconPath: "/home/alice/.local/share/icons/dev.cobyte.CoByte.desktop.png",
+          scheme: "raylane",
+          iconPath: "/home/alice/.local/share/icons/dev.raylane.Raylane.desktop.png",
         }),
       });
 
@@ -318,7 +318,7 @@ describe("DesktopLinuxUrlHandler", () => {
         },
         {
           command: "xdg-mime",
-          args: ["default", "dev.cobyte.CoByte.desktop", "x-scheme-handler/cobyte"],
+          args: ["default", "dev.raylane.Raylane.desktop", "x-scheme-handler/raylane"],
         },
       ]);
     });
@@ -326,14 +326,14 @@ describe("DesktopLinuxUrlHandler", () => {
 
   it.effect("installs a persistent icon even when the desktop entry is already current", () => {
     const recorded = emptyRecording();
-    const iconPath = "/home/alice/.local/share/icons/dev.cobyte.CoByte.desktop.png";
+    const iconPath = "/home/alice/.local/share/icons/dev.raylane.Raylane.desktop.png";
     return Effect.gen(function* () {
       yield* runRegister(recorded, {
         iconSource: "/tmp/.mount_T3/resources/icon.png",
         existingEntry: DesktopLinuxUrlHandler.renderUrlHandlerDesktopEntry({
-          displayName: "CoByte",
+          displayName: "Raylane",
           execTarget: "/home/alice/Applications/T3-Code.AppImage",
-          scheme: "cobyte",
+          scheme: "raylane",
           iconPath,
         }),
       });
@@ -373,14 +373,14 @@ describe("DesktopLinuxUrlHandler", () => {
       yield* runRegister(unpackaged, {
         environment: {
           isPackaged: false,
-          linuxDesktopEntryName: "dev.cobyte.CoByte.Development.desktop",
+          linuxDesktopEntryName: "dev.raylane.Raylane.Development.desktop",
         },
       });
 
       assert.deepEqual(nonLinux.files, []);
       assert.equal(
         unpackaged.files[0]?.path,
-        "/home/alice/.local/share/applications/dev.cobyte.CoByte.Development.desktop",
+        "/home/alice/.local/share/applications/dev.raylane.Raylane.Development.desktop",
       );
       assert.deepEqual(unpackaged.commands, []);
     });
@@ -400,7 +400,7 @@ describe("DesktopLinuxUrlHandler", () => {
           module: "FileSystem",
           method: "writeFileString",
           description: "read-only filesystem",
-          pathOrDescriptor: "/home/alice/.local/share/applications/dev.cobyte.CoByte.desktop",
+          pathOrDescriptor: "/home/alice/.local/share/applications/dev.raylane.Raylane.desktop",
         }),
       });
 
@@ -615,17 +615,17 @@ it.layer(NodeServices.layer)("DesktopLinuxUrlHandler theme icons", (it) => {
 
       yield* registerWithRealFileSystem(run);
       assert.deepEqual([...(yield* fileSystem.readDirectory(fixture.appsDir))].sort(), [
-        "dev.cobyte.CoByte.png",
-        "dev.cobyte.cobyte.png",
+        "dev.raylane.Raylane.png",
+        "dev.raylane.raylane.png",
       ]);
-      for (const name of ["dev.cobyte.cobyte", "dev.cobyte.CoByte"]) {
+      for (const name of ["dev.raylane.raylane", "dev.raylane.Raylane"]) {
         const target = path.join(fixture.appsDir, `${name}.png`);
         assert.deepEqual([...(yield* fileSystem.readFile(target))], [...icon]);
         yield* fileSystem.utimes(target, fixture.pastSeconds, fixture.pastSeconds);
       }
 
       yield* registerWithRealFileSystem(run);
-      for (const name of ["dev.cobyte.cobyte", "dev.cobyte.CoByte"]) {
+      for (const name of ["dev.raylane.raylane", "dev.raylane.Raylane"]) {
         const info = yield* fileSystem.stat(path.join(fixture.appsDir, `${name}.png`));
         assert.equal(Option.getOrThrow(info.mtime).getTime(), fixture.pastSeconds * 1000);
       }
@@ -640,8 +640,8 @@ it.layer(NodeServices.layer)("DesktopLinuxUrlHandler theme icons", (it) => {
       const path = yield* Path.Path;
       const fixture = yield* themeIconFixture(new Uint8Array([1, 2, 3]));
       yield* fixture.seedCache;
-      const lower = path.join(fixture.appsDir, "dev.cobyte.cobyte.png");
-      const upper = path.join(fixture.appsDir, "dev.cobyte.CoByte.png");
+      const lower = path.join(fixture.appsDir, "dev.raylane.raylane.png");
+      const upper = path.join(fixture.appsDir, "dev.raylane.Raylane.png");
       yield* fileSystem.writeFile(lower, new Uint8Array([3, 2, 1]));
       yield* fileSystem.writeFile(upper, new Uint8Array([1, 2, 3]));
       for (const target of [lower, upper]) {
@@ -682,7 +682,9 @@ it.layer(NodeServices.layer)("DesktopLinuxUrlHandler theme icons", (it) => {
 
       yield* registerWithRealFileSystem(run);
 
-      assert.isTrue(yield* fileSystem.exists(path.join(fixture.appsDir, "dev.cobyte.CoByte.png")));
+      assert.isTrue(
+        yield* fileSystem.exists(path.join(fixture.appsDir, "dev.raylane.Raylane.png")),
+      );
       assert.equal(iconCacheRuns(run), 1);
     }),
   );

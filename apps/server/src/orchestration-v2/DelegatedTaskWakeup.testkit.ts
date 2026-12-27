@@ -9,7 +9,7 @@ import {
   ProviderThreadId,
   RunId,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -19,10 +19,10 @@ import * as SubscriptionRef from "effect/SubscriptionRef";
 import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
 import * as EventSink from "./EventSink.ts";
 import * as Orchestrator from "./Orchestrator.ts";
-import type * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+import type * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
-import * as ProviderContinuationRequests from "@cobyte/provider-core/server/ProviderContinuationRequests";
+import * as ProviderContinuationRequests from "@raylane/provider-core/server/ProviderContinuationRequests";
 import * as ProviderReplayHarness from "./testkit/ProviderReplayHarness.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 
@@ -43,7 +43,7 @@ export class Offers extends Context.Service<
   SubscriptionRef.SubscriptionRef<
     ReadonlyArray<ProviderContinuationRequests.ProviderContinuationRequest>
   >
->()("cobyte/orchestration-v2/DelegatedTaskWakeup.testkit/Offers") {}
+>()("raylane/orchestration-v2/DelegatedTaskWakeup.testkit/Offers") {}
 const layerOffers = Layer.effect(
   Offers,
   SubscriptionRef.make<ReadonlyArray<ProviderContinuationRequests.ProviderContinuationRequest>>([]),

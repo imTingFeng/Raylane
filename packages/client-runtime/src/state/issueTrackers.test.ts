@@ -2,7 +2,7 @@ import {
   IssueTrackerAccountId,
   IssueTrackerKind,
   MAX_ISSUE_TRACKER_ADDITIONAL_SCOPES,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

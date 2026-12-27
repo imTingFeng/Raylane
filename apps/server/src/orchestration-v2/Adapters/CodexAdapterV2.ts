@@ -2,7 +2,7 @@ import { pipe } from "effect/Function";
 import * as DocumentText from "../../provider/DocumentText.ts";
 import { brokenRuntimeError } from "../../provider/providerCompatibility.ts";
 import { revertCodexThread } from "../../provider/CodexThreadRevert.ts";
-import { historyResponseItems } from "@cobyte/provider-core/server/handoffBudget";
+import { historyResponseItems } from "@raylane/provider-core/server/handoffBudget";
 import { makeProviderTextDeltaCoalescer } from "./ProviderTextDeltaCoalescer.ts";
 import {
   mcpToolPresentation,
@@ -15,7 +15,7 @@ import {
   completeCodexTurnTokenUsage,
   type CodexTurnTokenUsageState,
 } from "../../provider/CodexTurnTokenUsage.ts";
-import type { ManagedServerProvider } from "@cobyte/provider-core/server/snapshot";
+import type { ManagedServerProvider } from "@raylane/provider-core/server/snapshot";
 import type { CodexEffectiveRuntime } from "../../provider/CodexManagedRuntime.ts";
 import { classifyCodexManagedError } from "../../provider/CodexManagedErrors.ts";
 import {
@@ -47,20 +47,21 @@ import {
   isDelegatedAppThread,
   ThreadId,
   type TurnItemId,
-} from "@cobyte/contracts";
-import { SKILL_MENTION_PATTERN } from "@cobyte/shared/composerInlineTokens";
-import { AgentScope } from "@cobyte/shared/AgentScope";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/contracts";
+import { SKILL_MENTION_PATTERN } from "@raylane/shared/composerInlineTokens";
+import { AgentScope } from "@raylane/shared/AgentScope";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import {
   COMPUTER_USE_TOOL_SOURCE,
   dynamicToolSurface,
   dynamicToolTitle,
-} from "@cobyte/shared/toolActivity";
-import { getModelSelectionStringOptionValue, modelSelectionsEqual } from "@cobyte/shared/model";
-import { appendGeneratedImageEmbeds } from "@cobyte/shared/generatedImageMarkdown";
-import { resolveSpawnCommand } from "@cobyte/shared/shell";
-import { mcpToolResultOutput } from "@cobyte/shared/toolOutput";
-import { oauthCallbackUrl } from "@cobyte/shared/oauthCallback";
+} from "@raylane/shared/toolActivity";
+import { isReadOnlyDelegate } from "@raylane/shared/coordinatorSpecialists";
+import { getModelSelectionStringOptionValue, modelSelectionsEqual } from "@raylane/shared/model";
+import { appendGeneratedImageEmbeds } from "@raylane/shared/generatedImageMarkdown";
+import { resolveSpawnCommand } from "@raylane/shared/shell";
+import { mcpToolResultOutput } from "@raylane/shared/toolOutput";
+import { oauthCallbackUrl } from "@raylane/shared/oauthCallback";
 import type {
   ChatAttachment,
   OrchestrationV2AppThread,
@@ -86,7 +87,7 @@ import type {
   ProviderTurnId,
   ProviderInstanceId,
   RuntimeMode,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as CodexClient from "effect-codex-app-server/client";
 import * as CodexErrors from "effect-codex-app-server/errors";
 import * as CodexSchema from "effect-codex-app-server/schema";
@@ -116,7 +117,7 @@ import { resolveAttachmentPath, resolveAttachmentPathById } from "../../attachme
 import * as PortScanner from "../../preview/PortScanner.ts";
 import { getCodexServiceTierOptionValue } from "../../codexModelOptions.ts";
 import { ServerConfig } from "../../config.ts";
-import { expandHomePath } from "@cobyte/provider-core/server/pathExpansion";
+import { expandHomePath } from "@raylane/provider-core/server/pathExpansion";
 import {
   buildCodexAdditionalContext,
   buildCodexCoordinatorAdditionalContextEntry,
@@ -134,43 +135,43 @@ import {
   boundProviderEventForLogging,
   shouldPersistProviderEvent,
 } from "../../provider/EventNdjsonLogger.ts";
-import * as ProviderEventLoggers from "@cobyte/provider-core/server/ProviderEventLoggers";
+import * as ProviderEventLoggers from "@raylane/provider-core/server/ProviderEventLoggers";
 import { codexAppServerArgs, resolveCodexLaunchArgs } from "../../provider/codexLaunchArgs.ts";
-import { mergeProviderInstanceEnvironment } from "@cobyte/provider-core/server/instanceEnvironment";
-import * as McpProviderSession from "@cobyte/provider-core/server/mcpSession";
-import * as McpProviderSessions from "@cobyte/provider-core/server/McpProviderSessions";
+import { mergeProviderInstanceEnvironment } from "@raylane/provider-core/server/instanceEnvironment";
+import * as McpProviderSession from "@raylane/provider-core/server/mcpSession";
+import * as McpProviderSessions from "@raylane/provider-core/server/McpProviderSessions";
 import {
   MCP_APP_EXTENSION_ID,
   MCP_APP_MIME_TYPE,
   MCP_APP_OUTPUT_KEY,
   MCP_APP_RESOURCE_SCHEME,
-} from "@cobyte/shared/mcpApp";
+} from "@raylane/shared/mcpApp";
 import { snapshotMcpApp } from "../../mcpApps/McpAppSnapshot.ts";
 import {
   ProviderAdapterDriverCreateError,
   type ProviderAdapterDriverCreateInput,
-} from "@cobyte/provider-core/server/adapterDriver";
-import * as ProviderContinuationRequests from "@cobyte/provider-core/server/ProviderContinuationRequests";
-import { backgroundWorkNotification } from "@cobyte/provider-core/server/notification";
+} from "@raylane/provider-core/server/adapterDriver";
+import * as ProviderContinuationRequests from "@raylane/provider-core/server/ProviderContinuationRequests";
+import { backgroundWorkNotification } from "@raylane/provider-core/server/notification";
 import {
   makeProviderFailure,
   makeProviderFailureTurnItem,
   makeProviderRetryTurnItem,
   PROVIDER_RETRY_BUDGET_MS,
-} from "@cobyte/provider-core/server/failure";
-import { turnScopedSelectionTransition } from "@cobyte/provider-core/server/selectionTransition";
+} from "@raylane/provider-core/server/failure";
+import { turnScopedSelectionTransition } from "@raylane/provider-core/server/selectionTransition";
 import {
   isProviderNativeImageAttachment,
   providerMessageTextWithAttachmentPaths,
-} from "@cobyte/provider-core/server/attachmentPrompt";
+} from "@raylane/provider-core/server/attachmentPrompt";
 import {
   makeSubagentChildThread,
   makeSubagentConversationArtifacts,
   subagentThreadTitle,
-} from "@cobyte/provider-core/server/subagentProjection";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
-import { buildWorkspaceInstructions } from "@cobyte/provider-core/server/runtimeInstructions";
+} from "@raylane/provider-core/server/subagentProjection";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
+import { buildWorkspaceInstructions } from "@raylane/provider-core/server/runtimeInstructions";
 
 const CODEX_PROVIDER = ProviderDriverKind.make("codex");
 const CODEX_CAPACITY_MAX_RETRIES = 5;
@@ -929,7 +930,7 @@ export const buildCodexTurnStartParams = Effect.fn("CodexAdapterV2.buildCodexTur
     readonly codexInput: ReadonlyArray<CodexSchema.V2TurnStartParams__UserInput>;
     readonly runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy;
     readonly modelSelection: ModelSelection;
-    readonly hasCoByteMcp?: boolean;
+    readonly hasRaylaneMcp?: boolean;
     readonly agentFeedback?: AgentFeedbackMode;
     readonly browserToolsAvailable?: boolean;
     readonly deviceToolsAvailable?: boolean;
@@ -985,8 +986,8 @@ export const buildCodexTurnStartParams = Effect.fn("CodexAdapterV2.buildCodexTur
         { kind: "untrusted" as const, value: entry.text },
       ]),
     );
-    const cobyteContext =
-      input.hasCoByteMcp === true
+    const raylaneContext =
+      input.hasRaylaneMcp === true
         ? buildCodexAdditionalContext(
             {
               model: input.modelSelection.model,
@@ -1001,22 +1002,27 @@ export const buildCodexTurnStartParams = Effect.fn("CodexAdapterV2.buildCodexTur
           )
         : undefined;
     const standaloneCoordinatorContext =
-      cobyteContext === undefined
+      raylaneContext === undefined
         ? buildCodexCoordinatorAdditionalContextEntry(input.coordinatorInstructions)
         : {};
-    // Its own entry, so the folder list reaches the model without CoByte's MCP tools too.
+    // Its own entry, so the folder list reaches the model without Raylane's MCP tools too.
     const workspaceInstructions = buildWorkspaceInstructions(input.runtimePolicy);
     const workspaceContext =
       workspaceInstructions === ""
         ? undefined
-        : { cobyte_workspace: { kind: "application" as const, value: workspaceInstructions } };
+        : { raylane_workspace: { kind: "application" as const, value: workspaceInstructions } };
     const additionalContext =
-      cobyteContext === undefined &&
+      raylaneContext === undefined &&
       Object.keys(standaloneCoordinatorContext).length === 0 &&
       workspaceContext === undefined &&
       Object.keys(appContext).length === 0
         ? undefined
-        : { ...cobyteContext, ...standaloneCoordinatorContext, ...workspaceContext, ...appContext };
+        : {
+            ...raylaneContext,
+            ...standaloneCoordinatorContext,
+            ...workspaceContext,
+            ...appContext,
+          };
     return yield* decodeCodexTurnStartParams({
       threadId: input.nativeThreadId,
       input: input.codexInput,
@@ -1685,7 +1691,7 @@ export interface CodexAppServerClientFactoryShape {
 export class CodexAppServerClientFactory extends Context.Service<
   CodexAppServerClientFactory,
   CodexAppServerClientFactoryShape
->()("cobyte/orchestration-v2/Adapters/CodexAdapterV2/CodexAppServerClientFactory") {}
+>()("raylane/orchestration-v2/Adapters/CodexAdapterV2/CodexAppServerClientFactory") {}
 
 /** MCP startup grace in milliseconds; the 1 s default excludes cold npx/uvx servers from the first model request. */
 export const CODEX_THREAD_CONFIG = {
@@ -1697,11 +1703,11 @@ export const CODEX_THREAD_CONFIG = {
 } as const;
 
 // request_secret can wait an hour; keep Codex's MCP timeout above that.
-const CODEX_T3_MCP_TOOL_TIMEOUT_SEC = 65 * 60;
-// Holds CoByte tools Codex must call directly, never from Code Mode. Calls arrive as
-// `cobyte-direct.<tool>`; cobyteMcpToolPresentation.ts must keep resolving that form.
-const CODEX_T3_DIRECT_MCP_SERVER = "cobyte-direct";
-const CODEX_DIRECT_ONLY_T3_TOOLS = ["cobyte_thread_wait", "delegate_task"];
+const CODEX_RAYLANE_MCP_TOOL_TIMEOUT_SEC = 65 * 60;
+// Holds Raylane tools Codex must call directly, never from Code Mode. Calls arrive as
+// `raylane-direct.<tool>`; raylaneMcpToolPresentation.ts must keep resolving that form.
+const CODEX_RAYLANE_DIRECT_MCP_SERVER = "raylane-direct";
+const CODEX_DIRECT_ONLY_RAYLANE_TOOLS = ["raylane_thread_wait", "delegate_task"];
 
 /** Names of the stdio MCP servers in a `config/read` config, the ones Codex starts per thread. */
 function codexStdioMcpServerNames(mcpServers: unknown): ReadonlyArray<string> {
@@ -1730,12 +1736,12 @@ function codexThreadRuntimeParams(input: {
   readonly config: Readonly<Record<string, Schema.Json>>;
 } {
   const { mcpSession } = input;
-  const cobyteServer =
+  const raylaneServer =
     mcpSession === undefined
       ? undefined
       : {
           url: mcpSession.endpoint,
-          tool_timeout_sec: CODEX_T3_MCP_TOOL_TIMEOUT_SEC,
+          tool_timeout_sec: CODEX_RAYLANE_MCP_TOOL_TIMEOUT_SEC,
           http_headers: { Authorization: mcpSession.authorizationHeader },
         };
   return {
@@ -1756,16 +1762,19 @@ function codexThreadRuntimeParams(input: {
               ]),
             ),
           }),
-      ...(cobyteServer === undefined
+      ...(raylaneServer === undefined
         ? {}
         : {
-            // Override only T3's servers so launch-argument MCP servers survive.
-            "mcp_servers.cobyte": { ...cobyteServer, disabled_tools: CODEX_DIRECT_ONLY_T3_TOOLS },
+            // Override only Raylane's servers so launch-argument MCP servers survive.
+            "mcp_servers.raylane": {
+              ...raylaneServer,
+              disabled_tools: CODEX_DIRECT_ONLY_RAYLANE_TOOLS,
+            },
             // Code Mode runs a blocking wait or delegate wait as a nested call, and the model
             // keeps polling it. A second, direct-only registration makes it a plain tool call.
-            [`mcp_servers.${CODEX_T3_DIRECT_MCP_SERVER}`]: {
-              ...cobyteServer,
-              enabled_tools: CODEX_DIRECT_ONLY_T3_TOOLS,
+            [`mcp_servers.${CODEX_RAYLANE_DIRECT_MCP_SERVER}`]: {
+              ...raylaneServer,
+              enabled_tools: CODEX_DIRECT_ONLY_RAYLANE_TOOLS,
               omit_tools_from: ["code_mode", "deferred"],
             },
           }),
@@ -1844,7 +1853,7 @@ const CODEX_THREAD_ENV_CONFIG_KEY = `shell_environment_policy.set.${PortScanner.
 
 /**
  * One app-server serves every Codex thread on an instance, so each frame is routed to the
- * CoByte thread it belongs to. Frames tied to no thread, such as `initialize`, go to the global log.
+ * Raylane thread it belongs to. Frames tied to no thread, such as `initialize`, go to the global log.
  */
 function makeCodexProtocolThreadRouter() {
   const threadIdsByNativeId = new Map<string, ThreadId>();
@@ -2020,7 +2029,7 @@ export const layerAppServerClientFactory: Layer.Layer<
               }),
           ),
         );
-        // Its shells carry each thread's COBYTE_THREAD_ID, so port discovery reads listeners' threads.
+        // Its shells carry each thread's RAYLANE_THREAD_ID, so port discovery reads listeners' threads.
         yield* Effect.acquireRelease(Effect.sync(portDiscovery.trackAgent), (release) =>
           Effect.sync(release),
         );
@@ -4072,7 +4081,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
           });
 
         const resolveCodexAttachment = Effect.fn("CodexAdapterV2.resolveCodexAttachment")(
-          function* (attachment: ChatAttachment) {
+          function* (attachment: ChatAttachment, evaluating: boolean) {
             const attachmentPath = resolveAttachmentPath({
               attachmentsDir: serverConfig.attachmentsDir,
               attachment,
@@ -4091,6 +4100,8 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
                   }),
               ),
             );
+            if (evaluating && !bytes.length)
+              return yield* ProviderAdapter.missingVisualEvidence(CODEX_PROVIDER);
             return {
               type: "image" as const,
               url: `data:${attachment.mimeType};base64,${Buffer.from(bytes).toString("base64")}`,
@@ -4099,16 +4110,14 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
         );
 
         const toCodexInput = Effect.fn("CodexAdapterV2.toCodexInput")(function* (
-          turnInput: Pick<
-            | ProviderAdapter.ProviderAdapterV2TurnInput
-            | ProviderAdapter.ProviderAdapterV2SteerInput,
-            "message"
-          >,
+          turnInput: Pick<ProviderAdapter.ProviderAdapterV2TurnInput, "message" | "appThread">,
         ) {
           const inputItems: Array<CodexSchema.V2TurnStartParams__UserInput> = [];
+          const evaluating = isReadOnlyDelegate(turnInput.appThread);
           const text = yield* providerMessageTextWithAttachmentPaths({
             text: codexSkillMentionText(turnInput.message.text),
             attachments: turnInput.message.attachments,
+            omitImagePaths: evaluating,
             resolveExtractedTextPath: (path) =>
               DocumentText.resolveExtractedTextPath(path).pipe(
                 Effect.provideService(FileSystem.FileSystem, fileSystem),
@@ -4122,10 +4131,22 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
               text,
             });
           }
+          const images = turnInput.message.attachments.filter(isProviderNativeImageAttachment);
+          if (
+            evaluating &&
+            images.length !==
+              turnInput.message.attachments.filter((item) => item.type === "image").length
+          ) {
+            return yield* ProviderAdapter.missingVisualEvidence(CODEX_PROVIDER);
+          }
           const attachmentItems = yield* Effect.forEach(
-            turnInput.message.attachments.filter(isProviderNativeImageAttachment),
-            resolveCodexAttachment,
+            images,
+            (image) => resolveCodexAttachment(image, evaluating),
             { concurrency: 1 },
+          ).pipe(
+            Effect.mapError((error) =>
+              evaluating ? ProviderAdapter.missingVisualEvidence(CODEX_PROVIDER) : error,
+            ),
           );
           inputItems.push(...attachmentItems);
           if (inputItems.length === 0) {
@@ -6328,7 +6349,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
                 payload,
               );
             }
-            // T3's Full access policy is granular, under which Codex still asks before commands it
+            // Raylane's Full access policy is granular, under which Codex still asks before commands it
             // deems dangerous. Managed-network asks enforce the user's allowlist, so they still ask.
             if (
               isUnrestrictedCodexFullAccess(context.input.runtimePolicy) &&
@@ -8073,7 +8094,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
               codexInput,
               runtimePolicy: turnInput.runtimePolicy,
               modelSelection: turnInput.modelSelection,
-              hasCoByteMcp: mcpSession !== undefined,
+              hasRaylaneMcp: mcpSession !== undefined,
               agentFeedback: turnInput.agentFeedback ?? "off",
               browserToolsAvailable: mcpSession?.browserToolsAvailable ?? true,
               deviceToolsAvailable: mcpSession?.capabilities?.has("device") ?? false,
@@ -8717,7 +8738,10 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
               }
 
               yield* applyServiceTier(threadId, turnInput.modelSelection);
-              const codexInput = yield* toCodexInput(turnInput);
+              const codexInput = yield* toCodexInput({
+                message: turnInput.message,
+                appThread: activeTurn.input.appThread,
+              });
               // turn/steer takes no additionalContext, so notes the thread has not been sent go
               // as quoted user input, the way restoreAdditionalContext resends them.
               const sentContext = (yield* Ref.get(additionalContextByThread)).get(threadId);
@@ -9397,7 +9421,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
                   catch: () =>
                     new ProviderMcpSignInError({
                       server,
-                      detail: `Codex returned a sign-in page for ${server} that CoByte can't open.`,
+                      detail: `Codex returned a sign-in page for ${server} that Raylane can't open.`,
                     }),
                 });
                 const redirectUri = params.get("redirect_uri");

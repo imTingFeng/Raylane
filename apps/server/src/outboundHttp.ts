@@ -8,7 +8,7 @@ import {
   type EgressGuardController,
   type EgressPolicy,
   type UndiciModuleLike,
-} from "@cobyte/plugin-kernel/egressGuard"; // cobyte-seam-import:egress-guard-mount
+} from "@raylane/plugin-kernel/egressGuard"; // cobyte-seam-import:egress-guard-mount
 
 // undici is external to the CLI bundle; Node single-executables can load it from disk only with require.
 const requireUndici = NodeModule.createRequire(import.meta.url);
@@ -46,7 +46,7 @@ type TypeOfServiceSocket = {
 // Bundled undici calls this from a socket callback without catching. On macOS,
 // EINVAL after a peer reset must not exit the server over an optional QoS hint.
 export function ignoreMacosTypeOfServiceEinval(
-  // oxlint-disable-next-line cobyte/no-global-process-runtime -- Runs before ACP dispatch without loading the Effect graph.
+  // oxlint-disable-next-line raylane/no-global-process-runtime -- Runs before ACP dispatch without loading the Effect graph.
   platform = process.platform,
   socketPrototype: TypeOfServiceSocket = NodeNet.Socket.prototype as TypeOfServiceSocket,
 ): void {

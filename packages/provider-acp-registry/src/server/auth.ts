@@ -2,7 +2,7 @@ import {
   ProviderSetupError,
   type ProviderAuthMethod,
   type ProviderInstanceId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import type { AcpRegistrySettings } from "../settings.ts";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as NodeUtil from "node:util";
@@ -19,12 +19,12 @@ import * as Schema from "effect/Schema";
 import type * as AcpSchema from "effect-acp/compat";
 import * as EffectAcpErrors from "effect-acp/errors";
 
-import * as PtyAdapter from "@cobyte/shared/PtyAdapter";
-import * as ProviderAuthFlow from "@cobyte/provider-core/server/providerAuthFlow";
+import * as PtyAdapter from "@raylane/shared/PtyAdapter";
+import * as ProviderAuthFlow from "@raylane/provider-core/server/providerAuthFlow";
 import { normalizeAcpRegistryAuthMethods, normalizeAcpRegistryWebUrl } from "./probe.ts";
 import * as AcpRegistrySupport from "./AcpRegistrySupport.ts";
 import * as AcpRegistryRuntimeCoordinator from "./AcpRegistryRuntimeCoordinator.ts";
-import * as AcpSessionRuntime from "@cobyte/provider-acp/server/AcpSessionRuntime";
+import * as AcpSessionRuntime from "@raylane/provider-acp/server/AcpSessionRuntime";
 
 const isAcpRequestError = Schema.is(EffectAcpErrors.AcpRequestError);
 
@@ -115,7 +115,7 @@ export const makeAcpRegistryAuth = Effect.fn("makeAcpRegistryAuth")(function* (o
               fs: { readTextFile: false, writeTextFile: false },
               terminal: false,
             },
-            clientInfo: { name: "cobyte-provider-auth", version: "0.0.0" },
+            clientInfo: { name: "raylane-provider-auth", version: "0.0.0" },
           }).pipe(
             Layer.provide(
               Layer.mergeAll(

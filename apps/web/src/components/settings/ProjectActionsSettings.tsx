@@ -1,17 +1,17 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import { useScopedSettingsWriteAllowed } from "./useScopedSettings";
-import { AuthSettingsWriteScope } from "@cobyte/contracts";
-import { EnvironmentId, type CoByteProjectFileScript } from "@cobyte/contracts";
+import { AuthSettingsWriteScope } from "@raylane/contracts";
+import { EnvironmentId, type RaylaneProjectFileScript } from "@raylane/contracts";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
-import { DEFAULT_RESOLVED_KEYBINDINGS } from "@cobyte/shared/keybindings";
+} from "@raylane/client-runtime/state/runtime";
+import { DEFAULT_RESOLVED_KEYBINDINGS } from "@raylane/shared/keybindings";
 import { ChevronDownIcon, PlusIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
 import { useState } from "react";
-import { useCoByteProjectFileState } from "../../hooks/useCoByteProjectFileScripts";
+import { useRaylaneProjectFileState } from "../../hooks/useRaylaneProjectFileScripts";
 import { useEnvironments } from "../../state/environments";
 import {
   EMPTY_PROJECT_SCRIPT_INPUT,
@@ -75,11 +75,11 @@ export function ProjectActionsSettings() {
   );
 
   const representativeMember = target?.projectId ? memberById.get(target.projectId) : undefined;
-  const cobyteFile = useCoByteProjectFileState(
+  const raylaneFile = useRaylaneProjectFileState(
     representativeMember?.environmentId ?? EnvironmentId.make("none"),
     representativeMember?.workspaceRoot ?? null,
   );
-  const importableScripts = cobyteFile.scripts.filter(
+  const importableScripts = raylaneFile.scripts.filter(
     (fileScript) =>
       !scripts.some(
         (script) =>
@@ -87,7 +87,7 @@ export function ProjectActionsSettings() {
           script.name.toLowerCase() === fileScript.name.toLowerCase(),
       ),
   );
-  const importFileScript = async (fileScript: CoByteProjectFileScript) => {
+  const importFileScript = async (fileScript: RaylaneProjectFileScript) => {
     const payload: NewProjectScriptInput = {
       name: fileScript.name,
       command: fileScript.command,
@@ -146,7 +146,7 @@ export function ProjectActionsSettings() {
                 <MenuPopup align="end">
                   <MenuGroup>
                     <MenuGroupLabel>
-                      <T>Import from cobyte.json</T>
+                      <T>Import from raylane.json</T>
                     </MenuGroupLabel>
                     <p className="px-2 pb-2 text-pretty text-sm text-muted-foreground">
                       <T>Add actions declared by this checkout without editing them first.</T>
@@ -197,11 +197,11 @@ export function ProjectActionsSettings() {
           onEdit={(script) => setRequest(editorRequestForScript(script, keybindings))}
         />
       )}
-      {cobyteFile.status === "invalid" ? (
+      {raylaneFile.status === "invalid" ? (
         <SettingsRow
-          title={gt("cobyte.json is invalid")}
+          title={gt("raylane.json is invalid")}
           description={gt(
-            "A cobyte.json exists in this checkout but fails to parse, so every action and icon it declares is ignored. Check the JSON syntax and icon values.",
+            "A raylane.json exists in this checkout but fails to parse, so every action and icon it declares is ignored. Check the JSON syntax and icon values.",
           )}
           className="text-warning"
         />

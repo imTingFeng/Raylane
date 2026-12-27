@@ -1,5 +1,5 @@
-import { AVAILABLE_CONNECTION_STATE } from "@cobyte/client-runtime/connection";
-import { EnvironmentId, type ServerConfig, type ServerSelfUpdateOutcome } from "@cobyte/contracts";
+import { AVAILABLE_CONNECTION_STATE } from "@raylane/client-runtime/connection";
+import { EnvironmentId, type ServerConfig, type ServerSelfUpdateOutcome } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -22,7 +22,7 @@ function relaunchWhileRestarting(environmentId: EnvironmentId, updateId?: string
   vi.useFakeTimers({ now });
   const store = new Map([
     [
-      "cobyte:update-everything-result:v1",
+      "raylane:update-everything-result:v1",
       JSON.stringify({
         savedAt: now,
         localVersion: null,

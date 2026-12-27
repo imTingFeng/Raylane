@@ -6,7 +6,7 @@ import {
   TurnItemId,
   type SharedWorktreeCoordinationSnapshot,
   type SharedWorktreeSerializationMode,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 

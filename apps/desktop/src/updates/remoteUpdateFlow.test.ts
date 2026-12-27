@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import type { DesktopUpdateState } from "@cobyte/contracts";
+import type { DesktopUpdateState } from "@raylane/contracts";
 
 import {
   MAX_REMOTE_UPDATE_DOWNLOADS,

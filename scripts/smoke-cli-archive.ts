@@ -14,8 +14,8 @@ import * as Stream from "effect/Stream";
 import { Command, Flag } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import * as NetService from "@cobyte/shared/Net";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as NetService from "@raylane/shared/Net";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import { windowsSystemTar } from "./lib/windows-tar.ts";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 
@@ -66,7 +66,7 @@ const smokeCliArchive = Effect.fn("smokeCliArchive")(function* (input: {
   const path = yield* Path.Path;
   const platform = yield* HostProcess.Platform;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const scratch = yield* fs.makeTempDirectory({ prefix: "t3-cli-smoke-" });
+  const scratch = yield* fs.makeTempDirectory({ prefix: "raylane-cli-smoke-" });
   // Windows can briefly retain executable locks; cleanup retries but must not fail a successful smoke check.
   yield* Effect.addFinalizer(() =>
     fs.remove(scratch, { recursive: true }).pipe(
@@ -96,7 +96,7 @@ const smokeCliArchive = Effect.fn("smokeCliArchive")(function* (input: {
     });
   }
   const contentDir = path.join(scratch, root);
-  const executable = path.join(contentDir, platform === "win32" ? "cobyte.exe" : "cobyte");
+  const executable = path.join(contentDir, platform === "win32" ? "raylane.exe" : "raylane");
   const bundledLibatomic = path.join(contentDir, "lib/libatomic.so.1");
   for (const required of [
     executable,
@@ -121,7 +121,7 @@ const smokeCliArchive = Effect.fn("smokeCliArchive")(function* (input: {
       (yield* fs.realPath(loaded)) !== (yield* fs.realPath(bundledLibatomic))
     ) {
       return yield* new CliArchiveSmokeError({
-        step: "checking that t3 loads the bundled libatomic",
+        step: "checking that raylane loads the bundled libatomic",
         detail: ldd,
       });
     }
@@ -135,9 +135,9 @@ const smokeCliArchive = Effect.fn("smokeCliArchive")(function* (input: {
     });
   }
 
-  // The service launcher loads outside the embedded CLI; without COBYTE_HOME it exits right away.
+  // The service launcher loads outside the embedded CLI; without RAYLANE_HOME it exits right away.
   const launcher = yield* runExecutable(executable, ["__service-launcher"], contentDir);
-  if (launcher.exitCode !== 1 || !launcher.stderr.includes("COBYTE_HOME is required")) {
+  if (launcher.exitCode !== 1 || !launcher.stderr.includes("RAYLANE_HOME is required")) {
     return yield* new CliArchiveSmokeError({
       step: "running __service-launcher",
       detail: `exit ${String(launcher.exitCode)}\n${launcher.stdout}${launcher.stderr}`,
@@ -159,10 +159,10 @@ const smokeCliArchive = Effect.fn("smokeCliArchive")(function* (input: {
           USERPROFILE: home,
           TMPDIR: scratch,
           TEMP: scratch,
-          COBYTE_HOME: home,
+          RAYLANE_HOME: home,
           // The archive has a release channel built in, so its events would
           // look like a real new install.
-          COBYTE_TELEMETRY_ENABLED: "false",
+          RAYLANE_TELEMETRY_ENABLED: "false",
         },
         extendEnv: false,
       },

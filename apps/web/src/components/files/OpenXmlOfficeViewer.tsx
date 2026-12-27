@@ -1,5 +1,5 @@
 import { useStableCallback } from "~/hooks/useStableCallback";
-import type { OfficePreviewKind } from "@cobyte/shared/filePreview";
+import type { OfficePreviewKind } from "@raylane/shared/filePreview";
 import { msg, T, useGT } from "gt-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { m } from "~/i18n/messages";
@@ -51,7 +51,7 @@ export default function OfficeViewer(props: {
   const fail = useStableCallback((cause: unknown) =>
     setError(previewErrorText(cause, m(msg("Could not render this Office document.")))),
   );
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Own the Open XML fetch, preparation worker, and timeout for this source and release them on cleanup.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Own the Open XML fetch, preparation worker, and timeout for this source and release them on cleanup.
   useEffect(() => {
     if ((props.sizeBytes ?? 0) > OFFICE_PREVIEW_MAX_BYTES) {
       // Metadata bounds are checked before fetching or starting an engine.

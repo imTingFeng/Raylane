@@ -12,7 +12,7 @@ import type {
   CoordinatorReviewTrigger,
   CoordinatorReviewVerdict,
   ModelSelection,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { stableStringify } from "./relaySigning.ts";
 
 export const AI_REVIEW_PROTOCOL_REVISION = "ai-review/v1";

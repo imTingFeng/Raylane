@@ -1,4 +1,4 @@
-import { EnvironmentId, ThreadId } from "@cobyte/contracts";
+import { EnvironmentId, ThreadId } from "@raylane/contracts";
 import { expect, it } from "vite-plus/test";
 
 import { closingTerminalIds, holdTerminalIdWhileClosing } from "./closingTerminals";

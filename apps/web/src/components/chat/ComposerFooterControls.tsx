@@ -1,5 +1,5 @@
-import type { ModelSelection, ProviderInstanceId, RuntimeMode } from "@cobyte/contracts";
-import { createModelSelection } from "@cobyte/shared/model";
+import type { ModelSelection, ProviderInstanceId, RuntimeMode } from "@raylane/contracts";
+import { createModelSelection } from "@raylane/shared/model";
 import { T, useGT, useMessages } from "gt-react";
 import { type ComponentProps, memo, useId, useRef, useState } from "react";
 

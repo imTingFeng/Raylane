@@ -1,4 +1,4 @@
-import { createRelayEnvironmentDiscoveryAtoms } from "@cobyte/client-runtime/state/relay";
+import { createRelayEnvironmentDiscoveryAtoms } from "@raylane/client-runtime/state/relay";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 

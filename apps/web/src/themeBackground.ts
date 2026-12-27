@@ -1,6 +1,6 @@
-import { resolveAssetUrl } from "@cobyte/client-runtime/state/assets";
-import { executeAtomQuery } from "@cobyte/client-runtime/state/runtime";
-import type { EnvironmentId } from "@cobyte/contracts";
+import { resolveAssetUrl } from "@raylane/client-runtime/state/assets";
+import { executeAtomQuery } from "@raylane/client-runtime/state/runtime";
+import type { EnvironmentId } from "@raylane/contracts";
 
 import { appAtomRegistry, subscribeAtomChanges } from "./rpc/atomRegistry";
 import { assetEnvironment } from "./state/assets";

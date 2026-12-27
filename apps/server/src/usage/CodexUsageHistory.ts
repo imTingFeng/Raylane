@@ -1,6 +1,6 @@
-import { ModelSelection } from "@cobyte/contracts";
-import type { UsageSpeed } from "@cobyte/provider-core/server/usage";
-import * as NodeSqliteClient from "@cobyte/shared/nodeSqliteClient";
+import { ModelSelection } from "@raylane/contracts";
+import type { UsageSpeed } from "@raylane/provider-core/server/usage";
+import * as NodeSqliteClient from "@raylane/shared/nodeSqliteClient";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -38,7 +38,7 @@ export class CodexUsageHistory extends Context.Service<
       CodexUsageHistoryReadError
     >;
   }
->()("cobyte/usage/CodexUsageHistory") {}
+>()("raylane/usage/CodexUsageHistory") {}
 
 const make = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;

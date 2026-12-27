@@ -9,8 +9,8 @@ import {
   ProjectId,
   ProviderInstanceId,
   ThreadId,
-} from "@cobyte/contracts";
-import { resolveProjectSettings } from "@cobyte/shared/projectSettings";
+} from "@raylane/contracts";
+import { resolveProjectSettings } from "@raylane/shared/projectSettings";
 import * as Cause from "effect/Cause";
 import * as Console from "effect/Console";
 import * as Context from "effect/Context";
@@ -18,6 +18,7 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import { workAdmission } from "./localHost/workAdmission.ts";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
@@ -75,7 +76,7 @@ export class ServerRuntimeStartup extends Context.Service<
       effect: Effect.Effect<A, E>,
     ) => Effect.Effect<A, E | ServerRuntimeStartupError>;
   }
->()("cobyte/serverRuntimeStartup") {}
+>()("raylane/serverRuntimeStartup") {}
 
 interface QueuedCommand {
   readonly run: Effect.Effect<void, never>;
@@ -321,7 +322,7 @@ const resolveStartupBrowserTarget = Effect.gen(function* () {
 
 /** Prints the one-time admin pairing URL to stdout only; logger records reach trace files and collectors. */
 export const announceStartupPairingUrl = (pairingUrl: string) =>
-  Effect.logInfo("Authentication required. Open CoByte using the pairing URL.").pipe(
+  Effect.logInfo("Authentication required. Open Raylane using the pairing URL.").pipe(
     Effect.andThen(Console.log(`  pairingUrl: ${pairingUrl}`)),
   );
 
@@ -355,6 +356,7 @@ const runStartupPhase = <A, E, R>(phase: string, effect: Effect.Effect<A, E, R>)
 
 interface StartupOptions {
   readonly activate?: Effect.Effect<void>;
+  readonly awaitDiscovery?: Effect.Effect<void>;
   readonly awaitAuxiliaryParked?: Effect.Effect<void>;
   readonly abort?: (error: ServerRuntimeStartupError) => Effect.Effect<void>;
 }
@@ -556,7 +558,11 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
 
     yield* forkParked(
       Effect.gen(function* () {
+        // Do not print a pairing token or open a browser for a host that cannot become ready.
+        yield* commandGate.awaitCommandReady;
         if (serverConfig.startupPresentation === "headless") {
+          // A managed host issues credentials only after a local pairing request.
+          if (yield* workAdmission) return;
           yield* Effect.logDebug("startup phase: headless access info");
           const accessInfo = yield* issueHeadlessServeAccessInfo();
           yield* runStartupPhase(
@@ -601,6 +607,7 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
     );
 
     yield* options?.activate ?? Effect.void;
+    yield* options?.awaitDiscovery ?? Effect.void;
     yield* Effect.logDebug("Accepting commands");
     yield* commandGate.signalCommandReady;
     yield* Effect.logDebug("startup phase: publishing ready event");

@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { DesktopUpdateCenterState } from "@cobyte/contracts";
+import type { DesktopUpdateCenterState } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";

@@ -7,8 +7,8 @@ import {
   issueTrackerBindings,
   issueTrackerScopeOptions,
   issueTrackerSummary,
-} from "@cobyte/client-runtime/state/issue-trackers";
-import { squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/issue-trackers";
+import { squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
 import { T, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, ExternalLinkIcon, PlusIcon, XIcon } from "lucide-react";
 import { useState, type ElementType } from "react";
@@ -17,7 +17,7 @@ import type {
   IssueTrackerConnection,
   IssueTrackerConnectionList,
   ProjectId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import { useEnvironmentQuery } from "../../state/query";
 import { issueTrackerEnvironment } from "../../state/issueTrackers";

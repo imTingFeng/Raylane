@@ -2,7 +2,7 @@ import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  CoBytePluginManifest,
+  RaylanePluginManifest,
   PluginRegistryDocument,
   computeProfileKey,
   defineServerPlugin,
@@ -12,14 +12,14 @@ import {
   selectRegistryAssetForPlatform,
 } from "./index.ts";
 
-const decodeManifestSync = Schema.decodeUnknownSync(CoBytePluginManifest);
+const decodeManifestSync = Schema.decodeUnknownSync(RaylanePluginManifest);
 const decodeRegistrySync = Schema.decodeUnknownSync(PluginRegistryDocument);
 
-describe("@cobyte/plugin-sdk public contract", () => {
+describe("@raylane/plugin-sdk public contract", () => {
   it("validates manifests and preserves server plugin definitions", () => {
     const manifest = decodeManifestSync({
-      id: "community.hello-cobyte",
-      name: "Hello CoByte",
+      id: "community.hello-raylane",
+      name: "Hello Raylane",
       description: "Minimal example plugin",
       version: "0.1.0",
       apiVersion: "1.0.0",
@@ -43,8 +43,8 @@ describe("@cobyte/plugin-sdk public contract", () => {
       },
     });
 
-    expect(plugin.manifest.id).toBe("community.hello-cobyte");
-    expect(isValidRpcNamespace("plugins.community.hello-cobyte.greet")).toBe(true);
+    expect(plugin.manifest.id).toBe("community.hello-raylane");
+    expect(isValidRpcNamespace("plugins.community.hello-raylane.greet")).toBe(true);
     expect(isValidRpcNamespace("invalid.namespace")).toBe(false);
   });
 
@@ -63,8 +63,8 @@ describe("@cobyte/plugin-sdk public contract", () => {
       keyId: "official-v1",
       plugins: [
         {
-          id: "community.hello-cobyte",
-          name: "Hello CoByte",
+          id: "community.hello-raylane",
+          name: "Hello Raylane",
           description: "Example plugin",
           version: "0.1.0",
           minApiVersion: "1.0.0",
@@ -75,7 +75,7 @@ describe("@cobyte/plugin-sdk public contract", () => {
           assets: [
             {
               platform: "noarch",
-              url: "https://github.com/kaku1210/CoByte/releases/download/v0.1.0/hello.tgz",
+              url: "https://github.com/imTingFeng/Raylane/releases/download/v0.1.0/hello.tgz",
               sha256: "a".repeat(64),
               sizeBytes: 1024,
             },

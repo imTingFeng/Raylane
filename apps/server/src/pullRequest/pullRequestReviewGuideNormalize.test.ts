@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { PullRequestReviewGuideStop } from "@cobyte/contracts";
-import type { ReviewGuideGenerationResult } from "@cobyte/provider-core/server/textGeneration";
+import type { PullRequestReviewGuideStop } from "@raylane/contracts";
+import type { ReviewGuideGenerationResult } from "@raylane/provider-core/server/textGeneration";
 
 import { normalizeReviewGuide, parseReviewGuideChange } from "./pullRequestReviewGuideNormalize.ts";
 

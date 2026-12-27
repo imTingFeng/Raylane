@@ -1,5 +1,5 @@
-import { runAtomCommand } from "@cobyte/client-runtime/state/runtime";
-import { readCodexAuthDelivery } from "@cobyte/shared/codexAuthHandoff";
+import { runAtomCommand } from "@raylane/client-runtime/state/runtime";
+import { readCodexAuthDelivery } from "@raylane/shared/codexAuthHandoff";
 import { msg } from "gt-react";
 
 import { toastManager } from "./components/ui/toast";

@@ -6,9 +6,9 @@ import {
   ProviderInstanceId,
   ThreadId,
   TurnItemId,
-} from "@cobyte/contracts";
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
-import { threadContextRecord } from "@cobyte/shared/composerContextReferences";
+} from "@raylane/contracts";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import { threadContextRecord } from "@raylane/shared/composerContextReferences";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   DraftId,

@@ -2,9 +2,9 @@ import {
   normalizeDesktopUpdateChannel,
   type DesktopUpdateChannel,
   type DesktopUpdateReleaseNote,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
-import { cliReleaseChannelOf, desktopUpdateChannelOf } from "@cobyte/shared/cliRelease";
+import { cliReleaseChannelOf, desktopUpdateChannelOf } from "@raylane/shared/cliRelease";
 
 interface ElectronReleaseNoteInfo {
   readonly version: string;

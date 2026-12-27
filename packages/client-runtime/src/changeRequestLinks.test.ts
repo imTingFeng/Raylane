@@ -3,7 +3,7 @@ import {
   ProjectId,
   type RepositoryIdentity,
   SourceControlProviderKind,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -21,17 +21,17 @@ describe("findProjectForChangeRequest", () => {
   it("matches a nested GitLab group by the whole path below the host", () => {
     const projects = [
       project({
-        canonicalKey: "gitlab.com/cobyte/platform/cobyte",
+        canonicalKey: "gitlab.com/raylane/platform/raylane",
         provider: SourceControlProviderKind.make("gitlab"),
-        displayName: "cobyte/platform/cobyte",
-        owner: "cobyte",
-        name: "cobyte",
+        displayName: "raylane/platform/raylane",
+        owner: "raylane",
+        name: "raylane",
       }),
     ];
     expect(
       findProjectForChangeRequest(projects, {
         host: "gitlab.com",
-        repository: "cobyte/platform/cobyte",
+        repository: "raylane/platform/raylane",
         number: 42,
       }),
     ).toBe(projects[0]);
@@ -40,16 +40,16 @@ describe("findProjectForChangeRequest", () => {
   it("claims nothing for a lookalike host, which is what keeps a link a link", () => {
     const projects = [
       project({
-        canonicalKey: "github.com/kaku1210/CoByte",
+        canonicalKey: "github.com/imTingFeng/Raylane",
         provider: SourceControlProviderKind.make("github"),
-        owner: "kaku1210",
-        name: "CoByte",
+        owner: "imTingFeng",
+        name: "Raylane",
       }),
     ];
     expect(
       findProjectForChangeRequest(projects, {
         host: "github.com-evil.test",
-        repository: "kaku1210/CoByte",
+        repository: "imTingFeng/Raylane",
         number: 1,
       }),
     ).toBeUndefined();

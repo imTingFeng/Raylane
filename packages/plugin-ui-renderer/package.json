@@ -1,23 +1,23 @@
 {
-  "name": "@cobyte/plugin-ui-renderer",
+  "name": "@raylane/plugin-ui-renderer",
   "version": "0.1.0",
   "private": true,
-  "description": "Zero-dependency declarative 12-primitive UI protocol, sandbox bridge, and signed ESM/WASM UI module contract for CoByte plugins.",
+  "description": "Zero-dependency declarative 12-primitive UI protocol, sandbox bridge, and signed ESM/WASM UI module contract for Raylane plugins.",
   "keywords": [
-    "cobyte",
-    "cobyte-plugin",
     "declarative-ui",
     "plugin-ui",
+    "raylane",
+    "raylane-plugin",
     "sandbox-bridge"
   ],
-  "homepage": "https://github.com/kaku1210/CoByte#readme",
+  "homepage": "https://github.com/imTingFeng/Raylane#readme",
   "bugs": {
-    "url": "https://github.com/kaku1210/CoByte/issues"
+    "url": "https://github.com/imTingFeng/Raylane/issues"
   },
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kaku1210/CoByte.git",
+    "url": "git+https://github.com/imTingFeng/Raylane.git",
     "directory": "packages/plugin-ui-renderer"
   },
   "files": [
@@ -81,7 +81,7 @@
   "engines": {
     "node": ">=20.11.0"
   },
-  "cobytePublish": {
-    "publicName": "@cobyte-dev/plugin-ui-renderer"
+  "raylanePublish": {
+    "publicName": "@raylane/plugin-ui-renderer"
   }
 }

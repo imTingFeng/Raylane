@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import type { UsageProviderKind } from "@cobyte/contracts";
+import type { UsageProviderKind } from "@raylane/contracts";
 import * as Schema from "effect/Schema";
 
 import {
@@ -8,7 +8,7 @@ import {
   type CachedFile,
   type ScanCache,
 } from "./usageScanCache.ts";
-import type { TranscriptUsageFormat, UsageRecord } from "@cobyte/provider-core/server/usage";
+import type { TranscriptUsageFormat, UsageRecord } from "@raylane/provider-core/server/usage";
 
 import { TEST_FORMAT_MAP } from "./usageTestFormats.ts";
 import { initialCodexScanState, parseCodexLine } from "../provider/Drivers/codexUsage.ts";

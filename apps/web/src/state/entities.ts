@@ -8,18 +8,18 @@ import type {
   EnvironmentThreadStructure,
   ThreadStructure,
   ThreadStructureVisibleTurnItem,
-} from "@cobyte/client-runtime/state/shell";
+} from "@raylane/client-runtime/state/shell";
 import {
   EMPTY_THREAD_HISTORY_META,
   type EnvironmentThreadStatus,
   type ThreadHistoryMeta,
-} from "@cobyte/client-runtime/state/threads";
+} from "@raylane/client-runtime/state/threads";
 import {
   arrayElementsEqual,
   parseThreadKey,
   threadKey,
-} from "@cobyte/client-runtime/state/entities";
-import type { ScopedProjectRef, ScopedThreadRef } from "@cobyte/contracts";
+} from "@raylane/client-runtime/state/entities";
+import type { ScopedProjectRef, ScopedThreadRef } from "@raylane/contracts";
 import type {
   EnvironmentId,
   OrchestrationV2ProjectedTurnItem,
@@ -28,8 +28,8 @@ import type {
   NodeId,
   ThreadId,
   TurnItemId,
-} from "@cobyte/contracts";
-import type { ThreadCheckpointSummary } from "@cobyte/client-runtime/state/thread-checkpoints";
+} from "@raylane/contracts";
+import type { ThreadCheckpointSummary } from "@raylane/client-runtime/state/thread-checkpoints";
 import { Atom } from "effect/reactivity";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentProjects } from "./projects";
@@ -595,7 +595,7 @@ export function readResponseSubagents(
           }),
         )
         ?.title.trim() ||
-      // oxlint-disable-next-line cobyte/no-untranslated-copy -- subagent title stored in the reply record sent to the agent
+      // oxlint-disable-next-line raylane/no-untranslated-copy -- subagent title stored in the reply record sent to the agent
       "Agent",
   }));
 }

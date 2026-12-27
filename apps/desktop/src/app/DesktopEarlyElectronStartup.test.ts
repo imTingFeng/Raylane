@@ -13,7 +13,7 @@ describe("DesktopEarlyElectronStartup", () => {
 
   it("reads the persisted linux password-store preference before Electron is ready", () => {
     const preference = resolveEarlyLinuxPasswordStorePreference({
-      env: { COBYTE_HOME: "/home/user/.t3-test" },
+      env: { RAYLANE_HOME: "/home/user/.t3-test" },
       homeDirectory: "/home/user",
       joinPath,
       readFileString: (path) => {
@@ -25,9 +25,22 @@ describe("DesktopEarlyElectronStartup", () => {
     assert.equal(preference, "kwallet6");
   });
 
+  it("reads standalone settings before readiness even with a dev server in the shell", () => {
+    const preference = resolveEarlyLinuxPasswordStorePreference({
+      env: { RAYLANE_DESKTOP_CLIENT_ONLY: "true", VITE_DEV_SERVER_URL: "http://localhost:5173" },
+      homeDirectory: "/home/user",
+      joinPath,
+      readFileString: (path) => {
+        assert.equal(path, "/home/user/.raylane/client/desktop-settings.json");
+        return JSON.stringify({ linuxPasswordStore: "kwallet6" });
+      },
+    });
+    assert.equal(preference, "kwallet6");
+  });
+
   it("accepts JSONC in the early desktop settings file", () => {
     const preference = resolveEarlyLinuxPasswordStorePreference({
-      env: { COBYTE_HOME: "/home/user/.t3-test" },
+      env: { RAYLANE_HOME: "/home/user/.t3-test" },
       homeDirectory: "/home/user",
       joinPath,
       readFileString: () => `{
@@ -133,7 +146,7 @@ describe("DesktopEarlyElectronStartup", () => {
 
 describe("Linux device scale persistence failures", () => {
   const input = {
-    env: { COBYTE_HOME: "/isolated" },
+    env: { RAYLANE_HOME: "/isolated" },
     homeDirectory: "/home/user",
     joinPath: NodePath.posix.join,
   };

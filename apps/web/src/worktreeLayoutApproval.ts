@@ -1,11 +1,11 @@
-import { runAtomCommand, squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
+import { runAtomCommand, squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
 import {
   AuthFilesystemReadScope,
   AuthTerminalOperateScope,
   type EnvironmentId,
   type ProjectId,
   type WorktreeLayoutCommand,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { msg } from "gt-react";
 
 import { m } from "./i18n/messages";

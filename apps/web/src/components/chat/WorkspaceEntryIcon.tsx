@@ -1,5 +1,5 @@
-import type { EnvironmentId } from "@cobyte/contracts";
-import { formatAttachmentSize } from "@cobyte/client-runtime/state/attachments";
+import type { EnvironmentId } from "@raylane/contracts";
+import { formatAttachmentSize } from "@raylane/client-runtime/state/attachments";
 import { useMessages } from "gt-react";
 
 import { useFileMetadata } from "../../hooks/useFileMetadata";

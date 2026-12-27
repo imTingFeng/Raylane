@@ -1,11 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
-import { WS_METHODS } from "@cobyte/contracts";
+import { WS_METHODS } from "@raylane/contracts";
 import {
   createEnvironmentRpcCommand,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
-import type { UiModuleManifest } from "@cobyte/plugin-ui-renderer/moduleProtocol";
-import { isTrustedFirstPartyUiModule } from "@cobyte/plugin-ui-renderer/moduleProtocol";
+} from "@raylane/client-runtime/state/runtime";
+import type { UiModuleManifest } from "@raylane/plugin-ui-renderer/moduleProtocol";
+import { isTrustedFirstPartyUiModule } from "@raylane/plugin-ui-renderer/moduleProtocol";
 import { AsyncResult } from "effect/reactivity";
 import { getTranslationsSnapshot, useGT, useLocale } from "gt-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -70,10 +70,10 @@ export function DocumentPluginPreview(props: {
   const [state, setState] = useState<Availability>({ kind: "loading" });
   const pluginId = props.file.kind === "pdf" ? "official.doc-pdf" : "official.doc-office";
   const pluginName = props.file.kind === "pdf" ? "PDF" : "Office";
-  const registryError = gt("Failed to load CoByte plugin registry.");
+  const registryError = gt("Failed to load Raylane plugin registry.");
   const controlPlane = useStableCallback(
     async (method: string, payload: { pluginId?: string; enabled?: boolean }) => {
-      if (!environmentId) throw new Error(gt("No connected CoByte server environment."));
+      if (!environmentId) throw new Error(gt("No connected Raylane server environment."));
       const result = await invoke({
         environmentId,
         input: { pluginId: "builtin.control-plane", method, payload },
@@ -83,7 +83,7 @@ export function DocumentPluginPreview(props: {
       return result.value.result;
     },
   );
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- synchronize this preview with installed plugins and hot reloads from its server.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- synchronize this preview with installed plugins and hot reloads from its server.
   useEffect(() => {
     let disposed = false;
     void controlPlane("getState", {})

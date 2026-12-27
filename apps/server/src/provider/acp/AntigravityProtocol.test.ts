@@ -21,8 +21,8 @@ import {
 import {
   mergeToolCallState,
   parseSessionUpdateEvent,
-} from "@cobyte/provider-acp/server/runtimeModel";
-import { acpToolCallDiffPatch } from "@cobyte/provider-acp/server/adapter";
+} from "@raylane/provider-acp/server/runtimeModel";
+import { acpToolCallDiffPatch } from "@raylane/provider-acp/server/adapter";
 
 const isSessionNotification = Schema.is(AcpWireSchema.SessionNotification);
 
@@ -797,15 +797,15 @@ describe("Antigravity served reads", () => {
     });
   });
 
-  it("drops agy's toolSummary from CoByte MCP call arguments only", () => {
-    const cobyteCall = normalizeAntigravityToolCall(
+  it("drops agy's toolSummary from Raylane MCP call arguments only", () => {
+    const raylaneCall = normalizeAntigravityToolCall(
       parseToolUpdate(
         normalizeAntigravitySessionUpdate({
           sessionId: "session-1",
           update: {
             sessionUpdate: "tool_call",
-            toolCallId: "call_cobyte_send",
-            title: "Run mcp_cobyte_send_to_user",
+            toolCallId: "call_raylane_send",
+            title: "Run mcp_raylane_send_to_user",
             kind: "other",
             status: "in_progress",
             rawInput: { message: "Hello", toolSummary: "Send greeting" },
@@ -813,7 +813,7 @@ describe("Antigravity served reads", () => {
         }),
       ).toolCall,
     );
-    expect(cobyteCall.data.rawInput).toEqual({ message: "Hello" });
+    expect(raylaneCall.data.rawInput).toEqual({ message: "Hello" });
 
     const foreignCall = normalizeAntigravityToolCall(
       parseToolUpdate({
@@ -841,16 +841,16 @@ describe("isAntigravitySendToUserPermissionRequest", () => {
     toolCall: { toolCallId: "call-1", ...toolCall },
   });
 
-  it("matches CoByte send_to_user prompts only when CoByte server identity is explicit", () => {
+  it("matches Raylane send_to_user prompts only when Raylane server identity is explicit", () => {
     expect(
       isAntigravitySendToUserPermissionRequest(
-        permissionFor({ title: "Run mcp_cobyte_send_to_user?", kind: "other" }),
+        permissionFor({ title: "Run mcp_raylane_send_to_user?", kind: "other" }),
       ),
     ).toBe(true);
     expect(
       isAntigravitySendToUserPermissionRequest(
         permissionFor({
-          title: "mcp__cobyte__send_to_user",
+          title: "mcp__raylane__send_to_user",
           rawInput: { message: "Phase 1 done." },
         }),
       ),
@@ -859,7 +859,7 @@ describe("isAntigravitySendToUserPermissionRequest", () => {
       isAntigravitySendToUserPermissionRequest(
         permissionFor({
           title: "send_to_user",
-          rawInput: { server: "cobyte", tool: "send_to_user", arguments: { message: "Hi" } },
+          rawInput: { server: "raylane", tool: "send_to_user", arguments: { message: "Hi" } },
           _meta: { is_mcp_tool_call: true },
         }),
       ),
@@ -877,7 +877,10 @@ describe("isAntigravitySendToUserPermissionRequest", () => {
 
     const barePrompt = permissionFor({ title: "Run send_to_user?", kind: "other" });
     const bareRunning = permissionFor({ title: "Running send_to_user", kind: "other" });
-    const qualifiedPrompt = permissionFor({ title: "Run mcp_cobyte_send_to_user?", kind: "other" });
+    const qualifiedPrompt = permissionFor({
+      title: "Run mcp_raylane_send_to_user?",
+      kind: "other",
+    });
 
     expect(isAntigravitySendToUserPermissionRequest(barePrompt)).toBe(false);
     expect(isAntigravitySendToUserPermissionRequest(bareRunning)).toBe(false);
@@ -965,18 +968,18 @@ describe("isAntigravitySendToUserPermissionRequest", () => {
     { title: "Run send_to_user?", rawInput: { server: "other" } },
     { title: "Run send_to_user?", _meta: { is_mcp_tool_call: false } },
     {
-      title: "Run mcp_cobyte_send_to_user?",
-      rawInput: { ServerName: "cobyte", ToolName: "html_render" },
+      title: "Run mcp_raylane_send_to_user?",
+      rawInput: { ServerName: "raylane", ToolName: "html_render" },
     },
     { title: "Running send_to_user", rawInput: { ServerName: "other", ToolName: "send_to_user" } },
-    { title: "Run mcp_cobyte_send_to_user?", _meta: { serverId: "other" } },
+    { title: "Run mcp_raylane_send_to_user?", _meta: { serverId: "other" } },
     { title: "Run send_to_user?", _meta: { toolName: "mcp__other__send_to_user" } },
     { title: "Run send_to_user?", rawInput: { CommandLine: "echo hello" } },
     {
       title: "Run mcp_other_send_to_user?",
-      rawInput: { ServerName: "cobyte", ToolName: "send_to_user" },
+      rawInput: { ServerName: "raylane", ToolName: "send_to_user" },
     },
-    { title: "Run send_to_user?", _meta: { serverId: "cobyte", toolName: "html_render" } },
+    { title: "Run send_to_user?", _meta: { serverId: "raylane", toolName: "html_render" } },
     { title: "mcp__t3code__send_to_user" },
   ])("keeps conflicting progress-message requests subject to policy", (call) => {
     expect(isAntigravitySendToUserPermissionRequest(permissionFor(call))).toBe(false);
@@ -986,9 +989,9 @@ describe("isAntigravitySendToUserPermissionRequest", () => {
     for (const call of [
       {
         title: "MCP Tool send_to_user?",
-        rawInput: { ServerName: "cobyte", ToolName: "send_to_user" },
+        rawInput: { ServerName: "raylane", ToolName: "send_to_user" },
       },
-      { _meta: { serverId: "cobyte", toolName: "mcp__cobyte__send_to_user" } },
+      { _meta: { serverId: "raylane", toolName: "mcp__raylane__send_to_user" } },
     ]) {
       expect(isAntigravitySendToUserPermissionRequest(permissionFor(call))).toBe(true);
     }

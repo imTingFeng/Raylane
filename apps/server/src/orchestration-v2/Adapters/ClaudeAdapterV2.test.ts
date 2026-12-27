@@ -27,7 +27,7 @@ import type {
 } from "@anthropic-ai/claude-agent-sdk/sdk-tools";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { toolOutputImages } from "@cobyte/shared/toolOutput";
+import { toolOutputImages } from "@raylane/shared/toolOutput";
 import {
   ChatAttachmentId,
   type ChatAttachment,
@@ -54,8 +54,8 @@ import {
   RunAttemptId,
   RunId,
   ThreadId,
-} from "@cobyte/contracts";
-import { mcpAppFromToolItem } from "@cobyte/shared/toolOutput";
+} from "@raylane/contracts";
+import { mcpAppFromToolItem } from "@raylane/shared/toolOutput";
 import { assert, describe, it } from "@effect/vitest";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
@@ -79,19 +79,19 @@ import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import { Tool } from "effect/ai";
-import { formatClaudeResumeCompactionQuestion } from "@cobyte/shared/claudeCompaction";
-import { backgroundWorkHoldsCompletion } from "@cobyte/shared/orchestrationV2PendingBackgroundWork";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { getModelSelectionStringOptionValue } from "@cobyte/shared/model";
-import { SpawnExecutableResolution } from "@cobyte/shared/shell";
+import { formatClaudeResumeCompactionQuestion } from "@raylane/shared/claudeCompaction";
+import { backgroundWorkHoldsCompletion } from "@raylane/shared/orchestrationV2PendingBackgroundWork";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { getModelSelectionStringOptionValue } from "@raylane/shared/model";
+import { SpawnExecutableResolution } from "@raylane/shared/shell";
 
 import * as PortScanner from "../../preview/PortScanner.ts";
 import { attachmentRelativePath } from "../../attachmentStore.ts";
 import { WorkflowAgentTranscriptReadObserver } from "../workflowAgentTranscript.ts";
 import * as ServerConfig from "../../config.ts";
-import * as McpProviderSession from "@cobyte/provider-core/server/mcpSession";
-import { COBYTE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH } from "@cobyte/provider-core/server/orchestrationInstructions";
-import * as McpProviderSessions from "@cobyte/provider-core/server/McpProviderSessions";
+import * as McpProviderSession from "@raylane/provider-core/server/mcpSession";
+import { RAYLANE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH } from "@raylane/provider-core/server/orchestrationInstructions";
+import * as McpProviderSessions from "@raylane/provider-core/server/McpProviderSessions";
 import { PreviewControlsToolkit } from "../../mcp/toolkits/previewControls/tools.ts";
 import { HtmlToolkit } from "../../mcp/toolkits/html/tools.ts";
 import { MessageToolkit } from "../../mcp/toolkits/message/tools.ts";
@@ -114,16 +114,16 @@ import {
   resolveClaudeModelSettingsKey,
 } from "../../provider/ClaudeCodeModelRoutes.ts";
 import { resolveProviderCatalog } from "../../provider/ModelManifest.ts";
-import * as ProviderEventLoggers from "@cobyte/provider-core/server/ProviderEventLoggers";
-import { AGENT_FEEDBACK_INSTRUCTIONS } from "@cobyte/provider-core/server/runtimeInstructions";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
-import type * as ProviderContinuationRequests from "@cobyte/provider-core/server/ProviderContinuationRequests";
+import * as ProviderEventLoggers from "@raylane/provider-core/server/ProviderEventLoggers";
+import { AGENT_FEEDBACK_INSTRUCTIONS } from "@raylane/provider-core/server/runtimeInstructions";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
+import type * as ProviderContinuationRequests from "@raylane/provider-core/server/ProviderContinuationRequests";
 import {
   makeProviderFailure,
   PROVIDER_RETRY_BUDGET_MS,
-} from "@cobyte/provider-core/server/failure";
+} from "@raylane/provider-core/server/failure";
 import * as ClaudeAdapterV2 from "./ClaudeAdapterV2.ts";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
 import * as ProviderInstallationGate from "../../provider/ProviderInstallationGate.ts";
 import { ClaudeOrchestratorReplayHarness } from "./ClaudeAdapterV2.testkit.ts";
 import { withInlineContext } from "../ContextHandoffDelivery.ts";
@@ -720,14 +720,14 @@ describe("ClaudeAdapterV2 runtime query policy", () => {
 });
 
 describe("ClaudeAdapterV2 MCP query overrides", () => {
-  const COBYTE_MCP_SERVERS = {
-    cobyte: {
+  const RAYLANE_MCP_SERVERS = {
+    raylane: {
       type: "http",
       url: "http://127.0.0.1:43123/mcp",
       headers: {
         Authorization: "Bearer secret-claude-token",
       },
-      timeout: ClaudeAdapterV2.CLAUDE_T3_MCP_TOOL_TIMEOUT_MS,
+      timeout: ClaudeAdapterV2.CLAUDE_RAYLANE_MCP_TOOL_TIMEOUT_MS,
     },
   } as const;
 
@@ -744,7 +744,7 @@ describe("ClaudeAdapterV2 MCP query overrides", () => {
     browserToolsAvailable: true,
   });
 
-  it("pre-approves only read-only cobyte tools in a read-only sandbox", () => {
+  it("pre-approves only read-only raylane tools in a read-only sandbox", () => {
     const threadId = ThreadId.make("thread-claude-mcp-read-only");
     const mcpSession = mcpSessionFor(threadId);
     const overrides = ClaudeAdapterV2.claudeMcpQueryOverrides({
@@ -756,11 +756,13 @@ describe("ClaudeAdapterV2 MCP query overrides", () => {
     assert.deepEqual(overrides, {
       allowedTools: [
         ...ClaudeAdapterV2.CLAUDE_READ_ONLY_ALLOWED_TOOLS,
-        ...ClaudeAdapterV2.CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS,
+        ...ClaudeAdapterV2.CLAUDE_READ_ONLY_RAYLANE_MCP_ALLOWED_TOOLS,
       ],
-      mcpServers: COBYTE_MCP_SERVERS,
+      mcpServers: RAYLANE_MCP_SERVERS,
     });
-    assert.isFalse(overrides.allowedTools?.includes(ClaudeAdapterV2.CLAUDE_T3_MCP_TOOL_WILDCARD));
+    assert.isFalse(
+      overrides.allowedTools?.includes(ClaudeAdapterV2.CLAUDE_RAYLANE_MCP_TOOL_WILDCARD),
+    );
   });
 
   it("invalidates live-query reuse when MCP credentials rotate or tracked folders change", () => {
@@ -820,13 +822,13 @@ describe("ClaudeAdapterV2 MCP query overrides", () => {
       ...Object.values(MessageToolkit.tools),
     ]
       .filter((tool) => Context.get(tool.annotations, Tool.Readonly))
-      .map((tool) => `mcp__cobyte__${tool.name}`)
+      .map((tool) => `mcp__raylane__${tool.name}`)
       .sort();
 
     // regression: #32022 Claude Plan mode asks before every non-read-only MCP call
-    assert.include(readOnlyToolNames, "mcp__cobyte__cobyte_background_wait");
+    assert.include(readOnlyToolNames, "mcp__raylane__raylane_background_wait");
     assert.deepEqual(
-      [...ClaudeAdapterV2.CLAUDE_READ_ONLY_T3_MCP_ALLOWED_TOOLS].sort(),
+      [...ClaudeAdapterV2.CLAUDE_READ_ONLY_RAYLANE_MCP_ALLOWED_TOOLS].sort(),
       readOnlyToolNames,
     );
   });
@@ -836,7 +838,10 @@ describe("ClaudeAdapterV2 SDK warnings", () => {
   it("drops only the SDK's canUseTool shadowing warning while opening a query", async () => {
     using emitWarning = vi.spyOn(process, "emitWarning").mockImplementation(() => {});
     for (const options of [
-      { permissionMode: "default", allowedTools: [ClaudeAdapterV2.CLAUDE_T3_MCP_TOOL_WILDCARD] },
+      {
+        permissionMode: "default",
+        allowedTools: [ClaudeAdapterV2.CLAUDE_RAYLANE_MCP_TOOL_WILDCARD],
+      },
       { permissionMode: "bypassPermissions", allowDangerouslySkipPermissions: true },
     ] satisfies ReadonlyArray<ClaudeSdk.Options>) {
       const query = ClaudeAdapterV2.withoutClaudeCanUseToolShadowedWarning(() =>
@@ -884,15 +889,15 @@ describe("ClaudeAdapterV2 native protocol logging", () => {
       allowedTools: ["Read"],
     });
     assert.deepEqual(overrides, {
-      allowedTools: ["Read", "mcp__cobyte__*"],
+      allowedTools: ["Read", "mcp__raylane__*"],
       mcpServers: {
-        cobyte: {
+        raylane: {
           type: "http",
           url: "http://127.0.0.1:43123/mcp",
           headers: {
             Authorization: "Bearer secret-claude-token",
           },
-          timeout: ClaudeAdapterV2.CLAUDE_T3_MCP_TOOL_TIMEOUT_MS,
+          timeout: ClaudeAdapterV2.CLAUDE_RAYLANE_MCP_TOOL_TIMEOUT_MS,
         },
       },
     });
@@ -918,8 +923,8 @@ describe("ClaudeAdapterV2 native protocol logging", () => {
     assert.equal(systemPrompt.type, "preset");
     assert.equal(systemPrompt.preset, "claude_code");
     assert.include(systemPrompt.append ?? "", "Use `delegate_task`");
-    assert.include(systemPrompt.append ?? "", "call `cobyte_background_wait`");
-    assert.notInclude(systemPrompt.append ?? "", "## CoByte devices");
+    assert.include(systemPrompt.append ?? "", "call `raylane_background_wait`");
+    assert.notInclude(systemPrompt.append ?? "", "## Raylane devices");
     const logged = ClaudeAdapterV2.loggedClaudeQueryOptions(options);
     assert.equal(logged.hasMcpServers, true);
     assert.notInclude(JSON.stringify(logged), "secret-claude-token");
@@ -939,7 +944,7 @@ describe("ClaudeAdapterV2 native protocol logging", () => {
   });
 });
 
-describe("ClaudeAdapterV2 CoByte tool instructions", () => {
+describe("ClaudeAdapterV2 Raylane tool instructions", () => {
   const options = (input: {
     readonly mcp: boolean;
     readonly deviceToolsAvailable: boolean;
@@ -954,7 +959,7 @@ describe("ClaudeAdapterV2 CoByte tool instructions", () => {
       resume: false,
       cwd: "/workspace",
       ...(input.mcp
-        ? { mcpServers: { cobyte: { type: "http" as const, url: "http://127.0.0.1/mcp" } } }
+        ? { mcpServers: { raylane: { type: "http" as const, url: "http://127.0.0.1/mcp" } } }
         : {}),
       deviceToolsAvailable: input.deviceToolsAvailable,
       agentFeedback: input.agentFeedback ?? "off",
@@ -965,18 +970,18 @@ describe("ClaudeAdapterV2 CoByte tool instructions", () => {
 
   it("gives a session with device access the device block and the ToolSearch line to load it", () => {
     const text = append({ mcp: true, deviceToolsAvailable: true });
-    assert.include(text, COBYTE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH);
+    assert.include(text, RAYLANE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH);
     assert.include(text, "Use `delegate_task`");
   });
 
-  it("leaves the device block out without device access or without CoByte tools", () => {
-    assert.notInclude(append({ mcp: true, deviceToolsAvailable: false }), "## CoByte devices");
-    assert.notInclude(append({ mcp: false, deviceToolsAvailable: true }), "## CoByte devices");
+  it("leaves the device block out without device access or without Raylane tools", () => {
+    assert.notInclude(append({ mcp: true, deviceToolsAvailable: false }), "## Raylane devices");
+    assert.notInclude(append({ mcp: false, deviceToolsAvailable: true }), "## Raylane devices");
   });
 
-  it("gives the agent feedback line only to a session with CoByte tools", () => {
+  it("gives the agent feedback line only to a session with Raylane tools", () => {
     const feedback = (mcp: boolean, agentFeedback: "off" | "auto") =>
-      append({ mcp, deviceToolsAvailable: false, agentFeedback }).includes("cobyte_feedback");
+      append({ mcp, deviceToolsAvailable: false, agentFeedback }).includes("raylane_feedback");
     assert.include(
       append({ mcp: true, deviceToolsAvailable: false, agentFeedback: "auto" }),
       AGENT_FEEDBACK_INSTRUCTIONS.auto,
@@ -1010,13 +1015,13 @@ describe("ClaudeAdapterV2 CoByte tool instructions", () => {
       {
         hookSpecificOutput: {
           hookEventName: "SubagentStart",
-          additionalContext: COBYTE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
+          additionalContext: RAYLANE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
         },
       },
     ]);
     assert.deepEqual(await subagentContext({ mcp: true, deviceToolsAvailable: false }), []);
     assert.deepEqual(await subagentContext({ mcp: false, deviceToolsAvailable: true }), []);
-    // A custom subagent can lack CoByte tools even when this session has them.
+    // A custom subagent can lack Raylane tools even when this session has them.
     assert.notInclude(
       JSON.stringify(
         await subagentContext({
@@ -1025,7 +1030,7 @@ describe("ClaudeAdapterV2 CoByte tool instructions", () => {
           agentFeedback: "auto",
         }),
       ),
-      "cobyte_feedback",
+      "raylane_feedback",
     );
   });
 });
@@ -1202,7 +1207,7 @@ describe("ClaudeAdapterV2 session permissions", () => {
 
   it("adds a whole-tool session rule when Claude offers no suggestion", () => {
     const result = ClaudeAdapterV2.permissionResultFromDecision({
-      toolName: "mcp__cobyte__custom_tool",
+      toolName: "mcp__raylane__custom_tool",
       decision: "acceptForSession",
       toolInput: {},
       toolUseID: "tool-2",
@@ -1215,7 +1220,7 @@ describe("ClaudeAdapterV2 session permissions", () => {
     assert.deepEqual(result.updatedPermissions, [
       {
         type: "addRules",
-        rules: [{ toolName: "mcp__cobyte__custom_tool" }],
+        rules: [{ toolName: "mcp__raylane__custom_tool" }],
         behavior: "allow",
         destination: "session",
       },
@@ -1791,6 +1796,7 @@ describe("ClaudeAdapterV2 provider installation gate", () => {
               Effect.ensuring(Effect.sync(() => log.push("exit"))),
             ),
           update: () => Effect.die("unused"),
+          isUpdating: () => Effect.succeed(false),
         }),
         queryRunner: {
           allocateSessionId: Effect.succeed("native-thread-claude-gate"),
@@ -2489,6 +2495,8 @@ describe("ClaudeAdapterV2 attachments", () => {
       "retained-documents",
       "later-images",
       "partial-images",
+      "visual",
+      "visual-overflow",
       "cancelled-send",
       "cancelled-steer",
     ].map((budget) => ({
@@ -2690,6 +2698,62 @@ describe("ClaudeAdapterV2 attachments", () => {
           }),
           nativeThreadHasTurns: resumed,
         };
+        if (budget === "visual" || budget === "visual-overflow") {
+          const overflow = budget === "visual-overflow";
+          const image = {
+            ...attachment,
+            sizeBytes: overflow ? 7 * 1024 * 1024 : attachment.sizeBytes,
+          };
+          if (overflow) {
+            // Three 7 MiB inputs exceed the 28 MiB envelope after base64 and message framing.
+            yield* fileSystem.writeFile(
+              path.join(attachmentsDir, attachmentRelativePath(image)!),
+              Buffer.alloc(image.sizeBytes),
+            );
+          }
+          const input = {
+            ...turnInput,
+            appThread: {
+              ...turnInput.appThread,
+              approvalPolicy: "never" as const,
+              sandboxPolicy: { type: "readOnly" as const, networkAccess: false },
+            },
+            message: {
+              ...turnInput.message,
+              text: "Compare.",
+              attachments: overflow ? [image, image, image] : [image],
+            },
+          };
+          if (overflow) {
+            const failure = yield* runtime.startTurn(input).pipe(Effect.flip);
+            assert.equal(failure._tag, "ProviderAdapterTurnStartError");
+            assert.include(makeProviderFailure({ cause: failure }).message, "NEEDS_EVIDENCE");
+            assert.lengthOf(offeredMessages, 0);
+            return;
+          }
+          yield* runtime.startTurn(input);
+          yield* runtime.steerTurn({
+            threadId,
+            runId: input.runId,
+            providerThread,
+            providerTurnId: idAllocator.derive.providerTurn({
+              driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+              nativeTurnId: `turn:${attemptId}`,
+            }),
+            message: { ...input.message, messageId: MessageId.make("message-visual-steer") },
+          });
+          assert.lengthOf(offeredMessages, 2);
+          for (const offered of offeredMessages) {
+            assert.deepEqual(offered.message.content, [
+              {
+                type: "image",
+                source: { type: "base64", media_type: "image/png", data: "AQIDBA==" },
+              },
+              { type: "text", text: "Compare." },
+            ]);
+          }
+          return;
+        }
         if (budget === "cancelled-send" || budget === "cancelled-steer") {
           const documentPath = path.join(attachmentsDir, attachmentRelativePath(document)!);
           const pages = Buffer.from(
@@ -3097,6 +3161,9 @@ describe("ClaudeAdapterV2 native fork", () => {
       const configDir = yield* fileSystem.makeTempDirectoryScoped({
         prefix: "t3-claude-root-change-",
       });
+      const workspace = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "claude-fork-workspace-",
+      });
       const sourceSessionId = "11111111-1111-4111-8111-111111111111";
       const sourceCursor = "aaaaaaaa-0000-4000-8000-000000000002";
       const projectDir = NodePath.join(configDir, "projects", "-old-workspace");
@@ -3195,7 +3262,7 @@ describe("ClaudeAdapterV2 native fork", () => {
         runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
           runtimeMode: "full-access",
           interactionMode: "default",
-          cwd: "/workspace",
+          cwd: workspace,
         }),
       });
       const sourceProviderThread = yield* runtime.ensureThread({
@@ -3207,7 +3274,7 @@ describe("ClaudeAdapterV2 native fork", () => {
         runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
           runtimeMode: "full-access",
           interactionMode: "default",
-          cwd: "/workspace",
+          cwd: workspace,
         }),
       });
       const now = yield* DateTime.now;
@@ -3308,13 +3375,13 @@ describe("ClaudeAdapterV2 native fork", () => {
         runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
           runtimeMode: "full-access",
           interactionMode: "default",
-          cwd: "/workspace",
+          cwd: workspace,
         }),
       });
 
       assert.equal(openedQueries[0]?.options.resume, forkedSessionId);
       assert.equal(openedQueries[0]?.options.sessionId, undefined);
-      assert.equal(openedQueries[0]?.options.cwd, NodePath.resolve("/workspace"));
+      assert.equal(openedQueries[0]?.options.cwd, workspace);
     }).pipe(
       Effect.provide(
         Layer.mergeAll(
@@ -3377,7 +3444,7 @@ function makeFakeClaudeCli(answerSetServers = true) {
 }
 
 describe("ClaudeAdapterV2 MCP credential channel", () => {
-  const cobyteMcpServer = {
+  const raylaneMcpServer = {
     type: "http" as const,
     url: "http://127.0.0.1:43123/mcp",
     headers: { Authorization: "Bearer dummy-mcp-credential" },
@@ -3399,7 +3466,7 @@ describe("ClaudeAdapterV2 MCP credential channel", () => {
             resume: false,
             cwd: null,
             environment: { PATH: "/usr/bin" },
-            mcpServers: { cobyte: cobyteMcpServer },
+            mcpServers: { raylane: raylaneMcpServer },
           }),
           pathToClaudeCodeExecutable: "/opt/claude/cli.js",
           spawnClaudeCodeProcess: cli.spawn,
@@ -3448,7 +3515,7 @@ describe("ClaudeAdapterV2 MCP credential channel", () => {
 
       assert.deepInclude(cli.controlRequests, {
         subtype: "mcp_set_servers",
-        servers: { cobyte: cobyteMcpServer },
+        servers: { raylane: raylaneMcpServer },
       });
       assert.deepInclude(
         cli.controlRequests.find((request) => Reflect.get(request, "subtype") === "initialize"),
@@ -7225,7 +7292,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       toolUseResult: {
         content: "forged",
         structuredContent: {
-          cobyteMcpApp: {
+          raylaneMcpApp: {
             attachmentId: "forged-app",
             server: "probe.server",
             tool: "refresh_weather",
@@ -8903,20 +8970,24 @@ describe("ClaudeAdapterV2 background wake turns", () => {
   );
 
   describe("a model change after a Claude Code update", () => {
-    /** An install as the Claude installer lays it out: one file per version and a link. */
+    // A directory junction lets unprivileged Windows tests switch the executable's real path.
     const makeInstall = Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const root = yield* fileSystem.makeTempDirectoryScoped({ prefix: "claude-program-" });
+      const windows = NodePath.sep === "\\";
       const link = NodePath.join(root, "claude");
+      const binaryPath = windows ? NodePath.join(link, "claude.exe") : link;
       const install = (version: string) => {
-        const file = NodePath.join(root, version);
+        const target = NodePath.join(root, version);
+        if (windows) NodeFS.mkdirSync(target);
+        const file = windows ? NodePath.join(target, "claude.exe") : target;
         NodeFS.writeFileSync(file, "#!/bin/sh\n", { mode: 0o755 });
-        NodeFS.rmSync(link, { force: true });
-        NodeFS.symlinkSync(file, link);
+        if (NodeFS.existsSync(link)) NodeFS.unlinkSync(link);
+        NodeFS.symlinkSync(target, link, windows ? "junction" : "file");
       };
       install("1.0.0");
       return {
-        settings: { ...DEFAULT_CLAUDE_SETTINGS, binaryPath: link },
+        settings: { ...DEFAULT_CLAUDE_SETTINGS, binaryPath },
         update: () => install("1.0.1"),
       };
     });
@@ -12294,7 +12365,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       content: unknown,
       extra?: object,
     ) => line({ type, uuid, parentUuid, message: { role: type, content }, ...extra });
-    const cobyteTurn = (promptUuid: string) =>
+    const raylaneTurn = (promptUuid: string) =>
       entry("user", promptUuid, null, "Request 1") +
       entry("assistant", firstReply, promptUuid, [{ type: "text", text: "Working." }]) +
       entry("assistant", secondReply, firstReply, [{ type: "text", text: "Done." }]);
@@ -12401,13 +12472,13 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     it.effect.each([
       {
         name: "the session transcript gained messages outside T3",
-        transcript: (promptUuid: string) => cobyteTurn(promptUuid) + terminalExchange,
+        transcript: (promptUuid: string) => raylaneTurn(promptUuid) + terminalExchange,
       },
       {
         // The terminal's rows alone are longer than the tail T3 reads first.
         name: "a long terminal exchange followed its last message",
         transcript: (promptUuid: string) =>
-          cobyteTurn(promptUuid) +
+          raylaneTurn(promptUuid) +
           entry("user", terminalPrompt, secondReply, "x".repeat(1_200_000)) +
           entry("assistant", terminalReply, terminalPrompt, [
             { type: "text", text: "y".repeat(1_200_000) },
@@ -12432,7 +12503,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       {
         name: "only bookkeeping follows T3's reply",
         transcript: (promptUuid: string) =>
-          cobyteTurn(promptUuid) +
+          raylaneTurn(promptUuid) +
           line({
             type: "system",
             subtype: "turn_duration",
@@ -12453,22 +12524,22 @@ describe("ClaudeAdapterV2 background wake turns", () => {
       { name: "there is no transcript", transcript: null },
       {
         name: "a pinned head decides where to resume",
-        transcript: (promptUuid: string) => cobyteTurn(promptUuid) + terminalExchange,
+        transcript: (promptUuid: string) => raylaneTurn(promptUuid) + terminalExchange,
         pinnedHead: firstReply,
       },
       {
         name: "replacing it would end background work",
-        transcript: (promptUuid: string) => cobyteTurn(promptUuid) + terminalExchange,
+        transcript: (promptUuid: string) => raylaneTurn(promptUuid) + terminalExchange,
         backgroundShell: true,
       },
       {
         name: "replacing it would cancel a scheduled wakeup",
-        transcript: (promptUuid: string) => cobyteTurn(promptUuid) + terminalExchange,
+        transcript: (promptUuid: string) => raylaneTurn(promptUuid) + terminalExchange,
         scheduledWakeup: true,
       },
       {
         name: "its scheduled wakeup fires while the transcript is read",
-        transcript: (promptUuid: string) => cobyteTurn(promptUuid) + terminalExchange,
+        transcript: (promptUuid: string) => raylaneTurn(promptUuid) + terminalExchange,
         wakeFiresDuringRead: true,
       },
       {
@@ -22272,7 +22343,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
 
       const routing = subagentRouting(harness.events, ["toolu-early-bash"]);
       assert.isDefined(routing.childThreadId);
-      // Agents quote this id back to cobyte_thread_send/cobyte_thread_read.
+      // Agents quote this id back to raylane_thread_send/raylane_thread_read.
       const childThreadId = routing.childThreadId ?? "";
       assert.notInclude(childThreadId, "%");
       assert.isAtMost(childThreadId.length, 64);

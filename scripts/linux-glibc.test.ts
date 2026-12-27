@@ -1,5 +1,5 @@
 // @effect-diagnostics nodeBuiltinImport:off - Exercises the packaging filesystem and readelf.
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
@@ -111,7 +111,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("packaged ELF s
         const app = NodePath.join(root, "app");
         const native = NodePath.join(app, "resources/app.asar.unpacked/node_modules/addon");
         await NodeFSP.mkdir(native, { recursive: true });
-        await NodeFSP.writeFile(NodePath.join(app, "cobyte"), elfFixture(machine, "2.25"));
+        await NodeFSP.writeFile(NodePath.join(app, "raylane"), elfFixture(machine, "2.25"));
         await NodeFSP.writeFile(NodePath.join(native, "pty.node"), elfFixture(machine, "2.34"));
         await NodeFSP.writeFile(NodePath.join(app, "not-elf"), "GLIBC_2.99");
         await NodeFSP.writeFile(NodePath.join(root, "outside"), elfFixture(machine, "2.99"));

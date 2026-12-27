@@ -1,16 +1,16 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import {
   executeAtomQuery,
   runAtomCommand,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
-import { scopedProjectKey } from "@cobyte/client-runtime/environment";
+} from "@raylane/client-runtime/state/runtime";
+import { scopedProjectKey } from "@raylane/client-runtime/environment";
 import type {
   EnvironmentId,
   ProjectCloneSnapshot,
   ProjectId,
   ScopedProjectRef,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { msg } from "gt-react";
 import { create } from "zustand";
 

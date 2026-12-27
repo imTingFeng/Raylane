@@ -1,7 +1,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { it as effectIt } from "@effect/vitest";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { CommandAvailability, WindowsShellEnvironment } from "@cobyte/shared/shell";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { CommandAvailability, WindowsShellEnvironment } from "@raylane/shared/shell";
 import * as Effect from "effect/Effect";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- Observe the existing synchronous shell probe without launching the user's login shell.
 import * as NodeChildProcess from "node:child_process";
@@ -45,7 +45,7 @@ effectIt.effect("hydrates PATH when the desktop handoff is absent", () =>
     Effect.sync(() =>
       vi
         .spyOn(NodeChildProcess, "execFileSync")
-        .mockReturnValue("__COBYTE_ENV_PATH_START__\n/opt/tools/bin\n__COBYTE_ENV_PATH_END__\n"),
+        .mockReturnValue("__RAYLANE_ENV_PATH_START__\n/opt/tools/bin\n__RAYLANE_ENV_PATH_END__\n"),
     ),
     (probe) =>
       Effect.gen(function* () {
@@ -73,7 +73,7 @@ effectIt.effect("waits longer for a login shell that times out at startup", () =
       vi.spyOn(NodeChildProcess, "execFileSync").mockImplementation((file, _args, options) => {
         // This profile takes 8 seconds while the machine is under load.
         if ((options?.timeout ?? 0) < 8_000) throw timedOut(String(file));
-        return "__COBYTE_ENV_PATH_START__\n/opt/tools/bin\n__COBYTE_ENV_PATH_END__\n";
+        return "__RAYLANE_ENV_PATH_START__\n/opt/tools/bin\n__RAYLANE_ENV_PATH_END__\n";
       }),
     ),
     () =>
@@ -124,12 +124,12 @@ effectIt.effect("keeps mise's PATH record with the login shell PATH", () =>
         .spyOn(NodeChildProcess, "execFileSync")
         .mockReturnValue(
           [
-            "__COBYTE_ENV_PATH_START__",
+            "__RAYLANE_ENV_PATH_START__",
             "/home/me/.local/bin:/mise/installs/claude/latest:/mise/shims",
-            "__COBYTE_ENV_PATH_END__",
-            "__COBYTE_ENV___MISE_DIFF_START__",
+            "__RAYLANE_ENV_PATH_END__",
+            "__RAYLANE_ENV___MISE_DIFF_START__",
             "mise-diff",
-            "__COBYTE_ENV___MISE_DIFF_END__",
+            "__RAYLANE_ENV___MISE_DIFF_END__",
           ].join("\n"),
         ),
     ),
@@ -158,15 +158,15 @@ effectIt.effect(
           .spyOn(NodeChildProcess, "execFileSync")
           .mockReturnValue(
             [
-              "__COBYTE_ENV_PATH_START__",
+              "__RAYLANE_ENV_PATH_START__",
               "/opt/homebrew/bin",
-              "__COBYTE_ENV_PATH_END__",
-              "__COBYTE_ENV_JAVA_HOME_START__",
+              "__RAYLANE_ENV_PATH_END__",
+              "__RAYLANE_ENV_JAVA_HOME_START__",
               "/opt/homebrew/opt/openjdk@17",
-              "__COBYTE_ENV_JAVA_HOME_END__",
-              "__COBYTE_ENV_COBYTE_FEATURE_FLAGS_START__",
+              "__RAYLANE_ENV_JAVA_HOME_END__",
+              "__RAYLANE_ENV_RAYLANE_FEATURE_FLAGS_START__",
               "tanstack_source",
-              "__COBYTE_ENV_COBYTE_FEATURE_FLAGS_END__",
+              "__RAYLANE_ENV_RAYLANE_FEATURE_FLAGS_END__",
             ].join("\n"),
           ),
       ),
@@ -177,7 +177,7 @@ effectIt.effect(
             SHELL: "/bin/zsh",
             PATH: "/usr/bin",
             JAVA_HOME: "/custom/jdk",
-            COBYTE_FEATURE_FLAGS: "",
+            RAYLANE_FEATURE_FLAGS: "",
           };
 
           for (const env of [missing, explicit]) {
@@ -190,8 +190,8 @@ effectIt.effect(
 
           assert.equal(missing.JAVA_HOME, "/opt/homebrew/opt/openjdk@17");
           assert.equal(explicit.JAVA_HOME, "/custom/jdk");
-          assert.equal(missing.COBYTE_FEATURE_FLAGS, "tanstack_source");
-          assert.equal(explicit.COBYTE_FEATURE_FLAGS, "");
+          assert.equal(missing.RAYLANE_FEATURE_FLAGS, "tanstack_source");
+          assert.equal(explicit.RAYLANE_FEATURE_FLAGS, "");
         }),
       (probe) => Effect.sync(() => probe.mockRestore()),
     ),

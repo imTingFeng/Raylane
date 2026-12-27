@@ -3,8 +3,8 @@ import {
   IssueOperationError,
   threadIssueKeysEqual,
   type ThreadIssueKey,
-} from "@cobyte/contracts";
-import * as NodeSqliteClient from "@cobyte/shared/nodeSqliteClient";
+} from "@raylane/contracts";
+import * as NodeSqliteClient from "@raylane/shared/nodeSqliteClient";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";

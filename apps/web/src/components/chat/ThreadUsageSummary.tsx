@@ -9,7 +9,7 @@ import {
   type ScopedThreadRef,
   type UsageBucket,
   type UsageSummaryInput,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useQuietThreadProjection } from "../../state/entities";
 import { useEnvironmentScope } from "../../state/session";
 import { serverEnvironment } from "../../state/server";
@@ -128,7 +128,7 @@ function PricedThreadUsage({
   const atom = serverEnvironment.usageSummary({ environmentId, input });
   const refresh = useAtomRefresh(atom);
   const result = useAtomValue(atom);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- revalidates server-owned usage on provider completion and while native logs are growing
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- revalidates server-owned usage on provider completion and while native logs are growing
   useEffect(() => {
     refresh();
     if (!active) return;

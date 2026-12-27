@@ -3,7 +3,7 @@ import {
   resolveQuickCommandLabel,
   workspaceQuickActionLabel,
   type PinnedQuickCommand,
-} from "@cobyte/client-runtime/state/pinned-quick-commands";
+} from "@raylane/client-runtime/state/pinned-quick-commands";
 import {
   countDockGroups,
   countDockPanels,
@@ -13,7 +13,7 @@ import {
   type DockPanelKind,
   type WorkspaceDockLayoutState,
   type WorkspaceLayoutPresetId,
-} from "@cobyte/client-runtime/state/workspace-layout";
+} from "@raylane/client-runtime/state/workspace-layout";
 import {
   closestCenter,
   DndContext,
@@ -190,7 +190,7 @@ export function PinnedQuickCommandsBar({
   if (!layout.quickCommandsBarVisible) {
     return (
       <div
-        data-cobyte-quick-commands-bar="collapsed"
+        data-raylane-quick-commands-bar="collapsed"
         className="flex h-6 shrink-0 items-center justify-end border-t border-border/60 bg-background/90 px-2"
       >
         <Button
@@ -209,7 +209,7 @@ export function PinnedQuickCommandsBar({
   return (
     <div
       {...barArea}
-      data-cobyte-quick-commands-bar="expanded"
+      data-raylane-quick-commands-bar="expanded"
       className="flex h-9 shrink-0 items-center gap-1.5 border-t border-border bg-background/95 px-2 text-xs [-webkit-app-region:no-drag]"
     >
       <div className="flex shrink-0 items-center gap-1 text-muted-foreground">

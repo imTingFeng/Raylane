@@ -16,10 +16,14 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import * as TestClock from "effect/testing/TestClock";
 
 import {
+  batchPaths,
+  testBatches,
+  testRuns,
   comparisonBase,
   defaultConcurrency,
   docReaderTests,
   gitLines,
+  graphqlCheckTarget,
   ignoredCheckInputs,
   runSteps,
   splitTests,
@@ -38,12 +42,21 @@ describe("check:changed", () => {
     assert.strictEqual(defaultConcurrency(1, 64 * GiB), 1);
   });
 
+  it("checks generated GitHub operations once for server or driver edits", () => {
+    const driver = "packages/source-control-github/src/server/driver.ts";
+    const server = "apps/server/src/ws.ts";
+    for (const files of [[server], [driver], [server, driver]]) {
+      assert.strictEqual(graphqlCheckTarget(files), "@raylane/source-control-github");
+    }
+    assert.isUndefined(graphqlCheckTarget(["apps/web/src/main.tsx", "apps/server-tools/a.ts"]));
+  });
+
   it("runs the server tests for the one guide they read and leaves other docs inert", () => {
     const packages = readWorkspace();
     assert.isTrue(
-      decide(["docs/user/cobyte-connect-troubleshooting.md"], packages, false).outputs.test_server,
+      decide(["docs/user/raylane-connect-troubleshooting.md"], packages, false).outputs.test_server,
     );
-    assert.deepStrictEqual(docReaderTests(["docs/user/cobyte-connect-troubleshooting.md"]), [
+    assert.deepStrictEqual(docReaderTests(["docs/user/raylane-connect-troubleshooting.md"]), [
       "apps/server/src/cloud/ConnectReachability.test.ts",
     ]);
     assert.deepStrictEqual(decide(["docs/user/install.md"], packages, false).affected, []);
@@ -423,7 +436,7 @@ function launcherFixture() {
       'vitePlusCommand(args, "win32")',
     ),
   );
-  for (const name of ["effect", "@effect/platform-node", "@cobyte/shared"]) {
+  for (const name of ["effect", "@effect/platform-node", "@raylane/shared"]) {
     const dest = NodePath.join(root, "node_modules", name);
     NodeFS.mkdirSync(NodePath.dirname(dest), { recursive: true });
     NodeFS.symlinkSync(
@@ -531,4 +544,77 @@ it.each(["install", "lint"])("reports a failing %s step with its output", (step)
   expect(
     NodeFS.existsSync(NodePath.join(project.root, "node_modules/.cache/check-changed.json")),
   ).toBe(false);
+});
+
+it("bounds Windows test batches and isolates server integration and Chromium suites", () => {
+  const units = Array.from({ length: 105 }, (_, i) => `apps/server/src/unit-${i}.test.ts`);
+  const chromium = ["ServerBrowser", "ServerBrowserPage"].map(
+    (name) => `apps/server/src/preview/${name}.test.ts`,
+  );
+  const browser = ["apps/web/src/shell.browser.test.tsx"];
+  const integration = [
+    "apps/server/src/git/GitManager.test.ts",
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "apps/server/src/vcs/GitVcsDriverCore.test.ts",
+    "apps/server/src/storageCleanup.test.ts",
+    "apps/server/src/checkpointing/CheckpointStore.test.ts",
+    "apps/server/src/orchestration-v2/CheckpointCaptureService.test.ts",
+    "apps/server/src/orchestration-v2/CheckpointRollbackService.taskFolder.test.ts",
+    "apps/server/src/provider/Drivers/CodexDriver.test.ts",
+  ];
+  const files = [...units, ...integration, ...chromium, ...browser];
+  const batches = testBatches(files, "win32");
+  expect(batches.flatMap((batch) => batch.files)).toEqual(files);
+  expect(batches.slice(0, 7).map((batch) => batch.files.length)).toEqual([
+    16, 16, 16, 16, 16, 16, 9,
+  ]);
+  expect(batches.slice(7).map((batch) => batch.files)).toEqual([
+    ...integration.map((file) => [file]),
+    ...chromium.map((file) => [file]),
+    browser,
+  ]);
+  expect(new Set(batches.map((batch) => batch.name)).size).toBe(batches.length);
+  expect(testBatches(files, "linux").map((batch) => batch.files)).toEqual([
+    [...units, ...integration, ...chromium],
+    browser,
+  ]);
+  expect(testBatches([], "win32")).toEqual([]);
+});
+
+it("partitions only the Windows Git core suite into complementary runs", () => {
+  const core = "apps/server/src/vcs/GitVcsDriverCore.test.ts";
+  const other = "apps/server/src/vcs/GitVcsDriver.test.ts";
+  const runs = testRuns([core, other], "win32");
+  expect(runs.map((run) => run.files)).toEqual([[core], [core], [other]]);
+  expect(new Set(runs.map((run) => run.name)).size).toBe(runs.length);
+  const patterns = runs.slice(0, 2).map(({ args }) => {
+    expect(args[0]).toBe("--testNamePattern");
+    return new RegExp(args[1]!);
+  });
+  for (const [title, first] of [
+    ["pullCurrentBranch updates the current ref", true],
+    ["GitVcsDriver core integration worktree operations creates a linked checkout", true],
+    ["GitVcsDriver core integration\nremote operations pushes a branch", true],
+    ["GitVcsDriver core integration repository status reads the index", false],
+    ["a future suite\nwith an unknown title", false],
+  ] as const) {
+    expect(patterns.map((pattern) => pattern.test(title))).toEqual([first, !first]);
+  }
+  expect(runs[2]?.args).toEqual(["--passWithNoTests"]);
+  expect(testRuns([core, other], "linux").map(({ files, args }) => ({ files, args }))).toEqual([
+    { files: [core, other], args: ["--passWithNoTests"] },
+  ]);
+});
+
+it("keeps every Windows path in order across command line batches", () => {
+  const paths = Array.from(
+    { length: 1200 },
+    (_, i) => "packages/example/file with spaces " + i + ".test.ts",
+  );
+  const batches = batchPaths(paths, "win32");
+  expect(batches.length).toBeGreaterThan(1);
+  expect(batches.flat()).toEqual(paths);
+  expect(batches.every((batch) => batch.join(" ").length <= 24000)).toBe(true);
+  expect(batchPaths(paths, "linux")).toEqual([paths]);
+  expect(batchPaths([], "win32")).toEqual([]);
 });

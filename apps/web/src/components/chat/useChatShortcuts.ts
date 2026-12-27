@@ -1,4 +1,4 @@
-import type { KeybindingCommand, ResolvedKeybindingsConfig } from "@cobyte/contracts";
+import type { KeybindingCommand, ResolvedKeybindingsConfig } from "@raylane/contracts";
 import { useEffect, useEffectEvent } from "react";
 import { isCommandPaletteOpen } from "../../commandPaletteBus";
 import { resolveChatShortcutCommand, type ShortcutMatchContext } from "../../keybindings";
@@ -144,7 +144,7 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
     event.preventDefault();
     event.stopPropagation();
   });
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- attaches keydown listeners for chat shortcuts and find dismissal: on the window, or on an embedded chat's side chat pane
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- attaches keydown listeners for chat shortcuts and find dismissal: on the window, or on an embedded chat's side chat pane
   useEffect(() => {
     const target: Pick<HTMLElement, "addEventListener" | "removeEventListener"> | null = embedded
       ? (composerElement?.closest<HTMLElement>("[data-side-chat-pane]") ?? null)

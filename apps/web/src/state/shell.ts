@@ -1,19 +1,19 @@
 import {
   AVAILABLE_CONNECTION_STATE,
   connectionProjectionPhase,
-} from "@cobyte/client-runtime/connection";
+} from "@raylane/client-runtime/connection";
 import {
   createEnvironmentShellAtoms,
   createEnvironmentSnapshotAtom,
   createShellEnvironmentAtoms,
   type EnvironmentShellState,
   type EnvironmentShellStatus,
-} from "@cobyte/client-runtime/state/shell";
+} from "@raylane/client-runtime/state/shell";
 import {
   type EnvironmentCatalogState,
   enabledEnvironmentIds,
-} from "@cobyte/client-runtime/state/connections";
-import type { EnvironmentId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/state/connections";
+import type { EnvironmentId } from "@raylane/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";

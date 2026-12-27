@@ -1,6 +1,6 @@
 import { useGT } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, ProviderDriverKind } from "@cobyte/contracts";
+import type { EnvironmentId, ProviderDriverKind } from "@raylane/contracts";
 import * as Option from "effect/Option";
 import { Atom } from "effect/reactivity";
 

@@ -1,5 +1,5 @@
 import * as Schema from "effect/Schema";
-import { findPlaintextSecretViolation } from "@cobyte/plugin-kernel/pluginConfigSchemas";
+import { findPlaintextSecretViolation } from "@raylane/plugin-kernel/pluginConfigSchemas";
 
 export const NIGHT_GUARD_PLUGIN_ID = "official.night-guard";
 
@@ -164,7 +164,7 @@ function validateChannelTarget(channel: string): string | undefined {
     return 'Invalid config for "official.night-guard": digest.channels cannot contain empty strings.';
   }
   if (FORBIDDEN_URL_SCHEME_RE.test(trimmed)) {
-    return `Invalid config for "official.night-guard": digest.channels entry "${trimmed}" must reference an enabled logical CoByte channel (surface:* or bot:*), never a raw URL.`;
+    return `Invalid config for "official.night-guard": digest.channels entry "${trimmed}" must reference an enabled logical Raylane channel (surface:* or bot:*), never a raw URL.`;
   }
   if (!SAFE_CHANNEL_ID_RE.test(trimmed)) {
     return `Invalid config for "official.night-guard": unsupported channel target "${trimmed}". Allowed formats: "surface:notify", "surface:push", or "bot:<pluginId>".`;

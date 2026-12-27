@@ -83,8 +83,8 @@ describe("buildFileLinkParentSuffixByPath", () => {
 describe("parseFileUrlHref", () => {
   it.each([
     [
-      "file:///D:/Programme/cobyte/OpenInPicker.tsx#L69",
-      "D:/Programme/cobyte/OpenInPicker.tsx",
+      "file:///D:/Programme/raylane/OpenInPicker.tsx#L69",
+      "D:/Programme/raylane/OpenInPicker.tsx",
       "#L69",
     ],
     [

@@ -5,15 +5,17 @@ import {
   ProviderInstanceId,
   type ServerProvider,
   type ServerProviderUpdateState,
-} from "@cobyte/contracts";
-import { ServerProviderUpdateError } from "@cobyte/contracts";
+} from "@raylane/contracts";
+import { ServerProviderUpdateError } from "@raylane/contracts";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Path from "effect/Path";
 import * as Ref from "effect/Ref";
 import * as Scope from "effect/Scope";
 import * as Schema from "effect/Schema";
@@ -22,10 +24,10 @@ import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import { ChildProcessSpawner } from "effect/process";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { SpawnExecutableResolution } from "@cobyte/shared/shell";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { SpawnExecutableResolution } from "@raylane/shared/shell";
 
-import type { ProviderInstance } from "@cobyte/provider-core/server/driver";
+import type { ProviderInstance } from "@raylane/provider-core/server/driver";
 
 import * as ServerSettings from "../serverSettings.ts";
 import * as SourceControlProviderRegistry from "../sourceControl/SourceControlProviderRegistry.ts";
@@ -36,12 +38,12 @@ import * as ProviderInstanceRegistry from "./ProviderInstanceRegistry.ts";
 import * as ProviderRegistry from "./ProviderRegistry.ts";
 import * as ModelManifest from "./ModelManifest.ts";
 import * as ProviderMaintenanceRunner from "./providerMaintenanceRunner.ts";
-import * as ProviderLatestVersions from "@cobyte/provider-core/server/ProviderLatestVersions";
+import * as ProviderLatestVersions from "@raylane/provider-core/server/ProviderLatestVersions";
 import {
   enrichProviderSnapshotWithVersionAdvisory,
   makeProviderMaintenanceCapabilities,
   type ProviderMaintenanceCapabilities,
-} from "@cobyte/provider-core/server/maintenanceResolver";
+} from "@raylane/provider-core/server/maintenanceResolver";
 const isServerProviderUpdateError = Schema.is(ServerProviderUpdateError);
 
 const CODEX_DRIVER = ProviderDriverKind.make("codex");
@@ -247,7 +249,7 @@ const makeTestRunner = (
     currentModels: {},
     compatibility: [CODEX_DRIVER, OPENCODE_DRIVER].map((driver) => ({
       driver,
-      coByteRange: ">=0.0.42",
+      raylaneRange: ">=0.0.42",
       ranges: [],
     })),
   },
@@ -598,7 +600,7 @@ describe("providerMaintenanceRunner", () => {
         // The registry reports no new version, so a command that exits 0 ends as "unchanged".
         assert.strictEqual(
           result.providers[0]?.updateState?.message,
-          "Update command completed, but CoByte still detects an outdated provider version.",
+          "Update command completed, but Raylane still detects an outdated provider version.",
         );
       }).pipe(
         Effect.provide(
@@ -1465,7 +1467,7 @@ it.effect.each([
       compatibility: [
         {
           driver: OPENCODE_DRIVER,
-          coByteRange: ">=0.0.42",
+          raylaneRange: ">=0.0.42",
           recommendedVersion: "1.14.20",
           ranges: [{ range: "=1.14.20", status: "supported" }],
         },
@@ -1566,7 +1568,7 @@ it.effect(
       compatibility: [
         {
           driver: "codex",
-          coByteRange: ">=0.0.42",
+          raylaneRange: ">=0.0.42",
           ranges: [
             { range: "<=2.0.0", status: "supported" },
             { range: ">2.0.0", status: "broken" },
@@ -1630,7 +1632,7 @@ it.effect("refuses incompatible latest versions and unapproved or unpinnable tar
     compatibility: [
       {
         driver: "codex",
-        coByteRange: ">=0.0.42",
+        raylaneRange: ">=0.0.42",
         recommendedVersion: "2.0.0",
         ranges: [
           { range: "=2.0.0", status: "supported" },
@@ -1719,7 +1721,7 @@ it.effect("retries post-update verification once after a transient version probe
     compatibility: [
       {
         driver: CODEX_DRIVER,
-        coByteRange: ">=0.0.42",
+        raylaneRange: ">=0.0.42",
         ranges: [],
       },
     ],
@@ -1787,3 +1789,178 @@ it.effect("retries post-update verification once after a transient version probe
     ),
   );
 });
+
+it.effect(
+  "cleans stale npm arborist temp artifacts before install and applies lean default npm env",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const prefix = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-npm-clean-" });
+      const scopeDir = path.join(prefix, "node_modules", "@openai");
+      const pkgDir = path.join(scopeDir, "codex");
+      const stalePkgDir = path.join(scopeDir, ".codex-uRdyWouK");
+      const staleBin = path.join(prefix, ".codex-MagDamAh");
+      const staleCmd = path.join(prefix, ".codex.cmd-cCs8LZ1y");
+      const stalePs1 = path.join(prefix, ".codex.ps1-3J77XRBT");
+      const activeCmd = path.join(prefix, "codex.cmd");
+
+      yield* fs.makeDirectory(pkgDir, { recursive: true });
+      yield* fs.makeDirectory(stalePkgDir, { recursive: true });
+      yield* fs.writeFileString(
+        path.join(pkgDir, "package.json"),
+        JSON.stringify({
+          name: "@openai/codex",
+          version: "0.176.0",
+          bin: { codex: "bin/codex.js" },
+        }),
+      );
+      yield* fs.writeFileString(activeCmd, "@echo off\r\n");
+      yield* fs.writeFileString(staleBin, "stale");
+      yield* fs.writeFileString(staleCmd, "stale");
+      yield* fs.writeFileString(stalePs1, "stale");
+
+      let staleCleanedBeforeSpawn = false;
+      let capturedEnv: NodeJS.ProcessEnv | undefined;
+      const { registry } = yield* makeRegistry(baseProvider, {
+        installedVersionAfterUpdate: "0.177.4",
+      });
+      const updater = yield* makeTestRunner({
+        ...registry,
+        getProviderMaintenanceCapabilitiesForInstance: () =>
+          Effect.succeed(
+            makeProviderMaintenanceCapabilities({
+              provider: CODEX_DRIVER,
+              packageName: "@openai/codex",
+              updateExecutable: "npm",
+              updateArgs: [
+                "install",
+                "-g",
+                "--prefix",
+                prefix,
+                "--allow-scripts=@openai/codex",
+                "@openai/codex@latest",
+              ],
+              updateLockKey: `npm-global:${prefix.replaceAll("\\", "/").toLowerCase()}`,
+              env: { npm_config_loglevel: "verbose" },
+            }),
+          ),
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            layerNonWindowsPlatform,
+            Layer.succeed(HostProcess.Environment, {}),
+            layerLatestVersionHttpClient("0.177.4"),
+            Layer.succeed(
+              ChildProcessSpawner.ChildProcessSpawner,
+              ChildProcessSpawner.make((command) =>
+                Effect.gen(function* () {
+                  const childProcess = command as unknown as {
+                    readonly options: { readonly env?: NodeJS.ProcessEnv | undefined };
+                  };
+                  capturedEnv = childProcess.options.env;
+                  const remaining = [
+                    yield* fs.exists(stalePkgDir),
+                    yield* fs.exists(staleBin),
+                    yield* fs.exists(staleCmd),
+                    yield* fs.exists(stalePs1),
+                  ];
+                  staleCleanedBeforeSpawn = remaining.every((exists) => !exists);
+                  return mockHandle({ stdout: "added 2 packages" });
+                }),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      const result = yield* updater.updateProvider(CODEX_DRIVER);
+      assert.strictEqual(result.providers[0]?.updateState?.status, "succeeded");
+      assert.strictEqual(staleCleanedBeforeSpawn, true);
+      assert.strictEqual(yield* fs.exists(activeCmd), true);
+      assert.strictEqual(capturedEnv?.npm_config_audit, "false");
+      assert.strictEqual(capturedEnv?.npm_config_fund, "false");
+      assert.strictEqual(capturedEnv?.npm_config_update_notifier, "false");
+      // Explicit capability env takes precedence over the default loglevel.
+      assert.strictEqual(capturedEnv?.npm_config_loglevel, "verbose");
+    }).pipe(Effect.provide(NodeServices.layer)),
+);
+
+it.effect(
+  "restores retired npm global package directory and shims when an npm update fails mid-install",
+  () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const prefix = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-npm-restore-" });
+      const scopeDir = path.join(prefix, "node_modules", "@openai");
+      const pkgDir = path.join(scopeDir, "codex");
+      const activeCmd = path.join(prefix, "codex.cmd");
+      const activePs1 = path.join(prefix, "codex.ps1");
+
+      yield* fs.makeDirectory(pkgDir, { recursive: true });
+      yield* fs.writeFileString(
+        path.join(pkgDir, "package.json"),
+        JSON.stringify({
+          name: "@openai/codex",
+          version: "0.176.0",
+          bin: { codex: "bin/codex.js" },
+        }),
+      );
+      yield* fs.writeFileString(activeCmd, "@echo off\r\nrem working-cmd\r\n");
+      yield* fs.writeFileString(activePs1, "# working-ps1\n");
+
+      const { registry } = yield* makeRegistry(baseProvider);
+      const updater = yield* makeTestRunner({
+        ...registry,
+        getProviderMaintenanceCapabilitiesForInstance: () =>
+          Effect.succeed(
+            makeProviderMaintenanceCapabilities({
+              provider: CODEX_DRIVER,
+              packageName: "@openai/codex",
+              updateExecutable: "npm",
+              updateArgs: [
+                "install",
+                "-g",
+                "--prefix",
+                prefix,
+                "--allow-scripts=@openai/codex",
+                "@openai/codex@latest",
+              ],
+              updateLockKey: `npm-global:${prefix.replaceAll("\\", "/").toLowerCase()}`,
+            }),
+          ),
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            layerNonWindowsPlatform,
+            Layer.succeed(HostProcess.Environment, {}),
+            layerLatestVersionHttpClient("0.177.4"),
+            Layer.succeed(
+              ChildProcessSpawner.ChildProcessSpawner,
+              ChildProcessSpawner.make(() =>
+                Effect.gen(function* () {
+                  // Simulate npm arborist retiring the working package and shims, creating an
+                  // incomplete directory without package.json, and exiting with an error.
+                  yield* fs.rename(pkgDir, path.join(scopeDir, ".codex-AbCd1234"));
+                  yield* fs.makeDirectory(pkgDir, { recursive: true });
+                  yield* fs.rename(activeCmd, path.join(prefix, ".codex.cmd-XyZ98765"));
+                  yield* fs.rename(activePs1, path.join(prefix, ".codex.ps1-QwEr4321"));
+                  return mockHandle({
+                    stderr: "npm error network stalled",
+                    exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(1)),
+                  });
+                }),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      const result = yield* updater.updateProvider(CODEX_DRIVER);
+      assert.strictEqual(result.providers[0]?.updateState?.status, "failed");
+      assert.strictEqual(yield* fs.exists(path.join(pkgDir, "package.json")), true);
+      assert.strictEqual(yield* fs.readFileString(activeCmd), "@echo off\r\nrem working-cmd\r\n");
+      assert.strictEqual(yield* fs.readFileString(activePs1), "# working-ps1\n");
+    }).pipe(Effect.provide(NodeServices.layer)),
+);

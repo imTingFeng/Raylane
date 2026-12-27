@@ -1,7 +1,7 @@
 import { assert, it } from "@effect/vitest";
-import { MessageId, ProviderDriverKind, ProviderTurnId, ThreadId } from "@cobyte/contracts";
-import * as KeyedLock from "@cobyte/shared/KeyedLock";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+import { MessageId, ProviderDriverKind, ProviderTurnId, ThreadId } from "@raylane/contracts";
+import * as KeyedLock from "@raylane/shared/KeyedLock";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";

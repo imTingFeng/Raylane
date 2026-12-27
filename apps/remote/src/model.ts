@@ -1,18 +1,19 @@
-import type { JsonNode } from "@cobyte/plugin-ui-renderer/protocol";
+import type { JsonNode } from "@raylane/plugin-ui-renderer/protocol";
 import type {
   RemoteUiModuleDescriptor,
   RemoteUiModuleId,
   WebPushSubscriptionPayload,
-} from "@cobyte/surface-bridge";
+} from "@raylane/surface-bridge";
 import type {
   RelayCoordinatorSummary,
   RelayHostApproval,
   RelayHostDefaults,
   RelayModelSummary,
-} from "@cobyte/surface-bridge/remote";
+} from "@raylane/surface-bridge/remote";
 
 export type Tier = 0 | 1 | 2;
 export type ConnectionStatus = "Idle" | "Sending" | "Live" | "Offline (cached)" | "Sleeping";
+export type TransportMode = "relay" | "webrtc";
 export type OutboxState = "queued" | "sending" | "retrying" | "stopped";
 
 export interface HostSummary {
@@ -26,10 +27,17 @@ export interface HostSummary {
 }
 
 export interface ShellThreadRow {
+  updatedAtMs?: number;
   id: string;
   title: string;
   projectId: string;
   running: boolean;
+  archived?: boolean;
+  settled?: boolean;
+  isChild?: boolean;
+  sideChat?: boolean;
+  parentThreadId?: string | null;
+  preview?: string | null;
   model?: RelayModelSummary;
   coordinator?: RelayCoordinatorSummary;
   runtimeMode?: string;
@@ -137,6 +145,15 @@ export interface HostPushConfig {
 }
 
 export type Action =
+  | { type: "newThread"; hostId: string; projectId: string; commandId: string }
+  | {
+      type: "sendFiles";
+      hostId: string;
+      threadId: string;
+      commandId: string;
+      text: string;
+      files: File[];
+    }
   | { type: "begin"; fragment: string; tier: Tier; replaceAll?: boolean }
   | { type: "confirm"; sas: string }
   | { type: "resume"; hostId?: string }
@@ -171,9 +188,26 @@ export type Action =
       subscription: WebPushSubscriptionPayload;
       hostId?: string | undefined;
     }
-  | { type: "push.unsubscribe"; endpoint?: string; hostId?: string | undefined };
+  | { type: "push.unsubscribe"; endpoint?: string; hostId?: string | undefined }
+  | { type: "rtc.pref"; enabled: boolean; supported?: boolean | undefined }
+  | { type: "rtc.offer"; gen: number; sdp?: string | undefined; error?: string | undefined }
+  | { type: "rtc.state"; gen: number; state: "open" | "closed" }
+  | {
+      type: "rtc.response";
+      id: number;
+      ok: boolean;
+      status: number;
+      body?: ArrayBuffer | undefined;
+      error?: string | undefined;
+    }
+  | { type: "rtc.chunk"; id: number; text: string }
+  | { type: "rtc.end"; id: number; status?: number; error?: string | undefined };
 
 export type Notice =
+  | { type: "created"; commandId: string; threadId: string }
+  | { type: "writeFailed"; commandId: string; message: string }
+  | { type: "upload"; commandId: string; progress: number }
+  | { type: "filesSent"; commandId: string }
   | { type: "sas"; value: string; hostLabel: string; keyReplaced?: boolean | undefined }
   | { type: "paired"; tier: Tier; host: HostSummary }
   | { type: "hosts"; items: HostSummary[]; activeHostId: string | null }
@@ -185,12 +219,24 @@ export type Notice =
   | { type: "outbox.enqueued"; commandId: string; hostId: string; threadId: string }
   | { type: "outbox.rejected"; commandId: string; message: string }
   | { type: "status"; value: ConnectionStatus }
+  | { type: "transport"; mode: TransportMode; hostSupported: boolean; enabled: boolean }
   | { type: "media"; ticket: string; blob: Blob | null; error?: string }
   | { type: "modules"; items: RemoteModuleItem[] }
   | { type: "module"; loaded: LoadedModule | null }
   | { type: "push"; config: HostPushConfig; note?: string | undefined }
   | { type: "access"; value: "read" | "chat" }
-  | { type: "error"; message: string };
+  | { type: "error"; message: string }
+  | { type: "rtc.connect"; gen: number; allowPrivatePeers: boolean }
+  | { type: "rtc.answer"; gen: number; sdp: string }
+  | { type: "rtc.close"; gen: number }
+  | {
+      type: "rtc.request";
+      id: number;
+      gen: number;
+      route: "exchange" | "events";
+      wire: unknown;
+    }
+  | { type: "rtc.cancel"; id: number };
 
 export const emptyShell: Shell = { seq: 0, projects: [], threads: [] };
 export const emptyThread: Thread = { seq: 0, messages: [], cards: [], running: false };

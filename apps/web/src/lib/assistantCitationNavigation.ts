@@ -1,16 +1,16 @@
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
 import { pipe } from "effect/Function";
 import type {
   AssistantCitation,
   OrchestrationV2ThreadShell,
   ScopedThreadRef,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useRouter, type AnyRouter } from "@tanstack/react-router";
 import {
   formatAssistantCitationHref,
   parseAssistantCitationHref,
-} from "@cobyte/shared/assistantCitations";
+} from "@raylane/shared/assistantCitations";
 import * as Base64Url from "effect/encoding/Base64Url";
 import * as Result from "effect/Result";
 import { useEffect } from "react";
@@ -135,7 +135,7 @@ export function useSideChatCitationReveal(
   const environmentId = routeThreadRef?.environmentId;
   const threadId = routeThreadRef?.threadId;
   const sideChatThreadId = sourceRef?.threadId;
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- moves a side chat quote's router location and parent right panel once per activation, including after its shell loads
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- moves a side chat quote's router location and parent right panel once per activation, including after its shell loads
   useEffect(() => {
     if (
       environmentId === undefined ||

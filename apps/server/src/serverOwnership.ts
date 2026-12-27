@@ -3,8 +3,8 @@ import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeSqlite from "node:sqlite";
 
-import { SERVER_EXIT_CODE_STATE_DIR_OWNED } from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import { SERVER_EXIT_CODE_STATE_DIR_OWNED } from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -48,7 +48,7 @@ export class ServerAlreadyRunningError extends Schema.TaggedError<ServerAlreadyR
   override readonly [Runtime.errorExitCode] = SERVER_EXIT_CODE_STATE_DIR_OWNED;
 
   override get message(): string {
-    return `A CoByte server already owns ${this.stateDir}. Stop that server, or use a separate T3 home and pair with it, then retry. No server was stopped. server-owner.sqlite is the ownership lock; do not delete it while a server is running.`;
+    return `A Raylane server already owns ${this.stateDir}. Stop that server, or use a separate Raylane home and pair with it, then retry. No server was stopped. server-owner.sqlite is the ownership lock; do not delete it while a server is running.`;
   }
 }
 
@@ -59,7 +59,7 @@ export class OlderBootServiceError extends Schema.TaggedError<OlderBootServiceEr
   override readonly [Runtime.errorExitCode] = SERVER_EXIT_CODE_STATE_DIR_OWNED;
 
   override get message(): string {
-    return `A CoByte background service set up for ${this.baseDir} may still run a release without the ownership lock. On that machine, try \`t3 update\` and let it restart (or run \`t3 service restart\` if the update is already installed). If the older launcher cannot update, run \`t3 service uninstall\`, then reinstall with \`t3 service install\` from a current CLI. You can also leave the service uninstalled. Pass \`--base-dir ${this.baseDir}\` to each command, and use \`npx cobyte@latest\` if \`t3\` is not installed or is outdated. Then retry. No server was stopped.`;
+    return `A Raylane background service set up for ${this.baseDir} may still run a release without the ownership lock. On that machine, try \`raylane update\` and let it restart (or run \`raylane service restart\` if the update is already installed). If the older launcher cannot update, run \`raylane service uninstall\`, then reinstall with \`raylane service install\` from a current CLI. You can also leave the service uninstalled. Pass \`--base-dir ${this.baseDir}\` to each command, and use \`npx raylane@latest\` if \`raylane\` is not installed or is outdated. Then retry. No server was stopped.`;
   }
 }
 
@@ -224,6 +224,25 @@ export const isServerOwnershipHeld = (statePath: string): boolean => {
   }
 };
 
+/** Recheck a discovery result after the HTTP probe. A PID and port can outlive their owner. */
+export const matchesRuntimeOwner = Effect.fn("serverOwnership.matchesRuntimeOwner")(function* (
+  paths: { readonly serverRuntimeStatePath: string; readonly environmentIdPath: string },
+  record: PersistedServerRuntimeState,
+) {
+  if (!record.ownerId || !record.environmentId) return false;
+  const fs = yield* FileSystem.FileSystem;
+  const identity = yield* fs.readFileString(paths.environmentIdPath).pipe(Effect.option);
+  if (Option.isNone(identity) || identity.value.trim() !== record.environmentId) return false;
+  const current = yield* readPersistedServerRuntimeState(paths.serverRuntimeStatePath);
+  return (
+    Option.isSome(current) &&
+    current.value.ownerId === record.ownerId &&
+    current.value.pid === record.pid &&
+    isProcessAlive(record.pid) &&
+    isServerOwnershipHeld(paths.serverRuntimeStatePath)
+  );
+});
+
 /** Hold only the ownership lock until the scope closes, without claiming the runtime state. */
 export const holdServerOwnershipLock = Effect.fn("holdServerOwnershipLock")(function* (
   statePath: string,
@@ -299,11 +318,12 @@ export const acquireServerOwnership = Effect.fn("acquireServerOwnership")(functi
         current.ino !== lock.identity.ino;
     }
     yield* Effect.logError(
-      `Server ownership lock at ${lockPath} was deleted or replaced. Another server may now share this T3 home. Stop any other server using this home, then restart this server. Do not delete server-owner.sqlite while a server is running.`,
+      `Server ownership lock at ${lockPath} was deleted or replaced. Another server may now share this Raylane home. Stop any other server using this home, then restart this server. Do not delete server-owner.sqlite while a server is running.`,
     );
   }).pipe(Effect.forkScoped);
 
   return {
+    ownerId,
     publish: (state: PersistedServerRuntimeState) =>
       persistServerRuntimeState({ path: statePath, state: { ...state, ownerId } }),
   };

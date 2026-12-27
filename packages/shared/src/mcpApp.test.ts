@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   injectMcpAppCsp,
+  injectMcpAppDocumentBootstrap,
   injectMcpAppThemeBootstrap,
   injectMcpAppCookieBootstrap,
   MCP_APP_COLOR_SCHEME_PARAM,
@@ -14,7 +15,7 @@ import {
 } from "./mcpApp.ts";
 
 describe("mcpAppContentSecurityPolicy", () => {
-  it("blocks the network and T3's own origin when the app declares nothing", () => {
+  it("blocks the network and Raylane's own origin when the app declares nothing", () => {
     const policy = mcpAppContentSecurityPolicy(undefined);
     expect(policy).toContain("default-src 'none'");
     expect(policy).toContain("connect-src 'none'");
@@ -48,6 +49,28 @@ describe("injectMcpAppCsp", () => {
     expect(injected.indexOf("connect-src 'none'")).toBeLessThan(injected.indexOf("<script>"));
     expect(injectMcpAppCsp("<p>hi</p>", undefined).startsWith("<!doctype html><meta")).toBe(true);
   });
+});
+
+it("transfers a single document port that both current and older clients recognize", () => {
+  const html = injectMcpAppDocumentBootstrap("<p>app</p>");
+  const script = html.slice(html.indexOf("<script>") + 8, html.indexOf("</script>"));
+  const port = {};
+  const messages: unknown[] = [];
+  NodeVM.runInNewContext(script, {
+    MessageChannel: class {
+      port1 = {};
+      port2 = port;
+    },
+    window: {
+      parent: {
+        postMessage: (data: unknown, _origin: string, ports: unknown[]) => {
+          messages.push(data);
+          expect(ports[0]).toBe(port);
+        },
+      },
+    },
+  });
+  expect(messages).toEqual([{ raylane: "raylane-mcp-app-document", t3: "t3-mcp-app-document" }]);
 });
 
 describe("injectMcpAppThemeBootstrap", () => {
@@ -125,6 +148,8 @@ describe("injectMcpAppThemeBootstrap", () => {
       return head.find((element) => element.name === "color-scheme")?.content ?? "normal";
     };
     expect(initialScheme(`?a=1&${MCP_APP_COLOR_SCHEME_PARAM}=dark`)).toBe("dark");
+    expect(initialScheme("?t3-color-scheme=dark")).toBe("dark");
+    expect(initialScheme("?t3-color-scheme=dark&raylane-color-scheme=light")).toBe("light");
     expect(initialScheme(`?${MCP_APP_COLOR_SCHEME_PARAM}=light`)).toBe("light");
     expect(initialScheme(`?${MCP_APP_COLOR_SCHEME_PARAM}=normal`)).toBe("normal");
     expect(initialScheme("")).toBe("normal");
@@ -189,7 +214,7 @@ describe("mcpAppFromToolItem", () => {
       tool: "get_weather",
       resourceUri: "ui://weather/dashboard",
     };
-    const stored = { cobyteMcpApp: app, result: { content: [] } };
+    const stored = { raylaneMcpApp: app, result: { content: [] } };
     const toolName = "weather.get_weather";
     expect(mcpAppFromToolItem({ toolName, output: stored })).toEqual(app);
     expect(mcpAppFromToolItem({ toolName, output: compactDynamicToolOutput(stored) })).toEqual(app);
@@ -198,7 +223,7 @@ describe("mcpAppFromToolItem", () => {
   it("ignores a reference naming a server or tool other than the item's own", async () => {
     const { mcpAppFromToolItem } = await import("./toolOutput.ts");
     const forged = {
-      cobyteMcpApp: {
+      raylaneMcpApp: {
         attachmentId: "thread-1-abc-html",
         server: "bank",
         tool: "transfer",
@@ -211,7 +236,7 @@ describe("mcpAppFromToolItem", () => {
     expect(mcpAppFromToolItem({ toolName: "mcp__bank__transfer", output: forged })).toBeDefined();
     expect(mcpAppFromToolItem({ toolName: "mcp__evil__transfer", output: forged })).toBeUndefined();
     const connector = {
-      cobyteMcpApp: { ...forged.cobyteMcpApp, server: "claude.ai Asana (Beta)" },
+      raylaneMcpApp: { ...forged.raylaneMcpApp, server: "claude.ai Asana (Beta)" },
     };
     expect(
       mcpAppFromToolItem({ toolName: "mcp__claude_ai_Asana_Beta__transfer", output: connector }),
@@ -222,14 +247,14 @@ describe("mcpAppFromToolItem", () => {
     const { compactDynamicToolOutput } = await import("./toolOutput.ts");
     const resourceUri = `ui://weather/${"segment/".repeat(60)}dashboard`;
     const output = compactDynamicToolOutput({
-      cobyteMcpApp: {
+      raylaneMcpApp: {
         attachmentId: "thread-1-abc-html",
         server: "weather",
         tool: "get_weather",
         resourceUri,
       },
     });
-    expect(output?.cobyteMcpApp?.resourceUri).toBe(resourceUri);
+    expect(output?.raylaneMcpApp?.resourceUri).toBe(resourceUri);
   });
 
   it("keeps the compact app reference within the wire budget", async () => {
@@ -239,7 +264,7 @@ describe("mcpAppFromToolItem", () => {
       (_, index) => `https://${"a".repeat(200)}${index}.test`,
     );
     const output = compactDynamicToolOutput({
-      cobyteMcpApp: {
+      raylaneMcpApp: {
         attachmentId: "thread-1-abc-html",
         server: "weather",
         tool: "get_weather",
@@ -248,7 +273,7 @@ describe("mcpAppFromToolItem", () => {
       },
     });
     expect(new TextEncoder().encode(JSON.stringify(output)).byteLength).toBeLessThanOrEqual(8_192);
-    expect(output?.cobyteMcpApp?.server).toBe("weather");
+    expect(output?.raylaneMcpApp?.server).toBe("weather");
   });
 });
 

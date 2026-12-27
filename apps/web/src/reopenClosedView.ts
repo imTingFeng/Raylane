@@ -1,4 +1,4 @@
-import type { EnvironmentId, ProjectId } from "@cobyte/contracts";
+import type { EnvironmentId, ProjectId } from "@raylane/contracts";
 
 import type { OpenPreviewMutation } from "./browser/openFileInPreview";
 import type { ClosedView, ClosedViewEntry } from "./closedViewStore";

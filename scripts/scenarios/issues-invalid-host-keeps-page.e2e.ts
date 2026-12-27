@@ -1,6 +1,6 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./cobyte.ts";
+import { test, WEB } from "./raylane.ts";
 
 test("An invalid host filter keeps the Issues page open", WEB, async ({ t3, app, browser }) => {
   await t3.project("demo");

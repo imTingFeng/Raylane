@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { CommandId, EventId, ProjectId, type ProjectScript } from "@cobyte/contracts";
+import { CommandId, EventId, ProjectId, type ProjectScript } from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Result from "effect/Result";
 

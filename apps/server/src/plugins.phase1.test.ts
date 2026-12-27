@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as TestClock from "effect/testing/TestClock";
 
-import * as PluginKernel from "@cobyte/plugin-kernel";
+import * as PluginKernel from "@raylane/plugin-kernel";
 import { getInstalledEgressGuard, installEgressGuardedFetchDispatcher } from "./outboundHttp.ts";
 
 describe("Phase 1 server seams (Seam 6 / 7 / 8)", () => {

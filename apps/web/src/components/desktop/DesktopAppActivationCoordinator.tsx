@@ -1,4 +1,4 @@
-import type { DesktopAppActivationRequest } from "@cobyte/contracts";
+import type { DesktopAppActivationRequest } from "@raylane/contracts";
 import { useEffect, useEffectEvent, useRef } from "react";
 
 import { useOpenLocalWorkspace } from "../../hooks/useOpenLocalWorkspace";
@@ -13,7 +13,7 @@ export function DesktopAppActivationCoordinator() {
     openLocalWorkspace.open(request),
   );
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- subscribes to desktop activation requests over the bridge and marks the renderer ready
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- subscribes to desktop activation requests over the bridge and marks the renderer ready
   useEffect(() => {
     if (!ready || activation === undefined) return;
 

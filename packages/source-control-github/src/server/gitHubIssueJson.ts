@@ -1,6 +1,6 @@
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import { TrimmedNonEmptyString } from "@cobyte/contracts";
+import { TrimmedNonEmptyString } from "@raylane/contracts";
 import type {
   IssueActor,
   IssueComment,
@@ -11,9 +11,9 @@ import type {
   IssueTemplate,
   IssueViewerPermissions,
   PullRequestState,
-} from "@cobyte/contracts";
-import { decodeJsonResult } from "@cobyte/shared/schemaJson";
-import type { TrackerIssueSummary } from "@cobyte/source-control-core/server/IssueTracker";
+} from "@raylane/contracts";
+import { decodeJsonResult } from "@raylane/shared/schemaJson";
+import type { TrackerIssueSummary } from "@raylane/source-control-core/server/IssueTracker";
 
 import type * as Issues from "./issues.graphql.ts";
 import { toReactions } from "./gitHubPullRequestJson.ts";

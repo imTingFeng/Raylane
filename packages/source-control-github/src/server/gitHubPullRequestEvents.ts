@@ -1,4 +1,4 @@
-import { normalizeHost } from "@cobyte/source-control-core/server/pullRequestUtils";
+import { normalizeHost } from "@raylane/source-control-core/server/pullRequestUtils";
 import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -144,7 +144,7 @@ export const make = Effect.gen(function* () {
                 HttpClientRequest.setHeaders({
                   accept: "text/event-stream",
                   "x-github-api-version": "2022-11-28",
-                  "user-agent": "cobyte",
+                  "user-agent": "raylane",
                   authorization: `Bearer ${Redacted.value(held.token)}`,
                 }),
               ),

@@ -12,8 +12,8 @@ import {
   type WorktreeMcpStatusResult,
   type VcsListRefsInput,
   type VcsListRefsResult,
-} from "@cobyte/contracts";
-import { resolveProjectSettings } from "@cobyte/shared/projectSettings";
+} from "@raylane/contracts";
+import { resolveProjectSettings } from "@raylane/shared/projectSettings";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -49,7 +49,7 @@ export class WorktreeMcpService extends Context.Service<
       },
     ) => Effect.Effect<VcsListRefsResult, GitCommandError | PlatformError.PlatformError>;
   }
->()("cobyte/mcp/WorktreeMcpService") {}
+>()("raylane/mcp/WorktreeMcpService") {}
 
 function failure(code: WorktreeMcpFailure["code"], message: string): WorktreeMcpFailure {
   return new WorktreeMcpFailure({ code, message });
@@ -87,7 +87,7 @@ const make = Effect.gen(function* () {
       ? Effect.fail(
           failure(
             "thread_credential_required",
-            "Worktree handoff and status act as the calling CoByte thread, so they need an agent running inside CoByte.",
+            "Worktree handoff and status act as the calling Raylane thread, so they need an agent running inside Raylane.",
           ),
         )
       : Effect.succeed(scope as McpThreadInvocationScope);

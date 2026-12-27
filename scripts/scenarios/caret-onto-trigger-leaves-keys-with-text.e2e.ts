@@ -1,5 +1,5 @@
 import { expect } from "e2e";
-import { test, WEB } from "./cobyte.ts";
+import { test, WEB } from "./raylane.ts";
 
 test(
   "Moving the caret onto /mod leaves editing keys with the text",

@@ -12,8 +12,8 @@ import {
   type ProviderInstanceConfig,
   type ServerProvider,
   type UnifiedSettings,
-} from "@cobyte/contracts";
-import { DEFAULT_UNIFIED_SETTINGS } from "@cobyte/contracts/settings";
+} from "@raylane/contracts";
+import { DEFAULT_UNIFIED_SETTINGS } from "@raylane/contracts/settings";
 import { StrictMode, useState, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";

@@ -16,10 +16,10 @@ import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import { EDITORS } from "@cobyte/contracts";
-import { resolveEditorCommand } from "@cobyte/shared/editor";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { SpawnExecutableResolution } from "@cobyte/shared/shell";
+import { EDITORS } from "@raylane/contracts";
+import { resolveEditorCommand } from "@raylane/shared/editor";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { SpawnExecutableResolution } from "@raylane/shared/shell";
 import * as ExternalLauncher from "./externalLauncher.ts";
 import { WindowsVerbatimSpawn } from "./windowsVerbatimSpawn.ts";
 

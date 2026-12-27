@@ -1,11 +1,11 @@
-import type { VcsStatusResult } from "@cobyte/contracts";
+import type { VcsStatusResult } from "@raylane/contracts";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { chatGitStatusAtom } from "./vcs";
 
 vi.mock("../connection/runtime", () => ({ connectionAtomRuntime: {} }));
-vi.mock("@cobyte/client-runtime/state/vcs", () => ({
+vi.mock("@raylane/client-runtime/state/vcs", () => ({
   createVcsActionManager: () => ({}),
   createVcsEnvironmentAtoms: () => ({}),
   createVcsStatusRevalidationAtomFamily: () => () => null,
@@ -36,10 +36,7 @@ describe("chatGitStatusAtom", () => {
     registry.get(selected);
     notified.length = 0;
 
-    registry.set(
-      source,
-      status({ workingTree: { files: [], insertions: 2, deletions: 0 }, aheadCount: 1 }),
-    );
+    registry.set(source, status({ aheadCount: 1 }));
     expect(notified).toEqual([]);
 
     registry.set(source, status({ refName: "feature" }));
@@ -51,7 +48,7 @@ describe("chatGitStatusAtom", () => {
     const pr = () => ({
       number: 42,
       title: "Feature PR",
-      url: "https://github.com/kaku1210/CoByte/pull/42",
+      url: "https://github.com/imTingFeng/Raylane/pull/42",
       baseRef: "main",
       headRef: "feature",
       state: "open" as const,
@@ -63,6 +60,14 @@ describe("chatGitStatusAtom", () => {
     // A new object with the same data, as each remote status refresh sends.
     registry.set(source, status({ ...linked, pr: pr() }));
     expect(notified).toHaveLength(3);
+
+    registry.set(
+      source,
+      status({ ...linked, pr: pr(), workingTree: { files: [], insertions: 2, deletions: 1 } }),
+    );
+    expect(notified).toHaveLength(4);
+    expect(notified.at(-1)).toMatchObject({ changedFiles: 0, insertions: 2, deletions: 1 });
+
     unsubscribe();
   });
 });

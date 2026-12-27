@@ -1,10 +1,10 @@
 import {
   makeThreadTriageOutboxStore,
   ThreadTriageOutboxStorageError,
-} from "@cobyte/client-runtime/platform";
+} from "@raylane/client-runtime/platform";
 import * as Effect from "effect/Effect";
 
-const KEY = "cobyte:thread-triage-outbox";
+const KEY = "raylane:thread-triage-outbox";
 
 /** In localStorage, so tabs share it and clearing the environment cache keeps unsynced changes. */
 export const browserThreadTriageOutboxStore = makeThreadTriageOutboxStore((next) =>

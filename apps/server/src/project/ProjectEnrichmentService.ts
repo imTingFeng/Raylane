@@ -1,4 +1,4 @@
-import type { RepositoryIdentity } from "@cobyte/contracts";
+import type { RepositoryIdentity } from "@raylane/contracts";
 import * as Cache from "effect/Cache";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
@@ -59,7 +59,7 @@ export class ProjectEnrichmentService extends Context.Service<
       Scope.Scope
     >;
   }
->()("cobyte/project/ProjectEnrichmentService") {}
+>()("raylane/project/ProjectEnrichmentService") {}
 
 function availableValue<A, E>(cached: Option.Option<Exit.Exit<A, E>>): A | null {
   return Option.match(cached, {

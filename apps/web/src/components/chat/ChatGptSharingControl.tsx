@@ -1,5 +1,5 @@
-import { usesChatGptSharing } from "@cobyte/shared/usageLimits";
-import type { ServerProvider } from "@cobyte/contracts";
+import { usesChatGptSharing } from "@raylane/shared/usageLimits";
+import type { ServerProvider } from "@raylane/contracts";
 import { T, useGT } from "gt-react";
 import { useId } from "react";
 import { OpenAI } from "../Icons";

@@ -8,13 +8,13 @@ import { TestClock } from "effect/testing";
 
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
 import * as ProjectFaviconResolver from "./ProjectFaviconResolver.ts";
-import * as CoByteProjectFileLoader from "./CoByteProjectFileLoader.ts";
+import * as RaylaneProjectFileLoader from "./RaylaneProjectFileLoader.ts";
 
 const layerTest = Layer.empty.pipe(
   Layer.provideMerge(
     ProjectFaviconResolver.layer.pipe(
       Layer.provide(WorkspacePaths.layer),
-      Layer.provide(CoByteProjectFileLoader.layer),
+      Layer.provide(RaylaneProjectFileLoader.layer),
     ),
   ),
   Layer.provideMerge(NodeServices.layer),
@@ -23,7 +23,7 @@ const layerTest = Layer.empty.pipe(
 const makeTempDir = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   return yield* fileSystem.makeTempDirectoryScoped({
-    prefix: "cobyte-project-favicon-",
+    prefix: "raylane-project-favicon-",
   });
 });
 
@@ -43,7 +43,7 @@ const writeTextFile = Effect.fn("writeTextFile")(function* (
 
 const makeResolverWithFileSystem = (fileSystem: FileSystem.FileSystem) =>
   ProjectFaviconResolver.make.pipe(
-    Effect.provide([Layer.fresh(WorkspacePaths.layer), CoByteProjectFileLoader.layer]),
+    Effect.provide([Layer.fresh(WorkspacePaths.layer), RaylaneProjectFileLoader.layer]),
     Effect.provideService(FileSystem.FileSystem, fileSystem),
   );
 
@@ -103,12 +103,12 @@ it.layer(layerTest)("ProjectFaviconResolverLive", (it) => {
       }),
     );
 
-    it.effect("prefers a cobyte.json iconPath over well-known files", () =>
+    it.effect("prefers a raylane.json iconPath over well-known files", () =>
       Effect.gen(function* () {
         const resolver = yield* ProjectFaviconResolver.ProjectFaviconResolver;
         const path = yield* Path.Path;
         const cwd = yield* makeTempDir;
-        yield* writeTextFile(cwd, "cobyte.json", '{ "iconPath": "brand/mark.svg" }');
+        yield* writeTextFile(cwd, "raylane.json", '{ "iconPath": "brand/mark.svg" }');
         yield* writeTextFile(cwd, "brand/mark.svg", "<svg>mark</svg>");
         yield* writeTextFile(cwd, "favicon.svg", "<svg>favicon</svg>");
 
@@ -162,11 +162,11 @@ it.layer(layerTest)("ProjectFaviconResolverLive", (it) => {
       }),
     );
 
-    it.effect("ignores invalid cobyte.json files", () =>
+    it.effect("ignores invalid raylane.json files", () =>
       Effect.gen(function* () {
         const resolver = yield* ProjectFaviconResolver.ProjectFaviconResolver;
         const cwd = yield* makeTempDir;
-        yield* writeTextFile(cwd, "cobyte.json", "{ not json");
+        yield* writeTextFile(cwd, "raylane.json", "{ not json");
         yield* writeTextFile(cwd, "favicon.svg", "<svg>favicon</svg>");
 
         const resolved = yield* resolver.resolvePath(cwd);
@@ -176,13 +176,13 @@ it.layer(layerTest)("ProjectFaviconResolverLive", (it) => {
       }),
     );
 
-    it.effect("does not resolve a cobyte.json iconPath outside the workspace root", () =>
+    it.effect("does not resolve a raylane.json iconPath outside the workspace root", () =>
       Effect.gen(function* () {
         const resolver = yield* ProjectFaviconResolver.ProjectFaviconResolver;
         const parent = yield* makeTempDir;
         const cwd = `${parent}/app`;
         yield* writeTextFile(parent, "secret.svg", "<svg>secret</svg>");
-        yield* writeTextFile(cwd, "cobyte.json", '{ "iconPath": "../secret.svg" }');
+        yield* writeTextFile(cwd, "raylane.json", '{ "iconPath": "../secret.svg" }');
 
         const resolved = yield* resolver.resolvePath(cwd);
 

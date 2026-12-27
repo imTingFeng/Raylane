@@ -20,8 +20,8 @@ import {
   type SharedWorktreeShellConstraintCoverage,
   type SharedWorktreeThreadAttribution,
   type SharedWorktreeWriteReservation,
-} from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -284,7 +284,7 @@ export interface SharedWorktreeCoordinationServiceShape {
 export class SharedWorktreeCoordinationService extends Context.Service<
   SharedWorktreeCoordinationService,
   SharedWorktreeCoordinationServiceShape
->()("cobyte/orchestration-v2/SharedWorktreeCoordinationService") {}
+>()("raylane/orchestration-v2/SharedWorktreeCoordinationService") {}
 
 function buildShellConstraintCoverage(
   serializationMode: SharedWorktreeSerializationMode,

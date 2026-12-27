@@ -1,4 +1,4 @@
-import { errorDisplayMessage } from "@cobyte/client-runtime/errors";
+import { errorDisplayMessage } from "@raylane/client-runtime/errors";
 import {
   foldSearchQuery,
   PALETTE_SECONDARY_LIMIT,
@@ -9,8 +9,8 @@ import {
   type SearchMatchHint,
   type SearchRange,
   type ThreadSearchSubject,
-} from "@cobyte/shared/paletteSearch";
-import { threadSearchSubject } from "@cobyte/client-runtime/state/thread-search";
+} from "@raylane/shared/paletteSearch";
+import { threadSearchSubject } from "@raylane/client-runtime/state/thread-search";
 import type { CommandPaletteLinkedThreads } from "../commandPaletteBus";
 import {
   addProjectRemoteSourceLabel,
@@ -18,7 +18,7 @@ import {
   buildAddProjectRemoteSourceReadiness,
   type AddProjectRemoteSource,
   type AddProjectRemoteSourceReadiness,
-} from "@cobyte/client-runtime/operations/projects";
+} from "@raylane/client-runtime/operations/projects";
 import {
   type ScopedThreadRef,
   type EnvironmentId,
@@ -29,9 +29,9 @@ import {
   type SourceControlDiscoveryResult,
   type SourceControlRepositoryInfo,
   THREAD_JUMP_KEYBINDING_COMMANDS,
-} from "@cobyte/contracts";
-import { filterFilesystemBrowseEntries } from "@cobyte/client-runtime/state/filesystem";
-import { isShownUnderParent } from "@cobyte/client-runtime/state/threads";
+} from "@raylane/contracts";
+import { filterFilesystemBrowseEntries } from "@raylane/client-runtime/state/filesystem";
+import { isShownUnderParent } from "@raylane/client-runtime/state/threads";
 import { type ReactNode } from "react";
 import { msg } from "gt-react";
 import { m, type MessageResolver } from "../i18n/messages";
@@ -82,7 +82,7 @@ export type SearchOverlayMode = "command" | "files" | "content";
 export type CommandPaletteOpenIntent =
   | {
       readonly kind: "add-project";
-      readonly parentProjectRef?: import("@cobyte/contracts").ScopedProjectRef;
+      readonly parentProjectRef?: import("@raylane/contracts").ScopedProjectRef;
     }
   | { readonly kind: "new-thread-in" | "change-theme" }
   | {
@@ -112,7 +112,7 @@ export type CommandPaletteUiAction =
     }
   | {
       readonly _tag: "OpenAddProject";
-      readonly parentProjectRef?: import("@cobyte/contracts").ScopedProjectRef;
+      readonly parentProjectRef?: import("@raylane/contracts").ScopedProjectRef;
     }
   | { readonly _tag: "OpenNewThreadIn" }
   | { readonly _tag: "OpenChangeTheme" }
@@ -710,7 +710,7 @@ export function filterCommandPaletteGroups(
       ];
 }
 
-/** Every option inside a submenu as one row, e.g. "New thread in cobyte" or "Change theme: Dracula". */
+/** Every option inside a submenu as one row, e.g. "New thread in raylane" or "Change theme: Dracula". */
 export function buildNestedSearchItems(
   items: ReadonlyArray<CommandPaletteActionItem | CommandPaletteSubmenuItem>,
   query: string,

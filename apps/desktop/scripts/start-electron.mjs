@@ -1,7 +1,10 @@
 import * as NodeChildProcess from "node:child_process";
 import * as NodePath from "node:path";
 
-import { desktopDir, resolveElectronLaunchCommand } from "./electron-launcher.mjs";
+const clientOnly = process.argv.includes("--client-only");
+// The macOS launcher chooses its bundle and entry point when its module loads.
+if (clientOnly) delete process.env.VITE_DEV_SERVER_URL;
+const { desktopDir, resolveElectronLaunchCommand } = await import("./electron-launcher.mjs");
 
 NodeChildProcess.execFileSync(
   process.execPath,
@@ -12,7 +15,8 @@ NodeChildProcess.execFileSync(
 const childEnv = { ...process.env };
 delete childEnv.ELECTRON_RUN_AS_NODE;
 
-const electronCommand = resolveElectronLaunchCommand(["dist-electron/main.cjs"]);
+const entry = clientOnly ? "dist-electron-client/main.cjs" : "dist-electron/main.cjs";
+const electronCommand = resolveElectronLaunchCommand([entry]);
 const child = NodeChildProcess.spawn(electronCommand.electronPath, electronCommand.args, {
   stdio: "inherit",
   cwd: desktopDir,

@@ -52,7 +52,7 @@ const stopReading = (socket: NodeNet.Socket) =>
 export function runProcessLauncher(): void {
   const channel = process.send?.bind(process);
   if (!channel) {
-    process.stderr.write("The process launcher is started by the CoByte server.\n");
+    process.stderr.write("The process launcher is started by the Raylane server.\n");
     process.exitCode = 1;
     return;
   }

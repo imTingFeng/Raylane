@@ -1,4 +1,4 @@
-import type { PickedElementPayload } from "@cobyte/contracts";
+import type { PickedElementPayload } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { normalizeElementContextSelection } from "./elementContext";

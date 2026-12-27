@@ -15,7 +15,7 @@ import {
   RunAttemptId,
   RunId,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -31,6 +31,7 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as VcsDriverRegistry from "../vcs/VcsDriverRegistry.ts";
 import * as VcsProcess from "../vcs/VcsProcess.ts";
+import { repositoryTemplate } from "../testUtils/gitRepository.testkit.ts";
 import * as TaskFolders from "../workspace/TaskFolders.ts";
 import {
   layerTaskFoldersWithGit,
@@ -42,7 +43,7 @@ import * as CheckpointCaptureService from "./CheckpointCaptureService.ts";
 import * as CheckpointRollbackService from "./CheckpointRollbackService.ts";
 import * as CheckpointService from "./CheckpointService.ts";
 import * as EventSink from "./EventSink.ts";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ProjectStore from "./ProjectStore.ts";
 import * as ProviderSessionManager from "./ProviderSessionManager.ts";
@@ -55,6 +56,28 @@ const providerInstanceId = ProviderInstanceId.make("codex");
 const driver = ProviderDriverKind.make("codex");
 const modelSelection = { instanceId: providerInstanceId, model: "test" };
 const branch = "feature/rewind";
+
+const rewindRepository = (includeRules: boolean) =>
+  repositoryTemplate((folder) =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const git = yield* GitVcsDriver.GitVcsDriver;
+      const run = (...args: string[]) =>
+        git.execute({ operation: "rewind-test", cwd: folder, args });
+      yield* run("init", "-b", "main");
+      yield* fs.writeFileString(
+        `${folder}/.git/config`,
+        "[user]\n\temail = rewind@example.test\n\tname = Rewind\n[maintenance]\n\tauto = false\n",
+        { flag: "a" },
+      );
+      yield* fs.writeFileString(`${folder}/README.md`, "start\n");
+      if (includeRules) yield* fs.writeFileString(`${folder}/AGENTS.md`, "rules\n");
+      yield* run("add", ".");
+      yield* run("commit", "-m", "initial");
+    }),
+  );
+const copyProjectRepository = rewindRepository(true);
+const copyTrackedRepository = rewindRepository(false);
 
 interface Options {
   /** The project folder is a repository, so the task folder checks it out; otherwise it is linked. */
@@ -77,7 +100,7 @@ const layerFor = (state: State, options: Options) => {
       const path = yield* Path.Path;
       const config = yield* ServerConfig.ServerConfig;
       const base = yield* fileSystem.realPath(
-        yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-rewind-worktrees-" }),
+        yield* fileSystem.makeTempDirectoryScoped({ prefix: "raylane-rewind-worktrees-" }),
       );
       const real = path.join(base, "real");
       yield* fileSystem.makeDirectory(real);
@@ -86,7 +109,7 @@ const layerFor = (state: State, options: Options) => {
       return { ...config, worktreesDir: path.join(base, "linked") };
     }),
   ).pipe(
-    Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "t3-rewind-" })),
+    Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "raylane-rewind-" })),
     Layer.provide(layerNode),
   );
   const layerGit = GitVcsDriver.layer.pipe(
@@ -209,7 +232,7 @@ const taskFolderThread = Effect.fn(function* (state: State, options: Options) {
   const { committed } = state;
   const now = yield* DateTime.now;
   const tmp = yield* fileSystem.realPath(
-    yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-rewind-" }),
+    yield* fileSystem.makeTempDirectoryScoped({ prefix: "raylane-rewind-" }),
   );
   const run = (cwd: string, ...args: ReadonlyArray<string>) =>
     git.execute({ operation: "rewind-test", cwd, args }).pipe(
@@ -222,19 +245,11 @@ const taskFolderThread = Effect.fn(function* (state: State, options: Options) {
       .pipe(Effect.andThen(fileSystem.writeFileString(file, contents)), Effect.orDie);
   const read = (file: string) =>
     fileSystem.readFileString(file).pipe(Effect.orElseSucceed(() => null));
-  const repository = Effect.fnUntraced(function* (folder: string) {
-    yield* write(path.join(folder, "README.md"), "start\n");
-    yield* run(folder, "init", "-b", "main");
-    yield* run(folder, "config", "user.email", "rewind@example.test");
-    yield* run(folder, "config", "user.name", "Rewind");
-    yield* run(folder, "add", ".");
-    yield* run(folder, "commit", "-m", "initial");
-  });
   const shop = path.join(tmp, "shop");
-  yield* write(path.join(shop, "AGENTS.md"), "rules\n");
-  if (options.projectIsRepository) yield* repository(shop);
-  yield* repository(path.join(shop, "api"));
-  yield* repository(path.join(tmp, "web"));
+  if (options.projectIsRepository) yield* copyProjectRepository(shop);
+  else yield* write(path.join(shop, "AGENTS.md"), "rules\n");
+  yield* copyTrackedRepository(path.join(shop, "api"));
+  yield* copyTrackedRepository(path.join(tmp, "web"));
   state.workspaceRoot = shop;
   state.trackedFolders = [
     { path: path.join(shop, "api"), name: "api" },
@@ -406,13 +421,16 @@ const taskFolderThread = Effect.fn(function* (state: State, options: Options) {
         completedAt: now,
       },
     });
-    yield* checkpoints
-      .captureBaseline({
-        scope: rootScope,
-        ordinalWithinScope: ordinal - 1,
-        thread: { projectId, worktreePath },
-      })
-      .pipe(Effect.orDie);
+    yield* (
+      checkpoints
+        .captureBaseline({
+          scope: rootScope,
+          ordinalWithinScope: ordinal - 1,
+          thread: { projectId, worktreePath },
+        })
+        // Rewind needs a complete baseline. CheckpointService tests the five-second budget separately.
+        .pipe(Effect.provide(TestClock.layer()), Effect.orDie)
+    );
     yield* edits;
     yield* capture.execute({ threadId, runId, scopeId: rootScope.id }).pipe(Effect.orDie);
     const scopes = yield* recordedScopes;

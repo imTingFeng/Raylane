@@ -1,4 +1,4 @@
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -45,7 +45,7 @@ export interface SshPasswordPromptShape {
 }
 
 export class SshPasswordPrompt extends Context.Service<SshPasswordPrompt, SshPasswordPromptShape>()(
-  "@cobyte/ssh/auth/SshPasswordPrompt",
+  "@raylane/ssh/auth/SshPasswordPrompt",
 ) {
   static readonly disabledLayer = Layer.succeed(
     SshPasswordPrompt,
@@ -65,7 +65,7 @@ export interface SshChildEnvironmentOptions {
   readonly authSecret?: string | null;
 }
 
-const SSH_ASKPASS_DIR_NAME = "cobyte-ssh-askpass";
+const SSH_ASKPASS_DIR_NAME = "raylane-ssh-askpass";
 
 function joinSshAskpassPath(
   directory: string,
@@ -77,29 +77,29 @@ function joinSshAskpassPath(
 }
 
 const ASKPASS_POSIX_SCRIPT = `#!/bin/sh
-# Invoked by ssh via SSH_ASKPASS when CoByte re-runs ssh with a cached password
+# Invoked by ssh via SSH_ASKPASS when Raylane re-runs ssh with a cached password
 # from the renderer's in-app prompt. We never expose a native dialog here - if
-# COBYTE_SSH_AUTH_SECRET is missing, that's a caller bug and we fail loudly.
-if [ "\${COBYTE_SSH_AUTH_SECRET+x}" = "x" ]; then
-  printf "%s\\n" "$COBYTE_SSH_AUTH_SECRET"
+# RAYLANE_SSH_AUTH_SECRET is missing, that's a caller bug and we fail loudly.
+if [ "\${RAYLANE_SSH_AUTH_SECRET+x}" = "x" ]; then
+  printf "%s\\n" "$RAYLANE_SSH_AUTH_SECRET"
   exit 0
 fi
-printf 'CoByte ssh-askpass invoked without COBYTE_SSH_AUTH_SECRET.\\n' >&2
+printf 'Raylane ssh-askpass invoked without RAYLANE_SSH_AUTH_SECRET.\\n' >&2
 exit 1
 `;
 
 // Windows has no helper form every ssh can start. Win32-OpenSSH starts `"<node>" "<this file>"`
 // directly; Cygwin/MSYS ssh (Git for Windows) execs ssh-askpass.sh through its own sh. Either
 // way ssh appends the prompt as a plain trailing argument, which the helpers never read.
-const ASKPASS_WINDOWS_NODE_SCRIPT = `// Invoked by ssh via SSH_ASKPASS when CoByte re-runs ssh with a cached password
-// from the renderer's in-app prompt. Answers from COBYTE_SSH_AUTH_SECRET only and
+const ASKPASS_WINDOWS_NODE_SCRIPT = `// Invoked by ssh via SSH_ASKPASS when Raylane re-runs ssh with a cached password
+// from the renderer's in-app prompt. Answers from RAYLANE_SSH_AUTH_SECRET only and
 // never reads its arguments; if the secret is missing, that's a caller bug and
 // we fail loudly.
-if ("COBYTE_SSH_AUTH_SECRET" in process.env) {
-  process.stdout.write((process.env.COBYTE_SSH_AUTH_SECRET || "") + "\\n");
+if ("RAYLANE_SSH_AUTH_SECRET" in process.env) {
+  process.stdout.write((process.env.RAYLANE_SSH_AUTH_SECRET || "") + "\\n");
   process.exit(0);
 }
-process.stderr.write("CoByte ssh-askpass invoked without COBYTE_SSH_AUTH_SECRET.\\n");
+process.stderr.write("Raylane ssh-askpass invoked without RAYLANE_SSH_AUTH_SECRET.\\n");
 process.exit(1);
 `;
 
@@ -188,7 +188,7 @@ const ensureDefaultSshAskpassHelpers = Effect.fn("ssh/auth.ensureDefaultSshAskpa
       }
     }
     runtimeDirectory ??= yield* fs.realPath(
-      yield* fs.makeTempDirectory({ prefix: "cobyte-ssh-runtime-" }),
+      yield* fs.makeTempDirectory({ prefix: "raylane-ssh-runtime-" }),
     );
     const helperPath = yield* ensureSshAskpassHelpers({
       directory: path.join(runtimeDirectory, SSH_ASKPASS_DIR_NAME),
@@ -238,7 +238,7 @@ export const buildSshChildEnvironment = Effect.fn("ssh/auth.buildSshChildEnviron
       : yield* ensureSshAskpassHelpers({ directory: input.askpassDirectory });
 
   const authSecretEnv =
-    input.authSecret === undefined ? {} : { COBYTE_SSH_AUTH_SECRET: input.authSecret ?? "" };
+    input.authSecret === undefined ? {} : { RAYLANE_SSH_AUTH_SECRET: input.authSecret ?? "" };
 
   if (platform === "win32") {
     if (!(yield* isWin32OpenSsh())) {
@@ -250,7 +250,7 @@ export const buildSshChildEnvironment = Effect.fn("ssh/auth.buildSshChildEnviron
       };
     }
     // Win32-OpenSSH uses a value that starts with a quote as the command line as written; an
-    // unquoted one is split after a lower-case ".exe" only. The single-executable cobyte.exe ignores
+    // unquoted one is split after a lower-case ".exe" only. The single-executable raylane.exe ignores
     // a script argument, so it loads the helper through NODE_OPTIONS instead.
     const execPath = yield* HostProcess.ExecutablePath;
     const preload = (yield* HostProcess.IsExecutable)
@@ -271,7 +271,7 @@ export const buildSshChildEnvironment = Effect.fn("ssh/auth.buildSshChildEnviron
     SSH_ASKPASS: helperPath,
     SSH_ASKPASS_REQUIRE: "force",
     ...authSecretEnv,
-    ...(baseEnv.DISPLAY || hostDisplay ? {} : { DISPLAY: "cobyte" }),
+    ...(baseEnv.DISPLAY || hostDisplay ? {} : { DISPLAY: "raylane" }),
   };
 });
 

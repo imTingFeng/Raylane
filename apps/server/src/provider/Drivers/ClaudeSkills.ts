@@ -1,16 +1,16 @@
-import type { ClaudeSettings, ServerProviderSkill } from "@cobyte/contracts";
+import type { ClaudeSettings, ServerProviderSkill } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { tokenizeCliArgs } from "@cobyte/shared/cliArgs";
-import { fromLenientJson } from "@cobyte/shared/schemaJson";
-import { SKILL_MENTION_PATTERN } from "@cobyte/shared/composerInlineTokens";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { tokenizeCliArgs } from "@raylane/shared/cliArgs";
+import { fromLenientJson } from "@raylane/shared/schemaJson";
+import { SKILL_MENTION_PATTERN } from "@raylane/shared/composerInlineTokens";
 import { parse as parseYamlDocument } from "yaml";
 
-import { expandHomePath } from "@cobyte/provider-core/server/pathExpansion";
+import { expandHomePath } from "@raylane/provider-core/server/pathExpansion";
 
 import { claudeAccountConfigPath, readClaudeOauthAccount } from "../claudeResetCredits.ts";
 
@@ -672,7 +672,7 @@ const decodeSettingsEnv = Schema.decodeUnknownEffect(
   fromLenientJson(Schema.Struct({ env: Schema.optional(SettingsEnv) })),
 );
 
-/** The `env` values CoByte reads from Claude's user and managed settings; later files win. */
+/** The `env` values Raylane reads from Claude's user and managed settings; later files win. */
 export const readClaudeSettingsEnv = Effect.fn("readClaudeSettingsEnv")(function* (
   config: Pick<ClaudeSettings, "homePath">,
   cwd: string | undefined,

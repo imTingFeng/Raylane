@@ -1,5 +1,5 @@
-import type { ModelSelection, ProjectId, ServerProvider } from "@cobyte/contracts";
-import type { UnifiedSettings } from "@cobyte/contracts/settings";
+import type { ModelSelection, ProjectId, ServerProvider } from "@raylane/contracts";
+import type { UnifiedSettings } from "@raylane/contracts/settings";
 import { msg } from "gt-react";
 
 import { resolveEffectiveDefaultModelSelection } from "../../modelSelection";

@@ -5,12 +5,12 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
-import { COBYTE_HOME } from "../e2e.config.ts";
-import { runPromise, test, WEB } from "./cobyte.ts";
+import { RAYLANE_HOME } from "../e2e.config.ts";
+import { runPromise, test, WEB } from "./raylane.ts";
 
 // gcc prints a file compiled from its own folder by bare name.
 const DIAGNOSTIC = "main.c:1:25: error: 'missing' undeclared";
-const EDITOR_ARGS = `${COBYTE_HOME}/editor-args.txt`;
+const EDITOR_ARGS = `${RAYLANE_HOME}/editor-args.txt`;
 
 const hostPath = (...segments: ReadonlyArray<string>) =>
   runPromise(Effect.map(Path.Path, (path) => path.join(...segments)));

@@ -1,14 +1,14 @@
 import {
   EMPTY_ENVIRONMENT_THREAD_STATE,
   type EnvironmentThreadState,
-} from "@cobyte/client-runtime/state/threads";
+} from "@raylane/client-runtime/state/threads";
 import {
   EnvironmentId,
   MessageId,
   RunId,
   ThreadId,
   type OrchestrationV2ThreadShell,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { makeThreadProjectionFixture } from "../test-fixtures";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";

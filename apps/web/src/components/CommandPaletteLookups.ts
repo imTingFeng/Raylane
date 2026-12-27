@@ -2,12 +2,16 @@ import {
   type ClientSettings,
   type EnvironmentId,
   resolveEnvironmentMachineKind,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useGT } from "gt-react";
 
 import { isDesktopLocalConnectionTarget } from "../connection/desktopLocal";
+import { useSidebarProjectSelection } from "../hooks/useSidebarProjectGroups";
 import { useClientSettings } from "../hooks/useSettings";
-import { getProjectOrderKey } from "@cobyte/client-runtime/state/project-grouping";
+import {
+  getProjectOrderKey,
+  pickableProjectGroups,
+} from "@raylane/client-runtime/state/project-grouping";
 import { useProjects, useVisibleThreadShells } from "../state/entities";
 import { useEnvironments, usePrimaryEnvironmentId } from "../state/environments";
 import { buildSidebarProjectSnapshots } from "../sidebarProjectGrouping";
@@ -59,7 +63,7 @@ export const selectCommandPaletteClientSettings = (settings: ClientSettings) => 
   sidebarThreadSortOrder: settings.sidebarThreadSortOrder,
 });
 
-export function useSortedProjectGroups(environmentLabelById: ReadonlyMap<EnvironmentId, string>) {
+export function useProjectPickerGroups(environmentLabelById: ReadonlyMap<EnvironmentId, string>) {
   const projects = useProjects();
   const threads = useVisibleThreadShells();
   const projectOrder = useUiStateStore((store) => store.projectOrder);
@@ -78,15 +82,23 @@ export function useSortedProjectGroups(environmentLabelById: ReadonlyMap<Environ
       legacyProjectCwdPreferenceKey(project.workspaceRoot),
     ],
   });
+  const hasFilter = useUiStateStore((store) => store.sidebarProjectScopeKeys.length > 0);
   const unsortedProjectGroups = buildSidebarProjectSnapshots({
+    groupScratchProjects: hasFilter,
     projects: clientSettings.sidebarProjectSortOrder === "manual" ? orderedProjects : projects,
     settings: projectGroupingSettings,
     primaryEnvironmentId,
     resolveEnvironmentLabel: (environmentId) => environmentLabelById.get(environmentId) ?? null,
   });
-  return sortLogicalProjectsForSidebar(
+  const projectGroups = sortLogicalProjectsForSidebar(
     unsortedProjectGroups,
     threads,
     clientSettings.sidebarProjectSortOrder,
   );
+  const scope = useSidebarProjectSelection(projectGroups);
+  return {
+    projectGroups,
+    pickerGroups: scope?.groups ?? pickableProjectGroups(projectGroups),
+    scope,
+  };
 }

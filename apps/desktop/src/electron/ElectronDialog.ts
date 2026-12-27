@@ -102,7 +102,7 @@ export class ElectronDialog extends Context.Service<
     ) => Effect.Effect<Electron.MessageBoxReturnValue, ElectronDialogShowMessageBoxError>;
     readonly showErrorBox: (title: string, content: string) => Effect.Effect<void>;
   }
->()("@cobyte/desktop/electron/ElectronDialog") {}
+>()("@raylane/desktop/electron/ElectronDialog") {}
 
 /** @public */
 export const make = ElectronDialog.of({

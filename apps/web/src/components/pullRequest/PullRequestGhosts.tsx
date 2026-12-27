@@ -1,4 +1,4 @@
-import type { PullRequestListEntry, PullRequestSummary, ScopedThreadRef } from "@cobyte/contracts";
+import type { PullRequestListEntry, PullRequestSummary, ScopedThreadRef } from "@raylane/contracts";
 import {
   ArrowLeftIcon,
   ChevronRightIcon,
@@ -14,7 +14,7 @@ import type { ReactNode } from "react";
 import {
   sourceControlClients,
   type ChangeRequestTerminology,
-} from "@cobyte/client-runtime/source-control-clients";
+} from "@raylane/client-runtime/source-control-clients";
 
 import { useOpenLink } from "~/browser/useOpenLink";
 import { cn } from "~/lib/utils";

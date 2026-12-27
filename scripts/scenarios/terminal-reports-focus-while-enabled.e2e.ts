@@ -4,7 +4,7 @@ import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
-import { runPromise, test, WEB } from "./cobyte.ts";
+import { runPromise, test, WEB } from "./raylane.ts";
 
 // One raw-mode process logs every byte the terminal sends to `received` and steps on exact
 // input: DECRQM replies mark when 1004 is on or off, and `x` ends it.
@@ -49,7 +49,7 @@ test(
       );
     await t3.open(thread);
     await browser.evaluate(() => {
-      localStorage.setItem("cobyte:theme", "dark");
+      localStorage.setItem("raylane:theme", "dark");
       return null;
     });
     await t3.open(thread);

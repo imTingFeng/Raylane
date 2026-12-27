@@ -1,6 +1,6 @@
-import { EnvironmentId } from "@cobyte/contracts";
+import { EnvironmentId } from "@raylane/contracts";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
-import type { JsonNode } from "@cobyte/plugin-ui-renderer/protocol";
+import type { JsonNode } from "@raylane/plugin-ui-renderer/protocol";
 
 import {
   applyUiControlCommand,
@@ -9,14 +9,15 @@ import {
   getPluginSlotSnapshot,
   handleControlPlaneStreamPayload,
   isSafeInternalRoutePath,
-  openCoByteModal,
-  registerCoByteModalHost,
+  openRaylaneModal,
+  registerRaylaneModalHost,
+  registerUiCloseControlCenterHandler,
   registerUiNavigateHandler,
   resetPluginSlotStoreForTest,
   setPendingApprovalCount,
 } from "./PluginSlotStore";
 
-describe("PluginSlotStore real-time CoByte UI control bus", () => {
+describe("PluginSlotStore real-time Raylane UI control bus", () => {
   beforeEach(() => {
     resetPluginSlotStoreForTest();
   });
@@ -157,12 +158,12 @@ describe("PluginSlotStore real-time CoByte UI control bus", () => {
       command: {
         commandId: "cmd-notify-1",
         action: "notify",
-        message: "CoByte settings updated",
+        message: "Raylane settings updated",
         level: "success",
         issuedAt: "2026-11-27T00:00:00Z",
       },
     });
-    expect(getPluginSlotSnapshot().activeNotification?.message).toBe("CoByte settings updated");
+    expect(getPluginSlotSnapshot().activeNotification?.message).toBe("Raylane settings updated");
     expect(getPluginSlotSnapshot().activeNotification?.level).toBe("success");
 
     clearUiNotification();
@@ -253,8 +254,8 @@ describe("PluginSlotStore real-time CoByte UI control bus", () => {
   });
 
   it("clears stale open state when Settings unmounts and routes subsequent AI open_control_center commands to Chat", () => {
-    const unregisterChat = registerCoByteModalHost("chat");
-    const unregisterSettings = registerCoByteModalHost("settings");
+    const unregisterChat = registerRaylaneModalHost("chat");
+    const unregisterSettings = registerRaylaneModalHost("settings");
 
     // While Settings is mounted, AI commands prefer the Settings host so the modal layers above Settings.
     const openInSettings = applyUiControlCommand({
@@ -283,8 +284,8 @@ describe("PluginSlotStore real-time CoByte UI control bus", () => {
     expect(getPluginSlotSnapshot().modalTab).toBe("import");
 
     // Re-opening from Settings, closing, and exiting Settings also leaves modalHost on Chat.
-    const unregisterSettingsAgain = registerCoByteModalHost("settings");
-    openCoByteModal("plugins", "settings");
+    const unregisterSettingsAgain = registerRaylaneModalHost("settings");
+    openRaylaneModal("plugins", "settings");
     expect(getPluginSlotSnapshot().modalHost).toBe("settings");
     const closeCmd = applyUiControlCommand({
       commandId: "cmd-host-close-1",
@@ -327,5 +328,43 @@ describe("PluginSlotStore real-time CoByte UI control bus", () => {
     clearEnvironmentPendingApprovals(remoteEnv);
     expect(getPluginSlotSnapshot().pendingApprovalCount).toBe(0);
     expect(getPluginSlotSnapshot().pendingApprovalCountsByEnv[remoteEnv]).toBeUndefined();
+  });
+
+  it("routes open_control_center and openRaylaneModal deterministically into Block 7 Settings Categories 4–7 and invokes close handler", () => {
+    const visited: Array<string> = [];
+    let closeCount = 0;
+    const unregisterNav = registerUiNavigateHandler((safePath) => visited.push(safePath));
+    const unregisterClose = registerUiCloseControlCenterHandler(() => {
+      closeCount += 1;
+    });
+
+    try {
+      const envId = EnvironmentId.make("env-v2");
+      openRaylaneModal("plugins", "chat", null, envId);
+      openRaylaneModal("xray", "chat", null, envId);
+      openRaylaneModal("bots", "chat", null, envId);
+      openRaylaneModal("sync", "chat", null, envId);
+      openRaylaneModal("approvals", "chat", null, envId);
+      openRaylaneModal("import", "chat", null, envId);
+
+      expect(visited).toEqual([
+        "/settings/plugins-extensions?machine=env-v2&environmentId=env-v2#plugins",
+        "/settings/plugins-extensions?machine=env-v2&environmentId=env-v2#context-xray",
+        "/settings/bots-remote?machine=env-v2&environmentId=env-v2#bots",
+        "/settings/bots-remote?machine=env-v2&environmentId=env-v2#config-sync",
+        "/settings/privacy-firewall?machine=env-v2&environmentId=env-v2#approvals",
+        "/settings/storage-diagnostics?machine=env-v2&environmentId=env-v2#legacy-import",
+      ]);
+
+      const closed = applyUiControlCommand({
+        commandId: "cmd-close-v2",
+        action: "close_control_center",
+      });
+      expect(closed.applied).toBe(true);
+      expect(closeCount).toBe(1);
+    } finally {
+      unregisterNav();
+      unregisterClose();
+    }
   });
 });

@@ -4,9 +4,9 @@ import {
   ProviderInstanceId,
   type ModelSelection,
   type ServerProvider,
-} from "@cobyte/contracts";
-import type { ProviderInstance } from "@cobyte/provider-core/server/driver";
-import type { ContinuationSummaryGenerationResult } from "@cobyte/provider-core/server/textGeneration";
+} from "@raylane/contracts";
+import type { ProviderInstance } from "@raylane/provider-core/server/driver";
+import type { ContinuationSummaryGenerationResult } from "@raylane/provider-core/server/textGeneration";
 import { it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

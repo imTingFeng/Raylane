@@ -11,7 +11,7 @@ import {
   updatePinnedQuickCommand,
   type PinnedQuickCommandDraft,
   type PinnedQuickCommandsState,
-} from "@cobyte/client-runtime/state/pinned-quick-commands";
+} from "@raylane/client-runtime/state/pinned-quick-commands";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 

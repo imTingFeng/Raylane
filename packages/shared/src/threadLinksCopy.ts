@@ -1,4 +1,4 @@
-import type { EnvironmentId, ScopedThreadRef } from "@cobyte/contracts";
+import type { EnvironmentId, ScopedThreadRef } from "@raylane/contracts";
 import { mFallback, msg } from "gt-i18n";
 import type { MFunctionType } from "gt-i18n/types";
 

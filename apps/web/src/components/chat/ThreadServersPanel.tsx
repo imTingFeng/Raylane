@@ -1,18 +1,18 @@
 import { useAtomValue } from "@effect/atom-react";
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
 import {
   AuthPreviewOperateScope,
   AuthTerminalOperateScope,
   type DiscoveredLocalServer,
   type EnvironmentId,
   type ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
-import { isLoopbackHost } from "@cobyte/shared/preview";
+} from "@raylane/client-runtime/state/runtime";
+import { isLoopbackHost } from "@raylane/shared/preview";
 import { T, useGT, Var } from "gt-react";
 import { m } from "~/i18n/messages";
 import { CableIcon, GlobeIcon, SquareIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";

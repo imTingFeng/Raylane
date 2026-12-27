@@ -2,16 +2,16 @@ import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
-import { COBYTE_HOME } from "../e2e.config.ts";
-import { runPromise, test, WEB } from "./cobyte.ts";
+import { RAYLANE_HOME } from "../e2e.config.ts";
+import { runPromise, test, WEB } from "./raylane.ts";
 
 test(
   "Appearance follows edits after restoring a symlinked theme tree",
   WEB,
   async ({ t3, app, screen }) => {
     await t3.project("symlinked-theme-tree");
-    const fixture = `${COBYTE_HOME}/symlinked-theme-tree`;
-    const themes = `${COBYTE_HOME}/userdata/themes`;
+    const fixture = `${RAYLANE_HOME}/symlinked-theme-tree`;
+    const themes = `${RAYLANE_HOME}/userdata/themes`;
     const file = "restore-theme-tree.json";
     const active = `${fixture}/active`;
     const restored = `${fixture}/restored`;

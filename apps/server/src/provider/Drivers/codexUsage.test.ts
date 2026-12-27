@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { totalTokens } from "@cobyte/provider-core/server/usage";
+import { totalTokens } from "@raylane/provider-core/server/usage";
 
 import {
   type CodexScanState,

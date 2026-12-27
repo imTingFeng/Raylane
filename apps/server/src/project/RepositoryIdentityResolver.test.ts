@@ -6,7 +6,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import { vi } from "vite-plus/test";
 
 import * as ProcessRunner from "../processRunner.ts";
@@ -42,7 +42,7 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       });
 
       yield* git(cwd, ["init"]);
-      yield* git(cwd, ["remote", "add", "origin", "git@github.com:CoByteTools/cobyte.git"]);
+      yield* git(cwd, ["remote", "add", "origin", "git@github.com:RaylaneTools/raylane.git"]);
 
       const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
       const identity = yield* resolver.resolve(cwd);
@@ -52,12 +52,12 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       const resolvedCwd = NodeFS.realpathSync.native(cwd);
 
       expect(identity).not.toBeNull();
-      expect(identity?.canonicalKey).toBe("github.com/cobytetools/cobyte");
+      expect(identity?.canonicalKey).toBe("github.com/raylanetools/raylane");
       expect(normalizeResolvedPath(resolvedIdentityRoot)).toBe(normalizeResolvedPath(resolvedCwd));
-      expect(identity?.displayName).toBe("CoByteTools/cobyte");
+      expect(identity?.displayName).toBe("RaylaneTools/raylane");
       expect(identity?.provider).toBe("github");
-      expect(identity?.owner).toBe("CoByteTools");
-      expect(identity?.name).toBe("cobyte");
+      expect(identity?.owner).toBe("RaylaneTools");
+      expect(identity?.name).toBe("raylane");
       expect(yield* resolver.resolve(path.join(cwd, ".git"))).toBeNull();
     }).pipe(Effect.provide(RepositoryIdentityResolver.layer)),
   );
@@ -70,14 +70,14 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       });
 
       yield* git(cwd, ["init"]);
-      yield* git(cwd, ["remote", "add", "origin", "github.com:CoByteTools/cobyte.git"]);
+      yield* git(cwd, ["remote", "add", "origin", "github.com:RaylaneTools/raylane.git"]);
 
       const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
       const identity = yield* resolver.resolve(cwd);
 
-      expect(identity?.canonicalKey).toBe("github.com/cobytetools/cobyte");
+      expect(identity?.canonicalKey).toBe("github.com/raylanetools/raylane");
       expect(identity?.provider).toBe("github");
-      expect(identity?.displayName).toBe("CoByteTools/cobyte");
+      expect(identity?.displayName).toBe("RaylaneTools/raylane");
     }).pipe(Effect.provide(RepositoryIdentityResolver.layer)),
   );
 
@@ -135,37 +135,37 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       });
 
       yield* git(cwd, ["init"]);
-      yield* git(cwd, ["remote", "add", "origin", "https://github.com/CoByteTools/cobyte.git"]);
+      yield* git(cwd, ["remote", "add", "origin", "https://github.com/RaylaneTools/raylane.git"]);
       yield* git(cwd, ["config", "url.https://proxy.example/.insteadOf", "https://github.com/"]);
       yield* git(cwd, ["config", "remote.origin.gh-resolved", "base"]);
       const remotes = yield* git(cwd, ["remote", "-v"]);
-      expect(remotes.stdout).toContain("https://proxy.example/CoByteTools/cobyte.git (fetch)");
+      expect(remotes.stdout).toContain("https://proxy.example/RaylaneTools/raylane.git (fetch)");
 
       const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
       const identity = yield* resolver.resolve(cwd);
 
-      expect(identity?.canonicalKey).toBe("github.com/cobytetools/cobyte");
+      expect(identity?.canonicalKey).toBe("github.com/raylanetools/raylane");
       expect(identity?.provider).toBe("github");
-      expect(identity?.displayName).toBe("CoByteTools/cobyte");
+      expect(identity?.displayName).toBe("RaylaneTools/raylane");
       expect(identity?.locator).toEqual({
         source: "git-remote",
         remoteName: "origin",
-        remoteUrl: "https://github.com/CoByteTools/cobyte.git",
+        remoteUrl: "https://github.com/RaylaneTools/raylane.git",
       });
 
       const shorthandCwd = yield* fileSystem.makeTempDirectoryScoped({
         prefix: "t3-repository-identity-instead-of-shorthand-test-",
       });
       yield* git(shorthandCwd, ["init"]);
-      yield* git(shorthandCwd, ["remote", "add", "origin", "gh:CoByteTools/cobyte.git"]);
+      yield* git(shorthandCwd, ["remote", "add", "origin", "gh:RaylaneTools/raylane.git"]);
       yield* git(shorthandCwd, ["config", "url.https://github.com/.insteadOf", "gh:"]);
 
       const shorthandIdentity = yield* resolver.resolve(shorthandCwd);
 
-      expect(shorthandIdentity?.canonicalKey).toBe("github.com/cobytetools/cobyte");
+      expect(shorthandIdentity?.canonicalKey).toBe("github.com/raylanetools/raylane");
       expect(shorthandIdentity?.provider).toBe("github");
       expect(shorthandIdentity?.locator.remoteUrl).toBe(
-        "https://github.com/CoByteTools/cobyte.git",
+        "https://github.com/RaylaneTools/raylane.git",
       );
     }).pipe(Effect.provide(RepositoryIdentityResolver.layer)),
   );
@@ -178,13 +178,13 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       });
 
       yield* git(cwd, ["init"]);
-      yield* git(cwd, ["remote", "add", "origin", "git@github.com:CoByteTools/cobyte.git"]);
+      yield* git(cwd, ["remote", "add", "origin", "git@github.com:RaylaneTools/raylane.git"]);
       yield* git(cwd, [
         "remote",
         "set-url",
         "--push",
         "origin",
-        "git@github.com:CoByteTools/push.git",
+        "git@github.com:RaylaneTools/push.git",
       ]);
       yield* git(cwd, ["config", "remote.origin.promisor", "true"]);
       yield* git(cwd, ["config", "remote.origin.partialclonefilter", "blob:none"]);
@@ -194,8 +194,8 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
 
       const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
       const identity = yield* resolver.resolve(cwd);
-      expect(identity?.canonicalKey).toBe("github.com/cobytetools/cobyte");
-      expect(identity?.locator.remoteUrl).toBe("git@github.com:CoByteTools/cobyte.git");
+      expect(identity?.canonicalKey).toBe("github.com/raylanetools/raylane");
+      expect(identity?.locator.remoteUrl).toBe("git@github.com:RaylaneTools/raylane.git");
       expect(identity?.locator.remoteName).toBe("origin");
     }).pipe(Effect.provide(RepositoryIdentityResolver.layer)),
   );
@@ -229,19 +229,19 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
         "remote",
         "add",
         "origin",
-        "https://me:origin-secret@github.com/me/cobyte.git",
+        "https://me:origin-secret@github.com/me/raylane.git",
       ]);
       yield* git(cwd, [
         "remote",
         "add",
         "upstream",
-        "https://x-access-token:upstream-secret@github.com/CoByteTools/cobyte.git?token=query-secret",
+        "https://x-access-token:upstream-secret@github.com/RaylaneTools/raylane.git?token=query-secret",
       ]);
 
       const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
       const identity = yield* resolver.resolve(cwd);
-      expect(identity?.locator.remoteUrl).toBe("https://github.com/CoByteTools/cobyte.git");
-      expect(identity?.origin?.remoteUrl).toBe("https://github.com/me/cobyte.git");
+      expect(identity?.locator.remoteUrl).toBe("https://github.com/RaylaneTools/raylane.git");
+      expect(identity?.origin?.remoteUrl).toBe("https://github.com/me/raylane.git");
       expect(JSON.stringify(identity)).not.toContain("secret");
     }).pipe(Effect.provide(RepositoryIdentityResolver.layer)),
   );
@@ -260,7 +260,12 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
 
         yield* fileSystem.makeDirectory(nestedWorkspace, { recursive: true });
         yield* git(repoRoot, ["init"]);
-        yield* git(repoRoot, ["remote", "add", "origin", "git@github.com:CoByteTools/cobyte.git"]);
+        yield* git(repoRoot, [
+          "remote",
+          "add",
+          "origin",
+          "git@github.com:RaylaneTools/raylane.git",
+        ]);
 
         const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
         const identity = yield* resolver.resolve(nestedWorkspace);
@@ -269,7 +274,7 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
         const resolvedRepoRoot = NodeFS.realpathSync.native(repoRoot);
 
         expect(identity).not.toBeNull();
-        expect(identity?.canonicalKey).toBe("github.com/cobytetools/cobyte");
+        expect(identity?.canonicalKey).toBe("github.com/raylanetools/raylane");
         expect(normalizeResolvedPath(resolvedIdentityRoot)).toBe(
           normalizeResolvedPath(resolvedRepoRoot),
         );
@@ -293,7 +298,12 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
         const bareGitDir = layout === "dot-bare" ? path.join(root, ".bare") : root;
 
         yield* git(checkout, ["init"]);
-        yield* git(checkout, ["remote", "add", "origin", "git@github.com:CoByteTools/cobyte.git"]);
+        yield* git(checkout, [
+          "remote",
+          "add",
+          "origin",
+          "git@github.com:RaylaneTools/raylane.git",
+        ]);
         yield* git(root, ["init", "--bare", bareGitDir]);
         if (layout === "dot-bare") {
           yield* fileSystem.writeFileString(path.join(root, ".git"), "gitdir: ./.bare\n");
@@ -304,12 +314,12 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
           "remote",
           "add",
           "origin",
-          "https://github.com/CoByteTools/cobyte.git",
+          "https://github.com/RaylaneTools/raylane.git",
         ]);
 
         const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
         const checkoutIdentity = yield* resolver.resolve(checkout);
-        expect(checkoutIdentity?.canonicalKey).toBe("github.com/cobytetools/cobyte");
+        expect(checkoutIdentity?.canonicalKey).toBe("github.com/raylanetools/raylane");
         const resolvedBareGitDir = NodeFS.realpathSync.native(bareGitDir);
         const projectRoots = layout === "dot-bare" ? [root, bareGitDir] : [root];
 
@@ -387,14 +397,14 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       yield* git(localOnlyDir, ["remote", "add", "archive", "file:///srv/git/repo.git"]);
       yield* git(mixedDir, ["init"]);
       yield* git(mixedDir, ["remote", "add", "gb-local", "."]);
-      yield* git(mixedDir, ["remote", "add", "mirror", "git@github.com:CoByteTools/cobyte.git"]);
+      yield* git(mixedDir, ["remote", "add", "mirror", "git@github.com:RaylaneTools/raylane.git"]);
 
       const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
       expect(yield* resolver.resolve(localOnlyDir)).toBeNull();
 
       const mixedIdentity = yield* resolver.resolve(mixedDir);
       expect(mixedIdentity?.locator.remoteName).toBe("mirror");
-      expect(mixedIdentity?.canonicalKey).toBe("github.com/cobytetools/cobyte");
+      expect(mixedIdentity?.canonicalKey).toBe("github.com/raylanetools/raylane");
     }).pipe(Effect.provide(RepositoryIdentityResolver.layer)),
   );
 
@@ -408,30 +418,35 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
         });
 
         yield* git(cwd, ["init"]);
-        yield* git(cwd, ["remote", "add", "origin", "git@github.com:julius/cobyte.git"]);
+        yield* git(cwd, ["remote", "add", "origin", "git@github.com:julius/raylane.git"]);
         if (change === "replace") {
-          yield* git(cwd, ["remote", "add", "upstream", "git@github.com:CoByteTools/previous.git"]);
+          yield* git(cwd, [
+            "remote",
+            "add",
+            "upstream",
+            "git@github.com:RaylaneTools/previous.git",
+          ]);
         }
 
         const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
         const initialIdentity = yield* resolver.resolve(cwd);
         expect(initialIdentity?.canonicalKey).toBe(
-          change === "add" ? "github.com/julius/cobyte" : "github.com/cobytetools/previous",
+          change === "add" ? "github.com/julius/raylane" : "github.com/raylanetools/previous",
         );
 
         yield* git(cwd, [
           "remote",
           change === "add" ? "add" : "set-url",
           "upstream",
-          "git@github.com:CoByteTools/cobyte.git",
+          "git@github.com:RaylaneTools/raylane.git",
         ]);
         expect(yield* resolver.resolve(cwd)).toEqual(initialIdentity);
         const identity = yield* resolver.resolve(cwd, { refresh: true });
 
         expect(identity).not.toBeNull();
         expect(identity?.locator.remoteName).toBe("upstream");
-        expect(identity?.canonicalKey).toBe("github.com/cobytetools/cobyte");
-        expect(identity?.displayName).toBe("CoByteTools/cobyte");
+        expect(identity?.canonicalKey).toBe("github.com/raylanetools/raylane");
+        expect(identity?.displayName).toBe("RaylaneTools/raylane");
         expect(yield* resolver.resolve(cwd)).toEqual(identity);
       }).pipe(Effect.provide(RepositoryIdentityResolver.layer)),
   );
@@ -444,18 +459,18 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       });
 
       yield* git(cwd, ["init"]);
-      yield* git(cwd, ["remote", "add", "origin", "git@github.com:julius/cobyte-fork.git"]);
-      yield* git(cwd, ["remote", "add", "upstream", "git@github.com:CoByteTools/cobyte.git"]);
+      yield* git(cwd, ["remote", "add", "origin", "git@github.com:julius/raylane-fork.git"]);
+      yield* git(cwd, ["remote", "add", "upstream", "git@github.com:RaylaneTools/raylane.git"]);
 
       const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
       const identity = yield* resolver.resolve(cwd);
 
-      expect(identity?.canonicalKey).toBe("github.com/cobytetools/cobyte");
-      expect(identity?.displayName).toBe("CoByteTools/cobyte");
+      expect(identity?.canonicalKey).toBe("github.com/raylanetools/raylane");
+      expect(identity?.displayName).toBe("RaylaneTools/raylane");
       expect(identity?.origin).toEqual({
-        canonicalKey: "github.com/julius/cobyte-fork",
-        remoteUrl: "git@github.com:julius/cobyte-fork.git",
-        displayName: "julius/cobyte-fork",
+        canonicalKey: "github.com/julius/raylane-fork",
+        remoteUrl: "git@github.com:julius/raylane-fork.git",
+        displayName: "julius/raylane-fork",
       });
     }).pipe(Effect.provide(RepositoryIdentityResolver.layer)),
   );
@@ -468,14 +483,14 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       });
 
       yield* git(cwd, ["init"]);
-      yield* git(cwd, ["remote", "add", "origin", "git@github.com:julius/cobyte-fork.git"]);
-      yield* git(cwd, ["remote", "add", "upstream", "git@github.com:CoByteTools/cobyte.git"]);
+      yield* git(cwd, ["remote", "add", "origin", "git@github.com:julius/raylane-fork.git"]);
+      yield* git(cwd, ["remote", "add", "upstream", "git@github.com:RaylaneTools/raylane.git"]);
       yield* git(cwd, ["config", "remote.origin.gh-resolved", "base"]);
 
       const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
       const identity = yield* resolver.resolve(cwd);
 
-      expect(identity?.canonicalKey).toBe("github.com/julius/cobyte-fork");
+      expect(identity?.canonicalKey).toBe("github.com/julius/raylane-fork");
       expect(identity?.locator.remoteName).toBe("origin");
     }).pipe(Effect.provide(RepositoryIdentityResolver.layer)),
   );
@@ -490,16 +505,16 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       const resolveFresh = () => resolver.resolve(cwd, { refresh: true });
 
       yield* git(cwd, ["init"]);
-      yield* git(cwd, ["remote", "add", "fork", "https://github.com/julius/cobyte-fork.git"]);
-      yield* git(cwd, ["remote", "add", "main", "https://github.com/CoByteTools/cobyte.git"]);
-      yield* git(cwd, ["remote", "add", "upstream", "https://github.com/other/cobyte.git"]);
-      yield* git(cwd, ["config", "remote.fork.gh-resolved", "cobytetools/cobyte"]);
+      yield* git(cwd, ["remote", "add", "fork", "https://github.com/julius/raylane-fork.git"]);
+      yield* git(cwd, ["remote", "add", "main", "https://github.com/RaylaneTools/raylane.git"]);
+      yield* git(cwd, ["remote", "add", "upstream", "https://github.com/other/raylane.git"]);
+      yield* git(cwd, ["config", "remote.fork.gh-resolved", "raylanetools/raylane"]);
       const parent = yield* resolveFresh();
-      expect(parent?.canonicalKey).toBe("github.com/cobytetools/cobyte");
+      expect(parent?.canonicalKey).toBe("github.com/raylanetools/raylane");
       expect(parent?.locator).toEqual({
         source: "git-remote",
         remoteName: "main",
-        remoteUrl: "https://github.com/CoByteTools/cobyte.git",
+        remoteUrl: "https://github.com/RaylaneTools/raylane.git",
       });
 
       // No remote fetches the marked repository, and several marks leave gh's choice unknown.
@@ -532,8 +547,8 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       });
 
       yield* git(cwd, ["init"]);
-      yield* git(cwd, ["remote", "add", "origin", "git@github.com:julius/cobyte-fork.git"]);
-      yield* git(cwd, ["remote", "add", "upstream", "git@github.com:CoByteTools/cobyte.git"]);
+      yield* git(cwd, ["remote", "add", "origin", "git@github.com:julius/raylane-fork.git"]);
+      yield* git(cwd, ["remote", "add", "upstream", "git@github.com:RaylaneTools/raylane.git"]);
       yield* git(cwd, ["config", "remote.origin.gh-resolved", "base"]);
       yield* git(other, ["init"]);
       yield* git(other, ["config", "remote.upstream.gh-resolved", "base"]);
@@ -544,7 +559,7 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
       const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
       const identity = yield* resolver.resolve(cwd);
 
-      expect(identity?.canonicalKey).toBe("github.com/julius/cobyte-fork");
+      expect(identity?.canonicalKey).toBe("github.com/julius/raylane-fork");
       expect(identity?.locator.remoteName).toBe("origin");
     }).pipe(Effect.provide(RepositoryIdentityResolver.layer)),
   );
@@ -561,17 +576,17 @@ it.layer(NodeServices.layer)("RepositoryIdentityResolverLive", (it) => {
         "remote",
         "add",
         "origin",
-        "git@gitlab.com:CoByteTools/platform/cobyte.git",
+        "git@gitlab.com:RaylaneTools/platform/raylane.git",
       ]);
 
       const resolver = yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
       const identity = yield* resolver.resolve(cwd);
 
       expect(identity).not.toBeNull();
-      expect(identity?.canonicalKey).toBe("gitlab.com/cobytetools/platform/cobyte");
-      expect(identity?.displayName).toBe("CoByteTools/platform/cobyte");
-      expect(identity?.owner).toBe("CoByteTools");
-      expect(identity?.name).toBe("cobyte");
+      expect(identity?.canonicalKey).toBe("gitlab.com/raylanetools/platform/raylane");
+      expect(identity?.displayName).toBe("RaylaneTools/platform/raylane");
+      expect(identity?.owner).toBe("RaylaneTools");
+      expect(identity?.name).toBe("raylane");
     }).pipe(Effect.provide(RepositoryIdentityResolver.layer)),
   );
 });

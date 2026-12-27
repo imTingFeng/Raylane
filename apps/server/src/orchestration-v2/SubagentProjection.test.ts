@@ -17,7 +17,7 @@ import {
   ProviderInstanceId,
   ProviderThreadId,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -30,8 +30,8 @@ import {
   endOrphanedNativeSubagent,
   endRunlessRootTurns,
   PROVIDER_STOP_REASON_SIGNAL,
-} from "@cobyte/provider-core/server/subagentProjection";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
+} from "@raylane/provider-core/server/subagentProjection";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
 
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";

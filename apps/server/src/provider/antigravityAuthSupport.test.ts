@@ -7,9 +7,9 @@ import * as TestClock from "effect/testing/TestClock";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodePath from "@effect/platform-node/NodePath";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { ProviderInstanceId } from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { windowsPowerShellPath } from "@cobyte/shared/windowsSystem";
+import { ProviderInstanceId } from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { windowsPowerShellPath } from "@raylane/shared/windowsSystem";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -20,7 +20,7 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as Ndjson from "effect/encoding/Ndjson";
 import * as AcpErrors from "effect-acp/errors";
-import { symlinksSupported } from "@cobyte/shared/testing/symlinks";
+import { symlinksSupported } from "@raylane/shared/testing/symlinks";
 
 import {
   ANTIGRAVITY_AUTH_BROWSER_MARKER,
@@ -55,10 +55,10 @@ const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Unknown
 describe("Antigravity process environment", () => {
   const profile: AntigravityProfile = {
     platform: "linux",
-    geminiHome: "/t3/userdata/providers/antigravity/profile",
-    acpDirectory: "/t3/userdata/providers/antigravity/profile/antigravity-acp",
-    tokenPath: "/t3/userdata/providers/antigravity/profile/antigravity-acp/acp_token.json",
-    tempDirectory: "/t3/userdata/providers/antigravity/profile/antigravity-acp/tmp",
+    geminiHome: "/raylane/userdata/providers/antigravity/profile",
+    acpDirectory: "/raylane/userdata/providers/antigravity/profile/antigravity-acp",
+    tokenPath: "/raylane/userdata/providers/antigravity/profile/antigravity-acp/acp_token.json",
+    tempDirectory: "/raylane/userdata/providers/antigravity/profile/antigravity-acp/tmp",
     browserCommand: "managed-browser-helper",
   };
 
@@ -215,7 +215,7 @@ describe("Antigravity process environment", () => {
       const deepestMember =
         "google3\\cloud\\developer_experience\\antigravity_extensions\\acp_server\\_private__agy_acp_server_bin.lazy_imports_info.json";
       const directories = yield* resolveAntigravityInstanceDirectories(
-        "C:\\Users\\a-twenty-char-person\\.cobyte\\userdata",
+        "C:\\Users\\a-twenty-char-person\\.raylane\\userdata",
         ProviderInstanceId.make("antigravity"),
       );
       const extracted = (tempDirectory: string) =>
@@ -588,11 +588,11 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
         profileDirectory: path.join(directory, "profile"),
         baseEnv: { PATH: path.dirname(process.execPath) },
       });
-      expect(profile.browserCommand).not.toContain("/packaged/t3");
+      expect(profile.browserCommand).not.toContain("/packaged/raylane");
       expect(yield* fs.exists(profile.acpDirectory)).toBe(true);
     }).pipe(
       Effect.provideService(HostProcess.IsExecutable, true),
-      Effect.provideService(HostProcess.ExecutablePath, "/packaged/t3"),
+      Effect.provideService(HostProcess.ExecutablePath, "/packaged/raylane"),
     ),
   );
 
@@ -756,6 +756,8 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
       yield* fs.writeFileString(userSkillsJson, '{"entries":[]}');
 
       yield* prepare;
+      expect(yield* fs.exists(path.join(profileDirectory, ".raylane-rule-copies.json"))).toBe(true);
+      expect(yield* fs.exists(path.join(profileDirectory, ".t3-rule-copies.json"))).toBe(false);
       expect(yield* fs.readFileString(profileAgents)).toBe("global agents rule");
       expect(yield* fs.readFileString(profileGemini)).toBe("global gemini rule");
       expect(yield* fs.readFileString(profileSkillsJson)).toBe('{"entries":[]}');
@@ -779,6 +781,47 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
       expect(yield* fs.readFileString(profileAgents)).toBe("profile agents edit");
       expect(yield* fs.readFileString(profileGemini)).toBe("profile's own rule");
       expect(yield* fs.exists(profileSkillsJson)).toBe(false);
+    }),
+  );
+
+  it.effect("reads the old Windows rule record once and never overwrites profile edits", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped();
+      const userHome = path.join(root, "home");
+      const userGemini = path.join(userHome, ".gemini");
+      const profileDirectory = path.join(root, "profile");
+      const oldRecord = path.join(profileDirectory, ".t3-rule-copies.json");
+      const record = path.join(profileDirectory, ".raylane-rule-copies.json");
+      const previous = JSON.stringify({ "AGENTS.md": "old agents", "GEMINI.md": "old gemini" });
+      const profileAgents = path.join(profileDirectory, "AGENTS.md");
+      const profileGemini = path.join(profileDirectory, "GEMINI.md");
+      yield* fs.makeDirectory(userGemini, { recursive: true });
+      yield* fs.makeDirectory(profileDirectory);
+      yield* fs.writeFileString(oldRecord, previous);
+      yield* fs.writeFileString(profileAgents, "old agents");
+      yield* fs.writeFileString(profileGemini, "profile edit");
+      yield* fs.writeFileString(path.join(userGemini, "AGENTS.md"), "new agents");
+      yield* fs.writeFileString(path.join(userGemini, "GEMINI.md"), "new gemini");
+
+      const prepare = prepareAntigravityProfile({ profileDirectory, userHome, platform: "win32" });
+      yield* prepare;
+      expect(yield* fs.readFileString(profileAgents)).toBe("new agents");
+      expect(yield* fs.readFileString(profileGemini)).toBe("profile edit");
+      expect(decodeJson(yield* fs.readFileString(record))).toEqual({ "AGENTS.md": "new agents" });
+
+      yield* fs.writeFileString(profileGemini, "old gemini");
+      yield* prepare;
+      expect(yield* fs.readFileString(profileGemini)).toBe("old gemini");
+      expect(yield* fs.readFileString(oldRecord)).toBe(previous);
+
+      // An unreadable source must not look like a removed rule.
+      const source = path.join(userGemini, "AGENTS.md");
+      yield* fs.remove(source);
+      yield* fs.makeDirectory(source);
+      yield* prepare;
+      expect(yield* fs.readFileString(profileAgents)).toBe("new agents");
     }),
   );
 
@@ -811,7 +854,7 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
     }),
   );
 
-  const preflightUrl = "https://example.invalid/t3-antigravity-browser-preflight";
+  const preflightUrl = "https://example.invalid/raylane-antigravity-browser-preflight";
   const preflightMarker = `${ANTIGRAVITY_AUTH_BROWSER_MARKER}"${preflightUrl}"\n`;
   const preflightHelper = Effect.fn("preflightHelper")(function* (
     exitDelay: Effect.Effect<void>,
@@ -826,7 +869,7 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
           throw new Error("Expected a single browser preflight");
         }
         spawns.push(command);
-        const resultPath = command.options.env?.COBYTE_BROWSER_PROBE_RESULT;
+        const resultPath = command.options.env?.RAYLANE_BROWSER_PROBE_RESULT;
         const supervised = typeof resultPath === "string";
         const stderr = output.stderr ?? preflightMarker;
         const exitCode = supervised && output.stdout ? 1 : (output.exitCode ?? 0);
@@ -877,7 +920,7 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
     "supervises the Windows desktop preflight and keeps Electron as the browser helper",
     () =>
       Effect.gen(function* () {
-        const electron = "C:/T3/CoByte.exe";
+        const electron = "C:/Raylane/Raylane.exe";
         const helper = yield* preflightHelper(Effect.void);
         const profile = yield* prepareWithHelper(electron, helper.spawner, "win32").pipe(
           Effect.provideService(HostProcess.ExecutablePath, electron),
@@ -892,8 +935,8 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
             stdout: "ignore",
             stderr: "ignore",
             env: {
-              COBYTE_BROWSER_PROBE_EXECUTABLE: electron,
-              COBYTE_BROWSER_PROBE_RESULT: expect.any(String),
+              RAYLANE_BROWSER_PROBE_EXECUTABLE: electron,
+              RAYLANE_BROWSER_PROBE_RESULT: expect.any(String),
               BROWSER: profile.browserCommand,
               ELECTRON_RUN_AS_NODE: "1",
             },
@@ -904,7 +947,7 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
 
   it.effect("preflights the same Electron directly when the supervisor cannot initialize", () =>
     Effect.gen(function* () {
-      const electron = "C:/T3/CoByte.exe";
+      const electron = "C:/Raylane/Raylane.exe";
       const supervisor = yield* preflightHelper(Effect.void, { exitCode: 125 });
       const direct = yield* preflightHelper(Effect.void);
       const spawner = ChildProcessSpawner.make((command) =>
@@ -916,7 +959,7 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
       expect(supervisor.spawns).toHaveLength(1);
       expect(supervisor.spawns[0]).toMatchObject({
         command: windowsPowerShellPath(yield* HostProcess.Environment),
-        options: { env: { COBYTE_BROWSER_PROBE_EXECUTABLE: electron } },
+        options: { env: { RAYLANE_BROWSER_PROBE_EXECUTABLE: electron } },
       });
       expect(direct.spawns).toHaveLength(1);
       expect(direct.spawns[0]).toMatchObject({
@@ -948,7 +991,7 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
     "rejects a Windows desktop preflight that exits successfully without a result file",
     () =>
       Effect.gen(function* () {
-        const electron = "C:/T3/CoByte.exe";
+        const electron = "C:/Raylane/Raylane.exe";
         const helper = yield* preflightHelper(Effect.void, { omitResultFile: true });
         const result = yield* prepareWithHelper(electron, helper.spawner, "win32").pipe(
           Effect.provideService(HostProcess.ExecutablePath, electron),
@@ -962,7 +1005,7 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
       }),
   );
 
-  it.effect.each(["C:/T3/CoByte.exe", "C:/Program Files/nodejs/node.exe"])(
+  it.effect.each(["C:/Raylane/Raylane.exe", "C:/Program Files/nodejs/node.exe"])(
     "rejects unexpected output or an unsuccessful preflight for %s",
     (executable) =>
       Effect.gen(function* () {
@@ -1102,7 +1145,7 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
   );
 
   it.effect(
-    "rebinds COBYTE_THREAD_ID and ACP MCP credentials through COBYTE_ACP_MCP_CONFIG in warm standby launchers",
+    "rebinds RAYLANE_THREAD_ID and ACP MCP credentials through RAYLANE_ACP_MCP_CONFIG in warm standby launchers",
     () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
@@ -1110,30 +1153,30 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
         const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
         const selfInvocation = { command: process.execPath, entrypoint: "/app/index.mjs" };
 
-        // Standard adapter.ts processEnvironment (including COBYTE_THREAD_ID) is rebindable.
+        // Standard adapter.ts processEnvironment (including RAYLANE_THREAD_ID) is rebindable.
         expect(
           canRebindAntigravityThreadEnvironment(
             {
-              COBYTE_THREAD_ID: "thread-rebind-1",
-              COBYTE_ACP_MCP_ENDPOINT: "http://127.0.0.1:44001/mcp",
-              COBYTE_ACP_MCP_AUTHORIZATION: "Bearer tok-1",
-              COBYTE_ACP_MCP_NODE: selfInvocation.command,
-              COBYTE_ACP_MCP_ENTRYPOINT: selfInvocation.entrypoint,
-              COBYTE_ACP_MCP_CALL: "C:\\tmp\\acp-mcp-call.cmd",
-              COBYTE_ACP_MCP_CALL_SCRIPT: "C:\\tmp\\acp-mcp-call.mjs",
+              RAYLANE_THREAD_ID: "thread-rebind-1",
+              RAYLANE_ACP_MCP_ENDPOINT: "http://127.0.0.1:44001/mcp",
+              RAYLANE_ACP_MCP_AUTHORIZATION: "Bearer tok-1",
+              RAYLANE_ACP_MCP_NODE: selfInvocation.command,
+              RAYLANE_ACP_MCP_ENTRYPOINT: selfInvocation.entrypoint,
+              RAYLANE_ACP_MCP_CALL: "C:\\tmp\\acp-mcp-call.cmd",
+              RAYLANE_ACP_MCP_CALL_SCRIPT: "C:\\tmp\\acp-mcp-call.mjs",
             },
             selfInvocation,
           ),
         ).toBe(true);
         expect(
           canRebindAntigravityThreadEnvironment(
-            { COBYTE_THREAD_ID: "thread-rebind-1", CUSTOM_ENV: "force-cold" },
+            { RAYLANE_THREAD_ID: "thread-rebind-1", CUSTOM_ENV: "force-cold" },
             selfInvocation,
           ),
         ).toBe(false);
         expect(
           canRebindAntigravityThreadEnvironment(
-            { COBYTE_ACP_MCP_NODE: "/different/node" },
+            { RAYLANE_ACP_MCP_NODE: "/different/node" },
             selfInvocation,
           ),
         ).toBe(false);
@@ -1144,35 +1187,35 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
         const standbyEnv = buildAntigravityStandbyEnvironment({
           baseEnv: {
             PATH: (yield* HostProcess.Environment).PATH ?? "",
-            COBYTE_THREAD_ID: "ambient-thread",
-            COBYTE_ACP_MCP_ENDPOINT: "http://127.0.0.1:1/ambient",
-            COBYTE_ACP_MCP_AUTHORIZATION: "Bearer ambient",
+            RAYLANE_THREAD_ID: "ambient-thread",
+            RAYLANE_ACP_MCP_ENDPOINT: "http://127.0.0.1:1/ambient",
+            RAYLANE_ACP_MCP_AUTHORIZATION: "Bearer ambient",
           },
           selfInvocation,
           runtimeTempDirectory,
           platform: "win32",
           path,
         });
-        expect(standbyEnv.COBYTE_THREAD_ID).toBeUndefined();
-        expect(standbyEnv.COBYTE_ACP_MCP_ENDPOINT).toBeUndefined();
-        expect(standbyEnv.COBYTE_ACP_MCP_AUTHORIZATION).toBeUndefined();
-        expect(standbyEnv.COBYTE_ACP_MCP_CONFIG).toBe(
+        expect(standbyEnv.RAYLANE_THREAD_ID).toBeUndefined();
+        expect(standbyEnv.RAYLANE_ACP_MCP_ENDPOINT).toBeUndefined();
+        expect(standbyEnv.RAYLANE_ACP_MCP_AUTHORIZATION).toBeUndefined();
+        expect(standbyEnv.RAYLANE_ACP_MCP_CONFIG).toBe(
           path.join(runtimeTempDirectory, ANTIGRAVITY_STANDBY_MCP_CONFIG_FILENAME),
         );
 
         const targetScript = path.join(runtimeTempDirectory, "probe-target.mjs");
         yield* fs.writeFileString(
           targetScript,
-          "process.stdout.write(JSON.stringify({ threadId: process.env.COBYTE_THREAD_ID ?? null, endpoint: process.env.COBYTE_ACP_MCP_ENDPOINT ?? null, auth: process.env.COBYTE_ACP_MCP_AUTHORIZATION ?? null }));\n",
+          "process.stdout.write(JSON.stringify({ threadId: process.env.RAYLANE_THREAD_ID ?? null, endpoint: process.env.RAYLANE_ACP_MCP_ENDPOINT ?? null, auth: process.env.RAYLANE_ACP_MCP_AUTHORIZATION ?? null }));\n",
         );
         yield* rebindAntigravityStandbyMcpTarget({
           runtimeTempDirectory,
           platform: "win32",
           threadEnvironment: {
-            COBYTE_THREAD_ID: "thread-rebind-1",
-            COBYTE_ACP_MCP_ENDPOINT: "http://127.0.0.1:44001/mcp",
-            COBYTE_ACP_MCP_AUTHORIZATION: "Bearer tok-1",
-            COBYTE_ACP_MCP_CALL_SCRIPT: targetScript,
+            RAYLANE_THREAD_ID: "thread-rebind-1",
+            RAYLANE_ACP_MCP_ENDPOINT: "http://127.0.0.1:44001/mcp",
+            RAYLANE_ACP_MCP_AUTHORIZATION: "Bearer tok-1",
+            RAYLANE_ACP_MCP_CALL_SCRIPT: targetScript,
           },
         });
 
@@ -1180,9 +1223,9 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
           Effect.scoped(
             Effect.gen(function* () {
               const handle = yield* spawner.spawn(
-                ChildProcess.make(process.execPath, [standbyEnv.COBYTE_ACP_MCP_CALL_SCRIPT!], {
+                ChildProcess.make(process.execPath, [standbyEnv.RAYLANE_ACP_MCP_CALL_SCRIPT!], {
                   env: {
-                    COBYTE_ACP_MCP_CONFIG: standbyEnv.COBYTE_ACP_MCP_CONFIG!,
+                    RAYLANE_ACP_MCP_CONFIG: standbyEnv.RAYLANE_ACP_MCP_CONFIG!,
                     ...extraEnv,
                   },
                   extendEnv: false,
@@ -1203,17 +1246,17 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
           auth: "Bearer tok-1",
         });
 
-        // Omitting threadId clears any ambient COBYTE_THREAD_ID instead of leaking it.
+        // Omitting threadId clears any ambient RAYLANE_THREAD_ID instead of leaking it.
         yield* rebindAntigravityStandbyMcpTarget({
           runtimeTempDirectory,
           platform: "win32",
           threadEnvironment: {
-            COBYTE_ACP_MCP_ENDPOINT: "http://127.0.0.1:44002/mcp",
-            COBYTE_ACP_MCP_AUTHORIZATION: "Bearer tok-2",
-            COBYTE_ACP_MCP_CALL_SCRIPT: targetScript,
+            RAYLANE_ACP_MCP_ENDPOINT: "http://127.0.0.1:44002/mcp",
+            RAYLANE_ACP_MCP_AUTHORIZATION: "Bearer tok-2",
+            RAYLANE_ACP_MCP_CALL_SCRIPT: targetScript,
           },
         });
-        const withoutThreadId = yield* runWrapper({ COBYTE_THREAD_ID: "stale-ambient" });
+        const withoutThreadId = yield* runWrapper({ RAYLANE_THREAD_ID: "stale-ambient" });
         expect(withoutThreadId.exitCode).toBe(0);
         expect(decodeJson(withoutThreadId.stdout)).toEqual({
           threadId: null,
@@ -1227,7 +1270,7 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
           platform: "win32",
           threadEnvironment: undefined,
         });
-        expect(yield* fs.exists(standbyEnv.COBYTE_ACP_MCP_CONFIG!)).toBe(false);
+        expect(yield* fs.exists(standbyEnv.RAYLANE_ACP_MCP_CONFIG!)).toBe(false);
       }),
   );
 });

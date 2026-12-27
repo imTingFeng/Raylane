@@ -9,7 +9,7 @@ import {
   type ClientSettingsPatch,
   type DesktopShellBridgeLastResult,
   type DesktopShellSettingsPatch,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -62,7 +62,7 @@ function hasAnyClientSettingsPatchKey(patch: ClientSettingsPatch | undefined): b
 }
 
 /**
- * Exposes live Electron desktop shell settings to the local CoByte server and executes
+ * Exposes live Electron desktop shell settings to the local Raylane server and executes
  * approved local main-session configuration or relaunch requests via atomic files in `stateDir`.
  */
 export const start = Effect.fn("desktop.shellControlBridge.start")(function* (
@@ -233,7 +233,7 @@ export const start = Effect.fn("desktop.shellControlBridge.start")(function* (
       requestId,
       status: relaunchReason ? "relaunching" : "applied",
       message: relaunchReason
-        ? `Applied desktop shell settings (${appliedKeys.join(", ")}); relaunching CoByte Desktop.`
+        ? `Applied desktop shell settings (${appliedKeys.join(", ")}); relaunching Raylane Desktop.`
         : `Applied desktop shell settings (${appliedKeys.join(", ")}).`,
       updatedAt,
     });
@@ -301,7 +301,7 @@ export const start = Effect.fn("desktop.shellControlBridge.start")(function* (
             yield* recordResult({
               requestId: request.requestId,
               status: "relaunching",
-              message: "Relaunching CoByte Desktop.",
+              message: "Relaunching Raylane Desktop.",
               updatedAt: DateTime.formatIso(yield* DateTime.now),
             });
             yield* lifecycle.relaunch("ai-approved-relaunch");

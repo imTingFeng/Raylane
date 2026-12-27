@@ -4,9 +4,9 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { writeFakeCli } from "@cobyte/provider-testing/fakeCli";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import * as NetService from "@cobyte/shared/Net";
+import { writeFakeCli } from "@raylane/provider-testing/fakeCli";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import * as NetService from "@raylane/shared/Net";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -44,9 +44,9 @@ const REAL_PROVIDERS = [
 export const SCENARIO_LINEAR_PORT = 13_997;
 
 export const SCENARIO_MACHINE_ENV = {
-  COBYTE_ENVIRONMENT_LABEL: "Scenario",
-  COBYTE_ENVIRONMENT_MACHINE_KIND: "laptop",
-  COBYTE_LINEAR_API_URL: `http://127.0.0.1:${SCENARIO_LINEAR_PORT}/graphql`,
+  RAYLANE_ENVIRONMENT_LABEL: "Scenario",
+  RAYLANE_ENVIRONMENT_MACHINE_KIND: "laptop",
+  RAYLANE_LINEAR_API_URL: `http://127.0.0.1:${SCENARIO_LINEAR_PORT}/graphql`,
 };
 
 const encodeSettings = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
@@ -137,7 +137,7 @@ const startApp = Effect.fn("startApp")(function* (input: {
     PATH: [path.join(input.home, "bin"), hostEnvironment.PATH ?? ""].join(
       (yield* HostProcess.Platform) === "win32" ? ";" : ":",
     ),
-    COBYTE_AUTO_BOOTSTRAP_PROJECT_FROM_CWD: "0",
+    RAYLANE_AUTO_BOOTSTRAP_PROJECT_FROM_CWD: "0",
     ...SCENARIO_MACHINE_ENV,
   };
   const devRunner = (mode: string, args: ReadonlyArray<string>) => [
@@ -161,15 +161,15 @@ const startApp = Effect.fn("startApp")(function* (input: {
     mode: 0o600,
   });
   const ports = ["--port", serverPort, "--dev-url", origin];
-  const webEnv = { ...env, COBYTE_PORT_OFFSET: String(Number(webPort) - BASE_WEB_PORT) };
+  const webEnv = { ...env, RAYLANE_PORT_OFFSET: String(Number(webPort) - BASE_WEB_PORT) };
   const server = yield* start({
     cwd: checkout,
     command: node,
     args: devRunner("dev:server", ports),
     env: {
       ...webEnv,
-      COBYTE_DEV_ALLOWED_ORIGINS: origin,
-      COBYTE_DEV_AUTH_TOKEN: credential,
+      RAYLANE_DEV_ALLOWED_ORIGINS: origin,
+      RAYLANE_DEV_AUTH_TOKEN: credential,
     },
     onLine: (line) => (line.includes("pairingUrl:") ? Effect.void : Console.log(line)),
   });
@@ -204,7 +204,7 @@ const startApp = Effect.fn("startApp")(function* (input: {
 const command = Command.make(
   "start-app",
   {
-    home: Argument.String("home").pipe(Argument.withDescription("CoByte home to recreate.")),
+    home: Argument.String("home").pipe(Argument.withDescription("Raylane home to recreate.")),
     host: Argument.String("host").pipe(Argument.withDescription("Web server's loopback host.")),
     webPort: Argument.String("web-port").pipe(Argument.withDescription("Web server port.")),
   },

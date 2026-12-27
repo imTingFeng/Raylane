@@ -1,14 +1,15 @@
-import type { RemoteUiModuleDescriptor, RemoteUiModuleId } from "@cobyte/surface-bridge";
+import type { RemoteUiModuleDescriptor, RemoteUiModuleId } from "@raylane/surface-bridge";
 import {
   beginPair,
-  isAllowedRemoteOrigin,
+  parseRemoteInvitation,
   openReply,
   sealRequest,
   verifySignedModule,
+  base64url,
   fromBase64url,
   type SignedModule,
-} from "@cobyte/surface-bridge/remote";
-import { decodeRemoteReply, encodeRemoteRequest } from "@cobyte/surface-bridge/transport";
+} from "@raylane/surface-bridge/remote";
+import { decodeRemoteReply, encodeRemoteRequest } from "@raylane/surface-bridge/transport";
 import {
   activeVaultScope,
   cacheValue,
@@ -42,10 +43,10 @@ import {
   type Thread,
 } from "./model";
 
-declare const __COBYTE_REMOTE_API_ORIGIN__: string;
+declare const __RAYLANE_REMOTE_API_ORIGIN__: string;
 
 const apiOrigin =
-  typeof __COBYTE_REMOTE_API_ORIGIN__ === "string" ? __COBYTE_REMOTE_API_ORIGIN__ : "";
+  typeof __RAYLANE_REMOTE_API_ORIGIN__ === "string" ? __RAYLANE_REMOTE_API_ORIGIN__ : "";
 const worker = self as unknown as DedicatedWorkerGlobalScope;
 const post = (notice: Notice) => worker.postMessage(notice);
 
@@ -68,6 +69,269 @@ let activeModuleId: RemoteUiModuleId | null = null;
 let flushing = false;
 let inFlightCommandId: string | null = null;
 const activeMediaControllers = new Set<AbortController>();
+
+// Browser WebRTC P2P transport state (RTCPeerConnection lives on the window main thread;
+// all E2EE/PoP keys and sealing stay strictly inside this Worker).
+let rtcSupported = false;
+let rtcEnabled = true;
+let hostWebRtcEnabled = false;
+let rtcGen = 0;
+let rtcPhase: "idle" | "negotiating" | "open" = "idle";
+let rtcRetryTimer: ReturnType<typeof setTimeout> | undefined;
+let rtcRetryDelayMs = 15_000;
+let streamViaRtc = false;
+let rtcNextReqId = 0;
+let rtcOpenWaiters: Array<() => void> = [];
+let rtcPendingOffer:
+  | {
+      readonly gen: number;
+      readonly resolve: (sdp: string) => void;
+      readonly reject: (error: Error) => void;
+      readonly timer: ReturnType<typeof setTimeout>;
+    }
+  | undefined;
+const rtcPendingExchange = new Map<
+  number,
+  {
+    readonly resolve: (res: {
+      ok: boolean;
+      status: number;
+      body?: ArrayBuffer | undefined;
+      error?: string | undefined;
+    }) => void;
+    readonly reject: (error: Error) => void;
+    readonly cleanup: () => void;
+  }
+>();
+const rtcPendingStreams = new Map<
+  number,
+  {
+    readonly controller: ReadableStreamDefaultController<string>;
+    readonly cleanup: () => void;
+  }
+>();
+
+function publishTransport() {
+  post({
+    type: "transport",
+    mode: rtcPhase === "open" ? "webrtc" : "relay",
+    hostSupported: hostWebRtcEnabled,
+    enabled: rtcEnabled,
+  });
+}
+
+function flushRtcWaiters() {
+  const waiters = rtcOpenWaiters;
+  rtcOpenWaiters = [];
+  for (const wakeWaiter of waiters) wakeWaiter();
+}
+
+function waitForRtcReady(timeoutMs: number): Promise<void> {
+  if (rtcPhase !== "negotiating") return Promise.resolve();
+  return new Promise<void>((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(t);
+      resolve();
+    };
+    const t = setTimeout(finish, timeoutMs);
+    rtcOpenWaiters.push(finish);
+  });
+}
+
+function teardownRtc(notifyMain = true) {
+  rtcGen++;
+  clearTimeout(rtcRetryTimer);
+  rtcRetryTimer = undefined;
+  rtcPhase = "idle";
+  if (rtcPendingOffer) {
+    const pending = rtcPendingOffer;
+    rtcPendingOffer = undefined;
+    clearTimeout(pending.timer);
+    pending.reject(new Error("WebRTC negotiation cancelled."));
+  }
+  const closedError = new Error("WebRTC connection closed.");
+  for (const pending of rtcPendingExchange.values()) {
+    pending.cleanup();
+    pending.reject(closedError);
+  }
+  rtcPendingExchange.clear();
+  for (const active of rtcPendingStreams.values()) {
+    active.cleanup();
+    try {
+      active.controller.error(closedError);
+    } catch {
+      // Ignore already-closed stream controllers.
+    }
+  }
+  rtcPendingStreams.clear();
+  flushRtcWaiters();
+  if (notifyMain) {
+    post({ type: "rtc.close", gen: rtcGen });
+  }
+  publishTransport();
+}
+
+function scheduleRtcRetry() {
+  clearTimeout(rtcRetryTimer);
+  rtcRetryTimer = undefined;
+  if (
+    !visible ||
+    !paired ||
+    !connection ||
+    !rtcSupported ||
+    !rtcEnabled ||
+    !hostWebRtcEnabled ||
+    rtcPhase !== "idle"
+  ) {
+    return;
+  }
+  const delay = rtcRetryDelayMs;
+  rtcRetryDelayMs = Math.min(60_000, rtcRetryDelayMs * 2);
+  const targetConn = connection;
+  rtcRetryTimer = setTimeout(() => {
+    rtcRetryTimer = undefined;
+    if (connection === targetConn) {
+      void attemptRtcUpgrade(targetConn);
+    }
+  }, delay);
+}
+
+/** Release the old stream before resubscribing on Relay so its pending cleanup cannot block delivery. */
+function fallbackToRelay(notifyMain = true) {
+  const resumeStream = stream && streamViaRtc;
+  if (resumeStream) abortStream();
+  teardownRtc(notifyMain);
+  scheduleRtcRetry();
+  if (resumeStream && paired) updateStream();
+}
+
+function requestBrowserOffer(gen: number): Promise<string> {
+  if (rtcPendingOffer) {
+    clearTimeout(rtcPendingOffer.timer);
+    rtcPendingOffer.reject(new Error("Superseded WebRTC offer."));
+    rtcPendingOffer = undefined;
+  }
+  return new Promise<string>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      if (rtcPendingOffer?.gen === gen) {
+        rtcPendingOffer = undefined;
+        reject(new Error("WebRTC offer gathering timed out."));
+      }
+    }, 6_000);
+    rtcPendingOffer = { gen, resolve, reject, timer };
+    post({ type: "rtc.connect", gen, allowPrivatePeers: true });
+  });
+}
+
+async function attemptRtcUpgrade(activeConn: Connection): Promise<void> {
+  if (
+    !visible ||
+    !paired ||
+    connection !== activeConn ||
+    !rtcSupported ||
+    !rtcEnabled ||
+    !hostWebRtcEnabled ||
+    rtcPhase !== "idle"
+  ) {
+    return;
+  }
+  clearTimeout(rtcRetryTimer);
+  rtcRetryTimer = undefined;
+  const gen = ++rtcGen;
+  rtcPhase = "negotiating";
+  try {
+    const offerSdp = await requestBrowserOffer(gen);
+    if (gen !== rtcGen || connection !== activeConn || !paired || !visible || !rtcEnabled) return;
+    const reply = await rpcFor<{ sdp: string }>(
+      activeConn,
+      "rtc.offer",
+      { sdp: offerSdp },
+      AbortSignal.timeout(12_000),
+      true,
+      { viaRelay: true },
+    );
+    if (gen !== rtcGen || connection !== activeConn || !paired || !visible || !rtcEnabled) return;
+    if (!reply?.sdp) throw new Error("Host did not return a WebRTC answer.");
+    post({ type: "rtc.answer", gen, sdp: reply.sdp });
+  } catch {
+    if (gen === rtcGen) {
+      teardownRtc(true);
+      scheduleRtcRetry();
+    }
+  }
+}
+
+function rtcExchangeRequest(
+  gen: number,
+  wire: unknown,
+  signal: AbortSignal,
+): Promise<{
+  ok: boolean;
+  status: number;
+  body?: ArrayBuffer | undefined;
+  error?: string | undefined;
+}> {
+  if (signal.aborted) {
+    return Promise.reject(signal.reason ?? new Error("Request aborted."));
+  }
+  const id = ++rtcNextReqId;
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      const entry = rtcPendingExchange.get(id);
+      if (!entry) return;
+      entry.cleanup();
+      post({ type: "rtc.cancel", id });
+      reject(signal.reason ?? new Error("Request aborted."));
+    };
+    const cleanup = () => {
+      rtcPendingExchange.delete(id);
+      signal.removeEventListener("abort", onAbort);
+    };
+    rtcPendingExchange.set(id, { resolve, reject, cleanup });
+    signal.addEventListener("abort", onAbort, { once: true });
+    post({ type: "rtc.request", id, gen, route: "exchange", wire });
+  });
+}
+
+function rtcStreamRequest(gen: number, wire: unknown, signal: AbortSignal): ReadableStream<string> {
+  const id = ++rtcNextReqId;
+  return new ReadableStream<string>({
+    start(controller) {
+      const onAbort = () => {
+        const entry = rtcPendingStreams.get(id);
+        if (!entry) return;
+        entry.cleanup();
+        post({ type: "rtc.cancel", id });
+        try {
+          controller.close();
+        } catch {
+          // Ignore already-closed controller.
+        }
+      };
+      const cleanup = () => {
+        rtcPendingStreams.delete(id);
+        signal.removeEventListener("abort", onAbort);
+      };
+      if (signal.aborted) {
+        controller.close();
+        return;
+      }
+      rtcPendingStreams.set(id, { controller, cleanup });
+      signal.addEventListener("abort", onAbort, { once: true });
+      post({ type: "rtc.request", id, gen, route: "events", wire });
+    },
+    cancel() {
+      const entry = rtcPendingStreams.get(id);
+      if (entry) {
+        entry.cleanup();
+        post({ type: "rtc.cancel", id });
+      }
+    },
+  });
+}
 
 class HttpError extends Error {
   status: number;
@@ -111,39 +375,6 @@ function abortActiveMedia() {
   activeMediaControllers.clear();
 }
 
-function resolveEndpointOrigin(raw: string | null): string {
-  const trimmed = raw?.trim() ?? "";
-  if (!trimmed) return apiOrigin;
-  try {
-    const parsed = new URL(trimmed);
-    if (!isAllowedRemoteOrigin(parsed)) return apiOrigin;
-    return parsed.origin;
-  } catch {
-    return apiOrigin;
-  }
-}
-
-function resolveInviteEndpointOrigin(
-  pastedUrlOrigin: string | null,
-  fragmentOrigin: string | null,
-): string {
-  // Always honor an explicit API/relay origin inside the invite fragment first.
-  if (fragmentOrigin && fragmentOrigin.trim()) {
-    return resolveEndpointOrigin(fragmentOrigin);
-  }
-  // In split-origin deployments (e.g. static Pages client + separate relay apiOrigin),
-  // pasting a client URL on our own static origin must use the configured apiOrigin,
-  // matching direct link navigation instead of POSTing to the static origin.
-  const selfOrigin =
-    typeof self.location?.origin === "string" && self.location.origin !== "null"
-      ? self.location.origin
-      : "";
-  if (pastedUrlOrigin && (!selfOrigin || pastedUrlOrigin !== selfOrigin)) {
-    return resolveEndpointOrigin(pastedUrlOrigin);
-  }
-  return apiOrigin;
-}
-
 function requestFor(
   targetConn: Connection | undefined,
   path: string,
@@ -175,11 +406,55 @@ async function rpcFor<T>(
   args: unknown,
   signal?: AbortSignal,
   freshProof = true,
+  options?: { readonly viaRelay?: boolean },
 ): Promise<T> {
   const session = activeConn.session;
   const wire = await sealRequest(session, op, args);
   const timeoutSignal = AbortSignal.timeout(12000);
   const combinedSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
+
+  if (!options?.viaRelay && rtcPhase === "open" && connection === activeConn) {
+    const activeGen = rtcGen;
+    try {
+      const rtcRes = await rtcExchangeRequest(activeGen, wire, combinedSignal);
+      if (rtcRes.ok && rtcRes.body) {
+        const reply = decodeRemoteReply(new Uint8Array(rtcRes.body));
+        return (await openReply(session, wire, reply)) as T;
+      }
+      if (rtcRes.status >= 400) {
+        if (
+          rtcRes.status === 401 &&
+          paired &&
+          freshProof &&
+          connection === activeConn &&
+          !signal?.aborted
+        ) {
+          return rpcFor<T>(activeConn, op, args, signal, false, options);
+        }
+        if (
+          (rtcRes.status === 401 || (op === "hb" && rtcRes.status === 403)) &&
+          paired &&
+          connection === activeConn
+        ) {
+          paired = false;
+          teardownRtc(true);
+          post({
+            type: "locked",
+            reason: "Host access unavailable. Reconnect to verify this device.",
+          });
+          worker.close();
+        }
+        throw new HttpError(rtcRes.status);
+      }
+      throw new Error(rtcRes.error || "WebRTC transport unavailable.");
+    } catch (error) {
+      if (error instanceof HttpError || signal?.aborted) throw error;
+      // Seamless automatic failover to Relay E2EE with a fresh PoP nonce and same commandId.
+      if (rtcGen === activeGen) fallbackToRelay();
+      return rpcFor<T>(activeConn, op, args, signal, true, { viaRelay: true });
+    }
+  }
+
   const response = await requestFor(
     activeConn,
     "exchange",
@@ -195,7 +470,7 @@ async function rpcFor<T>(
       connection === activeConn &&
       !signal?.aborted
     ) {
-      return rpcFor<T>(activeConn, op, args, signal, false);
+      return rpcFor<T>(activeConn, op, args, signal, false, options);
     }
     if (
       (response.status === 401 || (op === "hb" && response.status === 403)) &&
@@ -203,6 +478,7 @@ async function rpcFor<T>(
       connection === activeConn
     ) {
       paired = false;
+      teardownRtc(true);
       post({ type: "locked", reason: "Host access unavailable. Reconnect to verify this device." });
       worker.close();
     }
@@ -271,7 +547,12 @@ async function refreshThread(history = false) {
     ? { threadId: id, historyCursor: thread.historyCursor }
     : { threadId: id, ...(thread === emptyThread ? {} : { afterSequence: thread.seq }) };
   const data = await rpc<Thread & { unchanged?: boolean; delta?: boolean }>("sync.thread", args);
-  if (id !== selected || !visible || data.unchanged) return;
+  if (id !== selected || !visible) return;
+  if (data.unchanged) {
+    // A restored snapshot can already be current, but a new worker has no live subscription.
+    updateStream();
+    return;
+  }
   const messages = history
     ? [...data.messages, ...thread.messages]
     : data.delta
@@ -395,9 +676,16 @@ async function readStream(id: string, signal: AbortSignal) {
     threadId: id,
     afterSequence: thread.seq,
   });
-  const response = await request("events", JSON.stringify(wire), signal);
-  if (!response.ok || !response.body) throw new HttpError(response.status);
-  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let reader: ReadableStreamDefaultReader<string>;
+  if (rtcPhase === "open") {
+    streamViaRtc = true;
+    reader = rtcStreamRequest(rtcGen, wire, signal).getReader();
+  } else {
+    streamViaRtc = false;
+    const response = await request("events", JSON.stringify(wire), signal);
+    if (!response.ok || !response.body) throw new HttpError(response.status);
+    reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  }
   let buffer = "";
   let latest = thread.seq;
   let queued = false;
@@ -494,6 +782,10 @@ function resetHostSessionView() {
   clearTimeout(timer);
   abortStream();
   abortActiveMedia();
+  teardownRtc(true);
+  hostWebRtcEnabled = false;
+  rtcRetryDelayMs = 15_000;
+  publishTransport();
   sessionGeneration++;
   moduleGeneration++;
   activeModuleId = null;
@@ -506,6 +798,27 @@ function resetHostSessionView() {
   outbox = [];
   downloads.length = 0;
   post({ type: "module", loaded: null });
+}
+
+async function probeHostCapabilitiesAndRtc(activeConn: Connection, gen: number): Promise<void> {
+  try {
+    const info = await rpcFor<{
+      access?: "read" | "chat" | "full";
+      webRtcEnabled?: boolean;
+    }>(activeConn, "host.info", {}, AbortSignal.timeout(4_000), true, { viaRelay: true });
+    if (sessionGeneration !== gen || connection !== activeConn) return;
+    post({ type: "access", value: info?.access === "read" ? "read" : "chat" });
+    hostWebRtcEnabled = info?.webRtcEnabled === true;
+    publishTransport();
+    if (rtcSupported && rtcEnabled && hostWebRtcEnabled && rtcPhase === "idle") {
+      rtcRetryDelayMs = 15_000;
+      void attemptRtcUpgrade(activeConn);
+      // Brief direct-first window so initial sync runs over P2P when ICE completes quickly.
+      await waitForRtcReady(1_500);
+    }
+  } catch {
+    // Keep Relay active if capability probe fails transiently.
+  }
 }
 
 async function ready() {
@@ -521,6 +834,9 @@ async function ready() {
   post({ type: "shell", value: shell });
   outbox = (await cached<Command[]>("outbox")) ?? [];
   post({ type: "outbox", items: outbox.map((item) => ({ ...item })) });
+  publishTransport();
+  await probeHostCapabilitiesAndRtc(activeConn, gen);
+  if (sessionGeneration !== gen || connection !== activeConn) return;
   schedule();
   wake();
   // Discover optional on-demand modules and push config lazily without delaying shell paint.
@@ -537,12 +853,6 @@ async function ready() {
       post({ type: "push", config });
     })
     .catch(() => undefined);
-  void rpcFor<{ access?: "read" | "chat" }>(activeConn, "host.info", {})
-    .then((info) => {
-      if (sessionGeneration !== gen || connection !== activeConn) return;
-      post({ type: "access", value: info?.access === "read" ? "read" : "chat" });
-    })
-    .catch(() => undefined);
 }
 
 function matchesExpectedHost(expectedHostId?: string): boolean {
@@ -557,37 +867,20 @@ async function handle(action: Action) {
       return;
     }
     case "begin": {
+      const raw = action.fragment.trim();
+      const page = /^https?:\/\//iu.test(raw) ? new URL(raw) : null;
+      // The static PWA can have a dedicated API origin. An explicit invite API takes precedence.
+      const link = apiOrigin && page?.origin === self.location.origin ? page.hash : raw;
+      const { invite, endpointOrigin, routeToken, environmentId, hostLabel } =
+        parseRemoteInvitation(link, apiOrigin || self.location.origin);
+      if (invite.expiresAt <= Date.now()) throw new Error("The pairing link expired.");
+      const result = await beginPair(invite);
       if (action.tier === 0 || action.replaceAll) {
         resetHostSessionView();
         paired = false;
         await eraseVault();
       }
-      const raw = action.fragment.trim();
-      let fragmentText = raw;
-      let originFromUrl: string | null = null;
-      if (raw.includes("://")) {
-        const parsed = new URL(raw);
-        originFromUrl = parsed.origin;
-        fragmentText = parsed.hash.startsWith("#") ? parsed.hash.slice(1) : parsed.hash;
-      } else if (raw.startsWith("#")) {
-        fragmentText = raw.slice(1);
-      }
-      const f = new URLSearchParams(fragmentText);
-      const invite = {
-        code: f.get("code") ?? "",
-        hostKey: f.get("hostKey") ?? "",
-        signingKey: f.get("signingKey") ?? "",
-        expiresAt: Number(f.get("expiresAt")),
-      };
-      const result = await beginPair(invite);
-      const environmentId = f.get("environmentId")?.trim() || undefined;
-      const endpointOrigin = resolveInviteEndpointOrigin(
-        originFromUrl,
-        f.get("apiOrigin") ?? f.get("origin"),
-      );
-      const label =
-        f.get("hostLabel")?.trim() ||
-        (endpointOrigin ? new URL(endpointOrigin).host : "CoByte Host");
+      const label = hostLabel || new URL(endpointOrigin).host;
       // Always derive default local identity from the SHA-256 digest of the full Ed25519 SPKI key
       // so distinct hosts never collide on the common SPKI header prefix.
       const hostId = environmentId || (await deriveSigningKeyHostId(invite.signingKey));
@@ -603,7 +896,7 @@ async function handle(action: Action) {
         ...(environmentId ? { environmentId } : {}),
         addedAt: Date.now(),
         session: result.session,
-        routeToken: f.get("routeToken") ?? "",
+        routeToken,
         tier: action.tier,
       };
       const res = await request(
@@ -718,6 +1011,102 @@ async function handle(action: Action) {
       await refresh();
       return;
     }
+    case "newThread":
+    case "sendFiles": {
+      const { commandId, hostId } = action;
+      const conn = connection;
+      try {
+        if (!paired || !conn || conn.hostId !== hostId)
+          throw new Error("Host changed. Please try again.");
+        if (action.type === "newThread") {
+          const { projectId } = action;
+          const reply = await rpcFor<{ threadId: string; title: string; projectId: string }>(
+            conn,
+            "thread.create",
+            { projectId, commandId, source: "web" },
+          );
+          if (!reply.threadId || reply.projectId !== projectId)
+            throw new Error("Host did not confirm the new conversation.");
+          if (!shell.threads.some((t) => t.id === reply.threadId)) {
+            shell = {
+              ...shell,
+              threads: [
+                {
+                  id: reply.threadId,
+                  title: reply.title || "New thread",
+                  running: false,
+                  projectId,
+                  updatedAtMs: Date.now(),
+                },
+                ...shell.threads,
+              ],
+            };
+            post({ type: "shell", value: shell });
+          }
+          post({ type: "created", commandId, threadId: reply.threadId });
+        } else {
+          const { files, text, threadId } = action;
+          const checkTarget = () => {
+            if (connection !== conn || selected !== threadId || !paired)
+              throw new Error("Conversation changed. Retry in the original conversation.");
+          };
+          const attachmentIds: string[] = [];
+          const total = files.reduce((n, file) => n + file.size, 0);
+          if (!total) throw new Error("Select a non-empty file.");
+          let uploaded = 0;
+          // Each encrypted request must fit the relay envelope even after base64 expansion.
+          const chunkSize = 128 * 1024;
+          for (const file of files) {
+            const uploadId = crypto.randomUUID();
+            const totalChunks = Math.ceil(file.size / chunkSize);
+            for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex++) {
+              checkTarget();
+              const data = await file
+                .slice(chunkIndex * chunkSize, (chunkIndex + 1) * chunkSize)
+                .arrayBuffer();
+              const part = await rpcFor<{ completed: boolean; attachmentId?: string }>(
+                conn,
+                "media.upload",
+                {
+                  uploadId,
+                  fileName: file.name,
+                  mimeType: file.type || "application/octet-stream",
+                  totalBytes: file.size,
+                  chunkIndex,
+                  totalChunks,
+                  dataBase64: base64url(data),
+                },
+              );
+              if (chunkIndex === totalChunks - 1) {
+                if (!part.completed || !part.attachmentId)
+                  throw new Error("Upload was not confirmed.");
+                attachmentIds.push(part.attachmentId);
+              }
+              uploaded += data.byteLength;
+              post({ type: "upload", commandId, progress: Math.floor((uploaded / total) * 100) });
+            }
+          }
+          checkTarget();
+          await rpcFor(conn, "message.send", {
+            threadId,
+            commandId,
+            text,
+            attachmentIds,
+            source: "web",
+          });
+          post({ type: "filesSent", commandId });
+          threadHead = -1;
+        }
+        wake();
+      } catch (e) {
+        post({
+          type: "writeFailed",
+          commandId,
+          message: e instanceof Error ? e.message : "Request failed. Please retry.",
+        });
+      }
+      return;
+    }
     case "write": {
       const commandId = action.command.args.commandId;
       const rejectWrite = (message: string) => {
@@ -772,7 +1161,20 @@ async function handle(action: Action) {
       wake();
       return;
     case "visible":
-      if (visible) wake();
+      if (visible) {
+        if (
+          paired &&
+          connection &&
+          rtcSupported &&
+          rtcEnabled &&
+          hostWebRtcEnabled &&
+          rtcPhase === "idle"
+        ) {
+          rtcRetryDelayMs = 15_000;
+          void attemptRtcUpgrade(connection);
+        }
+        wake();
+      }
       return;
     case "media":
       return;
@@ -1003,6 +1405,100 @@ function nextMedia() {
 
 worker.onmessage = (event: MessageEvent<Action>) => {
   const action = event.data;
+  // Handle WebRTC main-thread bridge replies synchronously so in-flight RPCs never deadlock on `queue`.
+  if (action.type === "rtc.pref") {
+    if (typeof action.supported === "boolean") rtcSupported = action.supported;
+    rtcEnabled = action.enabled;
+    if (!rtcEnabled) {
+      fallbackToRelay();
+    } else {
+      publishTransport();
+      if (paired && connection && visible && rtcSupported && rtcPhase === "idle") {
+        rtcRetryDelayMs = 15_000;
+        if (hostWebRtcEnabled) {
+          void attemptRtcUpgrade(connection);
+        } else {
+          void probeHostCapabilitiesAndRtc(connection, sessionGeneration);
+        }
+      }
+    }
+    return;
+  }
+  if (action.type === "rtc.offer") {
+    if (rtcPendingOffer && rtcPendingOffer.gen === action.gen) {
+      const pending = rtcPendingOffer;
+      rtcPendingOffer = undefined;
+      clearTimeout(pending.timer);
+      if (action.sdp) {
+        pending.resolve(action.sdp);
+      } else {
+        pending.reject(new Error(action.error || "WebRTC offer failed."));
+      }
+    }
+    return;
+  }
+  if (action.type === "rtc.state") {
+    if (action.gen !== rtcGen) return;
+    if (action.state === "open") {
+      rtcPhase = "open";
+      rtcRetryDelayMs = 15_000;
+      clearTimeout(rtcRetryTimer);
+      rtcRetryTimer = undefined;
+      flushRtcWaiters();
+      publishTransport();
+      if (stream && !streamViaRtc) {
+        abortStream();
+        updateStream();
+      }
+    } else {
+      fallbackToRelay(false);
+    }
+    return;
+  }
+  if (action.type === "rtc.response") {
+    const entry = rtcPendingExchange.get(action.id);
+    if (entry) {
+      entry.cleanup();
+      entry.resolve({
+        ok: action.ok,
+        status: action.status,
+        body: action.body,
+        error: action.error,
+      });
+    }
+    return;
+  }
+  if (action.type === "rtc.chunk") {
+    const active = rtcPendingStreams.get(action.id);
+    if (active) {
+      try {
+        active.controller.enqueue(action.text);
+      } catch {
+        active.cleanup();
+      }
+    }
+    return;
+  }
+  if (action.type === "rtc.end") {
+    const active = rtcPendingStreams.get(action.id);
+    if (active) {
+      if (action.error && !action.status) {
+        fallbackToRelay();
+        return;
+      }
+      active.cleanup();
+      try {
+        if (action.error) {
+          active.controller.error(new Error(action.error));
+        } else {
+          active.controller.close();
+        }
+      } catch {
+        // Ignore already-closed stream controllers.
+      }
+    }
+    return;
+  }
   if (action.type === "media") {
     if (action.hostId && connection?.hostId !== action.hostId) {
       post({ type: "media", ticket: action.ticket, blob: null, error: "Host changed." });
@@ -1020,6 +1516,7 @@ worker.onmessage = (event: MessageEvent<Action>) => {
   if (action.type === "host.switch") {
     abortStream();
     abortActiveMedia();
+    teardownRtc(true);
   }
   if (action.type === "select") {
     if (!action.hostId || connection?.hostId === action.hostId) {
@@ -1034,6 +1531,7 @@ worker.onmessage = (event: MessageEvent<Action>) => {
       clearTimeout(timer);
       abortStream();
       abortActiveMedia();
+      teardownRtc(true);
     }
     status();
   }

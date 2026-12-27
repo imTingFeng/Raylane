@@ -4,8 +4,8 @@ import type {
   PullRequestRef,
   PullRequestStack,
   PullRequestMergeMethod,
-} from "@cobyte/contracts";
-import { squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/contracts";
+import { squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
 import { ClockIcon, RefreshCwIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import { msg, T, useGT, Var } from "gt-react";
 import { useState } from "react";

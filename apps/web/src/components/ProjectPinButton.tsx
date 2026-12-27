@@ -1,4 +1,4 @@
-import type { ResolvedKeybindingsConfig } from "@cobyte/contracts";
+import type { ResolvedKeybindingsConfig } from "@raylane/contracts";
 import { useGT } from "gt-react";
 import { PinIcon, PinOffIcon } from "lucide-react";
 import type { KeyboardEvent } from "react";

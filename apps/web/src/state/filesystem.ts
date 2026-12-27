@@ -1,8 +1,8 @@
 import {
   createFilesystemEnvironmentAtoms,
   resolveFilesystemReadAccess,
-} from "@cobyte/client-runtime/state/filesystem";
-import type { EnvironmentId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/state/filesystem";
+import type { EnvironmentId } from "@raylane/contracts";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 import { m, type MessageResolver } from "../i18n/messages";

@@ -3,8 +3,8 @@ import {
   parseScopedThreadKey,
   scopeThreadRef,
   scopedThreadKey,
-} from "@cobyte/client-runtime/environment";
-import { type EnvironmentId, type ScopedThreadRef, ThreadId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/environment";
+import { type EnvironmentId, type ScopedThreadRef, ThreadId } from "@raylane/contracts";
 import * as Schema from "effect/Schema";
 import { AsyncResult, Atom } from "effect/reactivity";
 

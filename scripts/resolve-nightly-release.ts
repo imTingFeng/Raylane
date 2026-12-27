@@ -117,7 +117,7 @@ export const resolveNightlyReleaseMetadata = (
     baseVersion,
     version,
     tag: `v${version}`,
-    name: `CoByte ${CHANNEL_RELEASE_LABELS[channel]} ${version} (${shortSha})`,
+    name: `Raylane ${CHANNEL_RELEASE_LABELS[channel]} ${version} (${shortSha})`,
     shortSha,
   };
 };

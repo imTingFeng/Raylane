@@ -1,21 +1,21 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
-import { AuthSettingsWriteScope, EnvironmentAuthorizationError } from "@cobyte/contracts";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
+import { AuthSettingsWriteScope, EnvironmentAuthorizationError } from "@raylane/contracts";
 import { readEnvironmentScope } from "../../state/session";
 import {
   isAtomCommandInterrupted,
   mapAtomCommandResult,
   squashAtomCommandFailure,
   type AtomCommandResult,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import {
   type EnvironmentId,
   type ProjectId,
   type ProjectScript,
   type ResolvedKeybindingsConfig,
   type ServerSettings,
-} from "@cobyte/contracts";
-import { resolveProjectScripts } from "@cobyte/shared/projectScripts";
-import { clearProjectSettingsOverrides } from "@cobyte/shared/projectSettings";
+} from "@raylane/contracts";
+import { resolveProjectScripts } from "@raylane/shared/projectScripts";
+import { clearProjectSettingsOverrides } from "@raylane/shared/projectSettings";
 import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
 import { msg } from "gt-react";

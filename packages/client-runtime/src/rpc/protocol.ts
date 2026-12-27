@@ -1,4 +1,4 @@
-import { WsRpcGroup } from "@cobyte/contracts";
+import { WsRpcGroup } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import { RpcClient } from "effect/rpc";
 

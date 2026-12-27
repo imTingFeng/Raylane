@@ -2,17 +2,17 @@ import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
-import { COBYTE_HOME } from "../e2e.config.ts";
-import { runPromise, test, WEB } from "./cobyte.ts";
+import { RAYLANE_HOME } from "../e2e.config.ts";
+import { runPromise, test, WEB } from "./raylane.ts";
 
 test(
   "Appearance reflects new edits after the environment theme directory is restored",
   WEB,
   async ({ t3, app, screen }) => {
     await t3.project("theme-directory");
-    const themes = `${COBYTE_HOME}/userdata/themes`;
-    const previous = `${COBYTE_HOME}/themes-before-restore`;
-    const restored = `${COBYTE_HOME}/themes-to-restore`;
+    const themes = `${RAYLANE_HOME}/userdata/themes`;
+    const previous = `${RAYLANE_HOME}/themes-before-restore`;
+    const restored = `${RAYLANE_HOME}/themes-to-restore`;
     const file = "restore-fixture.json";
     const contents = (name: string) =>
       JSON.stringify({

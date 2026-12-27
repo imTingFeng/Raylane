@@ -1,11 +1,11 @@
 import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 import * as Undici from "@effect/platform-node/Undici";
-import type { ServerProviderUsageLimits, ServerProviderUsageWindow } from "@cobyte/contracts";
+import type { ServerProviderUsageLimits, ServerProviderUsageWindow } from "@raylane/contracts";
 import {
   makeUnavailableUsageLimits,
   makeUsageLimits,
-} from "@cobyte/provider-core/server/usageLimits";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/provider-core/server/usageLimits";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
 import * as Hex from "effect/encoding/Hex";

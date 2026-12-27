@@ -4,8 +4,8 @@ import {
   type ServerProvider,
   type ServerProviderModel,
   type ServerSettings,
-} from "@cobyte/contracts";
-import { createModelCapabilities } from "@cobyte/shared/model";
+} from "@raylane/contracts";
+import { createModelCapabilities } from "@raylane/shared/model";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";
@@ -16,7 +16,7 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 
-import { writeFileStringAtomically } from "@cobyte/shared/atomicWrite";
+import { writeFileStringAtomically } from "@raylane/shared/atomicWrite";
 import type { AcpRegistrySettings } from "../settings.ts";
 import type { AcpRegistryLiveConfiguration } from "./probe.ts";
 

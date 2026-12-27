@@ -1,5 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
-import { DESKTOP_UPDATE_IN_PROGRESS_TTL_MS } from "@cobyte/contracts";
+import { DESKTOP_UPDATE_IN_PROGRESS_TTL_MS } from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { vi } from "vite-plus/test";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -30,6 +32,11 @@ import * as DesktopWslEnvironment from "../wsl/DesktopWslEnvironment.ts";
 import * as DesktopBackendConfiguration from "./DesktopBackendConfiguration.ts";
 import * as DesktopBackendPool from "./DesktopBackendPool.ts";
 import type { DesktopBackendStartConfig } from "./DesktopBackendManager.ts";
+
+// Fake PIDs must never reach the packaged native recovery worker.
+vi.mock("./DesktopBackendRecoveryProcess.ts", () => ({
+  make: () => ({ track: async () => undefined, recover: async () => undefined }),
+}));
 
 // Models the spawner's release for a backend that ignores SIGTERM, without OS signals.
 const makeFakeBackendProcess = Effect.fn("test.makeFakeBackendProcess")(function* () {
@@ -95,7 +102,7 @@ const runningConfig = {
     mode: "desktop",
     noBrowser: true,
     port: 3774,
-    cobyteHome: "/tmp/t3",
+    raylaneHome: "/tmp/raylane",
     host: "127.0.0.1",
     desktopBootstrapToken: "token",
     tailscaleServeEnabled: false,
@@ -138,10 +145,11 @@ function layerPool(
           runningUnderArm64Translation: false,
         }).pipe(
           Layer.provide(
-            Layer.mergeAll(Path.layer, DesktopConfig.layerTest({ COBYTE_HOME: "/test-home" })),
+            Layer.mergeAll(Path.layer, DesktopConfig.layerTest({ RAYLANE_HOME: "/test-home" })),
           ),
           Layer.orDie,
         ),
+        Layer.succeed(HostProcess.Platform, "linux"),
         FileSystem.layerNoop(options.fileSystem ?? { exists: () => Effect.succeed(true) }),
         Path.layer,
         options.backend?.layer ??
@@ -191,7 +199,8 @@ function layerPool(
               : Effect.die("unexpected primary config resolve")),
           resolvePrimaryLabel: Ref.get(labelRef),
           resolveWsl: () => Effect.die("unexpected WSL config resolve"),
-          currentBootstrapToken: Effect.die("unexpected bootstrap token read"),
+          configureBackground: () => Effect.die("unexpected background launch"),
+          currentBootstrapToken: () => Effect.die("unexpected bootstrap token read"),
         } satisfies DesktopBackendConfiguration.DesktopBackendConfiguration["Service"]),
         DesktopAppSettings.layerTest(),
         DesktopState.layer,
@@ -248,7 +257,7 @@ const makeUpdateMarkerFixture = () =>
         mode: "desktop",
         noBrowser: true,
         port: 3774,
-        cobyteHome: "/test-home",
+        raylaneHome: "/test-home",
         host: "127.0.0.1",
         desktopBootstrapToken: "token",
         tailscaleServeEnabled: false,
@@ -333,6 +342,35 @@ const makeUpdateMarkerFixture = () =>
   });
 
 describe("DesktopBackendPool", () => {
+  it.effect("reserves the primary ID without creating an instance for a client", () =>
+    Effect.gen(function* () {
+      const label = yield* Ref.make("Local");
+      yield* Effect.gen(function* () {
+        const pool = yield* DesktopBackendPool.DesktopBackendPool;
+        const id = DesktopBackendPool.PRIMARY_INSTANCE_ID;
+        assert.lengthOf(yield* pool.list, 0);
+        assert.isTrue(Option.isNone(yield* pool.get(id)));
+        const collision = yield* Effect.flip(
+          pool.register({
+            id,
+            label: Effect.succeed("Other"),
+            configResolve: Effect.die("must not resolve another primary"),
+          }),
+        );
+        assert.instanceOf(
+          collision,
+          DesktopBackendPool.DesktopBackendPoolInstanceAlreadyRegisteredError,
+        );
+        const [first, second] = yield* Effect.all([pool.primary, pool.primary], {
+          concurrency: "unbounded",
+        });
+        assert.strictEqual(first, second);
+        assert.strictEqual(Option.getOrThrow(yield* pool.get(id)), first);
+        assert.lengthOf(yield* pool.list, 1);
+      }).pipe(Effect.provide(layerPool(label)));
+    }),
+  );
+
   it.effect(
     "keeps the update marker after HTTP readiness until the backend publishes its runtime",
     () =>

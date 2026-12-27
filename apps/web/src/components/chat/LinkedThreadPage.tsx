@@ -1,5 +1,5 @@
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
-import type { EnvironmentId, ThreadId } from "@cobyte/contracts";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import type { EnvironmentId, ThreadId } from "@raylane/contracts";
 import { Navigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 

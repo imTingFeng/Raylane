@@ -1,12 +1,12 @@
-import type { ProjectTrackedFolder } from "@cobyte/contracts";
-import { hasTrailingPathSeparator } from "@cobyte/client-runtime/state/projects";
-import { splitsSurrogatePair } from "@cobyte/shared/assistantCitations";
+import type { ProjectTrackedFolder } from "@raylane/contracts";
+import { hasTrailingPathSeparator } from "@raylane/client-runtime/state/projects";
+import { splitsSurrogatePair } from "@raylane/shared/assistantCitations";
 import {
   fileBasename,
   isAbsolutePath,
   normalizeProjectPathForDispatch,
   workspaceRelativeFilePath,
-} from "@cobyte/shared/path";
+} from "@raylane/shared/path";
 
 /** Relative to the project folder when inside it, absolute otherwise. */
 export function trackedFolderDisplayPath(path: string, workspaceRoot: string): string {

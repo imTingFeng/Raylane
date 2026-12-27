@@ -4,8 +4,8 @@ import {
   type ConnectionCatalogEntry,
   type ConnectionRoute,
   mergeLearnedRoutes,
-} from "@cobyte/client-runtime/connection";
-import { EnvironmentId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/connection";
+import { EnvironmentId } from "@raylane/contracts";
 import * as Option from "effect/Option";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";

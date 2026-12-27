@@ -1,4 +1,4 @@
-import type { DesktopDiscoveredSshHost } from "@cobyte/contracts";
+import type { DesktopDiscoveredSshHost } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { filterDiscoveredSshHosts } from "./desktopSshHosts";

@@ -7,7 +7,7 @@ import {
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
   type PreviewAnnotationPayload,
   type ThreadContextRecord,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   type ComposerFileAttachment,
   type ComposerThreadDraftState,
@@ -52,7 +52,7 @@ import {
 } from "../../lib/attachmentUploadQueue";
 import { remainingComposerAttachmentSlots } from "./composerThreadImport";
 import { composerImageDedupKey } from "./composerAttachmentFiles";
-import { replaceComposerContextReferences } from "@cobyte/shared/composerContextReferences";
+import { replaceComposerContextReferences } from "@raylane/shared/composerContextReferences";
 import { resizeSnapShotSource } from "../../lib/snapShotSource";
 import { registerCommands } from "../../shortcuts/dispatcher";
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../../terminalUiStateStore";
@@ -794,7 +794,7 @@ export function useComposerStash(input: {
       ).terminalOpen,
     ),
   }));
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- registers the capture-phase stash shortcut with the command registry while the composer is mounted
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- registers the capture-phase stash shortcut with the command registry while the composer is mounted
   useEffect(() => {
     if (hiddenThread) return;
     return registerCommands(

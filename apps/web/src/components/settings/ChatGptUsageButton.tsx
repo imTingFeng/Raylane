@@ -1,7 +1,7 @@
 import { T } from "gt-react";
 import type { ComponentProps } from "react";
 import { ExternalLinkIcon } from "lucide-react";
-import { CHATGPT_USAGE_URL } from "@cobyte/shared/usageLimits";
+import { CHATGPT_USAGE_URL } from "@raylane/shared/usageLimits";
 import { ensureLocalApi } from "../../localApi";
 import { Button } from "../ui/button";
 

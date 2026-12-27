@@ -5,22 +5,22 @@ import type {
   ScopedThreadRef,
   ThreadPullRequestLink,
   VcsStatusResult,
-} from "@cobyte/contracts";
-import type { EnvironmentProject } from "@cobyte/client-runtime/state/shell";
+} from "@raylane/contracts";
+import type { EnvironmentProject } from "@raylane/client-runtime/state/shell";
 import {
   pullRequestListLines,
   resolveThreadPullRequestChains,
   threadPullRequestKeyOf,
   visibleThreadPullRequests,
-} from "@cobyte/client-runtime/thread-pull-requests";
+} from "@raylane/client-runtime/thread-pull-requests";
 import { useMessages } from "gt-react";
 import { useState, type ComponentProps, type MouseEvent as ReactMouseEvent } from "react";
 
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
 import {
   findProjectForChangeRequest,
   findProjectOnChangeRequestHost,
-} from "@cobyte/client-runtime/change-request-links";
+} from "@raylane/client-runtime/change-request-links";
 
 import type { ComposerThreadTarget } from "~/composerDraftStore";
 import { useProjects, useQuietThreadShell } from "~/state/entities";

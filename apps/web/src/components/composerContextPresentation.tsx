@@ -1,5 +1,5 @@
 import ChatMarkdown from "./ChatMarkdown";
-import { isSvgAttachment } from "@cobyte/shared/image";
+import { isSvgAttachment } from "@raylane/shared/image";
 import { ReadOnlySourcePreview } from "./files/AttachmentFilePreview";
 import type {
   ChatAttachment,
@@ -8,9 +8,9 @@ import type {
   EnvironmentId,
   PreviewAnnotationPayload,
   ThreadContextRecord,
-} from "@cobyte/contracts";
-import { formatAttachmentSize } from "@cobyte/client-runtime/state/attachments";
-import { videoMimeType } from "@cobyte/shared/video";
+} from "@raylane/contracts";
+import { formatAttachmentSize } from "@raylane/client-runtime/state/attachments";
+import { videoMimeType } from "@raylane/shared/video";
 import { MessageCircleIcon, MousePointerClickIcon } from "lucide-react";
 import { createContext, type ReactElement, type ReactNode, use } from "react";
 import { msg, T, useGT, useMessages } from "gt-react";

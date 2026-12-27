@@ -1,5 +1,5 @@
 import { T, useGT, useMessages } from "gt-react";
-import type { SideThreadOpenIntent } from "@cobyte/client-runtime/side-thread";
+import type { SideThreadOpenIntent } from "@raylane/client-runtime/side-thread";
 import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
 import { useAtomValue } from "@effect/atom-react";
 import {
@@ -8,13 +8,13 @@ import {
   workflowOpeningHeadline,
   type RuntimeSubagent,
   type WorkflowOpening,
-} from "@cobyte/client-runtime/state/subagentRuntime";
+} from "@raylane/client-runtime/state/subagentRuntime";
 import type {
   EnvironmentId,
   ProviderDriverKind,
   ProviderInstanceId,
   ServerProvider,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { ChevronRightIcon, WorkflowIcon } from "lucide-react";
 import { useState } from "react";
 

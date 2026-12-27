@@ -1,5 +1,5 @@
-import { scopeProjectRef, scopeThreadRef } from "@cobyte/client-runtime/environment";
-import { EnvironmentId, MessageId, ProjectId, ThreadId } from "@cobyte/contracts";
+import { scopeProjectRef, scopeThreadRef } from "@raylane/client-runtime/environment";
+import { EnvironmentId, MessageId, ProjectId, ThreadId } from "@raylane/contracts";
 import { Profiler } from "react";
 import { expect, it, vi } from "vite-plus/test";
 

@@ -1,18 +1,21 @@
 import { useAtomValue } from "@effect/atom-react";
 import { useRouter } from "@tanstack/react-router";
-import type { EnvironmentSupervisor } from "@cobyte/client-runtime/connection";
-import { subscribe } from "@cobyte/client-runtime/rpc";
+import type { EnvironmentSupervisor } from "@raylane/client-runtime/connection";
+import { subscribe } from "@raylane/client-runtime/rpc";
 import {
   createEnvironmentRpcCommand,
   followStreamInEnvironment,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import {
   WS_METHODS,
+  type DesktopRelayAccess,
   type EnvironmentId,
   type PluginsStreamEvent,
   type ScopedThreadRef,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Effect from "effect/Effect";
+import * as Duration from "effect/Duration";
+import { resolveServerBackgroundActivitySettings } from "@raylane/shared/backgroundActivitySettings";
 import { AsyncResult, Atom } from "effect/reactivity";
 import * as Stream from "effect/Stream";
 import { msg, T, useGT } from "gt-react";
@@ -32,14 +35,16 @@ import { connectionAtomRuntime } from "../../connection/runtime";
 import { syncClientSettingsFromControlPlane } from "../../hooks/useSettings";
 import { m } from "../../i18n/messages";
 import { cn } from "../../lib/utils";
-import { useEnvironments } from "../../state/environments";
+import { useEnvironmentProviders, useEnvironments } from "../../state/environments";
+import { SubscriptionQuotas } from "../usage/SubscriptionQuotas";
+import { useQuotaRefresh } from "../usage/useQuotaRefresh";
 import { environmentSummaries } from "../../state/presentation";
 import { primaryEnvironmentIdAtom } from "../../state/primaryEnvironment";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "../ui/sidebar";
 import { toastManager } from "../ui/toast";
-import { CoByteControlCenterModal } from "./CoByteControlCenterModal";
+import { isSettingsPage, useCloseAppModal } from "../sidebar/mainAppLocation";
+import { useWorkspaceLayoutStore } from "../workspace/workspaceLayoutStore";
 import { PluginNodeRenderer } from "./PluginNodeRenderer";
 import {
   clearActivePluginDockPanel,
@@ -48,7 +53,8 @@ import {
   clearUiNotification,
   dismissLatestPendingApproval,
   handleControlPlaneStreamPayload,
-  openCoByteModal,
+  openRaylaneModal,
+  registerUiCloseControlCenterHandler,
   registerUiNavigateHandler,
   setPendingApprovalCount,
   setPendingDecisionGateCount,
@@ -122,12 +128,13 @@ const controlPlaneEventsAtom = Atom.family((environmentId: EnvironmentId) =>
                   const summary =
                     typeof rec.summary === "string" && rec.summary.trim().length > 0
                       ? rec.summary
-                      : m(msg("High-risk CoByte change requires human approval"));
+                      : m(msg("High-risk Raylane change requires human approval"));
                   notifyApprovalPopup({
                     requestId: rec.requestId,
-                    hostLabel: m(msg("CoByte")),
+                    hostLabel: m(msg("Raylane")),
                     summary,
-                    onReview: () => openCoByteModal("plugins", undefined, undefined, environmentId),
+                    onReview: () =>
+                      openRaylaneModal("approvals", undefined, undefined, environmentId),
                   });
                 }
               }
@@ -137,11 +144,11 @@ const controlPlaneEventsAtom = Atom.family((environmentId: EnvironmentId) =>
         ),
       ),
     )
-    .pipe(Atom.withLabel(`cobyte-control-plane-events:${environmentId}`)),
+    .pipe(Atom.withLabel(`raylane-control-plane-events:${environmentId}`)),
 );
 
 const botsStatusHydrateCommand = createEnvironmentRpcCommand(connectionAtomRuntime, {
-  label: "cobyte:bots:status-hydrate",
+  label: "raylane:bots:status-hydrate",
   tag: WS_METHODS.pluginsInvoke,
 });
 
@@ -157,7 +164,7 @@ function EnvironmentControlPlaneBridge({
   // Keep a single deduplicated control-plane stream subscription per connected environment (local and remote).
   useAtomValue(controlPlaneEventsAtom(environmentId));
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- hydrates initial pending Control Plane approval (and primary Bot Decision Gate) counts per connected environment so local and remote badges stay accurate
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- hydrates initial pending Control Plane approval (and primary Bot Decision Gate) counts per connected environment so local and remote badges stay accurate
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -208,19 +215,42 @@ function PluginControlBusBridge() {
   const primaryEnvironmentId = useAtomValue(primaryEnvironmentIdAtom);
   const connectedEnvironmentIds = useAtomValue(environmentSummaries.connectedEnvironmentIdsAtom);
   const router = useRouter();
+  const closeAppModal = useCloseAppModal();
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- registers TanStack Router navigation sink for real-time MCP UI control commands
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- registers TanStack Router navigation sink for real-time MCP UI control commands
   useEffect(() => {
     return registerUiNavigateHandler((safePath) => {
       void router.navigate({ href: safePath });
     });
   }, [router]);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- subscribes to connected Desktop Relay hosts so remote host approval requests pop up immediately on this machine
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- registers Block 7 Settings / split-pane close handler for close_control_center commands
+  useEffect(() => {
+    return registerUiCloseControlCenterHandler(() => {
+      const store = useWorkspaceLayoutStore.getState();
+      const settingsPanelIds = new Set<string>();
+      for (const panel of Object.values(store.layout.panels)) {
+        if (panel.kind === "settings") settingsPanelIds.add(panel.id);
+      }
+      for (const floatGroup of store.layout.floats) {
+        for (const tab of floatGroup.tabs) {
+          if (tab.kind === "settings") settingsPanelIds.add(tab.id);
+        }
+      }
+      for (const panelId of settingsPanelIds) {
+        store.closePanel(panelId);
+      }
+      if (isSettingsPage(router.state.location.pathname)) {
+        void closeAppModal();
+      }
+    });
+  }, [closeAppModal, router]);
+
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- subscribes to connected Desktop Relay hosts so remote host approval requests pop up immediately on this machine
   useEffect(() => {
     const relayConnector = window.desktopBridge?.relayConnector;
     if (!relayConnector) return;
-    const metaById = new Map<string, { label: string; access: "read" | "chat" | null }>();
+    const metaById = new Map<string, { label: string; access: DesktopRelayAccess | null }>();
     let cancelled = false;
     void relayConnector
       .listConnections()
@@ -317,9 +347,9 @@ export function PluginDockPanelHost({
 
   return (
     <div
-      data-cobyte-slot="dockPanel"
-      data-cobyte-dock-host={variant}
-      data-cobyte-plugin-id={activeDockPluginId}
+      data-raylane-slot="dockPanel"
+      data-raylane-dock-host={variant}
+      data-raylane-plugin-id={activeDockPluginId}
       inert={!visible}
       aria-hidden={!visible || undefined}
       className={cn("flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-3", !visible && "hidden")}
@@ -342,86 +372,92 @@ export function PluginDockPanelHost({
 }
 
 /**
- * Seam 11b (`settingsSection` slot in SettingsSidebarNav):
- * Adds CoByte Plugins & Security, Bots & Channels, and CoByte Read-Only Import entries.
+ * Seam 11b (`settingsSection` slot in V2SettingsSurface Category 4):
+ * Exposes quick-jump Raylane plugin, approval, bot, config-sync, and legacy-import controls
+ * inside Block 7 Settings without a separate floating modal.
  */
 export function PluginSettingsSidebarGroup({
-  compactSearchOpen,
+  compactSearchOpen = true,
 }: {
-  readonly compactSearchOpen: boolean;
+  readonly compactSearchOpen?: boolean;
 }) {
   const { pendingApprovalCount, pendingDecisionGateCount } = usePluginSlotState();
   return (
     <div
-      data-cobyte-slot="settingsSection"
-      className="flex flex-col gap-1 border-t border-sidebar-border pt-4"
+      data-raylane-slot="settingsSection"
+      className="flex flex-wrap items-center gap-2 rounded-xl border border-border/60 bg-background/60 p-3"
     >
       <PluginControlBusBridge />
-      <h3
-        className={cn(
-          "px-2 text-xs font-medium text-sidebar-muted-foreground/80",
-          !compactSearchOpen && "max-md:sr-only",
-        )}
+      <Button
+        type="button"
+        size="xs"
+        variant="outline"
+        data-settings-section="/settings/plugins"
+        onClick={() => openRaylaneModal("plugins", "settings")}
       >
-        <T>CoByte</T>
-      </h3>
-      <SidebarMenu>
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            data-settings-section="/settings/plugins"
-            onClick={() => openCoByteModal("plugins", "settings")}
-          >
-            <PuzzleIcon className="size-4 shrink-0 text-(--sidebar-icon-color)" />
-            <span className={cn("truncate", !compactSearchOpen && "max-md:sr-only")}>
-              <T>Plugins &amp; Guard</T>
-            </span>
-            {pendingApprovalCount > 0 ? (
-              <span className="ml-auto rounded-full bg-warning/20 px-1.5 py-0.5 font-mono text-3xs font-medium text-warning">
-                {pendingApprovalCount}
-              </span>
-            ) : null}
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            data-settings-section="/settings/bots"
-            onClick={() => openCoByteModal("bots", "settings")}
-          >
-            <BotIcon className="size-4 shrink-0 text-(--sidebar-icon-color)" />
-            <span className={cn("truncate", !compactSearchOpen && "max-md:sr-only")}>
-              <T>Bots &amp; Channels</T>
-            </span>
-            {pendingDecisionGateCount > 0 ? (
-              <span className="ml-auto rounded-full bg-warning/20 px-1.5 py-0.5 font-mono text-3xs font-medium text-warning">
-                {pendingDecisionGateCount}
-              </span>
-            ) : null}
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            data-settings-section="/settings/config-sync"
-            onClick={() => openCoByteModal("sync", "settings")}
-          >
-            <FileJsonIcon className="size-4 shrink-0 text-(--sidebar-icon-color)" />
-            <span className={cn("truncate", !compactSearchOpen && "max-md:sr-only")}>
-              <T>Config Import &amp; Export</T>
-            </span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            data-settings-section="/settings/import"
-            onClick={() => openCoByteModal("import", "settings")}
-          >
-            <DownloadIcon className="size-4 shrink-0 text-(--sidebar-icon-color)" />
-            <span className={cn("truncate", !compactSearchOpen && "max-md:sr-only")}>
-              <T>Import Data to CoByte</T>
-            </span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      </SidebarMenu>
-      <CoByteControlCenterModal host="settings" />
+        <PuzzleIcon className="size-3.5 shrink-0 text-(--ink-2)" />
+        <span className={cn("truncate", !compactSearchOpen && "max-md:sr-only")}>
+          <T>Plugins &amp; Guard</T>
+        </span>
+      </Button>
+      <Button
+        type="button"
+        size="xs"
+        variant="outline"
+        data-settings-section="/settings/privacy-firewall"
+        onClick={() => openRaylaneModal("approvals", "settings")}
+      >
+        <ShieldCheckIcon className="size-3.5 shrink-0 text-success" />
+        <span className={cn("truncate", !compactSearchOpen && "max-md:sr-only")}>
+          <T>Approvals &amp; Firewall</T>
+        </span>
+        {pendingApprovalCount > 0 ? (
+          <span className="rounded-full bg-warning/20 px-1.5 py-0.5 font-mono text-3xs font-medium text-warning">
+            {pendingApprovalCount}
+          </span>
+        ) : null}
+      </Button>
+      <Button
+        type="button"
+        size="xs"
+        variant="outline"
+        data-settings-section="/settings/bots"
+        onClick={() => openRaylaneModal("bots", "settings")}
+      >
+        <BotIcon className="size-3.5 shrink-0 text-(--ink-2)" />
+        <span className={cn("truncate", !compactSearchOpen && "max-md:sr-only")}>
+          <T>Bots &amp; Channels</T>
+        </span>
+        {pendingDecisionGateCount > 0 ? (
+          <span className="rounded-full bg-warning/20 px-1.5 py-0.5 font-mono text-3xs font-medium text-warning">
+            {pendingDecisionGateCount}
+          </span>
+        ) : null}
+      </Button>
+      <Button
+        type="button"
+        size="xs"
+        variant="outline"
+        data-settings-section="/settings/config-sync"
+        onClick={() => openRaylaneModal("sync", "settings")}
+      >
+        <FileJsonIcon className="size-3.5 shrink-0 text-(--ink-2)" />
+        <span className={cn("truncate", !compactSearchOpen && "max-md:sr-only")}>
+          <T>Config Import &amp; Export</T>
+        </span>
+      </Button>
+      <Button
+        type="button"
+        size="xs"
+        variant="outline"
+        data-settings-section="/settings/import"
+        onClick={() => openRaylaneModal("import", "settings")}
+      >
+        <DownloadIcon className="size-3.5 shrink-0 text-(--ink-2)" />
+        <span className={cn("truncate", !compactSearchOpen && "max-md:sr-only")}>
+          <T>Import Data to Raylane</T>
+        </span>
+      </Button>
     </div>
   );
 }
@@ -437,8 +473,8 @@ export function PluginTimelineCardHost({ rowId }: { readonly rowId: string }) {
 
   return (
     <div
-      data-cobyte-slot="timelineRenderer"
-      data-cobyte-plugin-id={entry.pluginId}
+      data-raylane-slot="timelineRenderer"
+      data-raylane-plugin-id={entry.pluginId}
       className="my-2"
     >
       <PluginNodeRenderer node={entry.node} />
@@ -451,7 +487,14 @@ export function PluginTimelineCardHost({ rowId }: { readonly rowId: string }) {
  * Compact bottom status strip exposing live TTFT/TPS/Cache metrics, anti-stall Watchdog,
  * Egress Guard shield, Plugins, Legacy Import trigger, and AI UI notifications.
  */
-export function PluginStatusBarStrip({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
+export function PluginStatusBarStrip({
+  environmentId,
+  threadRef,
+}: {
+  readonly environmentId: EnvironmentId;
+  /** Drafts can review host approvals before a thread exists on the server. */
+  readonly threadRef: ScopedThreadRef | null;
+}) {
   const gt = useGT();
   const { environments } = useEnvironments();
   const {
@@ -463,12 +506,23 @@ export function PluginStatusBarStrip({ threadRef }: { readonly threadRef: Scoped
   } = usePluginSlotState();
   const [busyRelayApprovalId, setBusyRelayApprovalId] = useState<string | null>(null);
   const { summary, config } = useTokenOptimizerObservability(threadRef);
+  const providers = useEnvironmentProviders().get(environmentId);
+  const settings = environments.find((entry) => entry.environmentId === environmentId)?.serverConfig
+    ?.settings;
+  useQuotaRefresh(
+    environmentId,
+    providers,
+    !!settings &&
+      Duration.toMillis(
+        resolveServerBackgroundActivitySettings(settings).providerHealthRefreshInterval,
+      ) > 0,
+  );
   const totalApprovals = pendingApprovalCount + relayPendingApprovals.length;
 
   const latestApprovalHostLabel = latestPendingApproval?.environmentId
     ? (environments.find((env) => env.environmentId === latestPendingApproval.environmentId)
-        ?.label ?? gt("CoByte"))
-    : gt("CoByte");
+        ?.label ?? gt("Raylane"))
+    : gt("Raylane");
 
   const handleResolveRelayApproval = async (
     connectionId: string,
@@ -492,21 +546,21 @@ export function PluginStatusBarStrip({ threadRef }: { readonly threadRef: Scoped
 
   return (
     <div
-      data-cobyte-slot="statusBarItem"
-      data-cobyte-thread-id={threadRef.threadId}
+      data-raylane-slot="statusBarItem"
+      data-raylane-thread-id={threadRef?.threadId}
       className="mt-1.5 flex flex-col gap-1 px-1 text-2xs text-muted-foreground"
     >
       <PluginControlBusBridge />
-      <TokenOptimizerWatchdogBanner threadRef={threadRef} summary={summary} />
+      {threadRef ? <TokenOptimizerWatchdogBanner threadRef={threadRef} summary={summary} /> : null}
       {latestPendingApproval ? (
         <div
-          data-cobyte-pending-approval-alert={latestPendingApproval.requestId}
+          data-raylane-pending-approval-alert={latestPendingApproval.requestId}
           className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning/50 bg-warning/10 px-2 py-1.5 text-2xs text-foreground"
         >
           <div className="flex min-w-0 flex-1 items-center gap-1.5">
             <ShieldAlertIcon className="size-3.5 shrink-0 text-warning" />
             <span className="truncate font-medium">
-              {`${latestApprovalHostLabel}: ${latestPendingApproval.summary || gt("High-risk CoByte change requires human approval")}`}
+              {`${latestApprovalHostLabel}: ${latestPendingApproval.summary || gt("High-risk Raylane change requires human approval")}`}
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-1">
@@ -515,11 +569,11 @@ export function PluginStatusBarStrip({ threadRef }: { readonly threadRef: Scoped
               size="xs"
               variant="default"
               onClick={() =>
-                openCoByteModal(
-                  "plugins",
+                openRaylaneModal(
+                  "approvals",
                   "chat",
                   threadRef,
-                  latestPendingApproval.environmentId ?? threadRef.environmentId,
+                  latestPendingApproval.environmentId ?? environmentId,
                 )
               }
             >
@@ -541,7 +595,7 @@ export function PluginStatusBarStrip({ threadRef }: { readonly threadRef: Scoped
         return (
           <div
             key={`${entry.connectionId}:${entry.approval.requestId}`}
-            data-cobyte-relay-approval-alert={entry.approval.requestId}
+            data-raylane-relay-approval-alert={entry.approval.requestId}
             className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning/50 bg-warning/10 px-2 py-1.5 text-2xs text-foreground"
           >
             <div className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -590,8 +644,8 @@ export function PluginStatusBarStrip({ threadRef }: { readonly threadRef: Scoped
       })}
       {activeNotification ? (
         <div
-          data-cobyte-ui-notification="true"
-          data-cobyte-notification-level={activeNotification.level}
+          data-raylane-ui-notification="true"
+          data-raylane-notification-level={activeNotification.level}
           className={cn(
             "flex items-center justify-between gap-2 rounded-md border px-2 py-1 text-2xs",
             activeNotification.level === "error"
@@ -614,23 +668,39 @@ export function PluginStatusBarStrip({ threadRef }: { readonly threadRef: Scoped
           </button>
         </div>
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center">
-          <TokenOptimizerMetricsPill threadRef={threadRef} summary={summary} config={config} />
+      <div
+        data-plugin-summary={
+          totalApprovals === 0 && pendingDecisionGateCount === 0 ? "idle" : "active"
+        }
+        className="flex flex-wrap items-center justify-between gap-2"
+      >
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+          {threadRef ? (
+            <TokenOptimizerMetricsPill threadRef={threadRef} summary={summary} config={config} />
+          ) : null}
+          {providers && <SubscriptionQuotas environmentId={environmentId} providers={providers} />}
         </div>
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div data-plugin-shortcuts="" className="ml-auto flex shrink-0 items-center gap-2">
           <button
             type="button"
-            onClick={() => openCoByteModal("plugins", "chat", threadRef, threadRef.environmentId)}
+            data-approval-entry={totalApprovals > 0 || undefined}
+            onClick={() =>
+              openRaylaneModal(
+                totalApprovals > 0 ? "approvals" : "plugins",
+                "chat",
+                threadRef,
+                environmentId,
+              )
+            }
             className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground"
           >
             <ShieldCheckIcon className="size-3 text-success" />
             <span>
-              <T>CoByte Guard</T>
+              <T>Raylane Guard</T>
             </span>
             {totalApprovals > 0 ? (
               <span
-                data-cobyte-pending-approvals={totalApprovals}
+                data-raylane-pending-approvals={totalApprovals}
                 className="rounded-full bg-warning/20 px-1.5 py-0.5 font-mono text-3xs font-medium text-warning"
               >
                 {totalApprovals}
@@ -639,7 +709,8 @@ export function PluginStatusBarStrip({ threadRef }: { readonly threadRef: Scoped
           </button>
           <button
             type="button"
-            onClick={() => openCoByteModal("bots", "chat", threadRef)}
+            data-decision-entry={pendingDecisionGateCount > 0 || undefined}
+            onClick={() => openRaylaneModal("bots", "chat", threadRef, environmentId)}
             className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground"
           >
             <BotIcon className="size-3 text-primary" />
@@ -648,7 +719,7 @@ export function PluginStatusBarStrip({ threadRef }: { readonly threadRef: Scoped
             </span>
             {pendingDecisionGateCount > 0 ? (
               <span
-                data-cobyte-pending-gates={pendingDecisionGateCount}
+                data-raylane-pending-gates={pendingDecisionGateCount}
                 className="rounded-full bg-warning/20 px-1.5 py-0.5 font-mono text-3xs font-medium text-warning"
               >
                 {pendingDecisionGateCount}
@@ -657,17 +728,16 @@ export function PluginStatusBarStrip({ threadRef }: { readonly threadRef: Scoped
           </button>
           <button
             type="button"
-            onClick={() => openCoByteModal("import", "chat", threadRef)}
+            onClick={() => openRaylaneModal("import", "chat", threadRef, environmentId)}
             className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground"
           >
             <DownloadIcon className="size-3" />
             <span>
-              <T>CoByte Import</T>
+              <T>Raylane Import</T>
             </span>
           </button>
         </div>
       </div>
-      <CoByteControlCenterModal host="chat" />
     </div>
   );
 }

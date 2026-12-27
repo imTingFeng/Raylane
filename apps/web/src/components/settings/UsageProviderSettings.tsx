@@ -1,4 +1,4 @@
-import type { EnvironmentId, UnifiedSettings } from "@cobyte/contracts";
+import type { EnvironmentId, UnifiedSettings } from "@raylane/contracts";
 import { T, useGT, Var } from "gt-react";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";

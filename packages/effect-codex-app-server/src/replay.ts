@@ -193,8 +193,8 @@ function normalizeReplayFrame(value: unknown): unknown {
         ...params,
         clientInfo: {
           ...clientInfo,
-          ...(clientInfo.name === "T3 Code" ? { name: "CoByte" } : {}),
-          ...(clientInfo.title === "T3 Code" ? { title: "CoByte" } : {}),
+          ...(clientInfo.name === "T3 Code" ? { name: "Raylane" } : {}),
+          ...(clientInfo.title === "T3 Code" ? { title: "Raylane" } : {}),
           version: "<ignored>",
         },
       };
@@ -255,7 +255,7 @@ function recorderThreadConfigKeys(transcript: CodexAppServerReplayTranscript): R
 
 /**
  * `cwd`, `model`, host-supplied MCP servers (machine-local URLs, short-lived
- * authorization headers) and the CoByte thread id vary per machine or run, and
+ * authorization headers) and the Raylane thread id vary per machine or run, and
  * recorder-only keys are not the client's. The config read before a thread
  * request carries the same `cwd`.
  */
@@ -286,7 +286,7 @@ function normalizeThreadRequest(frame: unknown, ignoredConfigKeys: ReadonlySet<s
       ([key]) =>
         key !== "mcp_servers" &&
         !key.startsWith("mcp_servers.") &&
-        key !== "shell_environment_policy.set.COBYTE_THREAD_ID",
+        key !== "shell_environment_policy.set.RAYLANE_THREAD_ID",
     ),
   );
   for (const key of ignoredConfigKeys) delete owned[key];

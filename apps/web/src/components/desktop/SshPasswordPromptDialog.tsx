@@ -1,6 +1,6 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
-import { settlePromise } from "@cobyte/client-runtime/state/runtime";
-import type { DesktopSshPasswordPromptRequest } from "@cobyte/contracts";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
+import { settlePromise } from "@raylane/client-runtime/state/runtime";
+import type { DesktopSshPasswordPromptRequest } from "@raylane/contracts";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Cause from "effect/Cause";
 import { msg, T, useGT, Var } from "gt-react";
@@ -177,8 +177,8 @@ function ActiveSshPasswordPrompt({
               <code>
                 <Var>{target}</Var>
               </code>
-              . CoByte passes your response to the local SSH process and keeps it in memory to reuse
-              for this host. CoByte does not write it to disk.
+              . Raylane passes your response to the local SSH process and keeps it in memory to
+              reuse for this host. Raylane does not write it to disk.
             </T>
           </DialogDescription>
         </DialogHeader>

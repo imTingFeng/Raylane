@@ -23,12 +23,12 @@ it.layer(NodeServices.layer)("merge release update manifests", (it) => {
         prefix: "merge-release-update-manifests-",
       });
       const fixtures = {
-        "latest-mac.yml": manifest("CoByte-1.2.3-arm64.zip"),
-        "latest-mac-x64.yml": manifest("CoByte-1.2.3-x64.zip"),
-        "latest-win-arm64.yml": manifest("CoByte-1.2.3-arm64.exe"),
-        "latest-win-x64.yml": manifest("CoByte-1.2.3-x64.exe"),
-        "latest-linux.yml": manifest("CoByte-1.2.3-x86_64.AppImage"),
-        "latest-linux-arm64.yml": manifest("CoByte-1.2.3-arm64.AppImage"),
+        "latest-mac.yml": manifest("Raylane-1.2.3-arm64.zip"),
+        "latest-mac-x64.yml": manifest("Raylane-1.2.3-x64.zip"),
+        "latest-win-arm64.yml": manifest("Raylane-1.2.3-arm64.exe"),
+        "latest-win-x64.yml": manifest("Raylane-1.2.3-x64.exe"),
+        "latest-linux.yml": manifest("Raylane-1.2.3-x86_64.AppImage"),
+        "latest-linux-arm64.yml": manifest("Raylane-1.2.3-arm64.AppImage"),
       };
       yield* Effect.forEach(Object.entries(fixtures), ([fileName, contents]) =>
         fs.writeFileString(path.join(releaseAssetsDir, fileName), contents),
@@ -38,10 +38,10 @@ it.layer(NodeServices.layer)("merge release update manifests", (it) => {
 
       const mac = yield* fs.readFileString(path.join(releaseAssetsDir, "latest-mac.yml"));
       const win = yield* fs.readFileString(path.join(releaseAssetsDir, "latest.yml"));
-      assert.include(mac, "CoByte-1.2.3-arm64.zip");
-      assert.include(mac, "CoByte-1.2.3-x64.zip");
-      assert.include(win, "CoByte-1.2.3-arm64.exe");
-      assert.include(win, "CoByte-1.2.3-x64.exe");
+      assert.include(mac, "Raylane-1.2.3-arm64.zip");
+      assert.include(mac, "Raylane-1.2.3-x64.zip");
+      assert.include(win, "Raylane-1.2.3-arm64.exe");
+      assert.include(win, "Raylane-1.2.3-x64.exe");
       assert.isFalse(yield* fs.exists(path.join(releaseAssetsDir, "latest-mac-x64.yml")));
       assert.isFalse(yield* fs.exists(path.join(releaseAssetsDir, "latest-win-arm64.yml")));
       assert.isFalse(yield* fs.exists(path.join(releaseAssetsDir, "latest-win-x64.yml")));
@@ -180,11 +180,11 @@ it.layer(NodeServices.layer)("merge release update manifests", (it) => {
         prefix: "merge-release-update-manifests-arm64-only-",
       });
       const fixtures = {
-        "latest-mac.yml": manifest("CoByte-1.2.3-arm64.zip"),
-        "latest-win-arm64.yml": manifest("CoByte-1.2.3-arm64.exe"),
-        "latest-win-x64.yml": manifest("CoByte-1.2.3-x64.exe"),
-        "latest-linux.yml": manifest("CoByte-1.2.3-x86_64.AppImage"),
-        "latest-linux-arm64.yml": manifest("CoByte-1.2.3-arm64.AppImage"),
+        "latest-mac.yml": manifest("Raylane-1.2.3-arm64.zip"),
+        "latest-win-arm64.yml": manifest("Raylane-1.2.3-arm64.exe"),
+        "latest-win-x64.yml": manifest("Raylane-1.2.3-x64.exe"),
+        "latest-linux.yml": manifest("Raylane-1.2.3-x86_64.AppImage"),
+        "latest-linux-arm64.yml": manifest("Raylane-1.2.3-arm64.AppImage"),
       };
       yield* Effect.forEach(Object.entries(fixtures), ([fileName, contents]) =>
         fs.writeFileString(path.join(releaseAssetsDir, fileName), contents),
@@ -194,10 +194,10 @@ it.layer(NodeServices.layer)("merge release update manifests", (it) => {
 
       const mac = yield* fs.readFileString(path.join(releaseAssetsDir, "latest-mac.yml"));
       const win = yield* fs.readFileString(path.join(releaseAssetsDir, "latest.yml"));
-      assert.include(mac, "CoByte-1.2.3-arm64.zip");
+      assert.include(mac, "Raylane-1.2.3-arm64.zip");
       assert.notInclude(mac, "x64");
-      assert.include(win, "CoByte-1.2.3-arm64.exe");
-      assert.include(win, "CoByte-1.2.3-x64.exe");
+      assert.include(win, "Raylane-1.2.3-arm64.exe");
+      assert.include(win, "Raylane-1.2.3-x64.exe");
     }),
   );
 
@@ -209,11 +209,11 @@ it.layer(NodeServices.layer)("merge release update manifests", (it) => {
         prefix: "merge-release-update-manifests-win-x64-only-",
       });
       const fixtures = {
-        "beta-mac.yml": manifest("CoByte-1.2.3-beta.1-arm64.zip"),
-        "beta-mac-x64.yml": manifest("CoByte-1.2.3-beta.1-x64.zip"),
-        "beta-win-x64.yml": manifest("CoByte-1.2.3-beta.1-x64.exe"),
-        "beta-linux.yml": manifest("CoByte-1.2.3-beta.1-x86_64.AppImage"),
-        "beta-linux-arm64.yml": manifest("CoByte-1.2.3-beta.1-arm64.AppImage"),
+        "beta-mac.yml": manifest("Raylane-1.2.3-beta.1-arm64.zip"),
+        "beta-mac-x64.yml": manifest("Raylane-1.2.3-beta.1-x64.zip"),
+        "beta-win-x64.yml": manifest("Raylane-1.2.3-beta.1-x64.exe"),
+        "beta-linux.yml": manifest("Raylane-1.2.3-beta.1-x86_64.AppImage"),
+        "beta-linux-arm64.yml": manifest("Raylane-1.2.3-beta.1-arm64.AppImage"),
       };
       yield* Effect.forEach(Object.entries(fixtures), ([fileName, contents]) =>
         fs.writeFileString(path.join(releaseAssetsDir, fileName), contents),
@@ -223,9 +223,9 @@ it.layer(NodeServices.layer)("merge release update manifests", (it) => {
 
       const mac = yield* fs.readFileString(path.join(releaseAssetsDir, "beta-mac.yml"));
       const win = yield* fs.readFileString(path.join(releaseAssetsDir, "beta.yml"));
-      assert.include(mac, "CoByte-1.2.3-beta.1-arm64.zip");
-      assert.include(mac, "CoByte-1.2.3-beta.1-x64.zip");
-      assert.include(win, "CoByte-1.2.3-beta.1-x64.exe");
+      assert.include(mac, "Raylane-1.2.3-beta.1-arm64.zip");
+      assert.include(mac, "Raylane-1.2.3-beta.1-x64.zip");
+      assert.include(win, "Raylane-1.2.3-beta.1-x64.exe");
       assert.notInclude(win, "arm64");
       assert.isFalse(yield* fs.exists(path.join(releaseAssetsDir, "beta-win-x64.yml")));
     }),
@@ -239,11 +239,11 @@ it.layer(NodeServices.layer)("merge release update manifests", (it) => {
         prefix: "merge-release-update-manifests-win-missing-x64-",
       });
       const fixtures = {
-        "beta-mac.yml": manifest("CoByte-1.2.3-beta.1-arm64.zip"),
-        "beta-mac-x64.yml": manifest("CoByte-1.2.3-beta.1-x64.zip"),
-        "beta-win-arm64.yml": manifest("CoByte-1.2.3-beta.1-arm64.exe"),
-        "beta-linux.yml": manifest("CoByte-1.2.3-beta.1-x86_64.AppImage"),
-        "beta-linux-arm64.yml": manifest("CoByte-1.2.3-beta.1-arm64.AppImage"),
+        "beta-mac.yml": manifest("Raylane-1.2.3-beta.1-arm64.zip"),
+        "beta-mac-x64.yml": manifest("Raylane-1.2.3-beta.1-x64.zip"),
+        "beta-win-arm64.yml": manifest("Raylane-1.2.3-beta.1-arm64.exe"),
+        "beta-linux.yml": manifest("Raylane-1.2.3-beta.1-x86_64.AppImage"),
+        "beta-linux-arm64.yml": manifest("Raylane-1.2.3-beta.1-arm64.AppImage"),
       };
       yield* Effect.forEach(Object.entries(fixtures), ([fileName, contents]) =>
         fs.writeFileString(path.join(releaseAssetsDir, fileName), contents),
@@ -269,12 +269,12 @@ it.layer(NodeServices.layer)("merge release update manifests", (it) => {
         });
         yield* Effect.forEach(
           Object.entries({
-            "latest-mac.yml": manifest("CoByte-1.2.3-arm64.zip", 124),
-            "latest-mac-x64.yml": manifest("CoByte-1.2.3-x64.zip", 124),
-            "latest-win-arm64.yml": manifest("CoByte-1.2.3-arm64.exe", 124),
-            "latest-win-x64.yml": manifest("CoByte-1.2.3-x64.exe", 124),
-            "latest-linux.yml": manifest("CoByte-1.2.3-x86_64.AppImage", 124),
-            "latest-linux-arm64.yml": manifest("CoByte-1.2.3-arm64.AppImage", 124),
+            "latest-mac.yml": manifest("Raylane-1.2.3-arm64.zip", 124),
+            "latest-mac-x64.yml": manifest("Raylane-1.2.3-x64.zip", 124),
+            "latest-win-arm64.yml": manifest("Raylane-1.2.3-arm64.exe", 124),
+            "latest-win-x64.yml": manifest("Raylane-1.2.3-x64.exe", 124),
+            "latest-linux.yml": manifest("Raylane-1.2.3-x86_64.AppImage", 124),
+            "latest-linux-arm64.yml": manifest("Raylane-1.2.3-arm64.AppImage", 124),
           }),
           ([fileName, contents]) => fs.writeFileString(path.join(fullDir, fileName), contents),
         );
@@ -295,10 +295,10 @@ it.layer(NodeServices.layer)("merge release update manifests", (it) => {
         });
         yield* Effect.forEach(
           Object.entries({
-            "latest-mac.yml": manifest("CoByte-1.2.3-arm64.zip", 124),
-            "latest-win-x64.yml": manifest("CoByte-1.2.3-x64.exe", 124),
-            "latest-linux.yml": manifest("CoByte-1.2.3-x86_64.AppImage", 124),
-            "latest-linux-arm64.yml": manifest("CoByte-1.2.3-arm64.AppImage", 124),
+            "latest-mac.yml": manifest("Raylane-1.2.3-arm64.zip", 124),
+            "latest-win-x64.yml": manifest("Raylane-1.2.3-x64.exe", 124),
+            "latest-linux.yml": manifest("Raylane-1.2.3-x86_64.AppImage", 124),
+            "latest-linux-arm64.yml": manifest("Raylane-1.2.3-arm64.AppImage", 124),
           }),
           ([fileName, contents]) =>
             fs.writeFileString(path.join(singleArchDir, fileName), contents),
@@ -332,12 +332,12 @@ it.layer(NodeServices.layer)("merge release update manifests", (it) => {
         });
         yield* Effect.forEach(
           Object.entries({
-            "latest-mac.yml": manifest("CoByte-1.2.3-arm64.zip", 124),
-            "latest-mac-x64.yml": manifest("CoByte-1.2.3-x64.zip", 125),
-            "latest-win-arm64.yml": manifest("CoByte-1.2.3-arm64.exe", 124),
-            "latest-win-x64.yml": manifest("CoByte-1.2.3-x64.exe", 124),
-            "latest-linux.yml": manifest("CoByte-1.2.3-x86_64.AppImage", 124),
-            "latest-linux-arm64.yml": manifest("CoByte-1.2.3-arm64.AppImage", 124),
+            "latest-mac.yml": manifest("Raylane-1.2.3-arm64.zip", 124),
+            "latest-mac-x64.yml": manifest("Raylane-1.2.3-x64.zip", 125),
+            "latest-win-arm64.yml": manifest("Raylane-1.2.3-arm64.exe", 124),
+            "latest-win-x64.yml": manifest("Raylane-1.2.3-x64.exe", 124),
+            "latest-linux.yml": manifest("Raylane-1.2.3-x86_64.AppImage", 124),
+            "latest-linux-arm64.yml": manifest("Raylane-1.2.3-arm64.AppImage", 124),
           }),
           ([fileName, contents]) =>
             fs.writeFileString(path.join(differentValuesDir, fileName), contents),
@@ -353,12 +353,12 @@ it.layer(NodeServices.layer)("merge release update manifests", (it) => {
         });
         yield* Effect.forEach(
           Object.entries({
-            "latest-mac.yml": manifest("CoByte-1.2.3-arm64.zip", 124),
-            "latest-mac-x64.yml": manifest("CoByte-1.2.3-x64.zip", 124),
-            "latest-win-arm64.yml": manifest("CoByte-1.2.3-arm64.exe", 124),
-            "latest-win-x64.yml": manifest("CoByte-1.2.3-x64.exe"),
-            "latest-linux.yml": manifest("CoByte-1.2.3-x86_64.AppImage", 124),
-            "latest-linux-arm64.yml": manifest("CoByte-1.2.3-arm64.AppImage", 124),
+            "latest-mac.yml": manifest("Raylane-1.2.3-arm64.zip", 124),
+            "latest-mac-x64.yml": manifest("Raylane-1.2.3-x64.zip", 124),
+            "latest-win-arm64.yml": manifest("Raylane-1.2.3-arm64.exe", 124),
+            "latest-win-x64.yml": manifest("Raylane-1.2.3-x64.exe"),
+            "latest-linux.yml": manifest("Raylane-1.2.3-x86_64.AppImage", 124),
+            "latest-linux-arm64.yml": manifest("Raylane-1.2.3-arm64.AppImage", 124),
           }),
           ([fileName, contents]) =>
             fs.writeFileString(path.join(partialOmissionDir, fileName), contents),
@@ -375,12 +375,12 @@ it.layer(NodeServices.layer)("merge release update manifests", (it) => {
         });
         yield* Effect.forEach(
           Object.entries({
-            "latest-mac.yml": manifest("CoByte-1.2.3-arm64.zip", 124),
-            "latest-mac-x64.yml": manifest("CoByte-1.2.3-x64.zip", 124),
-            "latest-win-arm64.yml": manifest("CoByte-1.2.3-arm64.exe", 124),
-            "latest-win-x64.yml": manifest("CoByte-1.2.3-x64.exe", 124),
-            "latest-linux.yml": manifest("CoByte-1.2.3-x86_64.AppImage", 124),
-            "latest-linux-arm64.yml": manifest("CoByte-1.2.3-arm64.AppImage", 125),
+            "latest-mac.yml": manifest("Raylane-1.2.3-arm64.zip", 124),
+            "latest-mac-x64.yml": manifest("Raylane-1.2.3-x64.zip", 124),
+            "latest-win-arm64.yml": manifest("Raylane-1.2.3-arm64.exe", 124),
+            "latest-win-x64.yml": manifest("Raylane-1.2.3-x64.exe", 124),
+            "latest-linux.yml": manifest("Raylane-1.2.3-x86_64.AppImage", 124),
+            "latest-linux-arm64.yml": manifest("Raylane-1.2.3-arm64.AppImage", 125),
           }),
           ([fileName, contents]) =>
             fs.writeFileString(path.join(linuxMismatchDir, fileName), contents),
@@ -409,12 +409,12 @@ it.layer(NodeServices.layer)("merge release update manifests", (it) => {
         });
         yield* Effect.forEach(
           Object.entries({
-            "latest-mac.yml": manifest("CoByte-1.2.3-arm64.zip"),
-            "latest-mac-x64.yml": manifest("CoByte-1.2.3-x64.zip"),
-            "latest-win-arm64.yml": manifest("CoByte-1.2.3-arm64.exe"),
-            "latest-win-x64.yml": manifest("CoByte-1.2.3-x64.exe"),
-            "latest-linux.yml": manifest("CoByte-1.2.3-x86_64.AppImage"),
-            "latest-linux-arm64.yml": manifest("CoByte-1.2.3-arm64.AppImage"),
+            "latest-mac.yml": manifest("Raylane-1.2.3-arm64.zip"),
+            "latest-mac-x64.yml": manifest("Raylane-1.2.3-x64.zip"),
+            "latest-win-arm64.yml": manifest("Raylane-1.2.3-arm64.exe"),
+            "latest-win-x64.yml": manifest("Raylane-1.2.3-x64.exe"),
+            "latest-linux.yml": manifest("Raylane-1.2.3-x86_64.AppImage"),
+            "latest-linux-arm64.yml": manifest("Raylane-1.2.3-arm64.AppImage"),
           }),
           ([fileName, contents]) =>
             fs.writeFileString(path.join(bothMissingDir, fileName), contents),
@@ -431,12 +431,12 @@ it.layer(NodeServices.layer)("merge release update manifests", (it) => {
         });
         yield* Effect.forEach(
           Object.entries({
-            "latest-mac.yml": manifest("CoByte-1.2.3-arm64.zip", 124),
-            "latest-mac-x64.yml": manifest("CoByte-1.2.3-x64.zip", 124),
-            "latest-win-arm64.yml": manifest("CoByte-1.2.3-arm64.exe", 124),
-            "latest-win-x64.yml": manifest("CoByte-1.2.3-x64.exe", 124),
-            "latest-linux.yml": manifest("CoByte-1.2.3-x86_64.AppImage"),
-            "latest-linux-arm64.yml": manifest("CoByte-1.2.3-arm64.AppImage", 124),
+            "latest-mac.yml": manifest("Raylane-1.2.3-arm64.zip", 124),
+            "latest-mac-x64.yml": manifest("Raylane-1.2.3-x64.zip", 124),
+            "latest-win-arm64.yml": manifest("Raylane-1.2.3-arm64.exe", 124),
+            "latest-win-x64.yml": manifest("Raylane-1.2.3-x64.exe", 124),
+            "latest-linux.yml": manifest("Raylane-1.2.3-x86_64.AppImage"),
+            "latest-linux-arm64.yml": manifest("Raylane-1.2.3-arm64.AppImage", 124),
           }),
           ([fileName, contents]) =>
             fs.writeFileString(path.join(linuxMissingDir, fileName), contents),
@@ -455,12 +455,12 @@ it.layer(NodeServices.layer)("merge release update manifests", (it) => {
         });
         yield* Effect.forEach(
           Object.entries({
-            "latest-mac.yml": manifest("CoByte-1.2.3-arm64.zip", 124),
-            "latest-mac-x64.yml": manifest("CoByte-1.2.3-x64.zip", 124),
-            "latest-win-arm64.yml": manifest("CoByte-1.2.3-arm64.exe", 124),
-            "latest-win-x64.yml": manifest("CoByte-1.2.3-x64.exe", 124),
-            "latest-linux.yml": manifest("CoByte-1.2.3-x86_64.AppImage", 124),
-            "latest-linux-arm64.yml": manifest("CoByte-1.2.3-arm64.AppImage", 124),
+            "latest-mac.yml": manifest("Raylane-1.2.3-arm64.zip", 124),
+            "latest-mac-x64.yml": manifest("Raylane-1.2.3-x64.zip", 124),
+            "latest-win-arm64.yml": manifest("Raylane-1.2.3-arm64.exe", 124),
+            "latest-win-x64.yml": manifest("Raylane-1.2.3-x64.exe", 124),
+            "latest-linux.yml": manifest("Raylane-1.2.3-x86_64.AppImage", 124),
+            "latest-linux-arm64.yml": manifest("Raylane-1.2.3-arm64.AppImage", 124),
           }),
           ([fileName, contents]) => fs.writeFileString(path.join(validDir, fileName), contents),
         );
@@ -488,22 +488,22 @@ it.layer(NodeServices.layer)("merge release update manifests", (it) => {
           {
             name: "missing Linux x64",
             files: {
-              "beta-mac.yml": manifest("CoByte-1.2.3-beta.1-arm64.zip", 124),
-              "beta-mac-x64.yml": manifest("CoByte-1.2.3-beta.1-x64.zip", 124),
-              "beta-win-arm64.yml": manifest("CoByte-1.2.3-beta.1-arm64.exe", 124),
-              "beta-win-x64.yml": manifest("CoByte-1.2.3-beta.1-x64.exe", 124),
-              "beta-linux-arm64.yml": manifest("CoByte-1.2.3-beta.1-arm64.AppImage", 124),
+              "beta-mac.yml": manifest("Raylane-1.2.3-beta.1-arm64.zip", 124),
+              "beta-mac-x64.yml": manifest("Raylane-1.2.3-beta.1-x64.zip", 124),
+              "beta-win-arm64.yml": manifest("Raylane-1.2.3-beta.1-arm64.exe", 124),
+              "beta-win-x64.yml": manifest("Raylane-1.2.3-beta.1-x64.exe", 124),
+              "beta-linux-arm64.yml": manifest("Raylane-1.2.3-beta.1-arm64.AppImage", 124),
             },
             expectedError: "Incomplete Linux updater manifests: beta is missing its x64 manifest.",
           },
           {
             name: "missing Linux arm64",
             files: {
-              "beta-mac.yml": manifest("CoByte-1.2.3-beta.1-arm64.zip", 124),
-              "beta-mac-x64.yml": manifest("CoByte-1.2.3-beta.1-x64.zip", 124),
-              "beta-win-arm64.yml": manifest("CoByte-1.2.3-beta.1-arm64.exe", 124),
-              "beta-win-x64.yml": manifest("CoByte-1.2.3-beta.1-x64.exe", 124),
-              "beta-linux.yml": manifest("CoByte-1.2.3-beta.1-x86_64.AppImage", 124),
+              "beta-mac.yml": manifest("Raylane-1.2.3-beta.1-arm64.zip", 124),
+              "beta-mac-x64.yml": manifest("Raylane-1.2.3-beta.1-x64.zip", 124),
+              "beta-win-arm64.yml": manifest("Raylane-1.2.3-beta.1-arm64.exe", 124),
+              "beta-win-x64.yml": manifest("Raylane-1.2.3-beta.1-x64.exe", 124),
+              "beta-linux.yml": manifest("Raylane-1.2.3-beta.1-x86_64.AppImage", 124),
             },
             expectedError:
               "Incomplete Linux updater manifests: beta is missing its arm64 manifest.",
@@ -511,10 +511,10 @@ it.layer(NodeServices.layer)("merge release update manifests", (it) => {
           {
             name: "missing both Linux manifests",
             files: {
-              "beta-mac.yml": manifest("CoByte-1.2.3-beta.1-arm64.zip", 124),
-              "beta-mac-x64.yml": manifest("CoByte-1.2.3-beta.1-x64.zip", 124),
-              "beta-win-arm64.yml": manifest("CoByte-1.2.3-beta.1-arm64.exe", 124),
-              "beta-win-x64.yml": manifest("CoByte-1.2.3-beta.1-x64.exe", 124),
+              "beta-mac.yml": manifest("Raylane-1.2.3-beta.1-arm64.zip", 124),
+              "beta-mac-x64.yml": manifest("Raylane-1.2.3-beta.1-x64.zip", 124),
+              "beta-win-arm64.yml": manifest("Raylane-1.2.3-beta.1-arm64.exe", 124),
+              "beta-win-x64.yml": manifest("Raylane-1.2.3-beta.1-x64.exe", 124),
             },
             expectedError: "Incomplete Linux updater manifests: no architecture manifests found.",
           },
@@ -543,12 +543,12 @@ it.layer(NodeServices.layer)("merge release update manifests", (it) => {
         });
         yield* Effect.forEach(
           Object.entries({
-            "beta-mac.yml": manifest("CoByte-1.2.3-beta.1-arm64.zip", 124),
-            "beta-mac-x64.yml": manifest("CoByte-1.2.3-beta.1-x64.zip", 124),
-            "beta-win-arm64.yml": manifest("CoByte-1.2.3-beta.1-arm64.exe", 124),
-            "beta-win-x64.yml": manifest("CoByte-1.2.3-beta.1-x64.exe", 124),
-            "beta-linux.yml": manifest("CoByte-1.2.3-beta.1-x86_64.AppImage", 124),
-            "beta-linux-arm64.yml": manifest("CoByte-1.2.3-beta.1-arm64.AppImage", 124),
+            "beta-mac.yml": manifest("Raylane-1.2.3-beta.1-arm64.zip", 124),
+            "beta-mac-x64.yml": manifest("Raylane-1.2.3-beta.1-x64.zip", 124),
+            "beta-win-arm64.yml": manifest("Raylane-1.2.3-beta.1-arm64.exe", 124),
+            "beta-win-x64.yml": manifest("Raylane-1.2.3-beta.1-x64.exe", 124),
+            "beta-linux.yml": manifest("Raylane-1.2.3-beta.1-x86_64.AppImage", 124),
+            "beta-linux-arm64.yml": manifest("Raylane-1.2.3-beta.1-arm64.AppImage", 124),
           }),
           ([fileName, contents]) => fs.writeFileString(path.join(completeDir, fileName), contents),
         );
@@ -572,11 +572,11 @@ it.layer(NodeServices.layer)("merge release update manifests", (it) => {
         });
         yield* Effect.forEach(
           Object.entries({
-            "beta-mac.yml": manifest("CoByte-1.2.3-beta.1-arm64.zip", 124),
-            "beta-mac-x64.yml": manifest("CoByte-1.2.3-beta.1-x64.zip", 124),
-            "beta-win-x64.yml": manifest("CoByte-1.2.3-beta.1-x64.exe", 124),
-            "beta-linux.yml": manifest("CoByte-1.2.3-beta.1-x86_64.AppImage", 124),
-            "beta-linux-arm64.yml": manifest("CoByte-1.2.3-beta.1-arm64.AppImage", 124),
+            "beta-mac.yml": manifest("Raylane-1.2.3-beta.1-arm64.zip", 124),
+            "beta-mac-x64.yml": manifest("Raylane-1.2.3-beta.1-x64.zip", 124),
+            "beta-win-x64.yml": manifest("Raylane-1.2.3-beta.1-x64.exe", 124),
+            "beta-linux.yml": manifest("Raylane-1.2.3-beta.1-x86_64.AppImage", 124),
+            "beta-linux-arm64.yml": manifest("Raylane-1.2.3-beta.1-arm64.AppImage", 124),
           }),
           ([fileName, contents]) =>
             fs.writeFileString(path.join(missingWinArm64Dir, fileName), contents),
@@ -594,15 +594,15 @@ it.layer(NodeServices.layer)("merge release update manifests", (it) => {
         // Adding beta-win-arm64.yml completes the strict merge into beta.yml with both x64 and arm64.
         yield* fs.writeFileString(
           path.join(missingWinArm64Dir, "beta-win-arm64.yml"),
-          manifest("CoByte-1.2.3-beta.1-arm64.exe", 124),
+          manifest("Raylane-1.2.3-beta.1-arm64.exe", 124),
         );
         yield* mergeReleaseUpdateManifestFiles(missingWinArm64Dir, {
           requireDatabaseMigration: true,
         });
 
         const mergedWinBeta = yield* fs.readFileString(path.join(missingWinArm64Dir, "beta.yml"));
-        assert.include(mergedWinBeta, "CoByte-1.2.3-beta.1-x64.exe");
-        assert.include(mergedWinBeta, "CoByte-1.2.3-beta.1-arm64.exe");
+        assert.include(mergedWinBeta, "Raylane-1.2.3-beta.1-x64.exe");
+        assert.include(mergedWinBeta, "Raylane-1.2.3-beta.1-arm64.exe");
         assert.include(mergedWinBeta, "databaseMigration: 124\n");
 
         // Verify .github/workflows/release.yml enforces signed win-arm64 build, windows-11-arm

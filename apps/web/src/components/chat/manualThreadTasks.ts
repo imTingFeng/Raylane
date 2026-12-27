@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { MessageId, RunId } from "@cobyte/contracts";
+import type { MessageId, RunId } from "@raylane/contracts";
 import { resolveStorage } from "../../lib/storage";
 import { randomUUID } from "../../lib/utils";
 import { closeThreadFind } from "./threadFindStore";
@@ -78,7 +78,7 @@ export const useManualThreadTasks = create<{
         set((state) => ({ tasks: state.tasks.filter((task) => task.threadKey !== threadKey) })),
     }),
     {
-      name: "cobyte:manual-thread-tasks:v1",
+      name: "raylane:manual-thread-tasks:v1",
       storage: createJSONStorage(() =>
         resolveStorage(typeof window !== "undefined" ? window.localStorage : undefined),
       ),

@@ -1,4 +1,4 @@
-import { isListedThreadLineage } from "@cobyte/contracts";
+import { isListedThreadLineage } from "@raylane/contracts";
 
 import type { EnvironmentProject, EnvironmentThreadShell } from "./models.ts";
 import { mFallback, msg } from "gt-i18n";
@@ -71,12 +71,14 @@ export function planProjectRemoval<
       ? [
           resolve(
             msg(
-              "Those threads and any archived threads are deleted from CoByte. Provider sessions are kept.",
+              "Those threads and any archived threads are deleted from Raylane. Provider sessions are kept.",
             ),
           ),
         ]
       : [
-          resolve(msg("Any archived threads are deleted from CoByte. Provider sessions are kept.")),
+          resolve(
+            msg("Any archived threads are deleted from Raylane. Provider sessions are kept."),
+          ),
         ]),
     isWholeGroup && !hasOtherMembers
       ? resolve(msg("This removes only the project entries, not the files on disk."))

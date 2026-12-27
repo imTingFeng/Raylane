@@ -1,5 +1,5 @@
 import { useLegendListRef } from "~/hooks/useLegendListRef";
-import type { VcsRef } from "@cobyte/contracts";
+import type { VcsRef } from "@raylane/contracts";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import { useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { T, useGT } from "gt-react";

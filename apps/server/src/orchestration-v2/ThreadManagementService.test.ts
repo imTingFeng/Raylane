@@ -15,7 +15,7 @@ import {
   ProviderInstanceId,
   RunId,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Deferred from "effect/Deferred";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -27,7 +27,7 @@ import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 
-import { AgentScope } from "@cobyte/shared/AgentScope";
+import { AgentScope } from "@raylane/shared/AgentScope";
 
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -35,7 +35,7 @@ import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as CommandReceiptStore from "./CommandReceiptStore.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import * as ProviderSessionManager from "./ProviderSessionManager.ts";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 import * as ThreadManagementService from "./ThreadManagementService.ts";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
 import * as LegacyV1ThreadImporter from "./legacy/LegacyV1ThreadImporter.ts";
@@ -202,6 +202,19 @@ it.effect(
       });
 
       const threads = yield* ThreadManagementService.ThreadManagementService;
+      const rejected = CommandId.make("command:rejected-delegation");
+      yield* receipts.insertIfAbsent({
+        commandId: rejected,
+        threadId,
+        commandType: "delegated_task.request",
+        acceptedAt: yield* DateTime.now,
+        resultSequence: 2,
+        status: "rejected",
+        error: "No child was created.",
+      });
+      expect(yield* threads.hasReceipt(commandId, "accepted")).toBe(true);
+      expect(yield* threads.hasReceipt(rejected)).toBe(true);
+      expect(yield* threads.hasReceipt(rejected, "accepted")).toBe(false);
       yield* threads.dispatch({
         type: "message.dispatch",
         commandId,
@@ -234,7 +247,7 @@ it.effect.each([
           Effect.fail(
             new WorktreeRecreateError({
               worktreePath: "/worktrees/gone",
-              branch: "cobyte/gone",
+              branch: "raylane/gone",
               cause: new Error("branch_checked_out_in_worktree"),
             }),
           ),
@@ -256,7 +269,7 @@ it.effect.each([
               deletedAt: null,
               archivedAt: null,
               worktreePath: "/worktrees/gone",
-              branch: "cobyte/gone",
+              branch: "raylane/gone",
               modelSelection: { instanceId: ProviderInstanceId.make("codex"), model: "test" },
             },
             runs: running

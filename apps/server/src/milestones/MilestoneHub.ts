@@ -3,7 +3,7 @@ import {
   type MilestoneFilter,
   type MilestoneId,
   milestoneMatches,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -87,7 +87,7 @@ export class MilestoneHub extends Context.Service<
       Scope.Scope
     >;
   }
->()("cobyte/milestones/MilestoneHub") {}
+>()("raylane/milestones/MilestoneHub") {}
 
 interface Kept {
   readonly event: MilestoneEvent;

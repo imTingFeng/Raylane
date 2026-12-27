@@ -1,7 +1,7 @@
-import { toServerClock } from "@cobyte/client-runtime/clock";
-import { toolGroupAction } from "@cobyte/client-runtime/work-log/presentation";
-import type { EnvironmentId } from "@cobyte/contracts";
-import { formatDuration } from "@cobyte/shared/orchestrationTimingCopy";
+import { toServerClock } from "@raylane/client-runtime/clock";
+import { toolGroupAction } from "@raylane/client-runtime/work-log/presentation";
+import type { EnvironmentId } from "@raylane/contracts";
+import { formatDuration } from "@raylane/shared/orchestrationTimingCopy";
 import { msg } from "gt-react";
 import { m } from "~/i18n/messages";
 import { workEntryDisplayIndicatesToolFailure, type WorkLogEntry } from "../../session-logic";

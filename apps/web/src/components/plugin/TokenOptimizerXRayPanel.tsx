@@ -1,6 +1,6 @@
-import { createEnvironmentRpcCommand } from "@cobyte/client-runtime/state/runtime";
-import { WS_METHODS, type EnvironmentId, type ScopedThreadRef } from "@cobyte/contracts";
-import type { JsonNode } from "@cobyte/plugin-ui-renderer/protocol";
+import { createEnvironmentRpcCommand } from "@raylane/client-runtime/state/runtime";
+import { WS_METHODS, type EnvironmentId, type ScopedThreadRef } from "@raylane/contracts";
+import type { JsonNode } from "@raylane/plugin-ui-renderer/protocol";
 import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
 import { T, useGT, Var } from "gt-react";
@@ -29,7 +29,7 @@ import {
 } from "./tokenOptimizerMetrics";
 
 const xrayInvokeCommand = createEnvironmentRpcCommand(connectionAtomRuntime, {
-  label: "cobyte:token-optimizer:xray",
+  label: "raylane:token-optimizer:xray",
   tag: WS_METHODS.pluginsInvoke,
 });
 
@@ -96,7 +96,7 @@ function buildXRayOverviewCard(
     : "neutral";
 
   return {
-    k: "cobyte-xray-overview",
+    k: "raylane-xray-overview",
     t: "Card",
     p: {
       titleI18n: gt("Context X-Ray Summary"),
@@ -197,7 +197,7 @@ export function TokenOptimizerXRayPanel({
 
   const isLiveRunning = hasActiveThreadRun(projection);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- ticks live elapsed duration inside X-Ray strictly while a run is active
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- ticks live elapsed duration inside X-Ray strictly while a run is active
   useEffect(() => {
     if (!isLiveRunning) return;
     const timer = window.setInterval(() => {
@@ -230,7 +230,7 @@ export function TokenOptimizerXRayPanel({
     },
   );
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- fetches host CacheGuard invariants on thread and config changes
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- fetches host CacheGuard invariants on thread and config changes
   useEffect(() => {
     if (activeThread) void fetchHostSummary(activeThread, slotState.configRevision, environmentId);
     return () => {
@@ -253,7 +253,7 @@ export function TokenOptimizerXRayPanel({
 
   const handleSaveSettings = async () => {
     if (!environmentId) {
-      setSaveError(gt("No connected CoByte server environment."));
+      setSaveError(gt("No connected Raylane server environment."));
       return;
     }
     const targetPct = Math.trunc(Number(draftTargetPct));
@@ -339,7 +339,7 @@ export function TokenOptimizerXRayPanel({
         }`;
 
   return (
-    <div data-cobyte-xray-panel="true" className="flex flex-col gap-4">
+    <div data-raylane-xray-panel="true" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col gap-0.5 text-xs text-muted-foreground">
           <div className="flex items-center gap-1.5 font-medium text-foreground">

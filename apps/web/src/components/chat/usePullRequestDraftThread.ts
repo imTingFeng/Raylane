@@ -1,17 +1,17 @@
 import { msg } from "gt-react";
 import { m } from "~/i18n/messages";
-import type { EnvironmentProject } from "@cobyte/client-runtime/state/shell";
-import type { UnifiedSettings } from "@cobyte/contracts";
+import type { EnvironmentProject } from "@raylane/client-runtime/state/shell";
+import type { UnifiedSettings } from "@raylane/contracts";
 import { useStableCallback } from "../../hooks/useStableCallback";
-import { scopeProjectRef } from "@cobyte/client-runtime/environment";
-import { resolveProjectSettings } from "@cobyte/shared/projectSettings";
+import { scopeProjectRef } from "@raylane/client-runtime/environment";
+import { resolveProjectSettings } from "@raylane/shared/projectSettings";
 import { useNavigate } from "@tanstack/react-router";
 import { DEFAULT_INTERACTION_MODE } from "../../types";
 import { newDraftId, newThreadId } from "~/lib/utils";
 import {
   deriveLogicalProjectKeyFromSettings,
   selectProjectGroupingSettings,
-} from "@cobyte/client-runtime/state/project-grouping";
+} from "@raylane/client-runtime/state/project-grouping";
 import { buildDraftThreadRouteParams } from "../../threadRoutes";
 import {
   type DraftCheckoutPullRequest,

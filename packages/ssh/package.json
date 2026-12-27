@@ -1,5 +1,5 @@
 {
-  "name": "@cobyte/ssh",
+  "name": "@raylane/ssh",
   "private": true,
   "type": "module",
   "exports": {
@@ -29,8 +29,8 @@
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
-    "@cobyte/contracts": "workspace:*",
-    "@cobyte/shared": "workspace:*",
+    "@raylane/contracts": "workspace:*",
+    "@raylane/shared": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

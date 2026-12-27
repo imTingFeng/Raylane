@@ -1,4 +1,4 @@
-import type { OrchestrationV2Run, OrchestrationV2ThreadProjection } from "@cobyte/contracts";
+import type { OrchestrationV2Run, OrchestrationV2ThreadProjection } from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 
 export function isAutomaticCompletionRun(

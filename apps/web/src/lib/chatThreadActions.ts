@@ -1,6 +1,11 @@
-import { scopeProjectRef } from "@cobyte/client-runtime/environment";
-import type { EnvironmentThreadShell } from "@cobyte/client-runtime/state/shell";
-import type { EnvironmentId, ModelSelection, ProjectId, ScopedProjectRef } from "@cobyte/contracts";
+import { scopedProjectKey, scopeProjectRef } from "@raylane/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@raylane/client-runtime/state/shell";
+import type {
+  EnvironmentId,
+  ModelSelection,
+  ProjectId,
+  ScopedProjectRef,
+} from "@raylane/contracts";
 import type { ComposerThreadDraftState, DraftThreadEnvMode } from "../composerDraftStore";
 
 type ComposerModelSelectionState = Pick<
@@ -29,6 +34,11 @@ export interface ChatThreadActionContext {
   readonly activeDraftThread: ThreadContextLike | null;
   readonly activeThread: ThreadContextLike | undefined;
   readonly defaultProjectRef: ScopedProjectRef | null;
+  readonly projectScope?: {
+    readonly projectKeys: ReadonlySet<string>;
+    readonly refs: readonly ScopedProjectRef[];
+    readonly keys: readonly string[];
+  } | null;
   readonly handleNewThread: NewThreadHandler;
 }
 
@@ -81,19 +91,23 @@ export function draftModelSelectionApplies(
   return !threadStarted || draft?.modelSelectionExplicit === true;
 }
 
+export function resolveScopedThreadProject(
+  preferred: ScopedProjectRef | null,
+  scope: ChatThreadActionContext["projectScope"],
+): ScopedProjectRef | null {
+  if (!scope || (preferred && scope.projectKeys.has(scopedProjectKey(preferred)))) return preferred;
+  // Multiple targets or a still-loading selection require the scoped picker.
+  return scope.keys.length === 1 && scope.refs.length === 1 ? scope.refs[0]! : null;
+}
+
 export function resolveThreadActionProjectRef(
   context: ChatThreadActionContext,
 ): ScopedProjectRef | null {
-  if (context.activeThread) {
-    return scopeProjectRef(context.activeThread.environmentId, context.activeThread.projectId);
-  }
-  if (context.activeDraftThread) {
-    return scopeProjectRef(
-      context.activeDraftThread.environmentId,
-      context.activeDraftThread.projectId,
-    );
-  }
-  return context.defaultProjectRef;
+  const current = context.activeThread ?? context.activeDraftThread;
+  return resolveScopedThreadProject(
+    current ? scopeProjectRef(current.environmentId, current.projectId) : context.defaultProjectRef,
+    context.projectScope,
+  );
 }
 
 export async function startNewThreadFromContext(

@@ -1,9 +1,9 @@
 import { m } from "../i18n/messages";
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { msg, T, useGT, useMessages } from "gt-react";
-import { resolvePathLinkTarget } from "@cobyte/shared/fileLinks";
+import { resolvePathLinkTarget } from "@raylane/shared/fileLinks";
 import { clientHostEnvironmentAtom } from "../state/clientHostEnvironment";
-import { buildFileLinkParentSuffixByPath, fileLinkLabel } from "@cobyte/shared/fileLinks";
+import { buildFileLinkParentSuffixByPath, fileLinkLabel } from "@raylane/shared/fileLinks";
 import {
   isMarkdownFileLinkLabel,
   isWindowsDrivePathHref,
@@ -12,21 +12,21 @@ import {
   extractInlineCodeSpans,
   extractMarkdownLinkHrefs,
   inlineCodeFilePathCandidate,
-} from "@cobyte/shared/markdownLinks";
-import { taskListMarkerOffset } from "@cobyte/shared/markdownTaskEdits";
-import { isHostPath, resolveWorkspaceFilePath } from "@cobyte/shared/path";
+} from "@raylane/shared/markdownLinks";
+import { taskListMarkerOffset } from "@raylane/shared/markdownTaskEdits";
+import { isHostPath, resolveWorkspaceFilePath } from "@raylane/shared/path";
 import { usePullRequestLinking } from "~/hooks/usePullRequestLinking";
 import {
   AuthFilesystemReadScope,
   AuthOrchestrationOperateScope,
   SOURCE_CONTROL_MEDIA_ASSET,
-} from "@cobyte/contracts";
-import { chatMarkdownImageSource } from "@cobyte/shared/markdownHast";
+} from "@raylane/contracts";
+import { chatMarkdownImageSource } from "@raylane/shared/markdownHast";
 import { useAtomValue } from "@effect/atom-react";
 import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
   encodeComposerContextClipboardHtml,
-} from "@cobyte/shared/composerContextClipboard";
+} from "@raylane/shared/composerContextClipboard";
 import {
   FileSpreadsheetIcon,
   FileTextIcon,
@@ -52,23 +52,23 @@ import {
   type ScopedThreadRef,
   type ServerProviderSkill,
   type ThreadPullRequestKey,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
+} from "@raylane/client-runtime/state/runtime";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
 import type {
   CodexArtifactTemplate,
   CodexArtifactTemplateKind,
-} from "@cobyte/shared/codexArtifactTemplates";
-import { codexArtifactTemplatePresentationLabel } from "@cobyte/shared/codexArtifactTemplatesCopy";
+} from "@raylane/shared/codexArtifactTemplates";
+import { codexArtifactTemplatePresentationLabel } from "@raylane/shared/codexArtifactTemplatesCopy";
 import {
   classifyMarkdownImageSource,
   markdownImageSourceFragment,
-} from "@cobyte/client-runtime/markdown-images";
-import { mediaUrlReference } from "@cobyte/client-runtime/media-reference";
-import { mediaKindFromPath, mediaMimeTypeFromExtension } from "@cobyte/shared/mediaPreview";
+} from "@raylane/client-runtime/markdown-images";
+import { mediaUrlReference } from "@raylane/client-runtime/media-reference";
+import { mediaKindFromPath, mediaMimeTypeFromExtension } from "@raylane/shared/mediaPreview";
 import { InlineAudioPreview } from "./files/InlineAudioPreview";
 import { HostImageUrlContext } from "./chat/hostImageUrl";
 import * as Cause from "effect/Cause";
@@ -87,12 +87,12 @@ import React, {
   useState,
   type ReactNode,
 } from "react";
-import { parseAssistantCitationHref } from "@cobyte/shared/assistantCitations";
-import { parseComposerContextHref } from "@cobyte/shared/composerContextReferences";
-import { parseThreadLinkHref, type ThreadLink } from "@cobyte/shared/threadLinks";
+import { parseAssistantCitationHref } from "@raylane/shared/assistantCitations";
+import { parseComposerContextHref } from "@raylane/shared/composerContextReferences";
+import { parseThreadLinkHref, type ThreadLink } from "@raylane/shared/threadLinks";
 import { AssistantCitationEmbed } from "./chat/AssistantCitationChip";
 import { MarkdownThreadLink } from "./chat/MarkdownThreadLink";
-import { artifactTemplateFromHastProperties } from "@cobyte/shared/codexArtifactTemplates";
+import { artifactTemplateFromHastProperties } from "@raylane/shared/codexArtifactTemplates";
 import {
   decodeMarkdownLinkEscapes,
   renderCodexInlineDirectivesAsMarkdown,
@@ -173,13 +173,13 @@ import {
   pickWorkspaceLinkMatch,
   WORKSPACE_BASENAME_LOOKUP_LIMIT,
   workspaceLinkLookupQuery,
-} from "@cobyte/client-runtime/workspace-basename-lookup";
-import { resolvePullRequestPreviewTarget } from "@cobyte/client-runtime/change-request-links";
+} from "@raylane/client-runtime/workspace-basename-lookup";
+import { resolvePullRequestPreviewTarget } from "@raylane/client-runtime/change-request-links";
 import {
   mayContainStandaloneIssueLink,
   resolveIssueLinkTarget,
-} from "@cobyte/client-runtime/issue-links";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
+} from "@raylane/client-runtime/issue-links";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
 import { useOpenChangeRequestLink } from "~/lib/openPullRequestLink";
 import { textDirection } from "~/textDirection";
 import { useOpenLink } from "../browser/useOpenLink";
@@ -204,8 +204,8 @@ import {
   withProperties,
 } from "./chat/markdownIslands";
 import type { Element as HastElement } from "hast";
-import { matchInlineSkills } from "@cobyte/shared/inlineSkills";
-import { collectComposerModelMentions } from "@cobyte/client-runtime/composer-model-mentions";
+import { matchInlineSkills } from "@raylane/shared/inlineSkills";
+import { collectComposerModelMentions } from "@raylane/client-runtime/composer-model-mentions";
 import { splitMarkdownBlocks } from "./chat/markdownStreamBlocks";
 import { MarkdownMermaidCodeBlock } from "./chat/MarkdownMermaidCodeBlock";
 import { MarkdownTable } from "./chat/MarkdownTable";
@@ -622,7 +622,7 @@ function useChatMarkdownState(
     setLocalMedia(null);
   }
   // Layout cleanup blocks stale requests from reaching onImageExpand before paint.
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- layout cleanup invalidates media requests still loading for the old scope before paint
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- layout cleanup invalidates media requests still loading for the old scope before paint
   useLayoutEffect(
     () => () => {
       mediaRequestId.current += 1;
@@ -2111,7 +2111,7 @@ const MarkdownSource = memo(function MarkdownSource({
 }) {
   const render = markdownRenderer(markdown);
   const entry = render.parse(text);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Caching during render would make React Compiler rebuild the element when `cache` flips.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Caching during render would make React Compiler rebuild the element when `cache` flips.
   useEffect(() => {
     if (cache) render.remember(text, entry);
   }, [render, text, entry, cache]);

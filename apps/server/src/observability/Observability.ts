@@ -1,8 +1,8 @@
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import * as HttpObservability from "@cobyte/shared/httpObservability";
-import { makeLocalFileTracer, makeTraceSink } from "@cobyte/shared/observability";
-import * as SharedObservability from "@cobyte/shared/observability";
-import * as OtelEnvironment from "@cobyte/shared/otelEnvironment";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import * as HttpObservability from "@raylane/shared/httpObservability";
+import { makeLocalFileTracer, makeTraceSink } from "@raylane/shared/observability";
+import * as SharedObservability from "@raylane/shared/observability";
+import * as OtelEnvironment from "@raylane/shared/otelEnvironment";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as References from "effect/References";

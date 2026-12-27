@@ -1,5 +1,5 @@
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
-import { EnvironmentId, ProviderDriverKind, ThreadId } from "@cobyte/contracts";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import { EnvironmentId, ProviderDriverKind, ThreadId } from "@raylane/contracts";
 import { expect, it } from "vite-plus/test";
 
 import { composerTargetKey, useComposerDraftStore } from "../../composerDraftStore";

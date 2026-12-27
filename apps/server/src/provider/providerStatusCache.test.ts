@@ -4,8 +4,8 @@ import {
   ProviderDriverKind,
   ProviderInstanceId,
   type ServerProvider,
-} from "@cobyte/contracts";
-import { createModelCapabilities } from "@cobyte/shared/model";
+} from "@raylane/contracts";
+import { createModelCapabilities } from "@raylane/shared/model";
 import { assert, it } from "@effect/vitest";
 
 import { hydrateCachedProvider, isCachedProviderCorrelated } from "./providerStatusCache.ts";
@@ -188,7 +188,7 @@ it.layer(NodeServices.layer)("providerStatusCache", (it) => {
       version: null,
       status: "disabled",
       auth: { status: "unknown" },
-      message: "Codex is disabled in CoByte settings.",
+      message: "Codex is disabled in Raylane settings.",
     });
 
     assert.deepStrictEqual(

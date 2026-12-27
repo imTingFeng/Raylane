@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import { expect } from "e2e";
 
-import { makeState, runPromise, test, WEB } from "./cobyte.ts";
+import { makeState, runPromise, test, WEB } from "./raylane.ts";
 
 const NOTE = "userdata/themes/nightfall.json/notes.txt";
 const BODY = "Notes for the original Nightfall palette";

@@ -1,12 +1,11 @@
-import type { EnvironmentId } from "@cobyte/contracts";
-import type { TimestampFormat } from "@cobyte/contracts/settings";
+import type { EnvironmentId } from "@raylane/contracts";
+import type { TimestampFormat } from "@raylane/contracts/settings";
 import { msg } from "gt-react";
 import {
   pickSnoozePreset as pickSharedSnoozePreset,
   resolveSnoozePresets as resolveSharedSnoozePresets,
-  snoozeWakeLabel,
   type SnoozePreset,
-} from "@cobyte/client-runtime/state/thread-settled";
+} from "@raylane/client-runtime/state/thread-settled";
 
 import { m, type MessageResolver } from "../i18n/messages";
 import { getFormattingLocale } from "../i18n/runtime";
@@ -15,7 +14,7 @@ import { serverEnvironment } from "../state/server";
 import { formatShortTimestamp } from "../timestampFormat";
 import { toastManager } from "./ui/toast";
 
-export { snoozeWakeLabel, type SnoozePreset };
+export { type SnoozePreset };
 
 /** The snooze menu for a thread, from its environment's presets, read when the menu opens. */
 export function resolveSnoozePresets(

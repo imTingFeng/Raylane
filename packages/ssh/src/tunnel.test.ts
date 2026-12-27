@@ -8,8 +8,8 @@ import * as NodePath from "node:path";
 import { assert, describe, it } from "@effect/vitest";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import * as NetService from "@cobyte/shared/Net";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import * as NetService from "@raylane/shared/Net";
 import * as Clock from "effect/Clock";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
@@ -29,11 +29,30 @@ import { HttpClient, HttpClientError, HttpClientResponse } from "effect/http";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import { captureLauncher, captureLauncherFor, runLauncher } from "./launcherTestHarness.ts";
+import {
+  captureLauncher,
+  captureLauncherFor,
+  remotePath,
+  remoteShell as shellExecutable,
+  runLauncher,
+} from "./launcherTestHarness.ts";
 import * as SshAuth from "./auth.ts";
 import { remoteStateKey } from "./command.ts";
 import { SshCommandError, SshPasswordPromptError, SshReadinessError } from "./errors.ts";
 import * as SshTunnel from "./tunnel.ts";
+
+/** Only expose the requested utilities, even when the host also has tar and gzip installed. */
+function exposeRemoteTool(bin: string, tool: string) {
+  const file = NodePath.join(bin, tool);
+  if (HostProcess.Platform.defaultValue() === "win32") {
+    NodeFS.writeFileSync(file, `#!/bin/sh\nexec /usr/bin/${tool} "$@"\n`);
+    return;
+  }
+  const executable = NodeChildProcess.execFileSync(shellExecutable, ["-c", `command -v ${tool}`], {
+    encoding: "utf8",
+  });
+  NodeFS.symlinkSync(executable.trim(), file);
+}
 
 const isSshCommandError = Schema.is(SshCommandError);
 
@@ -100,11 +119,11 @@ function commandArgs(command: ChildProcess.Command): ReadonlyArray<string> {
 
 const ARCHIVE = { archiveVersion: "1.2.3-preview.20260911.4" } as const;
 
-// Emulates `t3 serve`: it takes the home owner lock at startup, then binds
+// Emulates `raylane serve`: it takes the home owner lock at startup, then binds
 // once a second server has tried the same home (or after 2s), so a concurrent
 // launch always sees the home still unclaimed. Like the real server, it
 // publishes server-runtime.json after it starts answering HTTP, if at all.
-const fakeCoByteServe = (publishDelayMs: number | null) => `const fs = require("node:fs");
+const fakeRaylaneServe = (publishDelayMs: number | null) => `const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
 const args = process.argv.slice(2);
@@ -158,11 +177,15 @@ const localRemoteShellLayer = (home: string) =>
             : 'i=0; while [ ! -s "$HOME/servers" ] && [ "$i" -lt 200 ]; do sleep 0.05; i=$((i+1)); done; ';
         return spawner.spawn(
           ChildProcess.make(
-            "sh",
+            shellExecutable,
             ["-c", `${gate}exec sh -s -- "$1"`, "sh", launchStateKey(command) ?? ""],
             {
               ...command.options,
-              env: { ...command.options.env, HOME: home },
+              env: {
+                ...command.options.env,
+                HOME: home,
+                PATH: remotePath(NodePath.dirname(process.execPath)),
+              },
               // Like an SSH session ending, the shell's exit leaves its nohup'd server running.
               detached: false,
             },
@@ -173,10 +196,20 @@ const localRemoteShellLayer = (home: string) =>
   );
 
 describe("ssh tunnel scripts", () => {
+  it.effect("expands the Raylane home setup in both remote launchers", () =>
+    Effect.gen(function* () {
+      for (const script of [yield* captureLauncher, yield* captureLauncherFor(ARCHIVE)]) {
+        assert.include(script, 'DEFAULT_SERVER_HOME="$HOME/.raylane"');
+        assert.include(script, 'mkdir -p "$(readlink .raylane)"');
+        assert.notMatch(script, /@@RAYLANE_[A-Z0-9_]+@@/u);
+      }
+    }),
+  );
+
   it.live("distinguishes an incompatible remote Node from a missing executable", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-ssh-node-" });
+      const home = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-ssh-node-" });
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
       for (const missing of [false, true]) {
         const nodeFixture = missing
@@ -186,13 +219,14 @@ describe("ssh tunnel scripts", () => {
           if (command._tag !== "StandardCommand") return spawner.spawn(command);
           return spawner.spawn(
             ChildProcess.make(
-              "sh",
+              shellExecutable,
               ["-c", `${nodeFixture}eval "$(cat)"`, "sh", ...commandArgs(command).slice(-1)],
               {
                 ...command.options,
                 env: {
                   ...command.options.env,
                   HOME: home,
+                  PATH: remotePath(),
                   NVM_DIR: NodePath.join(home, ".nvm"),
                   FNM_DIR: NodePath.join(home, ".fnm"),
                   VOLTA_HOME: NodePath.join(home, ".volta"),
@@ -226,9 +260,9 @@ describe("ssh tunnel scripts", () => {
   it.live("reports only the failed launch's own output, not an earlier launch's log", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-ssh-launch-log-" });
+      const home = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-ssh-launch-log-" });
       const target = { alias: "devbox", hostname: "devbox", username: null, port: null };
-      const stateDir = NodePath.join(home, ".cobyte", "ssh-launch", yield* remoteStateKey(target));
+      const stateDir = NodePath.join(home, ".raylane", "ssh-launch", yield* remoteStateKey(target));
       const bin = NodePath.join(home, "bin");
       yield* fs.makeDirectory(stateDir, { recursive: true });
       yield* fs.makeDirectory(bin);
@@ -245,7 +279,7 @@ describe("ssh tunnel scripts", () => {
         if (command._tag !== "StandardCommand") return spawner.spawn(command);
         return spawner.spawn(
           ChildProcess.make(
-            "sh",
+            shellExecutable,
             [
               "-c",
               'exec 3>>"$1/server.log"; exec sh -s -- "$2"',
@@ -255,7 +289,7 @@ describe("ssh tunnel scripts", () => {
             ],
             {
               ...command.options,
-              env: { HOME: home, PATH: `${bin}:${process.env.PATH ?? ""}` },
+              env: { HOME: home, PATH: remotePath(bin) },
               extendEnv: false,
             },
           ),
@@ -274,11 +308,12 @@ describe("ssh tunnel scripts", () => {
       assert.include(result.failure.stderr, "It wrote nothing to");
       assert.notInclude(result.failure.stderr, "EARLIER_LAUNCH");
       assert.notInclude(result.failure.stderr, "EARLIER_PROCESS");
-      for (const [path, mode] of [
-        [stateDir, 0o700],
-        [NodePath.join(stateDir, "server.log"), 0o600],
-      ] as const) {
-        assert.equal((yield* fs.stat(path)).mode & 0o777, mode, path);
+      const logPath = NodePath.join(stateDir, "server.log");
+      assert.equal(yield* fs.readFileString(logPath), "");
+      // Windows stat cannot report POSIX group and other permission bits.
+      if (HostProcess.Platform.defaultValue() !== "win32") {
+        assert.equal((yield* fs.stat(stateDir)).mode & 0o777, 0o700, stateDir);
+        assert.equal((yield* fs.stat(logPath)).mode & 0o777, 0o600, logPath);
       }
     }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
@@ -293,15 +328,15 @@ describe("ssh tunnel scripts", () => {
       "v1.2.3",
     ]) {
       assert.throws(
-        () => SshTunnel.buildRemoteCoByteRunnerScript({ archiveVersion }),
+        () => SshTunnel.buildRemoteRaylaneRunnerScript({ archiveVersion }),
         SshTunnel.SshInvalidArchiveVersionError,
         undefined,
         archiveVersion,
       );
     }
     assert.include(
-      SshTunnel.buildRemoteCoByteRunnerScript(ARCHIVE),
-      "COBYTE_ARCHIVE_VERSION='1.2.3-preview.20260911.4'",
+      SshTunnel.buildRemoteRaylaneRunnerScript(ARCHIVE),
+      "RAYLANE_ARCHIVE_VERSION='1.2.3-preview.20260911.4'",
     );
   });
 
@@ -311,7 +346,7 @@ describe("ssh tunnel scripts", () => {
   ])(
     "only downloads a release archive the host can run: $host",
     ({ system, machine, downloads }) => {
-      const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-ssh-runner-"));
+      const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-ssh-runner-"));
       try {
         const bin = NodePath.join(root, "bin");
         NodeFS.mkdirSync(bin);
@@ -326,21 +361,21 @@ describe("ssh tunnel scripts", () => {
           "#!/bin/sh\necho 'download attempt' >&2\necho 'curl: (6) Could not resolve host: github.com' >&2\nexit 6\n",
           { mode: 0o755 },
         );
-        const runner = NodePath.join(root, "run-t3.sh");
-        NodeFS.writeFileSync(runner, SshTunnel.buildRemoteCoByteRunnerScript(ARCHIVE));
-        const result = NodeChildProcess.spawnSync("sh", [runner, "--version"], {
+        const runner = NodePath.join(root, "run-raylane.sh");
+        NodeFS.writeFileSync(runner, SshTunnel.buildRemoteRaylaneRunnerScript(ARCHIVE));
+        const result = NodeChildProcess.spawnSync(shellExecutable, [runner, "--version"], {
           encoding: "utf8",
-          env: { HOME: NodePath.join(root, "home"), PATH: `${bin}:${process.env.PATH ?? ""}` },
+          env: { HOME: NodePath.join(root, "home"), PATH: remotePath(bin) },
         });
         assert.notEqual(result.status, 0);
         if (downloads) {
           assert.include(result.stderr, "download attempt");
-          // A bare curl error does not tell the user that t3 itself could not be downloaded.
+          // A bare curl error does not tell the user that raylane itself could not be downloaded.
           assert.include(result.stderr, ARCHIVE.archiveVersion);
-          assert.include(result.stderr, "https://github.com/kaku1210/CoByte/releases/download");
+          assert.include(result.stderr, "https://github.com/imTingFeng/Raylane/releases/download");
         } else {
           assert.notInclude(result.stderr, "download attempt");
-          assert.include(result.stderr, "has no t3 release archive.");
+          assert.include(result.stderr, "has no raylane release archive.");
         }
       } finally {
         NodeFS.rmSync(root, { recursive: true, force: true });
@@ -353,9 +388,9 @@ describe("ssh tunnel scripts", () => {
     { installed: ARCHIVE.archiveVersion, status: 1, reuses: false },
     { installed: "9.9.9", status: 0, reuses: false },
   ])(
-    "reuses a host t3 only at exactly the requested version: installed $installed, status $status",
+    "reuses a host raylane only at exactly the requested version: installed $installed, status $status",
     ({ installed, status, reuses }) => {
-      const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-ssh-runner-"));
+      const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-ssh-runner-"));
       try {
         const bin = NodePath.join(root, "bin");
         NodeFS.mkdirSync(bin);
@@ -367,22 +402,22 @@ describe("ssh tunnel scripts", () => {
           { mode: 0o755 },
         );
         NodeFS.writeFileSync(
-          NodePath.join(bin, "t3"),
-          `#!/bin/sh\ncase "$1" in --version) echo "t3 v${installed}"; exit ${status} ;; *) echo "host t3 $*" ;; esac\n`,
+          NodePath.join(bin, "raylane"),
+          `#!/bin/sh\ncase "$1" in --version) echo "raylane v${installed}"; exit ${status} ;; *) echo "host raylane $*" ;; esac\n`,
           { mode: 0o755 },
         );
-        const runner = NodePath.join(root, "run-t3.sh");
-        NodeFS.writeFileSync(runner, SshTunnel.buildRemoteCoByteRunnerScript(ARCHIVE));
-        const result = NodeChildProcess.spawnSync("sh", [runner, "serve"], {
+        const runner = NodePath.join(root, "run-raylane.sh");
+        NodeFS.writeFileSync(runner, SshTunnel.buildRemoteRaylaneRunnerScript(ARCHIVE));
+        const result = NodeChildProcess.spawnSync(shellExecutable, [runner, "serve"], {
           encoding: "utf8",
-          env: { HOME: NodePath.join(root, "home"), PATH: `${bin}:${process.env.PATH ?? ""}` },
+          env: { HOME: NodePath.join(root, "home"), PATH: remotePath(bin) },
         });
         if (reuses) {
           assert.equal(result.status, 0);
-          assert.equal(result.stdout, "host t3 serve\n");
+          assert.equal(result.stdout, "host raylane serve\n");
         } else {
           assert.notEqual(result.status, 0);
-          assert.include(result.stderr, "has no t3 release archive.");
+          assert.include(result.stderr, "has no raylane release archive.");
         }
       } finally {
         NodeFS.rmSync(root, { recursive: true, force: true });
@@ -392,25 +427,30 @@ describe("ssh tunnel scripts", () => {
 
   // sha256sum and shasum escape a newline in a file name they print, so the home path has one.
   const checksumTools =
-    NodeChildProcess.spawnSync("sh", ["-c", 'command -v "$1"', "sh", "shasum"]).status === 0
+    NodeChildProcess.spawnSync(shellExecutable, ["-c", 'command -v "$1"', "sh", "shasum"])
+      .status === 0
       ? ["sha256sum", "shasum"]
       : ["sha256sum"];
   it.each(checksumTools)("names missing gzip after verifying with %s", (checksum) => {
-    const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-ssh-runner-"));
+    const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-ssh-runner-"));
     try {
       const bin = NodePath.join(root, "bin");
       const release = NodePath.join(root, "release");
-      const home = NodePath.join(root, "home\ncache");
-      const archive = `t3-${ARCHIVE.archiveVersion}-linux-x64.tar.gz`;
+      const home = NodePath.join(
+        root,
+        HostProcess.Platform.defaultValue() === "win32" ? "home cache" : "home\ncache",
+      );
+      const archive = `raylane-${ARCHIVE.archiveVersion}-linux-x64.tar.gz`;
       NodeFS.mkdirSync(bin);
       NodeFS.mkdirSync(home);
-      NodeFS.mkdirSync(NodePath.join(release, "t3"), { recursive: true });
-      NodeFS.writeFileSync(NodePath.join(release, "t3", "t3"), "#!/bin/sh\necho ok\n", {
+      NodeFS.mkdirSync(NodePath.join(release, "raylane"), { recursive: true });
+      NodeFS.writeFileSync(NodePath.join(release, "raylane", "raylane"), "#!/bin/sh\necho ok\n", {
         mode: 0o755,
       });
-      NodeChildProcess.execFileSync("tar", ["-czf", archive, "t3"], { cwd: release });
-      NodeChildProcess.execFileSync("sh", ["-c", `sha256sum ${archive} > SHA256SUMS`], {
+      NodeChildProcess.execFileSync("tar", ["-czf", archive, "raylane"], { cwd: release });
+      NodeChildProcess.execFileSync(shellExecutable, ["-c", `sha256sum ${archive} > SHA256SUMS`], {
         cwd: release,
+        env: { PATH: remotePath() },
       });
       for (const tool of [
         "sh",
@@ -424,12 +464,7 @@ describe("ssh tunnel scripts", () => {
         "tar",
         "mv",
       ]) {
-        NodeFS.symlinkSync(
-          NodeChildProcess.execFileSync("sh", ["-c", `command -v ${tool}`], {
-            encoding: "utf8",
-          }).trim(),
-          NodePath.join(bin, tool),
-        );
+        exposeRemoteTool(bin, tool);
       }
       NodeFS.writeFileSync(
         NodePath.join(bin, "uname"),
@@ -438,12 +473,12 @@ describe("ssh tunnel scripts", () => {
       );
       NodeFS.writeFileSync(
         NodePath.join(bin, "curl"),
-        `#!/bin/sh\nfor last; do :; done\nfor a; do case "$a" in http*) src="${release}/\${a##*/}" ;; esac; done\nexec cat "$src" > "$last"\n`,
+        `#!/bin/sh\nfor last; do :; done\nfor a; do case "$a" in http*) src="${release.replaceAll("\\", "/")}/\${a##*/}" ;; esac; done\nexec cat "$src" > "$last"\n`,
         { mode: 0o755 },
       );
-      const runner = NodePath.join(root, "run-t3.sh");
-      NodeFS.writeFileSync(runner, SshTunnel.buildRemoteCoByteRunnerScript(ARCHIVE));
-      const result = NodeChildProcess.spawnSync(NodePath.join(bin, "sh"), [runner, "--version"], {
+      const runner = NodePath.join(root, "run-raylane.sh");
+      NodeFS.writeFileSync(runner, SshTunnel.buildRemoteRaylaneRunnerScript(ARCHIVE));
+      const result = NodeChildProcess.spawnSync(shellExecutable, [runner, "--version"], {
         encoding: "utf8",
         env: { HOME: home, PATH: bin },
       });
@@ -456,19 +491,14 @@ describe("ssh tunnel scripts", () => {
   });
 
   it("names missing tar before downloading the release archive", () => {
-    const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-ssh-runner-"));
+    const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-ssh-runner-"));
     try {
       const bin = NodePath.join(root, "bin");
       const home = NodePath.join(root, "home");
       NodeFS.mkdirSync(bin);
       NodeFS.mkdirSync(home);
       for (const tool of ["sh", "mkdir", "mktemp", "cat", "rm"]) {
-        NodeFS.symlinkSync(
-          NodeChildProcess.execFileSync("sh", ["-c", `command -v ${tool}`], {
-            encoding: "utf8",
-          }).trim(),
-          NodePath.join(bin, tool),
-        );
+        exposeRemoteTool(bin, tool);
       }
       NodeFS.writeFileSync(
         NodePath.join(bin, "uname"),
@@ -480,9 +510,9 @@ describe("ssh tunnel scripts", () => {
         '#!/bin/sh\necho "download attempt" >&2\nexit 1\n',
         { mode: 0o755 },
       );
-      const runner = NodePath.join(root, "run-t3.sh");
-      NodeFS.writeFileSync(runner, SshTunnel.buildRemoteCoByteRunnerScript(ARCHIVE));
-      const result = NodeChildProcess.spawnSync(NodePath.join(bin, "sh"), [runner, "--version"], {
+      const runner = NodePath.join(root, "run-raylane.sh");
+      NodeFS.writeFileSync(runner, SshTunnel.buildRemoteRaylaneRunnerScript(ARCHIVE));
+      const result = NodeChildProcess.spawnSync(shellExecutable, [runner, "--version"], {
         encoding: "utf8",
         env: { HOME: home, PATH: bin },
       });
@@ -521,7 +551,7 @@ describe("ssh tunnel scripts", () => {
     () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
-        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "t3-ssh-login-" });
+        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-ssh-login-" });
         const startupFile = `${directory}/bash-env`;
         const bash = `${directory}/bash`;
         // System profiles can reset HOME. Suppress profile reads while BASH_ENV
@@ -530,7 +560,7 @@ describe("ssh tunnel scripts", () => {
         yield* fs.chmod(bash, 0o755);
         yield* fs.writeFileString(
           startupFile,
-          "if shopt -q login_shell; then export COBYTE_SSH_LOGIN_ENV=loaded; fi\n",
+          "if shopt -q login_shell; then export RAYLANE_SSH_LOGIN_ENV=loaded; fi\n",
         );
         const target = { alias: "login-test", hostname: "login-test", username: null, port: null };
         const remoteCommands: string[] = [];
@@ -549,7 +579,7 @@ describe("ssh tunnel scripts", () => {
         );
         yield* fs.writeFileString(
           `${directory}/.zprofile`,
-          "if [[ -o login ]]; then export COBYTE_SSH_LOGIN_ENV=loaded; fi\n",
+          "if [[ -o login ]]; then export RAYLANE_SSH_LOGIN_ENV=loaded; fi\n",
         );
         const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
         const cases = [
@@ -586,12 +616,12 @@ describe("ssh tunnel scripts", () => {
                 SHELL: shell,
                 BASH_ENV: startupFile,
                 ZDOTDIR: directory,
-                COBYTE_SSH_LOGIN_ENV: "",
+                RAYLANE_SSH_LOGIN_ENV: "",
               },
               stdin: {
                 stream: Stream.make(
                   new TextEncoder().encode(
-                    'printf "%s:%s" "${COBYTE_SSH_LOGIN_ENV:-missing}" "$1"',
+                    'printf "%s:%s" "${RAYLANE_SSH_LOGIN_ENV:-missing}" "$1"',
                   ),
                 ),
                 endOnDone: true,
@@ -1229,7 +1259,7 @@ describe("ssh tunnel scripts", () => {
             stderr: Stream.make(new TextEncoder().encode(stderr)),
           });
           if (args.includes("-G")) {
-            return makeSuccessfulProcess("hostname devbox\ncontrolpath /tmp/t3-cm\n");
+            return makeSuccessfulProcess("hostname devbox\ncontrolpath /tmp/raylane-cm\n");
           }
           if (muxCommand === "check") {
             return masterLive
@@ -1287,14 +1317,32 @@ describe("ssh tunnel scripts", () => {
     }),
   );
 
-  it.live("concurrent launches on one remote home record the server that owns it", () =>
-    // The second row's server never publishes server-runtime.json.
-    Effect.forEach([1_500, null, "wrapper"] as const, (variant) =>
+  it.effect("reuses another alias's managed server when runtime metadata is missing", () =>
+    Effect.gen(function* () {
+      const result = runLauncher(yield* captureLauncher, {
+        recordedKind: "managed",
+        launchTarget: "other-alias",
+      });
+      assert.deepEqual(result.output, { remotePort: 5999, serverKind: "external" });
+      assert.isFalse(result.events.some((event) => event.startsWith("start ")));
+      assert.isFalse(result.events.some((event) => event.startsWith("kill ")));
+    }),
+  );
+});
+
+// MSYS shell PIDs differ from native Node PIDs and its ps cannot trace wrapper parents.
+describe.runIf(HostProcess.Platform.defaultValue() !== "win32")("POSIX server ownership", () => {
+  it.live.each([
+    { scenario: "publishes its runtime late", publishDelayMs: 1_500, useWrapper: false },
+    { scenario: "never publishes its runtime", publishDelayMs: null, useWrapper: false },
+    { scenario: "runs behind a wrapper", publishDelayMs: 0, useWrapper: true },
+  ])(
+    "concurrent launches on one remote home record the owner when it $scenario",
+    ({ publishDelayMs, useWrapper }) =>
       Effect.gen(function* () {
-        const publishDelayMs = variant === "wrapper" ? 0 : variant;
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-ssh-launch-" });
+        const home = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-ssh-launch-" });
         const serversFile = path.join(home, "servers");
         yield* Effect.addFinalizer(() =>
           fs.readFileString(serversFile).pipe(
@@ -1308,8 +1356,8 @@ describe("ssh tunnel scripts", () => {
             Effect.ignore,
           ),
         );
-        const serverScript = path.join(home, "fake-t3.cjs");
-        yield* fs.writeFileString(serverScript, fakeCoByteServe(publishDelayMs));
+        const serverScript = path.join(home, "fake-raylane.cjs");
+        yield* fs.writeFileString(serverScript, fakeRaylaneServe(publishDelayMs));
         const wrapperScript = path.join(home, "wrapper.cjs");
         yield* fs.writeFileString(
           wrapperScript,
@@ -1317,7 +1365,7 @@ describe("ssh tunnel scripts", () => {
 child.on("exit", (code) => process.exit(code ?? 1));`,
         );
         // A launch that died holding the lock must not block or double-admit later ones.
-        const launchLock = path.join(home, ".cobyte", "ssh-launch", ".launch.lock");
+        const launchLock = path.join(home, ".raylane", "ssh-launch", ".launch.lock");
         yield* fs.makeDirectory(path.dirname(launchLock), { recursive: true });
         yield* fs.writeFileString(launchLock, "999999999\n");
         const targets = [
@@ -1329,13 +1377,13 @@ child.on("exit", (code) => process.exit(code ?? 1));`,
           targets,
           (target) =>
             SshTunnel.launchOrReuseRemoteServer(target, undefined, {
-              nodeScriptPath: variant === "wrapper" ? wrapperScript : serverScript,
+              nodeScriptPath: useWrapper ? wrapperScript : serverScript,
             }),
           { concurrency: "unbounded" },
         ).pipe(Effect.provide(localRemoteShellLayer(home)));
 
         const ownerPid = Number(
-          yield* fs.readFileString(path.join(home, ".cobyte", "userdata", "server.lock")),
+          yield* fs.readFileString(path.join(home, ".raylane", "userdata", "server.lock")),
         );
         assert.sameMembers(
           launches.map((launch) => launch.remoteServerKind),
@@ -1349,7 +1397,7 @@ child.on("exit", (code) => process.exit(code ?? 1));`,
           if (launch.remoteServerKind !== "managed") continue;
           const stateKey = yield* remoteStateKey(targets[index]!);
           const recordedPid = yield* fs.readFileString(
-            path.join(home, ".cobyte", "ssh-launch", stateKey, "pid"),
+            path.join(home, ".raylane", "ssh-launch", stateKey, "pid"),
           );
           assert.equal(
             Number(recordedPid.trim()),
@@ -1358,8 +1406,7 @@ child.on("exit", (code) => process.exit(code ?? 1));`,
           );
         }
         assert.isFalse(yield* fs.exists(launchLock));
-      }).pipe(Effect.scoped),
-    ).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+      }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
 });
 
@@ -1407,9 +1454,9 @@ server.listen(Number(flag("--port") ?? 0), "127.0.0.1", () => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const realSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-stale-pid-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-stale-pid-" });
       const home = `${root}/home`;
-      const fakeServer = `${root}/fake-t3.cjs`;
+      const fakeServer = `${root}/fake-raylane.cjs`;
       yield* fs.makeDirectory(home, { recursive: true });
       yield* fs.writeFileString(fakeServer, FAKE_SERVER);
       // Runs the remote command locally under the temp HOME. setsid keeps a launched server alive
@@ -1452,7 +1499,7 @@ server.listen(Number(flag("--port") ?? 0), "127.0.0.1", () => {
         holderPort,
         sshAsLocalShell,
         staleId: staleId === "an unrelated process" ? holder.pid : tid,
-        stateDir: `${home}/.cobyte/ssh-launch/${yield* remoteStateKey(target)}`,
+        stateDir: `${home}/.raylane/ssh-launch/${yield* remoteStateKey(target)}`,
       };
     });
 
@@ -1486,7 +1533,7 @@ server.listen(Number(flag("--port") ?? 0), "127.0.0.1", () => {
       // Reboot: our server is gone and its recorded PID now names something that
       // answers on the recorded port.
       process.kill(firstPid, "SIGKILL");
-      yield* fs.remove(`${home}/.cobyte/userdata/server-runtime.json`);
+      yield* fs.remove(`${home}/.raylane/userdata/server-runtime.json`);
       yield* fs.writeFileString(`${stateDir}/pid`, `${staleId}\n`);
       yield* fs.writeFileString(`${stateDir}/port`, `${holderPort}\n`);
 
@@ -1526,7 +1573,7 @@ server.listen(Number(flag("--port") ?? 0), "127.0.0.1", () => {
       const error = yield* Effect.flip(launch);
       assert.include(
         error.message,
-        `The previous remote CoByte server (PID ${pid}) is still shutting down.`,
+        `The previous remote Raylane server (PID ${pid}) is still shutting down.`,
       );
       assert.isTrue(yield* isRunning(pid), "the launcher signalled the stopping server");
     }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
@@ -1536,7 +1583,7 @@ server.listen(Number(flag("--port") ?? 0), "127.0.0.1", () => {
     Effect.gen(function* () {
       const { fs, home, fakeServer, sshAsLocalShell, stateDir } =
         yield* prepare("an unrelated process");
-      const updatedServer = `${home}/fake-t3-next.cjs`;
+      const updatedServer = `${home}/fake-raylane-next.cjs`;
       yield* fs.writeFileString(updatedServer, FAKE_SERVER);
       const renamed = { ...target, alias: "devbox-renamed" };
       const launch = (
@@ -1551,7 +1598,7 @@ server.listen(Number(flag("--port") ?? 0), "127.0.0.1", () => {
           launcherId,
         ).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, sshAsLocalShell));
       const runtimePid = fs
-        .readFileString(`${home}/.cobyte/userdata/server-runtime.json`)
+        .readFileString(`${home}/.raylane/userdata/server-runtime.json`)
         .pipe(Effect.map((runtime) => Number(JSON.parse(runtime).pid)));
       const launchedPids: Array<number> = [];
       yield* Effect.addFinalizer(() =>
@@ -1628,7 +1675,7 @@ server.listen(Number(flag("--port") ?? 0), "127.0.0.1", () => {
             launcherId,
           ).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, sshAsLocalShell));
         const runtimePid = fs
-          .readFileString(`${home}/.cobyte/userdata/server-runtime.json`)
+          .readFileString(`${home}/.raylane/userdata/server-runtime.json`)
           .pipe(Effect.map((runtime) => Number(JSON.parse(runtime).pid)));
 
         assert.equal((yield* launch("a".repeat(32))).remoteServerKind, "managed");
@@ -1700,10 +1747,10 @@ server.listen(Number(flag("--port") ?? 0), "127.0.0.1", () => {
 
 // Reuse decisions live in generated shell, so drive the real launch script in
 // a temporary HOME. Each archive version gets a pre-installed fake runtime
-// whose server writes the default runtime file the way `t3 serve` does.
+// whose server writes the default runtime file the way `raylane serve` does.
 describe("archive launch script", () => {
   const windowsHost = HostProcess.Platform.defaultValue() === "win32";
-  const FAKE_T3 = `const fs = require("node:fs");
+  const FAKE_RAYLANE = `const fs = require("node:fs");
 const http = require("node:http");
 const net = require("node:net");
 const path = require("node:path");
@@ -1809,33 +1856,33 @@ const canBind = (port) =>
 
   // Installs a fake runtime per version so the runner never downloads. The
   // seeded remembered port keeps the test off the default 3773, which a live
-  // T3 on this machine may own.
+  // Raylane on this machine may own.
   const prepareLaunch = (versions: ReadonlyArray<string>) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-archive-launch-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-archive-launch-" });
       const home = `${root}/home`;
-      const stateDir = `${home}/.cobyte/ssh-launch/test-state`;
-      const fakeT3 = `${root}/fake-t3.cjs`;
+      const stateDir = `${home}/.raylane/ssh-launch/test-state`;
+      const fakeRaylane = `${root}/fake-raylane.cjs`;
       yield* fs.makeDirectory(stateDir, { recursive: true });
       yield* fs.writeFileString(`${stateDir}/port`, `${yield* freeLoopbackPort}\n`);
-      yield* fs.writeFileString(fakeT3, FAKE_T3);
+      yield* fs.writeFileString(fakeRaylane, FAKE_RAYLANE);
       for (const version of versions) {
-        const runtimeDir = `${home}/.cobyte/runtime/versions/${version}`;
+        const runtimeDir = `${home}/.raylane/runtime/versions/${version}`;
         yield* fs.makeDirectory(runtimeDir, { recursive: true });
         // The runner gets only HOME, so `node` would resolve on sh's default PATH, which may not have it.
         yield* fs.writeFileString(
-          `${runtimeDir}/t3`,
-          `#!/bin/sh\nexec '${process.execPath}' '${fakeT3}' '${version}' "$@"\n`,
+          `${runtimeDir}/raylane`,
+          `#!/bin/sh\nexec '${process.execPath}' '${fakeRaylane}' '${version}' "$@"\n`,
         );
-        yield* fs.chmod(`${runtimeDir}/t3`, 0o755);
+        yield* fs.chmod(`${runtimeDir}/raylane`, 0o755);
         yield* fs.writeFileString(`${runtimeDir}/.install-complete`, `${version}\n`);
       }
       const readManagedPid = fs
         .readFileString(`${stateDir}/pid`)
         .pipe(Effect.map((pid) => Number(pid.trim())));
       const readServerVersion = fs
-        .readFileString(`${home}/.cobyte/userdata/server-runtime.json`)
+        .readFileString(`${home}/.raylane/userdata/server-runtime.json`)
         .pipe(Effect.map((raw) => (JSON.parse(raw) as { serverVersion: string }).serverVersion));
       // Launched servers outlive the script, so stop each PID it recorded.
       const launchedPids = new Set<number>();
@@ -1881,15 +1928,15 @@ const canBind = (port) =>
       }).pipe(Effect.provide(NodeServices.layer)),
   );
 
-  // An NFS home can carry a ~/.cobyte symlink whose target exists only on another host.
-  it.live.skipIf(windowsHost)("launches through a ~/.cobyte symlink whose target is missing", () =>
+  // An NFS home can carry a ~/.raylane symlink whose target exists only on another host.
+  it.live.skipIf(windowsHost)("launches through a ~/.raylane symlink whose target is missing", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-dangling-home-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-dangling-home-" });
       const home = `${root}/home`;
-      const target = `${root}/shared/t3`;
+      const target = `${root}/shared/raylane`;
       yield* fs.makeDirectory(home, { recursive: true });
-      yield* fs.symlink(target, `${home}/.cobyte`);
+      yield* fs.symlink(target, `${home}/.raylane`);
       const launch = `${root}/launch.sh`;
       yield* fs.writeFileString(
         launch,

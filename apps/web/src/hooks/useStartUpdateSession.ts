@@ -1,10 +1,10 @@
 import { RegistryContext } from "@effect/atom-react";
-import { scopeProjectRef, scopeThreadRef } from "@cobyte/client-runtime/environment";
+import { scopeProjectRef, scopeThreadRef } from "@raylane/client-runtime/environment";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
-import type { EnvironmentProject } from "@cobyte/client-runtime/state/shell";
+} from "@raylane/client-runtime/state/runtime";
+import type { EnvironmentProject } from "@raylane/client-runtime/state/shell";
 import {
   CommandId,
   DEFAULT_SERVER_SETTINGS,
@@ -16,13 +16,13 @@ import {
   type ServerSettings,
   type ScopedThreadRef,
   type ThreadId,
-} from "@cobyte/contracts";
-import type { UnifiedSettings } from "@cobyte/contracts/settings";
-import { createModelSelection } from "@cobyte/shared/model";
-import { resolveProjectSettings } from "@cobyte/shared/projectSettings";
-import { resolveModelPreferences } from "@cobyte/shared/serverSettings";
-import type { UiLanguage } from "@cobyte/shared/uiLanguage";
-import { resolveNewThreadModelSelection } from "@cobyte/shared/usageLimits";
+} from "@raylane/contracts";
+import type { UnifiedSettings } from "@raylane/contracts/settings";
+import { createModelSelection } from "@raylane/shared/model";
+import { resolveProjectSettings } from "@raylane/shared/projectSettings";
+import { resolveModelPreferences } from "@raylane/shared/serverSettings";
+import type { UiLanguage } from "@raylane/shared/uiLanguage";
+import { resolveNewThreadModelSelection } from "@raylane/shared/usageLimits";
 import { type AnyRouter, useRouter } from "@tanstack/react-router";
 import { useContext, useSyncExternalStore } from "react";
 
@@ -146,7 +146,7 @@ export function resolveCandidateUpdateWorkspaceRoots(
   targetEnvironmentId?: EnvironmentId | null,
 ): ReadonlyArray<string> {
   const normalizedRepository = repository?.trim().toLowerCase() ?? "";
-  const repoLeaf = normalizedRepository.split("/").filter(Boolean).at(-1) ?? "cobyte";
+  const repoLeaf = normalizedRepository.split("/").filter(Boolean).at(-1) ?? "raylane";
   const exactMatches: string[] = [];
   const nameMatches: string[] = [];
   const seenExactKeys = new Set<string>();
@@ -224,7 +224,8 @@ export function buildUpdateSessionPayload(input: {
   const language: UiLanguage = input.language ?? "zh-CN";
   const candidateRoots = input.candidateWorkspaceRoots ?? [];
   const { build, upstream, repository, preferences } = state;
-  const branch = build.sourceBranch ?? "develop";
+  const branch =
+    !build.sourceBranch || build.sourceBranch === "develop" ? "main" : build.sourceBranch;
   const currentRev = shortRevision(build.sourceRevision) ?? "unknown";
   const platformInspection = (
     language === "en"
@@ -263,7 +264,7 @@ export function buildUpdateSessionPayload(input: {
     const candidatePathsSection =
       candidateRoots.length > 0
         ? `Candidate local repository paths (verify first):\n${candidateRoots.map((root) => `- \`${root}\``).join("\n")}`
-        : "Candidate local repository paths: Locate the local CoByte checkout on this machine first.";
+        : "Candidate local repository paths: Locate the local Raylane checkout on this machine first.";
     const sourcePathNote = preferences.sourcePath
       ? `- Configured local source checkout: \`${preferences.sourcePath}\``
       : null;
@@ -273,8 +274,8 @@ export function buildUpdateSessionPayload(input: {
       const latestVersion = upstream.latest ?? "latest";
       const isAvailable = upstream.status === "available";
       const titleSeed = isAvailable
-        ? `Upstream CoByte update (${currentVersion} → ${latestVersion})`
-        : `Upstream CoByte check & sync (${currentVersion})`;
+        ? `Upstream Raylane update (${currentVersion} → ${latestVersion})`
+        : `Upstream Raylane check & sync (${currentVersion})`;
       const releaseItems = (upstream.releaseNotes?.items ?? []).slice(0, 12);
       const releaseNotesBlock =
         releaseItems.length > 0
@@ -285,34 +286,34 @@ export function buildUpdateSessionPayload(input: {
           : null;
 
       const prompt = [
-        `Please help me inspect and sync **Upstream CoByte (\`kaku1210/CoByte\`)** into my local **CoByte** repository.`,
+        `Please help me inspect and sync **Upstream Raylane (\`imTingFeng/Raylane\`)** into my local **Raylane** repository.`,
         `### Detected Build & Update Context`,
-        `- Update source: Upstream repository (\`kaku1210/CoByte\`), status: \`${upstream.status}\``,
+        `- Update source: Upstream repository (\`imTingFeng/Raylane\`), status: \`${upstream.status}\``,
         `- Current upstream baseline: \`${currentVersion}\``,
         `- Detected upstream version: \`${latestVersion}\`${upstream.majorUpdate ? " (major update)" : ""}`,
         ...(upstream.url ? [`- Upstream release URL: ${upstream.url}`] : []),
-        `- Current CoByte build: \`${build.artifactVersion}\` (branch: \`${branch}\`, commit: \`${currentRev}\`${build.sourceDirty ? ", built with uncommitted changes" : ""})`,
-        `- Personal remote repository: \`${build.repository ?? "kaku1210/CoByte"}\``,
+        `- Current Raylane build: \`${build.artifactVersion}\` (branch: \`${branch}\`, commit: \`${currentRev}\`${build.sourceDirty ? ", built with uncommitted changes" : ""})`,
+        `- Personal remote repository: \`${build.repository ?? "imTingFeng/Raylane"}\``,
         ...(sourcePathNote ? [sourcePathNote] : []),
         `- ${candidatePathsSection}`,
         ...(releaseNotesBlock ? [releaseNotesBlock] : []),
         `### Follow This Strict Two-Stage Confirmation Workflow`,
         `#### Stage 1: Read-Only Inspection & Confirmation (Run immediately, then pause and wait for my confirmation)`,
-        `1. Verify the local CoByte checkout path and inspect \`git remote -v\` (check \`origin\` and whether \`upstream\` points to \`https://github.com/kaku1210/CoByte.git\`).`,
-        `2. Inspect local working tree state: \`git status --short\`, current branch, uncommitted/untracked files, and local \`develop\` / \`main\` divergence.`,
+        `1. Verify the local Raylane checkout path and inspect \`git remote -v\` (check \`origin\` and whether \`upstream\` points to \`https://github.com/imTingFeng/Raylane.git\`).`,
+        `2. Inspect the current branch, local changes, untracked files and any divergence between \`main\` and \`origin/main\`.`,
         `3. Run \`git fetch --all --tags\` only (**do NOT merge, rebase, reset, clean, or modify working tree files in Stage 1**).`,
         platformInspection,
         `5. Report your findings and ask for my confirmation on:`,
         `   - The verified local repository path;`,
         `   - The verified release ref/tag or pinned upstream commit SHA to merge, including any separately identified mobile release source; do not invent a tag from a displayed version;`,
         `   - How to handle any local uncommitted changes (commit first, temporary \`git stash\` with restoration plan, or leave untouched; never run destructive git commands without explicit approval);`,
-        `   - Target branches to update and push (\`develop\` and \`main\`).`,
+        `   - A short-lived source branch and a PR targeting \`main\`.`,
         `   - The affected platforms, required checks/packages, target hosts, update order, and unresolved compatibility risks.`,
         `#### Stage 2: Merge, Verify & Push (Wait for my confirmation before executing)`,
-        `1. Handle local changes as confirmed, switch to \`develop\`, and merge the confirmed upstream target.`,
-        `2. Resolve any conflicts while preserving CoByte customizations (\`packages/shared/src/i18n\`, \`DesktopUpdateCenter\`, mobile adaptations, etc.).`,
+        `1. Handle local changes as confirmed. Start a short-lived branch from the latest \`origin/main\` and integrate the confirmed changes there.`,
+        `2. Resolve any conflicts while preserving Raylane customizations (\`packages/shared/src/i18n\`, \`DesktopUpdateCenter\`, mobile adaptations, etc.).`,
         `3. Inspect \`package.json\` (\`packageManager\` / scripts) and use the supported toolchain for the required checks and affected PC/mobile/server workflows. Install dependencies only when changed inputs require it and authorization covers it. Typechecking alone does not validate client-server compatibility or device behavior.`,
-        `4. Commit and push to \`origin/develop\`, then merge and push to \`origin/main\`, restoring any temporary stash if requested.`,
+        `4. Only with authorization, commit and push the short-lived branch and open a PR targeting \`main\`. Require a passing \`Check\` and maintainer confirmation before squash merge. Restore any agreed stash.`,
         platformDelivery,
       ].join("\n\n");
 
@@ -323,8 +324,8 @@ export function buildUpdateSessionPayload(input: {
     const latestCommit = shortRevision(repository.latest) ?? "latest";
     const isAvailable = repository.status === "available" || repository.status === "diverged";
     const titleSeed = isAvailable
-      ? `CoByte repo sync (${branch}: ${currentCommit} → ${latestCommit})`
-      : `CoByte repo check & sync (${branch}: ${currentCommit})`;
+      ? `Raylane repo sync (${branch}: ${currentCommit} → ${latestCommit})`
+      : `Raylane repo check & sync (${branch}: ${currentCommit})`;
     const commits = (repository.commits ?? []).slice(0, 12);
     const commitsBlock =
       commits.length > 0
@@ -338,9 +339,9 @@ export function buildUpdateSessionPayload(input: {
         : null;
 
     const prompt = [
-      `Please help me inspect and sync updates from my **CoByte remote repository (\`${build.repository ?? "kaku1210/CoByte"}\`)** into my local checkout.`,
+      `Please help me inspect and sync updates from my **Raylane remote repository (\`${build.repository ?? "imTingFeng/Raylane"}\`)** into my local checkout.`,
       `### Detected Build & Update Context`,
-      `- Update source: Personal remote repository (\`${build.repository ?? "kaku1210/CoByte"}\`), status: \`${repository.status}\``,
+      `- Update source: Personal remote repository (\`${build.repository ?? "imTingFeng/Raylane"}\`), status: \`${repository.status}\``,
       `- Target branch: \`${branch}\``,
       `- Current build commit: \`${currentCommit}\` (build: \`${build.artifactVersion}\`${build.sourceDirty ? ", built with uncommitted changes" : ""})`,
       `- Detected remote commit: \`${latestCommit}\``,
@@ -350,17 +351,17 @@ export function buildUpdateSessionPayload(input: {
       ...(commitsBlock ? [commitsBlock] : []),
       `### Follow This Strict Two-Stage Confirmation Workflow`,
       `#### Stage 1: Read-Only Inspection & Confirmation (Run immediately, then pause and wait for my confirmation)`,
-      `1. Verify the local CoByte checkout path and inspect \`git remote -v\`.`,
+      `1. Verify the local Raylane checkout path and inspect \`git remote -v\`.`,
       `2. Inspect \`git status --short\`, current branch, uncommitted/untracked files, and unpushed local commits.`,
       `3. Run \`git fetch origin\` only (**do NOT pull, merge, rebase, or modify working tree files in Stage 1**).`,
       platformInspection,
       `5. Report your findings and ask for my confirmation on:`,
       `   - The verified local repository path;`,
-      `   - Exact incoming commits on \`origin/develop\` and \`origin/main\`;`,
+      `   - Exact incoming commits on \`origin/main\` and any divergence from the current branch;`,
       `   - How to handle any local uncommitted changes or branch divergence (never run destructive git commands without explicit approval).`,
       `   - The affected platforms, required checks/packages, target hosts, update order, and unresolved compatibility risks.`,
       `#### Stage 2: Sync, Verify & Build Confirmation (Wait for my confirmation before executing)`,
-      `1. Sync \`origin/develop\` and \`origin/main\` into the local branches as confirmed (keeping \`develop\` checked out), and restore any temporary stash if used.`,
+      `1. Fast-forward local \`main\` from \`origin/main\` as confirmed. Stop on divergence, preserve local work and restore any agreed stash.`,
       `2. Inspect \`package.json\` (\`packageManager\` / scripts) and use the supported toolchain for the required checks and affected PC/mobile/server workflows. Install dependencies only when changed inputs require it and authorization covers it. Typechecking alone does not validate client-server compatibility or device behavior.`,
       platformDelivery,
     ].join("\n\n");
@@ -371,7 +372,7 @@ export function buildUpdateSessionPayload(input: {
   const candidatePathsSection =
     candidateRoots.length > 0
       ? `候选本地仓库路径（请先核实）：\n${candidateRoots.map((root) => `- \`${root}\``).join("\n")}`
-      : "候选本地仓库路径：请先在本机工作区或常见项目目录中定位 CoByte 源码仓库。";
+      : "候选本地仓库路径：请先在本机工作区或常见项目目录中定位 Raylane 源码仓库。";
 
   const sourcePathNote = preferences.sourcePath
     ? `- 已配置的本地源码仓库：\`${preferences.sourcePath}\``
@@ -382,8 +383,8 @@ export function buildUpdateSessionPayload(input: {
     const latestVersion = upstream.latest ?? "latest";
     const isAvailable = upstream.status === "available";
     const titleSeed = isAvailable
-      ? `上游 CoByte 更新 (${currentVersion} → ${latestVersion})`
-      : `上游 CoByte 检查与同步 (${currentVersion})`;
+      ? `上游 Raylane 更新 (${currentVersion} → ${latestVersion})`
+      : `上游 Raylane 检查与同步 (${currentVersion})`;
     const releaseItems = (upstream.releaseNotes?.items ?? []).slice(0, 12);
     const releaseNotesBlock =
       releaseItems.length > 0
@@ -395,34 +396,34 @@ export function buildUpdateSessionPayload(input: {
       : `当前检测状态为 \`${upstream.status}\`（展示版本：\`${latestVersion}\`），请执行手动巡检与同步核对`;
 
     const prompt = [
-      `请协助我完成 **CoByte 检查并同步上游 CoByte (\`kaku1210/CoByte\`) 更新** 的流程。`,
+      `请协助我完成 **Raylane 检查并同步上游 Raylane (\`imTingFeng/Raylane\`) 更新** 的流程。`,
       `### 当前检测到的版本与构建上下文`,
-      `- 更新类型：上游仓库 (\`kaku1210/CoByte\`)，检测状态：\`${upstream.status}\``,
+      `- 更新类型：上游仓库 (\`imTingFeng/Raylane\`)，检测状态：\`${upstream.status}\``,
       `- 当前上游基线版本：\`${currentVersion}\``,
       `- 上游版本状态：${statusDescription}`,
       ...(upstream.url ? [`- 上游发布链接：${upstream.url}`] : []),
-      `- 当前 CoByte 构建版本：\`${build.artifactVersion}\`（分支：\`${branch}\`，提交：\`${currentRev}\`${build.sourceDirty ? "，构建时含未提交改动" : ""}）`,
-      `- 个人远端仓库：\`${build.repository ?? "kaku1210/CoByte"}\``,
+      `- 当前 Raylane 构建版本：\`${build.artifactVersion}\`（分支：\`${branch}\`，提交：\`${currentRev}\`${build.sourceDirty ? "，构建时含未提交改动" : ""}）`,
+      `- 个人远端仓库：\`${build.repository ?? "imTingFeng/Raylane"}\``,
       ...(sourcePathNote ? [sourcePathNote] : []),
       `- ${candidatePathsSection}`,
       ...(releaseNotesBlock ? [releaseNotesBlock] : []),
       `### 请严格按以下两阶段确认流程执行`,
       `#### 第一阶段：只读巡检与变更确认（立即执行，完成后必须暂停并等待我确认）`,
-      `1. 定位并核实本地 CoByte 源码仓库目录，检查 \`git remote -v\`（确认 \`origin\` 与 \`upstream\` 是否存在，若无 \`upstream\` 记录待添加地址 \`https://github.com/kaku1210/CoByte.git\`）。`,
-      `2. 检查本地工作区状态：运行 \`git status --short\`、查看当前所在分支、检查本地 \`develop\` 与 \`main\` 分支是否有未提交修改、未跟踪文件或未推送提交。`,
+      `1. 定位并核实本地 Raylane 源码仓库目录，检查 \`git remote -v\`（确认 \`origin\` 与 \`upstream\` 是否存在，若无 \`upstream\` 记录待添加地址 \`https://github.com/imTingFeng/Raylane.git\`）。`,
+      `2. 检查当前分支、未提交改动、未跟踪文件及本地 \`main\` 与 \`origin/main\` 的差异。`,
       `3. 执行 \`git fetch --all --tags\` 获取远端最新引用（**注意：第一阶段仅允许只读检查与 fetch，严禁直接执行 merge / rebase / reset / clean 或修改任何工作区文件**）。`,
       platformInspection,
       `5. 核实官方发布对应引用与 \`upstream/main\` 的具体提交 SHA 及差异范围，评估与 Plus 二开功能的冲突点，向我汇报并请求确认以下事项：`,
       `   - 核实后的本地仓库路径；`,
       `   - 核实后的发布引用/标签或固定的上游提交 SHA，包括另行确认的移动端发布源码；不能仅凭展示版本编造标签；`,
       `   - 本地未提交改动的处理方式（先提交、先 \`git stash push -u\` 并在合并后恢复，还是保持不动；未经我明确同意严禁执行丢弃改动的破坏性操作）；`,
-      `   - 目标更新与推送分支（\`develop\` 与 \`main\`）。`,
+      `   - 用于整合的短期分支和目标为 \`main\` 的 PR。`,
       `   - 受影响平台、所需验证与产物、目标主机、更新顺序及尚未解决的兼容风险。`,
       `#### 第二阶段：合并上游、验证与推送（必须收到我的明确确认后再执行）`,
-      `1. 按我确认的方式处理本地改动，切换到 \`develop\` 分支并与 \`origin/develop\` 同步后合并已确认的上游目标引用。`,
-      `2. 若出现代码冲突，完整保留 CoByte 二开能力并融合上游改动。`,
+      `1. 按确认方案保护本地改动，从最新 \`origin/main\` 创建短期分支，在该分支整合已确认的改动。`,
+      `2. 若出现代码冲突，完整保留 Raylane 二开能力并融合上游改动。`,
       `3. 检查 \`package.json\` 中的 \`packageManager\` 与脚本，使用仓库支持的工具链完成必要检查及受影响的 PC/移动端/服务端流程验证。仅在输入变化确有需要且授权涵盖时安装依赖；类型检查不能代替跨端兼容或设备验证。`,
-      `4. 将验证通过的合并结果提交并推送到 \`origin/develop\`，再同步合并推送到 \`origin/main\`；若此前使用了临时 \`git stash\`，按确认方案恢复。`,
+      `4. 获明确授权后，提交并推送短期分支，创建目标为 \`main\` 的 PR。仅在 \`Check\` 通过并获维护者确认后 squash 合并。按约定恢复暂存的改动。`,
       platformDelivery,
     ].join("\n\n");
 
@@ -433,8 +434,8 @@ export function buildUpdateSessionPayload(input: {
   const latestCommit = shortRevision(repository.latest) ?? "latest";
   const isAvailable = repository.status === "available" || repository.status === "diverged";
   const titleSeed = isAvailable
-    ? `CoByte 仓库同步 (${branch}: ${currentCommit} → ${latestCommit})`
-    : `CoByte 仓库检查与同步 (${branch}: ${currentCommit})`;
+    ? `Raylane 仓库同步 (${branch}: ${currentCommit} → ${latestCommit})`
+    : `Raylane 仓库检查与同步 (${branch}: ${currentCommit})`;
   const commits = (repository.commits ?? []).slice(0, 12);
   const commitsBlock =
     commits.length > 0
@@ -455,9 +456,9 @@ export function buildUpdateSessionPayload(input: {
         : `当前检测状态为 \`${repository.status}\`（远端提交：\`${latestCommit}\`），请执行手动巡检与同步核对`;
 
   const prompt = [
-    `请协助我完成 **CoByte 远端仓库 (\`${build.repository ?? "kaku1210/CoByte"}\`) 更新检查与本地同步** 的流程。`,
+    `请协助我完成 **Raylane 远端仓库 (\`${build.repository ?? "imTingFeng/Raylane"}\`) 更新检查与本地同步** 的流程。`,
     `### 当前检测到的版本与构建上下文`,
-    `- 更新类型：个人远端仓库 (\`${build.repository ?? "kaku1210/CoByte"}\`)，检测状态：\`${repository.status}\``,
+    `- 更新类型：个人远端仓库 (\`${build.repository ?? "imTingFeng/Raylane"}\`)，检测状态：\`${repository.status}\``,
     `- 目标分支：\`${branch}\``,
     `- 当前构建提交：\`${currentCommit}\`（构建版本：\`${build.artifactVersion}\`${build.sourceDirty ? "，构建时含未提交改动" : ""}）`,
     `- 远端仓库状态：${repoStatusDescription}`,
@@ -467,17 +468,17 @@ export function buildUpdateSessionPayload(input: {
     ...(commitsBlock ? [commitsBlock] : []),
     `### 请严格按以下两阶段确认流程执行`,
     `#### 第一阶段：只读巡检与变更确认（立即执行，完成后必须暂停并等待我确认）`,
-    `1. 定位并核实本地 CoByte 源码仓库目录，确认 \`git remote -v\`。`,
+    `1. 定位并核实本地 Raylane 源码仓库目录，确认 \`git remote -v\`。`,
     `2. 检查本地工作区状态：运行 \`git status --short\`、查看当前所在分支、检查是否有未提交修改、未跟踪文件或本地未推送提交。`,
-    `3. 执行 \`git fetch origin\` 获取远端最新分支引用，对比本地 \`develop\` / \`main\` 与 \`origin/develop\` / \`origin/main\` 的提交差异（**注意：第一阶段仅允许只读检查与 fetch，严禁直接执行 pull / merge / rebase / reset 或修改工作区文件**）。`,
+    `3. 仅执行 \`git fetch origin\` 更新引用，核对本地 \`main\` 与 \`origin/main\` 的差异。第一阶段禁止 pull、merge、rebase、reset 或修改工作区文件。`,
     platformInspection,
     `5. 向我汇报检查结果并请求确认以下事项：`,
     `   - 核实后的本地仓库路径；`,
-    `   - \`origin/develop\` 与 \`origin/main\` 待同步的精确提交范围；`,
+    `   - \`origin/main\` 待同步的精确提交范围及当前分支的分叉情况；`,
     `   - 本地未提交改动或分叉的处理方式（如先提交、先 \`git stash push -u\` 并在同步后恢复、快进合并或 rebase；未经我明确同意严禁执行破坏性重置命令）。`,
     `   - 受影响平台、所需验证与产物、目标主机、更新顺序及尚未解决的兼容风险。`,
     `#### 第二阶段：拉取同步、验证与构建确认（必须收到我的明确确认后再执行）`,
-    `1. 按我确认的方式处理本地工作区，将 \`origin/develop\` 和 \`origin/main\` 同步到本地对应分支（保持工作分支在 \`develop\`），并在需要时恢复临时 \`git stash\`。`,
+    `1. 按确认方案保护本地工作区，从 \`origin/main\` 快进更新本地 \`main\`。如有分叉就停止并报告，按约定恢复暂存的改动。`,
     `2. 若存在冲突，协助我解决冲突并保留正确改动。`,
     `3. 检查 \`package.json\` 中的 \`packageManager\` 与脚本，使用仓库支持的工具链完成必要检查及受影响的 PC/移动端/服务端流程验证。仅在输入变化确有需要且授权涵盖时安装依赖；类型检查不能代替跨端兼容或设备验证。`,
     platformDelivery,

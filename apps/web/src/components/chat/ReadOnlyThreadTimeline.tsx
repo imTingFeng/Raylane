@@ -3,13 +3,13 @@ import {
   deriveRunlessWorkStartedAt,
   deriveThreadActivityRun,
   deriveThreadStructureRuntime,
-} from "@cobyte/client-runtime/state/thread-execution";
-import { createQuestionHistoryProjector } from "@cobyte/client-runtime/state/thread-requests";
+} from "@raylane/client-runtime/state/thread-execution";
+import { createQuestionHistoryProjector } from "@raylane/client-runtime/state/thread-requests";
 import {
   EnvironmentId,
   type OrchestrationV2ProjectedTurnItem,
   type OrchestrationV2ThreadProjection,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useRef, useState, type ReactNode } from "react";
 
 import { useIncrementalTimelineEntries } from "~/hooks/useIncrementalTimelineEntries";

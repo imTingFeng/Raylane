@@ -3,8 +3,8 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
-import { COBYTE_HOME } from "../e2e.config.ts";
-import { runPromise, test, WEB } from "./cobyte.ts";
+import { RAYLANE_HOME } from "../e2e.config.ts";
+import { runPromise, test, WEB } from "./raylane.ts";
 
 const PREFIX = "Codex CLI command failed: ";
 const KEPT = `${PREFIX}${"The title model refused this request. ".repeat(10)}`.slice(0, 298);
@@ -23,10 +23,10 @@ test(
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         return {
-          fakeCodex: path.join(COBYTE_HOME, "bin/fake-codex"),
-          settingsPath: path.join(COBYTE_HOME, "userdata/settings.json"),
+          fakeCodex: path.join(RAYLANE_HOME, "bin/fake-codex"),
+          settingsPath: path.join(RAYLANE_HOME, "userdata/settings.json"),
           originalSettings: yield* fs.readFileString(
-            path.join(COBYTE_HOME, "userdata/settings.json"),
+            path.join(RAYLANE_HOME, "userdata/settings.json"),
           ),
         };
       }),

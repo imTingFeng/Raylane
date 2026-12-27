@@ -5,8 +5,8 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 
-import { expandHomePath } from "@cobyte/provider-core/server/pathExpansion";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import { expandHomePath } from "@raylane/provider-core/server/pathExpansion";
+import * as HostProcess from "@raylane/shared/HostProcess";
 
 export class WorkspaceRootNotExistsError extends Schema.TaggedError<WorkspaceRootNotExistsError>()(
   "WorkspaceRootNotExistsError",
@@ -101,7 +101,7 @@ export class WorkspacePaths extends Context.Service<
       WorkspacePathOutsideRootError
     >;
   }
->()("cobyte/workspace/WorkspacePaths") {}
+>()("raylane/workspace/WorkspacePaths") {}
 
 const make = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;

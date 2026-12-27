@@ -1,4 +1,4 @@
-import type { OrchestrationV2ThreadProjection, RunId, UsageSessionScope } from "@cobyte/contracts";
+import type { OrchestrationV2ThreadProjection, RunId, UsageSessionScope } from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 
 type Interval = readonly [number, number];

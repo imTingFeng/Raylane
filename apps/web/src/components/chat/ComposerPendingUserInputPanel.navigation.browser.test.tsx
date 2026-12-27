@@ -5,8 +5,8 @@ import {
   ThreadId,
   TurnItemId,
   type OrchestrationV2ThreadProjection,
-} from "@cobyte/contracts";
-import { makeThreadRequestsResolvedAnnouncer } from "@cobyte/client-runtime/state/thread-requests";
+} from "@raylane/contracts";
+import { makeThreadRequestsResolvedAnnouncer } from "@raylane/client-runtime/state/thread-requests";
 import { useLayoutEffect, useRef, type ComponentProps } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";

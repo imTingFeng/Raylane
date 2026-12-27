@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "Single source of truth for CoByte zero-telemetry static CI gate, Upstream Radar Stage 1 D-class demotion, and Egress Guard L1 default deny-list.",
+  "description": "Single source of truth for Raylane zero-telemetry static CI gate, Upstream Radar Stage 1 D-class demotion, and Egress Guard L1 default deny-list.",
   "deniedDomains": [
     "posthog.com",
     "us.i.posthog.com",

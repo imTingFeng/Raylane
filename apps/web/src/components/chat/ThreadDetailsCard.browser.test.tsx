@@ -1,7 +1,7 @@
 import "~/index.css";
 import { useThreadDetailsPreferences } from "./threadDetailsPreferences";
 import { StrictMode } from "react";
-import { EnvironmentId, ThreadId, type ScopedThreadRef } from "@cobyte/contracts";
+import { EnvironmentId, ThreadId, type ScopedThreadRef } from "@raylane/contracts";
 import { expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { act, render } from "../../../test/render";

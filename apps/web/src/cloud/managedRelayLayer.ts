@@ -1,4 +1,4 @@
-import { DpopProof, ManagedRelay } from "@cobyte/client-runtime/relay";
+import { DpopProof, ManagedRelay } from "@raylane/client-runtime/relay";
 import * as Layer from "effect/Layer";
 
 import { loadOrCreateProofKey } from "./dpop";

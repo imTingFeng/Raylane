@@ -3,8 +3,8 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Schema from "effect/Schema";
 
-import { COBYTE_HOME } from "../e2e.config.ts";
-import { runPromise, test, WEB } from "./cobyte.ts";
+import { RAYLANE_HOME } from "../e2e.config.ts";
+import { runPromise, test, WEB } from "./raylane.ts";
 
 const decodeSettings = Schema.decodeSync(
   Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
@@ -15,10 +15,10 @@ test(
   WEB,
   async ({ t3, app, screen }) => {
     await t3.project("settings-restore");
-    const settingsPath = `${COBYTE_HOME}/userdata/settings.json`;
-    const active = `${COBYTE_HOME}/active-settings`;
-    const previous = `${COBYTE_HOME}/old-settings`;
-    const restored = `${COBYTE_HOME}/restored-settings`;
+    const settingsPath = `${RAYLANE_HOME}/userdata/settings.json`;
+    const active = `${RAYLANE_HOME}/active-settings`;
+    const previous = `${RAYLANE_HOME}/old-settings`;
+    const restored = `${RAYLANE_HOME}/restored-settings`;
     const original = await runPromise(
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;

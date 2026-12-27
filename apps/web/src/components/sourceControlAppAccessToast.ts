@@ -1,6 +1,6 @@
-import type { EnvironmentId } from "@cobyte/contracts";
-import { appSignInTargetForRemote } from "@cobyte/client-runtime/source-control-clients";
-import { runAtomCommand } from "@cobyte/client-runtime/state/runtime";
+import type { EnvironmentId } from "@raylane/contracts";
+import { appSignInTargetForRemote } from "@raylane/client-runtime/source-control-clients";
+import { runAtomCommand } from "@raylane/client-runtime/state/runtime";
 import { msg } from "gt-react";
 
 import { m } from "../i18n/messages";

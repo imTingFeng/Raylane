@@ -15,22 +15,22 @@ function promptLinkErrorMessage(error: PromptLinkError, resolve: MFunctionType):
   switch (error) {
     case "prompt-too-long":
       return resolve(
-        msg("This prompt is longer than {maxLength} characters, so CoByte did not open it.", {
+        msg("This prompt is longer than {maxLength} characters, so Raylane did not open it.", {
           maxLength: PROMPT_LINK_MAX_PROMPT_LENGTH.toLocaleString("en-US"),
         }),
       );
     case "prompt-only-hidden":
       return resolve(
         msg(
-          "This prompt had only hidden characters, so it may be malicious. CoByte did not open it.",
+          "This prompt had only hidden characters, so it may be malicious. Raylane did not open it.",
         ),
       );
     case "unreadable-pull-request":
-      return resolve(msg("This link names a pull request CoByte cannot read."));
+      return resolve(msg("This link names a pull request Raylane cannot read."));
     case "missing-prompt":
       return resolve(msg("This link has no prompt."));
     case "unreadable-repository":
-      return resolve(msg("This link names a repository CoByte cannot read."));
+      return resolve(msg("This link names a repository Raylane cannot read."));
   }
 }
 

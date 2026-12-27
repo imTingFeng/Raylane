@@ -6,8 +6,8 @@ import type {
   OrchestrationV2Subagent,
   OrchestrationV2SubagentWorkflow,
   OrchestrationV2TurnItem,
-} from "@cobyte/contracts";
-import { isOrchestrationV2WorkActive, isProviderNativeSubagentThread } from "@cobyte/contracts";
+} from "@raylane/contracts";
+import { isOrchestrationV2WorkActive, isProviderNativeSubagentThread } from "@raylane/contracts";
 import { mFallback, msg } from "gt-i18n";
 import type { MFunctionType } from "gt-i18n/types";
 

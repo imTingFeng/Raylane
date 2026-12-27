@@ -5,7 +5,7 @@ import * as NodePath from "node:path";
 
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import type { PluginServerContext } from "@cobyte/plugin-sdk/server";
+import type { PluginServerContext } from "@raylane/plugin-sdk/server";
 
 import {
   createFixtureUpstreamSource,
@@ -31,7 +31,7 @@ function makeMockHeaders(entries: Readonly<Record<string, string>>) {
 
 describe("Upstream Radar Stage 1 patrol pipeline, triggers, security & CLI", () => {
   it("runs full Stage 1 GitHub REST patrol, skips known prSha file fetches, blocks D-class, and is idempotent", async () => {
-    const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-radar-pipe-"));
+    const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-radar-pipe-"));
     try {
       const ledgerPath = NodePath.join(tmp, "upstream-ledger.jsonl");
       const reportDir = NodePath.join(tmp, "reports");
@@ -264,7 +264,7 @@ describe("Upstream Radar Stage 1 patrol pipeline, triggers, security & CLI", () 
     assert.isFalse(badRef.ok);
 
     const goodRef = validateUpstreamRadarConfig({
-      githubTokenSecretRef: "cobyte.upstream_radar.github_token",
+      githubTokenSecretRef: "raylane.upstream_radar.github_token",
     });
     assert.isTrue(goodRef.ok);
 
@@ -296,7 +296,7 @@ describe("Upstream Radar Stage 1 patrol pipeline, triggers, security & CLI", () 
   });
 
   it("supports runtime manual patrol, Stage 2 gated proposals, and Class C card resolution", async () => {
-    const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-radar-rt-"));
+    const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-radar-rt-"));
     try {
       const ledgerPath = NodePath.join(tmp, "upstream-ledger.jsonl");
       const gatePath = NodePath.join(tmp, "stage-gate.json");
@@ -383,7 +383,7 @@ describe("Upstream Radar Stage 1 patrol pipeline, triggers, security & CLI", () 
     "activates server plugin, schedules daily-scan job, and records compact summary in plugin KV",
     () =>
       Effect.gen(function* () {
-        const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-radar-plugin-"));
+        const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-radar-plugin-"));
         try {
           const ledgerPath = NodePath.join(tmp, "upstream-ledger.jsonl");
           const kvStore = new Map<string, string>();
@@ -490,7 +490,7 @@ describe("Upstream Radar Stage 1 patrol pipeline, triggers, security & CLI", () 
     const badArg = parsePatrolCliArgs(["--unknown-flag"]);
     assert.isFalse(badArg.ok);
 
-    const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-radar-cli-"));
+    const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-radar-cli-"));
     try {
       const fixturePath = NodePath.join(tmp, "fixture.json");
       const ledgerPath = NodePath.join(tmp, "upstream-ledger.jsonl");
@@ -609,7 +609,7 @@ describe("Upstream Radar Stage 1 patrol pipeline, triggers, security & CLI", () 
     assert.isTrue(redirectBlocked);
 
     // 3. Large diff beyond maxDiffBytes still triggers D-class; missing patch marks diffComplete=false and omits durable ledger write.
-    const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-radar-sec-"));
+    const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-radar-sec-"));
     try {
       const ledgerPath = NodePath.join(tmp, "upstream-ledger.jsonl");
       const gatePath = NodePath.join(tmp, "stage-gate.json");
@@ -745,7 +745,7 @@ describe("Upstream Radar Stage 1 patrol pipeline, triggers, security & CLI", () 
 
   it.effect("rejects untrusted server plugin ledger paths outside radar storage", () =>
     Effect.gen(function* () {
-      const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-radar-untrusted-"));
+      const tmp = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-radar-untrusted-"));
       try {
         const badPlugin = createUpstreamRadarServerPlugin({
           repoRoot: REPO_ROOT,

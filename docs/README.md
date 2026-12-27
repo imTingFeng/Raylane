@@ -1,8 +1,8 @@
-# CoByte docs
+# Raylane docs
 
-## Using CoByte
+## Using Raylane
 
-- [Install CoByte](./user/install.md)
+- [Install Raylane](./user/install.md)
 - [Messages and context](./user/composer.md)
 - [Working with threads](./user/thread-sidebar.md)
 - [Permission modes](./user/permission-modes.md)
@@ -17,23 +17,23 @@
 - [SnapShots](./user/snap-shot.md)
 - [Visual replies](./user/html-renders.md)
 - [Import browser sessions](./user/browser-import.md)
-- [Use CoByte as your default browser](./user/default-browser.md)
+- [Use Raylane as your default browser](./user/default-browser.md)
 - [Devices](./user/devices.md)
 - [Usage and limits](./user/usage.md)
 - [Secrets](./user/secrets.md)
 - [Product usage data](./user/telemetry.md)
 - [Remote access](./user/remote-access.md)
 - [Guest links](./user/guest-links.md)
-- [CoByte Connect troubleshooting (archived)](./user/cobyte-connect-troubleshooting.md)
+- [Raylane Connect troubleshooting (archived)](./user/raylane-connect-troubleshooting.md)
 - [Outside agents (MCP)](./user/outside-agents.md)
 - [Running in the background](./user/background-service.md)
-- [Updating CoByte](./user/updating.md)
+- [Updating Raylane](./user/updating.md)
 - [Triage an issue](./user/triage.md)
 - Provider guides: [Codex](./user/providers-codex.md) · [Claude](./user/providers-claude.md) · [OpenCode](./user/providers-opencode.md) · [Antigravity](./user/providers-antigravity.md) · [Kiro](./user/providers-kiro.md) · [Pi](./user/providers-pi.md) · [Muse Code](./user/providers-muse.md) · [fx](./user/providers-fx.md)
 
 ---
 
-## Working on CoByte
+## Working on Raylane
 
 Start with the [development runbook](./operations/00_development.md),
 [contribution policy](../CONTRIBUTING.md), and [trademark policy](../TRADEMARK.md).
@@ -51,7 +51,7 @@ anything.
 - [03 · Providers](./internals/03_providers.md)
 - [04 · Environment auth](./internals/04_environment-auth.md)
 - [05 · Remote environments](./internals/05_remote.md)
-- [06 · Remote transports](./internals/06_cobyte-connect.md)
+- [06 · Remote transports](./internals/06_raylane-connect.md)
 - [07 · Server updates](./internals/07_server-updates.md)
 - [08 · Product analytics](./internals/08_product-analytics.md)
 - [09 · Connection runtime](./internals/09_connection-runtime.md)

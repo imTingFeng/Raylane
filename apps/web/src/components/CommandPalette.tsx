@@ -1,15 +1,16 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { useWorkspaceLayoutStore, visibleThreadPanel } from "./workspace/workspaceLayoutStore";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { decodeMsg, msg, T, useGT, useMessages, Var } from "gt-react";
 import { m, type MessageResolver } from "../i18n/messages";
 import { ThreadContextDragGhost } from "./chat/ThreadContextDragGhost";
-import { threadPullRequestLinkMode } from "@cobyte/client-runtime/thread-pull-request-compatibility";
-import { visibleThreadPullRequests } from "@cobyte/shared/threadPullRequests";
+import { threadPullRequestLinkMode } from "@raylane/client-runtime/thread-pull-request-compatibility";
+import { visibleThreadPullRequests } from "@raylane/shared/threadPullRequests";
 
 import {
   scopedThreadKey,
   scopeProjectRef,
   scopeThreadRef,
-} from "@cobyte/client-runtime/environment";
+} from "@raylane/client-runtime/environment";
 import {
   canCreateProjectInEnvironment,
   getCloneDestinationBrowsePath,
@@ -31,22 +32,22 @@ import {
   sortAddProjectProviderSources,
   type AddProjectRemoteSource,
   type AddProjectRemoteSourceReadiness,
-} from "@cobyte/client-runtime/operations/projects";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
-import { connectionStatusText } from "@cobyte/client-runtime/connection";
-import { resolveThreadReferenceCopyTarget } from "@cobyte/client-runtime/thread-reference";
+} from "@raylane/client-runtime/operations/projects";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
+import { connectionStatusText } from "@raylane/client-runtime/connection";
+import { resolveThreadReferenceCopyTarget } from "@raylane/client-runtime/thread-reference";
 import {
   canPreloadBrowsePath,
   createBrowseNavigationCoordinator,
   filterFilesystemBrowseEntries,
   getFilesystemBrowsePath,
   getFilesystemBrowseTabCompletion,
-} from "@cobyte/client-runtime/state/filesystem";
+} from "@raylane/client-runtime/state/filesystem";
 import {
   isAtomCommandInterrupted,
   settlePromise,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import {
   AuthOrchestrationOperateScope,
   AuthSourceControlWriteScope,
@@ -57,7 +58,7 @@ import {
   SourceControlProviderKind,
   PRIMARY_LOCAL_ENVIRONMENT_ID,
   resolveEnvironmentMachineKind,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeftIcon,
@@ -144,7 +145,7 @@ import {
   useVisibleThreadShells,
   waitForProject,
 } from "../state/entities";
-import { isShownUnderParent, visibleLinkedThreads } from "@cobyte/client-runtime/state/threads";
+import { isShownUnderParent, visibleLinkedThreads } from "@raylane/client-runtime/state/threads";
 import {
   resolveThreadActionProjectRef,
   startNewThreadFromContext,
@@ -161,21 +162,17 @@ import {
   isScratchProject,
   isUnsupportedWindowsProjectPath,
   resolveProjectPathForDispatch,
-} from "@cobyte/client-runtime/state/projects";
-import { resolvePastedPath } from "@cobyte/shared/path";
+} from "@raylane/client-runtime/state/projects";
+import { resolvePastedPath } from "@raylane/shared/path";
 import {
   dispatchCommandPalette,
   getCommandPaletteReturnFocus,
   useCommandPaletteMount,
   useCommandPaletteStore,
 } from "../commandPaletteStore";
-import {
-  PULL_REQUESTS_PANEL_REF,
-  selectActiveRightPanel,
-  useRightPanelStore,
-} from "../rightPanelStore";
-import { getLatestThreadForProject, sortThreads } from "@cobyte/client-runtime/state/thread-sort";
-import { effectiveSnoozed } from "@cobyte/client-runtime/state/thread-settled";
+import { PULL_REQUESTS_PANEL_REF, useRightPanelStore } from "../rightPanelStore";
+import { getLatestThreadForProject, sortThreads } from "@raylane/client-runtime/state/thread-sort";
+import { effectiveSnoozed } from "@raylane/client-runtime/state/thread-settled";
 import {
   cn,
   getLocalFileManagerName,
@@ -233,7 +230,7 @@ import {
   selectCommandPaletteClientSettings,
   useEnvironmentLookups,
   useProjectLookups,
-  useSortedProjectGroups,
+  useProjectPickerGroups,
 } from "./CommandPaletteLookups";
 import {
   buildNewThreadInProjectItems,
@@ -273,17 +270,14 @@ import { suggestAppAccessForRemote } from "./sourceControlAppAccessToast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "./ui/tooltip";
 import { ComposerHandleContext, useComposerHandleContext } from "../composerHandleContext";
 import type { ChatComposerHandle } from "./chat/ChatComposer";
-import {
-  isPickableProjectMember,
-  pickableProjectGroups,
-} from "@cobyte/client-runtime/state/project-grouping";
+import { isPickableProjectMember } from "@raylane/client-runtime/state/project-grouping";
 import { buildSidebarProjectPickerEntries } from "../sidebarProjectGrouping";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { readPullRequestListPreferences } from "~/components/pullRequest/pullRequestListPreferences";
 import { readIssueListPreferences } from "~/components/issue/issueListPreferences";
 import { IssueGlyph } from "~/components/issue/issuePresentation";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
-import { threadRecentUse } from "@cobyte/shared/paletteSearch";
+import { threadRecentUse } from "@raylane/shared/paletteSearch";
 
 const EMPTY_BROWSE_ENTRIES: FilesystemBrowseResult["entries"] = [];
 const ADD_PROJECT_ENTRY_GROUP = "add-project";
@@ -572,15 +566,16 @@ function OpenCommandPaletteDialog(props: {
   const [isRemoteProjectLookingUp, setIsRemoteProjectLookingUp] = useState(false);
   const [isRemoteProjectCloning, setIsRemoteProjectCloning] = useState(false);
   const { environmentLabelById, projectEnvironmentLocationById } = useEnvironmentLookups();
-  const projectGroups = useSortedProjectGroups(environmentLabelById);
+  const { projectGroups, pickerGroups, scope } = useProjectPickerGroups(environmentLabelById);
   const contextualProjectRef = resolveThreadActionProjectRef({
     activeDraftThread,
     activeThread: activeThread ?? undefined,
     defaultProjectRef,
+    projectScope: scope,
     handleNewThread,
   });
   const projectPickerEntries = buildSidebarProjectPickerEntries({
-    groups: pickableProjectGroups(projectGroups),
+    groups: pickerGroups,
     preferredProjectRef: contextualProjectRef,
   });
   const pickerProjects = projectPickerEntries.map(({ group, targetProject }) => ({
@@ -734,8 +729,8 @@ function OpenCommandPaletteDialog(props: {
     : activeDraftThread
       ? scopeThreadRef(activeDraftThread.environmentId, activeDraftThread.threadId)
       : null;
-  const activeThreadPreviewOpen = useRightPanelStore(
-    (state) => selectActiveRightPanel(state.byThreadKey, previewPanelThreadRef) === "preview",
+  const activeThreadPreviewOpen = useWorkspaceLayoutStore(
+    (state) => visibleThreadPanel(state.layout, previewPanelThreadRef, "preview") !== null,
   );
   const supportsThreadFind =
     environments.find((environment) => environment.environmentId === activeThread?.environmentId)
@@ -743,7 +738,8 @@ function OpenCommandPaletteDialog(props: {
   const currentProjectEnvironmentId =
     activeThread?.environmentId ?? activeDraftThread?.environmentId ?? null;
   const currentProjectId = activeThread?.projectId ?? activeDraftThread?.projectId ?? null;
-  const scratchTargetEnvironmentId = scratchEnvironmentId(currentProjectEnvironmentId);
+  const scratchTargetEnvironmentId =
+    !scope || scope.includesScratch ? scratchEnvironmentId(currentProjectEnvironmentId) : null;
   const currentProject = resolveCommandPaletteProject(
     projectByKey,
     currentProjectEnvironmentId,
@@ -821,7 +817,7 @@ function OpenCommandPaletteDialog(props: {
     });
   };
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- invalidates the browse navigation coordinator and in-flight clone lookups when the palette session unmounts
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- invalidates the browse navigation coordinator and in-flight clone lookups when the palette session unmounts
   useEffect(
     () => () => {
       browseNavigation.invalidate();
@@ -963,7 +959,11 @@ function OpenCommandPaletteDialog(props: {
     now: searchNow,
     isSearchPending: isThreadSearchPending,
     isSearchFailed: isThreadSearchFailed,
-  } = useCommandPaletteThreadItems({ activeThread: activeThread ?? null, threadSearchQuery });
+  } = useCommandPaletteThreadItems({
+    activeThread: activeThread ?? null,
+    threadSearchQuery,
+    scope,
+  });
   // Recent means used recently: written in or opened, whichever is later. The
   // open thread would always lead that list, so it is left out.
   const activeThreadValue = activeThread
@@ -1083,7 +1083,7 @@ function OpenCommandPaletteDialog(props: {
 
   const openSourceControlSettings = () => {
     setOpen(false);
-    void navigate({ to: "/settings/source-control" });
+    void navigate({ to: "/settings/$", params: { _splat: "source-control" } });
   };
 
   const buildAddProjectSourceGroups = (
@@ -1265,7 +1265,7 @@ function OpenCommandPaletteDialog(props: {
 
   const openConnectionSettings = () => {
     setOpen(false);
-    void navigate({ to: "/settings/connections" });
+    void navigate({ to: "/settings/$", params: { _splat: "connections" } });
   };
   const addProjectEntry =
     addProjectParentRef !== null
@@ -1339,8 +1339,7 @@ function OpenCommandPaletteDialog(props: {
   if (projects.length > 0) {
     const activeProjectTitle =
       projectPickerEntries.find((entry) => entry.isPreferred)?.group.displayName ??
-      currentProject?.title ??
-      null;
+      (scope === null ? currentProject?.title : null);
 
     if (activeProjectTitle) {
       actionItems.push({
@@ -1363,6 +1362,7 @@ function OpenCommandPaletteDialog(props: {
             activeDraftThread,
             activeThread: activeThread ?? undefined,
             defaultProjectRef,
+            projectScope: scope,
             handleNewThread,
           });
         },
@@ -1765,7 +1765,7 @@ function OpenCommandPaletteDialog(props: {
         "grouping",
         "checkout",
         "remove",
-        "cobyte.json",
+        "raylane.json",
       ],
       title: gt("Project settings"),
       description: contextualProjectGroup.displayName,
@@ -1800,8 +1800,10 @@ function OpenCommandPaletteDialog(props: {
     ...(item.secondary ? { secondary: true } : {}),
     icon: <SettingsIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
+      const splat = item.to.replace(/^\/settings\/?/, "");
       await navigate({
-        to: item.to,
+        to: "/settings/$",
+        params: { _splat: splat },
         hash: item.targetId ?? item.id,
         replace: pathname === item.to,
         hashScrollIntoView: false,

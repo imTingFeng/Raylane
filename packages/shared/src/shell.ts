@@ -12,7 +12,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 
-import type { ShellEnvironmentPatch } from "@cobyte/contracts";
+import type { ShellEnvironmentPatch } from "@raylane/contracts";
 import * as HostProcess from "./HostProcess.ts";
 import * as Context from "effect/Context";
 const SHELL_ENV_NAME_PATTERN = /^[A-Z0-9_]+$/;
@@ -140,7 +140,7 @@ async function resolveSpawnExecutableWithNode(
 }
 
 export const SpawnExecutableResolution = Context.Reference<SpawnExecutableResolver>(
-  "@cobyte/shared/shell/SpawnExecutableResolution",
+  "@raylane/shared/shell/SpawnExecutableResolution",
   {
     defaultValue: () => resolveSpawnExecutableWithNode,
   },
@@ -224,18 +224,18 @@ export function mergePathEntries(
 }
 
 function envCaptureStart(name: string): string {
-  return `__COBYTE_ENV_${name}_START__`;
+  return `__RAYLANE_ENV_${name}_START__`;
 }
 
 function envCaptureEnd(name: string): string {
-  return `__COBYTE_ENV_${name}_END__`;
+  return `__RAYLANE_ENV_${name}_END__`;
 }
 
 const DEBUG_TRAP_SHELLS = new Set(["bash", "zsh", "sh", "ksh", "ksh93"]);
-const POSIX_CAPTURE_SYNTAX = { assignment: "__COBYTE_PRINTENV=$(", orElse: " || " };
+const POSIX_CAPTURE_SYNTAX = { assignment: "__RAYLANE_PRINTENV=$(", orElse: " || " };
 const PRINTENV_CAPTURE_SYNTAX = new Map(
   [...DEBUG_TRAP_SHELLS, "dash", "ash"].map((shell) => [shell, POSIX_CAPTURE_SYNTAX] as const),
-).set("fish", { assignment: "set -l __COBYTE_PRINTENV (", orElse: "; or " });
+).set("fish", { assignment: "set -l __RAYLANE_PRINTENV (", orElse: "; or " });
 // Network PATH entries must be probed inside the shell's deadline, away from the desktop thread.
 const PRINTENV_LOOKUP_COMMAND = `/bin/sh -c 'command -v printenv || { [ -n "$1" ] && PATH="$1" command -v printenv; } || printf %s /usr/bin/printenv' t3`;
 
@@ -286,7 +286,7 @@ export function buildEnvironmentCaptureCommand(
       return [
         `printf '%s\\n' '${envCaptureStart(name)}'`,
         supportsFallback
-          ? `printenv ${name}${orElse}"$__COBYTE_PRINTENV" ${name}${orElse}true`
+          ? `printenv ${name}${orElse}"$__RAYLANE_PRINTENV" ${name}${orElse}true`
           : `printenv ${name} || true`,
         `printf '%s\\n' '${envCaptureEnd(name)}'`,
       ].join("; ");
@@ -409,14 +409,14 @@ export type WindowsShellEnvironmentReader = (
 ) => Effect.Effect<Partial<Record<string, string>>>;
 
 export const WindowsShellEnvironment = Context.Reference<WindowsShellEnvironmentReader>(
-  "@cobyte/shared/shell/WindowsShellEnvironment",
+  "@raylane/shared/shell/WindowsShellEnvironment",
   {
     defaultValue: () => readEnvironmentFromWindowsShell,
   },
 );
 
 export const CommandAvailability = Context.Reference<CommandAvailabilityChecker>(
-  "@cobyte/shared/shell/CommandAvailability",
+  "@raylane/shared/shell/CommandAvailability",
   {
     defaultValue: () => isCommandAvailable,
   },
@@ -600,7 +600,7 @@ interface CommandResolutionCacheEntry {
 }
 
 export const CommandResolutionCache = Context.Reference<Map<string, CommandResolutionCacheEntry>>(
-  "@cobyte/shared/shell/CommandResolutionCache",
+  "@raylane/shared/shell/CommandResolutionCache",
   {
     defaultValue: () => new Map(),
   },
@@ -681,7 +681,7 @@ export const makePathDirectoryListings = Cache.makeWith(listPathDirectory, {
 
 /** Windows PATH directory listings for the process; each use rechecks the directory's mtime. */
 export const PathDirectoryListings = Context.Reference(
-  "@cobyte/shared/shell/PathDirectoryListings",
+  "@raylane/shared/shell/PathDirectoryListings",
   { defaultValue: () => Effect.runSync(makePathDirectoryListings) },
 );
 
@@ -1049,7 +1049,7 @@ function locateXcodeGitWithXcrun(env: NodeJS.ProcessEnv): string | undefined {
 }
 
 export const XcodeGitLocation = Context.Reference<XcodeGitLocator>(
-  "@cobyte/shared/shell/XcodeGitLocation",
+  "@raylane/shared/shell/XcodeGitLocation",
   { defaultValue: () => locateXcodeGitWithXcrun },
 );
 

@@ -1,4 +1,4 @@
-import type { ThemeAppearance } from "@cobyte/shared/themePalettes";
+import type { ThemeAppearance } from "@raylane/shared/themePalettes";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -7,6 +7,8 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
+import type * as Scope from "effect/Scope";
+import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
@@ -45,10 +47,9 @@ const MAX_CONSOLE_MESSAGES = 20;
 const MAX_CONSOLE_TEXT_CHARS = 500;
 const VIEWPORT_HEIGHT = 800;
 const MAX_CAPTURE_HEIGHT = 4_000;
-const CAPTURE_TIMEOUT = "20 seconds";
 // Chrome blocks file access; images arrive inlined. Browser-only .localhost permits secure contexts and HTTP resources.
 // publicProxy blocks local networks; pinning the main frame and forbidding popups keeps captures on the page.
-const PAGE_ORIGIN = "http://t3-page.localhost";
+const PAGE_ORIGIN = "http://raylane-page.localhost";
 const PAGE_URL = `${PAGE_ORIGIN}/page.html`;
 const PAGE_NAME = "page.html";
 const MEASURE_CONCURRENCY = 3;
@@ -305,7 +306,7 @@ const launchBrowser = Effect.fnUntraced(function* (input: {
       if (url === PAGE_URL && body !== undefined) {
         return yield* fulfillPage(sessionId, paused.requestId, body);
       }
-      // Subframes may show other sites covered by Local Network Access; the main frame stays on T3's page.
+      // Subframes may show other sites covered by Local Network Access; the main frame stays on Raylane's page.
       const otherSiteFrame =
         paused.resourceType === "Document" &&
         paused.frameId !== page.mainFrameId &&
@@ -465,7 +466,7 @@ const launchBrowser = Effect.fnUntraced(function* (input: {
       Ignored,
       sessionId,
     );
-    // Intercept T3's page and all document navigations to keep the main frame on it.
+    // Intercept Raylane's page and all document navigations to keep the main frame on it.
     yield* send(
       "Fetch.enable",
       {
@@ -559,7 +560,7 @@ const launchBrowser = Effect.fnUntraced(function* (input: {
 const scratchDirectory = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   return yield* Effect.acquireRelease(
-    fileSystem.makeTempDirectory({ prefix: "t3-html-preview-" }),
+    fileSystem.makeTempDirectory({ prefix: "raylane-html-preview-" }),
     (directory) => fileSystem.remove(directory, { recursive: true }).pipe(Effect.ignore),
   ).pipe(
     Effect.mapError(
@@ -567,6 +568,29 @@ const scratchDirectory = Effect.gen(function* () {
         new HtmlRenderBrowserError({ reason: "a temporary directory could not be created", cause }),
     ),
   );
+});
+
+// Browser.close can be acknowledged long before the process exits on Windows. Deliver the
+// result immediately, but hold the permit through teardown and join cleanup on service shutdown.
+export const makeBrowserRunner = Effect.fn("headlessChrome.makeBrowserRunner")(function* (
+  limit: number,
+) {
+  const lifetime = yield* Effect.scope;
+  const permits = yield* Semaphore.make(limit);
+  return <A, E, R>(task: Effect.Effect<A, E, R | Scope.Scope>) =>
+    Effect.gen(function* () {
+      const result = yield* Deferred.make<A, E>();
+      const browser = yield* task.pipe(
+        Effect.tap((value) => Deferred.succeed(result, value)),
+        Effect.scoped,
+        permits.withPermits(1),
+        Effect.onExit((exit) => Deferred.done(result, exit)),
+        Effect.ignoreCause,
+        Effect.interruptible,
+        Effect.forkIn(lifetime),
+      );
+      return yield* Deferred.await(result).pipe(Effect.onInterrupt(() => Fiber.interrupt(browser)));
+    });
 });
 
 export const captureHtmlScreenshot = Effect.fn("headlessChrome.captureHtmlScreenshot")(
@@ -596,16 +620,6 @@ export const captureHtmlScreenshot = Effect.fn("headlessChrome.captureHtmlScreen
       consoleMessages: [...page.consoleMessages(), ...browser.fakeIpNote()],
     };
   },
-  Effect.scoped,
-  Effect.timeoutOrElse({
-    duration: CAPTURE_TIMEOUT,
-    orElse: () =>
-      Effect.fail(
-        new HtmlRenderBrowserError({
-          reason: `the page did not finish loading within ${CAPTURE_TIMEOUT}`,
-        }),
-      ),
-  }),
 );
 
 /** Fresh load per width, since pages may lay out only at load. */
@@ -635,4 +649,4 @@ export const measureHtmlHeights = Effect.fn("headlessChrome.measureHtmlHeights")
       ),
     { concurrency: MEASURE_CONCURRENCY },
   );
-}, Effect.scoped);
+});

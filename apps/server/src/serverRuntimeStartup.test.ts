@@ -8,9 +8,9 @@ import {
   CommandId,
   EnvironmentId,
   type ServerLifecycleStreamEvent,
-} from "@cobyte/contracts";
-import { DEFAULT_SIGNAL_EXPORT } from "@cobyte/shared/observability";
-import * as OtelEnvironment from "@cobyte/shared/otelEnvironment";
+} from "@raylane/contracts";
+import { DEFAULT_SIGNAL_EXPORT } from "@raylane/shared/observability";
+import * as OtelEnvironment from "@raylane/shared/otelEnvironment";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import * as Deferred from "effect/Deferred";

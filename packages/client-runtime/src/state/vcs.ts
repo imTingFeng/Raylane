@@ -6,8 +6,8 @@ import {
   type VcsRefreshStatusResult,
   type VcsStatusResult,
   WS_METHODS,
-} from "@cobyte/contracts";
-import { applyGitStatusStreamEvent } from "@cobyte/shared/git";
+} from "@raylane/contracts";
+import { applyGitStatusStreamEvent } from "@raylane/shared/git";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";

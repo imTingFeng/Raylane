@@ -1,7 +1,7 @@
 import {
   DESKTOP_UPDATE_IN_PROGRESS_MARKER_FILE,
   DESKTOP_UPDATE_IN_PROGRESS_TTL_MS,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
@@ -108,7 +108,7 @@ export class DesktopBackendPool extends Context.Service<
       id: BackendInstanceId,
     ) => Effect.Effect<void, DesktopBackendPoolCannotUnregisterPrimaryError>;
   }
->()("@cobyte/desktop/backend/DesktopBackendPool") {}
+>()("@raylane/desktop/backend/DesktopBackendPool") {}
 
 export type BackendInstanceFactoryRequirements =
   | FileSystem.FileSystem
@@ -218,7 +218,7 @@ export const layer = Layer.effect(
           );
           yield* electronDialog.showErrorBox(
             m(msg("WSL backend is still unavailable")),
-            `${reason}\n\n${m(msg("CoByte will use the Windows backend for this launch and retry WSL the next time the app starts."))}`,
+            `${reason}\n\n${m(msg("Raylane will use the Windows backend for this launch and retry WSL the next time the app starts."))}`,
           );
           yield* appSettings.applyWslWindowsFallbackInMemory;
           return true;
@@ -229,7 +229,7 @@ export const layer = Layer.effect(
         });
         yield* electronDialog.showErrorBox(
           m(msg("WSL backend couldn't start")),
-          `${reason}\n\n${m(msg("Falling back to the Windows backend so CoByte can open. Re-enable the WSL backend from Settings > Sharing & access once the WSL distro is fixed."))}`,
+          `${reason}\n\n${m(msg("Falling back to the Windows backend so Raylane can open. Re-enable the WSL backend from Settings > Sharing & access once the WSL distro is fixed."))}`,
         );
         // Clear wslOnly too so enabling WSL cannot restore a failed mode.
         // Keep the in-memory fallback if persistence fails.
@@ -247,9 +247,14 @@ export const layer = Layer.effect(
       },
     );
 
-    const primary = yield* DesktopBackendManager.makeBackendInstance({
+    const instancesRef = yield* SynchronizedRef.make<
+      ReadonlyMap<BackendInstanceId, RegisteredInstance>
+    >(new Map());
+
+    // Discovery can select a separate host. Create the manager and its server log only
+    // when desktop startup takes ownership. Its lifetime belongs to the pool.
+    const makePrimary = DesktopBackendManager.makeBackendInstance({
       id: DesktopBackendManager.PRIMARY_INSTANCE_ID,
-      // Resolve lazily: startup loads persisted settings after pool initialization.
       label: configuration.resolvePrimaryLabel,
       configResolve: configuration.resolvePrimary,
       ...(recovery === undefined
@@ -287,7 +292,7 @@ export const layer = Layer.effect(
         DesktopHomeOwner.readLiveHomeOwner().pipe(
           Effect.flatMap((owner) =>
             electronDialog.showErrorBox(
-              m(msg("This T3 home is unavailable")),
+              m(msg("This Raylane home is unavailable")),
               DesktopHomeOwner.homeOwnedMessage(owner),
             ),
           ),
@@ -296,15 +301,20 @@ export const layer = Layer.effect(
         ),
     });
 
-    const instancesRef = yield* SynchronizedRef.make<
-      ReadonlyMap<BackendInstanceId, RegisteredInstance>
-    >(
-      new Map([
-        [
-          DesktopBackendManager.PRIMARY_INSTANCE_ID,
-          { _tag: "Active", instance: primary, scope: Option.none() },
-        ],
-      ]),
+    const primary = yield* Effect.cached(
+      makePrimary.pipe(
+        Scope.provide(layerScope),
+        Effect.provide(factoryContext),
+        Effect.tap((instance) =>
+          SynchronizedRef.update(instancesRef, (current) =>
+            new Map(current).set(instance.id, {
+              _tag: "Active",
+              instance,
+              scope: Option.none(),
+            }),
+          ),
+        ),
+      ),
     );
 
     const register: DesktopBackendPool["Service"]["register"] = (spec) =>
@@ -318,7 +328,7 @@ export const layer = Layer.effect(
             DesktopBackendPoolInstanceAlreadyRegisteredError
           > => {
             const existing = current.get(spec.id);
-            if (existing?._tag === "Active") {
+            if (spec.id === PRIMARY_INSTANCE_ID || existing?._tag === "Active") {
               return Effect.fail(
                 new DesktopBackendPoolInstanceAlreadyRegisteredError({ id: spec.id }),
               );
@@ -427,7 +437,7 @@ export const layer = Layer.effect(
           ),
         ),
       ),
-      primary: Effect.succeed(primary),
+      primary,
       register,
       unregister,
     });

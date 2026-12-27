@@ -1,18 +1,18 @@
 import { msg } from "gt-react";
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import {
   type EnvironmentId,
   type ProviderInteractionMode,
   type RunId,
   type RuntimeMode,
-} from "@cobyte/contracts";
-import type { EnvironmentThreadShell } from "@cobyte/client-runtime/state/shell";
+} from "@raylane/contracts";
+import type { EnvironmentThreadShell } from "@raylane/client-runtime/state/shell";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
   type AtomCommandResult,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import { useState } from "react";
 import { newMessageId } from "~/lib/utils";
 import type { ComposerHandleRef } from "../../composerHandleContext";

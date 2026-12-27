@@ -1,5 +1,5 @@
-import { rankComposerModelMentions } from "@cobyte/client-runtime/composer-model-mentions";
-import type { ProviderInstanceId } from "@cobyte/contracts";
+import { rankComposerModelMentions } from "@raylane/client-runtime/composer-model-mentions";
+import type { ProviderInstanceId } from "@raylane/contracts";
 
 import { isProviderInstancePickerReady, type ProviderInstanceEntry } from "../../providerInstances";
 import type { ComposerCommandItem } from "./ComposerCommandMenu";

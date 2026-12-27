@@ -3,9 +3,9 @@ import {
   canEditPullRequestMaintainerEdits,
   maintainerEditsChoiceInForce,
   type MaintainerEditsChoice,
-} from "@cobyte/client-runtime/pull-request-editing";
-import type { ChangeRequestTerminology } from "@cobyte/client-runtime/source-control-clients";
-import { squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/pull-request-editing";
+import type { ChangeRequestTerminology } from "@raylane/client-runtime/source-control-clients";
+import { squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
 import type {
   EnvironmentId,
   PullRequestAction,
@@ -13,7 +13,7 @@ import type {
   PullRequestMergeMethod,
   PullRequestRef,
   ScopedThreadRef,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   ArrowUpRightIcon,
   BookOpenIcon,

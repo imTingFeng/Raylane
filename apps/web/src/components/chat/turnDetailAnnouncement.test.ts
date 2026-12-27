@@ -1,4 +1,4 @@
-import { MessageId, RunAttemptId, RunId, type ScreenReaderAnnouncements } from "@cobyte/contracts";
+import { MessageId, RunAttemptId, RunId, type ScreenReaderAnnouncements } from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -279,10 +279,10 @@ describe("nextTurnDetailAnnouncement", () => {
 
   it.each<{ level: ScreenReaderAnnouncements; spoken: ReadonlyArray<string> }>([
     { level: "status", spoken: [] },
-    { level: "messages", spoken: ["CoByte: first", "CoByte: second"] },
+    { level: "messages", spoken: ["Raylane: first", "Raylane: second"] },
     {
       level: "everything",
-      spoken: ["Running git", "CoByte: first", "Reading a.ts", "CoByte: second"],
+      spoken: ["Running git", "Raylane: first", "Reading a.ts", "Raylane: second"],
     },
   ])("says each message and step once at the $level level", ({ level, spoken }) => {
     expect(speak(level, turn)).toEqual(spoken);
@@ -295,7 +295,7 @@ describe("nextTurnDetailAnnouncement", () => {
         frame("Running git", [said("first")]),
         frame("Reading a.ts", [said("first"), said("second", true, true)]),
       ]),
-    ).toEqual(["CoByte: second", "Reading a.ts"]);
+    ).toEqual(["Raylane: second", "Reading a.ts"]);
   });
 
   it("stays silent about history loaded above the messages it knows", () => {
@@ -318,7 +318,7 @@ describe("nextTurnDetailAnnouncement", () => {
         frame(null),
         frame(null, [first, { ...said("empty", true, true), text: "<!-- note -->" }]),
       ]),
-    ).toEqual(["CoByte: Tests pass in web. See the docs"]);
+    ).toEqual(["Raylane: Tests pass in web. See the docs"]);
   });
 
   it("cuts a long message without splitting an emoji", () => {

@@ -1,24 +1,24 @@
 import * as DateTime from "effect/DateTime";
 import { msg } from "gt-react";
-import { worktreeSetupAgentStarted } from "@cobyte/client-runtime/worktree-setup";
-import { resolveUserMessagePresentation } from "@cobyte/client-runtime/user-message";
+import { worktreeSetupAgentStarted } from "@raylane/client-runtime/worktree-setup";
+import { resolveUserMessagePresentation } from "@raylane/client-runtime/user-message";
 import {
   isLiveSubagentTurnItem,
   waitingOnSubagentsLabel,
-} from "@cobyte/client-runtime/state/subagentRuntime";
+} from "@raylane/client-runtime/state/subagentRuntime";
 import * as Equal from "effect/Equal";
 import { shallow } from "zustand/vanilla/shallow";
-import { claudeResumeCompactionAge } from "@cobyte/shared/claudeCompaction";
+import { claudeResumeCompactionAge } from "@raylane/shared/claudeCompaction";
 import {
   IDLE_COMPACTING_LABELS,
   IDLE_COMPACTION_TITLES,
-} from "@cobyte/client-runtime/user-message";
-import type { HandoffTimelineRun } from "@cobyte/client-runtime/handoff";
+} from "@raylane/client-runtime/user-message";
+import type { HandoffTimelineRun } from "@raylane/client-runtime/handoff";
 import { renderCodexDirectivesForCopy } from "~/markdown/markdownText";
 import {
   commandDisplayText,
   commandProgramName,
-} from "@cobyte/client-runtime/work-log/command-label";
+} from "@raylane/client-runtime/work-log/command-label";
 import {
   commandlessCommandLabel,
   genericCommandStatusLabel,
@@ -33,7 +33,7 @@ import {
   type ToolGroupSummaryKind,
   liveThoughtLine,
   workEntryHiddenByToolCallVisibility,
-} from "@cobyte/client-runtime/work-log/presentation";
+} from "@raylane/client-runtime/work-log/presentation";
 import {
   deriveRevertTurnCountByUserMessageId,
   isStreamingMessageTextUpdate,
@@ -65,23 +65,23 @@ import {
   RunId,
   type ThreadId,
   type TurnItemId,
-} from "@cobyte/contracts";
-import type { ThreadRunSummary } from "@cobyte/client-runtime/state/shell";
-import type { ToolCallVisibility } from "@cobyte/contracts/settings";
-import { resolveCoByteMcpToolDefinition } from "@cobyte/shared/cobyteMcpToolPresentation";
-import { compactDynamicToolOutput } from "@cobyte/shared/toolOutput";
-import { htmlRenderReferencesEqual, type HtmlRenderReference } from "@cobyte/shared/htmlRender";
-import { mcpAppReferencesEqual, type McpAppReference } from "@cobyte/shared/mcpApp";
-import { formatDuration } from "@cobyte/shared/orchestrationTimingCopy";
+} from "@raylane/contracts";
+import type { ThreadRunSummary } from "@raylane/client-runtime/state/shell";
+import type { ToolCallVisibility } from "@raylane/contracts/settings";
+import { resolveRaylaneMcpToolDefinition } from "@raylane/shared/raylaneMcpToolPresentation";
+import { compactDynamicToolOutput } from "@raylane/shared/toolOutput";
+import { htmlRenderReferencesEqual, type HtmlRenderReference } from "@raylane/shared/htmlRender";
+import { mcpAppReferencesEqual, type McpAppReference } from "@raylane/shared/mcpApp";
+import { formatDuration } from "@raylane/shared/orchestrationTimingCopy";
 import { formatWorkspaceRelativePath } from "../../filePathDisplay";
 import { m, type MessageResolver } from "../../i18n/messages";
-import { collectToolFilePaths } from "@cobyte/shared/toolActivity";
+import { collectToolFilePaths } from "@raylane/shared/toolActivity";
 import {
   dynamicToolTitle,
   formatReadToolLabel,
   formatSearchToolLabel,
-} from "@cobyte/shared/toolActivityCopy";
-import { isHostPath } from "@cobyte/shared/path";
+} from "@raylane/shared/toolActivityCopy";
+import { isHostPath } from "@raylane/shared/path";
 
 export function timelineEntryRunId(entry: TimelineEntry): RunId | null {
   if (entry.kind === "message") {
@@ -213,7 +213,7 @@ export function workEntryDisplayLabel(
 export function threadReadTargetId(entry: Pick<WorkLogEntry, "structuredPayload">) {
   const item = entry.structuredPayload;
   if (item?.type !== "dynamic_tool") return null;
-  if (resolveCoByteMcpToolDefinition(item.toolName)?.summaryAction !== "thread-read") return null;
+  if (resolveRaylaneMcpToolDefinition(item.toolName)?.summaryAction !== "thread-read") return null;
   const input = item.input;
   const threadId =
     input !== null && typeof input === "object" && "threadId" in input ? input.threadId : null;
@@ -621,7 +621,7 @@ type MessagesTimelineRowContent =
       label: string;
       tokenCounts: ReturnType<typeof contextCompactionTokenCounts>;
       active: boolean;
-      /** Replaces "Context compacted" when CoByte compacted without being asked. */
+      /** Replaces "Context compacted" when Raylane compacted without being asked. */
       title?: string;
       /** The compaction finished, so `title` names it. */
       compacted?: true;
@@ -913,6 +913,16 @@ function deriveUnsettledRunId(
     latestRun.status !== "starting" &&
     latestRun.status !== "waiting";
   return isSettled ? null : latestRun.runId;
+}
+
+function collaborationBranchEntryIds(entries: ReadonlyArray<TimelineEntry>): ReadonlySet<string> {
+  const kept = new Set<string>();
+  for (const entry of entries) {
+    if (entry.kind === "event" && entry.projectedItem.item.type === "subagent") {
+      kept.add(entry.id);
+    }
+  }
+  return kept;
 }
 
 // Children can outlive their launching turn; keep cards visible while the footer counts them.
@@ -1423,7 +1433,7 @@ function withoutSubagentDelegationRows(entries: ReadonlyArray<TimelineEntry>) {
       item?.type !== "dynamic_tool" ||
       item.runId === null ||
       (item.status !== "running" && item.status !== "completed") ||
-      resolveCoByteMcpToolDefinition(item.toolName)?.summaryAction !== "delegate"
+      resolveRaylaneMcpToolDefinition(item.toolName)?.summaryAction !== "delegate"
     )
       return true;
     const output = compactDynamicToolOutput(item.output);
@@ -1643,6 +1653,8 @@ export function deriveMessagesTimelineRows(
     worktreeSetup?: WorktreeSetupSnapshot | null;
     toolCallVisibility?: ToolCallVisibility;
     revealedMessageId?: MessageId | null;
+    /** Keep settled subagent forks and notable background commands visible outside turn folds. */
+    keepCollaborationBranchNodes?: boolean;
   },
   resolve: MessageResolver = m,
 ): MessagesTimelineRow[] {
@@ -1678,7 +1690,13 @@ export function deriveMessagesTimelineRows(
     failedRunIds,
     input.usageLimitRunId ?? null,
   );
-  const liveSubagentEntryIds = liveSubagentCardEntryIds(timelineEntries);
+  const keptBranchEntryIds = input.keepCollaborationBranchNodes
+    ? collaborationBranchEntryIds(timelineEntries)
+    : new Set<string>();
+  const liveSubagentEntryIds =
+    keptBranchEntryIds.size > 0
+      ? new Set([...liveSubagentCardEntryIds(timelineEntries), ...keptBranchEntryIds])
+      : liveSubagentCardEntryIds(timelineEntries);
   const retainedAssistantReplyIds = retainedAssistantReplyEntryIds(timelineEntries);
   const supersededFoldsByAnchorEntryId = deriveSupersededAttemptFolds(
     timelineEntries,
@@ -2078,7 +2096,8 @@ export function deriveMessagesTimelineRows(
         timelineEntry.entry.itemType === "system_notice" ||
         timelineEntry.entry.itemType === "notification" ||
         timelineEntry.entry.itemType === "todo_list" ||
-        timelineEntry.entry.questionAnswer !== undefined
+        timelineEntry.entry.questionAnswer !== undefined ||
+        keptBranchEntryIds.has(timelineEntry.id)
       ) {
         nextRows.push({
           kind: "work",
@@ -2106,6 +2125,7 @@ export function deriveMessagesTimelineRows(
           nextEntry.entry.itemType === "notification" ||
           nextEntry.entry.itemType === "todo_list" ||
           nextEntry.entry.questionAnswer !== undefined ||
+          keptBranchEntryIds.has(nextEntry.id) ||
           isPendingApproval(nextEntry.entry) ||
           activeWorkEntryIds.has(nextEntry.id) ||
           collapsedEntryIds.has(nextEntry.id) ||
@@ -2267,6 +2287,7 @@ export function deriveMessagesTimelineRows(
     if (timelineEntry.kind === "event") {
       const previous = nextRows.at(-1);
       if (
+        !input.keepCollaborationBranchNodes &&
         timelineEntry.projectedItem.item.type === "subagent" &&
         previous?.kind === "event" &&
         previous.projectedItem.item.type === "subagent" &&

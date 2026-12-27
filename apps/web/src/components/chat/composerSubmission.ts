@@ -1,5 +1,5 @@
-import { PROVIDER_SEND_TURN_MAX_INPUT_CHARS } from "@cobyte/contracts";
-import { expandAssistantCitationsForProvider } from "@cobyte/shared/assistantCitations";
+import { PROVIDER_SEND_TURN_MAX_INPUT_CHARS } from "@raylane/contracts";
+import { expandAssistantCitationsForProvider } from "@raylane/shared/assistantCitations";
 import { msg } from "gt-react";
 
 import { getActiveLocale, m, type MessageResolver } from "../../i18n/messages";

@@ -15,13 +15,13 @@ it("removes URL credentials, query parameters, and fragments from error transpor
 });
 
 it.each([
-  ["git@github.com:CoByteTools/cobyte.git", "CoByteTools/cobyte"],
-  ["github.com:CoByteTools/cobyte.git", "CoByteTools/cobyte"],
-  ["gitlab.com:CoByteTools/platform/cobyte", "CoByteTools/platform/cobyte"],
-  ["https://github.com/CoByteTools/cobyte.git", "CoByteTools/cobyte"],
-  ["https://github.com/CoByteTools/cobyte.git?view=compact", "CoByteTools/cobyte"],
-  ["https://github.com/CoByteTools/cobyte.git#section", "CoByteTools/cobyte"],
-  ["C:/repos/cobyte", null],
+  ["git@github.com:RaylaneTools/raylane.git", "RaylaneTools/raylane"],
+  ["github.com:RaylaneTools/raylane.git", "RaylaneTools/raylane"],
+  ["gitlab.com:RaylaneTools/platform/raylane", "RaylaneTools/platform/raylane"],
+  ["https://github.com/RaylaneTools/raylane.git", "RaylaneTools/raylane"],
+  ["https://github.com/RaylaneTools/raylane.git?view=compact", "RaylaneTools/raylane"],
+  ["https://github.com/RaylaneTools/raylane.git#section", "RaylaneTools/raylane"],
+  ["C:/repos/raylane", null],
 ])("reads the repository path of %s", (remoteUrl, expected) => {
   assert.strictEqual(repositoryPathFromRemoteUrl(remoteUrl), expected);
 });

@@ -27,7 +27,7 @@ import {
   parseComposerContextHref,
 } from "./composerContextReferences.ts";
 import { parseAssistantCitationHref } from "./assistantCitations.ts";
-import type { OrchestrationV2ConversationMessage } from "@cobyte/contracts";
+import type { OrchestrationV2ConversationMessage } from "@raylane/contracts";
 import { proposedPlanTitle, stripDisplayedPlanMarkdown } from "./proposedPlanText.ts";
 import { unified } from "unified";
 import remarkParse from "remark-parse";

@@ -5,9 +5,12 @@ import type {
   PreviewOpenInput,
   PreviewSessionSnapshot,
   ScopedThreadRef,
-} from "@cobyte/contracts";
-import { mediaFileReference } from "@cobyte/client-runtime/media-reference";
-import { type AtomCommandResult, mapAtomCommandResult } from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/contracts";
+import { mediaFileReference } from "@raylane/client-runtime/media-reference";
+import {
+  type AtomCommandResult,
+  mapAtomCommandResult,
+} from "@raylane/client-runtime/state/runtime";
 import * as Cause from "effect/Cause";
 import * as Schema from "effect/Schema";
 import { AsyncResult } from "effect/reactivity";

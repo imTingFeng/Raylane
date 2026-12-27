@@ -2,14 +2,14 @@ import {
   SourceControlProviderKind,
   type PullRequestReviewCapabilities,
   type PullRequestReviewerCapabilities,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   providerAuth,
   type SourceControlProviderDiscoverySpec,
-} from "@cobyte/source-control-core/server/discovery";
-import type { SourceControlDriverInstance } from "@cobyte/source-control-core/server/driver";
-import type { PullRequestProviderApi } from "@cobyte/source-control-core/server/PullRequestProvider";
-import type * as SourceControlProvider from "@cobyte/source-control-core/server/SourceControlProvider";
+} from "@raylane/source-control-core/server/discovery";
+import type { SourceControlDriverInstance } from "@raylane/source-control-core/server/driver";
+import type { PullRequestProviderApi } from "@raylane/source-control-core/server/PullRequestProvider";
+import type * as SourceControlProvider from "@raylane/source-control-core/server/SourceControlProvider";
 import * as Effect from "effect/Effect";
 
 const FULL_REVIEW: PullRequestReviewCapabilities = {

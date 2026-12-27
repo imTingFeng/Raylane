@@ -13,11 +13,11 @@ import {
   type SubtaskEscalationCreateDraftResult,
   type SubtaskEscalationResolveInput,
   type SubtaskEscalationResolveResult,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   latestUnheldRun,
   orchestrationV2WorktreePending,
-} from "@cobyte/shared/orchestrationV2ThreadError";
+} from "@raylane/shared/orchestrationV2ThreadError";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -204,7 +204,7 @@ export interface SubtaskEscalationServiceShape {
 export class SubtaskEscalationService extends Context.Service<
   SubtaskEscalationService,
   SubtaskEscalationServiceShape
->()("cobyte/orchestration-v2/SubtaskEscalationService") {}
+>()("raylane/orchestration-v2/SubtaskEscalationService") {}
 
 export const layer: Layer.Layer<
   SubtaskEscalationService,

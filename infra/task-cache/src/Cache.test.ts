@@ -32,7 +32,7 @@ it.effect("includes successful blob downloads in exported R2 usage", () =>
       const cache = yield* Cache.Cache;
       return yield* cache.handle(
         new Request(
-          "https://cache.example/projects/cobyte/blob/12345678-1234-1234-1234-123456789abc",
+          "https://cache.example/projects/raylane/blob/12345678-1234-1234-1234-123456789abc",
           {
             headers: {
               authorization: `Basic ${btoa("julius:fixture-token-012345678901234567890123456789")}`,
@@ -83,7 +83,7 @@ it.effect("returns 503 immediately when authenticated requests fill all read per
       const request = () =>
         cache.handle(
           new Request(
-            "https://cache.example/projects/cobyte/blob/12345678-1234-1234-1234-123456789abc",
+            "https://cache.example/projects/raylane/blob/12345678-1234-1234-1234-123456789abc",
             {
               headers: {
                 authorization: `Basic ${btoa("julius:fixture-token-012345678901234567890123456789")}`,
@@ -158,7 +158,7 @@ it.effect("aborts the upstream deadline before disposing it on interruption", ()
       const fiber = yield* cache
         .handle(
           new Request(
-            "https://cache.example/projects/cobyte/blob/12345678-1234-1234-1234-123456789abc",
+            "https://cache.example/projects/raylane/blob/12345678-1234-1234-1234-123456789abc",
             {
               headers: {
                 authorization: `Basic ${btoa("julius:fixture-token-012345678901234567890123456789")}`,
@@ -201,7 +201,7 @@ it.effect("does not charge authenticated budgets for anonymous or malformed requ
     ]) {
       for (const method of ["GET", "POST"]) {
         yield* cache.handle(
-          new Request(`https://cache.example/projects/cobyte/${operation}`, { method }),
+          new Request(`https://cache.example/projects/raylane/${operation}`, { method }),
           { waitUntil: () => {} },
         );
       }
@@ -211,7 +211,7 @@ it.effect("does not charge authenticated budgets for anonymous or malformed requ
       authorization: `Basic ${btoa("julius:fixture-token-012345678901234567890123456789")}`,
     };
     yield* cache.handle(
-      new Request("https://cache.example/projects/cobyte/telemetry", {
+      new Request("https://cache.example/projects/raylane/telemetry", {
         method: "POST",
         headers,
         body: "{}",
@@ -220,12 +220,12 @@ it.effect("does not charge authenticated budgets for anonymous or malformed requ
     );
     yield* cache.handle(
       new Request(
-        "https://cache.example/projects/cobyte/blob/12345678-1234-1234-1234-123456789abc",
+        "https://cache.example/projects/raylane/blob/12345678-1234-1234-1234-123456789abc",
         { headers },
       ),
       { waitUntil: () => {} },
     );
-    expect(limit.mock.calls).toEqual([[{ key: "cobyte:telemetry" }], [{ key: "cobyte:blob" }]]);
+    expect(limit.mock.calls).toEqual([[{ key: "raylane:telemetry" }], [{ key: "raylane:blob" }]]);
   }).pipe(
     Effect.provide(
       Cache.layer.pipe(
@@ -257,7 +257,7 @@ it.effect("authenticates setup probes without recording empty savings", () => {
   return Effect.gen(function* () {
     const cache = yield* Cache.Cache;
     const response = yield* cache.handle(
-      new Request("https://cache.example/projects/cobyte/telemetry", {
+      new Request("https://cache.example/projects/raylane/telemetry", {
         method: "POST",
         headers: {
           authorization: `Basic ${btoa("julius:fixture-token-012345678901234567890123456789")}`,
@@ -300,8 +300,8 @@ it.effect("keeps artifacts private and limits CI reader credentials to reads", (
   Effect.gen(function* () {
     const cache = yield* Cache.Cache;
     const context = { waitUntil: () => {} };
-    const blob = "https://cache.example/projects/cobyte/blob/12345678-1234-1234-1234-123456789abc";
-    for (const url of [blob, "https://cache.example/projects/cobyte/fetch"]) {
+    const blob = "https://cache.example/projects/raylane/blob/12345678-1234-1234-1234-123456789abc";
+    for (const url of [blob, "https://cache.example/projects/raylane/fetch"]) {
       const method = url === blob ? "GET" : "POST";
       expect((yield* cache.handle(new Request(url, { method }), context)).status).toBe(401);
       expect(
@@ -320,7 +320,7 @@ it.effect("keeps artifacts private and limits CI reader credentials to reads", (
     expect((yield* cache.handle(new Request(blob, { headers }), context)).status).toBe(200);
     expect(
       (yield* cache.handle(
-        new Request("https://cache.example/projects/cobyte/store", { method: "POST", headers }),
+        new Request("https://cache.example/projects/raylane/store", { method: "POST", headers }),
         context,
       )).status,
     ).toBe(403);
@@ -355,7 +355,7 @@ it.effect("rejects anonymous and invalid Basic requests before admission", () =>
     for (const operation of ["store", "telemetry", "fetch"]) {
       for (const authorization of [undefined, `Basic ${btoa("attacker:invalid")}`]) {
         const response = yield* cache.handle(
-          new Request(`https://cache.example/projects/cobyte/${operation}`, {
+          new Request(`https://cache.example/projects/raylane/${operation}`, {
             method: "POST",
             headers: authorization ? { authorization } : {},
           }),

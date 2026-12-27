@@ -1,4 +1,4 @@
-import type { KeybindingShortcut } from "@cobyte/contracts";
+import type { KeybindingShortcut } from "@raylane/contracts";
 
 // Matching only: the desktop preview guest bundles this file without the rest of the
 // keybindings module, so it stays free of parsing, defaults, and contracts runtime code.

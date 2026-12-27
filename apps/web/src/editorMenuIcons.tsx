@@ -1,4 +1,4 @@
-import type { EditorId } from "@cobyte/contracts";
+import type { EditorId } from "@raylane/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
 import { flushSync } from "react-dom";

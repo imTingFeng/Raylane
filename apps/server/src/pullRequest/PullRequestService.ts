@@ -1,5 +1,5 @@
-import { isSshRemoteUrl } from "@cobyte/shared/sourceControl";
-import { parseDiffFilePaths } from "@cobyte/source-control-core/server/diffFileRevisions";
+import { isSshRemoteUrl } from "@raylane/shared/sourceControl";
+import { parseDiffFilePaths } from "@raylane/source-control-core/server/diffFileRevisions";
 import * as Cache from "effect/Cache";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
@@ -75,8 +75,8 @@ import {
   type SourceControlProviderInfo,
   SourceControlProviderKind,
   type ThreadPullRequestKey,
-} from "@cobyte/contracts";
-import { resolveProjectSettings } from "@cobyte/shared/projectSettings";
+} from "@raylane/contracts";
+import { resolveProjectSettings } from "@raylane/shared/projectSettings";
 import { sourceControlDefinitions } from "../sourceControl/sourceControlDefinitions.ts";
 
 import * as ProjectService from "../project/ProjectService.ts";
@@ -84,8 +84,8 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as PullRequestFilesViewed from "../persistence/PullRequestFilesViewed.ts";
 import * as RepositoryIdentityResolver from "../project/RepositoryIdentityResolver.ts";
 import * as SourceControlProviderRegistry from "../sourceControl/SourceControlProviderRegistry.ts";
-import type { SourceControlProviderContext } from "@cobyte/source-control-core/server/SourceControlProvider";
-import * as SourceControlRateLimit from "@cobyte/source-control-core/server/SourceControlRateLimit";
+import type { SourceControlProviderContext } from "@raylane/source-control-core/server/SourceControlProvider";
+import * as SourceControlRateLimit from "@raylane/source-control-core/server/SourceControlRateLimit";
 import {
   type ProviderChangeRequest,
   type ProviderChangeRequestDetail,
@@ -98,7 +98,7 @@ import {
   type ProviderChangeRequestWatchFingerprint,
   type PullRequestProviderApi,
   PullRequestProviderError,
-} from "@cobyte/source-control-core/server/PullRequestProvider";
+} from "@raylane/source-control-core/server/PullRequestProvider";
 import * as PullRequestReadCache from "./PullRequestReadCache.ts";
 import * as PullRequestProviderRegistry from "./PullRequestProviderRegistry.ts";
 import * as ViewedFiles from "./pullRequestViewedFiles.ts";
@@ -172,7 +172,7 @@ export type PullRequestError = PullRequestUnavailableError | PullRequestOperatio
 const routingCredential = Context.Reference<{
   readonly credentialFingerprint: string;
   readonly viewer: string;
-} | null>("cobyte/PullRequestService/routingCredential", { defaultValue: () => null });
+} | null>("raylane/PullRequestService/routingCredential", { defaultValue: () => null });
 const credentialNamespace = Symbol("pullRequestCredentialNamespace");
 type CredentialRef = PullRequestRef & { readonly [credentialNamespace]?: string };
 
@@ -325,7 +325,7 @@ export class PullRequestService extends Context.Service<
       options?: { readonly notifyReaders?: boolean },
     ) => Effect.Effect<void>;
   }
->()("cobyte/pullRequest/PullRequestService") {}
+>()("raylane/pullRequest/PullRequestService") {}
 
 const VERDICT_LABELS: Record<PullRequestReviewVerdict, string> = {
   comment: "review",
@@ -386,7 +386,7 @@ interface WorkspaceProjects {
 const sharedProjectReads = Context.Reference<{
   open: boolean;
   readonly reads: Map<string, Effect.Effect<WorkspaceProjects, PullRequestError>>;
-} | null>("cobyte/PullRequestService/sharedProjectReads", { defaultValue: () => null });
+} | null>("raylane/PullRequestService/sharedProjectReads", { defaultValue: () => null });
 
 interface RepositoryBatch {
   readonly key: string;

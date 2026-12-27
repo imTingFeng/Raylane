@@ -1,12 +1,12 @@
-import { builtInSourceControlDefinitions } from "@cobyte/source-control-definitions/registry";
+import { builtInSourceControlDefinitions } from "@raylane/source-control-definitions/registry";
 import {
   HostCredentialSettings,
   readSourceControlHostSettings,
   type SourceControlAppSignIn,
   type SourceControlDefinition,
-} from "@cobyte/source-control-core/shared/definition";
-import type { ServerSettings, SourceControlAppAccessInput } from "@cobyte/contracts";
-import { parseGitRemoteRepository } from "@cobyte/shared/git";
+} from "@raylane/source-control-core/shared/definition";
+import type { ServerSettings, SourceControlAppAccessInput } from "@raylane/contracts";
+import { parseGitRemoteRepository } from "@raylane/shared/git";
 
 export {
   isMonochromeSourceControlIcon,
@@ -21,7 +21,7 @@ export {
   type SourceControlDefinition,
   type SourceControlHostCredentials,
   type SourceControlIcon,
-} from "@cobyte/source-control-core/shared/definition";
+} from "@raylane/source-control-core/shared/definition";
 
 export const sourceControlClients = builtInSourceControlDefinitions;
 

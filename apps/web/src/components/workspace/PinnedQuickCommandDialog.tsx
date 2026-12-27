@@ -17,7 +17,7 @@ import {
   type PromptSubmitMode,
   type QuickCommandKind,
   type WorkspaceQuickActionId,
-} from "@cobyte/client-runtime/state/pinned-quick-commands";
+} from "@raylane/client-runtime/state/pinned-quick-commands";
 import { T, useGT, useMessages } from "gt-react";
 import {
   ArrowDownIcon,
@@ -128,11 +128,11 @@ function QuickCommandForm({
   return (
     <form onSubmit={handleSave} className="flex flex-col gap-3.5">
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="cobyte-quick-cmd-label">
+        <Label htmlFor="raylane-quick-cmd-label">
           <T>Label</T>
         </Label>
         <Input
-          id="cobyte-quick-cmd-label"
+          id="raylane-quick-cmd-label"
           value={draft.label}
           maxLength={PINNED_QUICK_COMMAND_LABEL_MAX_LENGTH}
           placeholder={gt("e.g. Review PR, Run tests, Open Plugin Dock")}
@@ -146,7 +146,7 @@ function QuickCommandForm({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="cobyte-quick-cmd-kind">
+          <Label htmlFor="raylane-quick-cmd-kind">
             <T>Command type</T>
           </Label>
           <Select
@@ -156,7 +156,7 @@ function QuickCommandForm({
               setDraft((prev) => ({ ...prev, kind: value as QuickCommandKind }));
             }}
           >
-            <SelectTrigger id="cobyte-quick-cmd-kind" size="sm">
+            <SelectTrigger id="raylane-quick-cmd-kind" size="sm">
               <SelectValue>{quickCommandKindLabel(draft.kind, messages)}</SelectValue>
             </SelectTrigger>
             <SelectPopup>
@@ -170,7 +170,7 @@ function QuickCommandForm({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="cobyte-quick-cmd-icon">
+          <Label htmlFor="raylane-quick-cmd-icon">
             <T>Icon</T>
           </Label>
           <Select
@@ -180,7 +180,7 @@ function QuickCommandForm({
               setDraft((prev) => ({ ...prev, icon: value as PinnedQuickCommandIcon }));
             }}
           >
-            <SelectTrigger id="cobyte-quick-cmd-icon" size="sm">
+            <SelectTrigger id="raylane-quick-cmd-icon" size="sm">
               <SelectValue>
                 <span className="inline-flex items-center gap-1.5">
                   <QuickCommandIcon icon={draft.icon} />
@@ -204,7 +204,7 @@ function QuickCommandForm({
 
       {draft.kind === "workspace-action" ? (
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="cobyte-quick-cmd-action">
+          <Label htmlFor="raylane-quick-cmd-action">
             <T>Workspace action</T>
           </Label>
           <Select
@@ -214,7 +214,7 @@ function QuickCommandForm({
               setDraft((prev) => ({ ...prev, actionId: value as WorkspaceQuickActionId }));
             }}
           >
-            <SelectTrigger id="cobyte-quick-cmd-action" size="sm">
+            <SelectTrigger id="raylane-quick-cmd-action" size="sm">
               <SelectValue>
                 {workspaceQuickActionLabel(draft.actionId ?? "open-diff", messages)}
               </SelectValue>
@@ -233,11 +233,11 @@ function QuickCommandForm({
       {draft.kind === "prompt" ? (
         <>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="cobyte-quick-cmd-prompt">
+            <Label htmlFor="raylane-quick-cmd-prompt">
               <T>Prompt text</T>
             </Label>
             <Textarea
-              id="cobyte-quick-cmd-prompt"
+              id="raylane-quick-cmd-prompt"
               rows={4}
               maxLength={PINNED_QUICK_COMMAND_PAYLOAD_MAX_LENGTH}
               value={draft.payload ?? ""}
@@ -246,7 +246,7 @@ function QuickCommandForm({
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="cobyte-quick-cmd-submit-mode">
+            <Label htmlFor="raylane-quick-cmd-submit-mode">
               <T>Composer insertion mode</T>
             </Label>
             <Select
@@ -256,7 +256,7 @@ function QuickCommandForm({
                 setDraft((prev) => ({ ...prev, submitMode: value as PromptSubmitMode }));
               }}
             >
-              <SelectTrigger id="cobyte-quick-cmd-submit-mode" size="sm">
+              <SelectTrigger id="raylane-quick-cmd-submit-mode" size="sm">
                 <SelectValue>
                   {(draft.submitMode ?? "insert") === "append"
                     ? gt("Append to existing draft")
@@ -279,11 +279,11 @@ function QuickCommandForm({
 
       {draft.kind === "palette-query" ? (
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="cobyte-quick-cmd-query">
+          <Label htmlFor="raylane-quick-cmd-query">
             <T>Command palette query</T>
           </Label>
           <Input
-            id="cobyte-quick-cmd-query"
+            id="raylane-quick-cmd-query"
             value={draft.payload ?? ""}
             maxLength={PINNED_QUICK_COMMAND_PAYLOAD_MAX_LENGTH}
             placeholder={gt("e.g. theme, settings, branch")}
@@ -293,11 +293,11 @@ function QuickCommandForm({
       ) : null}
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="cobyte-quick-cmd-description">
+        <Label htmlFor="raylane-quick-cmd-description">
           <T>Description (optional)</T>
         </Label>
         <Input
-          id="cobyte-quick-cmd-description"
+          id="raylane-quick-cmd-description"
           value={draft.description ?? ""}
           maxLength={PINNED_QUICK_COMMAND_DESCRIPTION_MAX_LENGTH}
           placeholder={gt("Short tooltip explaining what this command does")}
@@ -306,11 +306,11 @@ function QuickCommandForm({
       </div>
 
       <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
-        <Label htmlFor="cobyte-quick-cmd-pinned">
+        <Label htmlFor="raylane-quick-cmd-pinned">
           <T>Pin to quick command bar</T>
         </Label>
         <Switch
-          id="cobyte-quick-cmd-pinned"
+          id="raylane-quick-cmd-pinned"
           size="sm"
           checked={draft.pinned}
           onCheckedChange={(checked) => setDraft((prev) => ({ ...prev, pinned: checked }))}

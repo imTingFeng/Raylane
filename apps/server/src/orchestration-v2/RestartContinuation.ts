@@ -1,5 +1,5 @@
-import { runRanAfter } from "@cobyte/shared/orchestrationV2ThreadError";
-import { resolveProjectSettings } from "@cobyte/shared/projectSettings";
+import { runRanAfter } from "@raylane/shared/orchestrationV2ThreadError";
+import { resolveProjectSettings } from "@raylane/shared/projectSettings";
 import {
   CommandId,
   isOrchestrationV2WorkActive,
@@ -8,7 +8,7 @@ import {
   type OrchestrationV2Run,
   type RunId,
   type ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import type {
@@ -346,8 +346,8 @@ export const continueRestartedRun = Effect.fn("RestartContinuation.continueResta
             input.cause === "provider_exit"
               ? "The agent runtime exited and stopped background work"
               : note.settled
-                ? "CoByte restarted and stopped background work"
-                : "CoByte restarted and resumed this turn",
+                ? "Raylane restarted and stopped background work"
+                : "Raylane restarted and resumed this turn",
           detail: text,
         },
         attachments: [],

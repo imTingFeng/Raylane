@@ -55,7 +55,7 @@ const user = (login: string, fields: Record<string, unknown> = {}) => ({
 const row = (fields: Record<string, unknown>) => ({
   number: 1,
   title: "Add the pull requests page",
-  url: "https://github.com/kaku1210/CoByte/pull/1",
+  url: "https://github.com/imTingFeng/Raylane/pull/1",
   author: null,
   headRefName: "feat/page",
   baseRefName: "main",
@@ -67,7 +67,7 @@ const row = (fields: Record<string, unknown>) => ({
   createdAt: "2026-07-01T00:00:00Z",
   updatedAt: "2026-07-02T00:00:00Z",
   mergedAt: null,
-  repository: { nameWithOwner: "kaku1210/CoByte" },
+  repository: { nameWithOwner: "imTingFeng/Raylane" },
   reviewRequests: { nodes: [] },
   labels: { nodes: [] },
   commits: { nodes: [] },
@@ -388,7 +388,7 @@ describe("pull request detail decoding", () => {
           pullRequest: {
             number: 7,
             title: "Detail",
-            url: "https://github.com/kaku1210/CoByte/pull/7",
+            url: "https://github.com/imTingFeng/Raylane/pull/7",
             body: "Body",
             state: "OPEN",
             isDraft: false,
@@ -459,7 +459,7 @@ describe("pull request detail decoding", () => {
         isCrossRepository: true,
         viewerDidAuthor: true,
         headRepositoryOwner: { __typename: "User", login: "octocat" },
-        headRepository: { nameWithOwner: "octocat/cobyte", viewerPermission: "ADMIN" },
+        headRepository: { nameWithOwner: "octocat/raylane", viewerPermission: "ADMIN" },
         headRef: { id: "REF_7" },
         ...overrides,
       });

@@ -1,8 +1,8 @@
 import {
   worktreeRepositoryChoices,
   type WorktreeRepositoryChoice,
-} from "@cobyte/client-runtime/state/thread-repositories";
-import type { EnvironmentProject } from "@cobyte/client-runtime/state/shell";
+} from "@raylane/client-runtime/state/thread-repositories";
+import type { EnvironmentProject } from "@raylane/client-runtime/state/shell";
 
 import { filesystemEnvironment } from "~/state/filesystem";
 import { useEnvironmentQuery } from "~/state/query";

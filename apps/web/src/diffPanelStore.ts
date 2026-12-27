@@ -1,7 +1,7 @@
-import type { ThreadStructureVisibleTurnItem } from "@cobyte/client-runtime/state/shell";
-import { turnItemDetailRevision } from "@cobyte/client-runtime/work-log/item-detail";
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
-import type { RunId, ScopedThreadRef, ThreadId, TurnItemId } from "@cobyte/contracts";
+import type { ThreadStructureVisibleTurnItem } from "@raylane/client-runtime/state/shell";
+import { turnItemDetailRevision } from "@raylane/client-runtime/work-log/item-detail";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
+import type { RunId, ScopedThreadRef, ThreadId, TurnItemId } from "@raylane/contracts";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
@@ -189,7 +189,7 @@ export const useDiffPanelStore = create<DiffPanelStoreState>()(
         }),
     }),
     {
-      name: "cobyte:diff-panel-state:v1",
+      name: "raylane:diff-panel-state:v1",
       version: 2,
       storage: createJSONStorage(() =>
         resolveStorage(typeof window !== "undefined" ? window.localStorage : undefined),

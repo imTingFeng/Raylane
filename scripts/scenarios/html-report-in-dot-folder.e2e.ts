@@ -1,6 +1,6 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./cobyte.ts";
+import { test, WEB } from "./raylane.ts";
 
 test(
   "An explicitly opened HTML report in a dot-prefixed folder renders its contents",

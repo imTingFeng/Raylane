@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import type * as Electron from "electron";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";

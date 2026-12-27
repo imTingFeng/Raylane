@@ -4,7 +4,7 @@ import {
   DEFAULT_SERVER_SETTINGS,
   EnvironmentId,
   type ExternalTunnelStatus,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
@@ -19,9 +19,9 @@ let currentStatus: ExternalTunnelStatus = {
   running: false,
   pid: null,
   startedAt: null,
-  entryPath: "~/.cobyte/tunnel/cobyte-tunnel.ps1",
-  healthUrl: "https://pc.example.com/.well-known/cobyte/environment",
-  logPath: "~/.cobyte/tunnel/logs/cobyte-tunnel.log",
+  entryPath: "~/.raylane/tunnel/raylane-tunnel.ps1",
+  healthUrl: "https://pc.example.com/.well-known/raylane/environment",
+  logPath: "~/.raylane/tunnel/logs/raylane-tunnel.log",
   healthState: "healthy",
   healthLatencyMs: 42,
   healthStatusCode: 200,

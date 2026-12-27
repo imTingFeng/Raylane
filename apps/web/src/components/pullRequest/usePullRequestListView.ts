@@ -1,6 +1,6 @@
-import type { EnvironmentConnectionPhase } from "@cobyte/client-runtime/connection";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
-import { parsePullRequestQuery } from "@cobyte/client-runtime/pull-request-query";
+import type { EnvironmentConnectionPhase } from "@raylane/client-runtime/connection";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
+import { parsePullRequestQuery } from "@raylane/client-runtime/pull-request-query";
 import {
   type EnvironmentId,
   type ProjectId,
@@ -8,7 +8,7 @@ import {
   type PullRequestListFilters,
   type PullRequestListResult,
   type PullRequestListState,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useEffect, useState } from "react";
 
 import { useAllEnvironmentShellsBootstrapped, useProjects } from "~/state/entities";
@@ -40,7 +40,7 @@ import {
   pullRequestProjectQueries,
   type PullRequestHostAvailability,
 } from "./pullRequestProjectAssignment.logic";
-import { pullRequestFilterProjects } from "@cobyte/client-runtime/pull-request-project-filter";
+import { pullRequestFilterProjects } from "@raylane/client-runtime/pull-request-project-filter";
 import { pullRequestListEntryId } from "./pullRequestListGroups.logic";
 
 export interface PullRequestsSearch extends PullRequestListPreferences {
@@ -205,7 +205,7 @@ export function usePullRequestScope(
 
 export function usePullRequestQueryFilters(search: PullRequestsSearch, typedQuery: string) {
   const [sentQuery, setSentQuery] = useState(typedQuery);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- debounce timer that sends the typed query after SEARCH_DEBOUNCE_MS
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- debounce timer that sends the typed query after SEARCH_DEBOUNCE_MS
   useEffect(() => {
     const timer = window.setTimeout(() => setSentQuery(typedQuery), SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);

@@ -1,4 +1,4 @@
-import { resolveProviderProbeTimeoutMs } from "@cobyte/provider-core/server/snapshotProbe";
+import { resolveProviderProbeTimeoutMs } from "@raylane/provider-core/server/snapshotProbe";
 import { pipe } from "effect/Function";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -30,15 +30,15 @@ import type {
   ProviderOptionDescriptor,
   ServerProviderModel,
   ServerProviderSkill,
-} from "@cobyte/contracts";
-import { PREFERRED_DEFAULT_CODEX_MODELS, ServerSettingsError } from "@cobyte/contracts";
+} from "@raylane/contracts";
+import { PREFERRED_DEFAULT_CODEX_MODELS, ServerSettingsError } from "@raylane/contracts";
 
 import {
   codexModelFamily,
   createModelCapabilities,
   formatCodexModelName,
-} from "@cobyte/shared/model";
-import { resolveSpawnCommand } from "@cobyte/shared/shell";
+} from "@raylane/shared/model";
+import { resolveSpawnCommand } from "@raylane/shared/shell";
 import { codexAppServerArgs, resolveCodexLaunchArgs } from "./codexLaunchArgs.ts";
 import {
   fetchCustomEndpointModels,
@@ -52,16 +52,16 @@ import {
   providerProbeEnvironment,
   spawnAndCollect,
   type ServerProviderDraft,
-} from "@cobyte/provider-core/server/snapshotProbe";
-import { expandHomePath } from "@cobyte/provider-core/server/pathExpansion";
-import { makeUnavailableUsageLimits } from "@cobyte/provider-core/server/usageLimits";
+} from "@raylane/provider-core/server/snapshotProbe";
+import { expandHomePath } from "@raylane/provider-core/server/pathExpansion";
+import { makeUnavailableUsageLimits } from "@raylane/provider-core/server/usageLimits";
 import {
   codexRateLimitsFailureMessage,
   codexRateLimitsToLimits,
   type CodexRateLimitSnapshot,
   type CodexResetCreditsSummary,
 } from "./codexUsageLimits.ts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import packageJson from "../../package.json" with { type: "json" };
 const isCodexAppServerSpawnError = Schema.is(CodexErrors.CodexAppServerSpawnError);
 const isCodexWorkspaceRoutingTimeout = (error: CodexErrors.CodexAppServerError) =>
@@ -149,7 +149,7 @@ const CODEX_APP_SERVER_PROBE_FORCE_KILL_AFTER = "2 seconds" as const;
 const CODEX_CATALOG_REFRESH_TIMEOUT_MS = 3_000;
 const CODEX_CONFIG_PROBE_TIMEOUT_MS = 3_000;
 const CODEX_CATALOG_REFRESH_POLL = "100 millis" as const;
-const CODEX_CLIENT_NAME = "CoByte";
+const CODEX_CLIENT_NAME = "Raylane";
 // Handshake plus account/models/skills requests can exceed the shared 10s probe budget.
 const CODEX_AUTH_PROBE_TIMEOUT_MS = 20_000;
 const CODEX_DISCOVERY_MARGIN_MS = 250;
@@ -964,7 +964,7 @@ const makePendingCodexProvider = Effect.fn("CodexProvider.makePendingCodexProvid
         version: null,
         status: "warning",
         auth: { status: "unknown" },
-        message: "Codex is disabled in CoByte settings.",
+        message: "Codex is disabled in Raylane settings.",
       },
     });
   }
@@ -1065,7 +1065,7 @@ export const checkCodexProviderStatus = Effect.fn("checkCodexProviderStatus")(fu
         version: null,
         status: "warning",
         auth: { status: "unknown" },
-        message: "Codex is disabled in CoByte settings.",
+        message: "Codex is disabled in Raylane settings.",
       },
     });
   }

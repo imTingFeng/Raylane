@@ -1,5 +1,5 @@
-import { OrchestratorMcpFailure } from "@cobyte/contracts";
-import { SEND_TO_USER_MAX_LENGTH, SEND_TO_USER_TOOL_NAME } from "@cobyte/shared/toolOutput";
+import { OrchestratorMcpFailure } from "@raylane/contracts";
+import { SEND_TO_USER_MAX_LENGTH, SEND_TO_USER_TOOL_NAME } from "@raylane/shared/toolOutput";
 import * as Schema from "effect/Schema";
 import { McpSchema, Tool, Toolkit } from "effect/ai";
 

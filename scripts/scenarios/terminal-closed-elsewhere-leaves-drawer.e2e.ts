@@ -1,9 +1,9 @@
-import { ThreadId } from "@cobyte/contracts";
+import { ThreadId } from "@raylane/contracts";
 import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 
-import { COBYTE_HOME } from "../e2e.config.ts";
-import { rpcClient, runPromise, test, WEB } from "./cobyte.ts";
+import { RAYLANE_HOME } from "../e2e.config.ts";
+import { rpcClient, runPromise, test, WEB } from "./raylane.ts";
 
 test("The drawer removes a terminal closed by another client", WEB, async ({ t3, app, screen }) => {
   const cwd = await t3.project("demo");
@@ -15,7 +15,7 @@ test("The drawer removes a terminal closed by another client", WEB, async ({ t3,
 
   await runPromise(
     Effect.gen(function* () {
-      const client = yield* rpcClient(COBYTE_HOME, origin);
+      const client = yield* rpcClient(RAYLANE_HOME, origin);
       for (const terminalId of [kept, closed]) {
         yield* client["terminal.open"]({ threadId, terminalId, cwd });
       }
@@ -29,7 +29,7 @@ test("The drawer removes a terminal closed by another client", WEB, async ({ t3,
 
   await runPromise(
     Effect.gen(function* () {
-      const client = yield* rpcClient(COBYTE_HOME, origin);
+      const client = yield* rpcClient(RAYLANE_HOME, origin);
       yield* client["terminal.close"]({ threadId, terminalId: closed, deleteHistory: true });
     }).pipe(Effect.scoped),
   );

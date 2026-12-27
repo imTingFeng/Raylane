@@ -9,12 +9,13 @@ import {
   TrimmedNonEmptyString,
 } from "./baseSchemas.ts";
 import { SourceControlProviderKind } from "./sourceControl.ts";
+import { ServerRuntimeMode } from "./serverRuntime.ts"; // cobyte-seam-import:capability-plugins
 import { PluginRuntimeDescriptorSchema } from "./plugins.ts"; // cobyte-seam-import:capability-plugins
 
 export const ORCHESTRATION_PROTOCOL_VERSION = 2;
 export const ORCHESTRATION_PROTOCOL_VERSION_TEXT = "2";
 export const ORCHESTRATION_PROTOCOL_QUERY_PARAM = "orchestrationProtocol";
-export const ORCHESTRATION_PROTOCOL_HEADER = "x-cobyte-orchestration-protocol";
+export const ORCHESTRATION_PROTOCOL_HEADER = "x-raylane-orchestration-protocol";
 
 /** Wire shapes a client understands, comma-separated; a client that omits one gets the older shape. */
 export const CLIENT_CAPABILITIES_QUERY_PARAM = "clientCapabilities";
@@ -70,12 +71,20 @@ const InstalledPath = Schema.String.check(Schema.isNonEmpty());
 export const ServerInstallation = Schema.Union([
   Schema.Struct({ kind: Schema.Literals(["npx", "pnpm-dlx", "bunx"]) }),
   Schema.Struct({ kind: Schema.Literal("npm-global"), prefix: TrimmedNonEmptyString }),
-  // A launcher (script, or a legacy symlink) into a downloaded runtime, as the install script and `t3 update` leave.
+  // cobyte-idea-sync:raylane-launcher
+  // Keep the current shape first so encoding always emits the Raylane discriminator.
   Schema.Struct({
-    kind: Schema.Literal("t3-launcher"),
+    kind: Schema.Literal("raylane-launcher"),
     launcher: InstalledPath,
     baseDir: InstalledPath,
   }),
+  // Earlier Raylane servers used the upstream tag. Never target a different product's launcher.
+  Schema.Struct({
+    kind: Schema.Literal("t3-launcher").transform("raylane-launcher"),
+    launcher: InstalledPath.check(Schema.isPattern(/(?:^|\/)raylane$/u)),
+    baseDir: InstalledPath,
+  }),
+  // end-cobyte-idea-sync:raylane-launcher
 ]);
 export type ServerInstallation = typeof ServerInstallation.Type;
 
@@ -204,7 +213,7 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   /** Mints pairing codes that approve one agent sign-in at a set level (`AUTO-…`). */
   mcpApprovalCodes: Schema.optionalKey(Schema.Boolean),
   peerLinkPairingCodes: Schema.optionalKey(Schema.Boolean),
-  /** Agent sign-ins on its CoByte Connect address are approved on the hosted app, without a code. */
+  /** Agent sign-ins on its Raylane Connect address are approved on the hosted app, without a code. */
   mcpHostedApproval: Schema.optionalKey(Schema.Boolean),
   // cobyte-idea-sync:prune-t3-legacy -- retired server.prepareTriage
   /** Server accepts `{ type: "once" }` scheduled tasks; older servers reject them on save. */
@@ -228,7 +237,7 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   /** Keeps more than one account per standalone issue tracker; older servers keep one. */
   issueTrackerAccounts: Schema.optionalKey(Schema.Boolean),
   // cobyte-seam:capability-plugins
-  /** Active CoByte plugins and their current revision numbers (ADR-05: kept out of ServerSettings). */
+  /** Active Raylane plugins and their current revision numbers (ADR-05: kept out of ServerSettings). */
   plugins: Schema.optionalKey(Schema.Array(PluginRuntimeDescriptorSchema)),
   // end-cobyte-seam:capability-plugins
 });
@@ -240,6 +249,10 @@ export const ExecutionEnvironmentDescriptor = Schema.Struct({
   platform: ExecutionEnvironmentPlatform,
   serverVersion: TrimmedNonEmptyString,
   orchestrationProtocolVersion: Schema.optionalKey(Schema.Int),
+  // cobyte-seam:capability-plugins
+  runtimeMode: Schema.optionalKey(ServerRuntimeMode),
+  minV2ClientVersion: Schema.optionalKey(TrimmedNonEmptyString),
+  // end-cobyte-seam:capability-plugins
   /** Highest migration this server's database holds; absent on older servers. */
   databaseMigration: Schema.optionalKey(Schema.Int),
   capabilities: ExecutionEnvironmentCapabilities,

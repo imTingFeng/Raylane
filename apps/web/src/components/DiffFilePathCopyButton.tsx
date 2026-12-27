@@ -1,4 +1,4 @@
-import { formatFilePathForClipboard } from "@cobyte/client-runtime/media-actions";
+import { formatFilePathForClipboard } from "@raylane/client-runtime/media-actions";
 import { useGT } from "gt-react";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { useRef } from "react";

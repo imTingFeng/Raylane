@@ -1,4 +1,4 @@
-import type { IssueAssigneeCandidate, IssueDetail, IssueLabelCandidate } from "@cobyte/contracts";
+import type { IssueAssigneeCandidate, IssueDetail, IssueLabelCandidate } from "@raylane/contracts";
 
 import { selectionChanges, type SelectionDraft } from "./pullRequestSelection.ts";
 

@@ -3,7 +3,7 @@ import {
   isSafeUiModuleAssetPath,
   verifyUiModuleAssetSha256,
   type UiModuleManifest,
-} from "@cobyte/plugin-ui-renderer/moduleProtocol";
+} from "@raylane/plugin-ui-renderer/moduleProtocol";
 
 export type RemoteCryptoKey = Awaited<ReturnType<typeof crypto.subtle.importKey>>;
 export interface RemoteJsonWebKey {
@@ -68,7 +68,7 @@ export async function moduleSigningKeys(extractable = false): Promise<{
 export function exchangeKeys() {
   return crypto.subtle.generateKey({ name: "ECDH", ...curve }, false, ["deriveBits"]);
 }
-export type RemoteAccessLevel = "read" | "chat";
+export type RemoteAccessLevel = "read" | "chat" | "full";
 export interface RemoteInvite {
   code: string;
   hostKey: string;
@@ -149,6 +149,8 @@ export interface RelayHostApproval {
   expiresAt: string;
 }
 export interface RelayHostInfo {
+  webRtcEnabled?: boolean;
+  tunnelEnabled?: boolean;
   environmentId: string;
   label: string;
   serverVersion?: string;
@@ -165,6 +167,8 @@ export interface RelayThreadRow {
   title: string;
   running: boolean;
   updatedAtMs?: number;
+  /** Zero when nobody has sent a personal message. Older hosts omit this field. */
+  latestUserSentAtMs?: number;
   preview?: string;
   parentThreadId?: string;
   rootThreadId?: string;
@@ -222,6 +226,8 @@ export interface RelayThreadSnapshot {
 export interface RelayHeartbeatReply {
   seq: number;
   av?: number;
+  access?: RemoteAccessLevel;
+  tunnelEnabled?: boolean;
 }
 export interface RelayCommandReply {
   seq: number;
@@ -269,7 +275,9 @@ export interface SignedModule {
   asset: string;
 }
 
-const ROUTE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{32,128}$/u;
+export function isRelayRouteToken(value: string): boolean {
+  return /^[A-Za-z0-9_-]{32,128}$/u.test(value);
+}
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 export function isAllowedRemoteOrigin(url: URL): boolean {
@@ -334,8 +342,21 @@ export function parseRemoteInvitation(
   ) {
     throw new Error("Pairing link is incomplete or malformed.");
   }
-  if (routeToken && !ROUTE_TOKEN_PATTERN.test(routeToken)) {
-    throw new Error("Pairing link contains an invalid relay route token.");
+  if (!isRelayRouteToken(routeToken)) {
+    throw new Error("Use an invitation from a connected Relay.");
+  }
+  const apiOrigin = (params.get("apiOrigin") ?? params.get("origin"))?.trim();
+  if (apiOrigin) {
+    let relay: URL;
+    try {
+      relay = new URL(apiOrigin);
+    } catch {
+      throw new Error("Invalid Relay API origin.");
+    }
+    if (!isAllowedRemoteOrigin(relay) || relay.pathname !== "/" || relay.search || relay.hash) {
+      throw new Error("Invalid Relay API origin.");
+    }
+    endpointOrigin = relay.origin;
   }
 
   return {
@@ -368,7 +389,7 @@ async function derivePair(
   ]);
   new Uint8Array(secret).fill(0);
   const transcript = encode([
-    "cobyte.pair.v1",
+    "raylane.pair.v1",
     invite.hostKey,
     invite.signingKey,
     hello.clientKey,
@@ -534,7 +555,7 @@ export async function receivePair(
 
 /**
  * Derive an already-authenticated host-side remote session from a 1-step `/v1/remote/pair`
- * handshake using the exact same `cobyte.pair.v1` transcript & HKDF-SHA256 derivation as `receivePair`.
+ * handshake using the exact same `raylane.pair.v1` transcript & HKDF-SHA256 derivation as `receivePair`.
  */
 export async function receiveBootstrapPair(
   invite: RemoteInvite,
@@ -674,7 +695,7 @@ export async function importModuleSigningKeys(
   return { publicKey: importedPublicKey, privateKey };
 }
 const header = (wire: Pick<RemoteRequest, "deviceId" | "nonce" | "time">) => [
-  "cobyte.req.v1",
+  "raylane.req.v1",
   wire.deviceId,
   wire.nonce,
   wire.time,
@@ -738,7 +759,7 @@ export async function sealReply(
 ): Promise<RemoteReply> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const body = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv, additionalData: encode(["cobyte.reply.v1", ...header(wire)]) },
+    { name: "AES-GCM", iv, additionalData: encode(["raylane.reply.v1", ...header(wire)]) },
     session.writeKey,
     encode(value),
   );
@@ -764,7 +785,7 @@ export async function openReply(
         {
           name: "AES-GCM",
           iv: fromBase64url(reply.iv),
-          additionalData: encode(["cobyte.reply.v1", ...header(wire)]),
+          additionalData: encode(["raylane.reply.v1", ...header(wire)]),
         },
         session.readKey,
         fromBase64url(reply.body),
@@ -784,7 +805,7 @@ export async function signModule(
   const signature = await crypto.subtle.sign(
     moduleSignatureAlgorithm,
     identity,
-    encode(["cobyte.module.v1", manifest]),
+    encode(["raylane.module.v1", manifest]),
   );
   return {
     algorithm: "Ed25519",
@@ -827,7 +848,7 @@ export async function verifySignedModule(
       moduleSignatureAlgorithm,
       key,
       fromBase64url(signature),
-      encode(["cobyte.module.v1", manifest]),
+      encode(["raylane.module.v1", manifest]),
     );
   } catch {
     valid = false;

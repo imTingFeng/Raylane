@@ -1,5 +1,9 @@
-import type { EnvironmentId, IssueTrackerConnectionList, ScopedThreadRef } from "@cobyte/contracts";
-import { resolveIssueLinkTarget } from "@cobyte/client-runtime/issue-links";
+import type {
+  EnvironmentId,
+  IssueTrackerConnectionList,
+  ScopedThreadRef,
+} from "@raylane/contracts";
+import { resolveIssueLinkTarget } from "@raylane/client-runtime/issue-links";
 import { useNavigate } from "@tanstack/react-router";
 import type { MouseEvent } from "react";
 

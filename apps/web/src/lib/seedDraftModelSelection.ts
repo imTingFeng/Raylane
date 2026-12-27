@@ -1,6 +1,6 @@
-import type { ScopedProjectRef } from "@cobyte/contracts";
-import { resolveProjectSettings } from "@cobyte/shared/projectSettings";
-import { resolveNewThreadModelSelection } from "@cobyte/shared/usageLimits";
+import type { ScopedProjectRef } from "@raylane/contracts";
+import { resolveProjectSettings } from "@raylane/shared/projectSettings";
+import { resolveNewThreadModelSelection } from "@raylane/shared/usageLimits";
 
 import { type DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { resolveProjectDefaultProviderModelSelection } from "../providerInstances";

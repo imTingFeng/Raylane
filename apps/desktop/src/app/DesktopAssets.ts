@@ -34,7 +34,7 @@ export class DesktopAssets extends Context.Service<
       fileName: string,
     ) => Effect.Effect<Option.Option<string>, DesktopAssetProbeError>;
   }
->()("@cobyte/desktop/app/DesktopAssets") {}
+>()("@raylane/desktop/app/DesktopAssets") {}
 
 const resolveResourcePath = Effect.fn("desktop.assets.resolveResourcePath")(function* (
   fileName: string,
@@ -63,14 +63,14 @@ const resolveResourcePath = Effect.fn("desktop.assets.resolveResourcePath")(func
 
 const sourceTreeIconFileNames = {
   dev: {
-    ico: "cobyte-dev-windows.ico",
-    macPng: "cobyte-dev-macos-1024.png",
-    universalPng: "cobyte-dev-universal-1024.png",
+    ico: "raylane-dev-windows.ico",
+    macPng: "raylane-dev-macos-1024.png",
+    universalPng: "raylane-dev-universal-1024.png",
   },
   prod: {
-    ico: "cobyte-prod-windows.ico",
-    macPng: "cobyte-prod-macos-1024.png",
-    universalPng: "cobyte-prod-universal-1024.png",
+    ico: "raylane-prod-windows.ico",
+    macPng: "raylane-prod-macos-1024.png",
+    universalPng: "raylane-prod-universal-1024.png",
   },
 } as const;
 

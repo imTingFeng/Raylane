@@ -1,5 +1,5 @@
-import type { EnvironmentId, ThreadId } from "@cobyte/contracts";
-import type { ClientSettings } from "@cobyte/contracts/settings";
+import type { EnvironmentId, ThreadId } from "@raylane/contracts";
+import type { ClientSettings } from "@raylane/contracts/settings";
 import { msg } from "gt-react";
 
 import completionUrl from "./assets/notification-completion.mp3";

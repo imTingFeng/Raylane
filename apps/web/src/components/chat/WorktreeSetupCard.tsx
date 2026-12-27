@@ -1,8 +1,8 @@
 import { T, msg, useGT, useMessages } from "gt-react";
 import { type MessageResolver } from "~/i18n/messages";
-import { type WorktreeSetupSnapshot, type WorktreeSetupStage } from "@cobyte/contracts";
-import { worktreeSetupStageLabel } from "@cobyte/client-runtime/contract-labels";
-import { formatDuration } from "@cobyte/shared/orchestrationTimingCopy";
+import { type WorktreeSetupSnapshot, type WorktreeSetupStage } from "@raylane/contracts";
+import { worktreeSetupStageLabel } from "@raylane/client-runtime/contract-labels";
+import { formatDuration } from "@raylane/shared/orchestrationTimingCopy";
 import {
   CheckIcon,
   CircleAlertIcon,

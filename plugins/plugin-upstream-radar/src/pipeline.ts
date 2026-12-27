@@ -9,8 +9,8 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Schema from "effect/Schema";
-import type { CoBytePluginManifest } from "@cobyte/plugin-sdk/manifest";
-import { defineServerPlugin, type PluginServerContext } from "@cobyte/plugin-sdk/server";
+import type { RaylanePluginManifest } from "@raylane/plugin-sdk/manifest";
+import { defineServerPlugin, type PluginServerContext } from "@raylane/plugin-sdk/server";
 
 import {
   createGitHubUpstreamSource,
@@ -76,7 +76,7 @@ import {
 export const DEFAULT_SCHEDULE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const MIN_SCHEDULE_INTERVAL_MS = 5 * 60 * 1000;
 
-export const UPSTREAM_RADAR_MANIFEST: CoBytePluginManifest = {
+export const UPSTREAM_RADAR_MANIFEST: RaylanePluginManifest = {
   id: "builtin.upstream-radar",
   name: "Upstream Radar",
   description:
@@ -89,7 +89,7 @@ export const UPSTREAM_RADAR_MANIFEST: CoBytePluginManifest = {
   permissions: {
     rpcScopes: ["orchestration:read"],
     networkHosts: ["api.github.com"],
-    secretNamespaces: ["cobyte.upstream_radar"],
+    secretNamespaces: ["raylane.upstream_radar"],
     storage: "kv",
   },
   contributes: {
@@ -154,7 +154,7 @@ export function resolveDefaultRepoRoot(fromDir: string = import.meta.dirname): s
 
 /** Shared Stage 1 -> Stage 2 gate path used consistently by CLI status checks and patrol runs. */
 export function resolveDefaultStageGatePath(repoRoot: string = resolveDefaultRepoRoot()): string {
-  return NodePath.join(repoRoot, ".cobyte", "upstream-radar-stage-gate.json");
+  return NodePath.join(repoRoot, ".raylane", "upstream-radar-stage-gate.json");
 }
 
 function isPathInsideDirectory(candidatePath: string, directoryPath: string): boolean {
@@ -244,7 +244,7 @@ export function createDefaultUpstreamRadarConfig(
     dryRun: false,
     forceIdeaSync: false,
     useLedgerWatermarkSince: false,
-    ledgerPath: NodePath.join(repoRoot, "docs", "cobyte", "upstream-ledger.jsonl"),
+    ledgerPath: NodePath.join(repoRoot, "docs", "raylane", "upstream-ledger.jsonl"),
     seamLedgerPath: NodePath.join(repoRoot, "seam-ledger.json"),
     telemetryPolicyPath: NodePath.join(repoRoot, "scripts", "egress-denied-domains.json"),
     extraDeniedDomains: [],
@@ -283,11 +283,11 @@ export function validateUpstreamRadarConfig(
   if (
     input.githubTokenSecretRef !== undefined &&
     input.githubTokenSecretRef.trim().length > 0 &&
-    !input.githubTokenSecretRef.trim().startsWith("cobyte.upstream_radar.")
+    !input.githubTokenSecretRef.trim().startsWith("raylane.upstream_radar.")
   ) {
     return {
       ok: false,
-      message: `githubTokenSecretRef must belong to declared secret namespace "cobyte.upstream_radar.*".`,
+      message: `githubTokenSecretRef must belong to declared secret namespace "raylane.upstream_radar.*".`,
     };
   }
 
@@ -923,8 +923,8 @@ export function createUpstreamRadarServerPlugin(
 
     // Host server plugins must stay confined to trusted radar storage directories (never arbitrary repo source files).
     const trustedStorageRoot =
-      runtimeOverrides?.trustedStorageDir ?? NodePath.join(repoRoot, ".cobyte", "upstream-radar");
-    const defaultLedgerPath = NodePath.join(repoRoot, "docs", "cobyte", "upstream-ledger.jsonl");
+      runtimeOverrides?.trustedStorageDir ?? NodePath.join(repoRoot, ".raylane", "upstream-radar");
+    const defaultLedgerPath = NodePath.join(repoRoot, "docs", "raylane", "upstream-ledger.jsonl");
     const ledgerCheck = validateTrustedServerOutputPath(
       "ledgerPath",
       config.ledgerPath,

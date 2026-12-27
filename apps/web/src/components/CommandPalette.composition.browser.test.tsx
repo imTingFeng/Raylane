@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import { DEFAULT_RESOLVED_KEYBINDINGS } from "@cobyte/shared/keybindings";
-import { DEFAULT_CLIENT_SETTINGS } from "@cobyte/contracts/settings";
-import { AuthOrchestrationOperateScope, AuthSourceControlWriteScope } from "@cobyte/contracts";
+import { DEFAULT_RESOLVED_KEYBINDINGS } from "@raylane/shared/keybindings";
+import { DEFAULT_CLIENT_SETTINGS } from "@raylane/contracts/settings";
+import { AuthOrchestrationOperateScope, AuthSourceControlWriteScope } from "@raylane/contracts";
 import { act, render } from "../../test/render";
 import { CommandPalette } from "./CommandPalette";
 import { openCommandPalette } from "../commandPaletteBus";
@@ -43,7 +43,7 @@ vi.mock("@effect/atom-react", async (original) => ({
 }));
 vi.mock("../hooks/useTheme", () => ({
   useRenderedAppearance: () => "light",
-  useTheme: () => ({ theme: "cobyte-chat", resolvedTheme: "light", appearanceMode: "light" }),
+  useTheme: () => ({ theme: "raylane-chat", resolvedTheme: "light", appearanceMode: "light" }),
 }));
 vi.mock("../hooks/useCustomThemes", () => ({ useCustomThemes: () => [] }));
 vi.mock("../hooks/useEnvironmentTheme", () => ({ useEnvironmentThemeDefinitions: () => [] }));
@@ -219,7 +219,11 @@ it("keeps the caret in place when an edit briefly makes the folder path not a pa
 });
 
 it.each([
-  { flow: "Git URL", value: "https://github.com/kaku1210/CoByte.git", submit: "Continue (Enter)" },
+  {
+    flow: "Git URL",
+    value: "https://github.com/imTingFeng/Raylane.git",
+    submit: "Continue (Enter)",
+  },
   { flow: "New project", value: "demo-tab-order", submit: /^Create \(/ },
 ])("moves focus from the $flow input to its enabled submit button on Tab", async (step) => {
   await using _screen = await render(<CommandPalette>{null}</CommandPalette>);

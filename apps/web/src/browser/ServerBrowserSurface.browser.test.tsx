@@ -1,9 +1,9 @@
-import { EnvironmentId } from "@cobyte/contracts";
+import { EnvironmentId } from "@raylane/contracts";
 import type {
   PreviewStreamControl,
   PreviewStreamEvents,
   PreviewStreamInput,
-} from "@cobyte/client-runtime/preview/server-browser-stream";
+} from "@raylane/client-runtime/preview/server-browser-stream";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
   painted: null as (() => void) | null,
 }));
 
-vi.mock(import("@cobyte/client-runtime/preview/server-browser-stream"), async (original) => ({
+vi.mock(import("@raylane/client-runtime/preview/server-browser-stream"), async (original) => ({
   ...(await original()),
   createPreviewStreamClient: mocks.createClient as never,
   createPreviewFramePainter: (_canvas, onPainted) => {

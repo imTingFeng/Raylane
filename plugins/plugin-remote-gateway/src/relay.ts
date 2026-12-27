@@ -4,10 +4,16 @@ import * as NodeEvents from "node:events";
 import type * as NodeNet from "node:net";
 import * as NodeStream from "node:stream";
 import * as NodeTimersPromises from "node:timers/promises";
+import type * as NodeTls from "node:tls";
 import WebSocket, { createWebSocketStream } from "ws";
 import { Server, type Stream } from "yamux-js";
-import { decodeRemoteBody, encodeRemoteReply } from "@cobyte/surface-bridge/transport";
+import { decodeRemoteBody, encodeRemoteReply } from "@raylane/surface-bridge/transport";
 import { RemoteError, type RemoteGateway } from "./index.ts";
+import {
+  createTunneledTlsConnector,
+  openHttpConnectTunnel,
+  resolveHttpsProxyForTarget,
+} from "./proxy.ts";
 
 export interface RelayTunnelState {
   readonly state: "connecting" | "connected" | "reconnecting" | "disconnected" | "error";
@@ -22,9 +28,10 @@ export interface RelayOptions {
   routeToken: string;
   authorizeEgress: (url: string) => Promise<void>;
   lookup?: NodeNet.LookupFunction;
+  ca?: NodeTls.SecureContextOptions["ca"];
   onStateChange?: (state: RelayTunnelState) => void;
-  /** When true (e.g. startup auto-resume), keep retrying in the background if the first dial fails. */
-  retryInitialConnect?: boolean;
+  /** A manual start of a saved route can recover network outages without accepting invalid configuration. */
+  retryInitialConnect?: boolean | "network";
 }
 const maxBody = 4 * 1024 * 1024;
 const maxHeaders = 8192;
@@ -129,7 +136,7 @@ async function handleStream(
     clearTimeout(timer);
     stream.resume();
     if (path === "/v1/remote/exchange") {
-      const reply = await gateway.handle(wire);
+      const reply = await gateway.handle(wire, "relay");
       const data = compact
         ? Buffer.from(encodeRemoteReply(reply))
         : Buffer.from(JSON.stringify(reply));
@@ -205,6 +212,22 @@ async function handleStream(
   }
 }
 
+const networkFailure = Symbol("relayNetworkFailure");
+function relayNetworkError(message: string, cause: unknown) {
+  return Object.assign(new Error(message, { cause }), { [networkFailure]: true });
+}
+
+const transientDialCodes = new Set([
+  "ECONNRESET",
+  "ECONNREFUSED",
+  "ETIMEDOUT",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+  "ENETDOWN",
+  "EAI_AGAIN",
+  "EPIPE",
+]);
+
 async function dial(options: RelayOptions, gateway: RemoteGateway, signal: AbortSignal) {
   const url = new URL(options.url);
   const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
@@ -222,19 +245,61 @@ async function dial(options: RelayOptions, gateway: RemoteGateway, signal: Abort
     throw new Error("Invalid relay credentials");
   await options.authorizeEgress(url.href);
   signal.throwIfAborted();
-  const socket = new WebSocket(url, {
-    perMessageDeflate: false,
-    followRedirects: false,
-    handshakeTimeout: 8_000,
-    maxPayload: maxBody + 12,
-    ...(options.lookup ? { lookup: options.lookup } : {}),
-    headers: {
-      Authorization: "Bearer " + options.hostToken,
-      "X-CoByte-Route": NodeCrypto.createHash("sha256")
-        .update(options.routeToken)
-        .digest("base64url"),
-    },
-  });
+  const handshakeTimeoutMs = 8_000;
+  const dialStartedAt = performance.now();
+  const proxy = resolveHttpsProxyForTarget(url);
+  let tunneledSocket: NodeNet.Socket | null = null;
+  if (proxy) {
+    try {
+      tunneledSocket = await openHttpConnectTunnel({
+        proxy,
+        targetHost: url.hostname,
+        targetPort: url.port ? Number.parseInt(url.port, 10) : 443,
+        timeoutMs: handshakeTimeoutMs,
+        lookup: options.lookup,
+        signal,
+      });
+    } catch (error) {
+      signal.throwIfAborted();
+      const code = error instanceof Error && "code" in error ? error.code : undefined;
+      if (typeof code === "string" && transientDialCodes.has(code)) {
+        throw relayNetworkError(`Relay proxy CONNECT failed (${code}).`, error);
+      }
+      throw error;
+    }
+  }
+  const remainingHandshakeMs = Math.max(
+    500,
+    handshakeTimeoutMs - Math.round(performance.now() - dialStartedAt),
+  );
+  let socket: WebSocket;
+  try {
+    socket = new WebSocket(url, {
+      perMessageDeflate: false,
+      followRedirects: false,
+      handshakeTimeout: remainingHandshakeMs,
+      maxPayload: maxBody + 12,
+      ...(options.ca !== undefined ? { ca: options.ca } : {}),
+      ...(tunneledSocket
+        ? {
+            createConnection: createTunneledTlsConnector(tunneledSocket, url.hostname, {
+              ALPNProtocols: ["http/1.1"],
+            }),
+          }
+        : options.lookup
+          ? { lookup: options.lookup }
+          : {}),
+      headers: {
+        Authorization: "Bearer " + options.hostToken,
+        "X-Raylane-Route": NodeCrypto.createHash("sha256")
+          .update(options.routeToken)
+          .digest("base64url"),
+      },
+    });
+  } catch (error) {
+    tunneledSocket?.destroy();
+    throw error;
+  }
   const stop = () => socket.terminate();
   const closed = NodeEvents.EventEmitter.once(socket, "close").then(
     () => undefined,
@@ -243,7 +308,19 @@ async function dial(options: RelayOptions, gateway: RemoteGateway, signal: Abort
   socket.on("error", stop);
   signal.addEventListener("abort", stop, { once: true });
   void closed.then(() => signal.removeEventListener("abort", stop));
-  await NodeEvents.EventEmitter.once(socket, "open", { signal });
+  try {
+    await NodeEvents.EventEmitter.once(socket, "open", { signal });
+  } catch (error) {
+    signal.throwIfAborted();
+    const code = error instanceof Error && "code" in error ? error.code : undefined;
+    if (typeof code === "string" && transientDialCodes.has(code)) {
+      throw relayNetworkError(`Relay connection failed before WebSocket upgrade (${code}).`, error);
+    }
+    if (error instanceof Error && error.message === "Opening handshake has timed out") {
+      throw relayNetworkError("Relay WebSocket handshake timed out.", error);
+    }
+    throw error;
+  }
   const transport = createWebSocketStream(socket);
   const resetHandlers = new Map<number, () => void>();
   const frames = new YamuxFrames((streamId) => {
@@ -302,6 +379,11 @@ export async function connectRelay(
   const onAbort = () => report("disconnected");
   signal.addEventListener("abort", onAbort, { once: true });
   report("connecting");
+  const canRetryInitial = (error: unknown) =>
+    options.retryInitialConnect === true ||
+    (options.retryInitialConnect === "network" &&
+      error instanceof Error &&
+      networkFailure in error);
   const startReconnectLoop = (
     initialConnection: { closed: Promise<void> } | null,
     initialError?: unknown,
@@ -328,11 +410,13 @@ export async function connectRelay(
             report("connected", { connectedAt: Date.now() });
             break;
           } catch (error) {
-            if (!signal.aborted) {
-              report("reconnecting", {
-                lastError: error instanceof Error ? error.message : String(error),
-              });
+            if (signal.aborted) return;
+            const lastError = error instanceof Error ? error.message : String(error);
+            if (connection === null && !canRetryInitial(error)) {
+              report("error", { lastError });
+              return;
             }
+            report("reconnecting", { lastError });
             backoff = Math.min(30_000, backoff * 2);
           }
         }
@@ -345,7 +429,7 @@ export async function connectRelay(
   try {
     first = await dial(options, gateway, signal);
   } catch (error) {
-    if (options.retryInitialConnect && !signal.aborted) {
+    if (canRetryInitial(error) && !signal.aborted) {
       startReconnectLoop(null, error);
       return;
     }

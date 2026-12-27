@@ -20,7 +20,7 @@ async function makeTempRoot(): Promise<{
   readonly attachmentsDir: string;
   readonly dbPath: string;
 }> {
-  const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-retention-"));
+  const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-retention-"));
   tempDirs.push(root);
   const logsDir = NodePath.join(root, "logs");
   const attachmentsDir = NodePath.join(root, "attachments");

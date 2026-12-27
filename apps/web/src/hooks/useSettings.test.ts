@@ -1,5 +1,5 @@
-import { DEFAULT_SERVER_SETTINGS, ProviderInstanceId } from "@cobyte/contracts";
-import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@cobyte/contracts/settings";
+import { DEFAULT_SERVER_SETTINGS, ProviderInstanceId } from "@raylane/contracts";
+import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@raylane/contracts/settings";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const persistenceMocks = vi.hoisted(() => ({
@@ -21,7 +21,7 @@ import {
   persistClientSettingsUpdate,
   prepareModelPreferencesPatch,
 } from "./useSettings";
-import { applyServerSettingsPatch } from "@cobyte/shared/serverSettings";
+import { applyServerSettingsPatch } from "@raylane/shared/serverSettings";
 
 beforeEach(() => {
   persistenceMocks.getClientSettings.mockReset().mockResolvedValue(null);
@@ -204,7 +204,7 @@ describe("persistClientSettingsPatch", () => {
       const otherTabSettings = { ...DEFAULT_CLIENT_SETTINGS, timestampFormat: "12-hour" as const };
       persistenceMocks.getClientSettings.mockResolvedValue(otherTabSettings);
       window.dispatchEvent(
-        Object.assign(new Event("storage"), { key: "cobyte:client-settings:v1" }),
+        Object.assign(new Event("storage"), { key: "raylane:client-settings:v1" }),
       );
 
       await persistClientSettingsPatch({ wordWrap: false });

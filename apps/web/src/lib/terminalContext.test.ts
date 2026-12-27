@@ -1,6 +1,6 @@
-import { ThreadId } from "@cobyte/contracts";
+import { ThreadId } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
-import { collectComposerContextReferences } from "@cobyte/shared/composerContextReferences";
+import { collectComposerContextReferences } from "@raylane/shared/composerContextReferences";
 import { terminalContextRecord } from "./composerContextRecords";
 
 import {

@@ -1,4 +1,4 @@
-import type { ServerProvider } from "@cobyte/contracts";
+import type { ServerProvider } from "@raylane/contracts";
 
 const CHECKED_AT_ONLY_KEYS = new Set(["usageLimits", "versionAdvisory"]);
 

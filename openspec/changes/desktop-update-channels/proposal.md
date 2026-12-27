@@ -2,7 +2,7 @@
 
 ## Why
 
-CoByte 当前桌面端仅暴露 `latest` 与 `nightly` 两档更新频道，依赖 GitHub `releases/latest` 与 `nightly.json` 的公开 feed。随着内测包、授权客户私有包和按分支临时打测试包的需求出现，同一仓库和构建流水线需要支持 Stable、Beta、Nightly 及 Internal 四类发布结果，同时保留用户的本地数据、设置和回退能力。频道切换与更新下载还涉及受控 feed 鉴权、Electron 自定义请求头和跨平台安全存储；这些能力没有现成契约，需要先规格化再实现。
+Raylane 当前桌面端仅暴露 `latest` 与 `nightly` 两档更新频道，依赖 GitHub `releases/latest` 与 `nightly.json` 的公开 feed。随着内测包、授权客户私有包和按分支临时打测试包的需求出现，同一仓库和构建流水线需要支持 Stable、Beta、Nightly 及 Internal 四类发布结果，同时保留用户的本地数据、设置和回退能力。频道切换与更新下载还涉及受控 feed 鉴权、Electron 自定义请求头和跨平台安全存储；这些能力没有现成契约，需要先规格化再实现。
 
 ## What Changes
 

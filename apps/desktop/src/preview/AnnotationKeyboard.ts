@@ -1,4 +1,4 @@
-import type { PreviewAnnotationSubmission } from "@cobyte/contracts";
+import type { PreviewAnnotationSubmission } from "@raylane/contracts";
 
 interface AnnotationKeyboardEvent {
   readonly isTrusted: boolean;

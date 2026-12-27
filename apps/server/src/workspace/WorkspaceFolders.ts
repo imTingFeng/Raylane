@@ -9,13 +9,13 @@ import {
   type WorkspaceListFoldersResult,
   type WorkspaceScanFoldersInput,
   type WorkspaceScanFoldersResult,
-} from "@cobyte/contracts";
-import { expandHomePath } from "@cobyte/provider-core/server/pathExpansion";
-import { splitsSurrogatePair } from "@cobyte/shared/assistantCitations";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { fromLenientJson } from "@cobyte/shared/schemaJson";
-import { COBYTE_PROJECT_FILE_NAME } from "@cobyte/contracts";
-import { parseCoByteProjectFile } from "@cobyte/shared/cobyteProjectFile";
+} from "@raylane/contracts";
+import { expandHomePath } from "@raylane/provider-core/server/pathExpansion";
+import { splitsSurrogatePair } from "@raylane/shared/assistantCitations";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { fromLenientJson } from "@raylane/shared/schemaJson";
+import { RAYLANE_PROJECT_FILE_NAME } from "@raylane/contracts";
+import { parseRaylaneProjectFile } from "@raylane/shared/raylaneProjectFile";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -75,7 +75,7 @@ export class WorkspaceFolders extends Context.Service<
       input: WorkspaceScanFoldersInput,
     ) => Effect.Effect<WorkspaceScanFoldersResult, WorkspaceFoldersError>;
   }
->()("cobyte/workspace/WorkspaceFolders") {}
+>()("raylane/workspace/WorkspaceFolders") {}
 
 const DETECTION_CONCURRENCY = 8;
 // What `ProjectTrackedFolder.name` allows.
@@ -274,7 +274,7 @@ const scanFolders = Effect.fn("WorkspaceFolders.scan")(function* (
 
 /**
  * The repositories inside a project folder, read from disk: the ones a scan finds there, less
- * those the project's `cobyte.json` leaves out. A folder outside it is never found this way, since
+ * those the project's `raylane.json` leaves out. A folder outside it is never found this way, since
  * tracking one grants agents a place they could not reach before.
  */
 export const discoverFolders = Effect.fn("WorkspaceFolders.discover")(function* (
@@ -285,9 +285,9 @@ export const discoverFolders = Effect.fn("WorkspaceFolders.discover")(function* 
   const { realPath, ownsHistory } = yield* folderProbes;
   const root = path.resolve(expandHomePath(workspaceRoot.trim(), yield* HostProcess.HomeDirectory));
   const ignored = (
-    parseCoByteProjectFile(
+    parseRaylaneProjectFile(
       yield* fileSystem
-        .readFileString(path.join(root, COBYTE_PROJECT_FILE_NAME))
+        .readFileString(path.join(root, RAYLANE_PROJECT_FILE_NAME))
         .pipe(Effect.orElseSucceed(() => "")),
     )?.ignoreRepositories ?? []
   ).map((entry) => path.resolve(root, entry));

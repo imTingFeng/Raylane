@@ -10,7 +10,7 @@ import {
   type DesktopIpcRegistrationError,
 } from "../ipc/DesktopIpc.ts";
 
-/** Bundled desktop-main capability plugin IDs shipped with CoByte Desktop. */
+/** Bundled desktop-main capability plugin IDs shipped with Raylane Desktop. */
 export const BUNDLED_DESKTOP_PLUGIN_IDS = ["official.preview", "official.snapshot"] as const;
 export type BundledDesktopPluginId = (typeof BUNDLED_DESKTOP_PLUGIN_IDS)[number];
 
@@ -62,7 +62,7 @@ const SAFE_PARTITION_SEGMENT_RE = /[^a-zA-Z0-9._-]/g;
 /** Builds an isolated Electron persistent session partition identifier for a desktop plugin. */
 export function buildPluginSessionPartition(pluginId: string): string {
   const safe = pluginId.replace(SAFE_PARTITION_SEGMENT_RE, "_");
-  return `persist:cobyte-plugin-${safe}`;
+  return `persist:raylane-plugin-${safe}`;
 }
 
 /**
@@ -144,7 +144,7 @@ export interface DesktopPluginBridgeService {
 export class DesktopPluginBridge extends Context.Service<
   DesktopPluginBridge,
   DesktopPluginBridgeService
->()("@cobyte/desktop/plugins/DesktopPluginBridge") {}
+>()("@raylane/desktop/plugins/DesktopPluginBridge") {}
 
 export const makeDesktopPluginBridge = Effect.fn("desktop.plugins.makeDesktopPluginBridge")(
   function* (options: { readonly egressProxyRules: string }) {
@@ -167,7 +167,7 @@ export const makeDesktopPluginBridge = Effect.fn("desktop.plugins.makeDesktopPlu
         event?: DesktopIpcInvokeEvent,
       ) => Effect.Effect<unknown, E, R>;
     }) {
-      const requiredPrefix = `cobyte:plugin:${input.pluginId}:`;
+      const requiredPrefix = `raylane:plugin:${input.pluginId}:`;
       if (!input.channel.startsWith(requiredPrefix)) {
         return yield* new DesktopPluginSecurityError({
           pluginId: input.pluginId,

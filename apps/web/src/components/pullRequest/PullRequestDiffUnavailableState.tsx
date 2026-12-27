@@ -1,4 +1,4 @@
-import type { SourceControlProviderKind } from "@cobyte/contracts";
+import type { SourceControlProviderKind } from "@raylane/contracts";
 import { T, useMessages, Var } from "gt-react";
 import { ExternalLinkIcon, TriangleAlertIcon } from "lucide-react";
 

@@ -1,9 +1,9 @@
-import { ConnectionOnboarding } from "@cobyte/client-runtime/connection";
+import { ConnectionOnboarding } from "@raylane/client-runtime/connection";
 import {
   createAtomCommandScheduler,
   createRuntimeCommand,
-} from "@cobyte/client-runtime/state/runtime";
-import type { DesktopSshEnvironmentTarget, EnvironmentId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/state/runtime";
+import type { DesktopSshEnvironmentTarget, EnvironmentId } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 
 import { connectionAtomRuntime } from "./runtime";
@@ -33,6 +33,19 @@ export const connectSshEnvironment = createRuntimeCommand(connectionAtomRuntime,
   execute: (input: ConnectionOnboarding.SshConnectionInput) =>
     ConnectionOnboarding.ConnectionOnboarding.pipe(
       Effect.flatMap((onboarding) => onboarding.registerSsh(input)),
+    ),
+});
+
+export const connectP2pRelayEnvironment = createRuntimeCommand(connectionAtomRuntime, {
+  label: "web:connection:connect-p2p-relay",
+  scheduler: onboardingScheduler,
+  concurrency: {
+    mode: "serial",
+    key: (input: ConnectionOnboarding.P2pRelayConnectionInput) => input.relayConnectionId,
+  },
+  execute: (input: ConnectionOnboarding.P2pRelayConnectionInput) =>
+    ConnectionOnboarding.ConnectionOnboarding.pipe(
+      Effect.flatMap((onboarding) => onboarding.registerP2pRelay(input)),
     ),
 });
 

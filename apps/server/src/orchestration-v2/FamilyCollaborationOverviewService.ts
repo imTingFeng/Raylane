@@ -27,8 +27,8 @@ import {
   type SubtaskEscalationRequest,
   type ThreadId,
   type WorktreeApprovalRequest,
-} from "@cobyte/contracts";
-import { collectRunAttemptEvidence } from "@cobyte/shared/coordinatorEvidence";
+} from "@raylane/contracts";
+import { collectRunAttemptEvidence } from "@raylane/shared/coordinatorEvidence";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -775,7 +775,7 @@ export interface FamilyCollaborationOverviewServiceShape {
 export class FamilyCollaborationOverviewService extends Context.Service<
   FamilyCollaborationOverviewService,
   FamilyCollaborationOverviewServiceShape
->()("cobyte/orchestration-v2/FamilyCollaborationOverviewService") {}
+>()("raylane/orchestration-v2/FamilyCollaborationOverviewService") {}
 
 export const layer: Layer.Layer<
   FamilyCollaborationOverviewService,

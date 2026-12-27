@@ -12,7 +12,7 @@ import {
   type ExecutionEnvironmentDescriptor,
   ProviderInstanceId,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

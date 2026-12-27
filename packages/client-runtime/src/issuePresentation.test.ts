@@ -1,4 +1,4 @@
-import type { IssueDetail, IssueState } from "@cobyte/contracts";
+import type { IssueDetail, IssueState } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { issueWriteAccess } from "./issuePresentation.ts";

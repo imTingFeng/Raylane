@@ -3,8 +3,8 @@ import {
   isPrivateNetworkHost,
   isSharedAddressSpaceHost,
   isTailnetHost,
-} from "@cobyte/shared/hostClassification";
-import type { DesktopSshEnvironmentTarget } from "@cobyte/contracts";
+} from "@raylane/shared/hostClassification";
+import type { DesktopSshEnvironmentTarget } from "@raylane/contracts";
 import * as Option from "effect/Option";
 
 import {
@@ -19,6 +19,7 @@ import type { MFunctionType } from "gt-i18n/types";
 export type ConnectionRouteKind =
   | "relay"
   | "loopback"
+  | "p2p"
   | "lan"
   | "tailnet"
   | "vpn"
@@ -35,6 +36,7 @@ export function connectionRouteId(target: ConnectionTarget): string {
       return RELAY_ROUTE_ID;
     case "BearerConnectionTarget":
     case "SshConnectionTarget":
+    case "P2pRelayConnectionTarget":
       return target.connectionId;
   }
 }
@@ -96,6 +98,8 @@ export function connectionRouteKind(route: ConnectionRoute): ConnectionRouteKind
       return "relay";
     case "SshConnectionTarget":
       return "ssh";
+    case "P2pRelayConnectionTarget":
+      return "p2p";
     case "PrimaryConnectionTarget":
     case "BearerConnectionTarget": {
       const hostname = routeHostname(route);
@@ -117,7 +121,8 @@ export function connectionRouteKind(route: ConnectionRoute): ConnectionRouteKind
  */
 export function routeKeepsItsHost(route: ConnectionRoute): boolean {
   if (routeHttpBaseUrl(route)?.startsWith("https:") === true) return true;
-  return connectionRouteKind(route) === "loopback";
+  const kind = connectionRouteKind(route);
+  return kind === "loopback" || kind === "p2p";
 }
 
 /** A loopback or LAN host answers within a few seconds or is not there. */
@@ -132,6 +137,7 @@ export function isNearbyAddress(httpBaseUrl: string): boolean {
 
 const ROUTE_KIND_RANK: Record<ConnectionRouteKind, number> = {
   loopback: 0,
+  p2p: 0,
   lan: 1,
   tailnet: 2,
   vpn: 2,
@@ -183,20 +189,24 @@ function routeAddressKey(route: ConnectionRoute): string | null {
       return `bearer:${profile.httpBaseUrl.replace(/\/+$/, "")}`;
     case "SshConnectionProfile":
       return `ssh:${sshTargetKey(profile.target)}`;
+    case "P2pRelayConnectionProfile":
+      return `p2p:${profile.relayConnectionId}`;
     default:
       return null;
   }
 }
 
-const COBYTE_CONNECT_NAME = "CoByte Connect";
+const RAYLANE_CONNECT_NAME = "Raylane Connect";
 
 /** The route's label in English. Display sites use `connectionRouteLabelText`. */
 export function connectionRouteLabel(route: ConnectionRoute): string {
   switch (connectionRouteKind(route)) {
     case "relay":
-      return COBYTE_CONNECT_NAME;
+      return RAYLANE_CONNECT_NAME;
     case "loopback":
       return msg("This device");
+    case "p2p":
+      return "Raylane P2P";
     case "lan":
       return "LAN";
     case "tailnet":
@@ -237,6 +247,9 @@ export function connectionRouteAddress(route: ConnectionRoute): string | null {
   if (route.target._tag === "SshConnectionTarget") {
     const profile = Option.getOrNull(route.profile);
     return profile?._tag === "SshConnectionProfile" ? profile.target.alias : null;
+  }
+  if (route.target._tag === "P2pRelayConnectionTarget") {
+    return "Raylane P2P";
   }
   return routeHttpBaseUrl(route);
 }
@@ -456,7 +469,7 @@ export function isLearned(route: ConnectionRoute): boolean {
 
 /**
  * A learned route borrows the credential of the route it was learned over, so
- * it cannot outlive that route: removing CoByte Connect also removes routes learned
+ * it cannot outlive that route: removing Raylane Connect also removes routes learned
  * through it, and removing a paired address removes routes that borrow its
  * token.
  */

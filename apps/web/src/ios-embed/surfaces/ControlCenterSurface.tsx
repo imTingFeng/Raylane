@@ -1,7 +1,7 @@
-/* oxlint-disable cobyte/no-untranslated-copy -- Standalone iOS WebCore embed bundle ships self-contained en/zh-Hans localization without mutating desktop GT catalogs. */
+/* oxlint-disable raylane/no-untranslated-copy -- Standalone iOS WebCore embed bundle ships self-contained en/zh-Hans localization without mutating desktop GT catalogs. */
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { Check, Clock, Cpu, Play, RefreshCw, Shield, Sliders, X } from "lucide-react";
-import type { CobyteIosBridge } from "../bridge";
+import type { RaylaneIosBridge } from "../bridge";
 import type { WorkbenchPeekSummary } from "../components/PeekStrip";
 import {
   l10nError,
@@ -190,7 +190,7 @@ export function ControlCenterSurface({
   context,
   onUpdatePeek,
 }: {
-  readonly bridge: CobyteIosBridge;
+  readonly bridge: RaylaneIosBridge;
   readonly context: WorkbenchContextState;
   readonly onUpdatePeek: Dispatch<SetStateAction<WorkbenchPeekSummary>>;
 }) {
@@ -239,9 +239,8 @@ export function ControlCenterSurface({
       syncMetrics(planeRes, nextApprovals);
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   };
 
   const loadSubSection = async (target: ControlSection) => {
@@ -297,7 +296,7 @@ export function ControlCenterSurface({
     }
   };
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Loads initial plugin control plane and approval queue from host gateway over the iOS bridge.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Loads initial plugin control plane and approval queue from host gateway over the iOS bridge.
   useEffect(() => {
     if (!context.isOnline) return;
     let cancelled = false;
@@ -353,9 +352,8 @@ export function ControlCenterSurface({
       await refreshCore();
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setBusyKey(null);
     }
+    setBusyKey(null);
   };
 
   const handlePatchConfig = async (plugin: ControlPlanePluginItem) => {
@@ -397,9 +395,8 @@ export function ControlCenterSurface({
       await refreshCore();
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setBusyKey(null);
     }
+    setBusyKey(null);
   };
 
   const handleReloadPlugins = async () => {
@@ -414,9 +411,8 @@ export function ControlCenterSurface({
       await refreshCore();
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setBusyKey(null);
     }
+    setBusyKey(null);
   };
 
   const handleApproval = async (requestId: string, decision: "approve" | "reject") => {
@@ -434,9 +430,8 @@ export function ControlCenterSurface({
       await refreshCore();
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setBusyKey(null);
     }
+    setBusyKey(null);
   };
 
   const handleTaskToggle = async (task: ScheduledTaskItem, enabled: boolean) => {
@@ -456,9 +451,8 @@ export function ControlCenterSurface({
       await loadSubSection("tasks");
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setBusyKey(null);
     }
+    setBusyKey(null);
   };
 
   const handleTaskRunNow = async (task: ScheduledTaskItem) => {
@@ -471,9 +465,8 @@ export function ControlCenterSurface({
       );
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setBusyKey(null);
     }
+    setBusyKey(null);
   };
 
   const pendingApprovals = approvals.filter((item) => item.status === "pending");

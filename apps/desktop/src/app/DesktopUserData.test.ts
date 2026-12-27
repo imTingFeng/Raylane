@@ -7,15 +7,15 @@ import * as PlatformError from "effect/PlatformError";
 
 import { clearStaleGpuCaches, resolveUserDataPath } from "./DesktopUserData.ts";
 
-it.effect.each(["bytedock", "t3code", "t3code-plus"])(
-  "preserves Windows credential keys from %s without copying browser databases",
+it.effect.each(["cobyte", "bytedock", "t3code", "t3code-plus"])(
+  "leaves the Windows profile of %s separate on first launch and restart",
   (sourceName) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const directory = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-profile-" });
+      const directory = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-profile-" });
       const source = path.join(directory, sourceName);
-      const destination = path.join(directory, "cobyte");
+      const destination = path.join(directory, "raylane");
       const state = '{"os_crypt":{"encrypted_key":"test-encrypted-key"}}';
       yield* fs.makeDirectory(path.join(directory, "t3code-plus"), { recursive: true });
       yield* fs.makeDirectory(path.join(source, "IndexedDB"), { recursive: true });
@@ -26,9 +26,10 @@ it.effect.each(["bytedock", "t3code", "t3code-plus"])(
         isDevelopment: false,
         platform: "win32",
       });
-      assert.equal(yield* fs.readFileString(path.join(destination, "Local State")), state);
+      assert.isFalse(yield* fs.exists(destination));
       assert.equal(yield* fs.readFileString(path.join(source, "Local State")), state);
       assert.isFalse(yield* fs.exists(path.join(destination, "IndexedDB")));
+      yield* fs.makeDirectory(destination);
       yield* fs.writeFileString(path.join(destination, "Local State"), "existing V2 state");
       yield* resolveUserDataPath({
         appDataDirectory: directory,
@@ -98,7 +99,7 @@ it.effect("keeps GPU caches built on the first launch of a fresh install", () =>
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const appData = yield* fs.makeTempDirectoryScoped({ prefix: "t3-v2-fresh-" });
-    const userDataPath = path.join(appData, "cobyte-v2");
+    const userDataPath = path.join(appData, "raylane-v2");
 
     yield* clearStaleGpuCaches({ userDataPath, electronVersion: "44.10.1" });
     yield* fs.makeDirectory(path.join(userDataPath, "GPUCache"));

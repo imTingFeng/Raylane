@@ -1,14 +1,17 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+// @effect-diagnostics-next-line nodeBuiltinImport:off -- The fixture serves desktop readiness challenges.
+import * as NodeHttp from "node:http";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
-import { currentDesktopBootstrapToken } from "@cobyte/shared/desktopBootstrapToken";
+import { currentDesktopBootstrapToken } from "@raylane/shared/desktopBootstrapToken";
 import {
   DESKTOP_READINESS_CHALLENGE_PARAM,
   DESKTOP_READINESS_PROOF_PATH,
   desktopReadinessProof,
-} from "@cobyte/shared/desktopReadinessProof";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/shared/desktopReadinessProof";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Clock from "effect/Clock";
+import * as Fiber from "effect/Fiber";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -20,6 +23,8 @@ import { ChildProcessSpawner } from "effect/process";
 
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import * as DesktopBackendConfiguration from "./DesktopBackendConfiguration.ts";
+import * as DesktopBackgroundServer from "./DesktopBackgroundServer.ts";
+import * as ElectronSafeStorage from "../electron/ElectronSafeStorage.ts";
 import * as DesktopShellEnvironment from "../shell/DesktopShellEnvironment.ts";
 import * as DesktopConfig from "../app/DesktopConfig.ts";
 import * as DesktopServerExposure from "./DesktopServerExposure.ts";
@@ -90,14 +95,14 @@ function layerEnvironment(
         NodeServices.layer,
         NodeCrypto.layer,
         DesktopConfig.layerTest({
-          COBYTE_HOME: baseDir,
-          COBYTE_PORT: "9999",
-          COBYTE_MODE: "desktop",
-          COBYTE_DESKTOP_LAN_HOST: "192.168.1.50",
+          RAYLANE_HOME: baseDir,
+          RAYLANE_PORT: "9999",
+          RAYLANE_MODE: "desktop",
+          RAYLANE_DESKTOP_LAN_HOST: "192.168.1.50",
           VITE_DEV_SERVER_URL: options?.devServerUrl,
-          COBYTE_OTLP_TRACES_URL: options?.otlpTracesUrl,
-          COBYTE_OTLP_METRICS_URL: options?.otlpMetricsUrl,
-          COBYTE_OTLP_LOGS_URL: options?.otlpLogsUrl,
+          RAYLANE_OTLP_TRACES_URL: options?.otlpTracesUrl,
+          RAYLANE_OTLP_METRICS_URL: options?.otlpMetricsUrl,
+          RAYLANE_OTLP_LOGS_URL: options?.otlpLogsUrl,
         }),
       ),
     ),
@@ -118,7 +123,7 @@ const withHarness = <A, E, R>(
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
     const baseDir = yield* fileSystem.makeTempDirectoryScoped({
-      prefix: "t3-desktop-backend-config-test-",
+      prefix: "raylane-desktop-backend-config-test-",
     });
 
     return yield* effect.pipe(
@@ -165,7 +170,7 @@ const withPackagedWslHarness = <A, E, R>(
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const baseDir = yield* fileSystem.makeTempDirectoryScoped({
-      prefix: "t3-desktop-backend-config-test-",
+      prefix: "raylane-desktop-backend-config-test-",
     });
     const archivePath = path.join(baseDir, "wsl-runtime.tar.gz");
     const hashPath = `${archivePath}.sha256`;
@@ -227,6 +232,118 @@ const withPackagedWslHarness = <A, E, R>(
   }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)));
 
 describe("DesktopBackendConfiguration", () => {
+  it.effect("persists only ciphertext and refuses a replayed readiness proof", () =>
+    withHarness(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const { stateDir, path } = yield* DesktopEnvironment.DesktopEnvironment;
+        const session = yield* DesktopBackgroundServer.createSession();
+        const persisted = yield* fs.readFileString(
+          path.join(stateDir, "desktop-background-key.enc"),
+        );
+        assert.equal(persisted, "c0ffee");
+        const firstRequest = Promise.withResolvers<{
+          challenge: string;
+          response: NodeHttp.ServerResponse;
+        }>();
+        let previousProof: string | undefined;
+        const server = NodeHttp.createServer((request, response) => {
+          const challenge = new URL(request.url!, "http://localhost").searchParams.get(
+            DESKTOP_READINESS_CHALLENGE_PARAM,
+          )!;
+          if (previousProof !== undefined) response.end(previousProof);
+          else firstRequest.resolve({ challenge, response });
+        });
+        yield* Effect.promise(
+          () =>
+            new Promise<void>((resolve, reject) =>
+              server.once("error", reject).listen(0, "127.0.0.1", resolve),
+            ),
+        );
+        try {
+          const address = server.address();
+          if (!address || typeof address === "string") throw new Error("Expected loopback TCP");
+          const origin = `http://127.0.0.1:${address.port}`;
+          const reconnect = yield* DesktopBackgroundServer.resumeSession(origin, 123).pipe(
+            Effect.forkChild,
+          );
+          const { challenge, response } = yield* Effect.promise(() => firstRequest.promise);
+          previousProof = yield* desktopReadinessProof(session.readinessSecret, challenge);
+          response.end(previousProof);
+          const resumed = yield* Fiber.join(reconnect);
+          assert.deepEqual(resumed, { ...session, attachPid: 123 });
+          const denied = yield* DesktopBackgroundServer.resumeSession(origin, 123).pipe(
+            Effect.flip,
+          );
+          assert.equal(denied._tag, "BackgroundServerUnavailable");
+        } finally {
+          server.close();
+        }
+      }).pipe(
+        Effect.provide(
+          Layer.effect(
+            ElectronSafeStorage.ElectronSafeStorage,
+            Effect.sync(() => {
+              let protectedValue = "";
+              return ElectronSafeStorage.ElectronSafeStorage.of({
+                isEncryptionAvailable: Effect.succeed(true),
+                selectedStorageBackend: Effect.succeedNone,
+                encryptString: (value) =>
+                  Effect.sync(() => {
+                    protectedValue = value;
+                    return Uint8Array.of(192, 255, 238);
+                  }),
+                decryptString: (encrypted) =>
+                  Effect.sync(() => {
+                    assert.deepEqual(encrypted, Uint8Array.of(192, 255, 238));
+                    return protectedValue;
+                  }),
+              });
+            }),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  it.effect("reattaches once and uses authenticated HTTP readiness without client pipes", () =>
+    withHarness(
+      Effect.gen(function* () {
+        const configuration = yield* DesktopBackendConfiguration.DesktopBackendConfiguration;
+        yield* configuration.configureBackground({
+          bootstrapSecret: "session-key",
+          readinessSecret: "proof-key",
+          attachPid: 42,
+        });
+        const joined = yield* configuration.resolvePrimary;
+        assert.equal(joined.attachPid, 42);
+        assert.equal(joined.bootstrap.desktopBackground, true);
+        assert.equal(
+          joined.bootstrap.desktopBootstrapToken,
+          yield* configuration.currentBootstrapToken(joined.bootstrap.desktopBootstrapSecret!),
+        );
+        assert.isUndefined(joined.bootstrap.desktopBrowserFd);
+        assert.isUndefined(joined.bootstrap.desktopTelemetryControlFd);
+        assert.isUndefined(joined.bootstrap.desktopAppUpdate);
+        const probe = yield* joined.readinessProbe!;
+        const challenge = new URL(probe.path, joined.httpBaseUrl).searchParams.get(
+          DESKTOP_READINESS_CHALLENGE_PARAM,
+        )!;
+        assert.isFalse(yield* probe.accept("incorrect"));
+        assert.isTrue(yield* probe.accept(yield* desktopReadinessProof("proof-key", challenge)));
+        const secondary = yield* configuration.resolveWsl({ port: 4999, distro: "Ubuntu" });
+        assert.notEqual(
+          secondary.bootstrap.desktopBootstrapSecret,
+          joined.bootstrap.desktopBootstrapSecret,
+        );
+        assert.isUndefined(secondary.bootstrap.desktopBackground);
+        const restarted = yield* configuration.resolvePrimary;
+        assert.isUndefined(restarted.attachPid);
+        assert.isTrue(restarted.bootstrap.desktopBackground);
+      }),
+    ),
+  );
+
   it.effect("resolvePrimary produces a stable scoped bootstrap token", () =>
     withHarness(
       Effect.gen(function* () {
@@ -246,16 +363,16 @@ describe("DesktopBackendConfiguration", () => {
         assert.equal(first.cwd, environment.backendCwd);
         assert.equal(first.captureOutput, true);
         assert.equal(first.env.ELECTRON_RUN_AS_NODE, "1");
-        assert.equal(first.env.COBYTE_DESKTOP_SHELL_DISCOVERY_PENDING, "1");
-        assert.isUndefined(first.env.COBYTE_PORT);
-        assert.isUndefined(first.env.COBYTE_MODE);
-        assert.isUndefined(first.env.COBYTE_DESKTOP_LAN_HOST);
+        assert.equal(first.env.RAYLANE_DESKTOP_SHELL_DISCOVERY_PENDING, "1");
+        assert.isUndefined(first.env.RAYLANE_PORT);
+        assert.isUndefined(first.env.RAYLANE_MODE);
+        assert.isUndefined(first.env.RAYLANE_DESKTOP_LAN_HOST);
 
         assert.equal(first.bootstrap.mode, "desktop");
         assert.equal(first.bootstrap.noBrowser, true);
         assert.equal(first.bootstrap.port, 4888);
         assert.equal(first.bootstrap.host, "0.0.0.0");
-        assert.equal(first.bootstrap.cobyteHome, environment.baseDir);
+        assert.equal(first.bootstrap.raylaneHome, environment.baseDir);
         assert.equal(first.bootstrap.tailscaleServeEnabled, true);
         assert.equal(first.bootstrap.tailscaleServePort, 8443);
         assert.match(first.bootstrap.desktopBootstrapSecret ?? "", /^[0-9a-f]{64}$/i);
@@ -271,7 +388,7 @@ describe("DesktopBackendConfiguration", () => {
           ).pipe(Effect.provide(NodeCrypto.layerMac)),
         );
         assert.equal(
-          yield* configuration.currentBootstrapToken,
+          yield* configuration.currentBootstrapToken(first.bootstrap.desktopBootstrapSecret!),
           first.bootstrap.desktopBootstrapToken,
         );
       }),
@@ -283,7 +400,7 @@ describe("DesktopBackendConfiguration", () => {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const baseDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-desktop-backend-config-test-",
+        prefix: "raylane-desktop-backend-config-test-",
       });
       const resourcesPath = path.join(baseDir, "resources");
 
@@ -329,7 +446,7 @@ describe("DesktopBackendConfiguration", () => {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const baseDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-desktop-backend-config-test-",
+        prefix: "raylane-desktop-backend-config-test-",
       });
       const entryPath = path.join(baseDir, "apps/server/dist/bin.mjs");
       yield* fileSystem.makeDirectory(path.dirname(entryPath), { recursive: true });
@@ -362,7 +479,7 @@ describe("DesktopBackendConfiguration", () => {
                     ok: true,
                     nodePath: "/usr/bin/node",
                     resolvedPath: "/usr/bin:/bin",
-                    cobyteHome: null,
+                    raylaneHome: null,
                   };
                 },
                 getDistroIp: (distro) => {
@@ -394,12 +511,12 @@ describe("DesktopBackendConfiguration", () => {
       windowsArchivePath: string;
       runtimeId: string;
       sha256: string;
-      cobyteHome: string | null;
+      raylaneHome: string | null;
     }> = [];
     let probeCount = 0;
     let legacyCleanupCount = 0;
-    const cobyteHome = "/home/test/.config/t3";
-    const linuxAppRoot = `${cobyteHome}/wsl-runtime/1.2.3-x64`;
+    const raylaneHome = "/home/test/.config/raylane";
+    const linuxAppRoot = `${raylaneHome}/wsl-runtime/1.2.3-x64`;
     const resolvedPath = "/home/test/.local/bin:/usr/bin:/bin";
 
     return withPackagedWslHarness(
@@ -410,18 +527,18 @@ describe("DesktopBackendConfiguration", () => {
           legacyCleanupCount += 1;
         }),
         wsl: () => ({
-          prepareRuntime: (_distro, archive, archiveCoByteHome) => {
+          prepareRuntime: (_distro, archive, archiveRaylaneHome) => {
             observedArchives.push({
               windowsArchivePath: archive.windowsPath,
               runtimeId: archive.runtimeId,
               sha256: archive.sha256,
-              cobyteHome: archiveCoByteHome,
+              raylaneHome: archiveRaylaneHome,
             });
             return { ok: true, linuxAppRoot };
           },
           probeRuntime: () => {
             probeCount += 1;
-            return { ok: true, resolvedPath, cobyteHome };
+            return { ok: true, resolvedPath, raylaneHome };
           },
           ensureNodePty: () => {
             throw new Error("the staged runtime must not probe for node-pty");
@@ -439,7 +556,7 @@ describe("DesktopBackendConfiguration", () => {
               windowsArchivePath: archivePath,
               runtimeId: `sha256-${archiveHash}`,
               sha256: archiveHash,
-              cobyteHome,
+              raylaneHome,
             },
           ]);
           assert.equal(probeCount, 1);
@@ -455,14 +572,14 @@ describe("DesktopBackendConfiguration", () => {
             "--exec",
             "env",
             `PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${resolvedPath}`,
-            `COBYTE_HOME=${cobyteHome}`,
-            `${linuxAppRoot}/t3`,
+            `RAYLANE_HOME=${raylaneHome}`,
+            `${linuxAppRoot}/raylane`,
             "--bootstrap-fd",
             "0",
           ]);
           assert.notInclude(config.args, "/usr/bin/node");
           assert.equal(config.wslRuntimeId, `sha256-${archiveHash}`);
-          assert.equal(config.wslCoByteHome, cobyteHome);
+          assert.equal(config.wslRaylaneHome, raylaneHome);
           assert.equal(legacyCleanupCount, 1);
           assert.isTrue(Option.isNone(config.preflightFailure));
         }),
@@ -485,7 +602,7 @@ describe("DesktopBackendConfiguration", () => {
             ok: true,
             nodePath: "/usr/bin/node",
             resolvedPath: "/usr/bin:/bin",
-            cobyteHome: null,
+            raylaneHome: null,
           }),
         }),
       },
@@ -501,9 +618,9 @@ describe("DesktopBackendConfiguration", () => {
 
           assert.deepEqual(observedRuntimeIds, [`sha256-${firstHash}`, `sha256-${secondHash}`]);
           assert.equal(first.wslRuntimeId, observedRuntimeIds[0]);
-          assert.include(first.args, `/runtime/sha256-${firstHash}/t3`);
+          assert.include(first.args, `/runtime/sha256-${firstHash}/raylane`);
           assert.equal(second.wslRuntimeId, observedRuntimeIds[1]);
-          assert.include(second.args, `/runtime/sha256-${secondHash}/t3`);
+          assert.include(second.args, `/runtime/sha256-${secondHash}/raylane`);
           assert.isUndefined(invalidIdentity.wslRuntimeId);
           assert.include(invalidIdentity.args, "/usr/bin/node");
           assert.include(invalidIdentity.args, `${mountedAppRoot}/apps/server/dist/bin.mjs`);
@@ -524,7 +641,7 @@ describe("DesktopBackendConfiguration", () => {
               ok: true,
               nodePath: "/usr/bin/node",
               resolvedPath: "/usr/bin:/bin",
-              cobyteHome: null,
+              raylaneHome: null,
             };
           },
         }),
@@ -546,7 +663,7 @@ describe("DesktopBackendConfiguration", () => {
 
   it.effect("resolveWsl does not stage a runtime when the login-shell probe fails", () => {
     const archiveHash = "c".repeat(64);
-    const stagedAppRoot = `/home/test/.cobyte/wsl-runtime/sha256-${archiveHash}`;
+    const stagedAppRoot = `/home/test/.raylane/wsl-runtime/sha256-${archiveHash}`;
     let probeCount = 0;
     const observedNodePtyRoots: string[] = [];
     return withPackagedWslHarness(
@@ -566,7 +683,7 @@ describe("DesktopBackendConfiguration", () => {
               ok: true,
               nodePath: "/usr/bin/node",
               resolvedPath: "/usr/bin:/bin",
-              cobyteHome: null,
+              raylaneHome: null,
             };
           },
         }),
@@ -580,7 +697,7 @@ describe("DesktopBackendConfiguration", () => {
           assert.deepEqual(observedNodePtyRoots, [mountedAppRoot]);
           assert.include(config.args, "/usr/bin/node");
           assert.include(config.args, `${mountedAppRoot}/apps/server/dist/bin.mjs`);
-          assert.notInclude(config.args, `${stagedAppRoot}/t3`);
+          assert.notInclude(config.args, `${stagedAppRoot}/raylane`);
           assert.equal(config.entryPath, mountedEntryPath);
           assert.isUndefined(config.wslRuntimeId);
           assert.isTrue(Option.isNone(config.preflightFailure));
@@ -589,7 +706,7 @@ describe("DesktopBackendConfiguration", () => {
   });
 
   it.effect("resolveWsl keeps WSL retryable when the mounted fallback fails transiently", () => {
-    const stagedAppRoot = "/home/test/.cobyte/wsl-runtime/cache";
+    const stagedAppRoot = "/home/test/.raylane/wsl-runtime/cache";
     return withPackagedWslHarness(
       {
         archiveHash: "f".repeat(64),
@@ -623,14 +740,14 @@ describe("DesktopBackendConfiguration", () => {
         const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const baseDir = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "t3-desktop-backend-config-test-",
+          prefix: "raylane-desktop-backend-config-test-",
         });
         const entryPath = path.join(baseDir, "apps/server/dist/bin.mjs");
         yield* fileSystem.makeDirectory(path.dirname(entryPath), { recursive: true });
         yield* fileSystem.writeFileString(entryPath, "");
 
         const nodePath = "/home/test user's/.nvm/versions/node/v22.0.0/bin/node";
-        const linuxAppRoot = "/tmp/cobyte's launch";
+        const linuxAppRoot = "/tmp/raylane's launch";
         const linuxEntryPath = `${linuxAppRoot}/apps/server/dist/bin.mjs`;
         const resolvedPath = "/home/test user/bin:/opt/test's tools/bin:/usr/bin:/bin";
         const devServerUrl = "http://127.0.0.1:5733/dev%20assets/?label=hello%20world";
@@ -648,7 +765,7 @@ describe("DesktopBackendConfiguration", () => {
                   isAvailable: true,
                   distros: [{ name: "Ubuntu", isDefault: true, version: 2 }],
                   windowsToWslPath: () => Option.some(linuxAppRoot),
-                  ensureNodePty: () => ({ ok: true, nodePath, resolvedPath, cobyteHome: null }),
+                  ensureNodePty: () => ({ ok: true, nodePath, resolvedPath, raylaneHome: null }),
                   getDistroIp: () => Option.some("172.27.0.99"),
                 }),
               ),
@@ -745,15 +862,15 @@ describe("DesktopBackendConfiguration", () => {
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const baseDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-desktop-backend-config-test-",
+        prefix: "raylane-desktop-backend-config-test-",
       });
       const launch = Effect.gen(function* () {
         const configuration = yield* DesktopBackendConfiguration.DesktopBackendConfiguration;
         const primary = yield* configuration.resolvePrimary;
         const wsl = yield* configuration.resolveWsl({ port: 5050, distro: null });
-        assert.equal(wsl.env.COBYTE_DESKTOP_HOST_SCOPE, primary.env.COBYTE_DESKTOP_HOST_SCOPE);
-        assert.include((wsl.env.WSLENV ?? "").split(":"), "COBYTE_DESKTOP_HOST_SCOPE");
-        return primary.env.COBYTE_DESKTOP_HOST_SCOPE;
+        assert.equal(wsl.env.RAYLANE_DESKTOP_HOST_SCOPE, primary.env.RAYLANE_DESKTOP_HOST_SCOPE);
+        assert.include((wsl.env.WSLENV ?? "").split(":"), "RAYLANE_DESKTOP_HOST_SCOPE");
+        return primary.env.RAYLANE_DESKTOP_HOST_SCOPE;
       }).pipe(
         Effect.provide(
           layerBackendConfiguration().pipe(
@@ -782,7 +899,7 @@ describe("DesktopBackendConfiguration", () => {
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const baseDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-desktop-backend-config-test-",
+        prefix: "raylane-desktop-backend-config-test-",
       });
 
       yield* Effect.gen(function* () {
@@ -791,8 +908,8 @@ describe("DesktopBackendConfiguration", () => {
 
         assert.equal(config.env.OTEL_SDK_DISABLED, "true");
         assert.include((config.env.WSLENV ?? "").split(":"), "OTEL_SDK_DISABLED");
-        assert.equal(config.env.COBYTE_TELEMETRY_ENABLED, "false");
-        assert.include((config.env.WSLENV ?? "").split(":"), "COBYTE_TELEMETRY_ENABLED");
+        assert.equal(config.env.RAYLANE_TELEMETRY_ENABLED, "false");
+        assert.include((config.env.WSLENV ?? "").split(":"), "RAYLANE_TELEMETRY_ENABLED");
         assert.equal(config.env.OTEL_RESOURCE_ATTRIBUTES, "deployment.environment.name=staging");
         assert.include((config.env.WSLENV ?? "").split(":"), "OTEL_RESOURCE_ATTRIBUTES");
       }).pipe(
@@ -813,7 +930,7 @@ describe("DesktopBackendConfiguration", () => {
         ),
         Effect.provideService(HostProcess.Environment, {
           OTEL_SDK_DISABLED: "true",
-          COBYTE_TELEMETRY_ENABLED: "false",
+          RAYLANE_TELEMETRY_ENABLED: "false",
           OTEL_RESOURCE_ATTRIBUTES: "deployment.environment.name=staging",
         }),
       );
@@ -824,7 +941,7 @@ describe("DesktopBackendConfiguration", () => {
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const baseDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-desktop-backend-config-test-",
+        prefix: "raylane-desktop-backend-config-test-",
       });
 
       yield* Effect.gen(function* () {
@@ -840,10 +957,10 @@ describe("DesktopBackendConfiguration", () => {
         assert.equal(config.httpBaseUrl.href, "http://172.27.0.99:5050/");
         assert.equal(config.env.OPENAI_API_KEY, "openai-key");
         assert.equal(config.env.ANTHROPIC_API_KEY, "anthropic-key");
-        assert.equal(config.env.COBYTE_OTLP_PROTOCOL, "http/protobuf");
+        assert.equal(config.env.RAYLANE_OTLP_PROTOCOL, "http/protobuf");
         assert.equal(
           config.env.WSLENV,
-          "GOPATH/p:OPENAI_API_KEY/u:EMPTY::AZURE_DEVOPS_EXT_PAT/u:COBYTE_DESKTOP_HOST_SCOPE:ANTHROPIC_API_KEY:COBYTE_OTLP_HEADERS:COBYTE_OTLP_PROTOCOL",
+          "GOPATH/p:OPENAI_API_KEY/u:EMPTY::AZURE_DEVOPS_EXT_PAT/u:RAYLANE_DESKTOP_HOST_SCOPE:ANTHROPIC_API_KEY:RAYLANE_OTLP_HEADERS:RAYLANE_OTLP_PROTOCOL",
         );
       }).pipe(
         Effect.provide(
@@ -865,8 +982,8 @@ describe("DesktopBackendConfiguration", () => {
           WSLENV: "GOPATH/p:OPENAI_API_KEY/u:EMPTY::AZURE_DEVOPS_EXT_PAT/u",
           OPENAI_API_KEY: "openai-key",
           ANTHROPIC_API_KEY: "anthropic-key",
-          COBYTE_OTLP_HEADERS: 'authorization="Bearer%20my-token"',
-          COBYTE_OTLP_PROTOCOL: "http/protobuf",
+          RAYLANE_OTLP_HEADERS: 'authorization="Bearer%20my-token"',
+          RAYLANE_OTLP_PROTOCOL: "http/protobuf",
         }),
       );
     }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
@@ -878,7 +995,7 @@ describe("DesktopBackendConfiguration", () => {
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const baseDir = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "t3-desktop-backend-config-test-",
+          prefix: "raylane-desktop-backend-config-test-",
         });
 
         yield* Effect.gen(function* () {
@@ -887,7 +1004,7 @@ describe("DesktopBackendConfiguration", () => {
           const config = yield* configuration.resolvePrimary;
 
           assert.equal(config.executablePath, process.execPath);
-          assert.equal(config.bootstrap.cobyteHome, environment.baseDir);
+          assert.equal(config.bootstrap.raylaneHome, environment.baseDir);
           assert.isTrue(Option.isNone(config.preflightFailure));
         }).pipe(
           Effect.provide(
@@ -915,7 +1032,7 @@ describe("DesktopBackendConfiguration", () => {
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
         const baseDir = yield* fileSystem.makeTempDirectoryScoped({
-          prefix: "t3-desktop-backend-config-test-",
+          prefix: "raylane-desktop-backend-config-test-",
         });
 
         yield* Effect.gen(function* () {
@@ -956,7 +1073,7 @@ describe("DesktopBackendConfiguration", () => {
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const baseDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-desktop-backend-config-test-",
+        prefix: "raylane-desktop-backend-config-test-",
       });
 
       yield* Effect.gen(function* () {
@@ -990,12 +1107,12 @@ describe("DesktopBackendConfiguration", () => {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const baseDir = yield* fileSystem.makeTempDirectoryScoped({
-        prefix: "t3-desktop-backend-config-test-",
+        prefix: "raylane-desktop-backend-config-test-",
       });
       const resourcesPath = path.join(baseDir, "resources");
       const dirname = `${resourcesPath}/app.asar/apps/desktop/dist-electron`;
-      const embeddedMonitorPath = `${resourcesPath}/app.asar/apps/desktop/prod-resources/resource-monitor/cobyte-resource-monitor`;
-      const monitorPath = path.join(resourcesPath, "resource-monitor/cobyte-resource-monitor");
+      const embeddedMonitorPath = `${resourcesPath}/app.asar/apps/desktop/prod-resources/resource-monitor/raylane-resource-monitor`;
+      const monitorPath = path.join(resourcesPath, "resource-monitor/raylane-resource-monitor");
       yield* fileSystem.makeDirectory(
         `${resourcesPath}/app.asar/apps/desktop/prod-resources/resource-monitor`,
         { recursive: true },
@@ -1035,13 +1152,15 @@ describe("DesktopBackendConfiguration", () => {
   );
 
   it("resolvePrimaryLabel is runSync-safe against the real WSL availability probe", async () => {
-    // oxlint-disable-next-line cobyte/no-manual-effect-runtime-in-tests -- This test intentionally replicates the sync IPC handler's runSync path to catch a regression to async-only resolution; it.effect would mask it.
+    // oxlint-disable-next-line raylane/no-manual-effect-runtime-in-tests -- This test intentionally replicates the sync IPC handler's runSync path to catch a regression to async-only resolution; it.effect would mask it.
     const runtime = ManagedRuntime.make(
       layerBackendConfiguration().pipe(
         Layer.provideMerge(layerServerExposure),
         Layer.provideMerge(DesktopAppSettings.layerTest()),
         Layer.provideMerge(DesktopWslServerTree.layerTest()),
         Layer.provideMerge(DesktopWslEnvironment.layer),
+        // Keep the real availability probe independent of the runner's WSL installation.
+        Layer.provideMerge(Layer.succeed(HostProcess.Environment, { WINDIR: "/missing/windows" })),
         Layer.provideMerge(
           Layer.succeed(
             ChildProcessSpawner.ChildProcessSpawner,
@@ -1050,7 +1169,7 @@ describe("DesktopBackendConfiguration", () => {
             ),
           ),
         ),
-        Layer.provideMerge(layerEnvironment("/tmp/t3-wsl-isavailable", { platform: "win32" })),
+        Layer.provideMerge(layerEnvironment("/tmp/raylane-wsl-isavailable", { platform: "win32" })),
         Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
       ),
     );
@@ -1058,7 +1177,7 @@ describe("DesktopBackendConfiguration", () => {
       const configuration = await runtime.runPromise(
         DesktopBackendConfiguration.DesktopBackendConfiguration,
       );
-      // oxlint-disable-next-line cobyte/no-manual-effect-runtime-in-tests -- Same reason: this is the synchronous resolution the IPC handler performs.
+      // oxlint-disable-next-line raylane/no-manual-effect-runtime-in-tests -- Same reason: this is the synchronous resolution the IPC handler performs.
       const label = Effect.runSync(configuration.resolvePrimaryLabel);
       assert.equal(typeof label, "string");
     } finally {

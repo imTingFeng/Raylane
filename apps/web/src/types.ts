@@ -1,4 +1,4 @@
-import { imageMimeType } from "@cobyte/shared/image";
+import { imageMimeType } from "@raylane/shared/image";
 import type {
   ChatFileAttachment as ContractChatFileAttachment,
   ChatImageAttachment as ContractChatImageAttachment,
@@ -16,16 +16,16 @@ import type {
   OrchestrationV2LinkedSender,
   ScheduledTaskId,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
   ThreadRuntimeSummary,
-} from "@cobyte/client-runtime/state/shell";
-import type { ThreadCheckpointSummary } from "@cobyte/client-runtime/state/thread-checkpoints";
-import { videoMimeType } from "@cobyte/shared/video";
+} from "@raylane/client-runtime/state/shell";
+import type { ThreadCheckpointSummary } from "@raylane/client-runtime/state/thread-checkpoints";
+import { videoMimeType } from "@raylane/shared/video";
 
-export { videoMimeType } from "@cobyte/shared/video";
+export { videoMimeType } from "@raylane/shared/video";
 
 export type SessionPhase = "disconnected" | "connecting" | "ready" | "running";
 export const DEFAULT_RUNTIME_MODE: RuntimeMode = "full-access";
@@ -73,7 +73,7 @@ export function isVideoAttachment(attachment: ChatFileAttachment): boolean {
 }
 
 export interface ChatMessage {
-  readonly context?: import("@cobyte/contracts").OrchestrationMessageContext | undefined;
+  readonly context?: import("@raylane/contracts").OrchestrationMessageContext | undefined;
   readonly id: MessageId;
   readonly role: "user" | "assistant" | "system";
   readonly text: string;
@@ -85,7 +85,7 @@ export interface ChatMessage {
   readonly scheduledTaskId?: ScheduledTaskId;
   readonly senderThreadId?: ThreadId;
   readonly linkedSender?: OrchestrationV2LinkedSender;
-  readonly idleCompaction?: import("@cobyte/contracts").OrchestrationV2IdleCompaction;
+  readonly idleCompaction?: import("@raylane/contracts").OrchestrationV2IdleCompaction;
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly inputIntent?: OrchestrationV2UserMessageInputIntent | undefined;

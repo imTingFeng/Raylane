@@ -1,4 +1,4 @@
-import { type TimestampFormat } from "@cobyte/contracts/settings";
+import { type TimestampFormat } from "@raylane/contracts/settings";
 import { msg } from "gt-react";
 
 import { DEFAULT_LOCALE } from "./i18n/locales";
@@ -83,7 +83,7 @@ function formatTime(date: Date, timestampFormat: TimestampFormat, timeZone?: str
     : getTimestampFormatter(timestampFormat, false).format(wallClockAsUtc(date));
 }
 
-export function parseTimestampDate(isoDate: string): Date | null {
+function parseTimestampDate(isoDate: string): Date | null {
   const date = new Date(isoDate);
   return Number.isNaN(date.getTime()) ? null : date;
 }

@@ -1,13 +1,13 @@
-import { scopeProjectRef } from "@cobyte/client-runtime/environment";
+import { scopeProjectRef } from "@raylane/client-runtime/environment";
 import {
   getNewProjectRepository,
   type NewProjectPublishTarget,
-} from "@cobyte/client-runtime/operations/projects";
+} from "@raylane/client-runtime/operations/projects";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
-import type { EnvironmentId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/state/runtime";
+import type { EnvironmentId } from "@raylane/contracts";
 import { msg } from "gt-react";
 
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";

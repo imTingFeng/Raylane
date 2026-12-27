@@ -1,7 +1,7 @@
 // @effect-diagnostics nodeBuiltinImport:off globalDate:off cryptoRandomUUID:off -- Verify APNs ES256 JWT signing, AES-256-GCM c.d sealing, 410/403 token invalidation, Egress Guard enforcement, and one-time action tokens.
 import * as NodeCrypto from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { beginPair, openReply, sealRequest } from "@cobyte/surface-bridge/remote";
+import { beginPair, openReply, sealRequest } from "@raylane/surface-bridge/remote";
 import {
   ApnsDirectClient,
   RemoteGateway,
@@ -92,7 +92,7 @@ describe("PC host direct APNs client & E2EE payload protection", () => {
       "encrypt",
       "decrypt",
     ]);
-    const secretCanary = "COBYTE_TOP_SECRET_APPROVAL_DIFF_99182";
+    const secretCanary = "RAYLANE_TOP_SECRET_APPROVAL_DIFF_99182";
     const payload = await buildApnsWirePayload(toClientKey, "device-1", {
       eventId: "evt-001",
       eventType: "approval_request",
@@ -126,7 +126,7 @@ describe("PC host direct APNs client & E2EE payload protection", () => {
     await expect(openPushDetail(toClientKey, "device-2", "evt-001", payload.c.d)).rejects.toThrow();
     await expect(openPushDetail(toClientKey, "device-1", "evt-999", payload.c.d)).rejects.toThrow();
 
-    // Deterministic vector round-trip with fixed 12-byte IV.
+    // Deterministic vector round-trip with fixed 12-byte IV (mirrored in ios/Tests/RaylaneCoreTests/APNsPayloadDecryptorTests.swift).
     const fixedIv = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     const deterministic = await sealPushDetail(
       toClientKey,
@@ -134,6 +134,9 @@ describe("PC host direct APNs client & E2EE payload protection", () => {
       "evt-vec",
       { eventType: "task_completed", threadId: "t-1", summary: "Done" },
       fixedIv,
+    );
+    expect(deterministic).toBe(
+      "AQIDBAUGBwgJCgsMzthDOigdPVf1qtTqcKsarePUnKVo8kce66a5fb1iLIrBKCqChElRA1kMp0Cy_--iaTTYFebUosq_IYxyNWsWcUTMv926f2neIjdYvIhTPDc",
     );
     expect(await openPushDetail(toClientKey, "device-vec", "evt-vec", deterministic)).toEqual({
       eventType: "task_completed",
@@ -152,7 +155,7 @@ describe("PC host direct APNs client & E2EE payload protection", () => {
       getConfig: async () => ({
         teamId: "TEAM123456",
         keyId: "KEY1234567",
-        bundleId: "dev.cobyte.ios",
+        bundleId: "dev.raylane.ios",
         environment: "production",
         privateKeyPem,
       }),
@@ -190,7 +193,7 @@ describe("PC host direct APNs client & E2EE payload protection", () => {
     const regWire = await sealRequest(session, "push.register", {
       apnsToken: VALID_DEVICE_TOKEN.toUpperCase(),
       apnsEnv: "sandbox",
-      bundleId: "dev.cobyte.ios",
+      bundleId: "dev.raylane.ios",
     });
     expect(await openReply(session, regWire, await gateway.handle(regWire))).toEqual({
       ok: true,
@@ -266,7 +269,7 @@ describe("PC host direct APNs client & E2EE payload protection", () => {
     const reReg = await sealRequest(session, "push.register", {
       apnsToken: VALID_DEVICE_TOKEN,
       apnsEnv: "production",
-      bundleId: "dev.cobyte.ios",
+      bundleId: "dev.raylane.ios",
     });
     await gateway.handle(reReg);
     const priorCount = sentRequests.length;
@@ -353,7 +356,7 @@ describe("PC host direct APNs client & E2EE payload protection", () => {
       await sealRequest(chatDevice.session, "push.register", {
         apnsToken: VALID_DEVICE_TOKEN,
         apnsEnv: "production",
-        bundleId: "dev.cobyte.ios",
+        bundleId: "dev.raylane.ios",
       }),
     );
     await gateway.kick(chatDevice.session.deviceId);
@@ -366,7 +369,7 @@ describe("PC host direct APNs client & E2EE payload protection", () => {
       getConfig: async () => ({
         teamId: "TEAM123456",
         keyId: "KEY1234567",
-        bundleId: "eat.didyou.cobyte",
+        bundleId: "eat.didyou.raylane",
         environment: "production",
         privateKeyPem,
       }),
@@ -394,14 +397,14 @@ describe("PC host direct APNs client & E2EE payload protection", () => {
       await sealRequest(session, "push.register", {
         apnsToken: VALID_DEVICE_TOKEN,
         apnsEnv: "production",
-        bundleId: "eat.didyou.cobyte",
+        bundleId: "eat.didyou.raylane",
       }),
     );
 
     const result = await gateway.notifyDeviceApns(session.deviceId, {
       eventId: "evt-net-err",
       eventType: "task_completed",
-      title: "CoByte",
+      title: "Raylane",
       body: "Task completed",
       detail: { eventType: "task_completed", summary: "Done" },
     });

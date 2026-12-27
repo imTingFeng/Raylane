@@ -5,8 +5,8 @@ import type {
   OrchestrationV2ThreadShell,
   Project,
   ThreadId,
-} from "@cobyte/contracts";
-import { ProviderInstanceId, RuntimeRequestId } from "@cobyte/contracts";
+} from "@raylane/contracts";
+import { ProviderInstanceId, RuntimeRequestId } from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 
 import { projectThreadAwarenessV2 } from "./agentAwareness.ts";
@@ -14,7 +14,7 @@ import { projectThreadAwarenessV2 } from "./agentAwareness.ts";
 const NOW = "2026-05-22T12:00:00.000Z";
 
 const project = {
-  title: "cobyte",
+  title: "raylane",
 } satisfies Pick<Project, "title">;
 
 describe("projectThreadAwarenessV2", () => {

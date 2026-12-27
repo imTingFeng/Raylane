@@ -1,4 +1,4 @@
-import type { ProjectIconColor } from "@cobyte/contracts";
+import type { ProjectIconColor } from "@raylane/contracts";
 import { msg } from "gt-react";
 
 export const PROJECT_ICON_COLORS: ReadonlyArray<{

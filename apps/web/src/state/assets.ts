@@ -1,9 +1,9 @@
-import type { ProjectFaviconTarget } from "@cobyte/client-runtime/project-favicon-cache";
+import type { ProjectFaviconTarget } from "@raylane/client-runtime/project-favicon-cache";
 import {
   createAssetEnvironmentAtoms,
   createProjectFaviconUrlAtomFamily,
   projectFaviconResource,
-} from "@cobyte/client-runtime/state/assets";
+} from "@raylane/client-runtime/state/assets";
 import { Atom } from "effect/reactivity";
 
 import { connectionAtomRuntime } from "../connection/runtime";

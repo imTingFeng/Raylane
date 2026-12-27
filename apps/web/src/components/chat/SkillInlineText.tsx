@@ -1,9 +1,9 @@
-import { collectComposerModelMentions } from "@cobyte/client-runtime/composer-model-mentions";
-import type { EnvironmentId, ScopedThreadRef, ServerProviderSkill } from "@cobyte/contracts";
-import { formatProviderSkillDisplayName } from "@cobyte/shared/inlineSkills";
+import { collectComposerModelMentions } from "@raylane/client-runtime/composer-model-mentions";
+import type { EnvironmentId, ScopedThreadRef, ServerProviderSkill } from "@raylane/contracts";
+import { formatProviderSkillDisplayName } from "@raylane/shared/inlineSkills";
 import { T, useGT } from "gt-react";
 import { Children, cloneElement, isValidElement, type ReactNode } from "react";
-import { matchInlineSkills } from "@cobyte/shared/inlineSkills";
+import { matchInlineSkills } from "@raylane/shared/inlineSkills";
 
 import { useRightPanelStore } from "~/rightPanelStore";
 import { SKILL_CHIP_ICON_SVG } from "../composerInlineChip";

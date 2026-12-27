@@ -13,10 +13,10 @@ import {
   type DesktopUpdateChannel,
   type DesktopUpdateStatusReport,
   type ResourceTelemetrySourceStatus,
-} from "@cobyte/contracts";
-import { resolveServerBackgroundActivitySettings } from "@cobyte/shared/backgroundActivitySettings";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { applyShellEnvironment } from "@cobyte/shared/shell";
+} from "@raylane/contracts";
+import { resolveServerBackgroundActivitySettings } from "@raylane/shared/backgroundActivitySettings";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { applyShellEnvironment } from "@raylane/shared/shell";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -210,7 +210,7 @@ export class DesktopTelemetryReceiver extends Context.Service<
       Scope.Scope
     >;
   }
->()("cobyte/resourceTelemetry/DesktopTelemetryReceiver") {}
+>()("raylane/resourceTelemetry/DesktopTelemetryReceiver") {}
 
 class DesktopShellCertificatesUpdateFailed extends Schema.TaggedError<DesktopShellCertificatesUpdateFailed>()(
   "DesktopShellCertificatesUpdateFailed",
@@ -272,7 +272,7 @@ export function makeApplyDesktopShellEnvironmentSnapshot(
         ),
       );
     }
-    if (message.discovered) delete environment.COBYTE_DESKTOP_SHELL_DISCOVERY_PENDING;
+    if (message.discovered) delete environment.RAYLANE_DESKTOP_SHELL_DISCOVERY_PENDING;
   });
 }
 

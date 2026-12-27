@@ -5,11 +5,11 @@ import {
   ThreadId,
   type DiscoveredLocalServer,
   type PreviewStopLocalServerInput,
-} from "@cobyte/contracts";
-import { signalProcessGroup } from "@cobyte/provider-core/server/processGroup";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { windowsSystem32Path } from "@cobyte/shared/windowsSystem";
-import { isLoopbackHost, LSOF_LOCAL_HOST_TOKENS } from "@cobyte/shared/preview";
+} from "@raylane/contracts";
+import { signalProcessGroup } from "@raylane/provider-core/server/processGroup";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { windowsSystem32Path } from "@raylane/shared/windowsSystem";
+import { isLoopbackHost, LSOF_LOCAL_HOST_TOKENS } from "@raylane/shared/preview";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -71,13 +71,13 @@ export class PortDiscovery extends Context.Service<
       input: PreviewStopLocalServerInput,
     ) => Effect.Effect<void, PreviewStopLocalServerError>;
   }
->()("cobyte/preview/PortScanner/PortDiscovery") {}
+>()("raylane/preview/PortScanner/PortDiscovery") {}
 
 /**
  * Agents launch with this set to their thread, and every job they start inherits it, so a
  * server stays attributed after its launching shell exits or the agent settles.
  */
-export const AGENT_THREAD_ENV = "COBYTE_THREAD_ID";
+export const AGENT_THREAD_ENV = "RAYLANE_THREAD_ID";
 
 export interface AgentCommandStopWatcher {
   /** The variable the CLI sets on each command it starts, naming that command. */
@@ -88,7 +88,7 @@ export interface AgentCommandStopWatcher {
 }
 
 /** `0` turns off listener discovery; configured preview URLs are still probed. */
-const PORT_DISCOVERY_ENV = "COBYTE_PORT_DISCOVERY";
+const PORT_DISCOVERY_ENV = "RAYLANE_PORT_DISCOVERY";
 
 const POLL_INTERVAL = Duration.seconds(3);
 const LSOF_TIMEOUT_MS = 5_000;

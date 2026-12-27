@@ -5,8 +5,8 @@ import type {
   OrchestrationV2ThreadProjection,
   ScopedThreadRef,
   ThreadId,
-} from "@cobyte/contracts";
-import { rewindFileRestore } from "@cobyte/client-runtime/state/thread-repositories";
+} from "@raylane/contracts";
+import { rewindFileRestore } from "@raylane/client-runtime/state/thread-repositories";
 import { useAtomValue } from "@effect/atom-react";
 import { T, Var } from "gt-react";
 import { Atom } from "effect/reactivity";

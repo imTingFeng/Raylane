@@ -1,4 +1,4 @@
-import { threadUsageScope } from "@cobyte/shared/threadUsage";
+import { threadUsageScope } from "@raylane/shared/threadUsage";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import type { PricedUsage } from "./usagePricing.ts";
 import {
@@ -14,8 +14,8 @@ import {
   type UsageSummary,
   type UsageSummaryInput,
   UsageReadError,
-} from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -32,19 +32,19 @@ import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
-import { writeFileStringAtomically } from "@cobyte/shared/atomicWrite";
-import { formatMalformedUsageWarning } from "@cobyte/shared/usageFormat";
+import { writeFileStringAtomically } from "@raylane/shared/atomicWrite";
+import { formatMalformedUsageWarning } from "@raylane/shared/usageFormat";
 import * as ServerConfig from "../config.ts";
 import * as ServerSettings from "../serverSettings.ts";
-import type { AnyProviderDriver } from "@cobyte/provider-core/server/driver";
+import type { AnyProviderDriver } from "@raylane/provider-core/server/driver";
 import { ProviderDriverRegistry } from "../provider/ProviderDriverRegistry.ts";
-import type { ProviderDriver } from "@cobyte/provider-core/server/driver";
-import { mergeProviderInstanceEnvironment } from "@cobyte/provider-core/server/instanceEnvironment";
+import type { ProviderDriver } from "@raylane/provider-core/server/driver";
+import { mergeProviderInstanceEnvironment } from "@raylane/provider-core/server/instanceEnvironment";
 import type {
   ProviderUsageInstance,
   TranscriptUsageFormat,
   UsageRecord,
-} from "@cobyte/provider-core/server/usage";
+} from "@raylane/provider-core/server/usage";
 import {
   canonicalModelFilter,
   resolveModelAliases,
@@ -225,7 +225,7 @@ export class UsageService extends Context.Service<
     readonly readSummary: (input: UsageSummaryInput) => Effect.Effect<UsageSummary, UsageReadError>;
     readonly refreshRates: Effect.Effect<UsagePricing>;
   }
->()("cobyte/usage/UsageService") {}
+>()("raylane/usage/UsageService") {}
 
 export const make = Effect.fn("UsageService.make")(function* <R>(
   getDrivers: Effect.Effect<ReadonlyArray<AnyProviderDriver<unknown, R>>>,
@@ -295,7 +295,7 @@ export const make = Effect.fn("UsageService.make")(function* <R>(
       Effect.provideService(Path.Path, path),
     );
   const hostIdPath = path.join(config.baseDir, "usage-host-id");
-  const explicitHostId = hostEnvironment["COBYTE_HOST_ID"]?.trim();
+  const explicitHostId = hostEnvironment["RAYLANE_HOST_ID"]?.trim();
   const hostId =
     explicitHostId ||
     (yield* fileSystem.readFileString(hostIdPath).pipe(

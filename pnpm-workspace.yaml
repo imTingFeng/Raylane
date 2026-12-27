@@ -2,7 +2,7 @@ packages:
   - apps/*
   - evals
   - infra/*
-  - oxlint-plugin-cobyte
+  - oxlint-plugin-raylane
   - packages/*
   - plugins/*
   - scripts

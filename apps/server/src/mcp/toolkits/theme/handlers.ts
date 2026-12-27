@@ -1,6 +1,6 @@
-import { OrchestratorMcpFailure } from "@cobyte/contracts";
-import { THEME_GUIDE } from "@cobyte/shared/themeCss";
-import { MOBILE_THEME_IDS } from "@cobyte/shared/themePalettes";
+import { OrchestratorMcpFailure } from "@raylane/contracts";
+import { THEME_GUIDE } from "@raylane/shared/themeCss";
+import { MOBILE_THEME_IDS } from "@raylane/shared/themePalettes";
 import * as Effect from "effect/Effect";
 import * as Struct from "effect/Struct";
 import * as EnvironmentTheme from "../../../environmentTheme.ts";
@@ -11,7 +11,7 @@ import { unavailable } from "../../threadAccess.ts";
 import { ThemeToolkit } from "./tools.ts";
 
 export const layer = McpToolAccess.toLayer(ThemeToolkit, {
-  cobyte_theme_read: McpToolAccess.reads(({ themeId }) =>
+  raylane_theme_read: McpToolAccess.reads(({ themeId }) =>
     Effect.gen(function* () {
       const themes = yield* EnvironmentTheme.EnvironmentThemeService;
       const {
@@ -43,7 +43,7 @@ export const layer = McpToolAccess.toLayer(ThemeToolkit, {
       };
     }),
   ),
-  cobyte_theme_set: McpToolAccess.writesEnvironment(({ themeId, theme, appearance }, check) =>
+  raylane_theme_set: McpToolAccess.writesEnvironment(({ themeId, theme, appearance }, check) =>
     Effect.gen(function* () {
       const input =
         themeId !== undefined

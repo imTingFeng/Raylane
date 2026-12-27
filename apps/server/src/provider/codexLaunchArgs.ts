@@ -1,13 +1,13 @@
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { tokenizeCliArgs } from "@cobyte/shared/cliArgs";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { tokenizeCliArgs } from "@raylane/shared/cliArgs";
 
-const COBYTE_CODEX_LAUNCH_ARGS_ENV = "COBYTE_CODEX_LAUNCH_ARGS";
+const RAYLANE_CODEX_LAUNCH_ARGS_ENV = "RAYLANE_CODEX_LAUNCH_ARGS";
 
 export const resolveCodexLaunchArgs = (
   launchArgs?: string,
   environment: NodeJS.ProcessEnv = process.env,
 ) => {
-  const override = environment[COBYTE_CODEX_LAUNCH_ARGS_ENV];
+  const override = environment[RAYLANE_CODEX_LAUNCH_ARGS_ENV];
   return override?.trim() ? override : launchArgs?.trim() || "";
 };
 
@@ -19,7 +19,7 @@ const codexLaunchArgv = (launchArgs?: string): ReadonlyArray<string> => tokenize
 // mode keeps OS-enforced read-only write denial while letting trailing user launchArgs win.
 export const WINDOWS_CODEX_DEFAULT_SANDBOX_CONFIG = 'windows.sandbox="unelevated"';
 
-// T3 unsubscribes only when it unloads a thread; Codex's own unload delay would stack on that.
+// Raylane unsubscribes only when it unloads a thread; Codex's own unload delay would stack on that.
 export const codexAppServerArgs = (
   launchArgs?: string,
   platform: NodeJS.Platform = HostProcess.Platform.defaultValue(),

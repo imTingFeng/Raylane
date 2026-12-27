@@ -1,6 +1,6 @@
 import "~/index.css";
 
-import { EnvironmentId } from "@cobyte/contracts";
+import { EnvironmentId } from "@raylane/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -44,17 +44,17 @@ describe("PortableConfigSyncPanel", () => {
             auditId: "audit-1",
             result: {
               config: {
-                repoDir: "C:\\Users\\demo\\.cobyte\\userdata\\config-sync",
-                remoteUrl: "git@github.com:demo/cobyte-config.git",
+                repoDir: "C:\\Users\\demo\\.raylane\\userdata\\config-sync",
+                remoteUrl: "git@github.com:demo/raylane-config.git",
                 branch: "main",
               },
               git: {
                 repoExists: true,
                 isGitRepo: true,
                 currentBranch: "main",
-                configuredRemoteUrl: "git@github.com:demo/cobyte-config.git",
+                configuredRemoteUrl: "git@github.com:demo/raylane-config.git",
                 headCommitSha: "abcdef1234567890",
-                headCommitSubject: "chore(cobyte-sync): export portable config",
+                headCommitSubject: "chore(raylane-sync): export portable config",
                 headCommitDate: "2026-12-03T10:00:00Z",
                 hasUncommittedChanges: false,
               },
@@ -68,7 +68,7 @@ describe("PortableConfigSyncPanel", () => {
             revision: 1,
             auditId: "audit-2",
             result: {
-              repoDir: "C:\\Users\\demo\\.cobyte\\userdata\\config-sync",
+              repoDir: "C:\\Users\\demo\\.raylane\\userdata\\config-sync",
               branch: "main",
               pulledFromRemote: true,
               manifest: {
@@ -252,7 +252,7 @@ describe("PortableConfigSyncPanel", () => {
             auditId: "audit-1",
             result: {
               config: {
-                repoDir: "C:\\Users\\demo\\.cobyte\\userdata\\config-sync",
+                repoDir: "C:\\Users\\demo\\.raylane\\userdata\\config-sync",
                 remoteUrl: "",
                 branch: "main",
               },
@@ -277,7 +277,7 @@ describe("PortableConfigSyncPanel", () => {
             auditId: "audit-exp",
             result: {
               bundle: {
-                format: "cobyte-portable-config-bundle",
+                format: "raylane-portable-config-bundle",
                 schemaVersion: 1,
                 manifest: {
                   schemaVersion: 1,
@@ -308,7 +308,7 @@ describe("PortableConfigSyncPanel", () => {
                 keybindings: [],
                 themes: [],
               },
-              suggestedFileName: "cobyte-config-workstation-a-2026-12-03.json",
+              suggestedFileName: "raylane-config-workstation-a-2026-12-03.json",
               manifest: {
                 schemaVersion: 1,
                 exportedAt: "2026-12-03T11:00:00Z",
@@ -458,12 +458,12 @@ describe("PortableConfigSyncPanel", () => {
     const exportCard = page.getByTestId("portable-config-json-export-result");
     await expect.element(exportCard).toBeVisible();
     expect(exportCard.element().textContent).toContain(
-      "cobyte-config-workstation-a-2026-12-03.json",
+      "raylane-config-workstation-a-2026-12-03.json",
     );
 
     await userEvent.click(page.getByRole("button", { name: "Paste JSON" }));
     const textarea = page.getByLabelText("Paste portable configuration JSON");
-    await textarea.fill('{"format":"cobyte-portable-config-bundle","schemaVersion":1}');
+    await textarea.fill('{"format":"raylane-portable-config-bundle","schemaVersion":1}');
     await userEvent.click(page.getByRole("button", { name: "Inspect JSON" }));
 
     await expect.element(page.getByTestId("config-json-inspect-result")).toBeVisible();
@@ -473,7 +473,7 @@ describe("PortableConfigSyncPanel", () => {
     await expect.element(page.getByTestId("config-json-import-result")).toBeVisible();
 
     expect(appliedPayloads).toHaveLength(1);
-    expect(appliedPayloads[0]?.bundleJson).toContain("cobyte-portable-config-bundle");
+    expect(appliedPayloads[0]?.bundleJson).toContain("raylane-portable-config-bundle");
     expect(mockPersistClientSettingsPatch).toHaveBeenCalledWith({
       language: "zh-CN",
       chatWidth: "wide",

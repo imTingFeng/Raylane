@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@cobyte/contracts";
+import type { EnvironmentId } from "@raylane/contracts";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

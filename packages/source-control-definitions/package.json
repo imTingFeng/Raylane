@@ -1,5 +1,5 @@
 {
-  "name": "@cobyte/source-control-definitions",
+  "name": "@raylane/source-control-definitions",
   "private": true,
   "type": "module",
   "exports": {
@@ -12,8 +12,8 @@
     "typecheck": "effect-tsgo tsrs --noEmit"
   },
   "dependencies": {
-    "@cobyte/source-control-core": "workspace:*",
-    "@cobyte/source-control-github": "workspace:*",
-    "@cobyte/source-control-gitlab": "workspace:*"
+    "@raylane/source-control-core": "workspace:*",
+    "@raylane/source-control-github": "workspace:*",
+    "@raylane/source-control-gitlab": "workspace:*"
   }
 }

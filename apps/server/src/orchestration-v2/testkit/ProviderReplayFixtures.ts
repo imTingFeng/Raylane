@@ -1,13 +1,13 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
-import type { OrchestrationV2DomainEvent, ProviderReplayTranscript } from "@cobyte/contracts";
+import type { OrchestrationV2DomainEvent, ProviderReplayTranscript } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
-import { checkpointWorkspace } from "@cobyte/provider-testing/replayWorkspace";
-import { readProviderReplayTranscript } from "@cobyte/provider-testing/replayTranscript";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
+import { checkpointWorkspace } from "@raylane/provider-testing/replayWorkspace";
+import { readProviderReplayTranscript } from "@raylane/provider-testing/replayTranscript";
 import type { ProviderInstanceRegistry } from "../../provider/ProviderInstanceRegistry.ts";
 import { provideDeterministicTestRuntime } from "./DeterministicRuntime.ts";
 import { ORCHESTRATOR_REPLAY_FIXTURES } from "./fixtures/index.ts";

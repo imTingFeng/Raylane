@@ -2,8 +2,8 @@ import {
   type LinkedPrompt,
   promptLinkAppPath,
   promptLinkDeepLink,
-} from "@cobyte/shared/promptLinks";
-import { parseNewThreadLink, parseThreadLinkPrompt } from "@cobyte/shared/promptLinksCopy";
+} from "@raylane/shared/promptLinks";
+import { parseNewThreadLink, parseThreadLinkPrompt } from "@raylane/shared/promptLinksCopy";
 import { useLocation } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 import { msg, T, useGT, useMessages } from "gt-react";
@@ -21,7 +21,7 @@ import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { StandalonePage, StandalonePageHeader } from "../ui/standalone-page";
 
-const OPENER_STORAGE_KEY = "cobyte:prompt-link-opener";
+const OPENER_STORAGE_KEY = "raylane:prompt-link-opener";
 const Opener = Schema.NullOr(Schema.Literals(["app", "browser"]));
 
 interface LinkSummary {
@@ -50,7 +50,7 @@ function summarize(
           ? {
               title: resolve(msg("Open this thread")),
               description: resolve(
-                msg("It opens in CoByte if you're connected to the machine it runs on."),
+                msg("It opens in Raylane if you're connected to the machine it runs on."),
               ),
               prompt: null,
               details: [],
@@ -146,7 +146,7 @@ function HostedPromptLinkLanding({
   const onPhone = /android|iphone|ipad/i.test(navigator.userAgent);
   const autoOpenedRef = useRef(false);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- redirects window.location to the app deep link once when the user chose to always open in the app
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- redirects window.location to the app deep link once when the user chose to always open in the app
   useEffect(() => {
     if (!openInAppRemembered || !summary.ok || autoOpenedRef.current) return;
     autoOpenedRef.current = true;
@@ -172,7 +172,7 @@ function HostedPromptLinkLanding({
           </AlertTitle>
           <AlertDescription>
             {gt(
-              "{count, plural, one {CoByte removed {count} hidden character. Read the prompt before you send it.} other {CoByte removed {count} hidden characters. Read the prompt before you send it.}}",
+              "{count, plural, one {Raylane removed {count} hidden character. Read the prompt before you send it.} other {Raylane removed {count} hidden characters. Read the prompt before you send it.}}",
               { count: prompt.hiddenCharacters },
             )}
           </AlertDescription>
@@ -196,7 +196,7 @@ function HostedPromptLinkLanding({
           </Button>
         ) : null}
         <Button variant="ghost" render={<a href={DESKTOP_DOWNLOAD_URL} />}>
-          <T>Get CoByte</T>
+          <T>Get Raylane</T>
         </Button>
       </div>
       <label className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">

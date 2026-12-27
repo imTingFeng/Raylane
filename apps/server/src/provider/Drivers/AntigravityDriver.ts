@@ -1,18 +1,18 @@
-import * as McpProviderSessions from "@cobyte/provider-core/server/McpProviderSessions";
+import * as McpProviderSessions from "@raylane/provider-core/server/McpProviderSessions";
 import {
   AntigravitySettings,
   ProviderDriverKind,
   ProviderSetupError,
   RuntimeMode,
   settingsSecretLiteral,
-} from "@cobyte/contracts";
-import { writeFileStringAtomically } from "@cobyte/shared/atomicWrite";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { resolveSelfInvocation } from "@cobyte/shared/nodeRuntime";
+} from "@raylane/contracts";
+import { writeFileStringAtomically } from "@raylane/shared/atomicWrite";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { resolveSelfInvocation } from "@raylane/shared/nodeRuntime";
 import {
   NodeRuntimeUnavailableError,
   nodeRuntimeUnavailableMessage,
-} from "@cobyte/shared/nodeRuntime";
+} from "@raylane/shared/nodeRuntime";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Deferred from "effect/Deferred";
@@ -33,7 +33,7 @@ import { HttpClient } from "effect/http";
 import type * as EffectAcpSchema from "effect-acp/compat";
 import * as AcpErrors from "effect-acp/errors";
 
-import * as ProviderHost from "@cobyte/provider-core/server/ProviderHost";
+import * as ProviderHost from "@raylane/provider-core/server/ProviderHost";
 import {
   isAntigravityTextGenerationAvailable,
   makeAntigravityTextGeneration,
@@ -64,32 +64,32 @@ import {
   makeAntigravityAcpRuntime,
   type AntigravityAcpRuntimeInput,
 } from "../acp/AntigravityAcpSupport.ts";
-import type * as AcpSessionRuntime from "@cobyte/provider-acp/server/AcpSessionRuntime";
-import type { ServerProviderDraft } from "@cobyte/provider-core/server/snapshotProbe";
+import type * as AcpSessionRuntime from "@raylane/provider-acp/server/AcpSessionRuntime";
+import type { ServerProviderDraft } from "@raylane/provider-core/server/snapshotProbe";
 import {
   removeAntigravitySessionFiles,
   retireAntigravityRuntimeTempDirs,
 } from "../acp/AntigravitySessionFiles.ts";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
-import * as ProviderContinuationRequests from "@cobyte/provider-core/server/ProviderContinuationRequests";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
+import * as ProviderContinuationRequests from "@raylane/provider-core/server/ProviderContinuationRequests";
 import {
   makeAntigravityAdapterV2,
   type AntigravityAdapterV2RuntimeInput,
 } from "../../orchestration-v2/Adapters/AntigravityAdapterV2.ts";
-import { makeAcpNativeLoggerFactory } from "@cobyte/provider-acp/server/nativeLogging";
+import { makeAcpNativeLoggerFactory } from "@raylane/provider-acp/server/nativeLogging";
 import { ProviderDriverError } from "../Errors.ts";
 import { makeAntigravityProvider } from "../AntigravityProvider.ts";
 import { readAntigravityKeyringToken } from "../antigravityKeyring.ts";
 import { makeAntigravityUsageProbe } from "../antigravityUsageLimits.ts";
-import * as ProviderEventLoggers from "@cobyte/provider-core/server/ProviderEventLoggers";
-import * as ModelCatalog from "@cobyte/provider-core/server/ModelCatalog";
+import * as ProviderEventLoggers from "@raylane/provider-core/server/ProviderEventLoggers";
+import * as ModelCatalog from "@raylane/provider-core/server/ModelCatalog";
 import {
   defaultProviderContinuationIdentity,
   type ProviderDriver,
   type ProviderInstance,
-} from "@cobyte/provider-core/server/driver";
-import { mergeProviderInstanceEnvironment } from "@cobyte/provider-core/server/instanceEnvironment";
-import { withInstanceIdentity } from "@cobyte/provider-core/server/instanceIdentity";
+} from "@raylane/provider-core/server/driver";
+import { mergeProviderInstanceEnvironment } from "@raylane/provider-core/server/instanceEnvironment";
+import { withInstanceIdentity } from "@raylane/provider-core/server/instanceIdentity";
 import { discoverAntigravitySkills, resolveAntigravityUserHome } from "./AntigravitySkills.ts";
 
 const DRIVER = ProviderDriverKind.make("antigravity");
@@ -130,8 +130,8 @@ function resolveAntigravityStandbyPoolSize(
   platform: NodeJS.Platform,
 ): number {
   const raw =
-    readEnvCaseInsensitive(env, "COBYTE_ANTIGRAVITY_STANDBY_POOL_SIZE") ??
-    process.env.COBYTE_ANTIGRAVITY_STANDBY_POOL_SIZE;
+    readEnvCaseInsensitive(env, "RAYLANE_ANTIGRAVITY_STANDBY_POOL_SIZE") ??
+    process.env.RAYLANE_ANTIGRAVITY_STANDBY_POOL_SIZE;
   if (raw !== undefined && raw.trim().length > 0) {
     const parsed = Number.parseInt(raw.trim(), 10);
     if (Number.isFinite(parsed) && parsed >= 0) {
@@ -146,8 +146,8 @@ function resolveAntigravityStandbyPoolSize(
 
 function resolveAntigravityStandbyIdleTtl(env: NodeJS.ProcessEnv): Duration.Duration {
   const raw =
-    readEnvCaseInsensitive(env, "COBYTE_ANTIGRAVITY_STANDBY_IDLE_TTL_MS") ??
-    process.env.COBYTE_ANTIGRAVITY_STANDBY_IDLE_TTL_MS;
+    readEnvCaseInsensitive(env, "RAYLANE_ANTIGRAVITY_STANDBY_IDLE_TTL_MS") ??
+    process.env.RAYLANE_ANTIGRAVITY_STANDBY_IDLE_TTL_MS;
   if (raw !== undefined && raw.trim().length > 0) {
     const parsed = Number.parseInt(raw.trim(), 10);
     if (Number.isFinite(parsed) && parsed > 0) {
@@ -270,8 +270,11 @@ export const AntigravityDriver: ProviderDriver<
     );
     const profileDirectory = directories.profile;
     // Only a session reports whether agy offers Auto, so keep the last answer across restarts.
-    const runtimeModesPath = path.join(profileDirectory, "t3-runtime-modes.json");
+    const runtimeModesPath = path.join(profileDirectory, "raylane-runtime-modes.json");
     const rememberedRuntimeModes = yield* fileSystem.readFileString(runtimeModesPath).pipe(
+      Effect.catchReason("PlatformError", "NotFound", () =>
+        fileSystem.readFileString(path.join(profileDirectory, "t3-runtime-modes.json")),
+      ),
       Effect.map((contents) =>
         decodeRememberedRuntimeModes(contents).pipe(
           Option.filter((saved) => saved.authMethod === auth.authMethod),
@@ -454,6 +457,7 @@ export const AntigravityDriver: ProviderDriver<
 
     const makeRuntime = Effect.fn("AntigravityDriver.makeRuntime")(function* (
       input: AntigravityAdapterV2RuntimeInput,
+      passive = false,
     ): Effect.fn.Return<
       AcpSessionRuntime.AcpSessionRuntime["Service"],
       AcpErrors.AcpError | ProviderSetupError,
@@ -479,15 +483,16 @@ export const AntigravityDriver: ProviderDriver<
         runtime,
         executable,
         runtimeInput.onAuthorizationUrl,
-        Effect.suspend(() => provider.onAuthRequired),
+        passive ? Effect.void : Effect.suspend(() => provider.onAuthRequired),
       );
     });
 
     const makeDisposableRuntime = Effect.fn("AntigravityDriver.makeDisposableRuntime")(function* (
       input: Pick<AntigravityAcpRuntimeInput, "onAuthorizationUrl">,
+      passive = false,
     ) {
       const cwd = yield* fileSystem
-        .makeTempDirectoryScoped({ prefix: "t3-antigravity-setup-" })
+        .makeTempDirectoryScoped({ prefix: "raylane-antigravity-setup-" })
         .pipe(
           Effect.mapError(
             () =>
@@ -509,11 +514,14 @@ export const AntigravityDriver: ProviderDriver<
           Effect.provideService(Path.Path, path),
         ),
       );
-      const runtime = yield* makeRuntime({
-        cwd,
-        mcpServers: [],
-        ...(input.onAuthorizationUrl ? { onAuthorizationUrl: input.onAuthorizationUrl } : {}),
-      });
+      const runtime = yield* makeRuntime(
+        {
+          cwd,
+          mcpServers: [],
+          ...(input.onAuthorizationUrl ? { onAuthorizationUrl: input.onAuthorizationUrl } : {}),
+        },
+        passive,
+      );
       return {
         ...runtime,
         start: () =>
@@ -527,14 +535,14 @@ export const AntigravityDriver: ProviderDriver<
       };
     });
 
-    // The agy CLI ignores T3's browser helper during ACP `authenticate`, so Google sign-in runs its
+    // The agy CLI ignores Raylane's browser helper during ACP `authenticate`, so Google sign-in runs its
     // remote-friendly `--login`, which stores the sign-in where the ACP process reads it.
     const codeLogin = Effect.fn("AntigravityDriver.codeLogin")(function* (input: {
       readonly onAuthorizationUrl: (url: string) => Effect.Effect<void, AcpErrors.AcpError>;
     }) {
       if (auth.authMethod !== "oauth-personal") return undefined;
       const cwd = yield* fileSystem
-        .makeTempDirectoryScoped({ prefix: "t3-antigravity-login-" })
+        .makeTempDirectoryScoped({ prefix: "raylane-antigravity-login-" })
         .pipe(
           Effect.mapError(
             () =>
@@ -1190,7 +1198,24 @@ export const AntigravityDriver: ProviderDriver<
 
     const readKeyringToken =
       processEnvironment.VITEST !== undefined ? undefined : readAntigravityKeyringToken();
+    // A quota probe must never open login UI or invalidate its own provider while renewing.
+    const renewSession = Effect.scoped(
+      Effect.gen(function* () {
+        const scope = yield* Scope.make();
+        yield* Effect.addFinalizer((exit) => Scope.close(scope, exit));
+        yield* authFlow
+          .withProcess(
+            Scope.close(scope, Exit.void),
+            Effect.gen(function* () {
+              const runtime = yield* makeDisposableRuntime({}, true);
+              yield* runtime.start();
+            }),
+          )
+          .pipe(Effect.provideService(Scope.Scope, scope));
+      }),
+    );
     const usage = yield* makeAntigravityUsageProbe({
+      renewSession: Effect.isSuccess(renewSession),
       profileDirectory,
       authMethod: auth.authMethod,
       ...(readKeyringToken ? { readKeyringToken } : {}),

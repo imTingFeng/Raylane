@@ -5,7 +5,7 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import { developerIdentity } from "./developerAuth.ts";
 
-export const routePrefix = "/projects/cobyte/native-clients/";
+export const routePrefix = "/projects/raylane/native-clients/";
 
 export class NativeClientsError extends Schema.TaggedError<NativeClientsError>()(
   "NativeClientsError",
@@ -21,12 +21,12 @@ export class Bindings extends Context.Service<
     readonly readLimit: Cloudflare.RateLimit;
     readonly storeLimit: Cloudflare.RateLimit;
   }
->()("@cobyte/task-cache/NativeClients/Bindings") {}
+>()("@raylane/task-cache/NativeClients/Bindings") {}
 
 export class NativeClients extends Context.Service<
   NativeClients,
   { readonly handle: (request: Request) => Effect.Effect<Response> }
->()("@cobyte/task-cache/NativeClients") {}
+>()("@raylane/task-cache/NativeClients") {}
 
 const CompleteBody = Schema.fromJsonString(
   Schema.Struct({
@@ -56,7 +56,7 @@ const make = Effect.gen(function* () {
   const limit = Effect.fn("NativeClients.limit")(function* (writing: boolean) {
     const allowed = yield* r2(() =>
       (writing ? bindings.storeLimit : bindings.readLimit).limit({
-        key: writing ? "cobyte:native-store" : "cobyte:native-read",
+        key: writing ? "raylane:native-store" : "raylane:native-read",
       }),
     );
     if (!allowed.success)
@@ -123,20 +123,20 @@ const make = Effect.gen(function* () {
             // agent-device install-from-source picks the archive type from this name.
             // iOS clients are uploaded as a tarred .app, Android ones as the bare APK.
             "Content-Disposition": `attachment; filename="${key.split("/").at(-1)}.${key.startsWith("ios/") ? "tgz" : "apk"}"`,
-            "X-CoByte-Digest": object.customMetadata?.digest ?? "",
-            "X-CoByte-Build-Ms": object.customMetadata?.buildMs ?? "0",
+            "X-Raylane-Digest": object.customMetadata?.digest ?? "",
+            "X-Raylane-Build-Ms": object.customMetadata?.buildMs ?? "0",
           },
         });
       }
       if (operation === "create") {
-        const digest = request.headers.get("x-cobyte-digest") ?? "";
+        const digest = request.headers.get("x-raylane-digest") ?? "";
         if (!digestPattern.test(digest))
           return yield* new NativeClientsError({ status: 400, reason: "invalid_digest" });
         if (yield* r2(() => bindings.CLIENTS.head(key))) {
           yield* Effect.annotateCurrentSpan({ "native.result": "exists" });
           return Response.json({ exists: true });
         }
-        const buildMs = request.headers.get("x-cobyte-build-ms") ?? "";
+        const buildMs = request.headers.get("x-raylane-build-ms") ?? "";
         const upload = yield* r2(() =>
           bindings.CLIENTS.createMultipartUpload(key, {
             customMetadata: {

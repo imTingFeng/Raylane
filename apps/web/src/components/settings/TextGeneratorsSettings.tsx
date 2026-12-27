@@ -6,8 +6,8 @@ import {
   type ServerProvider,
   TextGeneratorConfig,
   type TextGeneratorModel,
-} from "@cobyte/contracts";
-import { pickModelSelection } from "@cobyte/shared/model";
+} from "@raylane/contracts";
+import { pickModelSelection } from "@raylane/shared/model";
 import { AsyncResult } from "effect/reactivity";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";

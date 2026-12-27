@@ -1,15 +1,15 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import {
   formatFilePathForClipboard,
   type MediaActionId,
-} from "@cobyte/client-runtime/media-actions";
+} from "@raylane/client-runtime/media-actions";
 import {
   mediaReferenceFileName,
   type MediaReference,
-} from "@cobyte/client-runtime/media-reference";
-import { resolveAssetUrl } from "@cobyte/client-runtime/state/assets";
-import { settlePromise, squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/media-reference";
+import { resolveAssetUrl } from "@raylane/client-runtime/state/assets";
+import { settlePromise, squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
 import {
   AuthFilesystemReadScope,
   type AssetResource,
@@ -18,7 +18,7 @@ import {
   sessionGrantsScope,
   type SessionGrantInput,
   type ContextMenuSource,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { msg } from "gt-react";
 import { useRef, useState, type ReactElement } from "react";

@@ -1,4 +1,4 @@
-import { EnvironmentId, type ThreadPullRequestLink } from "@cobyte/contracts";
+import { EnvironmentId, type ThreadPullRequestLink } from "@raylane/contracts";
 import { expect, it, vi } from "vite-plus/test";
 
 import { render } from "../../test/render";

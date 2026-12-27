@@ -1,5 +1,5 @@
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
-import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@cobyte/contracts";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@raylane/contracts";
 import { useState } from "react";
 
 function toThreadRef(

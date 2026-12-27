@@ -12,7 +12,7 @@ const root = await vi.hoisted(async () => {
 
 vi.mock("../e2e.config.ts", () => ({
   APP_DIR: root,
-  COBYTE_HOME: NodePath.join(root, "home"),
+  RAYLANE_HOME: NodePath.join(root, "home"),
 }));
 
 import { startSecondServer } from "./second-server.ts";

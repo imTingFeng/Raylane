@@ -1,32 +1,32 @@
-import type { AgentFeedbackMode } from "@cobyte/contracts";
+import type { AgentFeedbackMode } from "@raylane/contracts";
 import type { V2TurnStartParams__AdditionalContextEntry } from "effect-codex-app-server/schema";
-import { buildRuntimeInstructions } from "@cobyte/provider-core/server/runtimeInstructions";
+import { buildRuntimeInstructions } from "@raylane/provider-core/server/runtimeInstructions";
 
 import {
-  COBYTE_BROWSER_TOOL_INSTRUCTIONS,
-  COBYTE_DEVICE_TOOL_INSTRUCTIONS,
-  COBYTE_ORCHESTRATION_SECTIONS,
-} from "@cobyte/provider-core/server/orchestrationInstructions";
+  RAYLANE_BROWSER_TOOL_INSTRUCTIONS,
+  RAYLANE_DEVICE_TOOL_INSTRUCTIONS,
+  RAYLANE_ORCHESTRATION_SECTIONS,
+} from "@raylane/provider-core/server/orchestrationInstructions";
 
 /** Codex silently truncates additionalContext values over 1,000 tokens, counted as UTF-8 bytes / 4. */
 export const CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES = 4_000;
 
-export interface CoByteToolAvailability {
+export interface RaylaneToolAvailability {
   readonly browser: boolean;
   readonly device: boolean;
 }
 
 const normalizeAvailability = (
-  availability: boolean | CoByteToolAvailability,
-): CoByteToolAvailability =>
+  availability: boolean | RaylaneToolAvailability,
+): RaylaneToolAvailability =>
   typeof availability === "boolean" ? { browser: availability, device: false } : availability;
 
 /** Instructions for unavailable tools would steer the model away from its remaining automation. */
-const toolInstructions = (availability: boolean | CoByteToolAvailability): string => {
+const toolInstructions = (availability: boolean | RaylaneToolAvailability): string => {
   const tools = normalizeAvailability(availability);
   return [
-    tools.browser ? COBYTE_BROWSER_TOOL_INSTRUCTIONS : "",
-    tools.device ? COBYTE_DEVICE_TOOL_INSTRUCTIONS : "",
+    tools.browser ? RAYLANE_BROWSER_TOOL_INSTRUCTIONS : "",
+    tools.device ? RAYLANE_DEVICE_TOOL_INSTRUCTIONS : "",
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -41,7 +41,7 @@ export interface CodexRuntimeInfo {
 
 const utf8Encoder = new TextEncoder();
 
-/** Maximum number of split `cobyte_coordinator*` entries emitted into Codex additionalContext. */
+/** Maximum number of split `raylane_coordinator*` entries emitted into Codex additionalContext. */
 const CODEX_COORDINATOR_MAX_ENTRIES = 2;
 
 function clampCodexContextValue(text: string): string {
@@ -108,8 +108,8 @@ export function buildCodexCoordinatorAdditionalContextEntry(
   return Object.fromEntries(
     chunks.map((value, index) => [
       index === 0
-        ? "cobyte_coordinator"
-        : `cobyte_coordinator_${String(index + 1).padStart(2, "0")}`,
+        ? "raylane_coordinator"
+        : `raylane_coordinator_${String(index + 1).padStart(2, "0")}`,
       { kind: "application" as const, value },
     ]),
   );
@@ -118,23 +118,23 @@ export function buildCodexCoordinatorAdditionalContextEntry(
 /** Keep this outside collaboration mode; model-catalog mode text overrides client developer_instructions. */
 export function buildCodexAdditionalContext(
   runtime: CodexRuntimeInfo,
-  toolsAvailable: boolean | CoByteToolAvailability = true,
+  toolsAvailable: boolean | RaylaneToolAvailability = true,
   coordinatorInstructions?: string,
 ): Record<string, V2TurnStartParams__AdditionalContextEntry> {
   const tools = toolInstructions(toolsAvailable);
   // Split values to fit per-entry caps; number keys because Codex emits them in key order.
   return {
     ...Object.fromEntries(
-      COBYTE_ORCHESTRATION_SECTIONS.map((section, index) => [
-        `cobyte_orchestration_${String(index + 1).padStart(2, "0")}`,
+      RAYLANE_ORCHESTRATION_SECTIONS.map((section, index) => [
+        `raylane_orchestration_${String(index + 1).padStart(2, "0")}`,
         { kind: "application" as const, value: section },
       ]),
     ),
     ...buildCodexCoordinatorAdditionalContextEntry(coordinatorInstructions),
-    cobyte_runtime: {
+    raylane_runtime: {
       kind: "application",
       value: buildRuntimeInstructions({ harness: "Codex", ...runtime }),
     },
-    ...(tools ? { cobyte_tools: { kind: "application", value: tools } } : {}),
+    ...(tools ? { raylane_tools: { kind: "application", value: tools } } : {}),
   };
 }

@@ -1,4 +1,4 @@
-import type { PullRequestRef, PullRequestStack, ThreadPullRequestLink } from "@cobyte/contracts";
+import type { PullRequestRef, PullRequestStack, ThreadPullRequestLink } from "@raylane/contracts";
 import { msg } from "gt-react";
 
 import { m, type MessageResolver } from "~/i18n/messages";

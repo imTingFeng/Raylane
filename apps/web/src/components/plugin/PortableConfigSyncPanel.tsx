@@ -1,14 +1,14 @@
-import { WS_METHODS, type EnvironmentId } from "@cobyte/contracts";
-import { errorDisplayMessage } from "@cobyte/client-runtime/errors";
+import { WS_METHODS, type EnvironmentId } from "@raylane/contracts";
+import { errorDisplayMessage } from "@raylane/client-runtime/errors";
 import {
   createEnvironmentRpcCommand,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import type {
   PortableProviderTemplate,
   PortableSyncManifest,
   ProviderMappingDecision,
-} from "@cobyte/shared/portableConfigSync";
+} from "@raylane/shared/portableConfigSync";
 import { AsyncResult } from "effect/reactivity";
 import { T, useGT, Var } from "gt-react";
 import {
@@ -38,7 +38,7 @@ import {
 const CONTROL_PLANE_PLUGIN_ID = "builtin.control-plane";
 
 const syncInvokeCommand = createEnvironmentRpcCommand(connectionAtomRuntime, {
-  label: "cobyte:config-sync:invoke",
+  label: "raylane:config-sync:invoke",
   tag: WS_METHODS.pluginsInvoke,
 });
 
@@ -179,7 +179,7 @@ export function PortableConfigSyncPanel({
     );
   });
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Loads host Git sync repository status from RPC when the Config Sync tab becomes active.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Loads host Git sync repository status from RPC when the Config Sync tab becomes active.
   useEffect(() => {
     if (!active || !environmentId) return;
     void loadStatus();
@@ -388,7 +388,7 @@ export function PortableConfigSyncPanel({
           <input
             type="text"
             aria-label={gt("Git remote URL")}
-            placeholder="git@github.com:you/cobyte-config.git"
+            placeholder="git@github.com:you/raylane-config.git"
             value={remoteUrl}
             onChange={(event) => setRemoteUrl(event.target.value)}
             className="rounded-md border border-input bg-background px-2.5 py-1.5 font-mono text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"

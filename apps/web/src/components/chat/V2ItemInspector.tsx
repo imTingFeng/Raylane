@@ -1,6 +1,6 @@
 import { T, Var, useGT } from "gt-react";
 import type { ToolCallDiffTarget } from "../../diffPanelStore";
-import type { EnvironmentId, OrchestrationV2ProjectedTurnItem } from "@cobyte/contracts";
+import type { EnvironmentId, OrchestrationV2ProjectedTurnItem } from "@raylane/contracts";
 import {
   isJsonToolText,
   toolCallLines,
@@ -8,9 +8,9 @@ import {
   turnItemNeedsDetailFetch,
   turnItemOutputImages,
   turnItemOutputText,
-} from "@cobyte/client-runtime/work-log/item-detail";
-import { formatDiffCount } from "@cobyte/client-runtime/diff-count";
-import { isJavaScriptReplTool } from "@cobyte/shared/toolActivity";
+} from "@raylane/client-runtime/work-log/item-detail";
+import { formatDiffCount } from "@raylane/client-runtime/diff-count";
+import { isJavaScriptReplTool } from "@raylane/shared/toolActivity";
 import { ExternalLinkIcon } from "lucide-react";
 import { memo, type ReactNode, Suspense, use } from "react";
 
@@ -20,7 +20,6 @@ import { resolveDiffThemeName } from "../../lib/diffRendering";
 import { getSyntaxHighlighterPromise } from "../../lib/syntaxHighlighting";
 import { useTurnItemDetail } from "../../state/queries";
 import { formatWorkspaceRelativePath } from "../../filePathDisplay";
-import { Button } from "../ui/button";
 import ChatMarkdown from "../ChatMarkdown";
 import { ChatMarkdownAssetImage } from "./ChatMarkdownMedia";
 import { RenderErrorBoundary } from "../RenderErrorBoundary";
@@ -307,21 +306,6 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
                 <span className="text-diff-addition">+{formatDiffCount(item.additions ?? 0)}</span>{" "}
                 <span className="text-diff-deletion">-{formatDiffCount(item.deletions ?? 0)}</span>
               </span>
-            ) : null}
-            {props.onOpenToolDiff ? (
-              <Button
-                size="xs"
-                variant="outline"
-                onClick={() =>
-                  props.onOpenToolDiff?.({
-                    threadId: props.projectedItem.sourceThreadId,
-                    itemId: props.projectedItem.sourceItemId,
-                    revision: turnItemDetailRevision(item),
-                  })
-                }
-              >
-                <T>Open diff</T>
-              </Button>
             ) : null}
           </div>
           {item.status === "failed" && item.diffStr?.trim() ? (

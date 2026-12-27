@@ -7,14 +7,14 @@ import * as NodePath from "node:path";
 import { afterEach, describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
-import * as PluginKernel from "@cobyte/plugin-kernel";
+import * as PluginKernel from "@raylane/plugin-kernel";
 import { loadLegacyImporter } from "./LegacyWorkspaceImporter.ts";
 import { makePluginControlPlane } from "./PluginControlPlane.ts";
 
 const tempDirs: Array<string> = [];
 
 function makeTempEnv() {
-  const rootDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-legacy-sig-"));
+  const rootDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-legacy-sig-"));
   tempDirs.push(rootDir);
   const stateDir = NodePath.join(rootDir, "userdata");
   const logsDir = NodePath.join(stateDir, "logs");
@@ -41,7 +41,7 @@ afterEach(() => {
 
 describe("LegacyWorkspaceImporter Ed25519 signature verification gate (V3)", () => {
   it.effect(
-    "aborts before any legacy directory read or .cobyte/tunnel write when Ed25519 registry signature is missing or invalid, and succeeds when properly signed",
+    "aborts before any legacy directory read or .raylane/tunnel write when Ed25519 registry signature is missing or invalid, and succeeds when properly signed",
     () =>
       Effect.gen(function* () {
         const env = makeTempEnv();
@@ -172,7 +172,7 @@ describe("LegacyWorkspaceImporter Ed25519 signature verification gate (V3)", () 
           NodeFS.readFileSync(NodePath.join(env.stateDir, "settings.json"), "utf8"),
         ) as { readonly externalTunnel: { readonly healthUrl: string } };
         expect(migratedSettings.externalTunnel.healthUrl).toBe(
-          "https://pc.example.com/.well-known/cobyte/environment",
+          "https://pc.example.com/.well-known/raylane/environment",
         );
       }),
   );

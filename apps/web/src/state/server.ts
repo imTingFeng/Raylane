@@ -8,16 +8,16 @@ import {
   type ServerLifecycleWelcomePayload,
   type ServerProvider,
   type ServerSettings,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   AVAILABLE_CONNECTION_STATE,
   presentConnectionState,
   type EnvironmentPresentation,
-} from "@cobyte/client-runtime/connection";
-import { createServerEnvironmentAtoms } from "@cobyte/client-runtime/state/server";
-import { createOutdatedServerUpdateCommand } from "@cobyte/client-runtime/state/outdatedServerUpdate";
-import { createEnvironmentServerConfigsAtom } from "@cobyte/client-runtime/state/shell";
-import { mergeWithDefaultKeybindings } from "@cobyte/shared/keybindings";
+} from "@raylane/client-runtime/connection";
+import { createServerEnvironmentAtoms } from "@raylane/client-runtime/state/server";
+import { createOutdatedServerUpdateCommand } from "@raylane/client-runtime/state/outdatedServerUpdate";
+import { createEnvironmentServerConfigsAtom } from "@raylane/client-runtime/state/shell";
+import { mergeWithDefaultKeybindings } from "@raylane/shared/keybindings";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
 

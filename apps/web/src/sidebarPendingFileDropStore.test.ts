@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
-import { type EnvironmentId, ThreadId } from "@cobyte/contracts";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import { type EnvironmentId, ThreadId } from "@raylane/contracts";
 
 import {
   useSidebarPendingFileDropStore,

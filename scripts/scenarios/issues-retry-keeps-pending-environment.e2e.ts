@@ -1,9 +1,9 @@
 /// <reference lib="dom" />
-import type { IssueListResult } from "@cobyte/contracts";
+import type { IssueListResult } from "@raylane/contracts";
 import { expect } from "e2e";
 
 import { SECOND_HOME, startSecondServer } from "./second-server.ts";
-import { makeState, test, WEB } from "./cobyte.ts";
+import { makeState, test, WEB } from "./raylane.ts";
 
 test(
   "Retrying a failed environment keeps the Issues refresh already in progress",

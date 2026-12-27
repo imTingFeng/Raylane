@@ -11,7 +11,7 @@ export function remoteCacheUrl(root: string, env = process.env, home = NodeOS.ho
     );
     const credentials = JSON.parse(
       NodeFS.readFileSync(
-        NodePath.join(home, ".config/cobyte-task-cache/credentials.json"),
+        NodePath.join(home, ".config/raylane-task-cache/credentials.json"),
         "utf8",
       ),
     );

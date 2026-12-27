@@ -1,4 +1,4 @@
-import * as ProviderEventLoggers from "@cobyte/provider-core/server/ProviderEventLoggers";
+import * as ProviderEventLoggers from "@raylane/provider-core/server/ProviderEventLoggers";
 import * as DatabaseMigrationProgress from "./persistence/DatabaseMigrationProgress.ts";
 import * as EnvironmentKeys from "./environment/environmentKeys.ts"; // cobyte-idea-sync:prune-t3-legacy
 import * as AssetSigner from "./assets/AssetSigner.ts";
@@ -18,9 +18,9 @@ import * as NodeHttp from "node:http";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { EnvironmentHttpApi, type RepositoryIdentity } from "@cobyte/contracts";
-import * as FeatureFlags from "@cobyte/shared/FeatureFlags";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import { EnvironmentHttpApi, type RepositoryIdentity } from "@raylane/contracts";
+import * as FeatureFlags from "@raylane/shared/FeatureFlags";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
@@ -65,12 +65,12 @@ import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
 import * as ModelManifest from "./provider/ModelManifest.ts";
 import * as ResetCreditCoordinator from "./provider/resetCreditCoordinator.ts";
 import * as EventNdjsonLogger from "./provider/EventNdjsonLogger.ts";
-import * as ProviderLatestVersions from "@cobyte/provider-core/server/ProviderLatestVersions";
-import * as McpProviderSessions from "@cobyte/provider-core/server/McpProviderSessions";
+import * as ProviderLatestVersions from "@raylane/provider-core/server/ProviderLatestVersions";
+import * as McpProviderSessions from "@raylane/provider-core/server/McpProviderSessions";
 import * as ProviderHostLive from "./provider/ProviderHostLive.ts";
 import * as ProviderMaintenanceRunner from "./provider/providerMaintenanceRunner.ts";
 import * as DocumentText from "./provider/DocumentText.ts";
-import * as AcpRegistrySupport from "@cobyte/provider-acp-registry/server/AcpRegistrySupport";
+import * as AcpRegistrySupport from "@raylane/provider-acp-registry/server/AcpRegistrySupport";
 import * as CheckpointDiffQuery from "./checkpointing/CheckpointDiffQuery.ts";
 import * as NativeChildWorkQuery from "./orchestration-v2/NativeChildWorkQuery.ts";
 import * as CheckpointStore from "./checkpointing/CheckpointStore.ts";
@@ -125,7 +125,7 @@ import * as ProviderRegistry from "./provider/ProviderRegistry.ts";
 import * as ProviderUsageLimitsIngestion from "./provider/ProviderUsageLimitsIngestion.ts";
 import * as UsageLimitSources from "./usage/UsageLimitSources.ts";
 import * as ProjectFaviconResolver from "./project/ProjectFaviconResolver.ts";
-import * as CoByteProjectFileLoader from "./project/CoByteProjectFileLoader.ts";
+import * as RaylaneProjectFileLoader from "./project/RaylaneProjectFileLoader.ts";
 import * as RepositoryIdentityResolver from "./project/RepositoryIdentityResolver.ts";
 import * as WorkspaceEntries from "./workspace/WorkspaceEntries.ts";
 import * as WorkspaceFolders from "./workspace/WorkspaceFolders.ts";
@@ -148,7 +148,7 @@ import * as GitWorkflowService from "./git/GitWorkflowService.ts";
 import * as ReviewService from "./review/ReviewService.ts";
 import * as SourceControlProviderRegistry from "./sourceControl/SourceControlProviderRegistry.ts";
 import * as PullRequestReadCache from "./pullRequest/PullRequestReadCache.ts";
-import * as SourceControlRateLimit from "@cobyte/source-control-core/server/SourceControlRateLimit";
+import * as SourceControlRateLimit from "@raylane/source-control-core/server/SourceControlRateLimit";
 import * as SourceControlRepositoryService from "./sourceControl/SourceControlRepositoryService.ts";
 import * as WorktreeSetupTracker from "./project/WorktreeSetupTracker.ts";
 import * as Observability from "./observability/Observability.ts";
@@ -198,25 +198,28 @@ import * as RunFinalizationService from "./orchestration-v2/RunFinalizationServi
 import * as ProjectionMaintenance from "./orchestration-v2/ProjectionMaintenance.ts";
 import * as ProjectionStoreV2 from "./orchestration-v2/ProjectionStore.ts";
 import { makePersistedServerRuntimeState } from "./serverRuntimeState.ts";
+import { listenForManager } from "./localHost/management.ts"; // cobyte-seam-import:kernel-mount
+import { watchServerLogic } from "./hot/serverHot.ts"; // cobyte-seam-import:kernel-mount
 import { closeNonPrivateNetworkConnections, loopbackUrlHostForAddress } from "./startupAccess.ts";
 import * as OrchestrationHttp from "./orchestration-v2/http.ts";
 import * as ProjectHttp from "./project/http.ts";
-import * as NetService from "@cobyte/shared/Net";
-import * as RelayClient from "@cobyte/shared/relayClient";
+import * as NetService from "@raylane/shared/Net";
+import * as RelayClient from "@raylane/shared/relayClient";
 import {
   disableTailscaleServe,
   ensureTailscaleServe,
   readTailscaleServeRootHolder,
   readTailscaleServeRoutesTo,
   readTailscaleStatus,
-} from "@cobyte/tailscale";
+} from "@raylane/tailscale";
 import * as ServerActivation from "./serverActivation.ts";
-import * as PluginKernel from "@cobyte/plugin-kernel"; // cobyte-seam-import:kernel-mount
+import * as PluginKernel from "@raylane/plugin-kernel"; // cobyte-seam-import:kernel-mount
 import * as PluginControlPlane from "./plugins/PluginControlPlane.ts"; // cobyte-seam-import:kernel-mount
 import * as RemoteGatewayHttp from "./plugins/RemoteGatewayHttp.ts"; // cobyte-seam-import:kernel-mount
 import * as PluginClientAssetsHttp from "./plugins/PluginClientAssetsHttp.ts"; // cobyte-seam-import:kernel-mount
 import * as PluginWebhookHttp from "./plugins/PluginWebhookHttp.ts"; // cobyte-seam-import:kernel-mount
 import * as ScmPluginBridge from "./plugins/ScmPluginBridge.ts"; // cobyte-seam-import:kernel-mount
+import { pendingUploadsLayer } from "./mcp/DelegatedImages.ts"; // cobyte-seam-import:kernel-mount
 
 // Escaped MCP handoff provenance can exceed find-my-way's 100-character segment default.
 const HTTP_ROUTER_CONFIG = {
@@ -509,7 +512,7 @@ const layerWorkspace = Layer.mergeAll(
 
 const layerProjectFaviconResolver = ProjectFaviconResolver.layer.pipe(
   Layer.provide(WorkspacePaths.layer),
-  Layer.provide(CoByteProjectFileLoader.layer),
+  Layer.provide(RaylaneProjectFileLoader.layer),
 );
 
 const layerServerEnvironment = ServerEnvironment.layer.pipe(Layer.provide(ServerSecretStore.layer));
@@ -754,6 +757,8 @@ const layerRuntimeDependencies = layerRuntimeCoreDependencies.pipe(
   // fetch interval goes in context here, before the first build captures it.
   Layer.provideMerge(VcsAutomaticFetchInterval.layer.pipe(Layer.provide(layerServerSettings))),
   // cobyte-seam:kernel-mount
+  // Attachment preparation and delegation share one upload registry for the lifetime of this server.
+  Layer.provideMerge(pendingUploadsLayer),
   Layer.provideMerge(ProviderPluginDrivers.layer),
   Layer.provideMerge(
     PluginControlPlane.layer.pipe(
@@ -858,6 +863,17 @@ const layerMakeServer = Layer.unwrap(
     const awaitActivation = Deferred.await(activation);
     const layerActivation = Layer.succeed(ServerActivation.ServerActivation, awaitActivation);
     const runtimeStateParked = yield* Deferred.make<void>();
+    // cobyte-seam:kernel-mount
+    yield* Effect.acquireRelease(
+      Effect.sync(() => watchServerLogic(config.baseDir)),
+      (stop) => Effect.sync(stop),
+    );
+    // These hosts must remain discoverable after the client that launched them exits.
+    const discoveryReady =
+      config.desktopBackground || ServerConfig.serverOnlyBuild
+        ? yield* Deferred.make<void>()
+        : undefined;
+    // end-cobyte-seam:kernel-mount
     const tailscaleParked = yield* Deferred.make<void>();
     const routesReady = yield* Deferred.make<void>();
     const layerLauncher = ServiceLauncherClient.layer;
@@ -891,15 +907,33 @@ const layerMakeServer = Layer.unwrap(
         const server = yield* HttpServer.HttpServer;
         const address = server.address;
         if (typeof address === "string" || !("port" in address)) {
+          // cobyte-seam:kernel-mount
+          if (discoveryReady) {
+            return yield* Effect.die(new Error("Local discovery requires a TCP listener."));
+          }
+          // end-cobyte-seam:kernel-mount
           return;
         }
 
         const launcher = yield* ServiceLauncherClient.ServiceLauncherClient;
         const state = yield* makePersistedServerRuntimeState({
+          // cobyte-seam:kernel-mount
+          descriptor: yield* (yield* ServerEnvironment.ServerEnvironment).getDescriptor,
+          // end-cobyte-seam:kernel-mount
           config,
           port: address.port,
           serviceManaged: launcher.managed,
         });
+        // cobyte-seam:kernel-mount
+        if (discoveryReady) {
+          yield* listenForManager(
+            { ...state, ownerId: ownership.ownerId },
+            config.serverRuntimeStatePath,
+          );
+          yield* ownership.publish(state);
+          return yield* Deferred.succeed(discoveryReady, undefined);
+        }
+        // end-cobyte-seam:kernel-mount
         yield* ownership
           .publish(state)
           .pipe(
@@ -1054,6 +1088,9 @@ const layerMakeServer = Layer.unwrap(
         ).pipe(Layer.provide(NetService.layer))
       : Layer.empty;
     const layerRuntimeServices = ServerRuntimeStartup.layerWithOptions({
+      // cobyte-seam:kernel-mount
+      ...(discoveryReady && { awaitDiscovery: Deferred.await(discoveryReady) }),
+      // end-cobyte-seam:kernel-mount
       activate: Deferred.succeed(activation, undefined).pipe(Effect.asVoid),
       abort: (error) => Deferred.die(activation, error).pipe(Effect.asVoid),
       awaitAuxiliaryParked: Effect.all(

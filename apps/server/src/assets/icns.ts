@@ -1,4 +1,4 @@
-import { readImageDimensions } from "@cobyte/shared/imageDimensions";
+import { readImageDimensions } from "@raylane/shared/imageDimensions";
 
 const ICNS_HEADER_BYTES = 8;
 const ICNS_MAGIC = 0x69636e73;

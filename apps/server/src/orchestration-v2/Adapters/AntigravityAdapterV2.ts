@@ -4,8 +4,8 @@ import {
   ProviderInstanceId,
   type OrchestrationV2ProviderCapabilities,
   type ProviderSetupError,
-} from "@cobyte/contracts";
-import type { SelfInvocation } from "@cobyte/shared/nodeRuntime";
+} from "@raylane/contracts";
+import type { SelfInvocation } from "@raylane/shared/nodeRuntime";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -15,10 +15,10 @@ import * as Semaphore from "effect/Semaphore";
 import * as Scope from "effect/Scope";
 import * as EffectAcpErrors from "effect-acp/errors";
 
-import * as ProviderHost from "@cobyte/provider-core/server/ProviderHost";
-import { PULL_REQUEST_LINKING_INSTRUCTIONS } from "@cobyte/provider-core/server/runtimeInstructions";
+import * as ProviderHost from "@raylane/provider-core/server/ProviderHost";
+import { PULL_REQUEST_LINKING_INSTRUCTIONS } from "@raylane/provider-core/server/runtimeInstructions";
 import type { AntigravityAuth } from "../../provider/AntigravityAuth.ts";
-import type * as AcpSessionRuntime from "@cobyte/provider-acp/server/AcpSessionRuntime";
+import type * as AcpSessionRuntime from "@raylane/provider-acp/server/AcpSessionRuntime";
 import {
   antigravityAppendsSystemPrompt,
   antigravityPermissionDisposition,
@@ -67,7 +67,7 @@ import {
   makeAcpAdapterV2,
   type AcpAdapterV2Flavor,
   type AcpAdapterV2RuntimeInput,
-} from "@cobyte/provider-acp/server/adapter";
+} from "@raylane/provider-acp/server/adapter";
 
 const ANTIGRAVITY_PROVIDER = ProviderDriverKind.make("antigravity");
 const ANTIGRAVITY_POST_SETTLE_WAKE_PROMPT =

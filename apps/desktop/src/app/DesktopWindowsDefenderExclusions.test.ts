@@ -1,6 +1,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
@@ -66,14 +66,14 @@ const makeFakeDefenderSpawner = (options: {
         let stdout = "";
         let stderr = "";
 
-        if (cmdEnv.COBYTE_DEFENDER_INPUT && cmdEnv.COBYTE_DEFENDER_RESULT) {
+        if (cmdEnv.RAYLANE_DEFENDER_INPUT && cmdEnv.RAYLANE_DEFENDER_RESULT) {
           calls.apply += 1;
           if (options.apply) {
             const res = yield* options
               .apply({
                 fs,
-                inputPath: cmdEnv.COBYTE_DEFENDER_INPUT,
-                resultPath: cmdEnv.COBYTE_DEFENDER_RESULT,
+                inputPath: cmdEnv.RAYLANE_DEFENDER_INPUT,
+                resultPath: cmdEnv.RAYLANE_DEFENDER_RESULT,
               })
               .pipe(Effect.orDie);
             exitCode = res.exitCode;
@@ -128,7 +128,7 @@ const makeService = (input: {
       Effect.provideService(HostProcess.Environment, { SystemRoot: "C:\\Windows" }),
       Effect.provideService(
         HostProcess.ExecutablePath,
-        input.executablePath ?? "D:\\AI Program Files\\CoByte\\CoByte.exe",
+        input.executablePath ?? "D:\\AI Program Files\\Raylane\\Raylane.exe",
       ),
       Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, input.spawner),
     );
@@ -139,21 +139,21 @@ it.layer(NodeServices.layer)("DesktopWindowsDefenderExclusions", (it) => {
     const packagedTargets = DesktopWindowsDefenderExclusions.resolveWindowsDefenderTargetEntries({
       platform: "win32",
       isPackaged: true,
-      baseDir: "C:\\Users\\demo\\.cobyte",
-      stateDir: "C:\\Users\\demo\\.cobyte\\userdata",
-      executablePath: "D:\\AI Program Files\\CoByte\\CoByte.exe",
+      baseDir: "C:\\Users\\demo\\.raylane",
+      stateDir: "C:\\Users\\demo\\.raylane\\userdata",
+      executablePath: "D:\\AI Program Files\\Raylane\\Raylane.exe",
     });
     expect(packagedTargets).toEqual([
-      { kind: "antigravity-tools", path: "C:\\Users\\demo\\.cobyte\\tools\\antigravity-acp" },
-      { kind: "antigravity-temp", path: "C:\\Users\\demo\\.cobyte\\userdata\\antigravity-tmp" },
-      { kind: "app-install", path: "D:\\AI Program Files\\CoByte" },
+      { kind: "antigravity-tools", path: "C:\\Users\\demo\\.raylane\\tools\\antigravity-acp" },
+      { kind: "antigravity-temp", path: "C:\\Users\\demo\\.raylane\\userdata\\antigravity-tmp" },
+      { kind: "app-install", path: "D:\\AI Program Files\\Raylane" },
     ]);
 
     const devTargets = DesktopWindowsDefenderExclusions.resolveWindowsDefenderTargetEntries({
       platform: "win32",
       isPackaged: false,
-      baseDir: "C:\\Users\\demo\\.cobyte",
-      stateDir: "C:\\Users\\demo\\.cobyte\\userdata-dev",
+      baseDir: "C:\\Users\\demo\\.raylane",
+      stateDir: "C:\\Users\\demo\\.raylane\\userdata-dev",
       executablePath: "C:\\repo\\node_modules\\electron\\dist\\electron.exe",
     });
     expect(devTargets.map((entry) => entry.kind)).toEqual([
@@ -165,32 +165,32 @@ it.layer(NodeServices.layer)("DesktopWindowsDefenderExclusions", (it) => {
       DesktopWindowsDefenderExclusions.resolveWindowsDefenderTargetEntries({
         platform: "darwin",
         isPackaged: true,
-        baseDir: "/Users/demo/.cobyte",
-        stateDir: "/Users/demo/.cobyte/userdata",
-        executablePath: "/Applications/CoByte.app/Contents/MacOS/CoByte",
+        baseDir: "/Users/demo/.raylane",
+        stateDir: "/Users/demo/.raylane/userdata",
+        executablePath: "/Applications/Raylane.app/Contents/MacOS/Raylane",
       }),
     ).toEqual([]);
 
     expect(
       DesktopWindowsDefenderExclusions.isWindowsPathExcluded(
-        "C:\\Users\\Demo\\.cobyte\\tools\\antigravity-acp",
-        ["N/A: Must be an administrator to view exclusions", "c:\\users\\demo\\.cobyte\\"],
+        "C:\\Users\\Demo\\.raylane\\tools\\antigravity-acp",
+        ["N/A: Must be an administrator to view exclusions", "c:\\users\\demo\\.raylane\\"],
       ),
     ).toBe(true);
 
     expect(
-      DesktopWindowsDefenderExclusions.isWindowsPathExcluded("D:\\AI Program Files\\CoByte", [
-        "D:\\AI Program Files\\CoByte2",
+      DesktopWindowsDefenderExclusions.isWindowsPathExcluded("D:\\AI Program Files\\Raylane", [
+        "D:\\AI Program Files\\Raylane2",
       ]),
     ).toBe(false);
 
     expect(
       DesktopWindowsDefenderExclusions.buildManualPowerShellCommand([
-        "C:\\Users\\O'Brien\\.cobyte\\tools\\antigravity-acp",
-        "D:\\AI Program Files\\CoByte",
+        "C:\\Users\\O'Brien\\.raylane\\tools\\antigravity-acp",
+        "D:\\AI Program Files\\Raylane",
       ]),
     ).toBe(
-      "Add-MpPreference -ExclusionPath @('C:\\Users\\O''Brien\\.cobyte\\tools\\antigravity-acp', 'D:\\AI Program Files\\CoByte')",
+      "Add-MpPreference -ExclusionPath @('C:\\Users\\O''Brien\\.raylane\\tools\\antigravity-acp', 'D:\\AI Program Files\\Raylane')",
     );
   });
 
@@ -198,7 +198,7 @@ it.layer(NodeServices.layer)("DesktopWindowsDefenderExclusions", (it) => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-def-macos-" });
+      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-def-macos-" });
       const { calls, spawner } = yield* makeFakeDefenderSpawner({
         probe: () => ({ stdout: "" }),
       });
@@ -231,7 +231,7 @@ it.layer(NodeServices.layer)("DesktopWindowsDefenderExclusions", (it) => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-def-apply-" });
+        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-def-apply-" });
         const stateDir = path.join(baseDir, "userdata");
         yield* fs.makeDirectory(stateDir, { recursive: true });
 
@@ -267,7 +267,7 @@ it.layer(NodeServices.layer)("DesktopWindowsDefenderExclusions", (it) => {
           isPackaged: true,
           baseDir,
           stateDir,
-          executablePath: "D:\\AI Program Files\\CoByte\\CoByte.exe",
+          executablePath: "D:\\AI Program Files\\Raylane\\Raylane.exe",
           spawner,
         });
 
@@ -299,7 +299,7 @@ it.layer(NodeServices.layer)("DesktopWindowsDefenderExclusions", (it) => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-def-uac-" });
+      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-def-uac-" });
       const stateDir = path.join(baseDir, "userdata");
       yield* fs.makeDirectory(stateDir, { recursive: true });
 
@@ -311,7 +311,7 @@ it.layer(NodeServices.layer)("DesktopWindowsDefenderExclusions", (it) => {
             excludedPaths: [],
           }),
         }),
-        apply: () => Effect.succeed({ exitCode: 1223, stderr: "COBYTE_UAC_CANCELLED\n" }),
+        apply: () => Effect.succeed({ exitCode: 1223, stderr: "RAYLANE_UAC_CANCELLED\n" }),
       });
 
       const service = yield* makeService({
@@ -335,7 +335,7 @@ it.layer(NodeServices.layer)("DesktopWindowsDefenderExclusions", (it) => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-def-dismiss-" });
+        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-def-dismiss-" });
         const stateDir = path.join(baseDir, "userdata");
         yield* fs.makeDirectory(stateDir, { recursive: true });
 
@@ -354,7 +354,7 @@ it.layer(NodeServices.layer)("DesktopWindowsDefenderExclusions", (it) => {
           isPackaged: true,
           baseDir,
           stateDir,
-          executablePath: "D:\\Apps\\CoByte-v1\\CoByte.exe",
+          executablePath: "D:\\Apps\\Raylane-v1\\Raylane.exe",
           spawner,
         });
 
@@ -369,7 +369,7 @@ it.layer(NodeServices.layer)("DesktopWindowsDefenderExclusions", (it) => {
           isPackaged: true,
           baseDir,
           stateDir,
-          executablePath: "D:\\Apps\\CoByte-v2\\CoByte.exe",
+          executablePath: "D:\\Apps\\Raylane-v2\\Raylane.exe",
           spawner,
         });
         expect((yield* serviceB.state).promptDismissed).toBe(false);
@@ -382,7 +382,7 @@ it.layer(NodeServices.layer)("DesktopWindowsDefenderExclusions", (it) => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-def-legacy-" });
+        const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-def-legacy-" });
         const stateDir = path.join(baseDir, "userdata");
         yield* fs.makeDirectory(stateDir, { recursive: true });
 
@@ -391,9 +391,9 @@ it.layer(NodeServices.layer)("DesktopWindowsDefenderExclusions", (it) => {
             platform: "win32",
             homeDirectory: "C:\\Users\\demo",
             targetPaths: [
-              "C:\\Users\\demo\\.cobyte\\tools\\antigravity-acp",
-              "C:\\Users\\demo\\.cobyte\\userdata\\antigravity-tmp",
-              "E:\\Program\\CoByte",
+              "C:\\Users\\demo\\.raylane\\tools\\antigravity-acp",
+              "C:\\Users\\demo\\.raylane\\userdata\\antigravity-tmp",
+              "E:\\Program\\Raylane",
             ],
           });
         expect(exactLegacy).toEqual([
@@ -416,14 +416,14 @@ it.layer(NodeServices.layer)("DesktopWindowsDefenderExclusions", (it) => {
               "D:\\AI Program Files\\ByteDock (Dev)",
               "D:\\AI Program Files\\T3 Code Plus",
               "D:\\Project\\AgentLearn\\t3code",
-              "E:\\Program\\CoByte",
+              "E:\\Program\\Raylane",
               "E:\\Program",
             ],
             legacyExactPaths: exactLegacy,
             targetPaths: [
-              "C:\\Users\\demo\\.cobyte\\tools\\antigravity-acp",
-              "C:\\Users\\demo\\.cobyte\\userdata\\antigravity-tmp",
-              "E:\\Program\\CoByte",
+              "C:\\Users\\demo\\.raylane\\tools\\antigravity-acp",
+              "C:\\Users\\demo\\.raylane\\userdata\\antigravity-tmp",
+              "E:\\Program\\Raylane",
             ],
           });
         expect(selectedToRemove).toEqual([
@@ -475,7 +475,7 @@ it.layer(NodeServices.layer)("DesktopWindowsDefenderExclusions", (it) => {
           isPackaged: true,
           baseDir,
           stateDir,
-          executablePath: "E:\\Program\\CoByte\\CoByte.exe",
+          executablePath: "E:\\Program\\Raylane\\Raylane.exe",
           spawner,
         });
 

@@ -5,7 +5,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import * as PluginKernel from "@cobyte/plugin-kernel";
+import * as PluginKernel from "@raylane/plugin-kernel";
 
 import { CONTEXT_XRAY_PLUGIN_ID } from "./TokenOptimizerTelemetry.ts";
 import { makePluginControlPlane } from "./PluginControlPlane.ts";
@@ -17,7 +17,7 @@ describe("TokenOptimizerTelemetry", () => {
         const kernel = yield* PluginKernel.makePluginKernel();
         const dir = yield* Effect.acquireRelease(
           Effect.sync(() =>
-            NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-context-xray-")),
+            NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-context-xray-")),
           ),
           (temp) => Effect.sync(() => NodeFS.rmSync(temp, { recursive: true, force: true })),
         );

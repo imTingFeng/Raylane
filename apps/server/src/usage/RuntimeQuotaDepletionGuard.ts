@@ -1,4 +1,4 @@
-import type { OrchestrationV2ProviderFailure, ProviderInstanceId } from "@cobyte/contracts";
+import type { OrchestrationV2ProviderFailure, ProviderInstanceId } from "@raylane/contracts";
 import * as Context from "effect/Context";
 
 export interface RuntimeQuotaDepletionEntry {
@@ -129,7 +129,7 @@ const defaultRuntimeQuotaDepletionStore = makeRuntimeQuotaDepletionStore();
  * Cleared immediately when any subsequent turn or review call succeeds on that instance.
  */
 export class RuntimeQuotaDepletionGuard extends Context.Reference<RuntimeQuotaDepletionStore>(
-  "cobyte/usage/RuntimeQuotaDepletionGuard",
+  "raylane/usage/RuntimeQuotaDepletionGuard",
   {
     defaultValue: () => defaultRuntimeQuotaDepletionStore,
   },

@@ -1,6 +1,9 @@
+import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as Schedule from "effect/Schedule";
+import { isDesktopBackendShuttingDown } from "@raylane/shared/desktopShutdown";
+import * as HostProcess from "@raylane/shared/HostProcess";
 
 const DEFAULT_POLL_INTERVAL = Duration.seconds(2);
 // The desktop's SIGTERM grace before it escalates to SIGKILL; a lost launcher cannot escalate.
@@ -8,6 +11,16 @@ const DEFAULT_SHUTDOWN_GRACE = Duration.seconds(5);
 
 // Capture before config and bootstrap reads to detect launcher loss during startup.
 const startupParentPid = process.ppid;
+
+/** A deliberate stop can arrive while the CLI is still importing the server or reading its pipe. */
+export const awaitDesktopShutdown = Effect.fn("launcherWatch.awaitDesktopShutdown")(function* (
+  baseDir: string,
+) {
+  const processStartedAt = Math.floor((yield* Clock.currentTimeMillis) - process.uptime() * 1_000);
+  yield* isDesktopBackendShuttingDown(baseDir, process.pid, processStartedAt).pipe(
+    Effect.repeat({ while: (stopping) => !stopping, schedule: Schedule.spaced("500 millis") }),
+  );
+});
 
 interface LauncherWatchOptions {
   readonly launcherPid?: number;
@@ -42,7 +55,7 @@ export const awaitLauncherLoss = Effect.fn("launcherWatch.awaitLauncherLoss")(fu
 
 /**
  * Interrupts `run` when the launcher is lost, and exits the process if shutdown outlasts the
- * grace period: a stuck cleanup step would otherwise keep holding the T3 home's ownership lock.
+ * grace period: a stuck cleanup step would otherwise keep holding the Raylane home's ownership lock.
  */
 export const stopOnLauncherLoss = <A, E, R>(
   run: Effect.Effect<A, E, R>,

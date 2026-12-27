@@ -1,4 +1,4 @@
-import type { PullRequestStack } from "@cobyte/contracts";
+import type { PullRequestStack } from "@raylane/contracts";
 import { useMessages } from "gt-react";
 import { cn } from "~/lib/utils";
 import { resolvePullRequestState } from "./pullRequestPresentation";

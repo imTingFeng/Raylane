@@ -1,5 +1,5 @@
 {
-  "name": "@cobyte/task-cache",
+  "name": "@raylane/task-cache",
   "private": true,
   "type": "module",
   "scripts": {

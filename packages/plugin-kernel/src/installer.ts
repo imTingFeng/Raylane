@@ -8,7 +8,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
-import { decodePluginManifest, type CoBytePluginManifest } from "@cobyte/plugin-sdk/manifest";
+import { decodePluginManifest, type RaylanePluginManifest } from "@raylane/plugin-sdk/manifest";
 import {
   decodePluginRegistryDocument,
   decodeSignedPluginRegistryEnvelope,
@@ -19,7 +19,7 @@ import {
   type PluginRegistryDocument,
   type PluginRegistryEntry,
   type SignedPluginRegistryEnvelope,
-} from "@cobyte/plugin-sdk/registry";
+} from "@raylane/plugin-sdk/registry";
 import type {
   PluginConfigServiceHandle,
   StaleConfigWriteError,
@@ -45,7 +45,7 @@ export const DEFAULT_ALLOWED_PLUGIN_DOWNLOAD_ORIGINS: ReadonlyArray<string> = [
 ];
 
 /**
- * Default pinned CoByte official Ed25519 public key registry (keyId -> PEM).
+ * Default pinned Raylane official Ed25519 public key registry (keyId -> PEM).
  * Production releases ship the pinned release public key; tests inject ephemeral keys.
  */
 export const OFFICIAL_REGISTRY_PUBLIC_KEYS: Readonly<Record<string, string>> = {};
@@ -105,7 +105,7 @@ export interface InstallPluginResult {
   readonly version: string;
   readonly previousVersion?: string | undefined;
   readonly installedDir: string;
-  readonly manifest: CoBytePluginManifest;
+  readonly manifest: RaylanePluginManifest;
   readonly sha256: string;
   readonly mtimeMs: number;
 }
@@ -147,7 +147,7 @@ function normalizeStringList(items: ReadonlyArray<string> | undefined): Readonly
   return [...new Set(items ?? [])].toSorted();
 }
 
-function permissionsSignature(permissions: CoBytePluginManifest["permissions"]): string {
+function permissionsSignature(permissions: RaylanePluginManifest["permissions"]): string {
   return JSON.stringify({
     rpcScopes: normalizeStringList(permissions.rpcScopes),
     networkHosts: normalizeStringList(permissions.networkHosts),
@@ -533,11 +533,11 @@ export const installPluginFromTarball = Effect.fn("pluginKernel.installPluginFro
         }),
     });
 
-    const manifestEntry = entries.find((entry) => entry.path === "cobyte-plugin.json");
+    const manifestEntry = entries.find((entry) => entry.path === "raylane-plugin.json");
     if (!manifestEntry) {
       return yield* new PluginInstallerError({
         code: "manifest_mismatch",
-        message: "Plugin tarball is missing cobyte-plugin.json at archive root.",
+        message: "Plugin tarball is missing raylane-plugin.json at archive root.",
       });
     }
 
@@ -548,7 +548,7 @@ export const installPluginFromTarball = Effect.fn("pluginKernel.installPluginFro
         (cause) =>
           new PluginInstallerError({
             code: "manifest_mismatch",
-            message: "cobyte-plugin.json inside plugin tarball is not valid JSON.",
+            message: "raylane-plugin.json inside plugin tarball is not valid JSON.",
             cause,
           }),
       ),
@@ -559,7 +559,7 @@ export const installPluginFromTarball = Effect.fn("pluginKernel.installPluginFro
         (cause) =>
           new PluginInstallerError({
             code: "manifest_mismatch",
-            message: "cobyte-plugin.json inside plugin tarball failed schema validation.",
+            message: "raylane-plugin.json inside plugin tarball failed schema validation.",
             cause,
           }),
       ),
@@ -704,7 +704,7 @@ export const rollbackPluginVersion = Effect.fn("pluginKernel.rollbackPluginVersi
     }
 
     const fallbackDir = NodePath.join(input.pluginsDir, input.pluginId, fallbackVersion);
-    if (!NodeFS.existsSync(NodePath.join(fallbackDir, "cobyte-plugin.json"))) {
+    if (!NodeFS.existsSync(NodePath.join(fallbackDir, "raylane-plugin.json"))) {
       return yield* new PluginInstallerError({
         code: "rollback_unavailable",
         pluginId: input.pluginId,

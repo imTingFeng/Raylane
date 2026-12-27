@@ -1,7 +1,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
-import { symlinksSupported } from "@cobyte/shared/testing/symlinks";
+import { symlinksSupported } from "@raylane/shared/testing/symlinks";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -60,7 +60,7 @@ function layerEnvironment(baseDir: string, appVersion = "0.0.17") {
       Layer.mergeAll(
         NodeServices.layer,
         NodeCrypto.layer,
-        DesktopConfig.layerTest({ COBYTE_HOME: baseDir }),
+        DesktopConfig.layerTest({ RAYLANE_HOME: baseDir }),
       ),
     ),
   );
@@ -116,7 +116,7 @@ describe("DesktopSettings", () => {
           quickUpdateEnabled: true,
           autoInstallQuickUpdate: true,
           allowRemoteQuickUpdate: true,
-          sourcePath: "D:\\开发\\cobyteplus",
+          sourcePath: "D:\\开发\\raylaneplus",
         };
         yield* settings.setUpdateCenter(preferences);
         assert.deepEqual((yield* settings.load).updateCenter, preferences);
@@ -140,7 +140,7 @@ describe("DesktopSettings", () => {
             updateCenter: {
               checkingEnabled: false,
               quickUpdateEnabled: true,
-              commandPath: "D:\\开发\\Migrate-CoByte-Plus.cmd",
+              commandPath: "D:\\开发\\Migrate-Raylane-Plus.cmd",
             },
           }),
         );
@@ -203,6 +203,26 @@ describe("DesktopSettings", () => {
           assert.deepEqual(yield* settings.load, before);
         }),
       ),
+  );
+
+  it.effect("keeps background hosting opt-in and an independent host transient", () =>
+    withSettings(
+      Effect.gen(function* () {
+        const settings = yield* DesktopAppSettings.DesktopAppSettings;
+        assert.isFalse((yield* settings.load).keepAliveOnClientExit);
+        assert.isTrue((yield* settings.setKeepAliveOnClientExit(true)).changed);
+        assert.isTrue((yield* settings.load).keepAliveOnClientExit);
+        assert.isFalse((yield* settings.setKeepAliveOnClientExit(true)).changed);
+        yield* settings.useIndependentServer("service");
+        assert.equal((yield* settings.get).independentServer, "service");
+        assert.isFalse((yield* settings.get).localEnvironmentEnabled);
+        yield* settings.setKeepAliveOnClientExit(false);
+        const persisted = yield* settings.load;
+        assert.isTrue(persisted.localEnvironmentEnabled);
+        assert.isFalse(persisted.keepAliveOnClientExit);
+        assert.isUndefined(persisted.independentServer);
+      }),
+    ),
   );
 
   it.effect("falls back to defaults when the settings file is malformed", () =>
@@ -284,6 +304,7 @@ describe("DesktopSettings", () => {
           updateCenter: DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS.updateCenter,
           linuxPasswordStore: "auto",
           localEnvironmentEnabled: true,
+          keepAliveOnClientExit: false,
           mainWindowBounds: { x: 120, y: 80, width: 1280, height: 900 },
           mainWindowMaximized: false,
           serverExposureMode: "network-accessible",
@@ -440,6 +461,7 @@ describe("DesktopSettings", () => {
           updateCenter: DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS.updateCenter,
           linuxPasswordStore: "auto",
           localEnvironmentEnabled: true,
+          keepAliveOnClientExit: false,
           mainWindowBounds: null,
           mainWindowMaximized: false,
           serverExposureMode: "local-only",
@@ -470,6 +492,7 @@ describe("DesktopSettings", () => {
           updateCenter: DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS.updateCenter,
           linuxPasswordStore: "auto",
           localEnvironmentEnabled: true,
+          keepAliveOnClientExit: false,
           mainWindowBounds: null,
           mainWindowMaximized: false,
           serverExposureMode: "local-only",
@@ -596,7 +619,7 @@ describe("DesktopSettings", () => {
           deviceId: "device-01",
           registeredAt: "2026-12-06T12:00:00.000Z",
           expiresAt: "2026-12-13T12:00:00.000Z",
-          relayOrigin: "https://relay.cobyte.internal",
+          relayOrigin: "https://relay.raylane.internal",
         };
 
         const saved = yield* settings.setInternalDeviceRegistration({ token, metadata });
@@ -718,7 +741,7 @@ describe("DesktopSettings", () => {
           const metadata = {
             deviceId: "device-atomic-clear",
             registeredAt: "2026-12-08T12:00:00.000Z",
-            relayOrigin: "https://relay.cobyte.internal",
+            relayOrigin: "https://relay.raylane.internal",
           };
           let failNextRename = false;
           let renameCount = 0;

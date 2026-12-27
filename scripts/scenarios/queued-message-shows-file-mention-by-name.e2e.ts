@@ -1,7 +1,7 @@
 import { expect } from "e2e";
 
-import { COBYTE_HOME } from "../e2e.config.ts";
-import { makeState, runPromise, test, WEB } from "./cobyte.ts";
+import { RAYLANE_HOME } from "../e2e.config.ts";
+import { makeState, runPromise, test, WEB } from "./raylane.ts";
 
 test(
   "A queued message shows its @-file mention by name, not as a raw link",
@@ -23,7 +23,7 @@ test(
 
     // The showcase recording streams for several seconds, long enough to queue behind its turn.
     await runPromise(
-      makeState(COBYTE_HOME).cli(["thread", "send", thread.threadId, "Show me again"]),
+      makeState(RAYLANE_HOME).cli(["thread", "send", thread.threadId, "Show me again"]),
     );
     await screen.getByText("Working for", { exact: false }).waitFor();
     // Enter steers by default; the alternate send queues.

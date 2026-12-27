@@ -28,14 +28,14 @@ export function makeOfflineDingtalkTelegramWecom(
   const wecomConfig = () => normalizeWeComConfig(getChannelConfig(wecomId));
   const slot = (pluginId: string, namespace: string, initialRef: string) =>
     createSecretSlot({ pluginId, namespace, initialRef, secretStore: deps.secretStore });
-  const dingSecret = () => slot(dingtalkId, "cobyte.dingtalk", dingConfig().clientSecretRef);
-  const tgSecret = () => slot(telegramId, "cobyte.telegram", tgConfig().botTokenRef);
+  const dingSecret = () => slot(dingtalkId, "raylane.dingtalk", dingConfig().clientSecretRef);
+  const tgSecret = () => slot(telegramId, "raylane.telegram", tgConfig().botTokenRef);
   const wecomSecrets = () => {
     const config = wecomConfig();
     return {
-      corp: slot(wecomId, "cobyte.wecom", config.corpSecretRef),
-      callback: slot(wecomId, "cobyte.wecom", config.callbackTokenRef),
-      aes: slot(wecomId, "cobyte.wecom", config.encodingAesKeyRef),
+      corp: slot(wecomId, "raylane.wecom", config.corpSecretRef),
+      callback: slot(wecomId, "raylane.wecom", config.callbackTokenRef),
+      aes: slot(wecomId, "raylane.wecom", config.encodingAesKeyRef),
     };
   };
   const offlineStatus = (allowedUserIds: ReadonlyArray<string>) => ({

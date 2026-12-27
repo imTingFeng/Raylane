@@ -1,14 +1,13 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentThreadShell } from "@cobyte/client-runtime/state/models";
+import type { EnvironmentThreadShell } from "@raylane/client-runtime/state/models";
 import {
   isListedSettledThread,
   settledShelfFrontier,
   sortOlderSettledScopes,
   unloadedOlderSettledCount,
-  wantedOlderSettledPages,
   type OlderSettledScope,
-} from "@cobyte/client-runtime/state/threads";
-import type { EnvironmentId, ProjectId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/state/threads";
+import type { EnvironmentId, ProjectId } from "@raylane/contracts";
 import { useEffect, useState } from "react";
 
 import { appAtomRegistry } from "../rpc/atomRegistry";
@@ -38,7 +37,7 @@ export function useOlderSettledShelf(input: {
   }));
   const shelfKey = JSON.stringify(shelfScopes);
   const shelf = useAtomValue(olderSettledThreads.shelfAtom(shelfScopes));
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- mounts the requested older settled pages into the thread family registry while shown
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- mounts the requested older settled pages into the thread family registry while shown
   useEffect(() => {
     const releases = (JSON.parse(shelfKey) as typeof shelfScopes).flatMap(({ scope, pages }) =>
       pages === 0
@@ -78,24 +77,6 @@ export function useOlderSettledShelf(input: {
       }
     },
   };
-}
-
-/** Reads the next pages while the shelf lists fewer rows than it shows. */
-export function useOlderSettledShelfGrowth(
-  shelf: ReturnType<typeof useOlderSettledShelf>,
-  listedSettledThreads: ReadonlyArray<EnvironmentThreadShell>,
-) {
-  const wanted = wantedOlderSettledPages({
-    requested: shelf.pages,
-    environments: shelf.environments,
-    listedCount: listedSettledThreads.length,
-    visibleCount: shelf.visibleCount,
-  });
-  const { grow, pages } = shelf;
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- requests more older settled pages when the listed threads cannot fill the visible count
-  useEffect(() => {
-    if (wanted !== pages) grow(wanted);
-  }, [wanted, pages, grow]);
 }
 
 /**

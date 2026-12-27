@@ -43,6 +43,16 @@ describe("shouldBundleCliDependency", () => {
     }
   });
 
+  it("stages the server's dynamically required undici without capturing sibling packages", () => {
+    const dependencies = { undici: "8.12.4", "undici-types": "8.0.0" };
+    assert.deepStrictEqual(selectCliRuntimeExternalDependencies(dependencies), {
+      undici: dependencies.undici,
+    });
+    assert.strictEqual(shouldBundleCliDependency("undici"), false);
+    assert.strictEqual(shouldBundleCliDependency("undici/lib/global.js"), false);
+    assert.strictEqual(shouldBundleCliDependency("undici-types"), true);
+  });
+
   it("treats prefix-matched siblings as external", () => {
     assert.strictEqual(shouldBundleCliDependency("node-gyp-build-optional-packages"), false);
   });

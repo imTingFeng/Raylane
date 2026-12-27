@@ -1,5 +1,5 @@
-import { removeAgentCredits } from "@cobyte/source-control-core/server/mergeMessage";
-import { SourceControlProviderKind } from "@cobyte/contracts";
+import { removeAgentCredits } from "@raylane/source-control-core/server/mergeMessage";
+import { SourceControlProviderKind } from "@raylane/contracts";
 import * as Cache from "effect/Cache";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -10,7 +10,7 @@ import type {
   PullRequestReaction,
   PullRequestThreadComment,
   PullRequestViewerPermissions,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import * as GitLabPullRequestCli from "./GitLabPullRequestCli.ts";
 import type { GitLabDiffRefs, GitLabMergeRequestListState } from "./gitLabMergeRequestJson.ts";
@@ -20,7 +20,7 @@ import {
   type ProviderChangeRequestActivity,
   type ProviderChangeRequestDetail,
   type PullRequestProviderApi,
-} from "@cobyte/source-control-core/server/PullRequestProvider";
+} from "@raylane/source-control-core/server/PullRequestProvider";
 import { definition } from "../shared/definition.ts";
 
 const CAPABILITIES: PullRequestCapabilities = {

@@ -1,4 +1,4 @@
-import type { TurnTokenUsage } from "@cobyte/contracts";
+import type { TurnTokenUsage } from "@raylane/contracts";
 import type * as EffectCodexSchema from "effect-codex-app-server/schema";
 
 type CodexCumulativeTokenUsage = {

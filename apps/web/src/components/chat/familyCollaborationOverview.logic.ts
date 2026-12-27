@@ -10,13 +10,13 @@ import {
   type ProjectId,
   type ServerProvider,
   type ThreadCoordinatorMode,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   normalizeCoordinatorTierModelOverrides,
   resolveCoordinatorModels,
   resolveCoordinatorRoleTemplates,
   type CoordinatorResolutionSettingsSlice,
-} from "@cobyte/shared/coordinator";
+} from "@raylane/shared/coordinator";
 
 import {
   buildCoordinatorToggleMode,

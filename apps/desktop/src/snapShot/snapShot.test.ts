@@ -1,6 +1,6 @@
 import { it as effectIt } from "@effect/vitest";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { parseKeybindingShortcut } from "@cobyte/shared/keybindings";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { parseKeybindingShortcut } from "@raylane/shared/keybindings";
 import * as Effect from "effect/Effect";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -272,7 +272,7 @@ describe("findAccessibleWindow", () => {
   };
 
   const chromeCapture = {
-    title: "Issues · kaku1210/CoByte",
+    title: "Issues · imTingFeng/Raylane",
     bounds: captured.bounds,
     platform: "darwin" as const,
     bundleId: "com.google.Chrome",
@@ -446,8 +446,8 @@ describe("findAccessibleWindow", () => {
   });
 
   it.each([
-    ["⠋ cobyte", "cobyte"],
-    ["cobyte", "⠙ cobyte"],
+    ["⠋ raylane", "raylane"],
+    ["raylane", "⠙ raylane"],
   ])("matches a Wayland spinner starting or stopping: %s → %s", (title, name) => {
     const windows = [{ name, bounds: captured.bounds }];
 
@@ -455,10 +455,10 @@ describe("findAccessibleWindow", () => {
   });
 
   it.each([
-    ["⠋ cobyte", "⠙ private"],
-    ["cobyte ⠋", "cobyte ⠙"],
-    ["⠋cobyte", "⠙cobyte"],
-    ["⠁ cobyte", "⠙ cobyte"],
+    ["⠋ raylane", "⠙ private"],
+    ["raylane ⠋", "raylane ⠙"],
+    ["⠋raylane", "⠙raylane"],
+    ["⠁ raylane", "⠙ raylane"],
     ["⠋", "⠋"],
   ])("does not guess a Wayland title match: %s → %s", (title, name) => {
     expect(

@@ -159,7 +159,7 @@ export function openPluginKvPool(
 }
 
 /**
- * Tier-3 isolated SQLite database per plugin (~/.cobyte/plugins-data/<pluginId>.sqlite).
+ * Tier-3 isolated SQLite database per plugin (~/.raylane/plugins-data/<pluginId>.sqlite).
  * Separate connection and separate WAL so plugin queries never contend with statev2.sqlite.
  */
 export function openIsolatedPluginSqlite(
@@ -214,7 +214,7 @@ export function openHashChainedAuditLog(input: {
 }): HashChainedAuditWriter {
   const rotateBytes = input.rotateBytes ?? AUDIT_JSONL_ROTATE_BYTES;
   const genesisHash = NodeCrypto.createHash("sha256")
-    .update(`${input.streamId}|${input.genesisSeed ?? "cobyte-v1"}`)
+    .update(`${input.streamId}|${input.genesisSeed ?? "raylane-v1"}`)
     .digest("hex");
 
   NodeFS.mkdirSync(NodePath.dirname(input.filePath), { recursive: true });

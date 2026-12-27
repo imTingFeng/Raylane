@@ -7,15 +7,15 @@ import {
   type RunId,
   OrchestratorMcpFailure,
   type OrchestrationV2Command,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import {
   buildThreadCoordinatorModeFromConfig,
   resolveHostDefaultLocale,
-} from "@cobyte/shared/coordinator";
-import { modelSelectionCommandType } from "@cobyte/shared/model";
-import { topOfPinnedRunOrderKey } from "@cobyte/shared/pinOrderKey";
+} from "@raylane/shared/coordinator";
+import { modelSelectionCommandType } from "@raylane/shared/model";
+import { topOfPinnedRunOrderKey } from "@raylane/shared/pinOrderKey";
 
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
@@ -161,7 +161,7 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
       };
     }),
   ),
-  cobyte_thread_search: McpToolAccess.reads((input) =>
+  raylane_thread_search: McpToolAccess.reads((input) =>
     Effect.gen(function* () {
       const { caller } = yield* readCaller();
       const scope = yield* McpInvocationContext.McpInvocationContext;
@@ -178,7 +178,7 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
       };
     }),
   ),
-  cobyte_thread_transfer: McpToolAccess.either(
+  raylane_thread_transfer: McpToolAccess.either(
     (input) => input.action === "status",
     McpToolAccess.reads((input) =>
       Effect.gen(function* () {
@@ -235,7 +235,7 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
         }),
     ),
   ),
-  cobyte_thread_configure: McpToolAccess.either(
+  raylane_thread_configure: McpToolAccess.either(
     (input) => input.modelSelection === undefined && input.coordinator === undefined,
     McpToolAccess.reads((input) =>
       Effect.gen(function* () {
@@ -299,7 +299,7 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
       }),
     ),
   ),
-  cobyte_pending_request: McpToolAccess.either(
+  raylane_pending_request: McpToolAccess.either(
     (input) => input.action !== "respond",
     McpToolAccess.reads((input) =>
       Effect.gen(function* () {
@@ -346,7 +346,7 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
       }),
     ),
   ),
-  cobyte_submit_output: McpToolAccess.actsAsCaller((input) =>
+  raylane_submit_output: McpToolAccess.actsAsCaller((input) =>
     Effect.gen(function* () {
       const { scope, threads } = yield* readCaller();
       if (scope.thread === undefined) return yield* unavailable();
@@ -372,7 +372,7 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
         );
     }),
   ),
-  cobyte_queue: McpToolAccess.either(
+  raylane_queue: McpToolAccess.either(
     (input) => input.action === "list" || input.action === "read",
     McpToolAccess.reads((input) =>
       Effect.gen(function* () {
@@ -463,7 +463,7 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
       }),
     ),
   ),
-  cobyte_thread_organize: writesThread((input) =>
+  raylane_thread_organize: writesThread((input) =>
     Effect.gen(function* () {
       const { threads, projection, caller } = yield* readThread(input.threadId);
       const common = { commandId: yield* newCommandId(), threadId: projection.thread.id };
@@ -505,7 +505,7 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
       return { sequence: result.sequence };
     }),
   ),
-  cobyte_task_list: McpToolAccess.either(
+  raylane_task_list: McpToolAccess.either(
     (input) => input.action === "read",
     McpToolAccess.reads((input) =>
       Effect.gen(function* () {

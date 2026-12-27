@@ -7,10 +7,10 @@ import {
   type CustomModelSetting,
   type ServerProvider,
   type ServerProviderModel,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { AcpRegistrySettings } from "../settings.ts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { createModelCapabilities } from "@cobyte/shared/model";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { createModelCapabilities } from "@raylane/shared/model";
 import * as Clock from "effect/Clock";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -29,27 +29,27 @@ import * as HttpClient from "effect/http/HttpClient";
 import { readDevinAccount } from "./devinUsageLimits.ts";
 import { devinUsageReader } from "./devinUsage.ts";
 
-import * as ProviderHost from "@cobyte/provider-core/server/ProviderHost";
+import * as ProviderHost from "@raylane/provider-core/server/ProviderHost";
 import { AcpRegistryAdapterV2Driver, type AcpRegistryAdapterV2DriverEnv } from "./adapter.ts";
 import { makeAcpRegistryTextGeneration } from "./textGeneration.ts";
-import { ProviderDriverError } from "@cobyte/provider-core/server/errors";
-import { makeManagedServerProvider } from "@cobyte/provider-core/server/managedProvider";
-import { mergeProviderInstanceEnvironment } from "@cobyte/provider-core/server/instanceEnvironment";
+import { ProviderDriverError } from "@raylane/provider-core/server/errors";
+import { makeManagedServerProvider } from "@raylane/provider-core/server/managedProvider";
+import { mergeProviderInstanceEnvironment } from "@raylane/provider-core/server/instanceEnvironment";
 import {
   defaultProviderContinuationIdentity,
   type ProviderDriver,
   type ProviderInstance,
-} from "@cobyte/provider-core/server/driver";
+} from "@raylane/provider-core/server/driver";
 import {
   providerModelsFromSettings,
   providerProbeEnvironment,
-} from "@cobyte/provider-core/server/snapshotProbe";
-import { makeManualOnlyProviderMaintenanceCapabilities } from "@cobyte/provider-core/server/maintenanceResolver";
+} from "@raylane/provider-core/server/snapshotProbe";
+import { makeManualOnlyProviderMaintenanceCapabilities } from "@raylane/provider-core/server/maintenanceResolver";
 import {
   haveProviderSnapshotSettingsChanged,
   makeProviderSnapshotSettingsSource,
   type ProviderSnapshotSettings,
-} from "@cobyte/provider-core/server/snapshotSettings";
+} from "@raylane/provider-core/server/snapshotSettings";
 import {
   type AcpRegistryAvailableCommands,
   type AcpRegistryConfigurationProbe,
@@ -437,7 +437,7 @@ const buildInitialAcpRegistrySnapshot = Effect.fn("AcpRegistryDriver.buildInitia
       auth: { status: "unknown" },
       message: input.settings.enabled
         ? "Checking ACP Registry agent readiness..."
-        : "ACP Registry is disabled in CoByte settings.",
+        : "ACP Registry is disabled in Raylane settings.",
     });
   },
 );
@@ -466,7 +466,7 @@ export function buildCheckedAcpRegistrySnapshot(
       ? `Sign in in provider settings using "${advertisedAuthMethod.name}". The login terminal runs on this environment.`
       : advertisedAuthMethod.type === "env_var" &&
           (advertisedAuthMethod.envVarNames?.length ?? 0) > 0
-        ? `Set ${advertisedAuthMethod.envVarNames!.join(", ")} under this instance's environment variables in provider settings. CoByte will detect it on the next provider refresh.`
+        ? `Set ${advertisedAuthMethod.envVarNames!.join(", ")} under this instance's environment variables in provider settings. Raylane will detect it on the next provider refresh.`
         : `Sign in in provider settings using "${advertisedAuthMethod.name}".`
     : undefined;
   return baseSnapshot({

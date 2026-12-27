@@ -1,4 +1,4 @@
-import type { ProjectId, ProjectScript, ServerSettings } from "@cobyte/contracts";
+import type { ProjectId, ProjectScript, ServerSettings } from "@raylane/contracts";
 
 type ProjectScriptSettings = Pick<
   ServerSettings,
@@ -41,10 +41,10 @@ export function projectScriptRuntimeEnv(
   input: ProjectScriptRuntimeEnvInput,
 ): Record<string, string> {
   const env: Record<string, string> = {
-    COBYTE_PROJECT_ROOT: input.project.cwd,
+    RAYLANE_PROJECT_ROOT: input.project.cwd,
   };
   if (input.worktreePath) {
-    env.COBYTE_WORKTREE_PATH = input.worktreePath;
+    env.RAYLANE_WORKTREE_PATH = input.worktreePath;
   }
   if (input.extraEnv) {
     return { ...env, ...input.extraEnv };

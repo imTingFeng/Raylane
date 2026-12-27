@@ -1,4 +1,4 @@
-import type { ProviderAuthState, ProviderInstallState } from "@cobyte/contracts";
+import type { ProviderAuthState, ProviderInstallState } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

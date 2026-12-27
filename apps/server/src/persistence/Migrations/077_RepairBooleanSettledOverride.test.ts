@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
-import { OrchestrationV2AppThreadJson } from "@cobyte/contracts";
-import * as NodeSqliteClient from "@cobyte/shared/nodeSqliteClient";
+import { OrchestrationV2AppThreadJson } from "@raylane/contracts";
+import * as NodeSqliteClient from "@raylane/shared/nodeSqliteClient";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";

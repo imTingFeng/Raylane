@@ -7,7 +7,7 @@ import {
   QUIT_HOLD_HINT_MS,
 } from "./QuitHold.ts";
 import type { QuitHoldKeyInput } from "./QuitHold.ts";
-import type { QuitConfirmationMode, QuitShortcutHintEvent } from "@cobyte/contracts";
+import type { QuitConfirmationMode, QuitShortcutHintEvent } from "@raylane/contracts";
 
 const DOUBLE_CLICK_DOWN = { state: "down", mode: "double-click" } as const;
 const HOLD_DOWN = { state: "down", mode: "hold" } as const;

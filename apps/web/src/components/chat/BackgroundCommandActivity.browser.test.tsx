@@ -3,8 +3,8 @@ import {
   applyCommandOutputFrame,
   EMPTY_COMMAND_OUTPUT,
   type CommandOutputView,
-} from "@cobyte/client-runtime/state/command-output";
-import { EnvironmentId, ThreadId, TurnItemId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/state/command-output";
+import { EnvironmentId, ThreadId, TurnItemId } from "@raylane/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
 

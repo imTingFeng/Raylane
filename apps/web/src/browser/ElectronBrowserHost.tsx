@@ -1,13 +1,13 @@
-import { parseScopedThreadKey } from "@cobyte/client-runtime/environment";
+import { parseScopedThreadKey } from "@raylane/client-runtime/environment";
 import {
   AuthPreviewOperateScope,
   type DesktopPreviewBridge,
   type DesktopPreviewOpenLinkEvent,
   type EnvironmentId,
   FILL_PREVIEW_VIEWPORT,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useAtomValue } from "@effect/atom-react";
-import { runAtomCommand } from "@cobyte/client-runtime/state/runtime";
+import { runAtomCommand } from "@raylane/client-runtime/state/runtime";
 import { type ComponentProps, useState } from "react";
 
 import { primaryEnvironmentIdAtom } from "~/state/primaryEnvironment";

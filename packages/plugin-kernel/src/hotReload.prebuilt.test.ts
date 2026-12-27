@@ -7,7 +7,7 @@ import * as NodePath from "node:path";
 import { afterEach, describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
-import type { CoBytePluginManifest } from "@cobyte/plugin-sdk/manifest";
+import type { RaylanePluginManifest } from "@raylane/plugin-sdk/manifest";
 import { makeHotReloadController } from "./hotReload.ts";
 import { makeHostModuleRegistry } from "./hostModules.ts";
 import { makeRevisionManager } from "./revision.ts";
@@ -16,15 +16,15 @@ const tempDirs: string[] = [];
 
 function makeTempDir() {
   return Effect.promise(async () => {
-    const dir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-hotreload2-"));
+    const dir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-hotreload2-"));
     tempDirs.push(dir);
     return dir;
   });
 }
 
 function makeManifest(
-  overrides: Partial<CoBytePluginManifest> & { readonly id: string },
-): CoBytePluginManifest {
+  overrides: Partial<RaylanePluginManifest> & { readonly id: string },
+): RaylanePluginManifest {
   const { id, name, version, entryMode, runtimeKind, ...rest } = overrides;
   return {
     id,
@@ -58,7 +58,7 @@ describe("Dual-mode Hot-Reload 2.0", () => {
           module.exports = {
             tag: "prebuilt-v1",
             dispose() {
-              globalThis.__cobyteHotReloadDisposed = (globalThis.__cobyteHotReloadDisposed || 0) + 1;
+              globalThis.__raylaneHotReloadDisposed = (globalThis.__raylaneHotReloadDisposed || 0) + 1;
               disposed = true;
             }
           };
@@ -96,14 +96,14 @@ describe("Dual-mode Hot-Reload 2.0", () => {
         }
 
         // 3. Disabling last plugin installs clean empty revision and runs dispose finalizer on sweep
-        (globalThis as Record<string, unknown>).__cobyteHotReloadDisposed = 0;
+        (globalThis as Record<string, unknown>).__raylaneHotReloadDisposed = 0;
         const emptied = yield* controller.reloadFromSources([], { nowMs: 1100 });
         expect(emptied.status).toBe("reloaded");
         const activeAfter = yield* revisions.active();
         expect(activeAfter.manifests).toHaveLength(0);
 
         yield* revisions.sweep(1200);
-        expect((globalThis as Record<string, unknown>).__cobyteHotReloadDisposed).toBe(1);
+        expect((globalThis as Record<string, unknown>).__raylaneHotReloadDisposed).toBe(1);
       }),
   );
 

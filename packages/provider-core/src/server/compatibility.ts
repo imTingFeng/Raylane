@@ -1,4 +1,4 @@
-import type { ProviderDriverKind, ServerProviderCompatibilityAdvisory } from "@cobyte/contracts";
+import type { ProviderDriverKind, ServerProviderCompatibilityAdvisory } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 
 /** Rates a detected provider version against the host's compatibility policy. */
@@ -19,5 +19,5 @@ export function brokenVersionDetail(input: {
   if (input.advisory?.status !== "broken") return undefined;
   const target =
     input.advisory.recommendedVersion ?? input.advisory.recommendedRange ?? "a newer version";
-  return `${input.name} ${input.version} does not work with this CoByte release. ${input.action ?? `Update ${input.name}`} to ${target}, then retry.`;
+  return `${input.name} ${input.version} does not work with this Raylane release. ${input.action ?? `Update ${input.name}`} to ${target}, then retry.`;
 }

@@ -1,4 +1,4 @@
-import type { OrchestrationV2Run, WorktreeSetupSnapshot } from "@cobyte/contracts";
+import type { OrchestrationV2Run, WorktreeSetupSnapshot } from "@raylane/contracts";
 
 export function resolveVisibleWorktreeSetup(input: {
   live: WorktreeSetupSnapshot | null;

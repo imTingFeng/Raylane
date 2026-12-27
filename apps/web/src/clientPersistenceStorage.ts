@@ -1,8 +1,8 @@
-import { ClientSettingsSchema, type ClientSettings } from "@cobyte/contracts";
+import { ClientSettingsSchema, type ClientSettings } from "@raylane/contracts";
 
 import { getLocalStorageItem, setLocalStorageItem } from "./hooks/useLocalStorage";
 
-const CLIENT_SETTINGS_STORAGE_KEY = "cobyte:client-settings:v1";
+const CLIENT_SETTINGS_STORAGE_KEY = "raylane:client-settings:v1";
 
 function hasWindow(): boolean {
   return typeof window !== "undefined";

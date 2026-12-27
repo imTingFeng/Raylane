@@ -25,8 +25,8 @@ import { Atom } from "effect/reactivity";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { expandedImageKey } from "./ExpandedImagePreview";
 import { registerThreadOverlay } from "./threadOverlayRetention";
-import { mediaReferenceFileName } from "@cobyte/client-runtime/media-reference";
-import { mediaMimeType, mediaMimeTypeFromExtension } from "@cobyte/shared/mediaPreview";
+import { mediaReferenceFileName } from "@raylane/client-runtime/media-reference";
+import { mediaMimeType, mediaMimeTypeFromExtension } from "@raylane/shared/mediaPreview";
 
 interface ExpandedImageDialogProps {
   preview: ExpandedImagePreview;

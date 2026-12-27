@@ -1,4 +1,4 @@
-import { AuthDiagnosticsReadScope, AuthOrchestrationReadScope } from "@cobyte/contracts";
+import { AuthDiagnosticsReadScope, AuthOrchestrationReadScope } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { resolveUsageAccess } from "./usageAccess.ts";

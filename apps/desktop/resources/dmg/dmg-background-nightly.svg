@@ -28,7 +28,7 @@
   </g>
   <path d="M-40 432V362C28 310 108 308 172 344C244 294 344 300 412 346C484 304 574 308 680 356V432H-40Z" fill="url(#cloud-grad)"/>
   <path d="M-40 432V388C40 352 132 356 210 384C294 344 396 346 476 382C542 354 612 358 680 386V432H-40Z" fill="#231954" fill-opacity="0.58"/>
-  <!-- CoByte top-left emblem (Code Spark) -->
+  <!-- Raylane top-left emblem (Code Spark) -->
   <g transform="translate(26,18) scale(0.24)">
     <path d="M 59.35 25.72 Q 62.00 23.00 65.80 23.00 L 73.20 23.00 Q 77.00 23.00 74.50 25.86 L 45.50 59.14 Q 43.00 62.00 45.46 64.90 L 57.54 79.10 Q 60.00 82.00 56.20 82.00 L 48.80 82.00 Q 45.00 82.00 42.25 79.38 L 26.75 64.62 Q 24.00 62.00 26.65 59.28 Z" fill="#FFFFFF"/>
     <path d="M 68.65 102.28 Q 66.00 105.00 62.20 105.00 L 54.80 105.00 Q 51.00 105.00 53.50 102.14 L 82.50 68.86 Q 85.00 66.00 82.54 63.10 L 70.46 48.90 Q 68.00 46.00 71.80 46.00 L 79.20 46.00 Q 83.00 46.00 85.75 48.62 L 101.25 63.38 Q 104.00 66.00 101.35 68.72 Z" fill="#22D3EE"/>
@@ -36,7 +36,7 @@
   </g>
   <text x="58" y="38" fill="#22D3EE" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="-0.02em">Co<tspan fill="#EDF0FF">Byte</tspan></text>
   <text x="608" y="38" fill="#C3C8E5" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="600" letter-spacing="0.16em" text-anchor="end">NIGHTLY</text>
-  <text x="320" y="104" fill="#EDF0FF" font-family="Helvetica, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle">Drag CoByte Nightly into Applications.</text>
+  <text x="320" y="104" fill="#EDF0FF" font-family="Helvetica, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle">Drag Raylane Nightly into Applications.</text>
   <path d="M270 204Q320 179 370 204M358 190L370 204L351 209" stroke="#22D3EE" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="320" y="367" fill="#D0CFE6" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="400" text-anchor="middle">Once copied, open it from Applications.</text>
 </svg>

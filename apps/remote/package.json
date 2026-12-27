@@ -1,5 +1,5 @@
 {
-  "name": "@cobyte/remote",
+  "name": "@raylane/remote",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -10,9 +10,9 @@
     "smoke": "node scripts/browser-smoke.mjs"
   },
   "dependencies": {
-    "@cobyte/plugin-ui-renderer": "workspace:*",
-    "@cobyte/surface-bridge": "workspace:*",
     "@preact/signals": "^2.3.2",
+    "@raylane/plugin-ui-renderer": "workspace:*",
+    "@raylane/surface-bridge": "workspace:*",
     "preact": "^10.27.2"
   },
   "devDependencies": {

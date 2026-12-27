@@ -1,4 +1,4 @@
-import { EnvironmentId } from "@cobyte/contracts";
+import { EnvironmentId } from "@raylane/contracts";
 import { T, useGT } from "gt-react";
 import { LayersIcon } from "lucide-react";
 

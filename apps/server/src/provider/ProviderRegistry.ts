@@ -7,7 +7,7 @@ import {
   type SecretReference,
   type ServerProvider,
   type ServerProviderUpdateState,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -27,13 +27,14 @@ import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import * as Semaphore from "effect/Semaphore";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 
-import * as ProviderLatestVersions from "@cobyte/provider-core/server/ProviderLatestVersions";
+import * as ProviderLatestVersions from "@raylane/provider-core/server/ProviderLatestVersions";
 import * as ModelManifest from "./ModelManifest.ts";
 import { applyProviderCompatibility } from "./providerCompatibility.ts";
 import * as ServerConfig from "../config.ts";
 import { refreshPathFromLoginShell, refreshWindowsPath } from "../os-jank.ts";
+import * as ProviderInstallationGate from "./ProviderInstallationGate.ts";
 import * as ProviderInstanceRegistry from "./ProviderInstanceRegistry.ts";
 import * as ProviderInstanceRegistryMutator from "./ProviderInstanceRegistryMutator.ts";
 import {
@@ -47,12 +48,12 @@ import {
 import type {
   ProviderInstance,
   ProviderWorkspaceSnapshot,
-} from "@cobyte/provider-core/server/driver";
+} from "@raylane/provider-core/server/driver";
 import {
   makeManualOnlyProviderMaintenanceCapabilities,
   type ProviderMaintenanceCapabilities,
   latestProviderVersionCacheKeys,
-} from "@cobyte/provider-core/server/maintenanceResolver";
+} from "@raylane/provider-core/server/maintenanceResolver";
 import type { ProviderSnapshotSource } from "./builtInProviderCatalog.ts";
 
 export type ProviderMaintenanceActionKind = "update";
@@ -103,7 +104,7 @@ export class ProviderRegistry extends Context.Service<
     }) => Effect.Effect<ReadonlyArray<ServerProvider>>;
 
     /**
-     * Drop T3-owned model caches before an explicit model refresh. Pass the
+     * Drop Raylane's model caches before an explicit model refresh. Pass the
      * target of the refresh that follows. Background and ordinary refreshes
      * keep their cache timers and must not call this.
      */
@@ -134,7 +135,7 @@ export class ProviderRegistry extends Context.Service<
 
     readonly streamChanges: Stream.Stream<ReadonlyArray<ServerProvider>>;
   }
->()("cobyte/provider/ProviderRegistry") {}
+>()("raylane/provider/ProviderRegistry") {}
 
 const loadProviders = (
   providerSources: ReadonlyArray<ProviderSnapshotSource>,
@@ -466,6 +467,14 @@ export const layer = Layer.effect(
     const config = yield* ServerConfig.ServerConfig;
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
+    const installationGate = yield* Effect.serviceOption(
+      ProviderInstallationGate.ProviderInstallationGate,
+    );
+    const isInstanceUpdating = (instanceId: ProviderInstanceId) =>
+      Option.match(installationGate, {
+        onNone: () => Effect.succeed(false),
+        onSome: (gate) => gate.isUpdating(instanceId),
+      });
 
     const changesPubSub = yield* Effect.acquireRelease(
       PubSub.unbounded<ReadonlyArray<ServerProvider>>(),
@@ -687,6 +696,10 @@ export const layer = Layer.effect(
         readonly publish?: boolean;
       },
     ) {
+      // Package managers temporarily move shims aside mid-update; ignore transient probe results.
+      if (yield* isInstanceUpdating(provider.instanceId)) {
+        return yield* Ref.get(providersRef);
+      }
       // Latest-version status cannot resolve a failed recommended-version install.
       const resolvedUnverifiedProbe =
         provider.installed &&
@@ -774,7 +787,7 @@ export const layer = Layer.effect(
     });
 
     type RefreshAllCompletion = Deferred.Deferred<ReadonlyArray<ServerProvider>>;
-    // A refresh is how a user asks T3 to see a CLI installed since launch; a burst shares one probe.
+    // A refresh is how a user asks Raylane to see a CLI installed since launch; a burst shares one probe.
     // Drivers copy the environment when built, so instances still missing their CLI are rebuilt
     // on the new PATH. They cannot have live sessions, and installed ones keep theirs.
     // Compared with the last PATH seen here, since other features re-read the login shell too.
@@ -795,11 +808,18 @@ export const layer = Layer.effect(
         changed
           ? Ref.get(providersRef).pipe(
               Effect.flatMap((providers) =>
-                instanceRegistryMutator.rebuild(
-                  providers
-                    .filter((provider) => provider.enabled && !provider.installed)
-                    .map((provider) => provider.instanceId),
+                Effect.filter(
+                  providers.filter((provider) => provider.enabled && !provider.installed),
+                  (provider) =>
+                    isInstanceUpdating(provider.instanceId).pipe(
+                      Effect.map((updating) => !updating),
+                    ),
                 ),
+              ),
+              Effect.flatMap((missing) =>
+                missing.length > 0
+                  ? instanceRegistryMutator.rebuild(missing.map((provider) => provider.instanceId))
+                  : Effect.void,
               ),
             )
           : Effect.void,
@@ -838,10 +858,19 @@ export const layer = Layer.effect(
             syncLiveSourcesAndContinue.pipe(
               Effect.andThen(Ref.get(liveSubsRef)),
               Effect.flatMap((instances) =>
-                Effect.forEach(instances.values(), (instance) => refreshOneSource(instance), {
-                  concurrency: "unbounded",
-                  discard: true,
-                }),
+                Effect.forEach(
+                  instances.values(),
+                  (instance) =>
+                    isInstanceUpdating(instance.instanceId).pipe(
+                      Effect.flatMap((updating) =>
+                        updating ? Effect.void : refreshOneSource(instance).pipe(Effect.asVoid),
+                      ),
+                    ),
+                  {
+                    concurrency: "unbounded",
+                    discard: true,
+                  },
+                ),
               ),
               Effect.andThen(Ref.get(providersRef)),
               Effect.tap(() => Ref.set(probedManifestUpdatedAt, updatedAt)),
@@ -868,6 +897,9 @@ export const layer = Layer.effect(
     const refreshInstance = Effect.fn("refreshInstance")(function* (
       instanceId: ProviderInstanceId,
     ) {
+      if (yield* isInstanceUpdating(instanceId)) {
+        return yield* Ref.get(providersRef);
+      }
       yield* refreshHostPath;
       yield* syncLiveSourcesAndContinue;
       const instance = (yield* Ref.get(liveSubsRef)).get(instanceId);
@@ -894,6 +926,7 @@ export const layer = Layer.effect(
           if (
             !instance.enabled ||
             instance.driverKind === "acpRegistry" ||
+            (yield* isInstanceUpdating(instance.instanceId)) ||
             !(yield* isCurrentInstance(instance))
           )
             return false;

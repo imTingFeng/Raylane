@@ -1,4 +1,4 @@
-import { createReviewEnvironmentAtoms } from "@cobyte/client-runtime/state/review";
+import { createReviewEnvironmentAtoms } from "@raylane/client-runtime/state/review";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 

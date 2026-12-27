@@ -14,12 +14,12 @@ import {
   verifyResolvedAddresses,
   type UndiciDispatcherLike,
   type UndiciModuleLike,
-} from "@cobyte/plugin-kernel";
-import { decodePluginManifest } from "@cobyte/plugin-sdk/manifest";
+} from "@raylane/plugin-kernel";
+import { decodePluginManifest } from "@raylane/plugin-sdk/manifest";
 
 import { buildEgressGuardPanelTree, createEgressGuardPluginRuntime } from "./index.ts";
 
-const MANIFEST_PATH = NodePath.resolve(import.meta.dirname, "../cobyte-plugin.json");
+const MANIFEST_PATH = NodePath.resolve(import.meta.dirname, "../raylane-plugin.json");
 
 /**
  * Matrix 3 (Blueprint Ch. 10.1): Egress Guard L1 attack-defense battery.
@@ -184,7 +184,7 @@ describe("W3-2/W3-4 Matrix 3: Egress Guard L1 attack-defense battery", () => {
   });
 
   it("blocks UDP sockets by default and passes dual-segment EgressProof + hash-chained audit", () => {
-    const tmpDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-egress-proof-"));
+    const tmpDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-egress-proof-"));
     try {
       const auditPath = NodePath.join(tmpDir, "egress-audit.jsonl");
       const runtime = createEgressGuardPluginRuntime({
@@ -212,7 +212,7 @@ describe("W3-2/W3-4 Matrix 3: Egress Guard L1 attack-defense battery", () => {
       }
 
       // Separate tracking of named pipes & uncovered native addons.
-      runtime.controller.recordNamedPipe("\\\\.\\pipe\\cobyte-ipc");
+      runtime.controller.recordNamedPipe("\\\\.\\pipe\\raylane-ipc");
       runtime.controller.recordUncoveredNative({
         origin: "uncovered-native",
         pid: process.pid,

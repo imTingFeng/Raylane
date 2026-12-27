@@ -1,14 +1,14 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { RegistryContext } from "@effect/atom-react";
-import { scopeProjectRef } from "@cobyte/client-runtime/environment";
-import { availableScratchWorkspaceRoot } from "@cobyte/client-runtime/operations/projects";
+import { scopeProjectRef } from "@raylane/client-runtime/environment";
+import { availableScratchWorkspaceRoot } from "@raylane/client-runtime/operations/projects";
 import {
   isAtomCommandInterrupted,
   runAtomCommand,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
-import type { EnvironmentProject } from "@cobyte/client-runtime/state/shell";
-import type { EnvironmentId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/state/runtime";
+import type { EnvironmentProject } from "@raylane/client-runtime/state/shell";
+import type { EnvironmentId } from "@raylane/contracts";
 import type { AtomRegistry } from "effect/reactivity";
 import { msg } from "gt-react";
 import { useContext } from "react";

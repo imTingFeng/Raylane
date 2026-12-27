@@ -22,7 +22,7 @@ function escapeInlineScript(js: string): string {
  */
 function iosWebCoreSingleFilePlugin(): Plugin {
   return {
-    name: "cobyte:ios-webcore-single-file",
+    name: "raylane:ios-webcore-single-file",
     apply: "build",
     enforce: "post",
     generateBundle(_options, bundle) {
@@ -131,7 +131,7 @@ export default defineConfig({
   build: {
     outDir: NodePath.resolve(
       import.meta.dirname,
-      "../../ios/Sources/CoBytePluginUI/Resources/WebCore",
+      "../../ios/Sources/RaylanePluginUI/Resources/WebCore",
     ),
     emptyOutDir: true,
     cssCodeSplit: false,

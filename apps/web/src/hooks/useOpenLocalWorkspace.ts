@@ -1,10 +1,10 @@
-import { squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
+import { squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
 import {
   findProjectByPath,
   inferProjectTitleFromPath,
-} from "@cobyte/client-runtime/state/projects";
+} from "@raylane/client-runtime/state/projects";
 import { useAtomValue } from "@effect/atom-react";
-import type { DesktopAppActivationRequest } from "@cobyte/contracts";
+import type { DesktopAppActivationRequest } from "@raylane/contracts";
 import { msg } from "gt-react";
 
 import { handleDesktopAppActivationRequest } from "../desktopAppActivation";
@@ -74,7 +74,7 @@ export function useOpenLocalWorkspace() {
           const error = squashAtomCommandFailure(result);
           throw error instanceof Error
             ? error
-            : new Error(m(msg("CoByte could not add the project.")));
+            : new Error(m(msg("Raylane could not add the project.")));
         }
         return projectId;
       },

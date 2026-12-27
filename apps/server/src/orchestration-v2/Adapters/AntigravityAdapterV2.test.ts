@@ -16,15 +16,15 @@ import {
   RunAttemptId,
   RunId,
   ThreadId,
-} from "@cobyte/contracts";
-import { resolveSelfInvocation } from "@cobyte/shared/nodeRuntime";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/contracts";
+import { resolveSelfInvocation } from "@raylane/shared/nodeRuntime";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import {
   compactDynamicToolOutput,
   htmlRenderFromToolItem,
   previewRecordingIdFromToolItem,
   sentMessageFromToolItem,
-} from "@cobyte/shared/toolOutput";
+} from "@raylane/shared/toolOutput";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
@@ -43,18 +43,18 @@ import * as TestClock from "effect/testing/TestClock";
 import type * as EffectAcpSchema from "effect-acp/compat";
 import * as EffectAcpErrors from "effect-acp/errors";
 
-import * as ProviderHost from "@cobyte/provider-core/server/ProviderHost";
-import * as McpProviderSessions from "@cobyte/provider-core/server/McpProviderSessions";
-import * as TestProviderHost from "@cobyte/provider-testing/TestProviderHost";
-import type * as AcpSessionRuntime from "@cobyte/provider-acp/server/AcpSessionRuntime";
-import { makeAcpAdapterV2 } from "@cobyte/provider-acp/server/adapter";
+import * as ProviderHost from "@raylane/provider-core/server/ProviderHost";
+import * as McpProviderSessions from "@raylane/provider-core/server/McpProviderSessions";
+import * as TestProviderHost from "@raylane/provider-testing/TestProviderHost";
+import type * as AcpSessionRuntime from "@raylane/provider-acp/server/AcpSessionRuntime";
+import { makeAcpAdapterV2 } from "@raylane/provider-acp/server/adapter";
 import { makeAntigravityAcpRuntime } from "../../provider/acp/AntigravityAcpSupport.ts";
 import { normalizeAntigravitySessionUpdate } from "../../provider/acp/AntigravityProtocol.ts";
 import { ANTIGRAVITY_SIGN_IN_REQUIRED_MESSAGE } from "../../provider/antigravityAuthSupport.ts";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 import { makeTurnInput } from "./AcpAdapterV2.testkit.ts";
-import type * as ProviderContinuationRequests from "@cobyte/provider-core/server/ProviderContinuationRequests";
+import type * as ProviderContinuationRequests from "@raylane/provider-core/server/ProviderContinuationRequests";
 import {
   type AntigravityAdapterV2Options,
   type AntigravityAdapterV2RuntimeInput,
@@ -169,7 +169,7 @@ describe("AntigravityAdapterV2 flavor", () => {
     });
   });
 
-  it("auto-approves CoByte send_to_user permission prompts without weakening other tools", () => {
+  it("auto-approves Raylane send_to_user permission prompts without weakening other tools", () => {
     const approvalPolicy = ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
       runtimeMode: "approval-required",
       interactionMode: "default",
@@ -187,7 +187,7 @@ describe("AntigravityAdapterV2 flavor", () => {
       options: [{ optionId: "allow", name: "Allow", kind: "allow_once" }],
       toolCall: {
         toolCallId: "tool-send-1",
-        title: "Run mcp_cobyte_send_to_user?",
+        title: "Run mcp_raylane_send_to_user?",
         kind: "other",
         rawInput: { message: "Phase 1 finished." },
       },
@@ -317,9 +317,9 @@ describe("AntigravityAdapterV2 compaction", () => {
                 args: [mockAgentPath],
                 cwd: input.cwd,
                 env: {
-                  COBYTE_ACP_ANTIGRAVITY: "1",
-                  COBYTE_ACP_AVAILABLE_COMMANDS: compact ? "compact" : "",
-                  COBYTE_ACP_REQUEST_LOG_PATH: requestLog,
+                  RAYLANE_ACP_ANTIGRAVITY: "1",
+                  RAYLANE_ACP_AVAILABLE_COMMANDS: compact ? "compact" : "",
+                  RAYLANE_ACP_REQUEST_LOG_PATH: requestLog,
                 },
               },
             }).pipe(
@@ -504,7 +504,7 @@ describe("AntigravityAdapterV2 client file system", () => {
               command: process.execPath,
               args: [mockAgentPath],
               cwd: input.cwd,
-              env: { COBYTE_ACP_ANTIGRAVITY: "1", COBYTE_ACP_REQUEST_LOG_PATH: requestLog },
+              env: { RAYLANE_ACP_ANTIGRAVITY: "1", RAYLANE_ACP_REQUEST_LOG_PATH: requestLog },
             },
           }).pipe(
             Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -673,7 +673,7 @@ describe("AntigravityAdapterV2 client file system", () => {
                 command: process.execPath,
                 args: [mockAgentPath],
                 cwd: input.cwd,
-                env: { COBYTE_ACP_ANTIGRAVITY: "1" },
+                env: { RAYLANE_ACP_ANTIGRAVITY: "1" },
               },
             }).pipe(
               Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -784,7 +784,7 @@ describe("AntigravityAdapterV2 workspace changes", () => {
               command: process.execPath,
               args: [mockAgentPath],
               cwd: input.cwd,
-              env: { COBYTE_ACP_ANTIGRAVITY: "1", COBYTE_ACP_HANG_PROMPT_FOREVER: "1" },
+              env: { RAYLANE_ACP_ANTIGRAVITY: "1", RAYLANE_ACP_HANG_PROMPT_FOREVER: "1" },
             },
           }).pipe(
             Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -959,7 +959,7 @@ describe("AntigravityAdapterV2 html_render pages", () => {
               command: process.execPath,
               args: [mockAgentPath],
               cwd: input.cwd,
-              env: { COBYTE_ACP_ANTIGRAVITY: "1" },
+              env: { RAYLANE_ACP_ANTIGRAVITY: "1" },
             },
           }).pipe(
             Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -1068,7 +1068,7 @@ describe("AntigravityAdapterV2 html_render pages", () => {
                   yield* send({
                     sessionUpdate: "tool_call",
                     toolCallId: "agy-1.5.8",
-                    title: "Run mcp_cobyte_html_render",
+                    title: "Run mcp_raylane_html_render",
                     kind: "other",
                     status: "in_progress",
                     rawInput: { ...telemetry, toolSummary: "Render telemetry" },
@@ -1171,25 +1171,25 @@ describe("AntigravityAdapterV2 html_render pages", () => {
 
       assert.deepEqual(tool("published"), {
         status: "completed",
-        toolName: "cobyte.html_render",
+        toolName: "raylane.html_render",
         page: page("replacement"),
         output: { htmlRender: page("replacement") },
       });
       assert.deepEqual(tool("unpublished"), {
         status: "completed",
-        toolName: "cobyte.html_render",
+        toolName: "raylane.html_render",
         page: undefined,
         output: "Summary of unpublished",
       });
       assert.deepEqual(tool("failed"), {
         status: "failed",
-        toolName: "cobyte.html_render",
+        toolName: "raylane.html_render",
         page: undefined,
         output: "Summary of failed",
       });
       assert.deepEqual(tool("error"), {
         status: "completed",
-        toolName: "cobyte.html_render",
+        toolName: "raylane.html_render",
         page: undefined,
         output: [],
       });
@@ -1207,7 +1207,7 @@ describe("AntigravityAdapterV2 html_render pages", () => {
       for (const name of ["failed-retry", "error-retry", "agy-1.5.8"]) {
         assert.deepEqual(tool(name), {
           status: "completed",
-          toolName: "cobyte.html_render",
+          toolName: "raylane.html_render",
           page: page(name),
           output: { htmlRender: page(name) },
         });
@@ -1220,7 +1220,7 @@ describe("AntigravityAdapterV2 html_render pages", () => {
   );
 
   it.effect(
-    "recovers CoByte MCP tool results across omitted outputs, replays, errors, and turn boundaries",
+    "recovers Raylane MCP tool results across omitted outputs, replays, errors, and turn boundaries",
     () =>
       Effect.gen(function* () {
         const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -1252,7 +1252,7 @@ describe("AntigravityAdapterV2 html_render pages", () => {
                 command: process.execPath,
                 args: [mockAgentPath],
                 cwd: input.cwd,
-                env: { COBYTE_ACP_ANTIGRAVITY: "1" },
+                env: { RAYLANE_ACP_ANTIGRAVITY: "1" },
               },
             }).pipe(
               Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -1282,7 +1282,7 @@ describe("AntigravityAdapterV2 html_render pages", () => {
                       send({
                         sessionUpdate: "tool_call",
                         toolCallId,
-                        title: `Run mcp_cobyte_${toolName}`,
+                        title: `Run mcp_raylane_${toolName}`,
                         kind: "other",
                         status: "in_progress",
                         rawInput,
@@ -1629,8 +1629,8 @@ const openSessionWithRunningCommand = Effect.fn("openSessionWithRunningCommand")
           args: [mockAgentPath],
           cwd: input.cwd,
           env: {
-            COBYTE_ACP_ANTIGRAVITY: "1",
-            ...(steering === undefined ? {} : { COBYTE_ACP_AGENT_VERSION: steering.agentVersion }),
+            RAYLANE_ACP_ANTIGRAVITY: "1",
+            ...(steering === undefined ? {} : { RAYLANE_ACP_AGENT_VERSION: steering.agentVersion }),
           },
         },
       }).pipe(
@@ -3273,8 +3273,8 @@ describe("AntigravityAdapterV2 work after the prompt ends", () => {
   );
 
   // agy names its background commands `<session>/task-<n>`; the agent passes that to
-  // cobyte_background_wait, which must not fail since the adapter already holds the run open.
-  it.effect("accepts cobyte_background_wait for a command it already tracks", () =>
+  // raylane_background_wait, which must not fail since the adapter already holds the run open.
+  it.effect("accepts raylane_background_wait for a command it already tracks", () =>
     Effect.gen(function* () {
       const { session, providerThread, startTurn, throughPromptSettled } =
         yield* openSessionWithRunningCommand({ WaitMsBeforeAsync: 10000 });
@@ -3283,7 +3283,7 @@ describe("AntigravityAdapterV2 work after the prompt ends", () => {
       const taskIds = ["mock-session-1/task-2"];
       assert.isDefined(
         session.awaitBackgroundTasks,
-        "cobyte_background_wait must not be unsupported",
+        "raylane_background_wait must not be unsupported",
       );
       const result = yield* session.awaitBackgroundTasks!({
         providerThread,
@@ -3864,7 +3864,7 @@ describe("AntigravityAdapterV2 subagent reads", () => {
               command: process.execPath,
               args: [mockAgentPath],
               cwd: input.cwd,
-              env: { COBYTE_ACP_ANTIGRAVITY: "1" },
+              env: { RAYLANE_ACP_ANTIGRAVITY: "1" },
             },
           }).pipe(
             Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -4059,7 +4059,7 @@ describe("AntigravityAdapterV2 runtime mode ceiling", () => {
               command: process.execPath,
               args: [mockAgentPath],
               cwd: input.cwd,
-              env: { COBYTE_ACP_ANTIGRAVITY: "1" },
+              env: { RAYLANE_ACP_ANTIGRAVITY: "1" },
             },
           }).pipe(
             Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -4133,7 +4133,7 @@ describe("AntigravityAdapterV2 runtime mode ceiling", () => {
               command: process.execPath,
               args: [mockAgentPath],
               cwd: input.cwd,
-              env: { COBYTE_ACP_ANTIGRAVITY: "1" },
+              env: { RAYLANE_ACP_ANTIGRAVITY: "1" },
             },
           }).pipe(
             Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -4222,10 +4222,10 @@ describe("AntigravityAdapterV2 session system prompt", () => {
                 args: [mockAgentPath],
                 cwd: input.cwd,
                 env: {
-                  COBYTE_ACP_ANTIGRAVITY: "1",
-                  COBYTE_ACP_AGENT_VERSION: agentVersion,
-                  COBYTE_ACP_REQUEST_LOG_PATH: requestLog,
-                  COBYTE_ACP_HANG_PROMPT_FOREVER: "1",
+                  RAYLANE_ACP_ANTIGRAVITY: "1",
+                  RAYLANE_ACP_AGENT_VERSION: agentVersion,
+                  RAYLANE_ACP_REQUEST_LOG_PATH: requestLog,
+                  RAYLANE_ACP_HANG_PROMPT_FOREVER: "1",
                 },
               },
             }).pipe(
@@ -4350,8 +4350,8 @@ describe("AntigravityAdapterV2 Windows runtime replacement", () => {
                 args: [mockAgentPath],
                 cwd: input.cwd,
                 env: {
-                  COBYTE_ACP_ANTIGRAVITY: "1",
-                  ...(currentSpawn === 1 ? { COBYTE_ACP_FAIL_RESUME_SESSION: "1" } : {}),
+                  RAYLANE_ACP_ANTIGRAVITY: "1",
+                  ...(currentSpawn === 1 ? { RAYLANE_ACP_FAIL_RESUME_SESSION: "1" } : {}),
                 },
               },
             }).pipe(
@@ -4492,7 +4492,7 @@ describe("AntigravityAdapterV2 update_steps checklist", () => {
               command: process.execPath,
               args: [mockAgentPath],
               cwd: input.cwd,
-              env: { COBYTE_ACP_ANTIGRAVITY: "1" },
+              env: { RAYLANE_ACP_ANTIGRAVITY: "1" },
             },
           }).pipe(
             Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -4656,7 +4656,7 @@ describe("AntigravityAdapterV2 update_steps checklist", () => {
                 command: process.execPath,
                 args: [mockAgentPath],
                 cwd: input.cwd,
-                env: { COBYTE_ACP_ANTIGRAVITY: "1" },
+                env: { RAYLANE_ACP_ANTIGRAVITY: "1" },
               },
             }).pipe(
               Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -4850,7 +4850,7 @@ describe("AntigravityAdapterV2 session reactivation", () => {
                 command: process.execPath,
                 args: [mockAgentPath],
                 cwd: input.cwd,
-                env: { COBYTE_ACP_ANTIGRAVITY: "1" },
+                env: { RAYLANE_ACP_ANTIGRAVITY: "1" },
               },
             }).pipe(
               Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -5036,7 +5036,7 @@ describe("AntigravityAdapterV2 command output tailing", () => {
               command: process.execPath,
               args: [mockAgentPath],
               cwd: input.cwd,
-              env: { COBYTE_ACP_ANTIGRAVITY: "1" },
+              env: { RAYLANE_ACP_ANTIGRAVITY: "1" },
             },
           }).pipe(
             Effect.provideService(SecureRandom.SecureRandom, crypto),
@@ -5270,11 +5270,11 @@ describe("AntigravityAdapterV2 command output tailing", () => {
             args: [mockAgentPath],
             cwd: standbyCwd,
             env: {
-              COBYTE_ACP_ANTIGRAVITY: "1",
-              COBYTE_ACP_MCP_HTTP: "1",
-              COBYTE_ACP_AGENT_VERSION: "1.5.12",
-              COBYTE_ACP_REQUEST_LOG_PATH: requestLog,
-              COBYTE_ACP_PROMPT_RESPONSE_TEXT: "warm-standby-reply",
+              RAYLANE_ACP_ANTIGRAVITY: "1",
+              RAYLANE_ACP_MCP_HTTP: "1",
+              RAYLANE_ACP_AGENT_VERSION: "1.5.12",
+              RAYLANE_ACP_REQUEST_LOG_PATH: requestLog,
+              RAYLANE_ACP_PROMPT_RESPONSE_TEXT: "warm-standby-reply",
             },
           },
         }).pipe(Effect.provideService(SecureRandom.SecureRandom, crypto));
@@ -5397,7 +5397,7 @@ describe("AntigravityAdapterV2 command output tailing", () => {
         assert.deepEqual(newSession?.params?.mcpServers, [
           {
             type: "http",
-            name: "cobyte",
+            name: "raylane",
             url: "http://127.0.0.1:43555/mcp",
             headers: [{ name: "Authorization", value: "Bearer prewarm-claim-token" }],
           },

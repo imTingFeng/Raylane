@@ -7,13 +7,13 @@ import type {
   ScopedProjectRef,
   ScopedThreadRef,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   isListedThreadLineage,
   isProviderNativeSubagentThread,
   isTaskChildLineage,
   OrchestrationV2ThreadShell,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Schema from "effect/Schema";
 import { Atom } from "effect/reactivity";
 

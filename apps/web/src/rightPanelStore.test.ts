@@ -1,7 +1,17 @@
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
-import { EnvironmentId, RunId, ThreadId } from "@cobyte/contracts";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import { EnvironmentId, RunId, ThreadId } from "@raylane/contracts";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
+import {
+  useWorkspaceLayoutStore,
+  visibleThreadPanel,
+} from "./components/workspace/workspaceLayoutStore";
+import {
+  applyPreviewServerSnapshot,
+  readThreadPreviewState,
+  resetPreviewStateForTests,
+  updatePreviewServerSnapshot,
+} from "./previewStateStore";
 import { useClosedViewStore } from "./closedViewStore";
 import { linkedThreadTitle } from "./linkedThreadSurface";
 import { reopenClosedView } from "./reopenClosedView";
@@ -21,6 +31,8 @@ const refA = scopeThreadRef("env-1" as EnvironmentId, ThreadId.make("thread-A"))
 const refB = scopeThreadRef("env-1" as EnvironmentId, ThreadId.make("thread-B"));
 
 beforeEach(() => {
+  useWorkspaceLayoutStore.setState(useWorkspaceLayoutStore.getInitialState());
+  resetPreviewStateForTests();
   useClosedViewStore.setState({ entries: [] });
   useRightPanelStore.setState({
     byThreadKey: {},
@@ -62,7 +74,7 @@ describe("rightPanelStore", () => {
     const store = useRightPanelStore.getState();
     const pr = pullRequestSurface({
       projectId: "project-a",
-      repository: "kaku1210/CoByte",
+      repository: "imTingFeng/Raylane",
       number: 42,
     });
     store.openFile(refA, "src/app.ts");
@@ -239,7 +251,7 @@ describe("rightPanelStore", () => {
   const completedDiff = { kind: "diff", turnId: RunId.make("turn-1") } as const;
   const linkedPullRequest = pullRequestSurface({
     projectId: "project-a",
-    repository: "kaku1210/CoByte",
+    repository: "imTingFeng/Raylane",
     number: 42,
   });
 
@@ -390,6 +402,19 @@ describe("rightPanelStore", () => {
       ),
     ).toBe(true);
     expect(selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, refA)).toBe("diff");
+  });
+
+  it("docks only accepted proactive diffs in the intended thread", () => {
+    const store = useRightPanelStore.getState();
+    const visibleDiff = (ref: typeof refA) =>
+      visibleThreadPanel(useWorkspaceLayoutStore.getState().layout, ref, "diff");
+    const staleRevision = store.getUserActionRevision(refB);
+    store.markUserAction(refB);
+    expect(store.openProactive(refB, completedDiff, staleRevision)).toBe(false);
+    expect(visibleDiff(refB)).toBeNull();
+    expect(store.openProactive(refA, completedDiff, store.getUserActionRevision(refA))).toBe(true);
+    expect(visibleDiff(refA)).toMatchObject({ kind: "diff", threadId: refA.threadId });
+    expect(visibleDiff(refB)).toBeNull();
   });
 
   it("offers each completed diff once across dismissal, panel changes, and reload", async () => {
@@ -692,7 +717,7 @@ describe("rightPanelStore", () => {
   it("upgrades the legacy singleton pull request surface to a reference-keyed tab", () => {
     const id = pullRequestSurfaceId({
       projectId: "project-a",
-      repository: "kaku1210/CoByte",
+      repository: "imTingFeng/Raylane",
       number: 4909,
     });
     expect(
@@ -706,7 +731,7 @@ describe("rightPanelStore", () => {
                 id: "pull-request",
                 kind: "pull-request",
                 projectId: "project-a",
-                repository: "kaku1210/CoByte",
+                repository: "imTingFeng/Raylane",
                 number: 4909,
               },
             ],
@@ -723,7 +748,7 @@ describe("rightPanelStore", () => {
               id,
               kind: "pull-request",
               projectId: "project-a",
-              repository: "kaku1210/CoByte",
+              repository: "imTingFeng/Raylane",
               number: 4909,
             },
           ],
@@ -736,7 +761,7 @@ describe("rightPanelStore", () => {
   it("drops the pull-request list's shared panel so a restart opens the page fresh", () => {
     const id = pullRequestSurfaceId({
       projectId: "project-a",
-      repository: "kaku1210/CoByte",
+      repository: "imTingFeng/Raylane",
       number: 4909,
     });
     const panelState = {
@@ -747,7 +772,7 @@ describe("rightPanelStore", () => {
           id,
           kind: "pull-request" as const,
           projectId: "project-a",
-          repository: "kaku1210/CoByte",
+          repository: "imTingFeng/Raylane",
           number: 4909,
         },
       ],
@@ -1107,11 +1132,11 @@ describe("rightPanelStore", () => {
   });
 
   it("tracks one surface per pull request", () => {
-    const first = { projectId: "project-a", repository: "kaku1210/CoByte", number: 4909 };
-    const second = { projectId: "project-a", repository: "kaku1210/CoByte", number: 4910 };
+    const first = { projectId: "project-a", repository: "imTingFeng/Raylane", number: 4909 };
+    const second = { projectId: "project-a", repository: "imTingFeng/Raylane", number: 4910 };
     useRightPanelStore.getState().openPullRequest(refA, first);
     useRightPanelStore.getState().openPullRequest(refA, second);
-    const url = "https://gitlab.example.com/kaku1210/CoByte/-/merge_requests/4909";
+    const url = "https://gitlab.example.com/imTingFeng/Raylane/-/merge_requests/4909";
     useRightPanelStore.getState().openPullRequest(refA, { ...first, url });
     useRightPanelStore.getState().openPullRequest(refA, first);
 
@@ -1129,9 +1154,9 @@ describe("rightPanelStore", () => {
   });
 
   it("holds a clicked link until the panel settles it, and a later link replaces it", async () => {
-    const pr = { projectId: "project-a", repository: "kaku1210/CoByte", number: 4909 };
+    const pr = { projectId: "project-a", repository: "imTingFeng/Raylane", number: 4909 };
     const id = pullRequestSurfaceId(pr);
-    const url = "https://github.com/kaku1210/CoByte/pull/4909";
+    const url = "https://github.com/imTingFeng/Raylane/pull/4909";
     const surface = () =>
       selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, refA);
     const comment = (n: number) => `${url}#issuecomment-${n}`;
@@ -1167,7 +1192,7 @@ describe("rightPanelStore", () => {
   });
 
   it("restores each environment, thread and PR surface's detail tab after reload and URL reopen", async () => {
-    const pr = { projectId: "project-a", repository: "kaku1210/CoByte", number: 4909 };
+    const pr = { projectId: "project-a", repository: "imTingFeng/Raylane", number: 4909 };
     const otherPr = { ...pr, projectId: "project-b" };
     const otherEnvironment = scopeThreadRef("env-2" as EnvironmentId, refA.threadId);
     const selections = [
@@ -1240,13 +1265,13 @@ describe("rightPanelStore", () => {
     const fromServerA = {
       environmentId: "server-a",
       projectId: "project-a",
-      repository: "kaku1210/CoByte",
+      repository: "imTingFeng/Raylane",
       number: 1,
     };
     const fromServerB = {
       environmentId: "server-b",
       projectId: "project-b",
-      repository: "kaku1210/CoByte",
+      repository: "imTingFeng/Raylane",
       number: 2,
     };
 
@@ -1302,6 +1327,31 @@ describe("rightPanelStore", () => {
       activeSurfaceId: null,
       surfaces: [],
     });
+  });
+
+  it("selects a background browser tab when it is opened in the dock", () => {
+    const first = {
+      threadId: refA.threadId,
+      tabId: "tab-a",
+      navStatus: { _tag: "Loading", url: "http://localhost:5173/", title: "" },
+      canGoBack: false,
+      canGoForward: false,
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    } as const;
+    const second = { ...first, tabId: "tab-b" };
+    applyPreviewServerSnapshot(refA, first);
+    updatePreviewServerSnapshot(refA, second);
+    expect(readThreadPreviewState(refA).activeTabId).toBe(first.tabId);
+
+    useRightPanelStore.getState().openBrowser(refA, second.tabId);
+
+    expect(readThreadPreviewState(refA)).toMatchObject({
+      activeTabId: second.tabId,
+      snapshot: second,
+    });
+    expect(
+      visibleThreadPanel(useWorkspaceLayoutStore.getState().layout, refA, "preview"),
+    ).not.toBeNull();
   });
 
   it("closing the active surface activates a neighboring surface", () => {

@@ -3,9 +3,9 @@ import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
-import { COBYTE_HOME } from "../e2e.config.ts";
+import { RAYLANE_HOME } from "../e2e.config.ts";
 
-import { test, WEB, makeState, runPromise } from "./cobyte.ts";
+import { test, WEB, makeState, runPromise } from "./raylane.ts";
 
 test(
   "Device filter hides threads and persists across reloads",
@@ -22,8 +22,8 @@ test(
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const pairingPath = path.join(COBYTE_HOME, "pairing-path");
-        const result = yield* makeState(COBYTE_HOME).cli(["pair"]);
+        const pairingPath = path.join(RAYLANE_HOME, "pairing-path");
+        const result = yield* makeState(RAYLANE_HOME).cli(["pair"]);
         const pairingUrl = /Pairing URL:\s*(\S+)/.exec(result.stdout)?.[1];
         if (!pairingUrl) throw new Error("The scenario server did not return a pairing URL.");
         const { pathname, search, hash } = new URL(pairingUrl);

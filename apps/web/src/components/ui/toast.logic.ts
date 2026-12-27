@@ -1,4 +1,4 @@
-import type { ScopedThreadRef, ThreadId } from "@cobyte/contracts";
+import type { ScopedThreadRef, ThreadId } from "@raylane/contracts";
 
 /** Base UI updates omit undefined; clear actions with defined actionProps and empty children, treated as
  * invisible. */

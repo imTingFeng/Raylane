@@ -1,5 +1,5 @@
-import type { ThreadId } from "@cobyte/contracts";
-import * as KeyedLock from "@cobyte/shared/KeyedLock";
+import type { ThreadId } from "@raylane/contracts";
+import * as KeyedLock from "@raylane/shared/KeyedLock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -14,7 +14,7 @@ export class ThreadCommandExecutor extends Context.Service<
      */
     readonly withDeletionLock: <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
   }
->()("cobyte/orchestration-v2/ThreadCommandExecutor") {}
+>()("raylane/orchestration-v2/ThreadCommandExecutor") {}
 
 export const make = Effect.gen(function* () {
   const deletion = yield* Semaphore.make(1);

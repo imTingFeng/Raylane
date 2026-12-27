@@ -1,4 +1,4 @@
-import { secondTick } from "@cobyte/client-runtime/clock";
+import { secondTick } from "@raylane/client-runtime/clock";
 
 /**
  * Ref callback that writes `format(Date.now())` into a node and, while `live`,

@@ -10,12 +10,14 @@ import {
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
   AuthStandardClientScopes,
+  EnvironmentId,
   isListedThreadLineage,
   type AuthSessionId,
   type ServerSettingsPatch,
-} from "@cobyte/contracts";
-import { DESKTOP_BOOTSTRAP_TOKEN_WINDOW_MS } from "@cobyte/shared/desktopBootstrapToken";
-import { verifyResolvedAddresses } from "@cobyte/plugin-kernel/egressGuard";
+} from "@raylane/contracts";
+import { createNodeRtcPeer, WEBRTC_STUN_HOST } from "@raylane/surface-bridge/rtc-node";
+import { DESKTOP_BOOTSTRAP_TOKEN_WINDOW_MS } from "@raylane/shared/desktopBootstrapToken";
+import { evaluateHostPolicy, verifyResolvedAddresses } from "@raylane/plugin-kernel/egressGuard";
 import type {
   ApnsDeviceRegistration,
   ApnsDirectClient,
@@ -31,16 +33,16 @@ import type {
   RemoteDiagnosticTransportKind,
   RemoteGateway,
   TailscaleDiagnosticSnapshot,
-} from "@cobyte/plugin-remote-gateway";
+} from "@raylane/plugin-remote-gateway";
 import {
   exportModuleSigningKeys,
   importModuleSigningKeys,
   moduleSigningKeys,
   type SerializedHostRemoteSession,
   type SerializedModuleSigningKeys,
-} from "@cobyte/surface-bridge/remote";
-import { decodeRemoteBody, encodeRemoteReply } from "@cobyte/surface-bridge/transport";
-import { buildTailscaleHttpsBaseUrl, readTailscaleStatus } from "@cobyte/tailscale";
+} from "@raylane/surface-bridge/remote";
+import { decodeRemoteBody, encodeRemoteReply } from "@raylane/surface-bridge/transport";
+import { buildTailscaleHttpsBaseUrl, readTailscaleStatus } from "@raylane/tailscale";
 import * as ByteSize from "effect/ByteSize";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -65,12 +67,13 @@ import {
 import { ServerSecretStore } from "../auth/ServerSecretStore.ts";
 import { SessionStore } from "../auth/SessionStore.ts";
 import { deriveAuthClientMetadata } from "../auth/utils.ts";
-import { ServerConfig } from "../config.ts";
+import { ServerConfig, serverOnlyBuild } from "../config.ts";
 import { DirectEndpoints } from "../environment/DirectEndpoints.ts";
 import { ServerEnvironment, ServerEnvironmentIdentity } from "../environment/ServerEnvironment.ts";
 import { OrchestrationEventStore } from "../persistence/OrchestrationEventStore.ts";
 import { OrchestratorV2 } from "../orchestration-v2/Orchestrator.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
+import * as PeerLinks from "../peer/PeerLinks.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -83,6 +86,7 @@ import { RemoteThumbnailCache } from "./RemoteThumbnailCache.ts";
 
 const RELAY_URL_SECRET_NAME = "remote-gateway-relay-url";
 const LEGACY_RELAY_HOST_TOKEN_SECRET_NAME = "remote-gateway-relay-host-token";
+const WEBRTC_ENABLED_SECRET_NAME = "remote-gateway-webrtc-enabled";
 const LAN_DIRECT_ENABLED_SECRET_NAME = "remote-gateway-lan-direct-enabled";
 const APNS_CONFIG_SECRET_NAME = "remote-gateway-apns-config";
 const APNS_DEVICES_META_SECRET_NAME = "remote-gateway-apns-devices-meta";
@@ -103,11 +107,11 @@ const RUNTIME_VAULT_KEY_PREFIXES = [
 ] as const;
 const isRuntimeVaultKey = (key: string) =>
   RUNTIME_VAULT_KEY_PREFIXES.some((prefix) => key.startsWith(prefix));
-const RELAY_KEYRING_SERVICE = "cobyte-remote-relay";
+const RELAY_KEYRING_SERVICE = "raylane-remote-relay";
 const ROUTE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{32,128}$/u;
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder("utf-8", { fatal: true });
-const REMOTE_VAULT_AAD = textEncoder.encode("cobyte.remote-vault.v1");
+const REMOTE_VAULT_AAD = textEncoder.encode("raylane.remote-vault.v1");
 const testRelayKeyring = new Map<string, string>();
 
 type VaultDeviceSession = SerializedHostRemoteSession &
@@ -146,7 +150,7 @@ function verifyBootstrapProof(
     });
     if (key.asymmetricKeyType !== "ec" || key.asymmetricKeyDetails?.namedCurve !== "prime256v1")
       return;
-    const message = ["cobyte.bootstrap.pair.v1", exchange, identity, timestamp, nonce].join("\n");
+    const message = ["raylane.bootstrap.pair.v1", exchange, identity, timestamp, nonce].join("\n");
     if (
       NodeCrypto.verify(
         "sha256",
@@ -322,7 +326,7 @@ const requireExternal = NodeModule.createRequire(import.meta.url);
 
 async function readKeyringTokenStrict(account: string): Promise<string | undefined> {
   if (process.env.VITEST !== undefined) {
-    if (process.env.COBYTE_TEST_FAIL_KEYRING === "1")
+    if (process.env.RAYLANE_TEST_FAIL_KEYRING === "1")
       throw new Error("OS credential store unavailable.");
     return testRelayKeyring.get(account);
   }
@@ -337,9 +341,9 @@ function readKeyringToken(account: string): Promise<string | undefined> {
 
 async function writeKeyringToken(account: string, token: string | null): Promise<void> {
   if (process.env.VITEST !== undefined) {
-    if (process.env.COBYTE_TEST_FAIL_KEYRING === "1") {
+    if (process.env.RAYLANE_TEST_FAIL_KEYRING === "1") {
       throw new Error(
-        "OS credential store is unavailable. Configure COBYTE_RELAY_HOST_TOKEN via your environment instead of writing plaintext credentials to disk.",
+        "OS credential store is unavailable. Configure RAYLANE_RELAY_HOST_TOKEN via your environment instead of writing plaintext credentials to disk.",
       );
     }
     if (token === null) {
@@ -359,7 +363,7 @@ async function writeKeyringToken(account: string, token: string | null): Promise
     await entry.setPassword(token);
   } catch {
     throw new Error(
-      "OS credential store is unavailable. Configure COBYTE_RELAY_HOST_TOKEN via your environment instead of writing plaintext credentials to disk.",
+      "OS credential store is unavailable. Configure RAYLANE_RELAY_HOST_TOKEN via your environment instead of writing plaintext credentials to disk.",
     );
   }
 }
@@ -406,7 +410,7 @@ function responseError(error: unknown) {
 }
 
 function distDirectory(configured: string | undefined) {
-  const root = process.env.COBYTE_REMOTE_DIST;
+  const root = process.env.RAYLANE_REMOTE_DIST;
   if (root) return NodePath.resolve(root);
   if (configured && NodePath.basename(configured) === "client")
     return NodePath.join(configured, "remote");
@@ -452,6 +456,7 @@ const routes = Effect.gen(function* () {
   const secretRequests = yield* Effect.serviceOption(SecretRequests.SecretRequests);
   const sessionStore = yield* Effect.serviceOption(SessionStore);
   const httpServer = yield* Effect.serviceOption(HttpServer.HttpServer);
+  const peerLinks = yield* Effect.serviceOption(PeerLinks.PeerLinks);
   const run = Effect.runPromiseWith(yield* Effect.context<never>());
 
   const readSecretString = async (name: string): Promise<string | undefined> => {
@@ -654,21 +659,21 @@ const routes = Effect.gen(function* () {
     }
     if (Option.isSome(serverIdentity)) {
       const environmentId = await run(serverIdentity.value.getEnvironmentId);
-      return { environmentId, label: "CoByte Host" };
+      return { environmentId, label: "Raylane Host" };
     }
-    return { environmentId: "local", label: "CoByte Host" };
+    return { environmentId: "local", label: "Raylane Host" };
   };
 
   const resolveRelayConfig = async (options?: { readonly allowMigration?: boolean }) => {
     const allowMigration = options?.allowMigration === true;
     const host = await resolveHostInfo().catch(() => ({
       environmentId: "local",
-      label: "CoByte Host",
+      label: "Raylane Host",
     }));
     const storedUrlRaw = await readSecretString(RELAY_URL_SECRET_NAME);
     const storedUrl = tryNormalizeRelayWebSocketUrl(storedUrlRaw);
-    const envUrl = tryNormalizeRelayWebSocketUrl(process.env.COBYTE_REMOTE_RELAY_URL);
-    const envToken = process.env.COBYTE_RELAY_HOST_TOKEN?.trim() || undefined;
+    const envUrl = tryNormalizeRelayWebSocketUrl(process.env.RAYLANE_REMOTE_RELAY_URL);
+    const envToken = process.env.RAYLANE_RELAY_HOST_TOKEN?.trim() || undefined;
 
     const legacyPlaintextToken = await readSecretString(LEGACY_RELAY_HOST_TOKEN_SECRET_NAME);
     // Migrate or purge legacy plaintext credentials ONLY on write-authorized paths, never on read-scoped GETs.
@@ -723,6 +728,65 @@ const routes = Effect.gen(function* () {
   const getTrustedLoopbackTarget = async (): Promise<TrustedLoopbackTarget | undefined> => {
     if (Option.isNone(httpServer)) return undefined;
     return resolveTrustedLoopbackTarget(httpServer.value.address);
+  };
+  const resolveLocalTunnelDialTarget = ():
+    | { readonly host: string; readonly port: number }
+    | undefined => {
+    const address = Option.isSome(httpServer) ? httpServer.value.address : undefined;
+    if (address) {
+      if (
+        address._tag === "InetAddressV4" &&
+        Number.isInteger(address.port) &&
+        address.port >= 1 &&
+        address.port <= 65_535
+      ) {
+        const ip = NetAddress.formatIp(address.address).trim().toLowerCase();
+        if (ip === "127.0.0.1" || ip === "0.0.0.0") {
+          return { host: "127.0.0.1", port: address.port };
+        }
+      }
+      if (
+        address._tag === "InetAddressV6" &&
+        Number.isInteger(address.port) &&
+        address.port >= 1 &&
+        address.port <= 65_535
+      ) {
+        const ip = NetAddress.formatIp(address.address).trim().toLowerCase();
+        if (ip === "::1" || ip === "::") {
+          return { host: "::1", port: address.port };
+        }
+      }
+    }
+    if (Number.isInteger(config.port) && config.port >= 1 && config.port <= 65_535) {
+      return { host: "127.0.0.1", port: config.port };
+    }
+    return undefined;
+  };
+  const dialLocalRaylaneServer = (signal: AbortSignal): Promise<NodeNet.Socket> => {
+    const target = resolveLocalTunnelDialTarget();
+    if (!target) {
+      return Promise.reject(new Error("Local Raylane HTTP server loopback port is unavailable."));
+    }
+    return new Promise<NodeNet.Socket>((resolve, reject) => {
+      if (signal.aborted) {
+        reject(new Error("Tunnel dial aborted."));
+        return;
+      }
+      const socket = NodeNet.createConnection({ host: target.host, port: target.port });
+      const onAbort = () => {
+        socket.destroy();
+        reject(new Error("Tunnel dial aborted."));
+      };
+      signal.addEventListener("abort", onAbort, { once: true });
+      socket.once("connect", () => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(socket);
+      });
+      socket.once("error", (error) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(error);
+      });
+    });
   };
   let cachedLoopbackToken: string | null = null;
   const getLoopbackAuthToken = async (): Promise<string | null> => {
@@ -822,6 +886,14 @@ const routes = Effect.gen(function* () {
     await lanDirectConfigLockChain;
     return readLanDirectStateUnlocked();
   };
+
+  const webRtcAllowed = (address = WEBRTC_STUN_HOST) => {
+    const policy = plane.kernel.egress.getPolicy();
+    return policy.allowUdp && evaluateHostPolicy(address, policy).allowed;
+  };
+
+  const readWebRtcEnabled = async () =>
+    (await readSecretString(WEBRTC_ENABLED_SECRET_NAME)) === "true";
 
   const readLanDirectEnabled = async (): Promise<boolean> =>
     (await readLanDirectState()) === "true";
@@ -1638,7 +1710,6 @@ const routes = Effect.gen(function* () {
     base: string,
   ): Promise<ReadonlyArray<LanDirectRawEndpoint>> => {
     const lanUrls: string[] = [];
-    const tailnetUrls: string[] = [];
     if (Option.isSome(directEndpoints)) {
       const discovered = await run(
         directEndpoints.value.resolveAvailable().pipe(Effect.orElseSucceed(() => [])),
@@ -1646,13 +1717,11 @@ const routes = Effect.gen(function* () {
       for (const endpoint of discovered) {
         if (endpoint.kind === "lan") {
           lanUrls.push(endpoint.httpBaseUrl);
-        } else if (endpoint.kind === "tailnet") {
-          tailnetUrls.push(endpoint.httpBaseUrl);
         }
       }
     }
-    const rawUrls = [...lanUrls, ...tailnetUrls];
-    if (rawUrls.length === 0 && base) {
+    const rawUrls = lanUrls;
+    if (config.mode === "web" && rawUrls.length === 0 && base) {
       rawUrls.push(base);
     }
     const endpoints: LanDirectRawEndpoint[] = [];
@@ -1709,6 +1778,8 @@ const routes = Effect.gen(function* () {
         connected: relayState === "connected",
         ...(tunnel?.lastError ? { lastError: tunnel.lastError } : {}),
       },
+      webRtcEnabled: await readWebRtcEnabled(),
+      webRtcAllowed: webRtcAllowed(),
       lanDirect: {
         enabled: lanDirectEnabled,
         candidateWindowSeconds: 60,
@@ -1831,10 +1902,10 @@ const routes = Effect.gen(function* () {
   };
 
   const buildDiagnostics = async (base: string) => {
-    const { runRemoteGatewayDiagnostics } = await import("@cobyte/plugin-remote-gateway");
+    const { runRemoteGatewayDiagnostics } = await import("@raylane/plugin-remote-gateway");
     const host = await resolveHostInfo().catch(() => ({
       environmentId: "local",
-      label: "CoByte Host",
+      label: "Raylane Host",
     }));
     const relayConfig = await resolveRelayConfig({ allowMigration: false });
     const baseStatus = current?.status() ?? { enabled: false, devices: [] };
@@ -1964,7 +2035,7 @@ const routes = Effect.gen(function* () {
       baseOrigin: base,
       expectedEnvironmentId: host.environmentId,
       lanEndpoints,
-      clientOriginOverride: process.env.COBYTE_REMOTE_CLIENT_URL?.trim() || undefined,
+      clientOriginOverride: process.env.RAYLANE_REMOTE_CLIENT_URL?.trim() || undefined,
       relay: {
         ...(relayConfig.url ? { url: relayConfig.url } : {}),
         hasHostToken: Boolean(relayConfig.hostToken),
@@ -1998,7 +2069,7 @@ const routes = Effect.gen(function* () {
           if (
             !allowedTailscaleOrigin ||
             parsed.origin !== allowedTailscaleOrigin ||
-            parsed.pathname !== "/.well-known/cobyte/environment"
+            parsed.pathname !== "/.well-known/raylane/environment"
           ) {
             return { allowed: false, reason: "tailscale_destination_not_authorized" };
           }
@@ -2074,7 +2145,7 @@ const routes = Effect.gen(function* () {
       readonly environmentId?: string;
       readonly preserveRouteToken?: boolean;
       readonly replaceAfterDial?: boolean;
-      readonly retryInitialConnect?: boolean;
+      readonly retryInitialConnect?: boolean | "network";
     },
   ) => {
     const environmentId =
@@ -2090,7 +2161,7 @@ const routes = Effect.gen(function* () {
       hostToken,
       routeToken: nextRouteToken,
       replaceAfterDial: options?.replaceAfterDial === true,
-      retryInitialConnect: options?.retryInitialConnect === true,
+      retryInitialConnect: options?.retryInitialConnect ?? false,
       lookup: makeValidatedLookup(),
       authorizeEgress: async (url) => {
         if (
@@ -2182,7 +2253,7 @@ const routes = Effect.gen(function* () {
               orchestrator.getThreadShell(event.threadId).pipe(Effect.orElseSucceed(() => null)),
             ).catch(() => null);
             if (shell && !isListedThreadLineage(shell.lineage)) continue;
-            const threadTitle = shell?.title?.trim() || "CoByte";
+            const threadTitle = shell?.title?.trim() || "Raylane";
             const latestText =
               shell?.latestVisibleMessage?.text?.trim().replace(/\s+/gu, " ") ?? "";
             const snippet = latestText.length > 100 ? `${latestText.slice(0, 100)}...` : latestText;
@@ -2196,7 +2267,7 @@ const routes = Effect.gen(function* () {
             await dispatchToRegistered(() => ({
               eventId,
               eventType,
-              title: "CoByte",
+              title: "Raylane",
               body: isCompleted ? "Task completed" : "Task failed",
               detail: {
                 eventType,
@@ -2214,7 +2285,7 @@ const routes = Effect.gen(function* () {
             const shell = await run(
               orchestrator.getThreadShell(event.threadId).pipe(Effect.orElseSucceed(() => null)),
             ).catch(() => null);
-            const threadTitle = shell?.title?.trim() || "CoByte";
+            const threadTitle = shell?.title?.trim() || "Raylane";
             const isQuestion = event.payload.kind === "user_input";
             const eventType = isQuestion ? "question_pending" : "approval_request";
             const summary = isQuestion
@@ -2240,7 +2311,7 @@ const routes = Effect.gen(function* () {
               return {
                 eventId,
                 eventType,
-                title: "CoByte",
+                title: "Raylane",
                 body: isQuestion ? "Question waiting for your reply" : "Approval requested",
                 ...(actionToken ? { actionToken } : {}),
                 detail: {
@@ -2497,7 +2568,7 @@ const routes = Effect.gen(function* () {
       return;
     }
     const generation = ++epoch;
-    const { ApnsDirectClient, RemoteGateway } = await import("@cobyte/plugin-remote-gateway");
+    const { ApnsDirectClient, RemoteGateway } = await import("@raylane/plugin-remote-gateway");
     if (generation !== epoch) throw new Error("Superseded.");
     if (!options.isAutoResume) {
       const enabled = await setPlugin(true);
@@ -2506,7 +2577,7 @@ const routes = Effect.gen(function* () {
     }
     const host = await resolveHostInfo().catch(() => ({
       environmentId: "local",
-      label: "CoByte Host",
+      label: "Raylane Host",
     }));
     const directApnsClient = new ApnsDirectClient({
       getConfig: async () => {
@@ -2546,6 +2617,34 @@ const routes = Effect.gen(function* () {
       sessions: makeSessionPersistenceAdapter(host.environmentId),
       audit,
       thumbnails,
+      onRelayPaired: initializeLanDirectOnPairIfUnset,
+      webRtc: {
+        isEnabled: async () => webRtcAllowed() && (await readWebRtcEnabled()),
+        createPeer: (host, peerOptions) =>
+          createNodeRtcPeer(host, { ...peerOptions, allowPeer: webRtcAllowed }),
+      },
+      tunnel: {
+        dial: dialLocalRaylaneServer,
+        issueBootstrap: async (context) => {
+          if (context.access !== "full") {
+            throw new Error("Full control access required for tunnel bootstrap.");
+          }
+          const hostInfo = await resolveHostInfo();
+          const issued = await run(
+            auth.issuePairingCredential({
+              scopes: AuthStandardClientScopes,
+              label: `Raylane P2P · ${context.deviceId.slice(0, 8)}`,
+            }),
+          );
+          return {
+            credential: issued.credential,
+            expiresAt: DateTime.formatIso(issued.expiresAt),
+            environmentId: hostInfo.environmentId,
+            label: hostInfo.label,
+            ...(hostInfo.serverVersion ? { serverVersion: hostInfo.serverVersion } : {}),
+          };
+        },
+      },
       lanDirect: {
         isEnabled: () => readLanDirectEnabled(),
         listEndpoints: () => resolveLanDirectEndpoints(activeBaseOrigin || options.base),
@@ -2581,14 +2680,14 @@ const routes = Effect.gen(function* () {
             const existing = devicesMeta[deviceId];
             devicesMeta[deviceId] = {
               apnsEnv: existing?.apnsEnv ?? "production",
-              bundleId: existing?.bundleId ?? "eat.didyou.cobyte",
+              bundleId: existing?.bundleId ?? "eat.didyou.raylane",
               registeredAt: existing?.registeredAt ?? 0,
               status: "push_token_invalid",
             };
             return true;
           });
         },
-        defaultBundleId: "eat.didyou.cobyte",
+        defaultBundleId: "eat.didyou.raylane",
         client: directApnsClient,
       },
     });
@@ -2645,7 +2744,7 @@ const routes = Effect.gen(function* () {
         await startRelayTunnel(gateway, relayConfig.url, relayConfig.hostToken, {
           environmentId: host.environmentId,
           preserveRouteToken: true,
-          retryInitialConnect: options.isAutoResume === true,
+          retryInitialConnect: options.isAutoResume ? true : "network",
         });
       }
       if (current !== gateway) throw new Error("Superseded.");
@@ -2772,7 +2871,7 @@ const routes = Effect.gen(function* () {
       const currentWindow = Math.floor(nowMs / DESKTOP_BOOTSTRAP_TOKEN_WINDOW_MS);
       for (const window of [currentWindow - 1, currentWindow, currentWindow + 1]) {
         const derived = NodeCrypto.createHmac("sha256", config.desktopBootstrapSecret)
-          .update(`t3-desktop-bootstrap:${window}`)
+          .update(`raylane-desktop-bootstrap:${window}`)
           .digest("hex");
         if (timingSafeStringEquals(derived, credential)) {
           return true;
@@ -2817,6 +2916,29 @@ const routes = Effect.gen(function* () {
     await waitForStartupRestore();
     if (body.action === "status") return buildStatus(base);
     if (body.action === "diagnostics") return buildDiagnostics(base);
+    if (body.action === "register-peer-tunnel") {
+      const recordBody = body as Record<string, unknown>;
+      const rawEnvId =
+        typeof recordBody.environmentId === "string" ? recordBody.environmentId.trim() : "";
+      const rawUrl = recordBody.url;
+      if (!rawEnvId || (rawUrl !== null && typeof rawUrl !== "string")) {
+        throw new Error("Invalid peer tunnel registration.");
+      }
+      if (Option.isSome(peerLinks)) {
+        await run(peerLinks.value.setLocalTunnel(EnvironmentId.make(rawEnvId), rawUrl));
+      }
+      return { ok: true, registered: Option.isSome(peerLinks) };
+    }
+    if (body.action === "configure-webrtc") {
+      const enabled = (body as Record<string, unknown>).enabled;
+      if (typeof enabled !== "boolean") throw new Error("WebRTC enabled flag must be a boolean.");
+      await withLanDirectConfigLock(async () => {
+        await writeSecretString(WEBRTC_ENABLED_SECRET_NAME, enabled ? "true" : "false");
+        if (!enabled) current?.closeWebRtc();
+      });
+      await audit("remote.webrtc.configured");
+      return buildStatus(base);
+    }
     if (body.action === "configure-lan-direct") {
       const recordBody = body as Record<string, unknown>;
       if (typeof recordBody.enabled !== "boolean") {
@@ -2827,6 +2949,7 @@ const routes = Effect.gen(function* () {
         await writeSecretString(LAN_DIRECT_ENABLED_SECRET_NAME, enabled ? "true" : "false");
         if (!enabled) {
           current?.clearLanOffer();
+          current?.closeWebRtc();
         }
       });
       await audit("remote.lan_direct.configured");
@@ -2834,7 +2957,7 @@ const routes = Effect.gen(function* () {
     }
     if (body.action === "configure-apns") {
       const { validateApnsBundleId, validateApnsPrivateKeyPem, validateApnsTeamOrKeyId } =
-        await import("@cobyte/plugin-remote-gateway");
+        await import("@raylane/plugin-remote-gateway");
       const recordBody = body as Record<string, unknown>;
       if (typeof recordBody.enabled !== "boolean") {
         throw new Error("APNs enabled flag must be a boolean.");
@@ -2876,7 +2999,7 @@ const routes = Effect.gen(function* () {
 
       const host = await resolveHostInfo().catch(() => ({
         environmentId: "local",
-        label: "CoByte Host",
+        label: "Raylane Host",
       }));
       const keyringAccount = apnsProviderKeyringAccount(host.environmentId);
       if (clearPrivateKey) {
@@ -2923,8 +3046,8 @@ const routes = Effect.gen(function* () {
 
       // Never carry an existing operator token across relay origins.
       if (nextUrl !== null && originChanged && suppliedToken === null) {
-        const envUrl = tryNormalizeRelayWebSocketUrl(process.env.COBYTE_REMOTE_RELAY_URL);
-        const envToken = process.env.COBYTE_RELAY_HOST_TOKEN?.trim() || undefined;
+        const envUrl = tryNormalizeRelayWebSocketUrl(process.env.RAYLANE_REMOTE_RELAY_URL);
+        const envToken = process.env.RAYLANE_RELAY_HOST_TOKEN?.trim() || undefined;
         const account = relayKeyringAccount(previousConfig.environmentId, nextUrl);
         const existingForNextOrigin =
           (await readOperatorSecret(account)) ?? (envUrl === nextUrl ? envToken : undefined);
@@ -2934,8 +3057,8 @@ const routes = Effect.gen(function* () {
       }
 
       // Validate the effective post-save token before writing anything when gateway is already enabled.
-      const envUrl = tryNormalizeRelayWebSocketUrl(process.env.COBYTE_REMOTE_RELAY_URL);
-      const envToken = process.env.COBYTE_RELAY_HOST_TOKEN?.trim() || undefined;
+      const envUrl = tryNormalizeRelayWebSocketUrl(process.env.RAYLANE_REMOTE_RELAY_URL);
+      const envToken = process.env.RAYLANE_RELAY_HOST_TOKEN?.trim() || undefined;
       const targetAccount =
         nextUrl !== null ? relayKeyringAccount(previousConfig.environmentId, nextUrl) : null;
       const effectiveToken =
@@ -2959,7 +3082,8 @@ const routes = Effect.gen(function* () {
         const unchanged =
           activeRelay !== null &&
           activeRelay.url === nextUrl &&
-          activeRelay.hostToken === effectiveToken;
+          activeRelay.hostToken === effectiveToken &&
+          gateway.status().relayState?.state !== "error";
         if (!unchanged) {
           const sameOrigin = activeRelay !== null && activeRelay.url === nextUrl;
           await startRelayTunnel(gateway, nextUrl, effectiveToken, {
@@ -3012,14 +3136,14 @@ const routes = Effect.gen(function* () {
     const gateway = current;
     if (!gateway) throw new Error("Remote access is disabled.");
     if (body.action === "test-apns") {
-      const { RemoteError } = await import("@cobyte/plugin-remote-gateway");
+      const { RemoteError } = await import("@raylane/plugin-remote-gateway");
       const meta = await readApnsConfigMeta();
       if (!meta.enabled || !meta.teamId || !meta.keyId || !meta.bundleId) {
         throw new RemoteError(400, "Configure and enable APNs before sending a test push.");
       }
       const host = await resolveHostInfo().catch(() => ({
         environmentId: "local",
-        label: "CoByte Host",
+        label: "Raylane Host",
       }));
       const requestedDeviceId =
         "deviceId" in body && typeof body.deviceId === "string" ? body.deviceId : undefined;
@@ -3038,7 +3162,7 @@ const routes = Effect.gen(function* () {
         const delivery = await gateway.notifyDeviceApns(target.deviceId, {
           eventId,
           eventType: "task_completed",
-          title: "CoByte",
+          title: "Raylane",
           body: "New encrypted notification",
           detail: {
             eventType: "task_completed",
@@ -3063,30 +3187,35 @@ const routes = Effect.gen(function* () {
       };
     }
     if (body.action === "invite") {
-      const invite = await gateway.invite();
       const host = await resolveHostInfo().catch(() => undefined);
       const relayConfig = await resolveRelayConfig();
+      if (
+        (config.mode === "desktop" || relayConfig.url) &&
+        (!relayConfig.url ||
+          !activeRelay ||
+          activeRelay.url !== relayConfig.url ||
+          gateway.status().relayState?.state !== "connected" ||
+          !ROUTE_TOKEN_PATTERN.test(routeToken))
+      ) {
+        const { RemoteError } = await import("@raylane/plugin-remote-gateway");
+        throw new RemoteError(409, "Connect the Relay before pairing.");
+      }
+      const invite = await gateway.invite();
       const fragment = new URLSearchParams({
         code: invite.code,
         hostKey: invite.hostKey,
         signingKey: invite.signingKey,
         expiresAt: String(invite.expiresAt),
       });
-      const inviteRouteToken =
-        routeToken ||
-        (relayConfig.url && host?.environmentId
-          ? await readRuntimeSecret(
-              relayRouteTokenKeyringAccount(host.environmentId, relayConfig.url),
-            )
-          : undefined);
-      if (inviteRouteToken && ROUTE_TOKEN_PATTERN.test(inviteRouteToken)) {
-        fragment.set("routeToken", inviteRouteToken);
+      if (relayConfig.url) {
+        fragment.set("routeToken", routeToken);
+        fragment.set("apiOrigin", new URL(relayConfig.url.replace(/^ws/u, "http")).origin);
       }
       if (host?.label) fragment.set("hostLabel", host.label);
       if (host?.environmentId) fragment.set("environmentId", host.environmentId);
       const relay = relayConfig.url;
       const clientUrl = new URL(
-        process.env.COBYTE_REMOTE_CLIENT_URL ??
+        process.env.RAYLANE_REMOTE_CLIENT_URL ??
           (relay
             ? new URL(relay.replace(/^ws/, "http")).origin + "/"
             : new URL("/remote/", base).href),
@@ -3249,10 +3378,17 @@ const routes = Effect.gen(function* () {
       }).pipe(Effect.catch((e) => Effect.succeed(e)));
     }
     if (Option.isNone(body)) return json({}, 400);
+    // The standalone server keeps its local bootstrap API. Desktop HTTP is a data path only.
+    const ingressKind =
+      config.mode === "desktop" || activeRelay || routeToken
+        ? "lan"
+        : checkLoopbackOriginAndProxy(request, request.headers).ok
+          ? "local"
+          : "server";
     if (!stream)
       return yield* Effect.tryPromise({
         try: async () => {
-          const reply = await gateway.handle(body.value.wire);
+          const reply = await gateway.handle(body.value.wire, ingressKind);
           return body.value.compact
             ? Response.uint8Array(encodeRemoteReply(reply), {
                 headers,
@@ -3265,7 +3401,7 @@ const routes = Effect.gen(function* () {
     // @effect-diagnostics-next-line abortControllerInEffect:off -- The HTTP response body owns cancellation after the route returns.
     const controller = new AbortController();
     const admitted = yield* Effect.tryPromise({
-      try: () => gateway.openEvents(body.value.wire, controller.signal),
+      try: () => gateway.openEvents(body.value.wire, controller.signal, ingressKind),
       catch: responseError,
     }).pipe(Effect.result);
     if (admitted._tag === "Failure") return admitted.failure;
@@ -3311,6 +3447,7 @@ const routes = Effect.gen(function* () {
     "GET",
     "/remote/*",
     Effect.gen(function* () {
+      if (serverOnlyBuild) return Response.empty({ status: 404 });
       yield* Effect.promise(() => waitForStartupRestore());
       if (!current) return Response.empty({ status: 404 });
       const req = yield* HttpServerRequest.HttpServerRequest;
@@ -3343,7 +3480,7 @@ const routes = Effect.gen(function* () {
   ) => {
     const host = await resolveHostInfo().catch(() => ({
       environmentId: "local",
-      label: "CoByte Host",
+      label: "Raylane Host",
     }));
     return {
       ok: true,
@@ -3361,6 +3498,9 @@ const routes = Effect.gen(function* () {
     "/v1/remote/pair",
     Effect.gen(function* () {
       const request = yield* HttpServerRequest.HttpServerRequest;
+      if (config.mode === "desktop" || activeRelay || routeToken) {
+        return json({ error: "Use Relay pairing." }, 403);
+      }
       if (
         request.headers["content-type"]?.split(";")[0]?.trim().toLowerCase() !== "application/json"
       ) {

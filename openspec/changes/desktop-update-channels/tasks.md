@@ -12,8 +12,8 @@
 
 ## 2. 构建元数据
 
-- [x] 2.1 `[verified]` `scripts/build-desktop-artifact.ts` 增加 `--channel`、`--source-branch`、`desktop-build-info.json`（含从 `apps/server/src/persistence/Migrations.ts` 计算的 `databaseMigration`）、非 Preview 全频道（含 `--channel internal`）强校验更新发布配置与 `owner/repo` 格式 `stableUpdateRepository`（`preflightDesktopUpdatePublishConfig` / `MissingDesktopUpdatePublishConfigError`）与 `resolveAppUpdateFeedUrls`，并在 `scripts/prepare-server-compile-cache.cjs` 中向 `app-update.yml` 注入 `betaUpdateFeedUrl` / `internalUpdateFeedUrl` / `stableUpdateRepository`（非 `github` provider 缺少 `COBYTE_APP_UPDATE_STABLE_REPOSITORY` 时 fail-fast，Preview 构建不生成 `app-update.yml`）；`scripts/build-desktop-artifact.test.ts` 与 `scripts/merge-release-update-manifests.test.ts` 全部通过。
-- [x] 2.2 `[verified]` `.github/workflows/release.yml` 与 `.github/workflows/release-desktop.yml` 已在仓库侧完成四类发布路径、受信任分支（`main` / `develop` / `release/*`）与 `publish_feed` 门控隔离（非受信任分支或 `publish_feed=false` 走无 `environment`、无签名密钥、无 OIDC 的隔离无签名构建，不推送在线 feed；`publish_feed=true` 强制 Windows Azure Trusted Signing / macOS Developer ID 签名与 `Get-AuthenticodeSignature` + `publisherName` 强校验）、`Stable` Windows x64 原生 `windows-2025` 构建与 Authenticode 校验、`databaseMigration` 透传至 `beta.json` 与 Internal promote、OIDC staging/promote 对接（含每目标 `desktop-build-info.json` 必传校验）以及 `COBYTE_DESKTOP_BETA_UPDATE_URL` / `COBYTE_DESKTOP_INTERNAL_UPDATE_URL` / `COBYTE_DESKTOP_INTERNAL_UPDATE_FEED_URL` 变量透传（注：GitHub Environment `desktop-beta-build` 已就绪；线上 `desktop-internal-build` / `desktop-internal-publish` Environments、外部 Relay URL 变量与商业签名证书归属运维部署项）。
+- [x] 2.1 `[verified]` `scripts/build-desktop-artifact.ts` 增加 `--channel`、`--source-branch`、`desktop-build-info.json`（含从 `apps/server/src/persistence/Migrations.ts` 计算的 `databaseMigration`）、非 Preview 全频道（含 `--channel internal`）强校验更新发布配置与 `owner/repo` 格式 `stableUpdateRepository`（`preflightDesktopUpdatePublishConfig` / `MissingDesktopUpdatePublishConfigError`）与 `resolveAppUpdateFeedUrls`，并在 `scripts/prepare-server-compile-cache.cjs` 中向 `app-update.yml` 注入 `betaUpdateFeedUrl` / `internalUpdateFeedUrl` / `stableUpdateRepository`（非 `github` provider 缺少 `RAYLANE_APP_UPDATE_STABLE_REPOSITORY` 时 fail-fast，Preview 构建不生成 `app-update.yml`）；`scripts/build-desktop-artifact.test.ts` 与 `scripts/merge-release-update-manifests.test.ts` 全部通过。
+- [x] 2.2 `[verified]` `.github/workflows/release.yml` 与 `.github/workflows/release-desktop.yml` 已在仓库侧完成四类发布路径、受信任分支（`main` / `develop` / `release/*`）与 `publish_feed` 门控隔离（非受信任分支或 `publish_feed=false` 走无 `environment`、无签名密钥、无 OIDC 的隔离无签名构建，不推送在线 feed；`publish_feed=true` 强制 Windows Azure Trusted Signing / macOS Developer ID 签名与 `Get-AuthenticodeSignature` + `publisherName` 强校验）、`Stable` Windows x64 原生 `windows-2025` 构建与 Authenticode 校验、`databaseMigration` 透传至 `beta.json` 与 Internal promote、OIDC staging/promote 对接（含每目标 `desktop-build-info.json` 必传校验）以及 `RAYLANE_DESKTOP_BETA_UPDATE_URL` / `RAYLANE_DESKTOP_INTERNAL_UPDATE_URL` / `RAYLANE_DESKTOP_INTERNAL_UPDATE_FEED_URL` 变量透传（注：GitHub Environment `desktop-beta-build` 已就绪；线上 `desktop-internal-build` / `desktop-internal-publish` Environments、外部 Relay URL 变量与商业签名证书归属运维部署项）。
 - [ ] 2.3 `[blocked]` 真实商业签名安装包在生产环境的发布签发与外部安装验证：受外部商业代码签名证书与生产发布流程阻塞（仓库内 `scripts/build-desktop-artifact.test.ts` 与 `scripts/merge-release-update-manifests.test.ts` 已完整覆盖打包配置、`local-package.json` 与 `app-update.yml` 注入单测）。
 
 ## 3. 桌面设置与更新流程
@@ -36,7 +36,7 @@
 
 ## 6. 数据保护与兼容
 
-- [x] 6.1 `[verified]` 频道切换与设备凭据读写仅维护 `desktop-settings.json`，不触碰 `~/.cobyte/userdata`；损坏字段按 `optionalReadableKey` 隔离丢弃、整文件损坏回退默认设置且不覆盖原文件（`DesktopAppSettings.test.ts` 已验证）。
+- [x] 6.1 `[verified]` 频道切换与设备凭据读写仅维护 `desktop-settings.json`，不触碰 `~/.raylane/userdata`；损坏字段按 `optionalReadableKey` 隔离丢弃、整文件损坏回退默认设置且不覆盖原文件（`DesktopAppSettings.test.ts` 已验证）。
 - [x] 6.2 `[verified]` Stable→`latest` 兼容路径在 contracts / desktop / web 全链路保留，旧 `nightly` 优雅回退默认频道，Preview 仍保持无 `app-update.yml` / 无公开 feed 语义。
 
 ## 7. 门禁
@@ -45,7 +45,7 @@
 - [x] 7.2 `[verified]` 运行 `node scripts/check-zero-telemetry.ts` 通过。
 - [x] 7.3 `[verified]` 运行 `node scripts/i18n-check.ts` 通过。
 - [x] 7.4 `[verified]` 运行 `vp fmt`、`vp fmt --check`、`vp lint --quiet`、`vp run knip:check` 通过。
-- [x] 7.5 `[verified]` 运行受影响包 `typecheck`（`@cobyte/contracts`、`@cobyte/shared`、`@cobyte/desktop`、`@cobyte/web`、`@cobyte/scripts`）及全部受影响测试套件通过。
+- [x] 7.5 `[verified]` 运行受影响包 `typecheck`（`@raylane/contracts`、`@raylane/shared`、`@raylane/desktop`、`@raylane/web`、`@raylane/scripts`）及全部受影响测试套件通过。
 
 ---
 
@@ -54,5 +54,5 @@
 仓库内代码、UI、10 语言文案、自托管 `infra/internal-release-relay` 服务与回环端到端测试已全部收口；后续上线生产 Internal 渠道仅需运维完成以下外部部署配置：
 
 1. 将 `infra/internal-release-relay` 部署至公网主机并配置 HTTPS/TLS 反向代理与域名（参考 `infra/internal-release-relay/README.md`）。
-2. 在 GitHub 仓库配置 `desktop-internal-build` / `desktop-internal-publish` Environments、`COBYTE_DESKTOP_INTERNAL_UPDATE_URL` / `COBYTE_DESKTOP_INTERNAL_UPDATE_FEED_URL` 变量，以及 Windows/macOS 商业代码签名证书。
+2. 在 GitHub 仓库配置 `desktop-internal-build` / `desktop-internal-publish` Environments、`RAYLANE_DESKTOP_INTERNAL_UPDATE_URL` / `RAYLANE_DESKTOP_INTERNAL_UPDATE_FEED_URL` 变量，以及 Windows/macOS 商业代码签名证书。
 3. 使用真实签名安装包完成公网 TLS 环境的最终实机更新冒烟验收。

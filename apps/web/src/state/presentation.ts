@@ -1,10 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentPresentation } from "@cobyte/client-runtime/connection";
+import type { EnvironmentPresentation } from "@raylane/client-runtime/connection";
 import {
   createEnvironmentPresentationAtoms,
   createEnvironmentSummaryAtoms,
-} from "@cobyte/client-runtime/state/presentation";
-import type { EnvironmentId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/state/presentation";
+import type { EnvironmentId } from "@raylane/contracts";
 import { Atom } from "effect/reactivity";
 
 import { environmentCatalog } from "../connection/catalog";

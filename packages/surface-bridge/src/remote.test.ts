@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { computeSha256HexWeb } from "@cobyte/plugin-ui-renderer/moduleProtocol";
+import { computeSha256HexWeb } from "@raylane/plugin-ui-renderer/moduleProtocol";
 import { buildRemoteDeepLink, parseRemoteDeepLink, validatePushSubscription } from "./index.ts";
 import {
   base64url,
@@ -144,44 +144,44 @@ const GOLDEN_VECTOR = {
   deviceKey:
     "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEUadYCDOJjqGxg8vXNQpAmQeMbvHB4Y6XDNdoMDXyXn0BEFInErC1p8_wgWhUhphKlOaDHtrEbnNg-p2DSnqBoQ",
   signingKey: "MCowBQYDK2VwAyEAu5S8y2b6A7k4D1r8T3v0X5z9N2q6W4e1R7y3U8i0O2M",
-  inviteCode: "cobyte-pair-golden-code-v1",
+  inviteCode: "raylane-pair-golden-code-v1",
   deviceId: "11111111-2222-4333-8444-555555555555",
   expiresAt: 1_760_000_060_000,
   sharedSecretHex: "ccfc261f58193c98ca4ad4a53bbac6f0ee29bc4d48438090446908622ca79af6",
-  transcriptDigestHex: "a89bf588eaa4b6e266b3ef525b0a3d6011a1f03fd8b9fb5bd99755bbebcba251",
-  saltHex: "c5d5e8a18d044623a36cea173578bfd0d33231a608135790f43542a402722fc9",
-  toHostHex: "bcf8b397ed1210eeee052cb30c4dd629419f0d02904d412e163ac9ce107a4fb2",
-  toClientHex: "4feca76f4f6ebb484ab8af8b92b4d60a85d18a42f77632f4a7bc5e6def4fc93d",
-  sasBitsHex: "ebf5f5d8",
-  sas: "765016",
+  transcriptDigestHex: "19d7da6811f101313c85b1cf24c9bf3de191ff3886be24f8707e565b6a27d3bc",
+  saltHex: "f79173c0f77cc90c5c69952d6cffbcdb7faf23e6df80d39a25efb5f03926138f",
+  toHostHex: "ec43558471be2f04361fde33e3b638312b1d3f55b495426175065a72cc43d8c8",
+  toClientHex: "4713faa8a0520eed8dd8be49c9955268c5434e3ba0e6f4fa88bfb3f0e36af3d8",
+  sasBitsHex: "9b477f48",
+  sas: "154120",
   pairProofIv: Uint8Array.from([
     0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b,
   ]),
-  pairProof: "AAECAwQFBgcICQoL0T40FMqmgqhxNai3IOPprw",
+  pairProof: "AAECAwQFBgcICQoLVjC9WlriDFiNBFCmCbGRqA",
   reqTime: 1_760_000_000_000,
   reqTimeBeHex: "00000199c82cc000",
   reqIv: Uint8Array.from([0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b]),
   reqNonce: "EBESExQVFhcYGRob",
   reqAadJson:
-    '["cobyte.req.v1","11111111-2222-4333-8444-555555555555","EBESExQVFhcYGRob",1760000000000]',
+    '["raylane.req.v1","11111111-2222-4333-8444-555555555555","EBESExQVFhcYGRob",1760000000000]',
   reqAadHex:
-    "5b22636f627974652e7265712e7631222c2231313131313131312d323232322d343333332d383434342d353535353535353535353535222c2245424553457851564668635947526f62222c313736303030303030303030305d",
-  reqBody: "QHwLNM7BgVreiDSRlKjzSX6Aheyuowbh4IMc6G25lbw4G4b1rQpUVzbCCu82CZNC",
+    "5b227261796c616e652e7265712e7631222c2231313131313131312d323232322d343333332d383434342d353535353535353535353535222c2245424553457851564668635947526f62222c313736303030303030303030305d",
+  reqBody: "1Aj4cn8XtTieEyajfL04w5h3VOrIUepXA0NkP4XDKUmgormlPiCL0vcIROkvCJ36",
   reqProof:
-    "OEb9-aot2UrPYjfZqKOGCWuJPMxYz3aZUQcsIfE1-7JDLc4NI5PG3M74AZOUeixih28OW1oWYGaHX4iFZ6ngXg",
+    "bk-brpqL8WJLJeooVDfSd7cw_jy-BVTHoryaSw0rTtu2O7OwBpU5Bd2KR8yRUYQqtIrV1MEIrQoLr5ecF6Qbcg",
   replyIv: Uint8Array.from([
     0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b,
   ]),
   replyIvB64u: "ICEiIyQlJicoKSor",
   replyAadJson:
-    '["cobyte.reply.v1","cobyte.req.v1","11111111-2222-4333-8444-555555555555","EBESExQVFhcYGRob",1760000000000]',
+    '["raylane.reply.v1","raylane.req.v1","11111111-2222-4333-8444-555555555555","EBESExQVFhcYGRob",1760000000000]',
   replyAadHex:
-    "5b22636f627974652e7265706c792e7631222c22636f627974652e7265712e7631222c2231313131313131312d323232322d343333332d383434342d353535353535353535353535222c2245424553457851564668635947526f62222c313736303030303030303030305d",
-  replyBody: "y_fpOHz39l6v8J0u9n_3qWG2wjeUfDo18fxhY-Ns2f1iUfo",
+    "5b227261796c616e652e7265706c792e7631222c227261796c616e652e7265712e7631222c2231313131313131312d323232322d343333332d383434342d353535353535353535353535222c2245424553457851564668635947526f62222c313736303030303030303030305d",
+  replyBody: "JwP__oq3fQBSIpPJYjkg_gc5nkljbDrJDL-i6g-dqSeFVuI",
   frameC1Hex:
-    "c131313131313131312d323232322d343333332d383434342d35353535353535353535353500000199c82cc000101112131415161718191a1b3846fdf9aa2dd94acf6237d9a8a386096b893ccc58cf769951072c21f135fbb2432dce0d2393c6dccef80193947a2c62876f0e5b5a166066875f888567a9e05e407c0b34cec1815ade88349194a8f3497e8085ecaea306e1e0831ce86db995bc381b86f5ad0a545736c20aef36099342",
+    "c131313131313131312d323232322d343333332d383434342d35353535353535353535353500000199c82cc000101112131415161718191a1b6e4f9bae9a8bf1624b25ea285437d277b730fe3cbe0554c7a2bc9a4b0d2b4edbb63bb3b006953905dd8a47cc9151842ab48ad5d4c108ad0a0baf979c17a41b72d408f8727f17b5389e1326a37cbd38c3987754eac851ea570343643f85c32949a0a2b9a53e208bd2f70844e92f089dfa",
   frameC2Hex:
-    "c2202122232425262728292a2bcbf7e9387cf7f65eaff09d2ef67ff7a961b6c237947c3a35f1fc6163e36cd9fd6251fa",
+    "c2202122232425262728292a2b2703fffe8ab77d00522293c9623920fe07399e49636c3ac90cbfa2ea0f9da9278556e2",
 } as const;
 
 const utf8Encoder = new TextEncoder();
@@ -269,7 +269,7 @@ async function createGoldenSessions() {
 }
 
 describe("surface-bridge Track 0 cross-language golden vectors", () => {
-  it("derives cobyte.pair.v1 directional keys and exact 6-char SAS from deterministic inputs", async () => {
+  it("derives raylane.pair.v1 directional keys and exact 6-char SAS from deterministic inputs", async () => {
     const [hostPub, clientPub, devicePub] = await Promise.all([
       crypto.subtle.importKey(
         "jwk",
@@ -307,7 +307,7 @@ describe("surface-bridge Track 0 cross-language golden vectors", () => {
 
     const transcript = utf8Encoder.encode(
       JSON.stringify([
-        "cobyte.pair.v1",
+        "raylane.pair.v1",
         GOLDEN_VECTOR.hostKey,
         GOLDEN_VECTOR.signingKey,
         GOLDEN_VECTOR.clientKey,
@@ -348,9 +348,9 @@ describe("surface-bridge Track 0 cross-language golden vectors", () => {
     expect(hostSession.deviceId).toBe(GOLDEN_VECTOR.deviceId);
   });
 
-  it("builds cobyte.req.v1 AAD JSON with exact bytes matching remote.ts openRequest", async () => {
+  it("builds raylane.req.v1 AAD JSON with exact bytes matching remote.ts openRequest", async () => {
     const aadJson = JSON.stringify([
-      "cobyte.req.v1",
+      "raylane.req.v1",
       GOLDEN_VECTOR.deviceId,
       GOLDEN_VECTOR.reqNonce,
       GOLDEN_VECTOR.reqTime,
@@ -382,10 +382,10 @@ describe("surface-bridge Track 0 cross-language golden vectors", () => {
     });
   });
 
-  it("builds cobyte.reply.v1 AAD JSON with exact bytes matching remote.ts openReply", async () => {
+  it("builds raylane.reply.v1 AAD JSON with exact bytes matching remote.ts openReply", async () => {
     const aadJson = JSON.stringify([
-      "cobyte.reply.v1",
-      "cobyte.req.v1",
+      "raylane.reply.v1",
+      "raylane.req.v1",
       GOLDEN_VECTOR.deviceId,
       GOLDEN_VECTOR.reqNonce,
       GOLDEN_VECTOR.reqTime,

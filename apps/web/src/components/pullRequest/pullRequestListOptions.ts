@@ -1,4 +1,4 @@
-import type { PullRequestInvolvement, PullRequestListState } from "@cobyte/contracts";
+import type { PullRequestInvolvement, PullRequestListState } from "@raylane/contracts";
 import {
   CalendarArrowDownIcon,
   CalendarArrowUpIcon,

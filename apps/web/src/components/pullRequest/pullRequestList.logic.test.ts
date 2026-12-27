@@ -1,11 +1,11 @@
-import { SourceControlProviderKind } from "@cobyte/contracts";
+import { SourceControlProviderKind } from "@raylane/contracts";
 import type {
   EnvironmentId,
   ProjectId,
   PullRequestAction,
   PullRequestListEntry,
   PullRequestSummary,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -55,10 +55,10 @@ function entry(
     provider: SourceControlProviderKind.make("github"),
     host: "github.com",
     projectId: "project-1",
-    projectTitle: "cobyte",
-    repository: "kaku1210/CoByte",
+    projectTitle: "raylane",
+    repository: "imTingFeng/Raylane",
     title: "Add the pull requests page",
-    url: `https://github.com/kaku1210/CoByte/pull/${overrides.number}`,
+    url: `https://github.com/imTingFeng/Raylane/pull/${overrides.number}`,
     author: { login: "octocat", name: null, avatarUrl: null },
     headBranch: `feat/branch-${overrides.number}`,
     baseBranch: "main",
@@ -102,7 +102,7 @@ describe("visible pull request line-count targets", () => {
     );
     expect([...keys]).toEqual([secondKey]);
     expect(pullRequestStatsBatches(entriesByKey, keys)[0]?.input.refs).toEqual([
-      { projectId: "project-1", repository: "kaku1210/CoByte", number: 2 },
+      { projectId: "project-1", repository: "imTingFeng/Raylane", number: 2 },
     ]);
   });
 
@@ -412,10 +412,26 @@ describe("remembered pull request list controls", () => {
     };
   };
 
+  it("reads older pull request filters without writing to the old key", () => {
+    const storage = makeStorage();
+    const older = { involvement: "all", state: "open", q: "old filter" } as const;
+    storage.setItem("t3.pullRequests.preferences", JSON.stringify(older));
+    expect(readPullRequestListPreferences(storage)).toEqual(older);
+    expect(storage.getItem("raylane.pullRequests.preferences")).toBeNull();
+    const current = { ...older, q: "new filter" };
+    writePullRequestListPreferences(current, storage);
+    expect(readPullRequestListPreferences(storage)).toEqual(current);
+    expect(storage.getItem("t3.pullRequests.preferences")).toBe(JSON.stringify(older));
+  });
+
   // regression: #9188 corrupt stored list controls broke the page
   it("falls back to the default controls when storage is corrupt", () => {
     const storage = makeStorage();
-    storage.setItem("t3.pullRequests.preferences", "{not json");
+    storage.setItem(
+      "t3.pullRequests.preferences",
+      JSON.stringify({ involvement: "all", state: "open", q: "previous" }),
+    );
+    storage.setItem("raylane.pullRequests.preferences", "{not json");
     expect(readPullRequestListPreferences(storage)).toEqual({ involvement: "all", state: "open" });
   });
 
@@ -701,7 +717,7 @@ describe("pull request list overrides", () => {
   const entry = (number: number, state: "open" | "closed" | "merged") =>
     ({
       host: "github.com",
-      repository: "kaku1210/CoByte",
+      repository: "imTingFeng/Raylane",
       number,
       state,
       isDraft: false,

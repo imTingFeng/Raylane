@@ -1,5 +1,5 @@
-import { scopeProjectRef, scopeThreadRef } from "@cobyte/client-runtime/environment";
-import { type DesktopBridge, EnvironmentId, ProjectId, ThreadId } from "@cobyte/contracts";
+import { scopeProjectRef, scopeThreadRef } from "@raylane/client-runtime/environment";
+import { type DesktopBridge, EnvironmentId, ProjectId, ThreadId } from "@raylane/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {

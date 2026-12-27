@@ -1,5 +1,5 @@
-import { mediaKindFromPath } from "@cobyte/shared/mediaPreview";
-import { mediaUrlReference } from "@cobyte/client-runtime/media-reference";
+import { mediaKindFromPath } from "@raylane/shared/mediaPreview";
+import { mediaUrlReference } from "@raylane/client-runtime/media-reference";
 import type { ExpandedImageItem, ExpandedImagePreview } from "./ExpandedImagePreview";
 import { resolveExternalWebLinkHost } from "./externalLinkContextMenu";
 import { resolveProtocolRelativeMediaUrl } from "../media/mediaContent";

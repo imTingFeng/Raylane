@@ -1,5 +1,5 @@
-import { type ServerLifecycleWelcomePayload } from "@cobyte/contracts";
-import { scopedProjectKey, scopeProjectRef } from "@cobyte/client-runtime/environment";
+import { type ServerLifecycleWelcomePayload } from "@raylane/contracts";
+import { scopedProjectKey, scopeProjectRef } from "@raylane/client-runtime/environment";
 import {
   Outlet,
   Link,
@@ -15,13 +15,11 @@ import { CheckIcon, CopyIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { APP_DISPLAY_NAME, APP_VERSION } from "../branding";
-import { AppSidebarLayout } from "../components/AppSidebarLayout";
-import { CommandPalette } from "../components/CommandPalette";
+import { V2RootApp } from "../v2/shell/V2RootApp";
 import { AddProjectToMachineDialogHost } from "../components/AddProjectToMachineDialog";
 import { ConfirmDialogHost } from "../components/ConfirmDialogHost";
 import { WorktreeLayoutApprovalDialogHost } from "../components/WorktreeLayoutApprovalDialogHost";
 import { FirstRunGate } from "../components/onboarding/FirstRunGate";
-import { LegacyMigrationStartupPrompt } from "../components/plugin/LegacyMigrationStartupPrompt";
 import { SshPasswordPromptDialog } from "../components/desktop/SshPasswordPromptDialog";
 import { SnapShotCoordinator } from "../components/desktop/SnapShotCoordinator";
 import { DesktopAppActivationCoordinator } from "../components/desktop/DesktopAppActivationCoordinator";
@@ -42,7 +40,7 @@ import {
   deriveLogicalProjectKeyFromSettings,
   derivePhysicalProjectKeyFromPath,
   selectProjectGroupingSettings,
-} from "@cobyte/client-runtime/state/project-grouping";
+} from "@raylane/client-runtime/state/project-grouping";
 import { useUiStateStore } from "../uiStateStore";
 import { configureClientTracing } from "../observability/clientTracing";
 import { resolveInitialServerAuthGateState } from "../environments/primary";
@@ -86,7 +84,7 @@ export const Route = createRootRoute({
       shouldResumeSnapShotSetupOnStartup() &&
       location.pathname !== "/settings/snap-shot"
     ) {
-      throw redirect({ to: "/settings/snap-shot", replace: true });
+      throw redirect({ to: "/settings/$", params: { _splat: "snap-shot" }, replace: true });
     }
     return {
       authGateState,
@@ -176,7 +174,6 @@ function RootRouteBranch() {
         </>
       ) : null}
       {isElectron ? <RunningThreadKeepAlive /> : null}
-      {primaryEnvironmentAuthenticated ? <LegacyMigrationStartupPrompt /> : null}
       <SshPasswordPromptDialog />
       <SnapShotCoordinator />
       <ReopenClosedViewShortcut />
@@ -188,12 +185,9 @@ function RootRouteBranch() {
     </>
   );
   const appShell = (
-    <CommandPalette>
-      {/* Setup starts with an empty workspace, so the Welcome page has no thread list. */}
-      <AppSidebarLayout showSidebar={!isWelcome}>
-        <Outlet />
-      </AppSidebarLayout>
-    </CommandPalette>
+    <V2RootApp showSidebar={!isWelcome}>
+      <Outlet />
+    </V2RootApp>
   );
 
   return (
@@ -303,7 +297,7 @@ function errorDetails(error: unknown): string {
   try {
     return JSON.stringify(error, null, 2);
   } catch {
-    // oxlint-disable-next-line cobyte/no-untranslated-copy -- error report pasted into bug reports
+    // oxlint-disable-next-line raylane/no-untranslated-copy -- error report pasted into bug reports
     return "No additional error details are available.";
   }
 }
@@ -386,7 +380,7 @@ function EventRouter({
     })().catch(() => undefined);
   });
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- expands the bootstrap project in the UI store and navigates the router on a server welcome
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- expands the bootstrap project in the UI store and navigates the router on a server welcome
   useEffect(() => {
     handleWelcome(serverWelcome);
   }, [serverWelcome]);

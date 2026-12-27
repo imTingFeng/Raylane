@@ -1,7 +1,7 @@
 import type {
   OrchestrationV2ProjectedTurnItem,
   OrchestrationV2ThreadProjection,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import { restoreSnapshotBodies } from "./orchestrationV2DedupedBodies.ts";
 

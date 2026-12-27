@@ -1,5 +1,5 @@
-import type { ProjectEntry } from "@cobyte/contracts";
-import { normalizeSearchQuery } from "@cobyte/shared/searchRanking";
+import type { ProjectEntry } from "@raylane/contracts";
+import { normalizeSearchQuery } from "@raylane/shared/searchRanking";
 
 export const PROJECT_FILE_PICKER_RESULT_LIMIT = 200;
 

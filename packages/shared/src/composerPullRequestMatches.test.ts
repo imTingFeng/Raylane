@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import type { ThreadPullRequestKey, ThreadPullRequestLink } from "@cobyte/contracts";
+import type { ThreadPullRequestKey, ThreadPullRequestLink } from "@raylane/contracts";
 
 import {
   composerPullRequestsFromLinks,

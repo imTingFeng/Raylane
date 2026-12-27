@@ -28,7 +28,7 @@ import {
   type TaskDurationMetrics,
   type TaskSubscriptionAllocation,
   type ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import { canonicalizeObservedModel } from "./coordinatorEvidence.ts";
 import { intervalDuration } from "./threadUsage.ts";

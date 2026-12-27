@@ -3,7 +3,7 @@ import {
   type DesktopTelemetryRequestDesktopUpdate,
   type DesktopUpdateRemoteOutcome,
   type DesktopUpdateState,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Duration from "effect/Duration";
 import * as Clock from "effect/Clock";
 import * as Deferred from "effect/Deferred";
@@ -11,8 +11,8 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
-import { desktopUpdateChannelOf } from "@cobyte/shared/cliRelease";
-import { compareSemverVersions } from "@cobyte/shared/semver";
+import { desktopUpdateChannelOf } from "@raylane/shared/cliRelease";
+import { compareSemverVersions } from "@raylane/shared/semver";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 

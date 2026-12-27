@@ -1,10 +1,10 @@
-import { AuthDiagnosticsReadScope } from "@cobyte/contracts";
-import { AuthEnvironmentMaintainScope } from "@cobyte/contracts";
+import { AuthDiagnosticsReadScope } from "@raylane/contracts";
+import { AuthEnvironmentMaintainScope } from "@raylane/contracts";
 import type {
   EnvironmentId,
   ResourceTelemetryHistoryInput,
   ResourceTelemetrySnapshot,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Cause from "effect/Cause";
 import { msg, useMessages } from "gt-react";
 

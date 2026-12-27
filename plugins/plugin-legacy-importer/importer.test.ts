@@ -9,6 +9,7 @@ import * as NodeSqlite from "node:sqlite";
 import { assert, describe, expect, it } from "vite-plus/test";
 
 import { acquireKernelExclusiveFileLock } from "../../packages/shared/src/externalTunnelLauncher.ts";
+import { symlinksSupported } from "../../packages/shared/src/testing/symlinks.ts";
 
 import {
   discoverLegacySourcesReadOnly,
@@ -144,8 +145,161 @@ function createLegacyFixture(baseDir: string, label: string) {
 }
 
 describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
+  it("limits provider secrets to the same files during scan and import, preserving server identity", async () => {
+    const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-provider-import-"));
+    try {
+      const baseDir = NodePath.join(root, ".cobyte");
+      const targetStateDir = NodePath.join(root, ".raylane", "userdata");
+      const source = NodePath.join(baseDir, "userdata", "secrets");
+      const target = NodePath.join(targetStateDir, "secrets");
+      NodeFS.mkdirSync(NodePath.join(source, "nested"), { recursive: true });
+      NodeFS.mkdirSync(target, { recursive: true });
+      for (const name of ["server-signing-key.bin", "mcp-oauth-signing-key.bin"]) {
+        NodeFS.writeFileSync(NodePath.join(source, name), "old");
+        NodeFS.writeFileSync(NodePath.join(target, name), "current");
+      }
+      NodeFS.writeFileSync(NodePath.join(source, "nested", "provider-env-ignored.bin"), "ignored");
+      NodeFS.writeFileSync(
+        NodePath.join(source, "provider-env-test.bin.pre-import.bak"),
+        "ignored",
+      );
+      const scan = () =>
+        scanLegacySourceReadOnly({ baseDir }).categories.find((c) => c.category === "secrets");
+      expect(scan()?.available).toBe(false);
+      for (const name of ["provider-env-test.bin", "provider-config-test.bin"]) {
+        NodeFS.writeFileSync(NodePath.join(source, name), "test");
+      }
+      expect(scan()).toMatchObject({ available: true, fileCount: 2, totalBytes: 8 });
+      const result = await runLegacyReadOnlyImport({
+        sourceBaseDir: baseDir,
+        targetStateDir,
+        categories: ["secrets"],
+        overwrite: true,
+      });
+      expect(result.outcomes[0]).toMatchObject({ filesCopied: 2, bytesCopied: 8 });
+      expect(NodeFS.readdirSync(target).sort()).toEqual([
+        "mcp-oauth-signing-key.bin",
+        "provider-config-test.bin",
+        "provider-env-test.bin",
+        "server-signing-key.bin",
+      ]);
+      for (const name of ["server-signing-key.bin", "mcp-oauth-signing-key.bin"]) {
+        expect(NodeFS.readFileSync(NodePath.join(target, name), "utf8")).toBe("current");
+      }
+    } finally {
+      NodeFS.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("imports selected CoByte preferences without replacing the paired server or staging its history", async () => {
+    const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-selective-"));
+    try {
+      const sourceRoot = NodePath.join(home, ".cobyte");
+      const source = createLegacyFixture(sourceRoot, "source");
+      const target = createLegacyFixture(NodePath.join(home, ".raylane"), "target");
+      const keybindings = NodePath.join(target, "keybindings.json");
+      const pair = NodePath.join(target, "secrets", "server-signing-key.bin");
+      const db = NodePath.join(target, "statev2.sqlite");
+      NodeFS.writeFileSync(keybindings, "previous bindings");
+      NodeFS.writeFileSync(pair, "target identity");
+      NodeFS.writeFileSync(
+        NodePath.join(source, "secrets", "server-signing-key.bin"),
+        "source identity",
+      );
+      const before = (dir: string) =>
+        ["settings.json", "keybindings.json", "statev2.sqlite", "usage-estimates.sqlite"].map(
+          (name) => NodeFS.readFileSync(NodePath.join(dir, name)),
+        );
+      const sourceSnapshot = before(source);
+      const targetSnapshot = before(target);
+
+      expect(inferLegacySourceBrand(source)).toBe("cobyte");
+      expect(inferLegacySourceBrand(NodePath.join(home, ".cobyte-copy"))).toBe("custom");
+      expect(discoverLegacySourcesReadOnly(home)).toContainEqual(
+        expect.objectContaining({
+          brand: "cobyte",
+          baseDir: sourceRoot,
+          exists: true,
+          threadCount: 2,
+        }),
+      );
+      const report = await runLegacyReadOnlyImport({
+        sourceBaseDir: sourceRoot,
+        targetStateDir: target,
+        categories: ["keybindings"],
+        overwrite: true,
+        deferLockedStateDb: true,
+      });
+      expect(report.sourceBrand).toBe("cobyte");
+      expect(report.outcomes).toMatchObject([{ category: "keybindings", status: "imported" }]);
+      expect(NodeFS.readFileSync(keybindings)).toEqual(sourceSnapshot[1]);
+      const backup = keybindings + ".pre-import.bak";
+      expect(NodeFS.readFileSync(backup, "utf8")).toBe("previous bindings");
+      NodeFS.copyFileSync(backup, keybindings);
+      expect(before(target)).toEqual(targetSnapshot);
+
+      const skipped = await runLegacyReadOnlyImport({
+        sourceBaseDir: sourceRoot,
+        targetStateDir: target,
+        categories: ["stateDb", "usageDb"],
+        overwrite: false,
+        deferLockedStateDb: true,
+      });
+      expect(skipped.outcomes.map((item) => item.status)).toEqual([
+        "skipped-exists",
+        "skipped-exists",
+      ]);
+      expect(skipped.restartRequired).toBe(false);
+      expect(applyPendingStateDbImportIfPresent(target)).toBe(false);
+      expect(NodeFS.readFileSync(pair, "utf8")).toBe("target identity");
+      expect(before(target)).toEqual(targetSnapshot);
+      const history = new NodeSqlite.DatabaseSync(db, { readOnly: true });
+      try {
+        expect(
+          history
+            .prepare("SELECT title FROM orchestration_v2_projection_threads WHERE id = 'thr-1'")
+            .get()?.title,
+        ).toBe("Thread A (target)");
+      } finally {
+        history.close();
+      }
+      expect(before(source)).toEqual(sourceSnapshot);
+    } finally {
+      NodeFS.rmSync(home, { recursive: true, force: true });
+    }
+  });
+
+  it("preserves pending database snapshots when a new import forbids overwrites", async () => {
+    const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-pending-"));
+    try {
+      const sourceBaseDir = NodePath.join(home, ".cobyte");
+      createLegacyFixture(sourceBaseDir, "pending");
+      const targetStateDir = NodePath.join(home, ".raylane", "userdata");
+      NodeFS.mkdirSync(targetStateDir, { recursive: true });
+      const pending = ["statev2.sqlite", "usage-estimates.sqlite"].map((name) =>
+        NodePath.join(targetStateDir, name + ".pending-import"),
+      );
+      for (const path of pending) NodeFS.writeFileSync(path, "previously approved");
+      const report = await runLegacyReadOnlyImport({
+        sourceBaseDir,
+        targetStateDir,
+        categories: ["stateDb", "usageDb"],
+        deferLockedStateDb: true,
+        overwrite: false,
+      });
+      expect(report.outcomes.map((outcome) => outcome.status)).toEqual([
+        "skipped-exists",
+        "skipped-exists",
+      ]);
+      for (const path of pending)
+        expect(NodeFS.readFileSync(path, "utf8")).toBe("previously approved");
+    } finally {
+      NodeFS.rmSync(home, { recursive: true, force: true });
+    }
+  });
+
   it("auto-discovers ~/.bytedock, ~/.t3-plus, and ~/.t3, verifies shared compatibility, excludes telemetry, and leaves sources strictly read-only", async () => {
-    const fakeHome = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-import-home-"));
+    const fakeHome = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-import-home-"));
     try {
       const t3Dir = NodePath.join(fakeHome, ".t3");
       const t3PlusDir = NodePath.join(fakeHome, ".t3-plus");
@@ -154,7 +308,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
 
       // 1. Auto-discovery checks ~/.bytedock, ~/.t3-plus, and ~/.t3 via the exact same schema scanner
       const discovered = discoverLegacySourcesReadOnly(fakeHome);
-      assert.strictEqual(discovered.length, 3);
+      assert.strictEqual(discovered.length, 4);
       assert.strictEqual(discovered[0]?.brand, "bytedock");
       assert.strictEqual(discovered[0]?.exists, false);
 
@@ -176,8 +330,8 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
       const beforePlusSettingsHash = hashFile(NodePath.join(plusUserdata, "settings.json"));
       const beforeT3SettingsHash = hashFile(NodePath.join(t3Userdata, "settings.json"));
 
-      // 2. Import from T3 Code Plus into isolated CoByte target (online staged DB mode + ACP runtime)
-      const targetPlusRoot = NodePath.join(fakeHome, ".cobyte-from-plus");
+      // 2. Import from T3 Code Plus into isolated Raylane target (online staged DB mode + ACP runtime)
+      const targetPlusRoot = NodePath.join(fakeHome, ".raylane-from-plus");
       const targetPlus = NodePath.join(targetPlusRoot, "userdata");
       NodeFS.mkdirSync(targetPlus, { recursive: true });
       assert.isFalse(hasLegacyImportReceipt(targetPlus));
@@ -295,7 +449,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
       assert.strictEqual(promotedScan.threadCount, 2);
 
       // 3. Import from standard T3 Code (~/.t3) with the exact same importer (direct offline DB mode)
-      const targetT3 = NodePath.join(fakeHome, ".cobyte-from-t3", "userdata");
+      const targetT3 = NodePath.join(fakeHome, ".raylane-from-t3", "userdata");
       const t3Report = await runLegacyReadOnlyImport({
         sourceBaseDir: t3Dir,
         sourceBrand: "t3",
@@ -323,8 +477,8 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
     }
   });
 
-  it("discovers ~/.bytedock first, infers brand by exact path segments, and imports read-only into ~/.cobyte without mutating source", async () => {
-    const fakeHome = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-bytedock-home-"));
+  it("discovers ~/.bytedock first, infers brand by exact path segments, and imports read-only into ~/.raylane without mutating source", async () => {
+    const fakeHome = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-bytedock-home-"));
     try {
       const byteDockDir = NodePath.join(fakeHome, ".bytedock");
       const byteDockUserdata = createLegacyFixture(byteDockDir, "bytedock");
@@ -341,7 +495,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
       );
 
       const discovered = discoverLegacySourcesReadOnly(fakeHome);
-      assert.strictEqual(discovered.length, 3);
+      assert.strictEqual(discovered.length, 4);
       assert.strictEqual(discovered[0]?.brand, "bytedock");
       assert.strictEqual(discovered[0]?.exists, true);
       assert.strictEqual(discovered[0]?.schemaCompatible, true);
@@ -353,7 +507,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
       const beforeKeybindingsHash = hashFile(NodePath.join(byteDockUserdata, "keybindings.json"));
       const beforeDbHash = hashFile(NodePath.join(byteDockUserdata, "statev2.sqlite"));
 
-      const targetRoot = NodePath.join(fakeHome, ".cobyte");
+      const targetRoot = NodePath.join(fakeHome, ".raylane");
       const targetUserdata = NodePath.join(targetRoot, "userdata");
       const report = await runLegacyReadOnlyImport({
         sourceBaseDir: byteDockDir,
@@ -409,7 +563,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
   });
 
   it("supplements missing Antigravity account tokens from sibling legacy sources and snapshots WAL conversations + brain cleanly", async () => {
-    const fakeHome = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-agy-full-"));
+    const fakeHome = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-agy-full-"));
     try {
       const defaultHash = NodeCrypto.createHash("sha256").update("antigravity").digest("hex");
       const secondHash = NodeCrypto.createHash("sha256")
@@ -565,7 +719,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
         assert.isTrue(sessionsCat?.available);
         assert.include(sessionsCat?.detail ?? "", "1 Antigravity profile");
 
-        const targetUserdata = NodePath.join(fakeHome, ".cobyte", "userdata");
+        const targetUserdata = NodePath.join(fakeHome, ".raylane", "userdata");
         const report = await runLegacyReadOnlyImport({
           sourceBaseDir: byteDockDir,
           sourceBrand: "bytedock",
@@ -661,8 +815,8 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
     }
   });
 
-  it("read-only migrates legacy tunnel/{bin,config}, writes hardened cobyte-tunnel launcher, and rewrites settings.json with 0 source mutations", async () => {
-    const fakeHome = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-import-tunnel-"));
+  it("read-only migrates legacy tunnel/{bin,config}, writes hardened raylane-tunnel launcher, and rewrites settings.json with 0 source mutations", async () => {
+    const fakeHome = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-import-tunnel-"));
     try {
       const legacyRoot = NodePath.join(fakeHome, ".t3");
       const legacyUserdata = NodePath.join(legacyRoot, "userdata");
@@ -721,7 +875,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
       });
       const before = snapshotHashes();
 
-      const targetRoot = NodePath.join(fakeHome, ".cobyte");
+      const targetRoot = NodePath.join(fakeHome, ".raylane");
       const targetUserdata = NodePath.join(targetRoot, "userdata");
       const report = await runLegacyReadOnlyImport({
         sourceBaseDir: legacyRoot,
@@ -749,15 +903,15 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
 
       const isWin = resolveAcpPlatformArch().startsWith("win32-");
       const expectedEntry = isWin
-        ? NodePath.join(targetTunnelDir, "cobyte-tunnel.ps1")
-        : NodePath.join(targetTunnelDir, "cobyte-tunnel.sh");
+        ? NodePath.join(targetTunnelDir, "raylane-tunnel.ps1")
+        : NodePath.join(targetTunnelDir, "raylane-tunnel.sh");
       expect(NodeFS.existsSync(expectedEntry)).toBe(true);
       const launcherContent = NodeFS.readFileSync(expectedEntry, "utf8");
       expect(launcherContent).toContain("3781");
       expect(launcherContent).toContain("3774");
       expect(launcherContent).toContain("sv-us-01");
       if (isWin) {
-        expect(NodeFS.existsSync(NodePath.join(targetTunnelDir, "cobyte-tunnel.cmd"))).toBe(true);
+        expect(NodeFS.existsSync(NodePath.join(targetTunnelDir, "raylane-tunnel.cmd"))).toBe(true);
         expect(launcherContent).toContain("PROC_THREAD_ATTRIBUTE_JOB_LIST");
       }
 
@@ -771,7 +925,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
         readonly sshTarget: string;
       };
       expect(meta).toEqual({
-        healthUrl: "https://pc.example.com/.well-known/cobyte/environment",
+        healthUrl: "https://pc.example.com/.well-known/raylane/environment",
         allowLegacyEnvironmentFallback: true,
         mode: "ssh",
         remotePort: 3781,
@@ -790,10 +944,10 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
       };
       expect(importedSettings.externalTunnel.entryPath).toBe(expectedEntry);
       expect(importedSettings.externalTunnel.logPath).toBe(
-        NodePath.join(targetTunnelDir, "logs", "cobyte-tunnel.log"),
+        NodePath.join(targetTunnelDir, "logs", "raylane-tunnel.log"),
       );
       expect(importedSettings.externalTunnel.healthUrl).toBe(
-        "https://pc.example.com/.well-known/cobyte/environment",
+        "https://pc.example.com/.well-known/raylane/environment",
       );
     } finally {
       NodeFS.rmSync(fakeHome, { recursive: true, force: true });
@@ -801,7 +955,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
   });
 
   it("Finding 9 & 10: aborts with 0 legacy writes on target junction/symlink escape, and preserves 100% of existing target files & settings.json when overwrite is false", async () => {
-    const fakeHome = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-import-f910-"));
+    const fakeHome = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-import-f910-"));
     try {
       const legacyRoot = NodePath.join(fakeHome, ".t3");
       const legacyUserdata = NodePath.join(legacyRoot, "userdata");
@@ -824,7 +978,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
       );
 
       // Directory junction at <targetRoot>/tunnel/config pointing into <legacyRoot>/tunnel/config must abort with 0 writes.
-      const escapeTargetRoot = NodePath.join(fakeHome, ".cobyte-escape");
+      const escapeTargetRoot = NodePath.join(fakeHome, ".raylane-escape");
       const escapeTargetUserdata = NodePath.join(escapeTargetRoot, "userdata");
       const escapeTargetTunnel = NodePath.join(escapeTargetRoot, "tunnel");
       NodeFS.mkdirSync(escapeTargetUserdata, { recursive: true });
@@ -856,7 +1010,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
       }
 
       // Atomic overwrite: false against pre-existing target tunnel config & settings.json preserves 100% of existing files.
-      const preserveRoot = NodePath.join(fakeHome, ".cobyte-preserve");
+      const preserveRoot = NodePath.join(fakeHome, ".raylane-preserve");
       const preserveUserdata = NodePath.join(preserveRoot, "userdata");
       const preserveTunnel = NodePath.join(preserveRoot, "tunnel");
       NodeFS.mkdirSync(preserveUserdata, { recursive: true });
@@ -868,7 +1022,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
           externalTunnel: {
             enabled: true,
             entryPath: NodePath.join(preserveTunnel, "custom-launcher.ps1"),
-            healthUrl: "https://custom.example.com/.well-known/cobyte/environment",
+            healthUrl: "https://custom.example.com/.well-known/raylane/environment",
           },
         },
         null,
@@ -876,7 +1030,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
       );
       const customHy2Raw = "server: custom-vps:443\nauth: custom-pw\n";
       const customMetaRaw =
-        '{"healthUrl":"https://custom.example.com/.well-known/cobyte/environment","remotePort":9999}';
+        '{"healthUrl":"https://custom.example.com/.well-known/raylane/environment","remotePort":9999}';
       NodeFS.writeFileSync(
         NodePath.join(preserveUserdata, "settings.json"),
         customSettingsRaw,
@@ -912,12 +1066,12 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
       expect(NodeFS.readFileSync(NodePath.join(preserveTunnel, "tunnel-meta.json"), "utf8")).toBe(
         customMetaRaw,
       );
-      expect(NodeFS.existsSync(NodePath.join(preserveTunnel, "cobyte-tunnel.ps1"))).toBe(false);
-      expect(NodeFS.existsSync(NodePath.join(preserveTunnel, "cobyte-tunnel.sh"))).toBe(false);
+      expect(NodeFS.existsSync(NodePath.join(preserveTunnel, "raylane-tunnel.ps1"))).toBe(false);
+      expect(NodeFS.existsSync(NodePath.join(preserveTunnel, "raylane-tunnel.sh"))).toBe(false);
 
       // Round-2 Finding 7 & 9:
       // (a) settings.json only pre-exists (overwrite:false) -> skips tunnel migration & leaves settings untouched.
-      const settingsOnlyRoot = NodePath.join(fakeHome, ".cobyte-settings-only");
+      const settingsOnlyRoot = NodePath.join(fakeHome, ".raylane-settings-only");
       const settingsOnlyUserdata = NodePath.join(settingsOnlyRoot, "userdata");
       const settingsOnlyTunnel = NodePath.join(settingsOnlyRoot, "tunnel");
       NodeFS.mkdirSync(settingsOnlyUserdata, { recursive: true });
@@ -941,7 +1095,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
 
       // (b) tunnel/ only pre-exists, settings.json absent (overwrite:false) -> leaves tunnel untouched AND
       // newly copied settings.json has zero legacy .t3 externalTunnel paths!
-      const tunnelOnlyRoot = NodePath.join(fakeHome, ".cobyte-tunnel-only");
+      const tunnelOnlyRoot = NodePath.join(fakeHome, ".raylane-tunnel-only");
       const tunnelOnlyUserdata = NodePath.join(tunnelOnlyRoot, "userdata");
       const tunnelOnlyTunnel = NodePath.join(tunnelOnlyRoot, "tunnel");
       NodeFS.mkdirSync(tunnelOnlyUserdata, { recursive: true });
@@ -1013,7 +1167,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
         }),
         "utf8",
       );
-      const freshQueryRoot = NodePath.join(fakeHome, ".cobyte-query-fresh");
+      const freshQueryRoot = NodePath.join(fakeHome, ".raylane-query-fresh");
       const freshQueryUserdata = NodePath.join(freshQueryRoot, "userdata");
       await runLegacyReadOnlyImport({
         sourceBaseDir: legacyQueryRoot,
@@ -1026,7 +1180,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
         NodeFS.readFileSync(NodePath.join(freshQueryRoot, "tunnel", "tunnel-meta.json"), "utf8"),
       ) as { healthUrl: string; allowLegacyEnvironmentFallback: boolean };
       expect(migratedMeta.healthUrl).toBe(
-        "https://pc.example.com/.well-known/cobyte/environment?token=abc",
+        "https://pc.example.com/.well-known/raylane/environment?token=abc",
       );
       expect(migratedMeta.allowLegacyEnvironmentFallback).toBe(true);
     } finally {
@@ -1035,7 +1189,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
   });
 
   it("Round-3 Findings 8 & 9: persists allowLegacyHealthFallback on healthUrl-only import, prechecks lower target junctions BEFORE mkdirSync, and publishes settings.json atomically with wx", async () => {
-    const fakeHome = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-import-r3-"));
+    const fakeHome = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-import-r3-"));
     try {
       // Finding 8: healthUrl-only legacy workspace (no tunnel/ dir, blank entryPath) persists
       // allowLegacyHealthFallback: true in settings.json while upgrading /.well-known/t3/environment?x=1.
@@ -1053,7 +1207,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
         }),
         "utf8",
       );
-      const targetHealthOnlyRoot = NodePath.join(fakeHome, ".cobyte-health-only");
+      const targetHealthOnlyRoot = NodePath.join(fakeHome, ".raylane-health-only");
       const targetHealthOnlyUserdata = NodePath.join(targetHealthOnlyRoot, "userdata");
       await runLegacyReadOnlyImport({
         sourceBaseDir: legacyHealthOnlyRoot,
@@ -1073,7 +1227,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
       };
       expect(migratedHealthOnly.externalTunnel.entryPath).toBe("");
       expect(migratedHealthOnly.externalTunnel.healthUrl).toBe(
-        "https://host.example.com/.well-known/cobyte/environment?x=1",
+        "https://host.example.com/.well-known/raylane/environment?x=1",
       );
       expect(migratedHealthOnly.externalTunnel.allowLegacyHealthFallback).toBe(true);
       expect(NodeFS.existsSync(NodePath.join(targetHealthOnlyRoot, "tunnel"))).toBe(false);
@@ -1101,7 +1255,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
 
       // Finding 9a: lower derived tunnel/config junction when targetStateDir does NOT exist yet ->
       // rejected BEFORE first mkdirSync so 0 target dirs (targetStateDir) are created!
-      const precheckRoot = NodePath.join(fakeHome, ".cobyte-r3-precheck");
+      const precheckRoot = NodePath.join(fakeHome, ".raylane-r3-precheck");
       const precheckUserdata = NodePath.join(precheckRoot, "userdata");
       const precheckTunnel = NodePath.join(precheckRoot, "tunnel");
       NodeFS.mkdirSync(precheckTunnel, { recursive: true });
@@ -1130,7 +1284,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
 
       // Finding 9b: settings.json created concurrently right before non-overwrite wx publish ->
       // existing settings.json 100% preserved and 0 staged tunnel files committed!
-      const raceRoot = NodePath.join(fakeHome, ".cobyte-r3-race");
+      const raceRoot = NodePath.join(fakeHome, ".raylane-r3-race");
       const raceUserdata = NodePath.join(raceRoot, "userdata");
       const raceTunnel = NodePath.join(raceRoot, "tunnel");
       const concurrentSettingsBytes = JSON.stringify({
@@ -1160,7 +1314,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
   });
 
   it("Round-4 Findings 5 & 6: prechecks all 8 derived log paths (target + source symlinks) before first mkdirSync, stages atomically, rolls back on publish conflict, and recovers from interrupted mid-asset commit on overwrite:false retry", async () => {
-    const fakeHome = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-r4-imp-"));
+    const fakeHome = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-r4-imp-"));
     try {
       const legacyRoot = NodePath.join(fakeHome, ".t3");
       const legacyUserdata = NodePath.join(legacyRoot, "userdata");
@@ -1192,53 +1346,55 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
       });
       const sourceBefore = snapshotSource();
 
-      // 1) Finding 5a: Symlink at one of the 8 derived target log paths (logs/ssh-fwd.err.log) rejected BEFORE first mkdirSync!
-      const badTargetRoot = NodePath.join(fakeHome, ".cobyte-r4-log-target");
-      const badTargetUserdata = NodePath.join(badTargetRoot, "userdata");
-      const badTargetLogs = NodePath.join(badTargetRoot, "tunnel", "logs");
-      const outsideTargetFile = NodePath.join(fakeHome, "outside-log.txt");
-      NodeFS.writeFileSync(outsideTargetFile, "untouched", "utf8");
-      NodeFS.mkdirSync(badTargetLogs, { recursive: true });
-      const badTargetLogLink = NodePath.join(badTargetLogs, "ssh-fwd.err.log");
-      NodeFS.symlinkSync(outsideTargetFile, badTargetLogLink, "file");
-      try {
-        expect(NodeFS.existsSync(badTargetUserdata)).toBe(false);
-        await expect(
-          runLegacyReadOnlyImport({
-            sourceBaseDir: legacyRoot,
-            sourceBrand: "t3",
-            targetStateDir: badTargetUserdata,
-            categories: ["settings"],
-            overwrite: true,
-          }),
-        ).rejects.toThrow(/symbolic link|reparse|escapes/i);
-        expect(NodeFS.existsSync(badTargetUserdata)).toBe(false);
-      } finally {
-        NodeFS.unlinkSync(badTargetLogLink);
-      }
+      // 1) Finding 5a & 5b: Symlinked target/source tunnel logs rejected BEFORE first mkdirSync!
+      if (symlinksSupported) {
+        const badTargetRoot = NodePath.join(fakeHome, ".raylane-r4-log-target");
+        const badTargetUserdata = NodePath.join(badTargetRoot, "userdata");
+        const badTargetLogs = NodePath.join(badTargetRoot, "tunnel", "logs");
+        const outsideTargetFile = NodePath.join(fakeHome, "outside-log.txt");
+        NodeFS.writeFileSync(outsideTargetFile, "untouched", "utf8");
+        NodeFS.mkdirSync(badTargetLogs, { recursive: true });
+        const badTargetLogLink = NodePath.join(badTargetLogs, "ssh-fwd.err.log");
+        NodeFS.symlinkSync(outsideTargetFile, badTargetLogLink, "file");
+        try {
+          expect(NodeFS.existsSync(badTargetUserdata)).toBe(false);
+          await expect(
+            runLegacyReadOnlyImport({
+              sourceBaseDir: legacyRoot,
+              sourceBrand: "t3",
+              targetStateDir: badTargetUserdata,
+              categories: ["settings"],
+              overwrite: true,
+            }),
+          ).rejects.toThrow(/symbolic link|reparse|escapes/i);
+          expect(NodeFS.existsSync(badTargetUserdata)).toBe(false);
+        } finally {
+          NodeFS.unlinkSync(badTargetLogLink);
+        }
 
-      // 2) Finding 5b: Symlinked log file in source tunnel/logs rejected BEFORE first mkdirSync!
-      const badSrcLogLink = NodePath.join(legacyTunnel, "logs", "frpc.err.log");
-      NodeFS.symlinkSync(outsideTargetFile, badSrcLogLink, "file");
-      const srcLinkTargetUserdata = NodePath.join(fakeHome, ".cobyte-r4-src-log", "userdata");
-      try {
-        await expect(
-          runLegacyReadOnlyImport({
-            sourceBaseDir: legacyRoot,
-            sourceBrand: "t3",
-            targetStateDir: srcLinkTargetUserdata,
-            categories: ["settings"],
-            overwrite: true,
-          }),
-        ).rejects.toThrow(/source log.*symlink/i);
-        expect(NodeFS.existsSync(srcLinkTargetUserdata)).toBe(false);
-      } finally {
-        NodeFS.unlinkSync(badSrcLogLink);
+        // 2) Finding 5b: Symlinked log file in source tunnel/logs rejected BEFORE first mkdirSync!
+        const badSrcLogLink = NodePath.join(legacyTunnel, "logs", "frpc.err.log");
+        NodeFS.symlinkSync(outsideTargetFile, badSrcLogLink, "file");
+        const srcLinkTargetUserdata = NodePath.join(fakeHome, ".raylane-r4-src-log", "userdata");
+        try {
+          await expect(
+            runLegacyReadOnlyImport({
+              sourceBaseDir: legacyRoot,
+              sourceBrand: "t3",
+              targetStateDir: srcLinkTargetUserdata,
+              categories: ["settings"],
+              overwrite: true,
+            }),
+          ).rejects.toThrow(/source log.*symlink/i);
+          expect(NodeFS.existsSync(srcLinkTargetUserdata)).toBe(false);
+        } finally {
+          NodeFS.unlinkSync(badSrcLogLink);
+        }
       }
 
       // 3) Finding 6a: Failure at settings staging leaves 0 target settings/tunnel files written.
-      const failSettingsUserdata = NodePath.join(fakeHome, ".cobyte-r4-fail-s", "userdata");
-      const failSettingsTunnel = NodePath.join(fakeHome, ".cobyte-r4-fail-s", "tunnel");
+      const failSettingsUserdata = NodePath.join(fakeHome, ".raylane-r4-fail-s", "userdata");
+      const failSettingsTunnel = NodePath.join(fakeHome, ".raylane-r4-fail-s", "tunnel");
       await expect(
         runLegacyReadOnlyImport({
           sourceBaseDir: legacyRoot,
@@ -1255,8 +1411,8 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
       expect(NodeFS.existsSync(failSettingsTunnel)).toBe(false);
 
       // 4) Finding 6b: Failure at asset staging leaves 0 target settings/tunnel files written.
-      const failAssetUserdata = NodePath.join(fakeHome, ".cobyte-r4-fail-a", "userdata");
-      const failAssetTunnel = NodePath.join(fakeHome, ".cobyte-r4-fail-a", "tunnel");
+      const failAssetUserdata = NodePath.join(fakeHome, ".raylane-r4-fail-a", "userdata");
+      const failAssetTunnel = NodePath.join(fakeHome, ".raylane-r4-fail-a", "tunnel");
       await expect(
         runLegacyReadOnlyImport({
           sourceBaseDir: legacyRoot,
@@ -1273,7 +1429,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
       expect(NodeFS.existsSync(failAssetTunnel)).toBe(false);
 
       // 5) Finding 6c: Raced publish EEXIST conflict commits 0 tunnel assets and preserves existing settings.json!
-      const conflictRoot = NodePath.join(fakeHome, ".cobyte-r4-conflict");
+      const conflictRoot = NodePath.join(fakeHome, ".raylane-r4-conflict");
       const conflictUserdata = NodePath.join(conflictRoot, "userdata");
       const conflictTunnel = NodePath.join(conflictRoot, "tunnel");
       const winnerSettings = JSON.stringify({ theme: "external-race-winner" });
@@ -1301,7 +1457,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
 
       // 6) Finding 6d: Interrupted mid-asset commit leaves `.tunnel-import-pending.json`, and retry with
       //    `overwrite: false` recovers completely and cleans up `.tunnel-import-pending.json`!
-      const retryRoot = NodePath.join(fakeHome, ".cobyte-r4-retry");
+      const retryRoot = NodePath.join(fakeHome, ".raylane-r4-retry");
       const retryUserdata = NodePath.join(retryRoot, "userdata");
       const retryTunnel = NodePath.join(retryRoot, "tunnel");
       await expect(
@@ -1352,7 +1508,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
         };
       };
       expect(recoveredSettings.externalTunnel.healthUrl).toBe(
-        "https://r4.example.com/.well-known/cobyte/environment",
+        "https://r4.example.com/.well-known/raylane/environment",
       );
       expect(recoveredSettings.externalTunnel.allowLegacyHealthFallback).toBe(true);
 
@@ -1364,7 +1520,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
   });
 
   it("Round-5 Items 5, 8, 9: kernel-released .import.lock across killed subprocess, validated transaction journal with canonicalSourceRoot + per-asset SHA-256 rollback, and leading-dash sshTarget rejection", async () => {
-    const fakeHome = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-r5-importer-"));
+    const fakeHome = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-r5-importer-"));
     try {
       const legacyRootA = NodePath.join(fakeHome, ".t3-a");
       const legacyUserdataA = NodePath.join(legacyRootA, "userdata");
@@ -1424,7 +1580,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
         `$DefaultSshTarget = '-oProxyCommand=calc'\n`,
         "utf8",
       );
-      const badSshTargetUserdata = NodePath.join(fakeHome, ".cobyte-bad-ssh", "userdata");
+      const badSshTargetUserdata = NodePath.join(fakeHome, ".raylane-bad-ssh", "userdata");
       await expect(
         runLegacyReadOnlyImport({
           sourceBaseDir: badSshLegacyRoot,
@@ -1437,7 +1593,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
       expect(NodeFS.existsSync(NodePath.join(badSshTargetUserdata, "settings.json"))).toBe(false);
 
       // Item 8: Real killed child subprocess releases kernel `.import.lock` immediately.
-      const killLockRoot = NodePath.join(fakeHome, ".cobyte-kill-lock");
+      const killLockRoot = NodePath.join(fakeHome, ".raylane-kill-lock");
       const killLockUserdata = NodePath.join(killLockRoot, "userdata");
       const killLockPath = NodePath.join(killLockUserdata, ".import.lock");
       NodeFS.mkdirSync(killLockUserdata, { recursive: true });
@@ -1526,7 +1682,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
       }
 
       // Item 9a: Corrupted journal & mismatched canonicalSourceRoot throw without modifying ANY target file.
-      const badJournalRoot = NodePath.join(fakeHome, ".cobyte-bad-journal");
+      const badJournalRoot = NodePath.join(fakeHome, ".raylane-bad-journal");
       const badJournalUserdata = NodePath.join(badJournalRoot, "userdata");
       const badJournalTunnel = NodePath.join(badJournalRoot, "tunnel");
       NodeFS.mkdirSync(badJournalUserdata, { recursive: true });
@@ -1572,7 +1728,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
       expect(NodeFS.existsSync(badJournalTunnel)).toBe(false);
 
       // Item 9b: Recovery conflict with unrelated/modified target file rolls back ONLY digest-verified createdAssets.
-      const recConflictRoot = NodePath.join(fakeHome, ".cobyte-rec-conflict");
+      const recConflictRoot = NodePath.join(fakeHome, ".raylane-rec-conflict");
       const recConflictUserdata = NodePath.join(recConflictRoot, "userdata");
       const recConflictTunnel = NodePath.join(recConflictRoot, "tunnel");
       await expect(
@@ -1632,7 +1788,7 @@ describe("Unified ByteDock, T3 Code Plus & T3 Code Read-Only Importer", () => {
       ).toBe(false);
 
       // Item 9c: First-time overwrite:false mid-commit EEXIST rolls back ONLY digest-verified createdAssets.
-      const raceFileRoot = NodePath.join(fakeHome, ".cobyte-race-file");
+      const raceFileRoot = NodePath.join(fakeHome, ".raylane-race-file");
       const raceFileUserdata = NodePath.join(raceFileRoot, "userdata");
       const raceFileTunnel = NodePath.join(raceFileRoot, "tunnel");
       let racedTargetPath = "";

@@ -1,4 +1,4 @@
-import { OrchestrationGetWorkflowScriptError } from "@cobyte/contracts";
+import { OrchestrationGetWorkflowScriptError } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import { readContainedWorkflowFile } from "./workflowFileRead.ts";
 

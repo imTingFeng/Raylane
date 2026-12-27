@@ -1,7 +1,7 @@
 import type {
-  CoByteNotificationsPlugin,
-  CoByteSecureKeyPlugin,
-  CoByteSurfacePlugin,
+  RaylaneNotificationsPlugin,
+  RaylaneSecureKeyPlugin,
+  RaylaneSurfacePlugin,
 } from "./nativePlugins.ts";
 import type {
   PushNotificationPayload,
@@ -11,13 +11,13 @@ import type {
 } from "./types.ts";
 
 export interface NativeSurfacePlugins {
-  readonly secureKey: CoByteSecureKeyPlugin;
-  readonly notifications: CoByteNotificationsPlugin;
-  readonly surface: CoByteSurfacePlugin;
+  readonly secureKey: RaylaneSecureKeyPlugin;
+  readonly notifications: RaylaneNotificationsPlugin;
+  readonly surface: RaylaneSurfacePlugin;
 }
 
-const DEVICE_KEY_ALIAS = "dev.cobyte.mobile.device-pop";
-const DEEP_LINK_PREFIX = "cobyte://open";
+const DEVICE_KEY_ALIAS = "dev.raylane.mobile.device-pop";
+const DEEP_LINK_PREFIX = "raylane://open";
 
 function deepLinkFor(target: PushNotificationPayload["target"]): string {
   const params = new URLSearchParams();

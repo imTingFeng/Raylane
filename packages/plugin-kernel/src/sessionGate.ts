@@ -20,7 +20,7 @@ export interface ThreadSessionGateService {
 export class ThreadSessionGate extends Context.Service<
   ThreadSessionGate,
   ThreadSessionGateService
->()("@cobyte/plugin-kernel/sessionGate/ThreadSessionGate") {}
+>()("@raylane/plugin-kernel/sessionGate/ThreadSessionGate") {}
 
 export const makeThreadSessionGate = Effect.fn("pluginKernel.makeThreadSessionGate")(function* () {
   const gatesRef = yield* Ref.make(new Map<string, Semaphore.Semaphore>());

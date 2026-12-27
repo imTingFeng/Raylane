@@ -7,7 +7,7 @@ import {
   openThreadWithManyFiles,
   wheelSuggestions,
 } from "./composer-menu.ts";
-import { test, WEB } from "./cobyte.ts";
+import { test, WEB } from "./raylane.ts";
 
 test(
   "After the window shrinks, file suggestions wheel up to a first suggestion the pointer can pick",

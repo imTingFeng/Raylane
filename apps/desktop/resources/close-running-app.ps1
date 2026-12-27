@@ -1,4 +1,4 @@
-# Closes running CoByte processes locking the target or previously registered
+# Closes running Raylane processes locking the target or previously registered
 # install directories before NSIS install/uninstall file operations.
 # Also stops external provider daemons (such as agy.exe) currently parenting a
 # target-directory acp-mcp-bridge process so they do not respawn it mid-upgrade.
@@ -7,6 +7,31 @@ Set-StrictMode -Version Latest
 
 $targetDirs = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
 
+# Also reject nested targets and ancestor swaps before any executable or process scan.
+function Test-ComponentTarget([string]$Directory) {
+    if ([string]::IsNullOrWhiteSpace($Directory)) { return $false }
+    try {
+        $cursor = [IO.DirectoryInfo]::new([IO.Path]::GetFullPath($Directory))
+        $target = $cursor.FullName.TrimEnd('\') + '\'
+        while ($null -ne $cursor) {
+            if ([IO.File]::Exists([IO.Path]::Combine($cursor.FullName, 'components.json')) -or
+                [IO.File]::Exists([IO.Path]::Combine($cursor.FullName, '.components-transaction.json'))) {
+                return $true
+            }
+            if ($cursor.Exists -and ($cursor.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $true }
+            $cursor = $cursor.Parent
+        }
+        $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Raylane.Components'
+        $preview = Get-ItemPropertyValue -LiteralPath $key -Name InstallLocation -ErrorAction SilentlyContinue
+        if ($preview) {
+            $preview = [IO.Path]::GetFullPath($preview).TrimEnd('\') + '\'
+            if ($target.StartsWith($preview, [StringComparison]::OrdinalIgnoreCase) -or
+                $preview.StartsWith($target, [StringComparison]::OrdinalIgnoreCase)) { return $true }
+        }
+    } catch { return $true }
+    return $false
+}
+
 function Add-TargetDirectory([string]$RawPath) {
     if ([string]::IsNullOrWhiteSpace($RawPath)) {
         return
@@ -14,6 +39,7 @@ function Add-TargetDirectory([string]$RawPath) {
     $normalized = $RawPath.Trim().Trim('"').TrimEnd('\')
     # Reject bare drive roots (e.g. "C:") so prefix matching cannot target an entire drive.
     if ($normalized.Length -ge 3) {
+        if (Test-ComponentTarget $normalized) { exit 42 }
         [void]$targetDirs.Add($normalized + '\')
     }
 }
@@ -41,15 +67,15 @@ function Get-OptionalStringProperty($Object, [string]$Name) {
     return [string]$prop.Value
 }
 
-Add-TargetDirectory $env:COBYTE_NSIS_INSTDIR
+Add-TargetDirectory $env:RAYLANE_NSIS_INSTDIR
 
-$appGuid = if ($null -ne $env:COBYTE_NSIS_APP_GUID) { $env:COBYTE_NSIS_APP_GUID } else { '' }
-$appId = if ($null -ne $env:COBYTE_NSIS_APP_ID) { $env:COBYTE_NSIS_APP_ID } else { '' }
-$uninstallKey = if ($null -ne $env:COBYTE_NSIS_UNINSTALL_KEY) { $env:COBYTE_NSIS_UNINSTALL_KEY } else { '' }
-$uninstallExe = if ($null -ne $env:COBYTE_NSIS_UNINSTALL_EXE) { $env:COBYTE_NSIS_UNINSTALL_EXE } else { '' }
-$appExe = if ($null -ne $env:COBYTE_NSIS_APP_EXE) { $env:COBYTE_NSIS_APP_EXE } else { '' }
+$appGuid = if ($null -ne $env:RAYLANE_NSIS_APP_GUID) { $env:RAYLANE_NSIS_APP_GUID } else { '' }
+$appId = if ($null -ne $env:RAYLANE_NSIS_APP_ID) { $env:RAYLANE_NSIS_APP_ID } else { '' }
+$uninstallKey = if ($null -ne $env:RAYLANE_NSIS_UNINSTALL_KEY) { $env:RAYLANE_NSIS_UNINSTALL_KEY } else { '' }
+$uninstallExe = if ($null -ne $env:RAYLANE_NSIS_UNINSTALL_EXE) { $env:RAYLANE_NSIS_UNINSTALL_EXE } else { '' }
+$appExe = if ($null -ne $env:RAYLANE_NSIS_APP_EXE) { $env:RAYLANE_NSIS_APP_EXE } else { '' }
 
-if ($env:COBYTE_NSIS_SKIP_REGISTRY -ne '1') {
+if ($env:RAYLANE_NSIS_SKIP_REGISTRY -ne '1') {
     $uninstallSubkeys = @(
         '\Software\Microsoft\Windows\CurrentVersion\Uninstall',
         '\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
@@ -360,7 +386,7 @@ if ($found.InDir.Count -eq 0) {
     exit 0
 }
 
-# Request a graceful window close first so CoByte can flush state cleanly.
+# Request a graceful window close first so Raylane can flush state cleanly.
 $sentClose = $false
 foreach ($proc in $found.InDir) {
     if ($appExe -and $proc.Name -ine $appExe) {

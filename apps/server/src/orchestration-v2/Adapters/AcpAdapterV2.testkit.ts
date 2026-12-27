@@ -11,9 +11,9 @@ import {
   ProviderDriverKind,
   ProviderReplayEntry,
   type ProviderReplayTranscript,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import type * as DateTime from "effect/DateTime";
-import type * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+import type * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 import * as Effect from "effect/Effect";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as FileSystem from "effect/FileSystem";
@@ -24,9 +24,9 @@ import * as Stream from "effect/Stream";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as EffectAcpErrors from "effect-acp/errors";
 
-import * as AcpSessionRuntime from "@cobyte/provider-acp/server/AcpSessionRuntime";
-import type { ProviderReplayGate } from "@cobyte/provider-testing/replayGate";
-import { ACP_PROTOCOL, type AcpAdapterV2RuntimeInput } from "@cobyte/provider-acp/server/adapter";
+import * as AcpSessionRuntime from "@raylane/provider-acp/server/AcpSessionRuntime";
+import type { ProviderReplayGate } from "@raylane/provider-testing/replayGate";
+import { ACP_PROTOCOL, type AcpAdapterV2RuntimeInput } from "@raylane/provider-acp/server/adapter";
 
 export const AcpReplayTranscript = Schema.Struct({
   provider: ProviderDriverKind,
@@ -228,9 +228,9 @@ export function makeAcpReplayRuntime(input: {
             cwd: runtimeInput.cwd,
             env: {
               ...process.env,
-              COBYTE_ACP_REPLAY_TRANSCRIPT_PATH: transcriptPath,
-              COBYTE_ACP_REPLAY_STATUS_PATH: input.statusPath,
-              COBYTE_ACP_REPLAY_WORKSPACE: runtimeInput.cwd,
+              RAYLANE_ACP_REPLAY_TRANSCRIPT_PATH: transcriptPath,
+              RAYLANE_ACP_REPLAY_STATUS_PATH: input.statusPath,
+              RAYLANE_ACP_REPLAY_WORKSPACE: runtimeInput.cwd,
             },
           },
           authMethodId: "replay",

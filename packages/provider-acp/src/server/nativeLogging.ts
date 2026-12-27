@@ -1,15 +1,15 @@
-import type { ProviderDriverKind, ThreadId } from "@cobyte/contracts";
-import { causeErrorTag } from "@cobyte/shared/observability";
+import type { ProviderDriverKind, ThreadId } from "@raylane/contracts";
+import { causeErrorTag } from "@raylane/shared/observability";
 import * as Cause from "effect/Cause";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 
-import type * as ProviderEventLoggers from "@cobyte/provider-core/server/ProviderEventLoggers";
+import type * as ProviderEventLoggers from "@raylane/provider-core/server/ProviderEventLoggers";
 import {
   structuralProtocolMethod,
   summarizeNativeProtocolPayload,
-} from "@cobyte/provider-core/server/nativeProtocolLogging";
+} from "@raylane/provider-core/server/nativeProtocolLogging";
 import type * as AcpSessionRuntime from "./AcpSessionRuntime.ts";
 
 function formatRequestLogPayload(event: AcpSessionRuntime.AcpSessionRequestLogEvent) {

@@ -8,7 +8,7 @@ import * as NodePath from "node:path";
 import { afterEach, describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
-import type { PluginRegistryDocument, PluginRegistryEntry } from "@cobyte/plugin-sdk/registry";
+import type { PluginRegistryDocument, PluginRegistryEntry } from "@raylane/plugin-sdk/registry";
 import { makePluginConfigService } from "./configService.ts";
 import { createEgressGuard } from "./egressGuard.ts";
 import {
@@ -25,7 +25,7 @@ import { createTarGzArchive } from "./tarExtract.ts";
 
 const tempDirs: string[] = [];
 
-function makeTempRoot(prefix = "cobyte-installer-") {
+function makeTempRoot(prefix = "raylane-installer-") {
   return Effect.promise(async () => {
     const dir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), prefix));
     tempDirs.push(dir);
@@ -81,7 +81,7 @@ function makeSamplePluginTarball(overrides?: {
     },
   };
   const bytes = createTarGzArchive([
-    { path: "package/cobyte-plugin.json", content: JSON.stringify(manifest, null, 2) },
+    { path: "package/raylane-plugin.json", content: JSON.stringify(manifest, null, 2) },
     { path: "package/dist/server.cjs", content: `module.exports = { version: "${version}" };` },
   ]);
   return { manifest, bytes, digest: sha256(bytes) };
@@ -117,7 +117,7 @@ describe("PluginInstaller & Signed Registry", () => {
               assets: [
                 {
                   platform: "darwin-arm64",
-                  url: "https://github.com/kaku1210/CoByte/releases/download/v1.0.0/demo-arm.tgz",
+                  url: "https://github.com/imTingFeng/Raylane/releases/download/v1.0.0/demo-arm.tgz",
                   sha256: "a".repeat(64),
                   sizeBytes: 1024,
                 },
@@ -136,7 +136,7 @@ describe("PluginInstaller & Signed Registry", () => {
               assets: [
                 {
                   platform: "noarch",
-                  url: "https://github.com/kaku1210/CoByte/releases/download/v1.0.0/future.tgz",
+                  url: "https://github.com/imTingFeng/Raylane/releases/download/v1.0.0/future.tgz",
                   sha256: "b".repeat(64),
                   sizeBytes: 512,
                 },
@@ -189,7 +189,7 @@ describe("PluginInstaller & Signed Registry", () => {
 
       const ok = yield* downloadVerifiedPluginTarball({
         pluginId: "official.demo-tool",
-        url: "https://github.com/kaku1210/CoByte/releases/download/v1/demo.tgz",
+        url: "https://github.com/imTingFeng/Raylane/releases/download/v1/demo.tgz",
         expectedSha256: sample.digest,
         egressGuard: guard,
         fetcher: async (url) =>
@@ -206,7 +206,7 @@ describe("PluginInstaller & Signed Registry", () => {
       const badRedirect = yield* Effect.flip(
         downloadVerifiedPluginTarball({
           pluginId: "official.demo-tool",
-          url: "https://github.com/kaku1210/CoByte/releases/download/v1/demo.tgz",
+          url: "https://github.com/imTingFeng/Raylane/releases/download/v1/demo.tgz",
           expectedSha256: sample.digest,
           egressGuard: guard,
           fetcher: async () => ({
@@ -221,7 +221,7 @@ describe("PluginInstaller & Signed Registry", () => {
       const badHash = yield* Effect.flip(
         downloadVerifiedPluginTarball({
           pluginId: "official.demo-tool",
-          url: "https://github.com/kaku1210/CoByte/releases/download/v1/demo.tgz",
+          url: "https://github.com/imTingFeng/Raylane/releases/download/v1/demo.tgz",
           expectedSha256: "0".repeat(64),
           egressGuard: guard,
           fetcher: async () => ({ status: 200, bytes: sample.bytes }),
@@ -286,7 +286,7 @@ describe("PluginInstaller & Signed Registry", () => {
           assets: [
             {
               platform: "noarch",
-              url: "https://github.com/kaku1210/CoByte/releases/download/v1.2.0/demo.tgz",
+              url: "https://github.com/imTingFeng/Raylane/releases/download/v1.2.0/demo.tgz",
               sha256: escalated.digest,
               sizeBytes: escalated.bytes.length,
             },

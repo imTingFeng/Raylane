@@ -1,5 +1,5 @@
-import type { EnvironmentId, PullRequestRef } from "@cobyte/contracts";
-import { squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
+import type { EnvironmentId, PullRequestRef } from "@raylane/contracts";
+import { squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
 import { useAtomValue } from "@effect/atom-react";
 import { msg } from "gt-react";
 import { useState } from "react";

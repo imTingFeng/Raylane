@@ -13,8 +13,8 @@ import { assert, describe, it } from "@effect/vitest";
 import { vi } from "vite-plus/test";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { mergeUsage } from "@cobyte/shared/usageMerge";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { mergeUsage } from "@raylane/shared/usageMerge";
 import {
   EnvironmentId,
   ProviderDriverKind,
@@ -23,7 +23,7 @@ import {
   type UsageSummary,
   type UsageSummaryInput,
   type ServerProvider,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Duration from "effect/Duration";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
@@ -47,7 +47,7 @@ import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
 import * as AntigravityUsage from "../provider/Drivers/AntigravityUsage.ts";
 import * as ProviderHostLive from "../provider/ProviderHostLive.ts";
-import { totalTokens } from "@cobyte/provider-core/server/usage";
+import { totalTokens } from "@raylane/provider-core/server/usage";
 import * as UsageService from "./UsageService.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import { DESKTOP_HOST_SCOPE_ENV, physicalSourceIdOf } from "./usageTranscriptReader.ts";
@@ -642,7 +642,7 @@ describe("UsageService", () => {
               home,
               settings,
               hostname,
-              environment: override === undefined ? {} : { COBYTE_HOST_ID: override },
+              environment: override === undefined ? {} : { RAYLANE_HOST_ID: override },
             }),
           ),
         );
@@ -2996,7 +2996,7 @@ describe("UsageService", () => {
       );
 
       let orphanedAt: number | undefined;
-      // oxlint-disable-next-line cobyte/no-polling-loop-in-tests -- Fixed-count scheduler interruption matrix; each iteration exercises a different interruption point.
+      // oxlint-disable-next-line raylane/no-polling-loop-in-tests -- Fixed-count scheduler interruption matrix; each iteration exercises a different interruption point.
       for (let interruptAt = 1; interruptAt <= 31; interruptAt += 1) {
         const tasks: Array<() => void> = [];
         const dispatcher: Scheduler.SchedulerDispatcher = {

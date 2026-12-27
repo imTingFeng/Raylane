@@ -17,13 +17,13 @@ function resolveApiOrigin(raw: string | undefined): string {
     parsed.hash
   ) {
     throw new Error(
-      "COBYTE_REMOTE_API_ORIGIN must be a bare HTTPS origin such as https://cobyte-relay.example.workers.dev",
+      "RAYLANE_REMOTE_API_ORIGIN must be a bare HTTPS origin such as https://raylane-relay.example.workers.dev",
     );
   }
   return parsed.origin;
 }
 
-const apiOrigin = resolveApiOrigin(process.env.COBYTE_REMOTE_API_ORIGIN);
+const apiOrigin = resolveApiOrigin(process.env.RAYLANE_REMOTE_API_ORIGIN);
 
 const verifiedWorkerDigests = new Set<string>();
 const verifiedChunkHashes = new Map<string, string>();
@@ -136,7 +136,7 @@ function staticHostingHeaders(): Plugin {
 export default defineConfig({
   base: "./",
   define: {
-    __COBYTE_REMOTE_API_ORIGIN__: JSON.stringify(apiOrigin),
+    __RAYLANE_REMOTE_API_ORIGIN__: JSON.stringify(apiOrigin),
   },
   plugins: [
     guardBundle(true),

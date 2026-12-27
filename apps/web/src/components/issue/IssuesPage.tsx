@@ -7,9 +7,9 @@ import {
   issueFilterScopes,
   issueTrackerKey,
   type HeldIssuePage,
-} from "@cobyte/client-runtime/issue-list";
-import { issueTrackerDetailText } from "@cobyte/client-runtime/state/issue-trackers";
-import { issueEntryKey } from "@cobyte/client-runtime/state/issues";
+} from "@raylane/client-runtime/issue-list";
+import { issueTrackerDetailText } from "@raylane/client-runtime/state/issue-trackers";
+import { issueEntryKey } from "@raylane/client-runtime/state/issues";
 import type {
   EnvironmentId,
   IssueInvolvement,
@@ -19,7 +19,7 @@ import type {
   IssueTrackerKind,
   IssueTrackerSummary,
   ProjectId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import {
   ArrowDownUpIcon,
@@ -60,7 +60,7 @@ import { IssueFiltersMenu } from "./IssueListFilterPickers";
 import { issueFilterProjects, issueListTargets, issueProjectKeys } from "./issuesSearch.logic";
 import { PullRequestCompactFilterMenu } from "../pullRequest/PullRequestCompactFilterMenu";
 import { PullRequestsUnavailableState } from "~/components/pullRequest/PullRequestsUnavailableState";
-import { RightPanelTabs } from "~/components/RightPanelTabs";
+import { FramelessDetailTabStrip } from "~/components/pullRequest/pullRequestTabTypes";
 import { WorkspaceBreadcrumb, WorkspaceBreadcrumbItem } from "~/components/WorkspaceBreadcrumb";
 import { WorkspacePageContainer } from "~/components/WorkspacePageContainer";
 import { WorkspacePageHeader } from "~/components/WorkspacePageHeader";
@@ -92,7 +92,7 @@ import {
   type RightPanelSurface,
 } from "~/rightPanelStore";
 import { useAtomCommand } from "~/state/use-atom-command";
-import { squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
+import { squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
 import { useProjects } from "~/state/entities";
 import { useEnvironments, useIssuesSupported } from "~/state/environments";
 import { issueEnvironment, useIssueList } from "~/state/issues";
@@ -132,9 +132,6 @@ const SORT_OPTIONS = [
 ] as const satisfies ReadonlyArray<PullRequestFilterOption<IssueListSort>>;
 
 const PAGE_SIZE = 50;
-const EMPTY_SET: ReadonlySet<string> = new Set();
-const EMPTY_RECORD = {} as const;
-const EMPTY_MAP = new Map<string, string>();
 
 function getShortcutContext() {
   return {
@@ -431,7 +428,7 @@ export function IssuesPage() {
   };
 
   // A link into the page names an issue before any row was pressed.
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- opens the URL-linked issue in the right panel store
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- opens the URL-linked issue in the right panel store
   useEffect(() => {
     if (
       rightPanelRef === null ||
@@ -494,7 +491,7 @@ export function IssuesPage() {
     else toggleRightPanel();
   });
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- subscribes to the document right panel shortcut
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- subscribes to the document right panel shortcut
   useEffect(() => {
     document.addEventListener("keydown", onRightPanelKeyDown);
     return () => document.removeEventListener("keydown", onRightPanelKeyDown);
@@ -508,7 +505,7 @@ export function IssuesPage() {
   const listBody: ReactNode = !issuesSupported ? (
     <PullRequestsUnavailableState
       title={gt("Issues unavailable")}
-      error={gt("Update this environment's CoByte server to browse issues.")}
+      error={gt("Update this environment's Raylane server to browse issues.")}
     />
   ) : noneAnswered && list.isPending ? (
     <PullRequestListGhost />
@@ -770,20 +767,13 @@ export function IssuesPage() {
         renderedSurface &&
         panelEnvironmentId !== null &&
         rightPanelRef !== null ? (
-          <RightPanelTabs
-            mode="inline"
+          <FramelessDetailTabStrip
             open={rightPanelState.isOpen}
-            keybindings={keybindings}
-            getShortcutContext={getShortcutContext}
-            widthStorageKey="cobyte:issue-panel-width"
+            widthStorageKey="raylane:issue-panel-width"
             defaultWidth={typeof window === "undefined" ? 640 : Math.floor(window.innerWidth / 2)}
             surfaces={presence.value?.surfaces ?? []}
             environmentId={panelEnvironmentId}
             activeSurfaceId={renderedSurface.id}
-            pendingSurfaceIds={EMPTY_SET}
-            previewSessions={EMPTY_RECORD}
-            desktopByTabId={EMPTY_RECORD}
-            terminalLabelsById={EMPTY_MAP}
             onActivate={(surface) => {
               useRightPanelStore.getState().activateSurface(rightPanelRef, surface.id);
               selectSurfaceInUrl(surface);
@@ -809,22 +799,6 @@ export function IssuesPage() {
             onMoveSurface={(surfaceId, toIndex) =>
               useRightPanelStore.getState().moveSurface(rightPanelRef, surfaceId, toIndex)
             }
-            onCopyFilePath={() => undefined}
-            onAddBrowser={() => undefined}
-            onAddBrowserInProfile={() => undefined}
-            onAddTerminal={() => undefined}
-            onAddDiff={() => undefined}
-            onAddFiles={() => undefined}
-            onAddPullRequest={() => undefined}
-            onAddPullRequests={() => undefined}
-            onAddDevice={() => undefined}
-            browserAvailable={false}
-            terminalAvailable={false}
-            diffAvailable={false}
-            filesAvailable={false}
-            pullRequestAvailable={false}
-            pullRequestsAvailable={false}
-            deviceAvailable={false}
           >
             <PullRequestMarkdownPanelContext value={rightPanelRef}>
               {renderedSurface.kind === "issue" ? (
@@ -873,7 +847,7 @@ export function IssuesPage() {
                 />
               )}
             </PullRequestMarkdownPanelContext>
-          </RightPanelTabs>
+          </FramelessDetailTabStrip>
         ) : null}
       </div>
     </SidebarInset>

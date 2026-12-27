@@ -1,7 +1,7 @@
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
 import { msg } from "gt-react";
 
-import { resolvePullRequestAuthorFilter } from "@cobyte/contracts";
+import { resolvePullRequestAuthorFilter } from "@raylane/contracts";
 import type {
   EnvironmentId,
   PullRequestListEntry,
@@ -19,10 +19,10 @@ import type {
   PullRequestListState,
   PullRequestState,
   PullRequestSummary,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
-import { isStalePullRequestReply } from "@cobyte/client-runtime/pull-request-reply";
-import { toSortableTimestamp } from "@cobyte/client-runtime/state/thread-sort";
+import { isStalePullRequestReply } from "@raylane/client-runtime/pull-request-reply";
+import { toSortableTimestamp } from "@raylane/client-runtime/state/thread-sort";
 import type { PullRequestListSort } from "./pullRequestListPreferences";
 
 export interface EnvironmentPullRequestEntry extends PullRequestListEntry {

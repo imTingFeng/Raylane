@@ -1,4 +1,4 @@
-import { SecretProviderId, SecretProviderKind } from "@cobyte/contracts";
+import { SecretProviderId, SecretProviderKind } from "@raylane/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 

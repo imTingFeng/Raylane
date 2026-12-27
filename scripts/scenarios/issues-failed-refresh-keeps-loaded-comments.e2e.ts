@@ -1,8 +1,8 @@
 /// <reference lib="dom" />
-import type { IssueComment, IssueDetail, IssueRef } from "@cobyte/contracts";
+import type { IssueComment, IssueDetail, IssueRef } from "@raylane/contracts";
 import { expect } from "e2e";
 
-import { test, WEB } from "./cobyte.ts";
+import { test, WEB } from "./raylane.ts";
 
 test(
   "A failed issue refresh keeps the older comments already loaded",

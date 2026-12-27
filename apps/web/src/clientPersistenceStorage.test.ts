@@ -1,4 +1,4 @@
-import { DEFAULT_CLIENT_SETTINGS } from "@cobyte/contracts";
+import { DEFAULT_CLIENT_SETTINGS } from "@raylane/contracts";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 function createLocalStorageStub(): Storage {
@@ -42,24 +42,24 @@ describe("clientPersistenceStorage", () => {
     "does not treat invalid saved settings as absent: %s",
     async (value) => {
       const testWindow = getTestWindow();
-      testWindow.localStorage.setItem("cobyte:client-settings:v1", value);
+      testWindow.localStorage.setItem("raylane:client-settings:v1", value);
       const { readBrowserClientSettings } = await import("./clientPersistenceStorage");
 
       expect(() => readBrowserClientSettings()).toThrow(
         expect.objectContaining({
           _tag: "LocalStorageOperationError",
           operation: "decode",
-          storageKey: "cobyte:client-settings:v1",
+          storageKey: "raylane:client-settings:v1",
         }),
       );
-      expect(testWindow.localStorage.getItem("cobyte:client-settings:v1")).toBe(value);
+      expect(testWindow.localStorage.getItem("raylane:client-settings:v1")).toBe(value);
     },
   );
 
   it("preserves saved settings across a transient read failure", async () => {
     const testWindow = getTestWindow();
     const settings = { ...DEFAULT_CLIENT_SETTINGS, timestampFormat: "12-hour" as const };
-    testWindow.localStorage.setItem("cobyte:client-settings:v1", JSON.stringify(settings));
+    testWindow.localStorage.setItem("raylane:client-settings:v1", JSON.stringify(settings));
     const write = vi.spyOn(testWindow.localStorage, "setItem");
     const failure = new Error("storage unavailable");
     vi.spyOn(testWindow.localStorage, "getItem").mockImplementationOnce(() => {
@@ -71,7 +71,7 @@ describe("clientPersistenceStorage", () => {
       expect.objectContaining({
         _tag: "LocalStorageOperationError",
         operation: "read",
-        storageKey: "cobyte:client-settings:v1",
+        storageKey: "raylane:client-settings:v1",
         cause: failure,
       }),
     );

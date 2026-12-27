@@ -1,6 +1,6 @@
 import { assert } from "@effect/vitest";
-import type { ProviderReplayTranscript } from "@cobyte/contracts";
-import { normalizeTerminalOutput, terminalOutputPlainText } from "@cobyte/shared/terminalOutput";
+import type { ProviderReplayTranscript } from "@raylane/contracts";
+import { normalizeTerminalOutput, terminalOutputPlainText } from "@raylane/shared/terminalOutput";
 
 import type { OrchestratorV2ScenarioResult } from "../../OrchestratorScenario.ts";
 import {

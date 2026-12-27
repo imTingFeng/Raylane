@@ -1,5 +1,5 @@
 // @effect-diagnostics-next-line nodeBuiltinImport:off - observes the children the launcher spawns with Node built-ins.
-import type * as NodeChildProcess from "node:child_process";
+import * as NodeChildProcess from "node:child_process";
 // @effect-diagnostics-next-line nodeBuiltinImport:off - the free-space probe is a plain Promise callback.
 import * as NodeFS from "node:fs";
 // @effect-diagnostics-next-line nodeBuiltinImport:off - models the service manager reading disk through the launcher's Promise callback.
@@ -8,8 +8,8 @@ import * as NodeSqlite from "node:sqlite";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, expect, it } from "@effect/vitest";
-import { SERVER_EXIT_CODE_STATE_DIR_OWNED } from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import { SERVER_EXIT_CODE_STATE_DIR_OWNED } from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -20,6 +20,7 @@ import {
   renderBootServiceTask,
   renderBootServiceUnit,
 } from "./service/bootService.ts";
+import { posixServiceDirectory } from "./service/posixServiceFixture.ts";
 import {
   databaseBackupBlocker,
   Launcher,
@@ -28,6 +29,7 @@ import {
   type BackupSpaceProbe,
   readServiceState,
   registerServiceTask,
+  repointServiceUnit,
   serviceLauncherIsRunning,
   serviceLauncherIsServing,
   serviceLauncherLockPath,
@@ -47,6 +49,7 @@ import {
 } from "./service/serviceProtocol.ts";
 
 const spawnedChildren = vi.hoisted((): Array<NodeChildProcess.ChildProcess> => []);
+const runtimeScripts = vi.hoisted(() => new Map<string, string>());
 const spawnHook = vi.hoisted(() => ({
   current: undefined as ((child: NodeChildProcess.ChildProcess) => void) | undefined,
 }));
@@ -65,12 +68,30 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 vi.mock("node:child_process", async (importOriginal) => {
   const actual = await importOriginal<typeof NodeChildProcess>();
   const spawn = (...args: Parameters<typeof actual.spawn>) => {
-    const child = actual.spawn(...args);
+    // Windows cannot run the test runtime's shebang. Keep the actual IPC child and launcher arguments.
+    const script = runtimeScripts.get(args[0]);
+    const child = script
+      ? actual.spawn(process.execPath, [script, ...args[1]], args[2])
+      : actual.spawn(...args);
     spawnedChildren.push(child);
     spawnHook.current?.(child);
     return child;
   };
-  return { ...actual, spawn: spawn as typeof actual.spawn };
+  // The launcher uses promisified execFile for busctl. The Windows fixture runs it via Node.
+  const { promisify } = await import("node:util");
+  const execFile = Object.assign(actual.execFile.bind(actual), {
+    [promisify.custom]: (
+      command: string,
+      args: string[],
+      options: NodeChildProcess.ExecFileOptions,
+    ) => {
+      const script = runtimeScripts.get(command);
+      return script
+        ? promisify(actual.execFile)(process.execPath, [script, ...args], options)
+        : promisify(actual.execFile)(command, args, options);
+    },
+  });
+  return { ...actual, execFile, spawn: spawn as typeof actual.spawn };
 });
 
 const writeSparseFile = (filePath: string, size: number) =>
@@ -142,11 +163,50 @@ it("rejects contradictory service state", () => {
   );
 });
 
-const unitPlan = (root: string, version: string) => ({
-  program: [`${root}/runtime/versions/${version}/t3`, "__service-launcher"],
-  baseDir: root,
-  logPath: `${root}/logs/boot-service.log`,
-  unitPath: `${root}/unit/cobyte.service`,
+const windows = HostProcess.Platform.defaultValue() === "win32";
+const unitPlan = (directory: string, version: string, name = windows ? "raylane" : "t3") => {
+  const root = directory.replaceAll("\\", "/");
+  return {
+    program: [`${root}/runtime/versions/${version}/${name}`, "__service-launcher"],
+    baseDir: root,
+    logPath: `${root}/logs/boot-service.log`,
+    unitPath: `${root}/unit/raylane.service`,
+  };
+};
+
+it("repoints a Windows task rendered with the Raylane binary, without downgrading it", () => {
+  const render = (version: string) => {
+    const plan = unitPlan("C:\\Test Home", version);
+    return renderBootServiceTask(
+      {
+        ...plan,
+        program: [
+          `C:\\Test Home\\runtime\\versions\\${version}\\raylane.exe`,
+          "__service-launcher",
+        ],
+      },
+      { userId: "PC\\theo", homeDir: "C:\\Users\\theo", conhostPath: "conhost.exe" },
+    );
+  };
+  assert.equal(repointServiceUnit(render("1.0.0"), "1.1.0", "raylane"), render("1.1.0"));
+  assert.equal(repointServiceUnit(render("1.2.0"), "1.1.0", "raylane"), render("1.2.0"));
+});
+
+it("repoints a POSIX unit across executable renames", () => {
+  const plan = unitPlan("/home/user", "1.0.0", "t3");
+  const next = {
+    ...plan,
+    program: ["/home/user/runtime/versions/1.1.0/raylane", "__service-launcher"],
+  };
+  const renderPlist = (input: typeof plan) =>
+    renderBootServicePlist(input, { homeDir: "/home/user", environmentPath: "/usr/local/bin" });
+  for (const render of [renderBootServiceUnit, renderPlist]) {
+    assert.equal(repointServiceUnit(render(plan), "1.1.0", "raylane"), render(next));
+    assert.equal(
+      repointServiceUnit(render(next), "1.2.0", "t3"),
+      render(unitPlan(plan.baseDir, "1.2.0", "t3")),
+    );
+  }
 });
 
 const writeFakeRuntime = (
@@ -156,10 +216,25 @@ const writeFakeRuntime = (
   childSource: string,
 ) =>
   Effect.gen(function* () {
-    const entryPath = path.join(versionDir, "t3");
+    const entryPath = path.join(versionDir, windows ? "raylane.exe" : "t3");
     yield* fs.makeDirectory(versionDir, { recursive: true });
-    yield* fs.writeFileString(entryPath, `#!${process.execPath}\n${childSource}`);
-    yield* fs.chmod(entryPath, 0o755);
+    if (windows) {
+      const script = path.join(versionDir, "runtime.js");
+      yield* fs.writeFileString(entryPath, "");
+      yield* fs.writeFileString(
+        script,
+        `${childSource}
+process.on("message", (message) => {
+  if (message.type === "stop" && !process.emit("SIGTERM")) process.exit(0);
+});
+process.on("disconnect", () => process.exit(1));
+`,
+      );
+      runtimeScripts.set(entryPath, script);
+    } else {
+      yield* fs.writeFileString(entryPath, `#!${process.execPath}\n${childSource}`);
+      yield* fs.chmod(entryPath, 0o755);
+    }
     yield* fs.writeFileString(
       path.join(versionDir, ".install-complete"),
       `${path.basename(versionDir)}\n`,
@@ -168,7 +243,7 @@ const writeFakeRuntime = (
   });
 
 const runLauncher = async (root: string) => {
-  vi.stubEnv("COBYTE_HOME", root);
+  vi.stubEnv("RAYLANE_HOME", root);
   try {
     await main();
   } finally {
@@ -203,6 +278,34 @@ const fakeServiceUnit = (
   });
 
 it.layer(NodeServices.layer)("service state persistence", (it) => {
+  it.effect("preserves the last complete selection across Windows rename conflicts", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-selection-" });
+      const file = path.join(root, "service-state.json");
+      const original = { protocol: SERVICE_LAUNCHER_PROTOCOL, activeVersion: "1.0.0" } as const;
+      const next = { ...original, activeVersion: "1.1.0" };
+      yield* Effect.promise(() => writeServiceState(file, original));
+      using rename = vi.spyOn(NodeFSP, "rename");
+      const blocked = Object.assign(new Error("File in use"), { code: "EPERM" });
+      rename.mockRejectedValueOnce(blocked);
+      if (windows) {
+        yield* Effect.promise(() => writeServiceState(file, next));
+        assert.deepEqual(yield* Effect.promise(() => readServiceState(file)), next);
+      } else {
+        yield* Effect.promise(() => expect(writeServiceState(file, next)).rejects.toBe(blocked));
+      }
+      rename.mockRejectedValue(blocked);
+      yield* Effect.promise(() => expect(writeServiceState(file, original)).rejects.toBe(blocked));
+      assert.deepEqual(
+        yield* Effect.promise(() => readServiceState(file)),
+        windows ? next : original,
+      );
+      assert.deepEqual(yield* fs.readDirectory(root), ["service-state.json"]);
+    }),
+  );
+
   it.effect.each([
     "startup",
     "log write fails",
@@ -232,7 +335,7 @@ it.layer(NodeServices.layer)("service state persistence", (it) => {
       yield* fs.writeFileString(databasePath, "before trial");
       const childSource = `
 const fs = require("node:fs");
-const context = JSON.parse(process.env.COBYTE_SERVICE_LAUNCHER_CONTEXT);
+const context = JSON.parse(process.env.RAYLANE_SERVICE_LAUNCHER_CONTEXT);
 if (context.update?.status === "pending") {
   if (context.childVersion !== context.update.targetVersion) throw new Error("wrong trial version");
   if (fs.readFileSync(${JSON.stringify(path.dirname(backupPath))} + "/" + context.update.id + "/database", "utf8") !== "before trial") {
@@ -418,10 +521,10 @@ setInterval(() => {}, 1_000);
         const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-env-" });
         const inherited = Object.freeze({
           PATH: "inherited-path",
-          COBYTE_HOME: root,
-          COBYTE_BOOT_SERVICE_UNIT: "managed-unit",
-          COBYTE_SERVICE_LAUNCHER_CONTEXT: "managed-context",
-          COBYTE_PORT: "ambient",
+          RAYLANE_HOME: root,
+          RAYLANE_BOOT_SERVICE_UNIT: "managed-unit",
+          RAYLANE_SERVICE_LAUNCHER_CONTEXT: "managed-context",
+          RAYLANE_PORT: "ambient",
         });
         assert.deepEqual(
           yield* Effect.promise(() => readServiceEnvironment(root, inherited)),
@@ -431,24 +534,24 @@ setInterval(() => {}, 1_000);
           path.join(root, SERVICE_ENV_FILE),
           [
             "# service configuration",
-            "export COBYTE_PORT=1234 # inline comment",
-            'COBYTE_TOKEN="literal $HOME ${USER} $(whoami) # token"',
+            "export RAYLANE_PORT=1234 # inline comment",
+            'RAYLANE_TOKEN="literal $HOME ${USER} $(whoami) # token"',
             'MULTILINE="first\nsecond"',
             "EMPTY=",
             "PATH=/bad",
             "Path=/bad",
-            "COBYTE_HOME=/bad",
-            "cobyte_home=/bad",
-            "COBYTE_BOOT_SERVICE_UNIT=bad",
-            "cobyte_boot_service_unit=bad",
-            "COBYTE_SERVICE_LAUNCHER_CONTEXT=bad",
-            "cobyte_service_launcher_context=bad",
+            "RAYLANE_HOME=/bad",
+            "raylane_home=/bad",
+            "RAYLANE_BOOT_SERVICE_UNIT=bad",
+            "raylane_boot_service_unit=bad",
+            "RAYLANE_SERVICE_LAUNCHER_CONTEXT=bad",
+            "raylane_service_launcher_context=bad",
           ].join("\n"),
         );
         assert.deepEqual(yield* Effect.promise(() => readServiceEnvironment(root, inherited)), {
           ...inherited,
-          COBYTE_PORT: "1234",
-          COBYTE_TOKEN: "literal $HOME ${USER} $(whoami) # token",
+          RAYLANE_PORT: "1234",
+          RAYLANE_TOKEN: "literal $HOME ${USER} $(whoami) # token",
           MULTILINE: "first\nsecond",
           EMPTY: "",
         });
@@ -460,26 +563,26 @@ setInterval(() => {}, 1_000);
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-launcher-task-" });
-      const unitPath = path.join(root, "cobyte-task.xml");
+      const unitPath = path.join(root, "raylane-task.xml");
       const unit = renderBootServiceTask(unitPlan(root, "1.1.0"), {
         userId: "PC\\theo",
         homeDir: "C:\\Users\\theo",
         conhostPath: "conhost.exe",
       });
       yield* fs.writeFileString(unitPath, unit);
-      // Task Scheduler's copy: `t3 doctor` disabled it to keep the service stopped.
+      // Task Scheduler's copy: `raylane doctor` disabled it to keep the service stopped.
       let task = disabledServiceTask(unit.replace("1.1.0", "1.0.0"));
       const schtasks = async (...args: ReadonlyArray<string>) => {
         if (args[0] === "/Create") task = decodeServiceUnit(await NodeFSP.readFile(args[2] ?? ""));
         return { stdout: task };
       };
 
-      yield* Effect.promise(() => registerServiceTask(unitPath, "cobyte-PC-theo", schtasks));
+      yield* Effect.promise(() => registerServiceTask(unitPath, "raylane-PC-theo", schtasks));
       assert.equal(task, disabledServiceTask(unit));
-      assert.deepEqual(yield* fs.readDirectory(root), ["cobyte-task.xml"]);
+      assert.deepEqual(yield* fs.readDirectory(root), ["raylane-task.xml"]);
 
       task = unit.replace("1.1.0", "1.0.0");
-      yield* Effect.promise(() => registerServiceTask(unitPath, "cobyte-PC-theo", schtasks));
+      yield* Effect.promise(() => registerServiceTask(unitPath, "raylane-PC-theo", schtasks));
       assert.equal(task, unit);
     }),
   );
@@ -490,7 +593,7 @@ setInterval(() => {}, 1_000);
       const path = yield* Path.Path;
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-launcher-unit-" });
       const home = path.join(root, "home");
-      const unitPath = path.join(home, "Library", "LaunchAgents", "cobyte.plist");
+      const unitPath = path.join(home, "Library", "LaunchAgents", "raylane.plist");
       const render = (version: string) =>
         renderBootServicePlist(unitPlan(root, version), { homeDir: home, environmentPath: "" });
       yield* fs.makeDirectory(path.dirname(unitPath), { recursive: true });
@@ -516,7 +619,7 @@ setInterval(() => {}, 1_000);
         }),
       );
       vi.stubEnv("HOME", home);
-      vi.stubEnv("COBYTE_BOOT_SERVICE_UNIT", "cobyte.plist");
+      vi.stubEnv("RAYLANE_BOOT_SERVICE_UNIT", "raylane.plist");
 
       yield* Effect.promise(() =>
         expect(runLauncher(root)).rejects.toThrow("Active child exited unexpectedly (0)."),
@@ -532,10 +635,10 @@ setInterval(() => {}, 1_000);
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-launcher-xdg-" });
+        const root = yield* posixServiceDirectory(fs, "t3-service-launcher-xdg-");
         const home = path.join(root, "home");
-        const managerUnitDir = path.join(home, ".config", "systemd", "user");
-        const unitPath = path.join(managerUnitDir, "cobyte.service");
+        const managerUnitDir = path.join(home, ".config", "systemd", "user").replaceAll("\\", "/");
+        const unitPath = path.join(managerUnitDir, "raylane.service");
         const render = (version: string) =>
           renderBootServiceUnit({ ...unitPlan(root, version), unitPath });
         yield* fs.makeDirectory(managerUnitDir, { recursive: true });
@@ -547,16 +650,22 @@ setInterval(() => {}, 1_000);
           type: "as",
           data: [`${managerUnitDir}.control`, managerUnitDir, "/usr/lib/systemd/user"],
         });
-        yield* fs.writeFileString(
-          path.join(bin, "busctl"),
-          `#!/bin/sh\nprintf '%s\\n' '${unitPathJson}'\n`,
-        );
-        yield* fs.writeFileString(
-          path.join(bin, "systemctl"),
-          `#!/bin/sh\n[ "$*" = "--user daemon-reload" ] && echo reload >> '${path.join(root, "reloads")}'\n`,
-        );
-        yield* fs.chmod(path.join(bin, "busctl"), 0o755);
-        yield* fs.chmod(path.join(bin, "systemctl"), 0o755);
+        for (const [command, source] of [
+          ["busctl", `console.log(${JSON.stringify(unitPathJson)});`],
+          [
+            "systemctl",
+            `if (process.argv.slice(2).join(" ") !== "--user daemon-reload") process.exit(1);
+require("node:fs").appendFileSync(${JSON.stringify(path.join(root, "reloads"))}, "reload\\n");`,
+          ],
+        ] as const) {
+          const file = path.join(bin, command);
+          yield* fs.writeFileString(file, `#!${process.execPath}\n${source}\n`);
+          yield* fs.chmod(file, 0o755);
+          if (windows) {
+            runtimeScripts.set(command, file);
+            yield* Effect.addFinalizer(() => Effect.sync(() => runtimeScripts.delete(command)));
+          }
+        }
         yield* writeFakeRuntime(
           fs,
           path,
@@ -579,7 +688,7 @@ setInterval(() => {}, 1_000);
         vi.stubEnv("HOME", home);
         // environment.d changes what services inherit, not where the manager reads units.
         vi.stubEnv("XDG_CONFIG_HOME", path.join(home, "service-config"));
-        vi.stubEnv("COBYTE_BOOT_SERVICE_UNIT", "cobyte.service");
+        vi.stubEnv("RAYLANE_BOOT_SERVICE_UNIT", "raylane.service");
 
         yield* Effect.promise(() =>
           expect(runLauncher(root)).rejects.toThrow("Active child exited unexpectedly (0)."),
@@ -596,7 +705,7 @@ setInterval(() => {}, 1_000);
       const path = yield* Path.Path;
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-launcher-log-" });
       const home = path.join(root, "home");
-      const unitPath = path.join(home, "Library", "LaunchAgents", "cobyte.plist");
+      const unitPath = path.join(home, "Library", "LaunchAgents", "raylane.plist");
       const plan = unitPlan(root, "1.0.0");
       yield* fs.makeDirectory(path.dirname(unitPath), { recursive: true });
       yield* fs.writeFileString(
@@ -620,7 +729,7 @@ setInterval(() => {}, 1_000);
         }),
       );
       vi.stubEnv("HOME", home);
-      vi.stubEnv("COBYTE_BOOT_SERVICE_UNIT", "cobyte.plist");
+      vi.stubEnv("RAYLANE_BOOT_SERVICE_UNIT", "raylane.plist");
 
       yield* Effect.promise(() =>
         expect(runLauncher(root)).rejects.toThrow("Active child exited unexpectedly (0)."),
@@ -664,7 +773,7 @@ process.exit(0);
     }),
   );
 
-  it.effect("starts the runtime in a T3 home whose name ends in a space", () =>
+  it.effect("starts the runtime in a Raylane home whose name ends in a space", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -749,7 +858,7 @@ process.exit(0);
 
       yield* Effect.promise(() =>
         expect(runLauncher(root)).rejects.toThrow(
-          "Selected t3@1.0.0 runtime is missing or incomplete.",
+          "Selected raylane@1.0.0 runtime is missing or incomplete.",
         ),
       );
       assert.equal(yield* fs.readFileString(statePath), contents);
@@ -757,7 +866,7 @@ process.exit(0);
     }),
   );
 
-  it.effect("a fresh launcher clears a restart deferred by t3 update", () =>
+  it.effect("a fresh launcher clears a restart deferred by raylane update", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -799,7 +908,7 @@ process.exit(0);
 
   it.effect.each([
     { unitVersion: "1.0.0", replacement: "an intentional downgrade" },
-    { unitVersion: "1.2.0", replacement: "another T3 home" },
+    { unitVersion: "1.2.0", replacement: "another Raylane home" },
   ])(
     "recovers a rolled-back update with unit $unitVersion and preserves $replacement",
     ({ unitVersion, replacement }) =>
@@ -865,7 +974,7 @@ process.exit(0);
         const staleLauncher = yield* createLauncher;
         // A local install can replace the selection or service owner without stopping this launcher.
         const selectedRoot =
-          replacement === "another T3 home" ? path.join(root, "other-home") : root;
+          replacement === "another Raylane home" ? path.join(root, "other-home") : root;
         yield* writeFakeRuntime(
           fs,
           path,
@@ -896,7 +1005,7 @@ process.exit(0);
       }),
   );
 
-  it.effect("repoints a unit that names this T3 home through a symlink", () =>
+  it.effect("repoints a unit that names this Raylane home through a symlink", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
@@ -941,75 +1050,77 @@ process.exit(0);
     }),
   );
 
-  it.effect("waits without exiting and restarts once the other owner releases the T3 home", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-reclaim-" });
-      const statePath = path.join(root, "runtime", "service-state.json");
-      const ownerPath = path.join(root, "userdata", "server-owner.sqlite");
-      yield* fs.makeDirectory(path.dirname(ownerPath), { recursive: true });
-      yield* writeFakeRuntime(
-        fs,
-        path,
-        path.join(root, "runtime", "versions", "1.0.0"),
-        [
-          `const db = new (require("node:sqlite").DatabaseSync)(${JSON.stringify(ownerPath)});`,
-          `try { db.exec("PRAGMA busy_timeout = 0; BEGIN EXCLUSIVE;"); }`,
-          `catch { process.exit(${SERVER_EXIT_CODE_STATE_DIR_OWNED}); }`,
-          'process.send("owner");',
-          "setInterval(() => {}, 1_000);",
-        ].join("\n"),
-      );
-      yield* Effect.promise(() =>
-        writeServiceState(statePath, {
-          protocol: SERVICE_LAUNCHER_PROTOCOL,
-          activeVersion: "1.0.0",
-        }),
-      );
-      using otherOwner = new NodeSqlite.DatabaseSync(ownerPath);
-      otherOwner.exec("BEGIN EXCLUSIVE;");
-      const refused = Promise.withResolvers<void>();
-      const owned = Promise.withResolvers<void>();
-      yield* Effect.acquireRelease(
-        Effect.sync(() =>
-          vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
-            if (String(chunk).includes("owns this T3 home")) refused.resolve();
-            return true;
+  it.effect(
+    "waits without exiting and restarts once the other owner releases the Raylane home",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-reclaim-" });
+        const statePath = path.join(root, "runtime", "service-state.json");
+        const ownerPath = path.join(root, "userdata", "server-owner.sqlite");
+        yield* fs.makeDirectory(path.dirname(ownerPath), { recursive: true });
+        yield* writeFakeRuntime(
+          fs,
+          path,
+          path.join(root, "runtime", "versions", "1.0.0"),
+          [
+            `const db = new (require("node:sqlite").DatabaseSync)(${JSON.stringify(ownerPath)});`,
+            `try { db.exec("PRAGMA busy_timeout = 0; BEGIN EXCLUSIVE;"); }`,
+            `catch { process.exit(${SERVER_EXIT_CODE_STATE_DIR_OWNED}); }`,
+            'process.send("owner");',
+            "setInterval(() => {}, 1_000);",
+          ].join("\n"),
+        );
+        yield* Effect.promise(() =>
+          writeServiceState(statePath, {
+            protocol: SERVICE_LAUNCHER_PROTOCOL,
+            activeVersion: "1.0.0",
           }),
-        ),
-        (spy) => Effect.sync(() => spy.mockRestore()),
-      );
-      yield* Effect.acquireRelease(
-        Effect.sync(() => {
-          spawnHook.current = (child) => child.once("message", () => owned.resolve());
-        }),
-        () =>
+        );
+        using otherOwner = new NodeSqlite.DatabaseSync(ownerPath);
+        otherOwner.exec("BEGIN EXCLUSIVE;");
+        const refused = Promise.withResolvers<void>();
+        const owned = Promise.withResolvers<void>();
+        yield* Effect.acquireRelease(
+          Effect.sync(() =>
+            vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
+              if (String(chunk).includes("owns this Raylane home")) refused.resolve();
+              return true;
+            }),
+          ),
+          (spy) => Effect.sync(() => spy.mockRestore()),
+        );
+        yield* Effect.acquireRelease(
           Effect.sync(() => {
-            spawnHook.current = undefined;
+            spawnHook.current = (child) => child.once("message", () => owned.resolve());
           }),
-      );
-      const spawnsBefore = spawnedChildren.length;
-      const launcher = new Launcher(
-        root,
-        yield* Effect.promise(() => readServiceState(statePath)),
-        { stateDirOwnerPollMs: 10 },
-      );
-      let completed = false;
-      const running = launcher.run().finally(() => {
-        completed = true;
-      });
-      yield* Effect.promise(() => refused.promise);
-      assert.isFalse(completed);
-      // An idle launcher must not make an SSH launch wait for a server it is not starting.
-      assert.isFalse(yield* Effect.promise(() => serviceLauncherIsServing(root)));
-      otherOwner.close();
-      yield* Effect.promise(() => owned.promise);
-      assert.isTrue(yield* Effect.promise(() => serviceLauncherIsServing(root)));
-      yield* Effect.promise(() => launcher.stop("SIGTERM"));
-      yield* Effect.promise(() => running);
-      assert.strictEqual(spawnedChildren.length - spawnsBefore, 2);
-    }),
+          () =>
+            Effect.sync(() => {
+              spawnHook.current = undefined;
+            }),
+        );
+        const spawnsBefore = spawnedChildren.length;
+        const launcher = new Launcher(
+          root,
+          yield* Effect.promise(() => readServiceState(statePath)),
+          { stateDirOwnerPollMs: 10 },
+        );
+        let completed = false;
+        const running = launcher.run().finally(() => {
+          completed = true;
+        });
+        yield* Effect.promise(() => refused.promise);
+        assert.isFalse(completed);
+        // An idle launcher must not make an SSH launch wait for a server it is not starting.
+        assert.isFalse(yield* Effect.promise(() => serviceLauncherIsServing(root)));
+        otherOwner.close();
+        yield* Effect.promise(() => owned.promise);
+        assert.isTrue(yield* Effect.promise(() => serviceLauncherIsServing(root)));
+        yield* Effect.promise(() => launcher.stop("SIGTERM"));
+        yield* Effect.promise(() => running);
+        assert.strictEqual(spawnedChildren.length - spawnsBefore, 2);
+      }),
   );
 
   it.effect(
@@ -1034,7 +1145,7 @@ process.exit(0);
               `const db = new (require("node:sqlite").DatabaseSync)(${JSON.stringify(ownerPath)});`,
               `try { db.exec("PRAGMA busy_timeout = 0; BEGIN EXCLUSIVE;"); }`,
               `catch { process.exit(${SERVER_EXIT_CODE_STATE_DIR_OWNED}); }`,
-              "const context = JSON.parse(process.env.COBYTE_SERVICE_LAUNCHER_CONTEXT);",
+              "const context = JSON.parse(process.env.RAYLANE_SERVICE_LAUNCHER_CONTEXT);",
               `require("node:fs").appendFileSync(${JSON.stringify(startsPath)}, context.childVersion + "\\n");`,
               'if (context.update?.status === "pending") {',
               `  require("node:fs").writeFileSync(${JSON.stringify(databasePath)}, "migrated by failed trial");`,
@@ -1065,7 +1176,7 @@ process.exit(0);
         yield* Effect.acquireRelease(
           Effect.sync(() =>
             vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
-              if (String(chunk).includes("owns this T3 home")) refused.resolve();
+              if (String(chunk).includes("owns this Raylane home")) refused.resolve();
               return true;
             }),
           ),
@@ -1140,7 +1251,7 @@ process.exit(0);
       yield* Effect.acquireRelease(
         Effect.sync(() =>
           vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
-            if (String(chunk).includes("owns this T3 home")) refused.resolve();
+            if (String(chunk).includes("owns this Raylane home")) refused.resolve();
             return true;
           }),
         ),
@@ -1167,11 +1278,11 @@ process.exit(0);
     }),
   );
 
-  it.effect("treats the T3 home as owned while the lock or a pre-lock server holds it", () =>
+  it.effect("treats the Raylane home as owned while the lock or a pre-lock server holds it", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service-owned-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-service-owned-" });
       const stateDir = path.join(root, "userdata");
       const recordPath = path.join(stateDir, "server-runtime.json");
       yield* fs.makeDirectory(stateDir, { recursive: true });
@@ -1187,11 +1298,24 @@ process.exit(0);
       assert.isTrue(yield* Effect.promise(() => stateDirOwned(root)));
       yield* fs.writeFileString(recordPath, JSON.stringify({ ...record, ownerId: "lock-aware" }));
       assert.isFalse(yield* Effect.promise(() => stateDirOwned(root)));
-      // This process started after 1970, so its PID was reused since that record.
+      // Exercise both lookup outcomes independently of how long PowerShell takes to start.
       yield* fs.writeFileString(
         recordPath,
         JSON.stringify({ ...record, startedAt: "1970-01-01T00:00:00Z" }),
       );
+      using probe = vi.spyOn(NodeChildProcess, "execFile");
+      probe.mockImplementationOnce((_command, _args, _options, callback) => {
+        callback?.(new Error("Start time lookup timed out"), "", "");
+        return new NodeChildProcess.ChildProcess();
+      });
+      assert.isTrue(yield* Effect.promise(() => stateDirOwned(root)));
+      if (HostProcess.Platform.defaultValue() === "win32") {
+        probe.mockImplementationOnce((_command, args, _options, callback) => {
+          assert.include(args?.join(" ") ?? "", `Get-Process -Id ${process.pid} `);
+          callback?.(null, "2000-01-01T00:00:00Z", "");
+          return new NodeChildProcess.ChildProcess();
+        });
+      }
       assert.isFalse(yield* Effect.promise(() => stateDirOwned(root)));
       yield* fs.writeFileString(recordPath, JSON.stringify({ ...record, pid: 2 ** 22 + 1 }));
       assert.isFalse(yield* Effect.promise(() => stateDirOwned(root)));
@@ -1206,7 +1330,9 @@ process.exit(0);
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-service 100% & <test>-" });
+      const root = yield* fs.makeTempDirectoryScoped({
+        prefix: windows ? "t3-service 100% & (test)-" : "t3-service 100% & <test>-",
+      });
       const statePath = path.join(root, "runtime", "service-state.json");
       const databasePath = path.join(root, "userdata", "state.sqlite");
       const activatedPath = path.join(root, "activated");
@@ -1217,7 +1343,7 @@ process.exit(0);
       const childSource = `
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-const context = JSON.parse(process.env.COBYTE_SERVICE_LAUNCHER_CONTEXT);
+const context = JSON.parse(process.env.RAYLANE_SERVICE_LAUNCHER_CONTEXT);
 assert.equal(context.protocol, ${SERVICE_LAUNCHER_PROTOCOL});
 if (context.update?.status === "pending") {
   const state = JSON.parse(readFileSync(${JSON.stringify(statePath)}, "utf8"));
@@ -1365,24 +1491,24 @@ if (context.update?.status === "pending") {
       const databasePath = path.join(root, "userdata", "state.sqlite");
       const observationsPath = path.join(root, "environment-observations.jsonl");
       const envPath = path.join(root, SERVICE_ENV_FILE);
-      yield* fs.writeFileString(envPath, "COBYTE_TEST_SERVICE_TOKEN=initial\n");
-      vi.stubEnv("COBYTE_HOME", root);
-      vi.stubEnv("COBYTE_TEST_SERVICE_TOKEN", "inherited");
+      yield* fs.writeFileString(envPath, "RAYLANE_TEST_SERVICE_TOKEN=initial\n");
+      vi.stubEnv("RAYLANE_HOME", root);
+      vi.stubEnv("RAYLANE_TEST_SERVICE_TOKEN", "inherited");
       yield* Effect.addFinalizer(() => Effect.sync(() => vi.unstubAllEnvs()));
       yield* fs.makeDirectory(path.dirname(databasePath), { recursive: true });
       yield* fs.writeFileString(databasePath, "before trial");
       const encodedDatabasePath = JSON.stringify(databasePath);
       const childSource = `
 import { appendFileSync, writeFileSync } from "node:fs";
-const context = JSON.parse(process.env.COBYTE_SERVICE_LAUNCHER_CONTEXT);
+const context = JSON.parse(process.env.RAYLANE_SERVICE_LAUNCHER_CONTEXT);
 appendFileSync(${JSON.stringify(observationsPath)}, JSON.stringify({
-  token: process.env.COBYTE_TEST_SERVICE_TOKEN,
+  token: process.env.RAYLANE_TEST_SERVICE_TOKEN,
   update: context.update?.status ?? "active",
 }) + "\\n");
 if (context.update?.status === "pending") {
   process.send({ type: "prepared", updateId: "wrong-update" });
 } else if (context.update === undefined) {
-  writeFileSync(${JSON.stringify(envPath)}, "COBYTE_TEST_SERVICE_TOKEN=changed\\n");
+  writeFileSync(${JSON.stringify(envPath)}, "RAYLANE_TEST_SERVICE_TOKEN=changed\\n");
   process.send({ type: "request-update", targetVersion: "1.1.0", dbPath: ${encodedDatabasePath} });
   setInterval(() => {}, 1_000);
 } else {
@@ -1441,8 +1567,8 @@ if (context.update?.status === "pending") {
         { token: "initial", update: "pending" },
         { token: "initial", update: "rolled-back" },
       ]);
-      assert.equal((yield* HostProcess.Environment).COBYTE_TEST_SERVICE_TOKEN, "inherited");
-      assert.equal(yield* fs.readFileString(envPath), "COBYTE_TEST_SERVICE_TOKEN=changed\n");
+      assert.equal((yield* HostProcess.Environment).RAYLANE_TEST_SERVICE_TOKEN, "inherited");
+      assert.equal(yield* fs.readFileString(envPath), "RAYLANE_TEST_SERVICE_TOKEN=changed\n");
     }),
   );
 
@@ -1457,7 +1583,8 @@ if (context.update?.status === "pending") {
         const databasePath = path.join(root, "userdata", "state.sqlite");
         const databaseFile =
           kind === "file" ? databasePath : path.join(root, "data", "original.sqlite");
-        const linkTarget = kind === "dangling symlink" ? "../original.sqlite" : databaseFile;
+        const linkTarget =
+          kind === "dangling symlink" ? path.join("..", "original.sqlite") : databaseFile;
         const original = "database before migration";
         yield* fs.makeDirectory(path.dirname(databaseFile), { recursive: true });
         if (kind === "dangling symlink") {
@@ -1471,7 +1598,7 @@ if (context.update?.status === "pending") {
         const encodedDatabasePath = JSON.stringify(databasePath);
         const childSource = `
 import { realpathSync, unlinkSync, writeFileSync } from "node:fs";
-const context = JSON.parse(process.env.COBYTE_SERVICE_LAUNCHER_CONTEXT);
+const context = JSON.parse(process.env.RAYLANE_SERVICE_LAUNCHER_CONTEXT);
 if (context.update?.status === "pending") {
   writeFileSync(context.update.dbPath, "database after migration");
   writeFileSync(context.update.dbPath + "-wal", "trial wal");
@@ -1513,7 +1640,7 @@ if (context.update?.status === "pending") {
 
         const state = yield* Effect.promise(() => readServiceState(statePath));
         assert.equal(state.activeVersion, "1.0.0");
-        assert.equal(state.update?.status, "rolled-back");
+        assert.equal(state.update?.status, "rolled-back", JSON.stringify(state.update));
         assert.equal(yield* fs.readFileString(databaseFile), original);
         if (kind !== "file") assert.equal(yield* fs.readLink(databasePath), linkTarget);
         assert.isFalse(yield* fs.exists(path.join(root, "original.sqlite")));
@@ -1536,7 +1663,7 @@ if (context.update?.status === "pending") {
         const databasePath = path.join(root, "userdata", "state.sqlite");
         const observationsPath = path.join(root, "observations.json");
         yield* fs.makeDirectory(path.dirname(databasePath), { recursive: true });
-        // SQLite keeps -wal beside the symlink's target, so the backup must restore it there.
+        // The WAL belongs to the opened link on Windows and to its resolved target on POSIX.
         yield* fs.symlink("actual.sqlite", databasePath);
         const seed = new NodeSqlite.DatabaseSync(databasePath);
         seed.exec(`
@@ -1552,7 +1679,7 @@ if (context.update?.status === "pending") {
 import { readdirSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 const paths = ${encoded};
-const context = JSON.parse(process.env.COBYTE_SERVICE_LAUNCHER_CONTEXT);
+const context = JSON.parse(process.env.RAYLANE_SERVICE_LAUNCHER_CONTEXT);
 if (context.update?.status === "pending") {
   writeFileSync(paths.observationsPath + ".trial", JSON.stringify(
     readdirSync(paths.root + "/runtime/db-backup/" + context.update.id).sort(),
@@ -1659,7 +1786,7 @@ if (context.update?.status === "pending") {
       const childSource = `
 import { writeFileSync } from "node:fs";
 const paths = ${encoded};
-const context = JSON.parse(process.env.COBYTE_SERVICE_LAUNCHER_CONTEXT);
+const context = JSON.parse(process.env.RAYLANE_SERVICE_LAUNCHER_CONTEXT);
 if (context.update?.status === "pending") {
   writeFileSync(paths.trialMarker, "started");
   process.exit(1);

@@ -1,6 +1,6 @@
-import type { EnvironmentConnectionPhase } from "@cobyte/client-runtime/connection";
-import { EnvironmentId, type KeybindingRule, type ServerConfig } from "@cobyte/contracts";
-import { compileResolvedKeybindingsConfig } from "@cobyte/shared/keybindings";
+import type { EnvironmentConnectionPhase } from "@raylane/client-runtime/connection";
+import { EnvironmentId, type KeybindingRule, type ServerConfig } from "@raylane/contracts";
+import { compileResolvedKeybindingsConfig } from "@raylane/shared/keybindings";
 import { Atom, AtomRegistry } from "effect/reactivity";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 

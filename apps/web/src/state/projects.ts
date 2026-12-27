@@ -1,13 +1,13 @@
-import { createEnvironmentProjectAtoms } from "@cobyte/client-runtime/state/projects";
-import { createProjectEnvironmentAtoms } from "@cobyte/client-runtime/state/projects";
-import { createEnvironmentRpcQueryAtomFamily } from "@cobyte/client-runtime/state/runtime";
-import { WS_METHODS } from "@cobyte/contracts";
+import { createEnvironmentProjectAtoms } from "@raylane/client-runtime/state/projects";
+import { createProjectEnvironmentAtoms } from "@raylane/client-runtime/state/projects";
+import { createEnvironmentRpcQueryAtomFamily } from "@raylane/client-runtime/state/runtime";
+import { WS_METHODS } from "@raylane/contracts";
 
 import { environmentCatalog } from "../connection/catalog";
 import { connectionAtomRuntime } from "../connection/runtime";
 import { environmentShell, environmentSnapshotAtom, expectsPrimaryEnvironment } from "./shell";
-import { parseScopedProjectKey } from "@cobyte/client-runtime/environment";
-import { AVAILABLE_CONNECTION_STATE } from "@cobyte/client-runtime/connection";
+import { parseScopedProjectKey } from "@raylane/client-runtime/environment";
+import { AVAILABLE_CONNECTION_STATE } from "@raylane/client-runtime/connection";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { serverEnvironment } from "./server";
 

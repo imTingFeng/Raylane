@@ -17,7 +17,7 @@ export interface TelemetryViolation {
 
 const IGNORED_DIRS = new Set([
   ".bytedock",
-  ".cobyte",
+  ".raylane",
   ".generated",
   ".git",
   ".repos",
@@ -26,8 +26,11 @@ const IGNORED_DIRS = new Set([
   "archive",
   "coverage",
   "dist",
+  "dist-client",
   "dist-electron",
+  "dist-electron-client",
   "dist-exe",
+  "dist-server",
   "node_modules",
 ]);
 

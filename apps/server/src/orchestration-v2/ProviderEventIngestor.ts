@@ -16,7 +16,7 @@ import {
   RunId,
   type RuntimeRequestId,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -25,8 +25,8 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as SqlError from "effect/sql/SqlError";
 
-import { AgentScope } from "@cobyte/shared/AgentScope";
-import { modelSelectionsEqual } from "@cobyte/shared/model";
+import { AgentScope } from "@raylane/shared/AgentScope";
+import { modelSelectionsEqual } from "@raylane/shared/model";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import {
@@ -37,9 +37,9 @@ import {
 import { UsageLimitResetFallback, UsageLimitSources } from "../usage/UsageLimitSources.ts";
 import * as EventSink from "./EventSink.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
-import { makeProviderFailureTurnItem } from "@cobyte/provider-core/server/failure";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
+import { makeProviderFailureTurnItem } from "@raylane/provider-core/server/failure";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
 import { stripUnservedToolOutputImageBytes } from "./toolOutputImageBytes.ts";
 import { boundFileChangeForStorage } from "./WireProjection.ts";
@@ -166,7 +166,7 @@ export interface ProviderEventIngestorV2Shape {
 export class ProviderEventIngestorV2 extends Context.Service<
   ProviderEventIngestorV2,
   ProviderEventIngestorV2Shape
->()("cobyte/orchestration-v2/ProviderEventIngestor/ProviderEventIngestorV2") {}
+>()("raylane/orchestration-v2/ProviderEventIngestor/ProviderEventIngestorV2") {}
 
 function compactUndefined<T extends Record<string, unknown>>(record: T): T {
   return Object.fromEntries(Object.entries(record).filter(([, value]) => value !== undefined)) as T;

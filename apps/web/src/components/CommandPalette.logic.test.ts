@@ -1,6 +1,6 @@
-import { threadKey } from "@cobyte/client-runtime/state/entities";
+import { threadKey } from "@raylane/client-runtime/state/entities";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { EnvironmentId, ProjectId, ProviderInstanceId, ThreadId } from "@cobyte/contracts";
+import { EnvironmentId, ProjectId, ProviderInstanceId, ThreadId } from "@raylane/contracts";
 import type { Thread } from "../types";
 import { makeThreadFixture } from "../test-fixtures";
 import {
@@ -229,7 +229,10 @@ describe("buildThreadActionItems", () => {
       icon: null,
       run: async () => undefined,
     });
-    const projects = [action("new-thread-in:cobyte", "cobyte"), action("new-thread-in:web", "web")];
+    const projects = [
+      action("new-thread-in:raylane", "raylane"),
+      action("new-thread-in:web", "web"),
+    ];
     const newThreadIn = {
       kind: "submenu" as const,
       value: "action:new-thread-in",
@@ -253,7 +256,7 @@ describe("buildThreadActionItems", () => {
         projectSearchItems: [],
         threadSearchItems: [
           ...buildThreadActionItems({
-            threads: [makeThread({ title: "Thread about cobyte" })],
+            threads: [makeThread({ title: "Thread about raylane" })],
             projectByKey: new Map(),
             icon: null,
             runThread: async () => undefined,
@@ -261,12 +264,12 @@ describe("buildThreadActionItems", () => {
         ],
       }).map((group) => [group.label, group.items.map((item) => item.title)]);
 
-    expect(search("new thread in cobyte", false)[0]).toEqual([
+    expect(search("new thread in raylane", false)[0]).toEqual([
       "Suggestions",
-      ["New thread in cobyte"],
+      ["New thread in raylane"],
     ]);
     expect(search("new thread", false).map(([label]) => label)).not.toContain("Suggestions");
-    expect(search("cobyte", true)).toEqual([["Projects", ["cobyte"]]]);
+    expect(search("raylane", true)).toEqual([["Projects", ["raylane"]]]);
     expect(search("add project", true)).toEqual([["Actions", ["Add project"]]]);
   });
 
@@ -425,8 +428,8 @@ describe("buildThreadActionItems", () => {
             {
               kind: "action",
               value: "action:new-thread",
-              searchTerms: ["New thread in cobyte"],
-              title: "New thread in cobyte",
+              searchTerms: ["New thread in raylane"],
+              title: "New thread in raylane",
               icon: null,
               run: async () => undefined,
             },
@@ -560,15 +563,15 @@ describe("buildThreadActionItems", () => {
               value: "action:new-thread",
               searchTerms: ["new thread", "chat"],
               // Styled: not a string, so only `searchTitle` holds its words.
-              title: ["New thread in ", "cobyte"],
-              searchTitle: "New thread in cobyte",
+              title: ["New thread in ", "raylane"],
+              searchTitle: "New thread in raylane",
               icon: null,
               run: async () => undefined,
             },
           ],
         },
       ],
-      query: "> new cobyte",
+      query: "> new raylane",
       isInSubmenu: false,
       projectSearchItems: [],
       threadSearchItems: [],
@@ -647,7 +650,7 @@ describe("buildThreadActionItems", () => {
     });
     const items = buildThreadActionItems({
       threads: [idThread, titleThread],
-      projectByKey: new Map([[`${LOCAL_ENVIRONMENT_ID}:${PROJECT_ID}`, { title: "CoByte" }]]),
+      projectByKey: new Map([[`${LOCAL_ENVIRONMENT_ID}:${PROJECT_ID}`, { title: "Raylane" }]]),
       icon: null,
       runThread: async (_thread) => undefined,
     });
@@ -827,8 +830,8 @@ describe("filterPinnedBrowseEntries", () => {
 it.each([
   "#10839",
   "10839",
-  "kaku1210/CoByte#10839",
-  "https://github.com/kaku1210/CoByte/pull/10839",
+  "imTingFeng/Raylane#10839",
+  "https://github.com/imTingFeng/Raylane/pull/10839",
 ])("finds linked threads from PR query %s", (query) => {
   const items = buildThreadActionItems({
     threads: [
@@ -837,9 +840,9 @@ it.each([
         pullRequests: [
           {
             host: "github.com",
-            repository: "kaku1210/CoByte",
+            repository: "imTingFeng/Raylane",
             number: 10839,
-            url: "https://github.com/kaku1210/CoByte/pull/10839",
+            url: "https://github.com/imTingFeng/Raylane/pull/10839",
             source: "manual",
             linkedAt: "2026-09-08T00:00:00Z",
             snapshot: null,

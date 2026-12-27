@@ -1,8 +1,8 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
-import { splitFilePathPosition } from "@cobyte/shared/fileLinks";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
+import { splitFilePathPosition } from "@raylane/shared/fileLinks";
 import { isMacPlatform, isWindowsPlatform } from "./lib/utils";
 import { useAtomValue } from "@effect/atom-react";
-import { AuthOrchestrationOperateScope, type EnvironmentId } from "@cobyte/contracts";
+import { AuthOrchestrationOperateScope, type EnvironmentId } from "@raylane/contracts";
 import { msg } from "gt-react";
 import type { DragEvent } from "react";
 

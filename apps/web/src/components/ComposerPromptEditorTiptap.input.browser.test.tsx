@@ -12,12 +12,12 @@ import {
   type ComposerContextRecord,
   EnvironmentId,
   type ServerProviderSkill,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
   encodeComposerContextFragment,
-} from "@cobyte/shared/composerContextClipboard";
-import { formatComposerContextReference } from "@cobyte/shared/composerContextReferences";
+} from "@raylane/shared/composerContextClipboard";
+import { formatComposerContextReference } from "@raylane/shared/composerContextReferences";
 import type { Editor } from "@tiptap/core";
 import { redoDepth, undoDepth } from "@tiptap/pm/history";
 import { NodeSelection } from "@tiptap/pm/state";
@@ -40,7 +40,7 @@ import {
 vi.mock(import("../state/server"), async (original) => {
   const { Atom } = await import("effect/reactivity");
   const { compileResolvedKeybindingsConfig, DEFAULT_KEYBINDINGS } =
-    await import("@cobyte/shared/keybindings");
+    await import("@raylane/shared/keybindings");
   return {
     ...(await original()),
     primaryServerKeybindingsAtom: Atom.make(
@@ -400,6 +400,35 @@ it.each([
 );
 
 it.each([false, true])(
+  "leaves candidate keys to the IME before composer commands (rich text: %s)",
+  async (richText) => {
+    const command = vi.fn(() => true);
+    await using screen = await mountEditor("/search", richText, [], undefined, command);
+    const { editor } = screen;
+    await act(() => editor.view.focus());
+    const reachedShell = vi.fn();
+    screen.container.addEventListener("keydown", reachedShell);
+    for (const composing of [{ isComposing: true }, { keyCode: 229 }]) {
+      for (const key of ["ArrowUp", "ArrowDown", "Tab", "Enter", "Escape"]) {
+        const event = new KeyboardEvent("keydown", {
+          key,
+          ...composing,
+          bubbles: true,
+          cancelable: true,
+        });
+        await act(() => editor.view.dom.dispatchEvent(event));
+        expect(event.defaultPrevented, key).toBe(false);
+      }
+    }
+    expect(command).not.toHaveBeenCalled();
+    expect(reachedShell).not.toHaveBeenCalled();
+    expect(serializeEditorDoc(editor.state.doc).value).toBe("/search");
+    await userEvent.keyboard("{ArrowDown}");
+    expect(command).toHaveBeenCalledTimes(1);
+  },
+);
+
+it.each([false, true])(
   "composes an umlaut without wrapping the preedit text (rich text: %s)",
   async (richTextEnabled) => {
     // The middle dot stands in for the provisional text shown by the Compose key.
@@ -432,7 +461,7 @@ it("lets composition replace selected text without surrounding it", async () => 
 
 // CDP drives Chrome's own IME path, which skips deleting a range bounded by an uneditable chip.
 describe("an IME composition over a selection with a chip", () => {
-  const chip = "[Seed · 2](cobyte-context://v1/thread/thread_seed)";
+  const chip = "[Seed · 2](raylane-context://v1/thread/thread_seed)";
   it.each([
     { range: "text and the chip after it", anchor: 1, head: 6, composed: `あ ${chip} RIGHT` },
     { range: "a chip and the text after it", anchor: 5, head: 7, composed: `LEFTあ${chip} RIGHT` },
@@ -1241,12 +1270,13 @@ describe("composer context undo lifetime", () => {
     });
   }
 
-  it("restores a deleted chip and its file bytes on same-draft undo, then releases them on unmount", async () => {
+  it("keeps the draft file when deleting its reference and restores the reference on undo", async () => {
     await using composer = await mountComposer();
     await composer.deleteDraft();
-    expect(composer.draft()).toEqual({ value: "", files: [] });
+    expect(composer.draft()).toEqual({ value: "", files: [file] });
     const retained = composer.retained();
-    expect(retained.files.get(fileContextReference(file).contextId)?.file).toBe(file.file);
+    expect(retained.files.size).toBe(0);
+    expect(composer.draft().files[0]?.file).toBe(file.file);
 
     await composer.show("a");
     await composer.undo();
@@ -1255,12 +1285,13 @@ describe("composer context undo lifetime", () => {
     expect(composer.draft().files[0]?.file).toBe(file.file);
 
     await composer.deleteDraft();
+    retained.files.set(fileContextReference(file).contextId, file);
     await composer.unmount();
     expect(retained.files.size).toBe(0);
   });
 
   it.each(["Backspace", "Delete"])(
-    "removes a focused chip with %s while dictation makes the composer read-only",
+    "removes a focused reference with %s without dropping the file during dictation",
     async (key) => {
       await using composer = await mountComposer("", true);
       composer
@@ -1268,19 +1299,21 @@ describe("composer context undo lifetime", () => {
         .element()
         .focus();
       await userEvent.keyboard(`{${key}}`);
-      expect(composer.draft()).toEqual({ value: "Draft A ", files: [] });
+      expect(composer.draft()).toEqual({ value: "Draft A ", files: [file] });
     },
   );
 
   it.each(["", "Draft B"])(
-    "releases deleted payloads and prevents undo into the previous draft when switching to %j",
+    "keeps the file in its own draft and resets undo history when switching to %j",
     async (destinationValue) => {
       await using composer = await mountComposer(destinationValue);
       await composer.deleteDraft();
-      expect(composer.draft()).toEqual({ value: "", files: [] });
+      expect(composer.draft()).toEqual({ value: "", files: [file] });
       const retained = composer.retained();
-      expect(retained.files.get(fileContextReference(file).contextId)?.file).toBe(file.file);
+      expect(retained.files.size).toBe(0);
+      expect(composer.draft().files[0]?.file).toBe(file.file);
 
+      retained.files.set(fileContextReference(file).contextId, file);
       const editorBeforeSwitch = composer.editor();
       await composer.show("b");
       // Thread switches swap the draft into the same editor rather than rebuilding it.
@@ -1293,7 +1326,7 @@ describe("composer context undo lifetime", () => {
       await composer.show("a");
       await composer.undo();
       expect(serializeEditorDoc(composer.editor().state.doc).value).toBe("");
-      expect(composer.draft()).toEqual({ value: "", files: [] });
+      expect(composer.draft()).toEqual({ value: "", files: [file] });
     },
   );
 });

@@ -5,7 +5,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
-import { ProviderDriverKind } from "@cobyte/contracts";
+import { ProviderDriverKind } from "@raylane/contracts";
 import * as ServerConfig from "../config.ts";
 import { ProviderDriverRegistry } from "./ProviderDriverRegistry.ts";
 import * as ProviderPlugins from "./ProviderPluginDrivers.ts";
@@ -15,7 +15,7 @@ describe("signed provider lifecycle", () => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-provider-plugin-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-provider-plugin-" });
       yield* fs.makeDirectory(path.join(root, "dist"));
       yield* fs.writeFileString(
         path.join(root, "dist", "driver.cjs"),

@@ -1,5 +1,5 @@
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
-import type { EnvironmentId, ScopedThreadRef } from "@cobyte/contracts";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import type { EnvironmentId, ScopedThreadRef } from "@raylane/contracts";
 
 import { useProjects } from "~/state/entities";
 

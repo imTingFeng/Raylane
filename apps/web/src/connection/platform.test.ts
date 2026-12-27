@@ -5,16 +5,16 @@ import {
   type DesktopBridge,
   type DesktopSshEnvironmentBootstrap,
   type DesktopSshEnvironmentTarget,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import { afterEach, vi } from "vite-plus/test";
-import { ClientCapabilities } from "@cobyte/client-runtime/platform";
+import { ClientCapabilities } from "@raylane/client-runtime/platform";
 import {
   ConnectionBlockedError,
   ConnectionTransientError,
-} from "@cobyte/client-runtime/connection";
+} from "@raylane/client-runtime/connection";
 
 import {
   canRetainCachedPlatformRegistrationAfterRefreshFailure,

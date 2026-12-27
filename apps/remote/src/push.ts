@@ -4,8 +4,8 @@ import {
   type PushPermissionState,
   type RemoteDeepLinkTarget,
   type WebPushSubscriptionPayload,
-} from "@cobyte/surface-bridge";
-import { fromBase64url } from "@cobyte/surface-bridge/remote";
+} from "@raylane/surface-bridge";
+import { fromBase64url } from "@raylane/surface-bridge/remote";
 
 const pushOwnersByHost = new Map<string, { endpoint: string; vapidKey: string }>();
 
@@ -136,7 +136,7 @@ export function listenServiceWorkerDeepLinks(
   if (!("serviceWorker" in navigator)) return () => {};
   const handler = (event: MessageEvent) => {
     const data = event.data as { type?: string; target?: RemoteDeepLinkTarget } | undefined;
-    if (data?.type !== "cobyte.deeplink" || !data.target) return;
+    if (data?.type !== "raylane.deeplink" || !data.target) return;
     onTarget(data.target);
   };
   navigator.serviceWorker.addEventListener("message", handler);

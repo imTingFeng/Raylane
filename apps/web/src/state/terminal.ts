@@ -1,4 +1,4 @@
-import { createTerminalEnvironmentAtoms } from "@cobyte/client-runtime/state/terminal";
+import { createTerminalEnvironmentAtoms } from "@raylane/client-runtime/state/terminal";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 

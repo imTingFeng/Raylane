@@ -6,14 +6,14 @@ import {
 } from "./RemoteRequestHeaders.ts";
 
 const packagedPolicy: MainWindowRequestHeaderPolicy = {
-  desktopOrigin: "cobyte://app",
+  desktopOrigin: "raylane://app",
   mainWebContentsId: 42,
   identityFrontendApiHostname: "clerk.cobyte.didyou.eat",
   isDevelopment: false,
 };
 
 const devPolicy: MainWindowRequestHeaderPolicy = {
-  desktopOrigin: "cobyte-dev://app",
+  desktopOrigin: "raylane-dev://app",
   mainWebContentsId: 42,
   identityFrontendApiHostname: "clerk.cobyte.didyou.eat",
   devServerOrigin: "http://devbox.internal:5733",
@@ -22,7 +22,7 @@ const devPolicy: MainWindowRequestHeaderPolicy = {
 
 describe("RemoteRequestHeaders", () => {
   it.each([
-    "https://remote.example.com/.well-known/cobyte/environment",
+    "https://remote.example.com/.well-known/raylane/environment",
     "http://127.0.0.1:8080/api/auth/bootstrap",
     "ws://127.0.0.1:8080/ws?ticket=abc",
     "wss://remote.example.com/ws?ticket=abc",
@@ -32,7 +32,7 @@ describe("RemoteRequestHeaders", () => {
       webContentsId: 42,
       frame: { parent: null },
       requestHeaders: {
-        Origin: "cobyte://app",
+        Origin: "raylane://app",
         "Sec-Fetch-Site": "cross-site",
         "Sec-Fetch-Mode": "cors",
         "Sec-Fetch-Dest": "empty",
@@ -54,7 +54,7 @@ describe("RemoteRequestHeaders", () => {
       webContentsId: 42,
       frame: null,
       requestHeaders: {
-        origin: "cobyte://app",
+        origin: "raylane://app",
         "Sec-Fetch-Site": "cross-site",
         Upgrade: "websocket",
       },
@@ -75,7 +75,7 @@ describe("RemoteRequestHeaders", () => {
         webContentsId: 42,
         frame: { parent: null },
         requestHeaders: {
-          Origin: "cobyte://app",
+          Origin: "raylane://app",
           "Sec-Fetch-Site": "cross-site",
         },
       });
@@ -99,7 +99,7 @@ describe("RemoteRequestHeaders", () => {
           webContentsId: 42,
           frame: { parent: null },
           requestHeaders: {
-            Origin: "cobyte-dev://app",
+            Origin: "raylane-dev://app",
             "Sec-Fetch-Site": "cross-site",
           },
         }),
@@ -116,7 +116,7 @@ describe("RemoteRequestHeaders", () => {
           webContentsId: 42,
           frame: { parent: null },
           requestHeaders: {
-            Origin: "cobyte-dev://app",
+            Origin: "raylane-dev://app",
             "Sec-Fetch-Site": "cross-site",
             "Content-Type": "application/json",
           },
@@ -145,7 +145,7 @@ describe("RemoteRequestHeaders", () => {
         webContentsId: 42,
         frame: { parent: {} },
         requestHeaders: {
-          Origin: "cobyte://app",
+          Origin: "raylane://app",
           "Sec-Fetch-Site": "cross-site",
         },
       }),
@@ -157,7 +157,7 @@ describe("RemoteRequestHeaders", () => {
         webContentsId: 99,
         frame: { parent: null },
         requestHeaders: {
-          Origin: "cobyte://app",
+          Origin: "raylane://app",
           "Sec-Fetch-Site": "cross-site",
         },
       }),
@@ -169,7 +169,7 @@ describe("RemoteRequestHeaders", () => {
         webContentsId: undefined,
         frame: null,
         requestHeaders: {
-          Origin: "cobyte://app",
+          Origin: "raylane://app",
           "Sec-Fetch-Site": "cross-site",
         },
       }),

@@ -1,4 +1,4 @@
-import type { ServerProviderSkill } from "@cobyte/contracts";
+import type { ServerProviderSkill } from "@raylane/contracts";
 
 export type InlineSkill = Pick<ServerProviderSkill, "name" | "displayName">;
 

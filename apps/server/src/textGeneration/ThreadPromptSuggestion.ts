@@ -5,7 +5,7 @@ import {
   TextGenerationError,
   ModelSelection,
   resolveProjectProviderInstanceEnabled,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Context from "effect/Context";
 import * as Cache from "effect/Cache";
 import * as Data from "effect/Data";
@@ -53,7 +53,7 @@ export class ThreadPromptSuggestion extends Context.Service<
       input: ThreadPromptSuggestionInput,
     ) => Effect.Effect<ThreadPromptSuggestionResult, TextGenerationError>;
   }
->()("cobyte/textGeneration/ThreadPromptSuggestion") {}
+>()("raylane/textGeneration/ThreadPromptSuggestion") {}
 
 const make = Effect.gen(function* () {
   const settings = yield* ServerSettings.ServerSettingsService;
@@ -122,7 +122,7 @@ const make = Effect.gen(function* () {
       ].join("\n\n");
 
       // A neutral cwd keeps background generation separate from project instructions and files.
-      const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "t3-prompt-suggestion-" });
+      const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-prompt-suggestion-" });
       const result = yield* textGeneration.generatePromptSuggestion({
         cwd,
         prompt,

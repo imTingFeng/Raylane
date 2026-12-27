@@ -1,5 +1,5 @@
-import { expandHomePath } from "@cobyte/provider-core/server/pathExpansion";
-import type { NativeAppIconReference } from "@cobyte/contracts";
+import { expandHomePath } from "@raylane/provider-core/server/pathExpansion";
+import type { NativeAppIconReference } from "@raylane/contracts";
 import * as Cache from "effect/Cache";
 import * as Cause from "effect/Cause";
 import * as Digest from "effect/crypto/Digest";
@@ -17,7 +17,7 @@ import * as PlatformError from "effect/PlatformError";
 import * as Semaphore from "effect/Semaphore";
 import * as Hex from "effect/encoding/Hex";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 
 import * as ServerConfig from "../config.ts";
 
@@ -31,7 +31,7 @@ export class NativeAppIconResolver extends Context.Service<
   {
     readonly resolve: (app: NativeAppIconReference) => Effect.Effect<string | null>;
   }
->()("cobyte/assets/NativeAppIconResolver") {}
+>()("raylane/assets/NativeAppIconResolver") {}
 
 function appCacheKey(app: NativeAppIconReference): string {
   return JSON.stringify(app);

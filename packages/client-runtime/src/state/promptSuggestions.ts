@@ -2,7 +2,7 @@ import {
   EnvironmentAuthorizationError,
   TextGenerationError,
   type ThreadPromptSuggestionResult,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Cause from "effect/Cause";
 import * as Schema from "effect/Schema";
 

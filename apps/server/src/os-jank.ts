@@ -1,4 +1,4 @@
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import {
   buildEnvironmentCaptureCommand,
   extractEnvironmentValues,
@@ -10,7 +10,7 @@ import {
   resolveWindowsEnvironment,
   setWindowsPath,
   WindowsShellEnvironment,
-} from "@cobyte/shared/shell";
+} from "@raylane/shared/shell";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -32,7 +32,12 @@ function logPathHydrationWarning(message: string, error?: unknown): void {
 // __MISE_DIFF is mise's record of the PATH entries it added. It must travel
 // with the shell's PATH, or `mise x` can rebuild PATH behind a same-named
 // wrapper (`exec mise x claude -- claude`) that then re-runs itself forever.
-const LOGIN_SHELL_ENV_NAMES = ["PATH", "__MISE_DIFF", "JAVA_HOME", "COBYTE_FEATURE_FLAGS"] as const;
+const LOGIN_SHELL_ENV_NAMES = [
+  "PATH",
+  "__MISE_DIFF",
+  "JAVA_HOME",
+  "RAYLANE_FEATURE_FLAGS",
+] as const;
 const LOGIN_SHELL_TIMEOUT = Duration.seconds(5);
 const SLOW_LOGIN_SHELL_TIMEOUT_MS = 20_000;
 
@@ -65,8 +70,8 @@ function applyLoginShellEnvironment(
     env.JAVA_HOME = shellEnvironment.JAVA_HOME;
   }
   // A headless server (systemd, launchd) reads no profile, yet flags belong where users export them.
-  if (env.COBYTE_FEATURE_FLAGS === undefined && shellEnvironment.COBYTE_FEATURE_FLAGS) {
-    env.COBYTE_FEATURE_FLAGS = shellEnvironment.COBYTE_FEATURE_FLAGS;
+  if (env.RAYLANE_FEATURE_FLAGS === undefined && shellEnvironment.RAYLANE_FEATURE_FLAGS) {
+    env.RAYLANE_FEATURE_FLAGS = shellEnvironment.RAYLANE_FEATURE_FLAGS;
   }
 }
 
@@ -252,7 +257,7 @@ export const expandHomePath = Effect.fn(function* (input: string) {
 export const resolveBaseDir = Effect.fn(function* (raw: string | undefined) {
   const { join, resolve } = yield* Path.Path;
   if (!raw || raw.trim().length === 0) {
-    return join(yield* HostProcess.HomeDirectory, ".cobyte");
+    return join(yield* HostProcess.HomeDirectory, ".raylane");
   }
   return resolve(yield* expandHomePath(raw.trim()));
 });

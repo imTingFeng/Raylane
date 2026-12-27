@@ -63,6 +63,7 @@ import {
   CoordinatorDelegationStrategy,
   CoordinatorExecutionRoute,
   CoordinatorReviewSettings,
+  CoordinatorVisualEvaluation,
   CoordinatorRoleTemplateId,
   CoordinatorSceneMode,
   CoordinatorStrategy,
@@ -171,6 +172,10 @@ export const OrchestratorMcpTaskRole = Schema.Literals([
   "design",
   "test",
   "general",
+  "visual",
+  "compare",
+  "engineering",
+  "reasoning",
 ]);
 export type OrchestratorMcpTaskRole = typeof OrchestratorMcpTaskRole.Type;
 
@@ -203,6 +208,14 @@ export const OrchestratorMcpDelegateTaskInput = Schema.Struct({
   ),
   title: Schema.optional(OrchestratorMcpTitle),
   role: Schema.optional(OrchestratorMcpTaskRole),
+  images: Schema.optional(
+    Schema.Array(Schema.Union([PositiveInt, TrimmedNonEmptyString.check(Schema.isMaxLength(128))]))
+      .check(Schema.isMinLength(1), Schema.isMaxLength(8))
+      .annotate({
+        description:
+          "Local only. Current-turn image numbers (1-based) or your pending image upload IDs. For role compare: [reference?, A, B].",
+      }),
+  ),
   isolation: Schema.optional(
     Schema.Literals(["shared", "worktree"]).annotate({
       description:
@@ -252,6 +265,12 @@ const OrchestratorMcpExecutedModel = Schema.NullOr(Schema.String).annotate({
 });
 
 export const OrchestratorMcpDelegateTaskResult = Schema.Struct({
+  visualEvaluation: Schema.optional(
+    Schema.Struct({
+      ...CoordinatorVisualEvaluation.fields,
+      evidence: Schema.Literals(["pending", "advice", "observations", "needs_evidence"]),
+    }),
+  ),
   taskId: NodeId,
   /** Null for a task that runs in a linked environment; see `remoteChild`. */
   childThreadId: Schema.NullOr(ThreadId),
@@ -287,7 +306,7 @@ export const OrchestratorMcpDelegateTaskResult = Schema.Struct({
   resultContextTransferId: Schema.NullOr(ContextTransferId),
   hasPendingQuestion: Schema.Boolean.annotate({
     description:
-      "A question blocks the child and ends a wait. Answer via `cobyte_pending_request` on `childThreadId`, or the user does.",
+      "A question blocks the child and ends a wait. Answer via `raylane_pending_request` on `childThreadId`, or the user does.",
   }),
   pendingApproval: Schema.NullOr(
     Schema.Struct({ requestId: RuntimeRequestId, kind: ProviderRequestKind, runId: RunId }),
@@ -626,7 +645,7 @@ export const OrchestratorMcpThreadSendInput = Schema.Struct({
   outputSchema: Schema.optional(
     Schema.Record(Schema.String, Schema.Json).annotate({
       description:
-        "JSON Schema for a result the turn must return as data, read back as `output` from `cobyte_thread_wait`. Never steers.",
+        "JSON Schema for a result the turn must return as data, read back as `output` from `raylane_thread_wait`. Never steers.",
     }),
   ),
   clientRequestId: Schema.optional(OrchestratorMcpClientRequestId),
@@ -866,7 +885,7 @@ export const OrchestratorMcpScheduledTask = Schema.Struct({
   lastRunStatus: ScheduledTaskRunStatus,
   webhookUrl: Schema.optional(Schema.String).annotate({
     description:
-      "Webhook bearer URL, returned only on task creation to callers allowed to run it. Lists and updates omit it; the user can copy it from Settings. Creation may omit it without CoByte Connect remote access or run permission.",
+      "Webhook bearer URL, returned only on task creation to callers allowed to run it. Lists and updates omit it; the user can copy it from Settings. Creation may omit it without Raylane Connect remote access or run permission.",
   }),
   webhookSignature: Schema.optional(Schema.Literals(["none", "set"])),
 });
@@ -948,7 +967,7 @@ export const OrchestratorMcpRequestSecretInput = Schema.Struct({
   }),
   placeholder: Schema.optional(TrimmedNonEmptyString),
   delivery: Schema.optional(Schema.Literals(["secretRef", "file"])).annotate({
-    description: "secretRef (default) for a CoByte tool; file for a command.",
+    description: "secretRef (default) for a Raylane tool; file for a command.",
   }),
   fields: Schema.optional(RequestSecretFields).annotate({
     description:
@@ -1030,7 +1049,7 @@ export const OrchestratorMcpEnvironmentLinkResult = Schema.Union([
   Schema.Struct({
     status: Schema.Literal("linked"),
     environmentId: EnvironmentId.annotate({
-      description: "Pass it as environmentId to act there; cobyte_environment_links lists it.",
+      description: "Pass it as environmentId to act there; raylane_environment_links lists it.",
     }),
     label: Schema.String,
     access: AuthMcpClientAccess.annotate({ description: "The access the user chose." }),
@@ -1052,7 +1071,7 @@ export type OrchestratorMcpEnvironmentLinkResult = typeof OrchestratorMcpEnviron
 
 export const OrchestratorMcpEnvironmentUnlinkInput = Schema.Struct({
   environmentId: EnvironmentId.annotate({
-    description: "The linked environment to forget, from cobyte_environment_links.",
+    description: "The linked environment to forget, from raylane_environment_links.",
   }),
 });
 export type OrchestratorMcpEnvironmentUnlinkInput =

@@ -1,5 +1,5 @@
-import type { OlderSettledScope } from "@cobyte/client-runtime/state/threads";
-import { EnvironmentId, ProjectId } from "@cobyte/contracts";
+import type { OlderSettledScope } from "@raylane/client-runtime/state/threads";
+import { EnvironmentId, ProjectId } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 

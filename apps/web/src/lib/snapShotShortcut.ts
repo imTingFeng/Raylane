@@ -5,8 +5,8 @@ import {
   type KeybindingShortcut,
   type SnapShotModifier,
   type SnapShotShortcut,
-} from "@cobyte/contracts";
-import { parseKeybindingShortcut } from "@cobyte/shared/keybindings";
+} from "@raylane/contracts";
+import { parseKeybindingShortcut } from "@raylane/shared/keybindings";
 
 import { formatShortcutKeyLabel, formatShortcutLabel, shortcutConflictKey } from "../keybindings";
 import { isMacPlatform, isWindowsPlatform } from "./utils";
@@ -63,7 +63,7 @@ function modifierKeyLabel(modifier: SnapShotModifier, platform: string): string 
     if (modifier === "control") return "⌃";
     return "⌥";
   }
-  // oxlint-disable-next-line cobyte/no-untranslated-copy -- key names stay English
+  // oxlint-disable-next-line raylane/no-untranslated-copy -- key names stay English
   if (modifier === "meta") return isWindowsPlatform(platform) ? "⊞" : "Super";
   return modifier === "control" ? "Ctrl" : "Alt";
 }

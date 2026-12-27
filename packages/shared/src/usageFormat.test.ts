@@ -1,6 +1,6 @@
 // @effect-diagnostics globalDate:off -- A fixed instant keeps calendar-window assertions deterministic.
 import { describe, expect, it, vi } from "vite-plus/test";
-import type { UsageSource } from "@cobyte/contracts";
+import type { UsageSource } from "@raylane/contracts";
 
 import {
   formatDateTimeShort,

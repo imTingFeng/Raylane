@@ -19,7 +19,7 @@ it.layer(NodeServices.layer)("apply-web-brand-assets", (it) => {
   it.effect("copies the icons into an absolute target directory as given", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      for (const brand of ["production", "nightly", "development"] as const) {
+      for (const brand of ["production", "nightly", "development", "client"] as const) {
         const targetDirectory = yield* fs.makeTempDirectoryScoped({
           prefix: `apply-web-brand-assets-${brand}-`,
         });

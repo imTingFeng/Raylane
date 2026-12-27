@@ -1,5 +1,5 @@
-import type { ScopedThreadRef } from "@cobyte/contracts";
-import { threadContextRecord } from "@cobyte/shared/composerContextReferences";
+import type { ScopedThreadRef } from "@raylane/contracts";
+import { threadContextRecord } from "@raylane/shared/composerContextReferences";
 
 export type ThreadContextDropRef = ScopedThreadRef & { readonly title?: string };
 

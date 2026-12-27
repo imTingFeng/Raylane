@@ -1,5 +1,5 @@
-import { EnvironmentId, ProjectId, ThreadId, type PullRequestRef } from "@cobyte/contracts";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
+import { EnvironmentId, ProjectId, ThreadId, type PullRequestRef } from "@raylane/contracts";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 

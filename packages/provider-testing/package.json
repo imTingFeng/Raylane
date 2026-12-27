@@ -1,5 +1,5 @@
 {
-  "name": "@cobyte/provider-testing",
+  "name": "@raylane/provider-testing",
   "private": true,
   "type": "module",
   "exports": {
@@ -29,10 +29,10 @@
     "typecheck": "effect-tsgo tsrs --noEmit"
   },
   "dependencies": {
-    "@cobyte/contracts": "workspace:*",
-    "@cobyte/provider-core": "workspace:*",
-    "@cobyte/shared": "workspace:*",
     "@effect/platform-node": "catalog:",
+    "@raylane/contracts": "workspace:*",
+    "@raylane/provider-core": "workspace:*",
+    "@raylane/shared": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

@@ -134,7 +134,7 @@ export function isSheetDetentLevel(value: unknown): value is SheetDetentLevel {
   return typeof value === "string" && VALID_DETENTS.has(value);
 }
 
-/** Formats a line or line-range mention matching `CoByteWorkbenchCitation.formattedMention`. */
+/** Formats a line or line-range mention matching `RaylaneWorkbenchCitation.formattedMention`. */
 export function formatCitationMention(
   filePath: string,
   startLine?: number,

@@ -1,4 +1,4 @@
-import { ProviderInstanceId } from "@cobyte/contracts";
+import { ProviderInstanceId } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import {
   modelPickerLegacySectionKey,

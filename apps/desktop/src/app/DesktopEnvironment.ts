@@ -3,7 +3,7 @@ import type {
   DesktopAppStageLabel,
   DesktopRuntimeArch,
   DesktopRuntimeInfo,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -17,7 +17,7 @@ import * as DesktopConfig from "./DesktopConfig.ts";
 import { resolveLinuxDesktopEntryName } from "./DesktopEarlyElectronStartup.ts";
 import { resolveDesktopBaseDir, resolveDesktopStateDir } from "./DesktopStatePaths.ts";
 import { isNightlyDesktopVersion } from "../updates/updateChannels.ts";
-import type { OtlpProtocol } from "@cobyte/shared/observability";
+import type { OtlpProtocol } from "@raylane/shared/observability";
 
 export interface MakeDesktopEnvironmentInput {
   readonly dirname: string;
@@ -58,12 +58,13 @@ export class DesktopEnvironment extends Context.Service<
     readonly serverRoot: string;
     readonly backendEntryPath: string;
     readonly clientAssetsDir: string;
+    readonly clientOnly: boolean;
     readonly backendCwd: string;
     readonly preloadPath: string;
     readonly compileCachePath: string;
     readonly appUpdateYmlPath: string;
     readonly devServerUrl: Option.Option<URL>;
-    readonly devRemoteCoByteServerEntryPath: Option.Option<string>;
+    readonly devRemoteRaylaneServerEntryPath: Option.Option<string>;
     readonly configuredBackendPort: Option.Option<number>;
     readonly commitHashOverride: Option.Option<string>;
     readonly otlpTracesUrl: Option.Option<string>;
@@ -84,7 +85,7 @@ export class DesktopEnvironment extends Context.Service<
     readonly resolvePickFolderDefaultPath: (rawOptions: unknown) => Option.Option<string>;
     readonly resolveResourcePathCandidates: (fileName: string) => readonly string[];
   }
->()("@cobyte/desktop/app/DesktopEnvironment") {}
+>()("@raylane/desktop/app/DesktopEnvironment") {}
 
 // Keep window titles, About and development/nightly variants aligned with the packaged name.
 const APP_BASE_NAME = desktopPackage.productName;
@@ -103,13 +104,14 @@ function resolveDesktopAppStageLabel(input: {
 export function resolveDesktopAppBranding(input: {
   readonly isDevelopment: boolean;
   readonly appVersion: string;
+  readonly clientOnly?: boolean;
 }): DesktopAppBranding {
   const stageLabel = resolveDesktopAppStageLabel(input);
+  const baseName = input.clientOnly ? desktopPackage.clientOnly.productName : APP_BASE_NAME;
   return {
-    baseName: APP_BASE_NAME,
+    baseName,
     stageLabel,
-    displayName:
-      stageLabel === "Beta" ? desktopPackage.productName : `${APP_BASE_NAME} (${stageLabel})`,
+    displayName: stageLabel === "Beta" ? baseName : `${baseName} (${stageLabel})`,
   };
 }
 
@@ -162,7 +164,7 @@ const make = Effect.fn("desktop.environment.make")(function* (
   const baseDir = resolveDesktopBaseDir({
     homeDirectory,
     joinPath: path.join,
-    cobyteHome: config.cobyteHome,
+    raylaneHome: config.raylaneHome,
   });
   const rootDir = path.resolve(input.dirname, "../../..");
   const appRoot = input.isPackaged ? input.appPath : rootDir;
@@ -173,13 +175,15 @@ const make = Effect.fn("desktop.environment.make")(function* (
   const branding = resolveDesktopAppBranding({
     isDevelopment,
     appVersion: input.appVersion,
+    clientOnly: config.clientOnly,
   });
   const displayName = branding.displayName;
   const stateDir = resolveDesktopStateDir({
     baseDir,
+    clientOnly: config.clientOnly,
     isDevelopment,
     joinPath: path.join,
-    cobyteHome: config.cobyteHome,
+    raylaneHome: config.raylaneHome,
   });
   const linuxApplicationsDir = path.join(
     Option.getOrElse(config.xdgDataHome, () => path.join(homeDirectory, ".local", "share")),
@@ -211,7 +215,10 @@ const make = Effect.fn("desktop.environment.make")(function* (
     appRoot,
     serverRoot,
     backendEntryPath: path.join(serverRoot, "apps/server/dist/bin.mjs"),
-    clientAssetsDir: path.join(serverRoot, "apps/server/dist/client"),
+    clientOnly: config.clientOnly,
+    clientAssetsDir: config.clientOnly
+      ? path.join(appRoot, "apps/web/dist-client")
+      : path.join(serverRoot, "apps/server/dist/client"),
     backendCwd: input.isPackaged ? homeDirectory : appRoot,
     preloadPath: path.join(input.dirname, "preload.cjs"),
     compileCachePath: path.join(input.dirname, "compileCache.cjs"),
@@ -219,7 +226,7 @@ const make = Effect.fn("desktop.environment.make")(function* (
       ? path.join(resourcesPath, "app-update.yml")
       : path.join(input.appPath, "dev-app-update.yml"),
     devServerUrl,
-    devRemoteCoByteServerEntryPath: config.devRemoteCoByteServerEntryPath,
+    devRemoteRaylaneServerEntryPath: config.devRemoteRaylaneServerEntryPath,
     configuredBackendPort: config.configuredBackendPort,
     commitHashOverride: config.commitHashOverride,
     otlpTracesUrl: config.otlpTracesUrl,
@@ -231,7 +238,11 @@ const make = Effect.fn("desktop.environment.make")(function* (
     branding,
     displayName,
     appUserModelId: Option.getOrElse(config.appUserModelIdOverride, () =>
-      isDevelopment ? "dev.cobyte.desktop.dev" : "dev.cobyte.desktop",
+      config.clientOnly
+        ? desktopPackage.clientOnly.appId
+        : isDevelopment
+          ? "dev.raylane.desktop.dev"
+          : "dev.raylane.desktop",
     ),
     linuxDesktopEntryName: resolveLinuxDesktopEntryName(isDevelopment),
     linuxApplicationsDir,

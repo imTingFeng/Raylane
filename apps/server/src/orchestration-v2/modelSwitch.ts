@@ -3,9 +3,9 @@ import {
   type ModelSelection,
   type OrchestrationV2ThreadProjection,
   type OrchestrationV2TurnItem,
-} from "@cobyte/contracts";
-import { modelSelectionsEqual } from "@cobyte/shared/model";
-import { runRanAfter } from "@cobyte/shared/orchestrationV2ThreadError";
+} from "@raylane/contracts";
+import { modelSelectionsEqual } from "@raylane/shared/model";
+import { runRanAfter } from "@raylane/shared/orchestrationV2ThreadError";
 
 /**
  * Clients hide pending queued messages, fold async answers into their question, and replace

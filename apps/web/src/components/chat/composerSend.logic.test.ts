@@ -1,10 +1,10 @@
-import { EnvironmentId, ThreadId } from "@cobyte/contracts";
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
+import { EnvironmentId, ThreadId } from "@raylane/contracts";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
 import { describe, expect, it } from "vite-plus/test";
 import type { ComposerThreadDraftState } from "../../composerDraftStore";
 import { formatInlineContextReference } from "../../lib/composerContextReferences";
 import { threadContextReference } from "../../lib/composerContextRecords";
-import { threadContextRecord } from "@cobyte/shared/composerContextReferences";
+import { threadContextRecord } from "@raylane/shared/composerContextReferences";
 import {
   approvalRedirectNotice,
   composerDraftContentChanged,

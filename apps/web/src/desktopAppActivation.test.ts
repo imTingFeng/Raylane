@@ -1,4 +1,4 @@
-import { EnvironmentId, ProjectId, ThreadId } from "@cobyte/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@raylane/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {

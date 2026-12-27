@@ -3,9 +3,9 @@
     "details": [
       {
         "appIDs": [
-          "ARK85ZXQ4Z.dev.cobyte.desktop",
-          "ARK85ZXQ4Z.dev.cobyte.desktop.preview",
-          "ARK85ZXQ4Z.dev.cobyte.desktop.dev"
+          "ARK85ZXQ4Z.dev.raylane.desktop",
+          "ARK85ZXQ4Z.dev.raylane.desktop.preview",
+          "ARK85ZXQ4Z.dev.raylane.desktop.dev"
         ],
         "components": [{ "/": "/threads/*" }]
       }

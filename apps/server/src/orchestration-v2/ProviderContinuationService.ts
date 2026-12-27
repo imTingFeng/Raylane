@@ -3,16 +3,16 @@ import {
   type MessageId,
   type OrchestrationV2ThreadProjection,
   type ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
 
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
-import * as ProviderContinuationRequests from "@cobyte/provider-core/server/ProviderContinuationRequests";
-import * as KeyedLock from "@cobyte/shared/KeyedLock";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
+import * as ProviderContinuationRequests from "@raylane/provider-core/server/ProviderContinuationRequests";
+import * as KeyedLock from "@raylane/shared/KeyedLock";
 import type * as Orchestrator from "./Orchestrator.ts";
 import * as ThreadManagementService from "./ThreadManagementService.ts";
 import { midTurnCompactionMessageId } from "./ExternalCompaction.ts";
@@ -218,7 +218,7 @@ export const layer = Layer.effectDiscard(
           }
           const text =
             request.detail ??
-            "The prior turn paused automatically due to CoByte's mid-turn compaction guard and was compacted into a fresh session. Continue from the handoff summary.";
+            "The prior turn paused automatically due to Raylane's mid-turn compaction guard and was compacted into a fresh session. Continue from the handoff summary.";
           yield* threads
             .dispatch({
               type: "message.dispatch",

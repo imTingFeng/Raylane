@@ -184,7 +184,7 @@ const atomicWriteWithDefenderBackoff = Effect.fn("pluginKernel.atomicWriteWithDe
 );
 
 /**
- * Tier-1 single-writer CAS config store for ~/.cobyte/plugins.yml (ADR-05).
+ * Tier-1 single-writer CAS config store for ~/.raylane/plugins.yml (ADR-05).
  * Manual user edits always win on mtime CAS mismatch (returns StaleConfigWriteError).
  */
 export const makePluginConfigService = Effect.fn("pluginKernel.makePluginConfigService")(function* (

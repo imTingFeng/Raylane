@@ -1,25 +1,25 @@
-# @cobyte-dev/plugin-ui-renderer
+# @raylane/plugin-ui-renderer
 
-Zero-dependency declarative 12-primitive UI protocol, sandboxed iframe `postMessage` bridge, and signed ESM/WASM lazy UI module contract for [CoByte](https://github.com/kaku1210/CoByte) plugins.
+Zero-dependency declarative 12-primitive UI protocol, sandboxed iframe `postMessage` bridge, and signed ESM/WASM lazy UI module contract for [Raylane](https://github.com/imTingFeng/Raylane) plugins.
 
 > **Zero `effect` guarantee**: This package has strictly zero runtime dependencies (no `effect` or `@effect/*` imports), making it safe to bundle in lightweight web, desktop, and mobile/PWA surfaces.
 
 ## Installation
 
 ```bash
-npm install @cobyte-dev/plugin-ui-renderer
+npm install @raylane/plugin-ui-renderer
 # or
-pnpm add @cobyte-dev/plugin-ui-renderer
+pnpm add @raylane/plugin-ui-renderer
 ```
 
 ## Subpath Exports
 
-| Subpath                                         | Contents                                                                                                                                                                       |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `@cobyte-dev/plugin-ui-renderer`                | Barrel re-export of `protocol`, `sandboxBridge`, and `moduleProtocol`                                                                                                          |
-| `@cobyte-dev/plugin-ui-renderer/protocol`       | `FROZEN_PRIMITIVE_NAMES`, `JsonNode`, `PrimitiveProps`, `CardKpiItem`, `StreamChunkFrame`, `DEFAULT_STREAM_RING_SPEC`, `AtomSpec`                                              |
-| `@cobyte-dev/plugin-ui-renderer/sandboxBridge`  | `SANDBOX_MESSAGE_TYPES`, `SandboxEnvelope`, `isValidSandboxEnvelope`                                                                                                           |
-| `@cobyte-dev/plugin-ui-renderer/moduleProtocol` | `UiModuleManifest`, `UiModuleMountContext`, `UiModuleClientExport`, `isSafeUiModuleAssetPath`, `buildPluginClientAssetUrl`, `computeSha256HexWeb`, `verifyUiModuleAssetSha256` |
+| Subpath                                      | Contents                                                                                                                                                                       |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@raylane/plugin-ui-renderer`                | Barrel re-export of `protocol`, `sandboxBridge`, and `moduleProtocol`                                                                                                          |
+| `@raylane/plugin-ui-renderer/protocol`       | `FROZEN_PRIMITIVE_NAMES`, `JsonNode`, `PrimitiveProps`, `CardKpiItem`, `StreamChunkFrame`, `DEFAULT_STREAM_RING_SPEC`, `AtomSpec`                                              |
+| `@raylane/plugin-ui-renderer/sandboxBridge`  | `SANDBOX_MESSAGE_TYPES`, `SandboxEnvelope`, `isValidSandboxEnvelope`                                                                                                           |
+| `@raylane/plugin-ui-renderer/moduleProtocol` | `UiModuleManifest`, `UiModuleMountContext`, `UiModuleClientExport`, `isSafeUiModuleAssetPath`, `buildPluginClientAssetUrl`, `computeSha256HexWeb`, `verifyUiModuleAssetSha256` |
 
 ## The 12 Frozen Declarative UI Primitives
 
@@ -32,7 +32,7 @@ Arbitrary `className` and inline `style` props are intentionally excluded so hos
 ## Quick Start
 
 ```ts
-import type { JsonNode } from "@cobyte-dev/plugin-ui-renderer/protocol";
+import type { JsonNode } from "@raylane/plugin-ui-renderer/protocol";
 
 export function buildSummaryPanel(greetingCount: number): JsonNode {
   return {
@@ -42,7 +42,7 @@ export function buildSummaryPanel(greetingCount: number): JsonNode {
       {
         t: "Card",
         p: {
-          titleI18n: "Hello CoByte",
+          titleI18n: "Hello Raylane",
           kpiColumns: 2,
           kpi: [
             { labelI18n: "Greetings", value: greetingCount, tone: "success" },
@@ -54,7 +54,7 @@ export function buildSummaryPanel(greetingCount: number): JsonNode {
             t: "Button",
             p: {
               labelI18n: "Send Greeting",
-              on: { action: "greet", ns: "plugins.community.hello-cobyte.greet" },
+              on: { action: "greet", ns: "plugins.community.hello-raylane.greet" },
             },
           },
         ],
@@ -66,8 +66,8 @@ export function buildSummaryPanel(greetingCount: number): JsonNode {
 
 ## Documentation
 
-- [CoByte Plugin Developer Guide](https://github.com/kaku1210/CoByte/blob/develop/docs/cobyte/plugin-developer-guide.md)
-- [Server Plugin SDK (`@cobyte-dev/plugin-sdk`)](https://github.com/kaku1210/CoByte/tree/develop/packages/plugin-sdk)
+- [Raylane Plugin Developer Guide](https://github.com/imTingFeng/Raylane/blob/develop/docs/raylane/plugin-developer-guide.md)
+- [Server Plugin SDK (`@raylane/plugin-sdk`)](https://github.com/imTingFeng/Raylane/tree/develop/packages/plugin-sdk)
 
 ## License
 

@@ -8,13 +8,13 @@ import {
   type SourceControlProviderInfo,
   TrimmedNonEmptyString,
   TrimmedString,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   canonicalRepositoryPath,
   normalizeGitRemoteUrl,
   parseGitRemoteRepository,
-} from "@cobyte/shared/git";
-import { userlessScpRemoteHost } from "@cobyte/shared/sourceControl";
+} from "@raylane/shared/git";
+import { userlessScpRemoteHost } from "@raylane/shared/sourceControl";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";

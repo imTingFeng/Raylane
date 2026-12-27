@@ -1,12 +1,12 @@
-import type { ThreadStructure } from "@cobyte/client-runtime/state/shell";
+import type { ThreadStructure } from "@raylane/client-runtime/state/shell";
 import type {
   EnvironmentId,
   RunId,
   ScopedThreadRef,
   ThreadId,
   WorktreeSetupSnapshot,
-} from "@cobyte/contracts";
-import { workspacePreparationRetryRunIds } from "@cobyte/client-runtime/state/turn-item-presentation";
+} from "@raylane/contracts";
+import { workspacePreparationRetryRunIds } from "@raylane/client-runtime/state/turn-item-presentation";
 import { useState } from "react";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { useEnvironmentQuery } from "../../state/query";
@@ -17,7 +17,7 @@ import { useTerminalUiStateStore } from "../../terminalUiStateStore";
 import type { Thread } from "../../types";
 import { focusTerminal } from "../../lib/terminalFocus";
 import { resolveVisibleWorktreeSetup, resolveWorktreeSetupProgress } from "../ChatView.logic";
-import { worktreeSetupAgentStarted } from "@cobyte/client-runtime/worktree-setup";
+import { worktreeSetupAgentStarted } from "@raylane/client-runtime/worktree-setup";
 
 // Share in-flight preparation retries across ChatView instances.
 const retryingWorkspacePreparationRunIds = new Set<RunId>();

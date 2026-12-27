@@ -7,7 +7,7 @@ import type {
   ProjectId,
   ScopedProjectRef,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 export interface DesktopAppActivationProject {
   readonly id: ProjectId;
@@ -85,7 +85,7 @@ export async function handleDesktopAppActivationRequest(
       return failure(
         request.requestId,
         "project-create-failed",
-        errorMessage(error, "CoByte could not add the project."),
+        errorMessage(error, "Raylane could not add the project."),
       );
     }
   }
@@ -99,7 +99,7 @@ export async function handleDesktopAppActivationRequest(
       return failure(
         request.requestId,
         "thread-open-failed",
-        "CoByte could not open a new thread for the project.",
+        "Raylane could not open a new thread for the project.",
       );
     }
     return {
@@ -113,7 +113,7 @@ export async function handleDesktopAppActivationRequest(
     return failure(
       request.requestId,
       "thread-open-failed",
-      errorMessage(error, "CoByte could not open a new thread for the project."),
+      errorMessage(error, "Raylane could not open a new thread for the project."),
     );
   }
 }

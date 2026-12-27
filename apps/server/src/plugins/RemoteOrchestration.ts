@@ -36,22 +36,23 @@ import {
   type ServerProvider,
   type ServerSettings,
   type ThreadCoordinatorMode,
-} from "@cobyte/contracts";
-import { RemoteError, type RemoteDeviceAccess } from "@cobyte/plugin-remote-gateway";
+} from "@raylane/contracts";
+import { RemoteError, type RemoteDeviceAccess } from "@raylane/plugin-remote-gateway";
 import {
   hasCoordinatorRoleTemplate,
   resolveCoordinatorModels,
   resolveCoordinatorRoleTemplate,
   resolveCoordinatorRoleTemplates,
   resolveEffectiveCoordinatorChildRuntimeMode,
-} from "@cobyte/shared/coordinator";
-import { htmlRenderFromToolItem } from "@cobyte/shared/toolOutput";
+} from "@raylane/shared/coordinator";
+import { htmlRenderFromToolItem } from "@raylane/shared/toolOutput";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
-import { resolveAttachmentPath, resolveAttachmentPathById } from "../attachmentStore.ts";
+import { resolveAttachmentPath } from "../attachmentStore.ts";
+import { RemoteHtmlArtifacts } from "./RemoteHtmlArtifacts.ts";
 import {
   DispatchModeLimit,
   type DispatchModeRefusal,
@@ -473,6 +474,7 @@ function shellRow(
     title: t.title,
     running: t.activeRunId !== null,
     updatedAtMs: DateTime.toEpochMillis(t.updatedAt),
+    latestUserSentAtMs: t.latestUserSentAt ? DateTime.toEpochMillis(t.latestUserSentAt) : 0,
     ...(preview ? { preview } : {}),
     ...(t.lineage.parentThreadId ? { parentThreadId: t.lineage.parentThreadId } : {}),
     ...(t.lineage.rootThreadId !== t.id ? { rootThreadId: t.lineage.rootThreadId } : {}),
@@ -528,25 +530,9 @@ function compactUnknownText(value: unknown, maxChars: number): string | undefine
   }
 }
 
-async function readBoundedHtmlRender(
-  attachmentsDir: string,
-  attachmentId: string,
-): Promise<string> {
-  const path = resolveAttachmentPathById({ attachmentsDir, attachmentId });
-  if (!path) return "";
-  try {
-    const stat = await NodeFSP.stat(path);
-    if (!stat.isFile() || stat.size > 512 * 1024) return "";
-    const content = await NodeFSP.readFile(path, "utf8");
-    return content.slice(0, 256 * 1024);
-  } catch {
-    return "";
-  }
-}
-
 async function projectRemoteTurnItems(
-  projection: OrchestrationV2ThreadProjection,
-  attachmentsDir: string,
+  projection: Pick<OrchestrationV2ThreadProjection, "turnItems">,
+  artifacts: RemoteHtmlArtifacts,
 ) {
   const out: Array<Record<string, unknown>> = [];
   for (const item of projection.turnItems) {
@@ -636,13 +622,13 @@ async function projectRemoteTurnItems(
     if (item.type === "dynamic_tool") {
       const htmlRef = htmlRenderFromToolItem(item);
       if (htmlRef) {
-        const html = await readBoundedHtmlRender(attachmentsDir, htmlRef.attachmentId);
+        const artifact = await artifacts.project(item.threadId, item.id, htmlRef.attachmentId);
         out.push({
           id: item.id,
           ...(turnId ? { turnId } : {}),
           kind: "html_render",
           title: htmlRef.title,
-          html,
+          ...artifact,
         });
         continue;
       }
@@ -847,6 +833,9 @@ export function makeRemoteOrchestration(
   extras?: RemoteOrchestrationExtras,
 ) {
   const mediaUploads = new RemoteMediaUploadStore({ attachmentsDir });
+  const artifacts = new RemoteHtmlArtifacts(attachmentsDir);
+  const remoteShell = (threadIds?: ReadonlyArray<ThreadId>) =>
+    orchestrator.getShellSnapshot({ includeUserSentAt: true, ...(threadIds ? { threadIds } : {}) });
   const terminalManager = new RemoteTerminalManager(
     extras?.loadNodePty ? { loadNodePty: extras.loadNodePty } : undefined,
   );
@@ -901,7 +890,7 @@ export function makeRemoteOrchestration(
         if (refusal !== undefined) {
           throw new RemoteError(
             422,
-            `Thread permission mode (${refusal.runtimeMode}) exceeds this device's access. Grant Full control in CoByte desktop Remote access.`,
+            `Thread permission mode (${refusal.runtimeMode}) exceeds this device's access. Grant Full control in Raylane desktop Remote access.`,
           );
         }
         if (error instanceof RemoteError) throw error;
@@ -977,7 +966,7 @@ export function makeRemoteOrchestration(
           : [],
       );
       if (childIds.length === 0) return [];
-      const snapshot = await run(orchestrator.getShellSnapshot({ threadIds: childIds }));
+      const snapshot = await run(remoteShell(childIds));
       return snapshot.threads
         .map((t) => shellRow(t, providers, settings))
         .toSorted((a, b) => b.updatedAtMs - a.updatedAtMs);
@@ -1017,9 +1006,7 @@ export function makeRemoteOrchestration(
       };
       if (changed) {
         const ids = [...new Set(changed.flatMap((e) => ("event" in e ? [e.event.threadId] : [])))];
-        const snapshot = ids.length
-          ? await run(orchestrator.getShellSnapshot({ threadIds: ids }))
-          : undefined;
+        const snapshot = ids.length ? await run(remoteShell(ids)) : undefined;
         const threads = (snapshot?.threads ?? [])
           .map((t) => shellRow(t, providers, settings))
           .toSorted((a, b) => b.updatedAtMs - a.updatedAtMs);
@@ -1042,11 +1029,7 @@ export function makeRemoteOrchestration(
         index,
         DateTime.toEpochMillis(await run(DateTime.now)),
       );
-      const snapshot = await run(
-        selectedIds
-          ? orchestrator.getShellSnapshot({ threadIds: selectedIds })
-          : orchestrator.getShellSnapshot(),
-      );
+      const snapshot = await run(remoteShell(selectedIds));
       const hostDefaults = summarizeHostDefaults(providers, settings);
       const availableModels = omitCatalog ? [] : summarizeAvailableModels(providers, settings);
       const coordinatorTemplates = omitCatalog ? [] : summarizeCoordinatorTemplates(settings);
@@ -1412,15 +1395,20 @@ export function makeRemoteOrchestration(
             threadId,
             field(params.historyCursor, 2048),
             undefined,
-            true,
+            false,
+            "deferred",
           ),
         );
         const ids = page.items.flatMap(({ item }) =>
           item.type === "user_message" || item.type === "assistant_message" ? [item.messageId] : [],
         );
         const byId = await run(orchestrator.getMessagesById(threadId, ids));
+        const turnItems = page.items.flatMap(({ item }) =>
+          item.type === "dynamic_tool" && htmlRenderFromToolItem(item) ? [item] : [],
+        );
         return {
           seq: page.snapshotSequence,
+          turnItems: await projectRemoteTurnItems({ turnItems }, artifacts),
           messages: ids.flatMap((id) => {
             const m = byId.get(id);
             return m ? [remoteMessage(m)] : [];
@@ -1536,7 +1524,7 @@ export function makeRemoteOrchestration(
       ]);
       const bounded = buildBoundedThreadProjection(snapshot);
       const [turnItems, childThreads] = await Promise.all([
-        projectRemoteTurnItems(bounded.projection, attachmentsDir),
+        projectRemoteTurnItems(bounded.projection, artifacts),
         includeChildren
           ? loadChildShellRows(threadId, meta.providers, meta.settings)
           : Promise.resolve(undefined),
@@ -2182,9 +2170,7 @@ export function makeRemoteOrchestration(
         if (isShellWatch) {
           const dirtyIds = [...new Set(batch.map((item) => item.event.threadId))];
           const [snapshot, meta, approvalMeta] = await Promise.all([
-            dirtyIds.length > 0
-              ? run(orchestrator.getShellSnapshot({ threadIds: dirtyIds }))
-              : Promise.resolve(undefined),
+            dirtyIds.length > 0 ? run(remoteShell(dirtyIds)) : Promise.resolve(undefined),
             loadRuntimeMeta(),
             loadPendingHostApprovals(),
           ]);
@@ -2316,7 +2302,7 @@ export function makeRemoteOrchestration(
           needShellMeta ? run(orchestrator.getThreadShell(targetThreadId)) : Promise.resolve(null),
           needMeta ? loadRuntimeMeta() : Promise.resolve({ settings: null, providers: [] }),
           dirtyChildIds.size > 0
-            ? run(orchestrator.getShellSnapshot({ threadIds: [...dirtyChildIds] }))
+            ? run(remoteShell([...dirtyChildIds]))
             : Promise.resolve(undefined),
           needWindow
             ? run(
@@ -2344,7 +2330,7 @@ export function makeRemoteOrchestration(
             : undefined;
         const turnItems =
           incrementalDelta && needTurnItems && boundedProjection
-            ? await projectRemoteTurnItems(boundedProjection, attachmentsDir)
+            ? await projectRemoteTurnItems(boundedProjection, artifacts)
             : undefined;
 
         const baseFrame = {
@@ -2382,6 +2368,28 @@ export function makeRemoteOrchestration(
 
   async function readMedia(locator: string, context: { signal: AbortSignal }) {
     const parts: unknown = JSON.parse(locator);
+    if (Array.isArray(parts) && parts.length === 5) {
+      const threadId = ThreadId.make(field(parts[0]));
+      const itemId = TurnItemId.make(field(parts[1], 1024));
+      const item = await Effect.runPromise(orchestrator.getTurnItem({ threadId, itemId }), {
+        signal: context.signal,
+      });
+      const ref =
+        item?.type === "dynamic_tool" && item.threadId === threadId
+          ? htmlRenderFromToolItem(item)
+          : undefined;
+      const index: unknown = parts[4];
+      if (
+        !ref ||
+        ref.attachmentId !== parts[2] ||
+        typeof index !== "number" ||
+        !Number.isSafeInteger(index) ||
+        index < 0
+      ) {
+        throw new Error("Unknown artifact image.");
+      }
+      return artifacts.read(ref.attachmentId, field(parts[3]), index);
+    }
     if (!Array.isArray(parts) || parts.length !== 3) throw new Error("Invalid media locator.");
     const threadId = ThreadId.make(field(parts[0]));
     const messageId = MessageId.make(field(parts[1]));

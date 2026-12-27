@@ -3,12 +3,21 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   buildHostedPairingUrl,
   hasHostedPairingRequest,
+  isHostedStaticApp,
   readHostedPairingRequest,
 } from "./hostedPairing";
 
 describe("hostedPairing", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
+  });
+
+  it("uses paired hosts on any static client origin without probing that origin as a server", () => {
+    const origin = new URL("http://127.0.0.1:5180/");
+    vi.stubEnv("MODE", "client");
+    expect(isHostedStaticApp(origin)).toBe(true);
+    vi.stubEnv("MODE", "production");
+    expect(isHostedStaticApp(origin)).toBe(false);
   });
 
   it("reads hosted pairing host and query token parameters", () => {

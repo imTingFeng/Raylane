@@ -3,8 +3,8 @@ import type {
   ProjectId,
   PullRequestRef,
   RepositoryIdentity,
-} from "@cobyte/contracts";
-import type { ChangeRequestLink } from "@cobyte/source-control-core/shared/definition";
+} from "@raylane/contracts";
+import type { ChangeRequestLink } from "@raylane/source-control-core/shared/definition";
 
 import { sourceControlClients } from "./sourceControlClients.ts";
 

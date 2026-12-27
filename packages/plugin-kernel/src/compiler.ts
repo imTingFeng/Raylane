@@ -59,7 +59,7 @@ export const compilePluginServer = Effect.fn("pluginKernel.compilePluginServer")
     | undefined;
 
   const whitelistPlugin: esbuild.Plugin = {
-    name: "cobyte-host-module-whitelist",
+    name: "raylane-host-module-whitelist",
     setup(build) {
       build.onResolve({ filter: /.*/ }, (args) => {
         if (args.kind === "entry-point") return undefined;
@@ -69,9 +69,9 @@ export const compilePluginServer = Effect.fn("pluginKernel.compilePluginServer")
         }
         const isEffect = args.path === "effect" || args.path.startsWith("effect/");
         const isSdk =
-          args.path === "@cobyte/plugin-sdk" ||
-          args.path.startsWith("@cobyte/plugin-sdk/") ||
-          args.path.startsWith("@cobyte/plugin-ui-renderer/");
+          args.path === "@raylane/plugin-sdk" ||
+          args.path.startsWith("@raylane/plugin-sdk/") ||
+          args.path.startsWith("@raylane/plugin-ui-renderer/");
         const isNode = args.path.startsWith("node:");
 
         if (isNode) {
@@ -90,7 +90,7 @@ export const compilePluginServer = Effect.fn("pluginKernel.compilePluginServer")
           return {
             errors: [
               {
-                text: `Node builtin "${args.path}" is forbidden in CoByte v0.1 plugins (Scheme alpha minimal node:* allowlist).`,
+                text: `Node builtin "${args.path}" is forbidden in Raylane v0.1 plugins (Scheme alpha minimal node:* allowlist).`,
               },
             ],
           };
@@ -109,7 +109,7 @@ export const compilePluginServer = Effect.fn("pluginKernel.compilePluginServer")
           return {
             errors: [
               {
-                text: `Subpath "${args.path}" is not in HostModuleRegistry whitelist; export it via @cobyte/plugin-sdk or request kernel whitelist update.`,
+                text: `Subpath "${args.path}" is not in HostModuleRegistry whitelist; export it via @raylane/plugin-sdk or request kernel whitelist update.`,
               },
             ],
           };

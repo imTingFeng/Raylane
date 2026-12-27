@@ -3,10 +3,10 @@ import {
   getDescriptorStringValue,
   isReasoningControl,
   selectableProviderOptionChoices,
-} from "@cobyte/client-runtime/model-traits";
-import type { ProviderOptionDescriptor, RuntimeMode } from "@cobyte/contracts";
-import type { EffortDisplay } from "@cobyte/contracts/settings";
-import { getProviderOptionCurrentLabel } from "@cobyte/shared/model";
+} from "@raylane/client-runtime/model-traits";
+import type { ProviderOptionDescriptor, RuntimeMode } from "@raylane/contracts";
+import type { EffortDisplay } from "@raylane/contracts/settings";
+import { getProviderOptionCurrentLabel } from "@raylane/shared/model";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { CheckIcon, ChevronRightIcon, ChevronUpIcon, WorkflowIcon } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, use, useRef, useState } from "react";

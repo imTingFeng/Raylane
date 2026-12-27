@@ -1,4 +1,4 @@
-import { normalizeSearchQuery, scoreQueryMatch } from "@cobyte/shared/searchRanking";
+import { normalizeSearchQuery, scoreQueryMatch } from "@raylane/shared/searchRanking";
 
 export type ModelPickerSearchableModel = {
   driverKind: string;

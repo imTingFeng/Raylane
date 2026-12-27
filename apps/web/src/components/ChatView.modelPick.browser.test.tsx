@@ -1,10 +1,11 @@
+import "~/index.css";
 import { createMemoryHistory } from "@tanstack/react-router";
 import {
   scopeProjectRef,
   scopeThreadRef,
   scopedThreadKey,
-} from "@cobyte/client-runtime/environment";
-import type { EnvironmentConnectionLease } from "@cobyte/client-runtime/connection";
+} from "@raylane/client-runtime/environment";
+import type { EnvironmentConnectionLease } from "@raylane/client-runtime/connection";
 import {
   DEFAULT_COORDINATOR_ROLE_TEMPLATE_ID,
   EventId,
@@ -19,9 +20,9 @@ import {
   type OrchestrationV2ThreadStreamItem,
   type ServerConfig,
   type ThreadCoordinatorMode,
-} from "@cobyte/contracts";
-import { DEFAULT_CLIENT_SETTINGS } from "@cobyte/contracts/settings";
-import { createModelSelection } from "@cobyte/shared/model";
+} from "@raylane/contracts";
+import { DEFAULT_CLIENT_SETTINGS } from "@raylane/contracts/settings";
+import { createModelSelection } from "@raylane/shared/model";
 import type * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -551,6 +552,7 @@ it("opening an already-locked thread converges to pinned L0 without polluting st
 });
 
 it("enabling Collaboration on a draft with multiple models clears multi-model to pinned L0", async () => {
+  await page.viewport(1400, 900);
   using _registry = { [Symbol.dispose]: () => appAtomRegistry.reset() };
   const codexId = ProviderInstanceId.make("codex");
   const modelA = createModelSelection(codexId, "gpt-5.4");

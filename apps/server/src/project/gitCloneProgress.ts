@@ -1,4 +1,4 @@
-import type { ProjectCloneStage } from "@cobyte/contracts";
+import type { ProjectCloneStage } from "@raylane/contracts";
 
 export interface GitCloneProgressLine {
   readonly stage: ProjectCloneStage;

@@ -1,7 +1,7 @@
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
-import type * as PluginKernel from "@cobyte/plugin-kernel";
+import type * as PluginKernel from "@raylane/plugin-kernel";
 import type { ServerSecretStore } from "../../auth/ServerSecretStore.ts";
 import { assertPluginSecretRefAllowed } from "../../secrets/SecretResolver.ts";
 import {
@@ -214,7 +214,7 @@ export function createSecretSlot(options: {
       yield* assertAllowed(secretRef);
       if (!options.secretStore) {
         return yield* new BotChannelError({
-          message: "ServerSecretStore is unavailable on this CoByte host.",
+          message: "ServerSecretStore is unavailable on this Raylane host.",
         });
       }
       yield* options.secretStore.set(secretRef, new TextEncoder().encode(value)).pipe(

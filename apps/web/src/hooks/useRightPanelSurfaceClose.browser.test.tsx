@@ -1,5 +1,5 @@
-import { EnvironmentId, ThreadId, type ScopedThreadRef } from "@cobyte/contracts";
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
+import { EnvironmentId, ThreadId, type ScopedThreadRef } from "@raylane/contracts";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
 import { expect, it, vi } from "vite-plus/test";
 import { act, render } from "../../test/render";
 import { selectThreadRightPanelState, useRightPanelStore } from "../rightPanelStore";
@@ -73,7 +73,7 @@ vi.mock("../state/terminal", () => ({ terminalEnvironment: { open: {}, close: {}
 vi.mock("../state/preview", () => ({ previewEnvironment: { close: {} } }));
 vi.mock("../state/threads", () => ({ threadEnvironment: { delete: {} } }));
 vi.mock("../state/shell", () => ({ environmentShell: { stateValueAtom: () => null } }));
-vi.mock("@cobyte/client-runtime/state/runtime", () => ({
+vi.mock("@raylane/client-runtime/state/runtime", () => ({
   isAtomCommandInterrupted: () => false,
   squashAtomCommandFailure: () => new Error("Side chat close failed"),
 }));

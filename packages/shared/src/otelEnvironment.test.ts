@@ -10,11 +10,11 @@ const load = (env: Record<string, string>) =>
   OtelEnvironment.load.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env }))));
 
 const SPEC_OFF =
-  "OTEL_SDK_DISABLED is set, so no telemetry is exported, whatever configured it; set COBYTE_OTEL_SDK_DISABLED=false to export anyway";
-const COBYTE_OFF =
-  "COBYTE_OTEL_SDK_DISABLED is set, so no telemetry is exported, whatever configured it";
+  "OTEL_SDK_DISABLED is set, so no telemetry is exported, whatever configured it; set RAYLANE_OTEL_SDK_DISABLED=false to export anyway";
+const RAYLANE_OFF =
+  "RAYLANE_OTEL_SDK_DISABLED is set, so no telemetry is exported, whatever configured it";
 const specIgnored = (value: string) =>
-  `OTEL_SDK_DISABLED=${value} was read as false; the OpenTelemetry specification recognizes only the string true, so use OTEL_SDK_DISABLED=true or COBYTE_OTEL_SDK_DISABLED to say it any other way`;
+  `OTEL_SDK_DISABLED=${value} was read as false; the OpenTelemetry specification recognizes only the string true, so use OTEL_SDK_DISABLED=true or RAYLANE_OTEL_SDK_DISABLED to say it any other way`;
 
 describe("OtelEnvironment", () => {
   it.effect.each([
@@ -28,21 +28,21 @@ describe("OtelEnvironment", () => {
     },
     {
       name: "t3 1",
-      env: { COBYTE_OTEL_SDK_DISABLED: "1" },
+      env: { RAYLANE_OTEL_SDK_DISABLED: "1" },
       disabled: true,
-      warnings: [COBYTE_OFF],
+      warnings: [RAYLANE_OFF],
     },
     {
       name: "t3 false overrides spec true",
-      env: { COBYTE_OTEL_SDK_DISABLED: "false", OTEL_SDK_DISABLED: "true" },
+      env: { RAYLANE_OTEL_SDK_DISABLED: "false", OTEL_SDK_DISABLED: "true" },
       disabled: false,
       warnings: [],
     },
     {
       name: "unreadable t3 warns and falls through",
-      env: { COBYTE_OTEL_SDK_DISABLED: "maybe", OTEL_SDK_DISABLED: "true" },
+      env: { RAYLANE_OTEL_SDK_DISABLED: "maybe", OTEL_SDK_DISABLED: "true" },
       disabled: true,
-      warnings: ["COBYTE_OTEL_SDK_DISABLED=maybe is not a yes or a no and was ignored", SPEC_OFF],
+      warnings: ["RAYLANE_OTEL_SDK_DISABLED=maybe is not a yes or a no and was ignored", SPEC_OFF],
     },
   ])("$name", ({ env, disabled, warnings }) =>
     Effect.gen(function* () {
@@ -147,13 +147,13 @@ describe("OtelEnvironment", () => {
       {
         name: "the kill switch wins outright over a valid endpoint",
         env: {
-          COBYTE_OTEL_SDK_DISABLED: "true",
+          RAYLANE_OTEL_SDK_DISABLED: "true",
           OTEL_EXPORTER_OTLP_ENDPOINT: "https://collector:4318/base",
         },
         traces: "Unset",
         metrics: "Unset",
         logs: "Unset",
-        warnings: [COBYTE_OFF],
+        warnings: [RAYLANE_OFF],
       },
       {
         name: "an exporter of none turns off only its signal",
@@ -244,7 +244,7 @@ describe("OtelEnvironment", () => {
   );
 
   describe("resolveSignalEndpoint", () => {
-    const cobyteExport = {
+    const raylaneExport = {
       protocol: "http/json",
       headers: { "x-key": "t3" },
       exportIntervalMs: 5_000,
@@ -262,20 +262,20 @@ describe("OtelEnvironment", () => {
     });
     it.each([
       {
-        name: "COBYTE_OTLP_*_URL wins over a signal the OTEL variables turned off",
+        name: "RAYLANE_OTLP_*_URL wins over a signal the OTEL variables turned off",
         otel: withLogs(OtelEnvironment.OtelSignal.Off()),
-        cobyteUrl: "http://t3:4318/v1/logs",
+        raylaneUrl: "http://t3:4318/v1/logs",
         expected: {
           url: "http://t3:4318/v1/logs",
-          export: cobyteExport,
+          export: raylaneExport,
           source: "environment" as const,
-          variable: "COBYTE_OTLP_LOGS_URL",
+          variable: "RAYLANE_OTLP_LOGS_URL",
         },
       },
       {
         name: "an OTEL endpoint brings its headers and protocol over the fallback",
         otel: withLogs(otelExport),
-        cobyteUrl: " ",
+        raylaneUrl: " ",
         expected: {
           url: "http://otel:4318/v1/logs",
           export: {
@@ -290,47 +290,47 @@ describe("OtelEnvironment", () => {
       {
         name: "a signal the OTEL variables turned off does not fall through",
         otel: withLogs(OtelEnvironment.OtelSignal.Off()),
-        cobyteUrl: undefined,
+        raylaneUrl: undefined,
         expected: undefined,
       },
       {
         name: "an unset signal takes the first non-blank fallback",
         otel: withLogs(OtelEnvironment.OtelSignal.Unset()),
-        cobyteUrl: undefined,
+        raylaneUrl: undefined,
         expected: {
           url: "http://settings:4318/v1/logs",
-          export: cobyteExport,
+          export: raylaneExport,
           source: "settings" as const,
         },
       },
       {
         name: "a desktop bootstrap URL that differs from the setting wins as the desktop's own",
         otel: withLogs(OtelEnvironment.OtelSignal.Unset()),
-        cobyteUrl: undefined,
+        raylaneUrl: undefined,
         bootstrapUrl: "http://desktop:4318/v1/logs",
         expected: {
           url: "http://desktop:4318/v1/logs",
-          export: cobyteExport,
+          export: raylaneExport,
           source: "bootstrap" as const,
         },
       },
       {
         name: "a desktop bootstrap URL that forwards the setting counts as the setting",
         otel: withLogs(OtelEnvironment.OtelSignal.Unset()),
-        cobyteUrl: undefined,
+        raylaneUrl: undefined,
         bootstrapUrl: " http://settings:4318/v1/logs ",
         expected: {
           url: "http://settings:4318/v1/logs",
-          export: cobyteExport,
+          export: raylaneExport,
           source: "settings" as const,
         },
       },
-    ])("$name", ({ otel, cobyteUrl, bootstrapUrl = "", expected }) => {
+    ])("$name", ({ otel, raylaneUrl, bootstrapUrl = "", expected }) => {
       assert.deepStrictEqual(
         OtelEnvironment.resolveSignalEndpoint(
           otel,
           "logs",
-          { url: cobyteUrl, export: cobyteExport },
+          { url: raylaneUrl, export: raylaneExport },
           { bootstrapUrl, settingsUrl: "http://settings:4318/v1/logs" },
         ),
         expected,
@@ -407,25 +407,25 @@ describe("isCiEnvironment", () => {
 describe("isRelayTracingEnabled", () => {
   it("always returns false because official relay tracing export is removed", () => {
     assert.isFalse(OtelEnvironment.isRelayTracingEnabled({}));
-    assert.isFalse(OtelEnvironment.isRelayTracingEnabled({ COBYTE_TELEMETRY_ENABLED: "true" }));
+    assert.isFalse(OtelEnvironment.isRelayTracingEnabled({ RAYLANE_TELEMETRY_ENABLED: "true" }));
     assert.isFalse(OtelEnvironment.isRelayTracingEnabled({ DO_NOT_TRACK: "0" }));
     assert.isFalse(
       OtelEnvironment.isRelayTracingEnabled({
-        COBYTE_TELEMETRY_ENABLED: "true",
+        RAYLANE_TELEMETRY_ENABLED: "true",
         OTEL_SDK_DISABLED: "true",
-        COBYTE_OTEL_SDK_DISABLED: "false",
+        RAYLANE_OTEL_SDK_DISABLED: "false",
       }),
     );
     assert.isFalse(
-      OtelEnvironment.isRelayTracingEnabled({ CI: "true", COBYTE_TELEMETRY_ENABLED: "true" }),
+      OtelEnvironment.isRelayTracingEnabled({ CI: "true", RAYLANE_TELEMETRY_ENABLED: "true" }),
     );
   });
 
   it.effect("keeps user-configured OTLP tracing working while relay tracing stays off", () =>
     Effect.gen(function* () {
       const env = {
-        COBYTE_TELEMETRY_ENABLED: "false",
-        COBYTE_OTEL_SDK_DISABLED: "false",
+        RAYLANE_TELEMETRY_ENABLED: "false",
+        RAYLANE_OTEL_SDK_DISABLED: "false",
         OTEL_SDK_DISABLED: "true",
         OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "https://user.example.test/v1/traces",
       };

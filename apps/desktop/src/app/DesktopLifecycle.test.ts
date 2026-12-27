@@ -8,7 +8,7 @@ import * as Ref from "effect/Ref";
 import * as Scope from "effect/Scope";
 import * as TestClock from "effect/testing/TestClock";
 
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 
 import type * as Electron from "electron";
 
@@ -40,7 +40,7 @@ function layerElectronApp(
 
   return Layer.succeed(ElectronApp.ElectronApp, {
     metadata: Effect.die("unexpected metadata read"),
-    name: Effect.succeed("CoByte"),
+    name: Effect.succeed("Raylane"),
     systemLocale: Effect.succeed("en-US"),
     preferredSystemLanguages: Effect.succeed(["en-US"]),
     whenReady: Effect.void,
@@ -343,8 +343,15 @@ describe("DesktopLifecycle", () => {
     }),
   );
 
-  it.effect("relaunches without the app link that launched it", () =>
+  it.effect("closes windows before relaunch and does not replay the initial app link", () =>
     Effect.gen(function* () {
+      const events: string[] = [];
+      const destroyAll = Effect.sync(() => {
+        events.push("destroy");
+      });
+      const flushMainWindowBounds = Effect.sync(() => {
+        events.push("flush");
+      });
       const relaunched = yield* Deferred.make<Electron.RelaunchOptions>();
       const layerEnvironment = Layer.succeed(DesktopEnvironment.DesktopEnvironment, {
         platform: "linux",
@@ -360,8 +367,8 @@ describe("DesktopLifecycle", () => {
           ),
         ),
         Layer.provideMerge(layerElectronTheme),
-        Layer.provideMerge(layerElectronWindow()),
-        Layer.provideMerge(layerDesktopWindow()),
+        Layer.provideMerge(layerElectronWindow(destroyAll)),
+        Layer.provideMerge(layerDesktopWindow({ flushMainWindowBounds })),
         Layer.provideMerge(layerEnvironment),
         Layer.provideMerge(DesktopShutdown.layer),
         Layer.provideMerge(DesktopState.layer),
@@ -369,21 +376,24 @@ describe("DesktopLifecycle", () => {
 
       const options = yield* Effect.gen(function* () {
         const lifecycle = yield* DesktopLifecycle.DesktopLifecycle;
-        yield* (yield* DesktopShutdown.DesktopShutdown).markComplete;
+        const shutdown = yield* DesktopShutdown.DesktopShutdown;
         yield* lifecycle.relaunch("network access changed");
+        yield* shutdown.awaitRequest;
+        assert.deepEqual(events, ["flush", "destroy"]);
+        yield* shutdown.markComplete;
         return yield* Deferred.await(relaunched);
       }).pipe(
         Effect.provide(layer),
-        Effect.provideService(HostProcess.ExecutablePath, "/opt/CoByte/cobyte"),
+        Effect.provideService(HostProcess.ExecutablePath, "/opt/Raylane/raylane"),
         Effect.provideService(HostProcess.Arguments, [
-          "/opt/CoByte/cobyte",
+          "/opt/Raylane/raylane",
           "--no-sandbox",
-          "COBYTE://pair?token=spent",
-          "cobyte://new?prompt=hello",
+          "RAYLANE://pair?token=spent",
+          "raylane://new?prompt=hello",
         ]),
       );
 
-      assert.deepEqual(options, { execPath: "/opt/CoByte/cobyte", args: ["--no-sandbox"] });
+      assert.deepEqual(options, { execPath: "/opt/Raylane/raylane", args: ["--no-sandbox"] });
     }),
   );
 

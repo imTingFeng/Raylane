@@ -12,8 +12,8 @@ import {
   type DesktopUpdateCenterState,
   type DesktopUpdateSource,
   type QuickLocalUpdateLastResult,
-} from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -67,7 +67,7 @@ export class UpdateCenterError extends Schema.TaggedError<UpdateCenterError>()(
   }
 }
 const fail = (detail: string) => Effect.fail(new UpdateCenterError({ detail }));
-const PackageInfo = Schema.Struct({ cobyteBuildInfo: DesktopBuildInfo });
+const PackageInfo = Schema.Struct({ raylaneBuildInfo: DesktopBuildInfo });
 const GITHUB_REPOSITORY = /^[\w.-]+\/[\w.-]+$/;
 const REMOTE_CHECK_INTERVAL_MS = 30 * 60 * 1000;
 const LOCAL_CHECK_INTERVAL = "10 minutes";
@@ -100,7 +100,7 @@ export const LocalUpdateCoordinatorLauncher = Context.Reference<
     readonly requestPath: string;
     readonly unattended?: boolean | undefined;
   }) => Effect.Effect<void, WindowsLocalUpdateError>
->("@cobyte/desktop/updates/LocalUpdateCoordinatorLauncher", {
+>("@raylane/desktop/updates/LocalUpdateCoordinatorLauncher", {
   defaultValue: () => startLocalUpdateCoordinator,
 });
 
@@ -116,7 +116,7 @@ export class DesktopUpdateCenter extends Context.Service<
     readonly check: Effect.Effect<DesktopUpdateCenterState>;
     readonly install: Effect.Effect<boolean, UpdateCenterError>;
   }
->()("@cobyte/desktop/updates/DesktopUpdateCenter") {}
+>()("@raylane/desktop/updates/DesktopUpdateCenter") {}
 
 /** Owns checks in the desktop scope; no timers or executable paths come from a remote environment. */
 export const make = Effect.gen(function* () {
@@ -142,7 +142,7 @@ export const make = Effect.gen(function* () {
       Effect.option,
     );
   const build: DesktopBuildInfo = Option.isSome(parsed)
-    ? parsed.value.cobyteBuildInfo
+    ? parsed.value.raylaneBuildInfo
     : {
         artifactVersion: environment.appVersion,
         upstreamVersion: null,
@@ -156,7 +156,7 @@ export const make = Effect.gen(function* () {
       };
   const stateRef = yield* Ref.make<DesktopUpdateCenterState>({
     supported: environment.platform === "win32",
-    localAllowed: supportsLocalUpdate(build, environment.isPackaged),
+    localAllowed: !environment.clientOnly && supportsLocalUpdate(build, environment.isPackaged),
     preferences: (yield* settings.get).updateCenter,
     build,
     upstream: updateSource(build.upstreamVersion),
@@ -167,9 +167,10 @@ export const make = Effect.gen(function* () {
     autoInstallPending: null,
   });
   const lastResultRef = yield* Ref.make<QuickLocalUpdateLastResult | null>(null);
-  const writeBridgeStatus = Effect.fn("desktop.updateCenter.writeBridgeStatus")(function* (
-    state: DesktopUpdateCenterState,
-  ) {
+  // Source checks and bridge requests share one staging file. Snapshot both refs inside the gate.
+  const bridgeStatusGate = yield* Semaphore.make(1);
+  const writeBridgeStatus = Effect.fn("desktop.updateCenter.writeBridgeStatus")(function* () {
+    const state = yield* Ref.get(stateRef);
     if (!state.supported || !state.localAllowed) return;
     const lastResult = yield* Ref.get(lastResultRef);
     const updatedAt = DateTime.formatIso(yield* DateTime.now);
@@ -193,15 +194,17 @@ export const make = Effect.gen(function* () {
     });
     const tempPath = `${bridgeStatusPath}.tmp-${Math.trunc(process.pid)}`;
     yield* fs.makeDirectory(environment.stateDir, { recursive: true });
-    yield* fs.writeFileString(tempPath, `${payload}\n`);
-    yield* fs.rename(tempPath, bridgeStatusPath);
-  });
+    // An interrupted check must finish its write before another publisher reuses the path.
+    yield* fs
+      .writeFileString(tempPath, `${payload}\n`)
+      .pipe(Effect.andThen(fs.rename(tempPath, bridgeStatusPath)), Effect.uninterruptible);
+  }, bridgeStatusGate.withPermits(1));
   const publish = Effect.fn("desktop.updateCenter.publish")(function* (
     change: Partial<DesktopUpdateCenterState>,
   ) {
     const next = yield* Ref.updateAndGet(stateRef, (state) => ({ ...state, ...change }));
     yield* windows.sendAll(IpcChannels.UPDATE_CENTER_STATE_CHANNEL, next);
-    yield* writeBridgeStatus(next).pipe(Effect.ignore);
+    yield* writeBridgeStatus().pipe(Effect.ignore);
     return next;
   });
   const timerRef = yield* Ref.make<Fiber.Fiber<void> | null>(null);
@@ -438,7 +441,7 @@ export const make = Effect.gen(function* () {
                 ...state.release,
                 status: "unsupported" as const,
                 message:
-                  "This build does not record a release repository. Install a newer CoByte build.",
+                  "This build does not record a release repository. Install a newer Raylane build.",
               };
             const release = yield* latestRelease(build.repository);
             if (release === null)
@@ -488,11 +491,12 @@ export const make = Effect.gen(function* () {
                 status: "unsupported" as const,
                 message: "This build is missing repository, branch, or commit metadata.",
               };
+            // Keep historical build metadata intact while following the replacement branch.
+            const branch = build.sourceBranch === "develop" ? "main" : build.sourceBranch;
             const feed = yield* github(
-              `${build.repository}/commits/${encodeURIComponent(build.sourceBranch)}.atom`,
+              `${build.repository}/commits/${encodeURIComponent(branch)}.atom`,
             );
-            if (feed === null)
-              return yield* fail(`Remote branch ${build.sourceBranch} was not found.`);
+            if (feed === null) return yield* fail(`Remote branch ${branch} was not found.`);
             const result = compareBranchCommits(build, branchFeedCommits(feed));
             return {
               ...result,
@@ -515,7 +519,7 @@ export const make = Effect.gen(function* () {
     result: QuickLocalUpdateLastResult,
   ) {
     yield* Ref.set(lastResultRef, result);
-    yield* writeBridgeStatus(yield* Ref.get(stateRef)).pipe(Effect.ignore);
+    yield* writeBridgeStatus().pipe(Effect.ignore);
   });
 
   const cancelAutoInstall = Effect.gen(function* () {
@@ -583,6 +587,19 @@ export const make = Effect.gen(function* () {
 
     // NSIS installs into the directory that holds the running executable.
     const installDirectory = path.dirname(executable);
+    for (let target = installDirectory; ; target = path.dirname(target)) {
+      if (
+        (yield* fs
+          .exists(path.join(target, "components.json"))
+          .pipe(Effect.orElseSucceed(() => true))) ||
+        (yield* fs
+          .exists(path.join(target, ".components-transaction.json"))
+          .pipe(Effect.orElseSucceed(() => true)))
+      ) {
+        return yield* fail("Use the Raylane installer to change components.");
+      }
+      if (path.dirname(target) === target) break;
+    }
     const scriptSource = yield* assets.resolveResourcePath("local-update.ps1");
     if (Option.isNone(scriptSource))
       return yield* fail(
@@ -594,14 +611,14 @@ export const make = Effect.gen(function* () {
       if (!options.unattended) {
         const owner = Option.getOrUndefined(yield* windows.focusedMainOrFirst);
         const fastSwitchNote = unpackedDir
-          ? "CoByte will prepare the new files while staying open, then restart briefly to switch versions and relaunch automatically."
-          : "CoByte and locally managed tasks will exit cleanly, a separate window will show installer progress, and the updated app will relaunch automatically.";
+          ? "Raylane will prepare the new files while staying open, then restart to switch versions."
+          : "A separate window will show installer progress. The updated app will relaunch automatically.";
         const answer = yield* dialog.showMessageBox(
           {
             type: "question",
-            title: "Update CoByte",
+            title: "Update Raylane",
             message: `Quit and update to ${local.version}?`,
-            detail: `Current version: ${build.artifactVersion}\nInstall directory: ${installDirectory}\nInstaller: ${installer}\n\n${fastSwitchNote}`,
+            detail: `Current version: ${build.artifactVersion}\nInstall directory: ${installDirectory}\nInstaller: ${installer}\n\nUpdating stops the desktop-managed server and its running tasks, even if “Keep server running on exit” is on.\n\n${fastSwitchNote}`,
             buttons: ["Cancel", "Quit & Update"],
             defaultId: 0,
             cancelId: 0,
@@ -611,7 +628,7 @@ export const make = Effect.gen(function* () {
         );
         if (answer.response !== 1) return false;
       }
-      // Pre-stage unpacked files on the same volume while CoByte stays running so post-quit downtime is minimal.
+      // Pre-stage unpacked files on the same volume while Raylane stays running so post-quit downtime is minimal.
       const staged = unpackedDir
         ? yield* prepareStagedLocalUpdate({
             unpackedSourceDir: unpackedDir,
@@ -623,7 +640,7 @@ export const make = Effect.gen(function* () {
       const stagedDirectory = Option.map(staged, (result) => result.stageDirectory);
 
       // The coordinator outlives this installation, so it runs from a temporary copy.
-      const temporary = yield* fs.makeTempDirectory({ prefix: "cobyte-local-update-" });
+      const temporary = yield* fs.makeTempDirectory({ prefix: "raylane-local-update-" });
       const script = path.join(temporary, "local-update.ps1");
       const requestPath = path.join(temporary, "request.json");
       const shutdownReadyPath = path.join(temporary, "shutdown-ready");
@@ -1014,7 +1031,7 @@ export const make = Effect.gen(function* () {
   const restart = Effect.gen(function* () {
     yield* stop;
     const state = yield* Ref.get(stateRef);
-    yield* writeBridgeStatus(state).pipe(Effect.ignore);
+    yield* writeBridgeStatus().pipe(Effect.ignore);
     if (!state.supported) return;
 
     if (state.localAllowed) {

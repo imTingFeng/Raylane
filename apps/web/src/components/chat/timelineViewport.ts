@@ -1,4 +1,4 @@
-import { readHtmlRenderContentHeight } from "@cobyte/shared/htmlRender";
+import { readHtmlRenderContentHeight } from "@raylane/shared/htmlRender";
 
 import { isInSideChatPane } from "../../lib/sideChatPane";
 import { registerCommands } from "../../shortcuts/dispatcher";

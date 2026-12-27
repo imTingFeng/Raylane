@@ -10,8 +10,8 @@ import {
   type ServerProvider,
   type ServerSettings,
   type ThreadCoordinatorMode,
-} from "@cobyte/contracts";
-import { createModelSelection } from "@cobyte/shared/model";
+} from "@raylane/contracts";
+import { createModelSelection } from "@raylane/shared/model";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

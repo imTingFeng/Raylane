@@ -1,12 +1,12 @@
 import * as MacPermissions from "../permissions/MacPermissions.ts";
 import { assert, it } from "@effect/vitest";
-import { parseKeybindingShortcut } from "@cobyte/shared/keybindings";
+import { parseKeybindingShortcut } from "@raylane/shared/keybindings";
 import {
   DEFAULT_CLIENT_SETTINGS,
   DesktopPendingSnapShot,
   type ClientSettings,
   type DesktopSnapShotEvent,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -496,9 +496,9 @@ const layerTest = (
           DesktopEnvironment.DesktopEnvironment,
           DesktopEnvironment.DesktopEnvironment.of({
             platform,
-            displayName: "CoByte (Dev)",
+            displayName: "Raylane (Dev)",
             stateDir: "/state",
-            linuxDesktopEntryName: "dev.cobyte.CoByte.desktop",
+            linuxDesktopEntryName: "dev.raylane.Raylane.desktop",
             appRoot: "/repo",
             linuxApplicationsDir: "/test-data/applications",
           } as DesktopEnvironment.DesktopEnvironment["Service"]),
@@ -1506,8 +1506,8 @@ it.each([
 );
 
 it.each([
-  { names: ["⠙ cobyte"], expected: "Verified text" },
-  { names: ["⠋ cobyte", "⠙ cobyte"], expected: undefined },
+  { names: ["⠙ raylane"], expected: "Verified text" },
+  { names: ["⠋ raylane", "⠙ raylane"], expected: undefined },
 ])("reads a changing Wayland title only when unambiguous: $names", async ({ names, expected }) => {
   vi.stubEnv("XDG_SESSION_TYPE", "wayland");
   const tree = vi.fn(async () => ({ value: "Verified text", children: [] }));
@@ -1523,12 +1523,12 @@ it.each([
     assert.strictEqual(
       await readAccessibleWindowText(
         {
-          title: "⠋ cobyte",
+          title: "⠋ raylane",
           bounds: { x: 479, y: 342, width: 700, height: 520 },
           owner: { processId: 123 },
         },
         "linux",
-        "⠋ cobyte",
+        "⠋ raylane",
       ),
       expected,
     );
@@ -1543,7 +1543,7 @@ it.each([
   ["com.google.Chrome", "Google Chrome – Profile"],
   ["org.chromium.Chromium", "Chromium"],
 ])("reads macOS %s page context with an accessibility title suffix", async (bundleId, suffix) => {
-  const title = "Issues · kaku1210/CoByte";
+  const title = "Issues · imTingFeng/Raylane";
   const bounds = { x: 0, y: 33, width: 1470, height: 857 };
   const window = {
     role: "window",
@@ -1573,7 +1573,7 @@ it.each([
 });
 
 it("does not borrow another Chrome process context when the captured PID has no windows", async () => {
-  const title = "Issues · kaku1210/CoByte";
+  const title = "Issues · imTingFeng/Raylane";
   const bounds = { x: 0, y: 33, width: 1470, height: 857 };
   const otherWindow = {
     role: "window",
@@ -1789,7 +1789,7 @@ it.effect("flags revoked macOS permissions on read and re-registers once they re
       const revoked = yield* service.state;
       assert.equal(
         revoked.message,
-        "Allow Screen Recording in System Settings, then restart CoByte.",
+        "Allow Screen Recording in System Settings, then restart Raylane.",
       );
       assert.deepEqual(revoked.macPermissions, { screenRecording: false, accessibility: true });
 
@@ -1802,7 +1802,7 @@ it.effect("flags revoked macOS permissions on read and re-registers once they re
       const blocked = yield* service.state;
       assert.equal(
         blocked.message,
-        "Allow Screen Recording in System Settings, then restart CoByte.",
+        "Allow Screen Recording in System Settings, then restart Raylane.",
       );
       assert.isFalse(blocked.shortcutRegistered);
 
@@ -2187,7 +2187,7 @@ it.effect.each([false, true])(
       platform: "macos",
       id: 42,
       title: "Setup",
-      owner: { name: "CoByte", processId: 123, path: "/Applications/CoByte.app" },
+      owner: { name: "Raylane", processId: 123, path: "/Applications/Raylane.app" },
       bounds: { x: 0, y: 0, width: 800, height: 600 },
     };
     activeWindowMock.mockReset().mockResolvedValue(active);
@@ -2204,7 +2204,7 @@ it.effect.each([false, true])(
           assert.equal(error.reason, "setup-failed");
           assert.equal(
             error.message,
-            'Could not capture a test snapshot. Capturing the window failed. macOS grants Screen Recording and Accessibility to each app separately. In System Settings, open Privacy & Security and check that "CoByte (Dev)" is allowed for both.',
+            'Could not capture a test snapshot. Capturing the window failed. macOS grants Screen Recording and Accessibility to each app separately. In System Settings, open Privacy & Security and check that "Raylane (Dev)" is allowed for both.',
           );
         } else yield* service.setup("test-mac-capture");
         assert.equal(macCaptureMock.mock.calls.length, 1);

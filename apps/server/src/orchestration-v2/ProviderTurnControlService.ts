@@ -1,4 +1,4 @@
-import { projectComposerContextForProvider } from "@cobyte/shared/composerContextReferences";
+import { projectComposerContextForProvider } from "@raylane/shared/composerContextReferences";
 import {
   MessageId,
   type ModelSelection,
@@ -9,7 +9,7 @@ import {
   RunAttemptId,
   ThreadId,
   withMessageSenderNote,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import type * as DateTime from "effect/DateTime";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -18,7 +18,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 import * as McpAppModelContext from "../mcpApps/McpAppModelContext.ts";
 import * as EventSink from "./EventSink.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
@@ -109,7 +109,7 @@ export interface ProviderTurnControlServiceV2Shape {
 export class ProviderTurnControlServiceV2 extends Context.Service<
   ProviderTurnControlServiceV2,
   ProviderTurnControlServiceV2Shape
->()("cobyte/orchestration-v2/ProviderTurnControlService/ProviderTurnControlServiceV2") {}
+>()("raylane/orchestration-v2/ProviderTurnControlService/ProviderTurnControlServiceV2") {}
 
 export const layer: Layer.Layer<
   ProviderTurnControlServiceV2,

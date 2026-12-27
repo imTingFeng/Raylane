@@ -2,7 +2,7 @@ import type * as Effect from "effect/Effect";
 import type * as Scope from "effect/Scope";
 
 import type { HookDecision, HookInvocation, PluginScopeBrokerService } from "./bridge.ts";
-import type { CoBytePluginManifest, PluginHookName } from "./manifest.ts";
+import type { RaylanePluginManifest, PluginHookName } from "./manifest.ts";
 
 export interface PluginKvStore {
   readonly get: (ns: string, key: string) => Effect.Effect<string | undefined>;
@@ -25,7 +25,7 @@ export interface PluginScheduleHandle {
 
 export interface PluginServerContext<TConfig = Readonly<Record<string, unknown>>> {
   readonly pluginId: string;
-  readonly manifest: CoBytePluginManifest;
+  readonly manifest: RaylanePluginManifest;
   readonly getConfig: () => Effect.Effect<TConfig>;
   readonly hooks: {
     readonly register: (
@@ -45,15 +45,15 @@ export interface PluginServerContext<TConfig = Readonly<Record<string, unknown>>
   readonly broker: PluginScopeBrokerService;
 }
 
-export interface CoByteServerPlugin<TConfig = Readonly<Record<string, unknown>>> {
-  readonly manifest: CoBytePluginManifest;
+export interface RaylaneServerPlugin<TConfig = Readonly<Record<string, unknown>>> {
+  readonly manifest: RaylanePluginManifest;
   readonly activate: (
     ctx: PluginServerContext<TConfig>,
   ) => Effect.Effect<void, unknown, Scope.Scope>;
 }
 
 export function defineServerPlugin<TConfig = Readonly<Record<string, unknown>>>(
-  plugin: CoByteServerPlugin<TConfig>,
-): CoByteServerPlugin<TConfig> {
+  plugin: RaylaneServerPlugin<TConfig>,
+): RaylaneServerPlugin<TConfig> {
   return plugin;
 }

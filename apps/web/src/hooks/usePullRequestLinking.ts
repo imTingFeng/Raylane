@@ -1,17 +1,17 @@
-import type { EnvironmentId, ScopedThreadRef, ThreadPullRequestLink } from "@cobyte/contracts";
+import type { EnvironmentId, ScopedThreadRef, ThreadPullRequestLink } from "@raylane/contracts";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import {
   planThreadPullRequestMutation,
   threadPullRequestLinkMode,
-} from "@cobyte/client-runtime/thread-pull-request-compatibility";
+} from "@raylane/client-runtime/thread-pull-request-compatibility";
 import {
   threadPullRequestKeysEqual,
   visibleThreadPullRequests,
-} from "@cobyte/client-runtime/thread-pull-requests";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
+} from "@raylane/client-runtime/thread-pull-requests";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
 import { useAtomValue } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
 import { msg } from "gt-react";

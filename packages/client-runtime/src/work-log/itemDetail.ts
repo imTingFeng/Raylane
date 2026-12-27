@@ -2,14 +2,14 @@ import type {
   AssetResource,
   OrchestrationV2FileSearchResult,
   OrchestrationV2TurnItem,
-} from "@cobyte/contracts";
-import { commandItemOutput } from "@cobyte/shared/commandOutput";
-import { MCP_APP_OUTPUT_KEY } from "@cobyte/shared/mcpApp";
+} from "@raylane/contracts";
+import { commandItemOutput } from "@raylane/shared/commandOutput";
+import { MCP_APP_OUTPUT_KEY } from "@raylane/shared/mcpApp";
 import {
   mcpToolResultOutput,
   toolOutputImageBlocks,
   toolOutputImages,
-} from "@cobyte/shared/toolOutput";
+} from "@raylane/shared/toolOutput";
 import * as DateTime from "effect/DateTime";
 
 const MAX_TEXT_BLOCK_DEPTH = 4;

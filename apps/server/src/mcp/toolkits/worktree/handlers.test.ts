@@ -1,4 +1,4 @@
-// `cobyte_worktree_handoff` through its real access declaration, the real WorktreeMcpService and the
+// `raylane_worktree_handoff` through its real access declaration, the real WorktreeMcpService and the
 // real TaskFolders over real Git; only the orchestrator, the project record and the setup-script
 // runner are stand-ins.
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
@@ -12,7 +12,7 @@ import {
   type RuntimeMode,
   ThreadId,
   type WorktreeMcpHandoffResult,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -184,7 +184,7 @@ const handoffFrom = <A, E>(
     );
     return yield* test({
       handoff: toolkit
-        .handle("cobyte_worktree_handoff", { branch: "handed-off", startFromOrigin: false })
+        .handle("raylane_worktree_handoff", { branch: "handed-off", startFromOrigin: false })
         .pipe(
           Stream.unwrap,
           Stream.runCollect,
@@ -196,10 +196,10 @@ const handoffFrom = <A, E>(
         ),
       writeLayout: fileSystem
         .writeFileString(
-          path.join(project, "cobyte.json"),
+          path.join(project, "raylane.json"),
           JSON.stringify({
             worktreeLayout: {
-              create: `touch "${marker}" && git worktree add -q -b "$COBYTE_WORKTREE_BRANCH" "$COBYTE_WORKTREE_PROJECT_PATH"`,
+              create: `touch "${marker}" && git worktree add -q -b "$RAYLANE_WORKTREE_BRANCH" "$RAYLANE_WORKTREE_PROJECT_PATH"`,
             },
           }),
         )
@@ -211,7 +211,7 @@ const handoffFrom = <A, E>(
 };
 
 it.live.each(belowFullAccess)(
-  "cobyte_worktree_handoff from a $runtimeMode/$interactionMode thread leaves an approved layout command unrun",
+  "raylane_worktree_handoff from a $runtimeMode/$interactionMode thread leaves an approved layout command unrun",
   (modes) =>
     handoffFrom(modes, ({ handoff, writeLayout, layoutRan, setupScriptRuns }) =>
       Effect.gen(function* () {
@@ -229,7 +229,7 @@ it.live.each(belowFullAccess)(
 );
 
 it.live.each(belowFullAccess)(
-  "cobyte_worktree_handoff from a $runtimeMode/$interactionMode thread leaves the setup script unrun",
+  "raylane_worktree_handoff from a $runtimeMode/$interactionMode thread leaves the setup script unrun",
   (modes) =>
     handoffFrom(modes, ({ handoff, setupScriptRuns }) =>
       Effect.gen(function* () {
@@ -243,7 +243,7 @@ it.live.each(belowFullAccess)(
     ),
 );
 
-it.live("cobyte_worktree_handoff from a Full access thread runs an approved layout command", () =>
+it.live("raylane_worktree_handoff from a Full access thread runs an approved layout command", () =>
   handoffFrom(
     { runtimeMode: "full-access", interactionMode: "default" },
     ({ handoff, writeLayout, layoutRan, setupScriptRuns }) =>
@@ -259,7 +259,7 @@ it.live("cobyte_worktree_handoff from a Full access thread runs an approved layo
   ),
 );
 
-it.live("cobyte_worktree_handoff neither runs nor approves a layout command nobody approved", () =>
+it.live("raylane_worktree_handoff neither runs nor approves a layout command nobody approved", () =>
   handoffFrom(
     { runtimeMode: "full-access", interactionMode: "default" },
     ({ handoff, writeLayout, layoutRan }) =>

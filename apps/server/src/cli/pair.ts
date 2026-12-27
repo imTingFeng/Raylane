@@ -4,20 +4,20 @@ import {
   ExecutionEnvironmentDescriptor,
   ORCHESTRATION_PROTOCOL_VERSION,
   PortSchema,
-} from "@cobyte/contracts";
-import { resolveWorktreeCoByteHome } from "@cobyte/shared/devHome";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { formatHostForUrl, isWildcardHost } from "@cobyte/shared/hostClassification";
-import { DEFAULT_SIGNAL_EXPORT } from "@cobyte/shared/observability";
-import { buildPairingAppLink } from "@cobyte/shared/remote";
-import * as OtelEnvironment from "@cobyte/shared/otelEnvironment";
+} from "@raylane/contracts";
+import { resolveWorktreeRaylaneHome } from "@raylane/shared/devHome";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { formatHostForUrl, isWildcardHost } from "@raylane/shared/hostClassification";
+import { DEFAULT_SIGNAL_EXPORT } from "@raylane/shared/observability";
+import { buildPairingAppLink } from "@raylane/shared/remote";
+import * as OtelEnvironment from "@raylane/shared/otelEnvironment";
 import {
   buildTailscaleHttpsBaseUrl,
   DEFAULT_TAILSCALE_SERVE_PORT,
   ensureTailscaleServe,
   readTailscaleServeRootHolder,
   readTailscaleStatus,
-} from "@cobyte/tailscale";
+} from "@raylane/tailscale";
 import * as Config from "effect/Config";
 import * as Console from "effect/Console";
 import * as DateTime from "effect/DateTime";
@@ -33,14 +33,16 @@ import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } fr
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import * as ServerConfig from "../config.ts";
 import { resolveBaseDir } from "../os-jank.ts";
+import { isServerOwnershipHeld, matchesRuntimeOwner } from "../serverOwnership.ts";
 import {
   type PersistedServerRuntimeState,
-  isProcessAlive,
-  readPersistedServerRuntimeState,
+  readLiveServerRuntimeState,
+  runtimeOriginForConfig,
 } from "../serverRuntimeState.ts";
 import {
   buildPairingUrl,
   isLoopbackHost,
+  pairingClientInstructions,
   renderTerminalQrCode,
   resolveHeadlessConnectionString,
 } from "../startupAccess.ts";
@@ -48,7 +50,7 @@ import { authScopesFlag } from "./authScopes.ts";
 import { baseDirFlag, DurationFromString } from "./config.ts";
 import { hostShellWord, resolveHostCliCommand } from "./invocation.ts";
 
-const WELL_KNOWN_ENVIRONMENT_PATH = "/.well-known/cobyte/environment";
+const WELL_KNOWN_ENVIRONMENT_PATH = "/.well-known/raylane/environment";
 const PAIR_PROBE_TIMEOUT = Duration.millis(2_500);
 // Tailscale's first HTTPS request may take seconds to provision a certificate.
 const TAILSCALE_PROBE_ATTEMPTS = 5;
@@ -69,7 +71,7 @@ export class NoRunningServerError extends Schema.TaggedError<NoRunningServerErro
 ) {
   override get message(): string {
     return [
-      "No running CoByte server found.",
+      "No running Raylane server found.",
       ...this.checkedStatePaths.map((statePath) => `  checked ${statePath}`),
       ...(this.inLinkedWorktree
         ? ["In a linked worktree, pass --base-dir to pair with a server outside it."]
@@ -89,7 +91,7 @@ export class IncompatibleServerProtocolError extends Schema.TaggedError<Incompat
 ) {
   override get message(): string {
     return [
-      `The running CoByte server (${this.serverVersion}) speaks orchestration protocol ${String(this.serverProtocolVersion)}, but this CLI speaks protocol ${String(ORCHESTRATION_PROTOCOL_VERSION)}.`,
+      `The running Raylane server (${this.serverVersion}) speaks orchestration protocol ${String(this.serverProtocolVersion)}, but this CLI speaks protocol ${String(ORCHESTRATION_PROTOCOL_VERSION)}.`,
       `Pair with the matching CLI instead: \`${this.pairCommand}\`.`,
     ].join("\n");
   }
@@ -127,7 +129,7 @@ export class ServesOtherEnvironmentError extends Schema.TaggedError<ServesOtherE
   { servePort: Schema.Number },
 ) {
   override get message(): string {
-    return `Tailscale Serve on HTTPS port ${String(this.servePort)} already fronts a different CoByte server. Pass --tailscale-serve-port to publish this one on another port.`;
+    return `Tailscale Serve on HTTPS port ${String(this.servePort)} already fronts a different Raylane server. Pass --tailscale-serve-port to publish this one on another port.`;
   }
 }
 
@@ -163,7 +165,7 @@ export class ServePortOccupiedError extends Schema.TaggedError<ServePortOccupied
   { servePort: Schema.Number },
 ) {
   override get message(): string {
-    return `HTTPS port ${String(this.servePort)} on the tailnet already serves something that is not a CoByte server. Pass --tailscale-serve-port to publish this one on another port.`;
+    return `HTTPS port ${String(this.servePort)} on the tailnet already serves something that is not a Raylane server. Pass --tailscale-serve-port to publish this one on another port.`;
   }
 }
 
@@ -225,6 +227,7 @@ const formatPairOutput = (input: {
     `App link: ${buildPairingAppLink(input.pairingUrl)}`,
     `Token: ${input.token}`,
     `Expires: ${DateTime.formatIso(input.expiresAt)}`,
+    ...pairingClientInstructions,
     ...input.notes.flatMap((note) => ["", `Note: ${note}`]),
     "",
   ].join("\n");
@@ -232,7 +235,7 @@ const formatPairOutput = (input: {
 type EnvironmentProbeResult =
   | { readonly _tag: "descriptor"; readonly descriptor: ExecutionEnvironmentDescriptor }
   | { readonly _tag: "unreachable" }
-  | { readonly _tag: "not-a-t3-server" };
+  | { readonly _tag: "not-a-raylane-server" };
 
 const probeEnvironmentDescriptor: (
   baseUrl: string,
@@ -241,9 +244,21 @@ const probeEnvironmentDescriptor: (
 )(
   function* (baseUrl: string) {
     const client = yield* HttpClient.HttpClient;
-    const request = HttpClientRequest.get(new URL(WELL_KNOWN_ENVIRONMENT_PATH, baseUrl).toString());
+    const url = URL.parse(WELL_KNOWN_ENVIRONMENT_PATH, baseUrl);
+    if (
+      !url ||
+      url.username ||
+      url.password ||
+      (url.protocol !== "http:" && url.protocol !== "https:")
+    ) {
+      return { _tag: "not-a-raylane-server" } as const;
+    }
+    const request = HttpClientRequest.get(url.toString());
     const response = yield* client.execute(request).pipe(
-      Effect.timeout(PAIR_PROBE_TIMEOUT),
+      Effect.provideService(FetchHttpClient.RequestInit, {
+        redirect: "manual",
+        credentials: "omit",
+      }),
       Effect.mapError(() => ({ _tag: "unreachable" }) as const),
     );
     // Gateway errors identify stale proxy mappings that pairing may repair.
@@ -252,11 +267,15 @@ const probeEnvironmentDescriptor: (
     }
     const descriptor = yield* HttpClientResponse.filterStatusOk(response).pipe(
       Effect.flatMap(HttpClientResponse.schemaBodyJson(ExecutionEnvironmentDescriptor)),
-      Effect.mapError(() => ({ _tag: "not-a-t3-server" }) as const),
+      Effect.mapError(() => ({ _tag: "not-a-raylane-server" }) as const),
     );
     return { _tag: "descriptor", descriptor } as const;
   },
   Effect.catch((outcome) => Effect.succeed(outcome)),
+  Effect.timeoutOrElse({
+    duration: PAIR_PROBE_TIMEOUT,
+    orElse: () => Effect.succeed({ _tag: "unreachable" } as const),
+  }),
 );
 
 interface DiscoveredPairTarget {
@@ -276,15 +295,15 @@ const discoverPairTarget = Effect.fn("pair.discoverPairTarget")(function* (
     bases.push(yield* resolveBaseDir(explicitBaseDir));
   } else {
     // Same precedence as dev-runner: inside a linked worktree only its own
-    // `.t3` counts. Minting opens the target database with this checkout's
+    // `.raylane` counts. Minting opens the target database with this checkout's
     // migrations, so falling back to the shared home could migrate the live
     // install with unreleased schema.
-    const worktreeHome = yield* resolveWorktreeCoByteHome(yield* HostProcess.WorkingDirectory);
+    const worktreeHome = yield* resolveWorktreeRaylaneHome(yield* HostProcess.WorkingDirectory);
     if (worktreeHome !== undefined) {
       bases.push(worktreeHome);
       inLinkedWorktree = true;
     } else {
-      const envHome = yield* Config.String("COBYTE_HOME").pipe(Config.option);
+      const envHome = yield* Config.String("RAYLANE_HOME").pipe(Config.option);
       bases.push(yield* resolveBaseDir(Option.getOrUndefined(envHome)));
     }
   }
@@ -299,22 +318,38 @@ const discoverPairTarget = Effect.fn("pair.discoverPairTarget")(function* (
       );
       const statePath = derivedPaths.serverRuntimeStatePath;
       checkedStatePaths.push(statePath);
-      const state = yield* readPersistedServerRuntimeState(statePath);
+      const state = yield* readLiveServerRuntimeState(statePath);
       if (Option.isNone(state)) {
         continue;
       }
-      // A dead server's port may be reused; do not mint tokens in its old database for another server.
-      if (!isProcessAlive(state.value.pid)) {
+      const record = state.value;
+      // Pairing supports an explicit LAN bind, but the stored URL must still name that listener.
+      const origin = runtimeOriginForConfig({ host: record.host }, record.port);
+      if (
+        record.origin !== origin ||
+        (record.ownerId !== undefined && !isServerOwnershipHeld(statePath))
+      ) {
         continue;
       }
-      const probed = yield* probeEnvironmentDescriptor(state.value.origin);
-      if (probed._tag !== "descriptor") {
+      const probed = yield* probeEnvironmentDescriptor(origin);
+      if (
+        probed._tag !== "descriptor" ||
+        (record.runtimeMode !== undefined &&
+          record.runtimeMode !== probed.descriptor.runtimeMode) ||
+        (record.orchestrationProtocolVersion !== undefined &&
+          record.orchestrationProtocolVersion !== probed.descriptor.orchestrationProtocolVersion) ||
+        (record.environmentId !== undefined &&
+          (record.environmentId !== probed.descriptor.environmentId ||
+            (record.serverVersion !== undefined &&
+              record.serverVersion !== probed.descriptor.serverVersion) ||
+            !(yield* matchesRuntimeOwner(derivedPaths, record))))
+      ) {
         continue;
       }
       return {
         baseDir,
         variant,
-        state: state.value,
+        state: record,
         descriptor: probed.descriptor,
       } satisfies DiscoveredPairTarget;
     }
@@ -421,7 +456,7 @@ const resolveTailscalePairingBase = Effect.fn("pair.resolveTailscalePairingBase"
         return { baseUrl, notes };
       }
     }
-    if (existing._tag === "not-a-t3-server") {
+    if (existing._tag === "not-a-raylane-server") {
       return yield* new ServePortOccupiedError({ servePort: input.servePort });
     }
 
@@ -486,7 +521,7 @@ const mintPairingLink = Effect.fn("pair.mintPairingLink")(function* (input: {
     return yield* environmentAuth.createPairingLink({
       scopes: input.scopes,
       subject: "one-time-token",
-      label: Option.getOrElse(input.label, () => "t3 pair"),
+      label: Option.getOrElse(input.label, () => "raylane pair"),
       ...(Option.isSome(input.ttl) ? { ttl: input.ttl.value } : {}),
     });
   }).pipe(
@@ -534,7 +569,7 @@ export const pairCommand = Command.make("pair", {
   tailscaleServePort: tailscaleServePortFlag,
 }).pipe(
   Command.withDescription(
-    "Mint a pairing token for a running CoByte server and print it as a QR code.",
+    "Mint a pairing token for a running Raylane server and print it as a QR code.",
   ),
   Command.withHandler((flags) =>
     Effect.gen(function* () {
@@ -556,7 +591,7 @@ export const pairCommand = Command.make("pair", {
         return yield* new IncompatibleServerProtocolError({
           serverVersion: target.descriptor.serverVersion,
           serverProtocolVersion,
-          pairCommand: `npx cobyte@${target.descriptor.serverVersion} pair${baseDirArgs}`,
+          pairCommand: `npx raylane@${target.descriptor.serverVersion} pair${baseDirArgs}`,
         });
       }
 
@@ -573,7 +608,7 @@ export const pairCommand = Command.make("pair", {
         pairingBaseUrl = resolveDirectPairingBaseUrl(target.state, yield* HostProcess.Platform);
         if (isLoopbackHost(new URL(pairingBaseUrl).hostname)) {
           notes.push(
-            "This URL is only reachable from this machine. To reach it from your other devices, run `t3 up`, or re-run with --tailscale.",
+            "This URL is only reachable from this machine. To reach it from your other devices, run `raylane up`, or re-run with --tailscale.",
           );
         } else if (target.state.privateNetworkOnly) {
           notes.push(

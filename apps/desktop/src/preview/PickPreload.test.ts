@@ -55,12 +55,12 @@ it("switches tools from the keyboard after a toolbar button is clicked", () => {
 
   region.focus();
   region.click();
-  expect(document.documentElement.getAttribute("data-cobyte-annotation-tool")).toBe("marquee");
+  expect(document.documentElement.getAttribute("data-raylane-annotation-tool")).toBe("marquee");
 
   region.dispatchEvent(new KeyboardEvent("keydown", { key: "v", bubbles: true, composed: true }));
 
   expect(
-    document.documentElement.getAttribute("data-cobyte-annotation-tool"),
+    document.documentElement.getAttribute("data-raylane-annotation-tool"),
     "V should switch to Select while focus is on a toolbar button",
   ).toBe("select");
 });
@@ -73,7 +73,7 @@ it("keeps the tool while typing a tool key in the comment", () => {
   comment.focus();
   comment.dispatchEvent(new KeyboardEvent("keydown", { key: "r", bubbles: true, composed: true }));
 
-  expect(document.documentElement.getAttribute("data-cobyte-annotation-tool")).toBe("select");
+  expect(document.documentElement.getAttribute("data-raylane-annotation-tool")).toBe("select");
 });
 
 it("keeps comment keystrokes away from the page's capture-phase shortcuts", () => {

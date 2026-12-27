@@ -6,8 +6,8 @@ import {
   RunId,
   ThreadId,
   TurnItemId,
-} from "@cobyte/contracts";
-import type { SubtaskSummaryGenerationResult } from "@cobyte/provider-core/server/textGeneration";
+} from "@raylane/contracts";
+import type { SubtaskSummaryGenerationResult } from "@raylane/provider-core/server/textGeneration";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

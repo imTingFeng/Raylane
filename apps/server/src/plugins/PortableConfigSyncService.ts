@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off globalDateInEffect:off globalJsonInEffect:off -- Portable config sync manages a local Git repository and sanitized config snapshots under ~/.cobyte.
+// @effect-diagnostics nodeBuiltinImport:off globalDate:off globalDateInEffect:off globalJsonInEffect:off -- Portable config sync manages a local Git repository and sanitized config snapshots under ~/.raylane.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
@@ -9,8 +9,8 @@ import {
   ServerSettingsPatch,
   ServerUpsertKeybindingInput,
   type ServerSettings,
-} from "@cobyte/contracts";
-import * as PluginKernel from "@cobyte/plugin-kernel";
+} from "@raylane/contracts";
+import * as PluginKernel from "@raylane/plugin-kernel";
 import {
   PORTABLE_CONFIG_BUNDLE_FORMAT,
   PORTABLE_CONFIG_SYNC_SCHEMA_VERSION,
@@ -31,7 +31,7 @@ import {
   type PortableSyncManifest,
   type ProviderMappingDecision,
   type ProviderMappingSuggestion,
-} from "@cobyte/shared/portableConfigSync";
+} from "@raylane/shared/portableConfigSync";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -43,7 +43,7 @@ import { ControlPlaneError, type PluginControlPlaneService } from "./PluginContr
 const CONFIG_SYNC_FILE_NAME = "config-sync.json";
 const DEFAULT_SYNC_SUBDIR = "config-sync";
 const DEFAULT_SYNC_BRANCH = "main";
-const MANIFEST_FILE_NAME = "cobyte-sync-manifest.json";
+const MANIFEST_FILE_NAME = "raylane-sync-manifest.json";
 const SETTINGS_FILE_NAME = "settings.portable.json";
 const PLUGINS_FILE_NAME = "plugins.portable.json";
 const KEYBINDINGS_FILE_NAME = "keybindings.json";
@@ -55,7 +55,7 @@ const VALID_THEME_FILE_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}\.json$/;
 const MAX_BUNDLE_JSON_BYTES = 10 * 1024 * 1024;
 
 const SYNC_GITIGNORE = [
-  "# CoByte Portable Config Sync: never commit runtime state, secrets, or machine credentials.",
+  "# Raylane Portable Config Sync: never commit runtime state, secrets, or machine credentials.",
   "*.secret*",
   "*.key",
   "*.pem",
@@ -469,7 +469,7 @@ function sanitizeFileSlug(value: string): string {
     .trim()
     .replace(/[^a-zA-Z0-9._-]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  return cleaned.length > 0 ? cleaned.slice(0, 48) : "cobyte-host";
+  return cleaned.length > 0 ? cleaned.slice(0, 48) : "raylane-host";
 }
 
 function readSingleFileBundleInput(input: {
@@ -676,7 +676,7 @@ const buildExportBundle = Effect.fn("PortableConfigSyncService.buildExportBundle
   const manifest: PortableSyncManifest = {
     schemaVersion: PORTABLE_CONFIG_SYNC_SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
-    sourceHost: NodeOS.hostname() || "cobyte-host",
+    sourceHost: NodeOS.hostname() || "raylane-host",
     sections: {
       settings: true,
       plugins: true,
@@ -788,7 +788,7 @@ export const exportPortableConfigBundle = Effect.fn("PortableConfigSyncService.e
     };
 
     const dateStamp = manifest.exportedAt.slice(0, 10);
-    const suggestedFileName = `cobyte-config-${sanitizeFileSlug(manifest.sourceHost)}-${dateStamp}.json`;
+    const suggestedFileName = `raylane-config-${sanitizeFileSlug(manifest.sourceHost)}-${dateStamp}.json`;
 
     return {
       bundle,
@@ -904,11 +904,11 @@ function ensureGitRepoInitialized(repoDir: string, branch: string, remoteUrl: st
   // Ensure local repo has author identity fallback so automated commits never fail on fresh machines.
   const userName = runGit(repoDir, ["config", "user.name"], { allowFailure: true });
   if (!userName.ok || !userName.stdout) {
-    runGit(repoDir, ["config", "user.name", "CoByte Sync"]);
+    runGit(repoDir, ["config", "user.name", "Raylane Sync"]);
   }
   const userEmail = runGit(repoDir, ["config", "user.email"], { allowFailure: true });
   if (!userEmail.ok || !userEmail.stdout) {
-    runGit(repoDir, ["config", "user.email", "cobyte-sync@local"]);
+    runGit(repoDir, ["config", "user.email", "raylane-sync@local"]);
   }
 
   if (remoteUrl.length > 0) {
@@ -984,7 +984,7 @@ export const pushPortableConfigSync = Effect.fn("PortableConfigSyncService.push"
       if (!diffCached.ok) {
         const message =
           input?.commitMessage?.trim() ||
-          `chore(cobyte-sync): export portable config from ${bundle.manifest.sourceHost}`;
+          `chore(raylane-sync): export portable config from ${bundle.manifest.sourceHost}`;
         runGit(config.repoDir, ["commit", "-m", message]);
         committed = true;
       }
@@ -1057,7 +1057,7 @@ function readPulledBundleFromDisk(repoDir: string): {
   if (!manifest) {
     throw new ControlPlaneError({
       code: "invalid_config",
-      message: `No valid CoByte sync snapshot (${MANIFEST_FILE_NAME}) found in "${repoDir}".`,
+      message: `No valid Raylane sync snapshot (${MANIFEST_FILE_NAME}) found in "${repoDir}".`,
     });
   }
 

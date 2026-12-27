@@ -6,7 +6,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Scope from "effect/Scope";
-import type { ContextXrayObserver, PluginKernelService } from "@cobyte/plugin-kernel";
+import type { ContextXrayObserver, PluginKernelService } from "@raylane/plugin-kernel";
 
 export const CONTEXT_XRAY_PLUGIN_ID = "official.context-xray";
 

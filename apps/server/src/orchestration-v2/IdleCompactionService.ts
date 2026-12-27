@@ -6,8 +6,8 @@ import {
   resolveProjectProviderInstanceEnabled,
   type RunId,
   type ThreadId,
-} from "@cobyte/contracts";
-import { readProviderExternalCompactionSettings } from "@cobyte/shared/externalCompaction";
+} from "@raylane/contracts";
+import { readProviderExternalCompactionSettings } from "@raylane/shared/externalCompaction";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -23,7 +23,7 @@ import * as ProjectionStore from "./ProjectionStore.ts";
 /**
  * Beta: when a run completes on a Claude instance set to compact before the
  * cache expires, waits until shortly before its prompt cache expires and sends
- * `/compact` as a visible CoByte turn. Timers live in
+ * `/compact` as a visible Raylane turn. Timers live in
  * memory, so a server restart skips compactions that were still waiting.
  */
 export const make = Effect.gen(function* () {

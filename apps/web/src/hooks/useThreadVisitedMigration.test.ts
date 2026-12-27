@@ -1,7 +1,7 @@
-import { scopeThreadRef, scopedThreadKey } from "@cobyte/client-runtime/environment";
-import { runAtomCommand } from "@cobyte/client-runtime/state/runtime";
-import type { EnvironmentThreadShell } from "@cobyte/client-runtime/state/shell";
-import { EnvironmentId } from "@cobyte/contracts";
+import { scopeThreadRef, scopedThreadKey } from "@raylane/client-runtime/environment";
+import { runAtomCommand } from "@raylane/client-runtime/state/runtime";
+import type { EnvironmentThreadShell } from "@raylane/client-runtime/state/shell";
+import { EnvironmentId } from "@raylane/contracts";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -13,7 +13,7 @@ const state = vi.hoisted(() => ({
   localVisits: {} as Record<string, string>,
 }));
 
-vi.mock("@cobyte/client-runtime/state/runtime", () => ({ runAtomCommand: vi.fn() }));
+vi.mock("@raylane/client-runtime/state/runtime", () => ({ runAtomCommand: vi.fn() }));
 vi.mock("../uiStateStore", () => ({
   useUiStateStore: { getState: () => ({ threadLastVisitedAtById: state.localVisits }) },
 }));

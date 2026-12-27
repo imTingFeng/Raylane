@@ -10,10 +10,10 @@ import {
   type ProviderInstanceMutation,
   type ServerSettings,
   type ServerSettingsPatch,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 export const PORTABLE_CONFIG_SYNC_SCHEMA_VERSION = 1 as const;
-export const PORTABLE_CONFIG_BUNDLE_FORMAT = "cobyte-portable-config-bundle" as const;
+export const PORTABLE_CONFIG_BUNDLE_FORMAT = "raylane-portable-config-bundle" as const;
 
 export interface PortableThemeEntry {
   readonly fileName: string;
@@ -480,6 +480,12 @@ function collectProviderReferences(
         const sel = tpl?.tierModels?.[tier];
         if (sel) addRef(sel.instanceId, `template:${templateId}.${tier}`);
       }
+      const prefix = `template:${templateId}`;
+      for (const route of tpl?.conditionalRoutes ?? []) {
+        addRef(route.target.instanceId, `${prefix}.route:${route.id}`);
+      }
+      addRef(tpl?.reviewSettings?.reviewModelSelection?.instanceId, `${prefix}.review`);
+      addRef(tpl?.fallbackModelSelection?.instanceId, `${prefix}.fallback`);
     }
   }
 
@@ -694,7 +700,7 @@ export function extractPortableClientSettings(rawClientSettings: unknown): {
   return { clientSettings: out, strippedCount };
 }
 
-/** Validates and normalizes a single-file CoByte portable config JSON bundle. */
+/** Validates and normalizes a single-file Raylane portable config JSON bundle. */
 export function parsePortableConfigBundle(raw: unknown): PortableConfigBundle {
   let candidate: unknown = raw;
   if (typeof raw === "string") {
@@ -1158,6 +1164,31 @@ export function materializeImportedSettings(input: {
             L1: rewriteModelSelection(tpl.tierModels?.L1, instanceIdMap) ?? null,
             L2: rewriteModelSelection(tpl.tierModels?.L2, instanceIdMap) ?? null,
           },
+          ...(tpl.conditionalRoutes && {
+            conditionalRoutes: tpl.conditionalRoutes.flatMap((route) => {
+              const target = rewriteModelSelection(route.target, instanceIdMap);
+              if (target) return [{ ...route, target }];
+              warnings.push(
+                `Skipped route "${route.id}" in "${templateId}" without a mapped provider.`,
+              );
+              return [];
+            }),
+          }),
+          ...(tpl.reviewSettings?.reviewModelSelection !== undefined && {
+            reviewSettings: {
+              ...tpl.reviewSettings,
+              reviewModelSelection: rewriteModelSelection(
+                tpl.reviewSettings.reviewModelSelection,
+                instanceIdMap,
+              ),
+            },
+          }),
+          ...(tpl.fallbackModelSelection !== undefined && {
+            fallbackModelSelection: rewriteModelSelection(
+              tpl.fallbackModelSelection,
+              instanceIdMap,
+            ),
+          }),
         };
       }
       patch[key] = nextTemplates;

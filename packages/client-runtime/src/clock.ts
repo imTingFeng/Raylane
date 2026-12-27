@@ -1,6 +1,6 @@
 // @effect-diagnostics globalTimers:off globalDate:off - Render clocks for React hooks, outside an Effect runtime.
 
-import type { EnvironmentId } from "@cobyte/contracts";
+import type { EnvironmentId } from "@raylane/contracts";
 
 /**
  * A `useSyncExternalStore`-shaped clock. Snapshots stay cached between

@@ -9,15 +9,15 @@ import type {
   ServerSettings,
   SourceControlDiscoveryResult,
   SourceControlRepositoryInfo,
-} from "@cobyte/contracts";
-import { SourceControlProviderKind } from "@cobyte/contracts";
-import { cloneUrlRepositoryPath, isScpLikeCloneUrl } from "@cobyte/shared/cloneUrl";
+} from "@raylane/contracts";
+import { SourceControlProviderKind } from "@raylane/contracts";
+import { cloneUrlRepositoryPath, isScpLikeCloneUrl } from "@raylane/shared/cloneUrl";
 import {
   isAbsolutePath,
   isExplicitRelativePath,
   isHostPath,
   newProjectFolderName,
-} from "@cobyte/shared/path";
+} from "@raylane/shared/path";
 import * as Arr from "effect/Array";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";

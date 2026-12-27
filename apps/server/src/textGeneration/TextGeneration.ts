@@ -1,28 +1,28 @@
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import type { ModelSelection, ProjectId, ProviderInstanceId } from "@cobyte/contracts";
+import type { ModelSelection, ProjectId, ProviderInstanceId } from "@raylane/contracts";
 import {
   isProviderAvailable,
   isProviderTextGenerationCapable,
   resolveProjectProviderInstanceEnabled,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
-import { readCustomModelEntries } from "@cobyte/shared/model";
-import { exhaustedUsageWindow } from "@cobyte/shared/usageLimits";
-import { fallbackTextGenerationModelSelection } from "@cobyte/shared/serverSettings";
+import { readCustomModelEntries } from "@raylane/shared/model";
+import { exhaustedUsageWindow } from "@raylane/shared/usageLimits";
+import { fallbackTextGenerationModelSelection } from "@raylane/shared/serverSettings";
 import * as ServerSettings from "../serverSettings.ts";
-import type { ProviderTextGeneration } from "@cobyte/provider-core/server/textGeneration";
-import { TextGenerationError } from "@cobyte/contracts";
+import type { ProviderTextGeneration } from "@raylane/provider-core/server/textGeneration";
+import { TextGenerationError } from "@raylane/contracts";
 
 import * as ProviderInstallationGate from "../provider/ProviderInstallationGate.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
-import type { ProviderInstance } from "@cobyte/provider-core/server/driver";
+import type { ProviderInstance } from "@raylane/provider-core/server/driver";
 import * as SourceControlProviderRegistry from "../sourceControl/SourceControlProviderRegistry.ts";
 import * as ThreadTitleLinks from "./ThreadTitleLinks.ts";
 import { withDefaultExternalCompactionReasoningOption } from "./TextGenerationPresets.ts";
 import * as TextGenerators from "./TextGenerators.ts";
-import * as TextGenerationOperations from "@cobyte/provider-core/server/textGenerationOperations";
+import * as TextGenerationOperations from "@raylane/provider-core/server/textGenerationOperations";
 
 export type {
   BranchNameGenerationInput,
@@ -42,10 +42,10 @@ export type {
   SubtaskSummaryGenerationResult,
   ThreadTitleGenerationInput,
   ThreadTitleGenerationResult,
-} from "@cobyte/provider-core/server/textGeneration";
+} from "@raylane/provider-core/server/textGeneration";
 
 export class TextGeneration extends Context.Service<TextGeneration, ProviderTextGeneration>()(
-  "cobyte/textGeneration/TextGeneration",
+  "raylane/textGeneration/TextGeneration",
 ) {}
 
 type TextGenerationOp =

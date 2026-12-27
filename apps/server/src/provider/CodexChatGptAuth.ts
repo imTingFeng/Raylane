@@ -5,8 +5,8 @@ import {
   type ChatGptReconnectProfile,
   type ChatGptTransferredProfile,
   type ProviderInstanceId,
-} from "@cobyte/contracts";
-import { codexCallbackUrl } from "@cobyte/shared/codexAuthHandoff";
+} from "@raylane/contracts";
+import { codexCallbackUrl } from "@raylane/shared/codexAuthHandoff";
 import * as Clock from "effect/Clock";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -22,8 +22,8 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
-import * as ProviderAuthFlow from "@cobyte/provider-core/server/providerAuthFlow";
-import type { ProviderAuthFlowContext } from "@cobyte/provider-core/server/providerAuthFlow";
+import * as ProviderAuthFlow from "@raylane/provider-core/server/providerAuthFlow";
+import type { ProviderAuthFlowContext } from "@raylane/provider-core/server/providerAuthFlow";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import * as ProviderCredentialStore from "./ProviderCredentialStore.ts";
 import { withChatGptSessionLock } from "./CodexChatGptSessionLock.ts";
@@ -510,7 +510,7 @@ export const makeCodexChatGptAuth = Effect.fn("makeCodexChatGptAuth")(function* 
               ? { prompt: "consent" }
               : {}),
           }
-        : { agent_name_hint: "CoByte" }),
+        : { agent_name_hint: "Raylane" }),
       ext_agent_host_id: hostId,
       response_type: "code",
       redirect_uri: redirectUri,

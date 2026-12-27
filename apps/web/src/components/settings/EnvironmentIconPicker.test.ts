@@ -1,4 +1,4 @@
-import type { ServerConfig } from "@cobyte/contracts";
+import type { ServerConfig } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { resolveEnvironmentIconPickerLock } from "./EnvironmentIconPicker";

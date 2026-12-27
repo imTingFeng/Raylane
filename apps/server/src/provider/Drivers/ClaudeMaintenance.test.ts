@@ -5,15 +5,15 @@ import {
   ProviderDriverKind,
   ProviderInstanceId,
   type ServerProvider,
-} from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import {
   enrichProviderSnapshotWithVersionAdvisory,
   invalidateLatestProviderVersion,
-} from "@cobyte/provider-core/server/maintenanceResolver";
-import * as ProviderLatestVersions from "@cobyte/provider-core/server/ProviderLatestVersions";
-import * as ProviderHost from "@cobyte/provider-core/server/ProviderHost";
-import { makeManagedServerProvider } from "@cobyte/provider-core/server/managedProvider";
+} from "@raylane/provider-core/server/maintenanceResolver";
+import * as ProviderLatestVersions from "@raylane/provider-core/server/ProviderLatestVersions";
+import * as ProviderHost from "@raylane/provider-core/server/ProviderHost";
+import { makeManagedServerProvider } from "@raylane/provider-core/server/managedProvider";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";

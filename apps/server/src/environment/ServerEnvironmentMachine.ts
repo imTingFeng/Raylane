@@ -1,5 +1,5 @@
-import { EnvironmentMachineKind } from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import { EnvironmentMachineKind } from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -147,7 +147,7 @@ const detectLinuxMachineKind = Effect.fn("detectLinuxMachineKind")(function* () 
 // Overrides detection, e.g. for staged demos on a VM that should read as a laptop.
 const machineKindOverride = Config.schema(
   EnvironmentMachineKind,
-  "COBYTE_ENVIRONMENT_MACHINE_KIND",
+  "RAYLANE_ENVIRONMENT_MACHINE_KIND",
 ).pipe(Config.option);
 
 export const detectServerEnvironmentMachineKind = Effect.fn("detectServerEnvironmentMachineKind")(

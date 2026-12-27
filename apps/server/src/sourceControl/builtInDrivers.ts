@@ -1,8 +1,8 @@
 import type {
   SourceControlDriver,
   SourceControlDriverInstance,
-} from "@cobyte/source-control-core/server/driver";
-import * as SourceControlRateLimit from "@cobyte/source-control-core/server/SourceControlRateLimit";
+} from "@raylane/source-control-core/server/driver";
+import * as SourceControlRateLimit from "@raylane/source-control-core/server/SourceControlRateLimit";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -19,7 +19,7 @@ export interface SourceControlDriverEntry {
 export class SourceControlDrivers extends Context.Service<
   SourceControlDrivers,
   ReadonlyArray<SourceControlDriverEntry>
->()("cobyte/sourceControl/builtInDrivers/SourceControlDrivers") {}
+>()("raylane/sourceControl/builtInDrivers/SourceControlDrivers") {}
 
 const make = Effect.forEach(BUILT_IN_SOURCE_CONTROL_DRIVER_LIST, (driver) =>
   driver.make.pipe(Effect.map((instance) => ({ driver, instance }))),

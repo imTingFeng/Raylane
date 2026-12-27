@@ -11,8 +11,8 @@ import {
   PeerLinkError,
   type PeerLinkName,
   type PeerLinkSummary,
-} from "@cobyte/contracts";
-import * as NodeSqliteClient from "@cobyte/shared/nodeSqliteClient";
+} from "@raylane/contracts";
+import * as NodeSqliteClient from "@raylane/shared/nodeSqliteClient";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
@@ -26,6 +26,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
+import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
@@ -35,7 +36,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
-import { isLocalLoopbackHost, isTailnetHost } from "@cobyte/shared/hostClassification";
+import { isLocalLoopbackHost, isTailnetHost } from "@raylane/shared/hostClassification";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
@@ -47,7 +48,7 @@ const PeerHttpApi = HttpApi.make(EnvironmentHttpApi.identifier)
   .annotateMerge(EnvironmentHttpApi.annotations);
 
 /** The redirect registered for a link. Nothing ever listens there: the code comes back in the response. */
-const LINK_REDIRECT_URI = "http://127.0.0.1/cobyte-peer-link";
+const LINK_REDIRECT_URI = "http://127.0.0.1/raylane-peer-link";
 /**
  * How long a peer's descriptor or MCP handshake may take before a route counts
  * as unreachable. A tailnet or relayed route to a machine that is waking up takes longer.
@@ -85,7 +86,7 @@ export interface ResolvedPeerLink {
 }
 
 /** What a link's session is called in the peer's Connections, before this environment's label. */
-export const LINK_CLIENT_NAME_PREFIX = "CoByte · ";
+export const LINK_CLIENT_NAME_PREFIX = "Raylane · ";
 
 export const LINKED_ENVIRONMENTS_OFF =
   "Linked environments is off on this machine. Turn it on in Settings → Labs.";
@@ -134,8 +135,15 @@ export class PeerLinks extends Context.Service<
       environmentId: EnvironmentId,
       expiresAt: DateTime.Utc,
     ) => Effect.Effect<void>;
+    /** Registers or clears a desktop-managed local loopback P2P tunnel URL for a linked environment. */
+    readonly setLocalTunnel: (
+      environmentId: EnvironmentId,
+      url: string | null,
+    ) => Effect.Effect<void, PeerLinkError>;
+    /** Active desktop-managed local loopback P2P tunnel origins keyed by environmentId. */
+    readonly listLocalTunnels: Effect.Effect<ReadonlyMap<EnvironmentId, string>>;
   }
->()("cobyte/peer/PeerLinks") {}
+>()("raylane/peer/PeerLinks") {}
 
 interface PeerLinkRow {
   readonly environment_id: string;
@@ -206,7 +214,7 @@ const connectionCode = (cause: unknown) =>
     .map((error) => (Predicate.hasProperty(error, "code") ? error.code : undefined))
     .find(Predicate.isString);
 
-/** Why `origin` did not answer as CoByte, short enough for a toast. Never echoes a body. */
+/** Why `origin` did not answer as Raylane, short enough for a toast. Never echoes a body. */
 const probeFailure = (
   origin: string,
   error: HttpClientError.HttpClientError | Schema.SchemaError | Cause.TimeoutError,
@@ -227,14 +235,14 @@ const probeFailure = (
     );
   }
   return new PeerLinkError({
-    reason: "not_a_cobyte_environment",
-    message: `${origin} answered, but not as a CoByte environment this version understands.`,
+    reason: "not_a_raylane_environment",
+    message: `${origin} answered, but not as a Raylane environment this version understands.`,
   });
 };
 
 /** Whether a host is this machine's own loopback. Tests serve their peers there, so they narrow it. */
 export const LoopbackHost = Context.Reference<(host: string) => boolean>(
-  "cobyte/peer/PeerLinks/LoopbackHost",
+  "raylane/peer/PeerLinks/LoopbackHost",
   { defaultValue: () => isLocalLoopbackHost },
 );
 
@@ -251,6 +259,7 @@ const make = Effect.gen(function* () {
   const environment = yield* ServerEnvironment.ServerEnvironment;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const isOwnLoopback = yield* LoopbackHost;
+  const localTunnels = yield* Ref.make(new Map<EnvironmentId, string>());
   const enabled = serverSettings.getSettings.pipe(
     Effect.map((settings) => settings.linkedEnvironmentsEnabled),
     Effect.orElseSucceed(() => false),
@@ -273,9 +282,9 @@ const make = Effect.gen(function* () {
       Effect.provideService(HttpClient.HttpClient, peerHttpClient),
     );
 
-  /** The environment answering at `origin`, or why nothing there answers as CoByte. */
-  const probe = (origin: string) => {
-    const timeout = probeTimeout(origin);
+  /** The environment answering at `origin`, or why nothing there answers as Raylane. */
+  const probe = (origin: string, isLocalTunnel = false) => {
+    const timeout = isLocalTunnel ? Duration.seconds(10) : probeTimeout(origin);
     return clientFor(origin).pipe(
       Effect.flatMap((client) => client.metadata.descriptor()),
       // A brief network drop must not list a live peer as down; the timeout still bounds both tries.
@@ -294,10 +303,24 @@ const make = Effect.gen(function* () {
   const answersAs = Effect.fn("PeerLinks.answersAs")(function* (
     url: string,
     environmentId: EnvironmentId,
+    isLocalTunnel = false,
   ) {
-    const found = yield* probe(url).pipe(Effect.option);
+    const found = yield* probe(url, isLocalTunnel).pipe(Effect.option);
     return Option.filter(found, (peer) => peer.environmentId === environmentId);
   });
+
+  const isRegisteredTunnelFor = (environmentId: EnvironmentId, origin: string) =>
+    Ref.get(localTunnels).pipe(Effect.map((tunnels) => tunnels.get(environmentId) === origin));
+
+  const isRegisteredAnyTunnel = (origin: string) =>
+    Ref.get(localTunnels).pipe(
+      Effect.map((tunnels) => {
+        for (const registered of tunnels.values()) {
+          if (registered === origin) return true;
+        }
+        return false;
+      }),
+    );
 
   const toLink = Effect.fn("PeerLinks.toLink")(function* (row: PeerLinkRow) {
     return {
@@ -461,14 +484,16 @@ const make = Effect.gen(function* () {
       (url) =>
         Effect.gen(function* () {
           const origin = yield* peerOrigin(url);
-          // Loopback is this machine, where anything may answer as the one picked.
-          if (isOwnLoopback(new URL(origin).hostname)) {
+          const registeredTunnel = yield* isRegisteredTunnelFor(environmentId, origin);
+          // Loopback is this machine, where anything may answer as the one picked,
+          // except a desktop-managed P2P tunnel registered for this exact peer.
+          if (!registeredTunnel && isOwnLoopback(new URL(origin).hostname)) {
             return yield* new PeerLinkError({
               reason: "unreachable",
               message: `${origin} is this machine, not ${name}.`,
             });
           }
-          const descriptor = yield* probe(origin);
+          const descriptor = yield* probe(origin, registeredTunnel);
           if (descriptor.environmentId !== environmentId) {
             return yield* new PeerLinkError({
               reason: "unreachable",
@@ -504,7 +529,8 @@ const make = Effect.gen(function* () {
   const answeringAt = Effect.fn("PeerLinks.answeringAt")(function* (urls: ReadonlyArray<string>) {
     const origins = yield* Effect.forEach(urls, peerOrigin);
     const primary = origins[0]!;
-    return { primary, peer: yield* probe(primary), origins };
+    const registeredTunnel = yield* isRegisteredAnyTunnel(primary);
+    return { primary, peer: yield* probe(primary, registeredTunnel), origins };
   });
 
   const linkWith = Effect.fn("PeerLinks.link")(function* (
@@ -534,9 +560,11 @@ const make = Effect.gen(function* () {
     if (keepLinked && current !== undefined) return { link: current, alreadyLinked: true };
     // Anything can answer as a linked machine, so an address alone renews its
     // link only where the link already reaches it, and never moves it.
+    const primaryIsRegisteredTunnel = yield* isRegisteredTunnelFor(peer.environmentId, primary);
     if (
       input.expectedEnvironmentId === undefined &&
       current !== undefined &&
+      !primaryIsRegisteredTunnel &&
       !current.urls.includes(primary)
     ) {
       return yield* new PeerLinkError({
@@ -554,7 +582,7 @@ const make = Effect.gen(function* () {
     if (!linkLimitsHold(peer)) {
       return yield* new PeerLinkError({
         reason: "incompatible",
-        message: `${peer.label} runs a CoByte version that cannot keep a linked agent's limits. Update it, then link again.`,
+        message: `${peer.label} runs a Raylane version that cannot keep a linked agent's limits. Update it, then link again.`,
       });
     }
     const issued = yield* signIn(primary, input, `${LINK_CLIENT_NAME_PREFIX}${self.label}`);
@@ -628,6 +656,17 @@ const make = Effect.gen(function* () {
     now: DateTime.Utc,
   ): Effect.fn.Return<PeerLinkSummary> {
     if (DateTime.isLessThanOrEqualTo(link.expiresAt, now)) return { ...link, status: "expired" };
+    const localTunnelUrl = (yield* Ref.get(localTunnels)).get(link.environmentId);
+    if (localTunnelUrl !== undefined) {
+      const viaTunnel = yield* answersAs(localTunnelUrl, link.environmentId, true).pipe(
+        Effect.timeoutOption(Duration.seconds(5)),
+        Effect.map(Option.flatten),
+        Effect.orElseSucceed(Option.none),
+      );
+      if (Option.isSome(viaTunnel)) {
+        return { ...(yield* withLabel(link, viaTunnel.value.label)), status: "reachable" };
+      }
+    }
     // A race over no addresses never settles.
     if (link.urls.length === 0) return { ...link, status: "unreachable" };
     const answered = yield* Effect.raceAll(
@@ -670,19 +709,26 @@ const make = Effect.gen(function* () {
   /** Best effort: a peer that is gone or too old to revoke lets its session expire instead. */
   const revokeAtPeer = Effect.fn("PeerLinks.revokeAtPeer")(
     function* (environmentId: EnvironmentId, urlsJson: string, token: string) {
-      const urls = yield* decodeUrls(urlsJson);
+      const storedUrls = yield* decodeUrls(urlsJson);
+      const localTunnelUrl = (yield* Ref.get(localTunnels)).get(environmentId);
+      const urls =
+        localTunnelUrl !== undefined && !storedUrls.includes(localTunnelUrl)
+          ? [localTunnelUrl, ...storedUrls]
+          : storedUrls;
       // A race over no addresses never settles.
       if (urls.length === 0) return false;
       yield* Effect.raceAll(
         urls.map((url) =>
           // An address can change hands after linking; only the linked peer may see the token.
-          answersAs(url, environmentId).pipe(
+          answersAs(url, environmentId, url === localTunnelUrl).pipe(
             Effect.flatMap(Effect.fromOption),
             Effect.andThen(clientFor(url)),
             Effect.flatMap((client) =>
               client.mcpOAuth
                 .revoke({ payload: { token: Redacted.make(token) } })
-                .pipe(Effect.timeout(probeTimeout(url))),
+                .pipe(
+                  Effect.timeout(url === localTunnelUrl ? Duration.seconds(10) : probeTimeout(url)),
+                ),
             ),
           ),
         ),
@@ -731,7 +777,7 @@ const make = Effect.gen(function* () {
     function* (environmentId) {
       const notLinked = new PeerLinkError({
         reason: "unknown_link",
-        message: `This environment is not linked to ${environmentId}. cobyte_environment_links lists the linked ones.`,
+        message: `This environment is not linked to ${environmentId}. raylane_environment_links lists the linked ones.`,
       });
       const row = yield* readRow(environmentId);
       if (Option.isNone(row)) return yield* notLinked;
@@ -751,11 +797,21 @@ const make = Effect.gen(function* () {
           message: `The link to ${link.label} lost its credential. Link it again.`,
         });
       }
+      // Prefer an active desktop-managed local P2P tunnel when registered and answering as this peer,
+      // falling back to stored addresses only if the P2P tunnel is absent or unreachable.
+      const localTunnelUrl = (yield* Ref.get(localTunnels)).get(environmentId);
+      const answeredViaTunnel =
+        localTunnelUrl === undefined
+          ? Option.none()
+          : yield* answersAs(localTunnelUrl, environmentId, true).pipe(
+              Effect.map(Option.map((peer) => ({ url: localTunnelUrl, peer }))),
+            );
       // The token goes only to an address that still answers as this peer,
       // so one that now answers as another machine never receives it. The
       // addresses race, so a silent one never delays one that answers.
-      const answered =
-        link.urls.length === 0
+      const answered = Option.isSome(answeredViaTunnel)
+        ? answeredViaTunnel
+        : link.urls.length === 0
           ? Option.none()
           : yield* Effect.raceAll(
               link.urls.map((url) =>
@@ -766,9 +822,10 @@ const make = Effect.gen(function* () {
               ),
             ).pipe(Effect.option);
       if (Option.isNone(answered)) {
+        const tried = localTunnelUrl ? [localTunnelUrl, ...link.urls] : link.urls;
         return yield* new PeerLinkError({
           reason: "unreachable",
-          message: `${link.label} did not answer at ${link.urls.join(", ")}.`,
+          message: `${link.label} did not answer at ${tried.join(", ")}.`,
         });
       }
       const { url, peer } = answered.value;
@@ -777,7 +834,7 @@ const make = Effect.gen(function* () {
       if (!linkLimitsHold(peer)) {
         return yield* new PeerLinkError({
           reason: "incompatible",
-          message: `${link.label} runs a CoByte version that cannot keep a linked agent's limits. Update it, then link again.`,
+          message: `${link.label} runs a Raylane version that cannot keep a linked agent's limits. Update it, then link again.`,
         });
       }
       return {
@@ -813,6 +870,49 @@ const make = Effect.gen(function* () {
       WHERE environment_id = ${environmentId} AND expires_at < ${DateTime.formatIso(expiresAt)}
     `.pipe(Effect.asVoid, Effect.ignoreCause({ log: true }));
 
+  const setLocalTunnel: PeerLinks["Service"]["setLocalTunnel"] = Effect.fn(
+    "PeerLinks.setLocalTunnel",
+  )(function* (environmentId, url) {
+    if (url === null) {
+      yield* Ref.update(localTunnels, (current) => {
+        if (!current.has(environmentId)) return current;
+        const next = new Map(current);
+        next.delete(environmentId);
+        return next;
+      });
+      return;
+    }
+    const parsed = URL.parse(url);
+    if (
+      parsed === null ||
+      parsed.protocol !== "http:" ||
+      parsed.username.length > 0 ||
+      parsed.password.length > 0 ||
+      !isLocalLoopbackHost(parsed.hostname)
+    ) {
+      return yield* new PeerLinkError({
+        reason: "unreachable",
+        message: "Local peer tunnel must use a plain loopback http://127.0.0.1:<port> origin.",
+      });
+    }
+    const port = Number.parseInt(parsed.port, 10);
+    if (!Number.isInteger(port) || port < 1 || port > 65_535) {
+      return yield* new PeerLinkError({
+        reason: "unreachable",
+        message: "Local peer tunnel must specify an explicit loopback port.",
+      });
+    }
+    yield* Ref.update(localTunnels, (current) => {
+      const next = new Map(current);
+      next.set(environmentId, parsed.origin);
+      return next;
+    });
+  });
+
+  const listLocalTunnels: PeerLinks["Service"]["listLocalTunnels"] = Ref.get(localTunnels).pipe(
+    Effect.map((current) => new Map(current) as ReadonlyMap<EnvironmentId, string>),
+  );
+
   return PeerLinks.of({
     enabled,
     link,
@@ -824,6 +924,8 @@ const make = Effect.gen(function* () {
     resolve,
     recordOutcome,
     recordExpiry,
+    setLocalTunnel,
+    listLocalTunnels,
   });
 });
 

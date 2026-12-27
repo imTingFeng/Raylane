@@ -1,4 +1,4 @@
-import { AuthGrantScope } from "@cobyte/contracts";
+import { AuthGrantScope } from "@raylane/contracts";
 import { Flag } from "effect/cli";
 
 export const authScopesFlag = (defaults: ReadonlyArray<AuthGrantScope>) =>

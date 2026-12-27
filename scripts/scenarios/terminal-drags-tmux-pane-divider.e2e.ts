@@ -5,7 +5,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
 import { run } from "./shell.ts";
-import { runPromise, test, WEB } from "./cobyte.ts";
+import { runPromise, test, WEB } from "./raylane.ts";
 
 const SOCKET = `t3-scenario-divider-${process.pid}`;
 

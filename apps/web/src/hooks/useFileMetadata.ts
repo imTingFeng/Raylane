@@ -2,18 +2,18 @@ import {
   AuthFilesystemReadScope,
   type EnvironmentId,
   type ScopedThreadRef,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   parseFileUrlHref,
   resolvePathLinkTarget,
   splitFilePathPosition,
-} from "@cobyte/shared/fileLinks";
+} from "@raylane/shared/fileLinks";
 import {
   isAbsolutePath,
   isNetworkPath,
   normalizeProjectPathForComparison,
-} from "@cobyte/shared/path";
-import { safeDecodeURIComponent } from "@cobyte/shared/markdownLinks";
+} from "@raylane/shared/path";
+import { safeDecodeURIComponent } from "@raylane/shared/markdownLinks";
 import { useContext } from "react";
 
 import { useEnvironmentScope } from "../state/session";

@@ -1,8 +1,8 @@
 /// <reference lib="dom" />
 import { expect } from "e2e";
 
-import { COBYTE_HOME } from "../e2e.config.ts";
-import { makeState, runPromise, test, WEB } from "./cobyte.ts";
+import { RAYLANE_HOME } from "../e2e.config.ts";
+import { makeState, runPromise, test, WEB } from "./raylane.ts";
 
 const FILE = "quarterly-handoff.txt";
 const CONTENT = "Handoff notes from the shared file";
@@ -19,7 +19,7 @@ test(
       title: "Find the report",
       messages: [`See :codex-file-citation{path="${FILE}" line_range_start="1"}`],
     });
-    const { cli } = makeState(COBYTE_HOME);
+    const { cli } = makeState(RAYLANE_HOME);
     await runPromise(cli(["project", "add", nested, "--title", "Report docs"]));
     try {
       await t3.open(thread);

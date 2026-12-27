@@ -15,8 +15,8 @@ describe("prepareStagedLocalUpdate", () => {
     () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
-        const root = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-stage-test-" });
-        const installDir = NodePath.join(root, "CoByte");
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-stage-test-" });
+        const installDir = NodePath.join(root, "Raylane");
         const unpackedDir = NodePath.join(root, "release", "local-unpacked");
 
         yield* fs.makeDirectory(NodePath.join(installDir, "resources"), { recursive: true });
@@ -27,8 +27,8 @@ describe("prepareStagedLocalUpdate", () => {
         yield* fs.writeFileString(NodePath.join(unpackedDir, "shared.dll"), "identical-binary-v1");
 
         // Same-size modified executable (e.g., PE version resource bump).
-        yield* fs.writeFileString(NodePath.join(installDir, "CoByte.exe"), "exe-version-0001");
-        yield* fs.writeFileString(NodePath.join(unpackedDir, "CoByte.exe"), "exe-version-0002");
+        yield* fs.writeFileString(NodePath.join(installDir, "Raylane.exe"), "exe-version-0001");
+        yield* fs.writeFileString(NodePath.join(unpackedDir, "Raylane.exe"), "exe-version-0002");
 
         // Different-size modified app.asar.
         yield* fs.writeFileString(NodePath.join(installDir, "resources", "app.asar"), "old");
@@ -38,12 +38,15 @@ describe("prepareStagedLocalUpdate", () => {
         );
 
         // Existing NSIS uninstaller in the current install directory.
-        yield* fs.writeFileString(NodePath.join(installDir, "Uninstall CoByte.exe"), "uninstaller");
+        yield* fs.writeFileString(
+          NodePath.join(installDir, "Uninstall Raylane.exe"),
+          "uninstaller",
+        );
 
         const resultOpt = yield* prepareStagedLocalUpdate({
           unpackedSourceDir: unpackedDir,
           installDirectory: installDir,
-          executableName: "CoByte.exe",
+          executableName: "Raylane.exe",
           targetVersion: "0.1.0-plus.20261204.2",
         });
 
@@ -54,7 +57,7 @@ describe("prepareStagedLocalUpdate", () => {
         assert.equal(staged.copiedFiles, 2);
 
         const stagedExe = yield* fs.readFileString(
-          NodePath.join(staged.stageDirectory, "CoByte.exe"),
+          NodePath.join(staged.stageDirectory, "Raylane.exe"),
         );
         assert.equal(stagedExe, "exe-version-0002");
 
@@ -64,7 +67,7 @@ describe("prepareStagedLocalUpdate", () => {
         assert.equal(stagedAsar, "new-larger-asar-payload");
 
         const preservedUninstaller = yield* fs.readFileString(
-          NodePath.join(staged.stageDirectory, "Uninstall CoByte.exe"),
+          NodePath.join(staged.stageDirectory, "Uninstall Raylane.exe"),
         );
         assert.equal(preservedUninstaller, "uninstaller");
 
@@ -82,8 +85,8 @@ describe("prepareStagedLocalUpdate", () => {
   it.live("returns None cleanly when the unpacked source lacks the expected executable", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-stage-missing-" });
-      const installDir = NodePath.join(root, "CoByte");
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-stage-missing-" });
+      const installDir = NodePath.join(root, "Raylane");
       const unpackedDir = NodePath.join(root, "local-unpacked");
       yield* fs.makeDirectory(installDir, { recursive: true });
       yield* fs.makeDirectory(unpackedDir, { recursive: true });
@@ -91,7 +94,7 @@ describe("prepareStagedLocalUpdate", () => {
       const resultOpt = yield* prepareStagedLocalUpdate({
         unpackedSourceDir: unpackedDir,
         installDirectory: installDir,
-        executableName: "CoByte.exe",
+        executableName: "Raylane.exe",
         targetVersion: "0.1.0-plus.20261204.2",
       });
 

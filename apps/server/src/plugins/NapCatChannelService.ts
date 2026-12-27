@@ -6,7 +6,7 @@ import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
-import * as PluginKernel from "@cobyte/plugin-kernel";
+import * as PluginKernel from "@raylane/plugin-kernel";
 import type { ServerSecretStore } from "../auth/ServerSecretStore.ts";
 import { assertPluginSecretRefAllowed } from "../secrets/SecretResolver.ts";
 import {
@@ -30,7 +30,7 @@ import {
 } from "./channels/QqFeishuNapcatSetupConfig.ts";
 import { NAPCAT_PLUGIN_ID } from "./channels/BotTransportPlugins.ts";
 export { NAPCAT_PLUGIN_ID };
-const NAPCAT_SECRET_NAMESPACE = "cobyte.napcat";
+const NAPCAT_SECRET_NAMESPACE = "raylane.napcat";
 const REPLAY_CLOCK_SKEW_SEC = 300;
 const OUTBOUND_FETCH_TIMEOUT_MS = 10_000;
 const STRICT_LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
@@ -239,7 +239,7 @@ function parseOneBotMessageEvent(
 
 /**
  * Runtime service for opt-in community.napcat-qq (default disabled) bridging hardened loopback
- * OneBot v11 webhooks, ServerSecretStore secrets in `cobyte.napcat`, shared BotChannelRouter,
+ * OneBot v11 webhooks, ServerSecretStore secrets in `raylane.napcat`, shared BotChannelRouter,
  * and Egress-Guard-audited loopback OneBot HTTP API replies.
  */
 export const makeNapCatChannelService = Effect.fn("NapCatChannelService.make")(function* (options: {
@@ -585,7 +585,7 @@ export const makeNapCatChannelService = Effect.fn("NapCatChannelService.make")(f
 
     const nowMs = yield* Clock.currentTimeMillis;
     const rawBodyHash = NodeCrypto.createHash("sha256").update(input.rawBody).digest("hex");
-    const seqHeader = input.headers["x-cobyte-seq"] ?? input.headers["X-CoByte-Seq"] ?? undefined;
+    const seqHeader = input.headers["x-raylane-seq"] ?? input.headers["X-Raylane-Seq"] ?? undefined;
     const parsedSeq =
       seqHeader !== undefined && /^\d+$/.test(seqHeader.trim())
         ? Number.parseInt(seqHeader.trim(), 10)
@@ -720,7 +720,7 @@ export const makeNapCatChannelService = Effect.fn("NapCatChannelService.make")(f
     yield* validateSecretRef(secretRef);
     if (!options.secretStore) {
       return yield* new BotChannelError({
-        message: "ServerSecretStore is unavailable on this CoByte host.",
+        message: "ServerSecretStore is unavailable on this Raylane host.",
       });
     }
     yield* options.secretStore.set(secretRef, new TextEncoder().encode(token)).pipe(

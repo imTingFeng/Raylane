@@ -1,8 +1,8 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m as resolveMessage } from "~/i18n/messages";
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId } from "@cobyte/contracts";
-import { isWindowsAbsolutePath } from "@cobyte/shared/path";
+import type { EnvironmentId } from "@raylane/contracts";
+import { isWindowsAbsolutePath } from "@raylane/shared/path";
 import { msg, useGT, useMessages } from "gt-react";
 import { useState } from "react";
 

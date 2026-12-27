@@ -1,4 +1,4 @@
-import { FILL_PREVIEW_VIEWPORT } from "@cobyte/contracts";
+import { FILL_PREVIEW_VIEWPORT } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

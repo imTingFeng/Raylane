@@ -1,9 +1,7 @@
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- Read bridge status JSON inside Vitest expect.poll without a manual Effect runtime.
-import * as NodeFS from "node:fs";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { assert, it } from "@effect/vitest";
-import { expect, vi } from "vite-plus/test";
+import { vi } from "vite-plus/test";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Deferred from "effect/Deferred";
@@ -11,7 +9,9 @@ import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import * as TestClock from "effect/testing/TestClock";
 import {
@@ -22,9 +22,10 @@ import {
   QUICK_LOCAL_UPDATE_BRIDGE_REQUEST_FILE,
   QUICK_LOCAL_UPDATE_BRIDGE_STATUS_FILE,
   type DesktopUpdateCenterState,
-  type QuickLocalUpdateBridgeStatus,
-} from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+  type QuickLocalUpdateBridgeRequest,
+  QuickLocalUpdateBridgeStatus,
+} from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Electron from "electron";
 import * as DesktopAssets from "../app/DesktopAssets.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
@@ -39,13 +40,13 @@ import { LocalUpdateCoordinatorLauncher, make } from "./DesktopUpdateCenter.ts";
 
 vi.mock("electron", () => ({ net: { fetch: vi.fn() }, app: {} }));
 const encodePackageInfo = Schema.encodeEffect(
-  Schema.fromJsonString(Schema.Struct({ cobyteBuildInfo: DesktopBuildInfo })),
+  Schema.fromJsonString(Schema.Struct({ raylaneBuildInfo: DesktopBuildInfo })),
 );
 const encodeLocalPackage = Schema.encodeEffect(Schema.fromJsonString(DesktopLocalPackageInfo));
 const buildInfo = (sourceBranch: string): DesktopBuildInfo => ({
   artifactVersion: "0.1.7-plus.20261109.3",
   upstreamVersion: "0.1.7",
-  repository: "kaku1210/CoByte",
+  repository: "imTingFeng/Raylane",
   sourceBranch,
   sourceRevision: "a".repeat(40),
   sourceDirty: true,
@@ -63,7 +64,7 @@ const releaseEntry = (repository: string, tag: string, html: string) =>
 // GitHub escapes the message as HTML inside <pre>, then escapes that HTML for the feed.
 const commitEntry = (sha: string, message: string) =>
   `<entry><id>tag:github.com,2008:Grit::Commit/${sha}</id>` +
-  `<link type="text/html" rel="alternate" href="https://github.com/kaku1210/CoByte/commit/${sha}"/>` +
+  `<link type="text/html" rel="alternate" href="https://github.com/imTingFeng/Raylane/commit/${sha}"/>` +
   `<title>${escapeXml(message.split("\n")[0]!)}</title><content type="html">` +
   escapeXml(`<pre style='white-space:pre-wrap;width:81ex'>${escapeXml(message)}</pre>`) +
   `</content></entry>`;
@@ -75,6 +76,49 @@ const githubPages = (pages: Record<string, string>, requests: string[] = []) =>
     return page ? new Response(page[1]) : new Response(null, { status: 404 });
   });
 
+type BridgeRequest = typeof QuickLocalUpdateBridgeRequest.Encoded;
+const decodeBridgeStatus = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(QuickLocalUpdateBridgeStatus),
+);
+
+// Publish complete requests atomically, as the server does. The watcher consumes the first event.
+const writeBridgeRequest = Effect.fn("updateCenterTest.writeBridgeRequest")(function* (
+  stateDir: string,
+  request: BridgeRequest,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const requestPath = path.join(stateDir, QUICK_LOCAL_UPDATE_BRIDGE_REQUEST_FILE);
+  const tmp = `${requestPath}.tmp`;
+  yield* fs.writeFileString(tmp, JSON.stringify(request));
+  yield* fs.rename(tmp, requestPath);
+});
+
+const requestBridgeResult = Effect.fn("updateCenterTest.requestBridgeResult")(function* (
+  stateDir: string,
+  request: BridgeRequest,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const statusPath = path.join(stateDir, QUICK_LOCAL_UPDATE_BRIDGE_STATUS_FILE);
+  const ready = yield* Deferred.make<void>();
+  const result = yield* fs
+    .watch(stateDir, {
+      onReady: () => Deferred.doneUnsafe(ready, Effect.void),
+    })
+    .pipe(
+      Stream.filter((event) => path.basename(event.path) === QUICK_LOCAL_UPDATE_BRIDGE_STATUS_FILE),
+      Stream.mapEffect(() => fs.readFileString(statusPath)),
+      Stream.mapEffect((json) => decodeBridgeStatus(json)),
+      Stream.filter((status) => status.lastResult?.requestId === request.requestId),
+      Stream.runHead,
+      Effect.forkScoped,
+    );
+  yield* Deferred.await(ready);
+  yield* writeBridgeRequest(stateDir, request);
+  return Option.getOrThrow(yield* Fiber.join(result));
+});
+
 const fixture = Effect.fn("updateCenterTest.fixture")(function* (
   sourceBranch: string,
   events: DesktopUpdateCenterState[],
@@ -85,7 +129,7 @@ const fixture = Effect.fn("updateCenterTest.fixture")(function* (
   const build = buildInfo(sourceBranch);
   yield* fs.writeFileString(
     `${root}/package.json`,
-    yield* encodePackageInfo({ cobyteBuildInfo: build }),
+    yield* encodePackageInfo({ raylaneBuildInfo: build }),
   );
   const environment = DesktopEnvironment.layer({
     dirname: root,
@@ -97,7 +141,7 @@ const fixture = Effect.fn("updateCenterTest.fixture")(function* (
     isPackaged: true,
     resourcesPath: root,
     runningUnderArm64Translation: false,
-  }).pipe(Layer.provide(DesktopConfig.layerTest({ COBYTE_HOME: root })));
+  }).pipe(Layer.provide(DesktopConfig.layerTest({ RAYLANE_HOME: root })));
   const windows = Layer.succeed(ElectronWindow.ElectronWindow, {
     create: () => Effect.die("unexpected window create"),
     main: Effect.succeedNone,
@@ -131,17 +175,17 @@ const fixture = Effect.fn("updateCenterTest.fixture")(function* (
 });
 
 it.effect(
-  "checks published releases for main builds and source for development builds, only while enabled",
+  "checks releases for main builds and follows main commits for legacy develop builds when enabled",
   () =>
     Effect.gen(function* () {
       const requests: string[] = [];
       using _fetch = githubPages(
         {
-          "kaku1210/CoByte/releases/latest/download/latest.yml":
+          "imTingFeng/Raylane/releases/latest/download/latest.yml":
             "version: 0.1.7-plus.20261110.1\nfiles: []\n",
-          "kaku1210/CoByte/releases.atom": feed(
+          "imTingFeng/Raylane/releases.atom": feed(
             releaseEntry(
-              "kaku1210/CoByte",
+              "imTingFeng/Raylane",
               "v0.1.7-plus.20261110.1",
               "<ul><li>Ship the Plus installer</li></ul>",
             ),
@@ -155,7 +199,7 @@ it.effect(
               "<h2>Changes</h2><ul><li>Display actual update notes</li><li>Preserve request limits</li></ul>",
             ),
           ),
-          "kaku1210/CoByte/commits/develop.atom": feed(
+          "imTingFeng/Raylane/commits/main.atom": feed(
             commitEntry("a".repeat(40), "feat: portable migrations\n\nKeep <backups> & logs."),
           ),
         },
@@ -170,7 +214,7 @@ it.effect(
       assert.isFalse(published.localAllowed);
       assert.equal(published.upstream.status, "idle");
       assert.equal(published.repository.status, "idle");
-      assert.isTrue(requests.every((url) => url.startsWith("https://github.com/kaku1210/")));
+      assert.isTrue(requests.every((url) => url.startsWith("https://github.com/imTingFeng/")));
 
       requests.length = 0;
       const events: DesktopUpdateCenterState[] = [];
@@ -202,6 +246,33 @@ it.effect(
     }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)), Effect.scoped),
 );
 
+it.effect("publishes complete bridge snapshots during parallel source checks", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const snapshots: string[] = [];
+    const events: DesktopUpdateCenterState[] = [];
+    using _fetch = githubPages({});
+    const center = yield* fixture("develop", events).pipe(
+      Effect.provideService(FileSystem.FileSystem, {
+        ...fs,
+        rename: (from, to) =>
+          Effect.gen(function* () {
+            yield* fs.rename(from, to);
+            if (path.basename(to) === QUICK_LOCAL_UPDATE_BRIDGE_STATUS_FILE) {
+              snapshots.push(yield* fs.readFileString(to));
+            }
+          }),
+      }),
+    );
+
+    yield* center.check;
+    assert.isNotEmpty(snapshots);
+    for (const json of snapshots) yield* decodeBridgeStatus(json);
+    assert.lengthOf(snapshots, events.length);
+  }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)), Effect.scoped),
+);
+
 it.effect("shows the update range's commit messages with an explicit total when truncated", () =>
   Effect.gen(function* () {
     const newer = Array.from({ length: 15 }, (_, index) => ({
@@ -209,7 +280,7 @@ it.effect("shows the update range's commit messages with an explicit total when 
       message: `Change ${index + 1}\n\nCommit body ${index + 1}`,
     })).reverse();
     using _fetch = githubPages({
-      "kaku1210/CoByte/commits/develop.atom": feed(
+      "imTingFeng/Raylane/commits/main.atom": feed(
         ...newer.map((commit) => commitEntry(commit.sha, commit.message)),
         commitEntry("a".repeat(40), "The installed build"),
       ),
@@ -223,7 +294,7 @@ it.effect("shows the update range's commit messages with an explicit total when 
     assert.equal(source.commits?.[0]?.message, "Change 15\n\nCommit body 15");
     assert.equal(
       source.commits?.[0]?.url,
-      `https://github.com/kaku1210/CoByte/commit/${newer[0]!.sha}`,
+      `https://github.com/imTingFeng/Raylane/commit/${newer[0]!.sha}`,
     );
     assert.equal(source.commits?.at(-1)?.sha, newer[11]!.sha);
   }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)), Effect.scoped),
@@ -345,7 +416,7 @@ it.effect("a manual refresh joining a local poll still checks the remote sources
     yield* (yield* spawner.spawn(ChildProcess.make("git", ["init", "-q", directory]))).exitCode;
     const manifestPath = `${directory}/release/${LOCAL_PACKAGE_INFO_FILE}`;
     const target = { ...buildInfo("develop"), artifactVersion: "0.1.7-plus.20261109.4" };
-    const installer = `CoByte-Plus-${target.artifactVersion}-x64.exe`;
+    const installer = `Raylane-Plus-${target.artifactVersion}-x64.exe`;
     const encoded = yield* encodeLocalPackage({
       version: target.artifactVersion,
       installer,
@@ -359,7 +430,7 @@ it.effect("a manual refresh joining a local poll still checks the remote sources
     let reads = 0;
     using fetch = githubPages({
       "latest.yml": "version: 0.1.7\n",
-      "kaku1210/CoByte/commits/develop.atom": feed(
+      "imTingFeng/Raylane/commits/main.atom": feed(
         commitEntry("a".repeat(40), "Build portable migrations"),
       ),
     });
@@ -437,7 +508,7 @@ it.live(
       assert.notEqual((yield* center.getState).local.status, "available");
 
       const target = { ...buildInfo("develop"), artifactVersion: "0.1.7-plus.20261109.4" };
-      const installer = `CoByte-Plus-${target.artifactVersion}-x64.exe`;
+      const installer = `Raylane-Plus-${target.artifactVersion}-x64.exe`;
       // The build creates the folder when missing, as electron-builder does.
       yield* fs.makeDirectory(`${directory}/release`, { recursive: true });
       yield* fs.writeFileString(`${directory}/release/${installer}`, "installer");
@@ -531,11 +602,11 @@ it.effect(
       const build = buildInfo("develop");
       yield* fs.writeFileString(
         `${root}/package.json`,
-        yield* encodePackageInfo({ cobyteBuildInfo: build }),
+        yield* encodePackageInfo({ raylaneBuildInfo: build }),
       );
 
       const target = { ...build, artifactVersion: "0.1.7-plus.20261109.9" };
-      const installer = `CoByte-${target.artifactVersion}-x64.exe`;
+      const installer = `Raylane-${target.artifactVersion}-x64.exe`;
       yield* fs.makeDirectory(`${repo}/release`, { recursive: true });
       yield* fs.writeFileString(`${repo}/release/${installer}`, "installer-bytes");
       yield* fs.writeFileString(
@@ -567,7 +638,7 @@ it.effect(
         isPackaged: true,
         resourcesPath: root,
         runningUnderArm64Translation: false,
-      }).pipe(Layer.provide(DesktopConfig.layerTest({ COBYTE_HOME: root })));
+      }).pipe(Layer.provide(DesktopConfig.layerTest({ RAYLANE_HOME: root })));
 
       const center = yield* make.pipe(
         Effect.provideService(LocalUpdateCoordinatorLauncher, (input) =>
@@ -637,11 +708,11 @@ it.live(
       const build = buildInfo("develop");
       yield* fs.writeFileString(
         `${root}/package.json`,
-        yield* encodePackageInfo({ cobyteBuildInfo: build }),
+        yield* encodePackageInfo({ raylaneBuildInfo: build }),
       );
 
       const target = { ...build, artifactVersion: "0.1.7-plus.20261109.10" };
-      const installer = `CoByte-${target.artifactVersion}-x64.exe`;
+      const installer = `Raylane-${target.artifactVersion}-x64.exe`;
       yield* fs.makeDirectory(`${repo}/release`, { recursive: true });
       yield* fs.writeFileString(`${repo}/release/${installer}`, "installer-bytes");
       yield* fs.writeFileString(
@@ -670,11 +741,9 @@ it.live(
         isPackaged: true,
         resourcesPath: root,
         runningUnderArm64Translation: false,
-      }).pipe(Layer.provide(DesktopConfig.layerTest({ COBYTE_HOME: root })));
+      }).pipe(Layer.provide(DesktopConfig.layerTest({ RAYLANE_HOME: root })));
 
       const envSvc = yield* DesktopEnvironment.DesktopEnvironment.pipe(Effect.provide(environment));
-      const statusPath = `${envSvc.stateDir}/${QUICK_LOCAL_UPDATE_BRIDGE_STATUS_FILE}`;
-      const requestPath = `${envSvc.stateDir}/${QUICK_LOCAL_UPDATE_BRIDGE_REQUEST_FILE}`;
 
       const center = yield* make.pipe(
         Effect.provideService(LocalUpdateCoordinatorLauncher, (input) =>
@@ -714,47 +783,25 @@ it.live(
 
       // 1. Remote install is rejected while allowRemoteQuickUpdate is false.
       yield* center.configure({ quickUpdateEnabled: true, allowRemoteQuickUpdate: false });
-      yield* fs.writeFileString(
-        requestPath,
-        JSON.stringify({
-          schemaVersion: 1,
-          requestId: "req-denied-1",
-          action: "install",
-          requestedAt: DateTime.formatIso(yield* DateTime.now),
-          requestedBy: "remote:test",
-        }),
-      );
-      yield* Effect.promise(() =>
-        expect
-          .poll(() => {
-            if (!NodeFS.existsSync(statusPath)) return null;
-            try {
-              const parsed = JSON.parse(
-                NodeFS.readFileSync(statusPath, "utf8"),
-              ) as QuickLocalUpdateBridgeStatus;
-              return parsed.lastResult?.requestId === "req-denied-1"
-                ? parsed.lastResult.status
-                : null;
-            } catch {
-              return null;
-            }
-          })
-          .toBe("rejected"),
-      );
+      const denied = yield* requestBridgeResult(envSvc.stateDir, {
+        schemaVersion: 1,
+        requestId: "req-denied-1",
+        action: "install",
+        requestedAt: DateTime.formatIso(yield* DateTime.now),
+        requestedBy: "remote:test",
+      });
+      assert.equal(denied.lastResult?.status, "rejected");
 
       // 2. Enabling allowRemoteQuickUpdate allows remote install without dialog.
       yield* center.configure({ allowRemoteQuickUpdate: true });
-      yield* fs.writeFileString(
-        requestPath,
-        JSON.stringify({
-          schemaVersion: 1,
-          requestId: "req-allow-2",
-          action: "install",
-          requestedAt: DateTime.formatIso(yield* DateTime.now),
-          requestedBy: "remote:test",
-          targetVersion: target.artifactVersion,
-        }),
-      );
+      yield* writeBridgeRequest(envSvc.stateDir, {
+        schemaVersion: 1,
+        requestId: "req-allow-2",
+        action: "install",
+        requestedAt: DateTime.formatIso(yield* DateTime.now),
+        requestedBy: "remote:test",
+        targetVersion: target.artifactVersion,
+      });
       const launch = yield* Deferred.await(launchedDeferred);
       yield* Deferred.await(quitDeferred);
       assert.isTrue(launch.unattended === true);
@@ -768,20 +815,20 @@ it.live(
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-local-ai-qlu-root-" });
-      const repo = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-local-ai-qlu-repo-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-local-ai-qlu-root-" });
+      const repo = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-local-ai-qlu-repo-" });
       yield* (yield* spawner.spawn(ChildProcess.make("git", ["init", "-q", repo]))).exitCode;
       yield* fs.writeFileString(`${root}/local-update.ps1`, "# stub");
       const build = buildInfo("develop");
       yield* fs.writeFileString(
         `${root}/package.json`,
-        yield* encodePackageInfo({ cobyteBuildInfo: build }),
+        yield* encodePackageInfo({ raylaneBuildInfo: build }),
       );
       const target = {
         ...build,
         artifactVersion: "0.1.7-plus.20261115.1",
       };
-      const installer = `CoByte-${target.artifactVersion}-x64.exe`;
+      const installer = `Raylane-${target.artifactVersion}-x64.exe`;
       yield* fs.makeDirectory(`${repo}/release`, { recursive: true });
       yield* fs.writeFileString(`${repo}/release/${installer}`, "exe");
       yield* fs.writeFileString(
@@ -810,10 +857,8 @@ it.live(
         isPackaged: true,
         resourcesPath: root,
         runningUnderArm64Translation: false,
-      }).pipe(Layer.provide(DesktopConfig.layerTest({ COBYTE_HOME: root })));
+      }).pipe(Layer.provide(DesktopConfig.layerTest({ RAYLANE_HOME: root })));
       const envSvc = yield* DesktopEnvironment.DesktopEnvironment.pipe(Effect.provide(environment));
-      const statusPath = `${envSvc.stateDir}/${QUICK_LOCAL_UPDATE_BRIDGE_STATUS_FILE}`;
-      const requestPath = `${envSvc.stateDir}/${QUICK_LOCAL_UPDATE_BRIDGE_REQUEST_FILE}`;
 
       const center = yield* make.pipe(
         Effect.provideService(LocalUpdateCoordinatorLauncher, (input) =>
@@ -853,89 +898,48 @@ it.live(
       yield* center.start;
 
       // 1. Remote origin cannot configure switches.
-      yield* fs.writeFileString(
-        requestPath,
-        JSON.stringify({
-          schemaVersion: 1,
-          requestId: "req-remote-cfg-deny",
-          action: "configure",
-          triggerOrigin: "remote",
-          requestedAt: DateTime.formatIso(yield* DateTime.now),
-          requestedBy: "remote:test",
-          preferences: { allowRemoteQuickUpdate: true },
-        }),
-      );
-      yield* Effect.promise(() =>
-        expect
-          .poll(() => {
-            if (!NodeFS.existsSync(statusPath)) return null;
-            try {
-              const parsed = JSON.parse(
-                NodeFS.readFileSync(statusPath, "utf8"),
-              ) as QuickLocalUpdateBridgeStatus;
-              return parsed.lastResult?.requestId === "req-remote-cfg-deny"
-                ? parsed.lastResult.status
-                : null;
-            } catch {
-              return null;
-            }
-          })
-          .toBe("rejected"),
-      );
+      const denied = yield* requestBridgeResult(envSvc.stateDir, {
+        schemaVersion: 1,
+        requestId: "req-remote-cfg-deny",
+        action: "configure",
+        triggerOrigin: "remote",
+        requestedAt: DateTime.formatIso(yield* DateTime.now),
+        requestedBy: "remote:test",
+        preferences: { allowRemoteQuickUpdate: true },
+      });
+      assert.equal(denied.lastResult?.status, "rejected");
 
       // 2. Approved local-ai configure enables quickUpdateEnabled + sourcePath without pickFolder,
       //    leaving allowRemoteQuickUpdate false and autoInstallQuickUpdate false.
-      yield* fs.writeFileString(
-        requestPath,
-        JSON.stringify({
-          schemaVersion: 1,
-          requestId: "req-local-cfg-ok",
-          action: "configure",
-          triggerOrigin: "local-ai",
-          requestedAt: DateTime.formatIso(yield* DateTime.now),
-          requestedBy: "mcp:main",
-          preferences: {
-            quickUpdateEnabled: true,
-            autoInstallQuickUpdate: false,
-            allowRemoteQuickUpdate: false,
-            sourcePath: repo,
-          },
-        }),
-      );
-      yield* Effect.promise(() =>
-        expect
-          .poll(() => {
-            if (!NodeFS.existsSync(statusPath)) return null;
-            try {
-              const parsed = JSON.parse(
-                NodeFS.readFileSync(statusPath, "utf8"),
-              ) as QuickLocalUpdateBridgeStatus;
-              return parsed.lastResult?.requestId === "req-local-cfg-ok" &&
-                parsed.quickUpdateEnabled &&
-                !parsed.allowRemoteQuickUpdate
-                ? parsed.lastResult.status
-                : null;
-            } catch {
-              return null;
-            }
-          })
-          .toBe("configured"),
-      );
+      const configured = yield* requestBridgeResult(envSvc.stateDir, {
+        schemaVersion: 1,
+        requestId: "req-local-cfg-ok",
+        action: "configure",
+        triggerOrigin: "local-ai",
+        requestedAt: DateTime.formatIso(yield* DateTime.now),
+        requestedBy: "mcp:main",
+        preferences: {
+          quickUpdateEnabled: true,
+          autoInstallQuickUpdate: false,
+          allowRemoteQuickUpdate: false,
+          sourcePath: repo,
+        },
+      });
+      assert.equal(configured.lastResult?.status, "configured");
+      assert.isTrue(configured.quickUpdateEnabled);
+      assert.isFalse(configured.allowRemoteQuickUpdate);
       assert.equal(pickFolderCalls, 0);
 
       // 3. Approved local-ai install succeeds even while allowRemoteQuickUpdate is false.
-      yield* fs.writeFileString(
-        requestPath,
-        JSON.stringify({
-          schemaVersion: 1,
-          requestId: "req-local-install-ok",
-          action: "install",
-          triggerOrigin: "local-ai",
-          requestedAt: DateTime.formatIso(yield* DateTime.now),
-          requestedBy: "mcp:main",
-          targetVersion: target.artifactVersion,
-        }),
-      );
+      yield* writeBridgeRequest(envSvc.stateDir, {
+        schemaVersion: 1,
+        requestId: "req-local-install-ok",
+        action: "install",
+        triggerOrigin: "local-ai",
+        requestedAt: DateTime.formatIso(yield* DateTime.now),
+        requestedBy: "mcp:main",
+        targetVersion: target.artifactVersion,
+      });
       const launch = yield* Deferred.await(launchedDeferred);
       yield* Deferred.await(quitDeferred);
       assert.isTrue(launch.unattended === true);
@@ -949,29 +953,29 @@ it.effect(
       const fs = yield* FileSystem.FileSystem;
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
       const decodeRequest = Schema.decodeUnknownEffect(Schema.fromJsonString(LocalUpdateRequest));
-      const root = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-stage-qlu-root-" });
-      const repo = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-stage-qlu-repo-" });
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-stage-qlu-root-" });
+      const repo = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-stage-qlu-repo-" });
       const installDir = `${root}/install`;
-      const executable = `${installDir}/CoByte.exe`;
+      const executable = `${installDir}/Raylane.exe`;
       yield* fs.makeDirectory(installDir, { recursive: true });
       yield* fs.writeFileString(executable, "old-exe");
       yield* fs.writeFileString(`${installDir}/shared.dll`, "unchanged-dll");
-      yield* fs.writeFileString(`${installDir}/Uninstall CoByte.exe`, "uninstaller");
+      yield* fs.writeFileString(`${installDir}/Uninstall Raylane.exe`, "uninstaller");
 
       yield* (yield* spawner.spawn(ChildProcess.make("git", ["init", "-q", repo]))).exitCode;
       yield* fs.writeFileString(`${root}/local-update.ps1`, "# stub");
       const build = buildInfo("develop");
       yield* fs.writeFileString(
         `${root}/package.json`,
-        yield* encodePackageInfo({ cobyteBuildInfo: build }),
+        yield* encodePackageInfo({ raylaneBuildInfo: build }),
       );
 
       const target = { ...build, artifactVersion: "0.1.7-plus.20261115.2" };
-      const installer = `CoByte-${target.artifactVersion}-x64.exe`;
+      const installer = `Raylane-${target.artifactVersion}-x64.exe`;
       const unpackedDir = `${repo}/release/${LOCAL_UNPACKED_DIR_NAME}`;
       yield* fs.makeDirectory(unpackedDir, { recursive: true });
       yield* fs.writeFileString(`${repo}/release/${installer}`, "installer-bytes");
-      yield* fs.writeFileString(`${unpackedDir}/CoByte.exe`, "new-exe-payload");
+      yield* fs.writeFileString(`${unpackedDir}/Raylane.exe`, "new-exe-payload");
       yield* fs.writeFileString(`${unpackedDir}/shared.dll`, "unchanged-dll");
       yield* fs.writeFileString(
         `${repo}/release/${LOCAL_PACKAGE_INFO_FILE}`,
@@ -994,7 +998,7 @@ it.effect(
         isPackaged: true,
         resourcesPath: root,
         runningUnderArm64Translation: false,
-      }).pipe(Layer.provide(DesktopConfig.layerTest({ COBYTE_HOME: root })));
+      }).pipe(Layer.provide(DesktopConfig.layerTest({ RAYLANE_HOME: root })));
 
       const makeCenter = (
         launcher: (input: {
@@ -1060,13 +1064,13 @@ it.effect(
       assert.equal(parsed.parentPid, Math.trunc(process.pid));
       assert.isDefined(parsed.shutdownReadyPath);
       assert.equal(yield* shutdown.getReadyMarkerPath, parsed.shutdownReadyPath);
-      assert.isTrue(yield* fs.exists(`${parsed.stagedDirectory!}/CoByte.exe`));
+      assert.isTrue(yield* fs.exists(`${parsed.stagedDirectory!}/Raylane.exe`));
       assert.equal(
-        yield* fs.readFileString(`${parsed.stagedDirectory!}/CoByte.exe`),
+        yield* fs.readFileString(`${parsed.stagedDirectory!}/Raylane.exe`),
         "new-exe-payload",
       );
       assert.equal(
-        yield* fs.readFileString(`${parsed.stagedDirectory!}/Uninstall CoByte.exe`),
+        yield* fs.readFileString(`${parsed.stagedDirectory!}/Uninstall Raylane.exe`),
         "uninstaller",
       );
       yield* fs.remove(parsed.stagedDirectory!, { recursive: true, force: true });

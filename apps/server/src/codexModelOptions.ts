@@ -1,8 +1,8 @@
-import type { ModelSelection } from "@cobyte/contracts";
+import type { ModelSelection } from "@raylane/contracts";
 import {
   getModelSelectionBooleanOptionValue,
   getModelSelectionStringOptionValue,
-} from "@cobyte/shared/model";
+} from "@raylane/shared/model";
 
 export function getCodexServiceTierOptionValue(
   modelSelection: ModelSelection | null | undefined,

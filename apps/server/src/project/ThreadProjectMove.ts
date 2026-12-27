@@ -5,8 +5,8 @@ import {
   type ProjectMoveThreadToProjectResult,
   type ProjectMoveThreadToScratchInput,
   type ProjectMoveThreadToScratchResult,
-} from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -95,7 +95,7 @@ export class ThreadProjectMove extends Context.Service<
       input: ProjectMoveThreadToProjectInput,
     ) => Effect.Effect<ProjectMoveThreadToProjectResult, ThreadProjectMoveError>;
   }
->()("cobyte/project/ThreadProjectMove") {}
+>()("raylane/project/ThreadProjectMove") {}
 
 const make = Effect.gen(function* () {
   const folders = yield* ManagedProjectFolders.ManagedProjectFolders;

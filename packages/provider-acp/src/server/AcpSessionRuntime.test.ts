@@ -145,7 +145,7 @@ describe("AcpSessionRuntime prewarm & late session binding", () => {
               cwd: tempDir,
             },
             cwd: tempDir,
-            clientInfo: { name: "cobyte", version: "0.0.0" },
+            clientInfo: { name: "raylane", version: "0.0.0" },
             authMethodId: "oauth-personal",
             authenticateEagerly: true,
             requestLogger: (event) =>
@@ -182,7 +182,7 @@ describe("AcpSessionRuntime prewarm & late session binding", () => {
             httpMcpServers: [
               {
                 type: "http",
-                name: "cobyte",
+                name: "raylane",
                 url: "http://127.0.0.1:43999/mcp",
                 headers: [{ name: "Authorization", value: "Bearer claimed-token" }],
               },
@@ -215,7 +215,7 @@ describe("AcpSessionRuntime prewarm & late session binding", () => {
               mcpServers: [
                 {
                   type: "http",
-                  name: "cobyte",
+                  name: "raylane",
                   url: "http://127.0.0.1:43999/mcp",
                   headers: [{ name: "Authorization", value: "Bearer claimed-token" }],
                 },
@@ -262,7 +262,7 @@ describe("AcpSessionRuntime prewarm & late session binding", () => {
             cwd: tempDir,
           },
           cwd: tempDir,
-          clientInfo: { name: "cobyte", version: "0.0.0" },
+          clientInfo: { name: "raylane", version: "0.0.0" },
           authMethodId: "oauth-personal",
           authenticateEagerly: true,
           resumeMethod: "resume",
@@ -280,7 +280,7 @@ describe("AcpSessionRuntime prewarm & late session binding", () => {
           httpMcpServers: [
             {
               type: "http",
-              name: "cobyte",
+              name: "raylane",
               url: "http://127.0.0.1:44000/mcp",
               headers: [{ name: "Authorization", value: "Bearer resume-token" }],
             },
@@ -296,7 +296,7 @@ describe("AcpSessionRuntime prewarm & late session binding", () => {
             mcpServers: [
               {
                 type: "http",
-                name: "cobyte",
+                name: "raylane",
                 url: "http://127.0.0.1:44000/mcp",
                 headers: [{ name: "Authorization", value: "Bearer resume-token" }],
               },
@@ -323,7 +323,7 @@ describe("AcpSessionRuntime prewarm & late session binding", () => {
             cwd: tempDir,
           },
           cwd: tempDir,
-          clientInfo: { name: "cobyte", version: "0.0.0" },
+          clientInfo: { name: "raylane", version: "0.0.0" },
           authMethodId: "oauth-personal",
           authenticateEagerly: true,
           onTermination: () => Deferred.succeed(terminated, undefined).pipe(Effect.asVoid),

@@ -6,9 +6,9 @@ import {
   ProviderInstanceId,
   type ServerProvider,
   TextGenerationError,
-} from "@cobyte/contracts";
-import type { ProviderInstance } from "@cobyte/provider-core/server/driver";
-import { decodeJsonReply } from "@cobyte/provider-core/server/textGenerationOperations";
+} from "@raylane/contracts";
+import type { ProviderInstance } from "@raylane/provider-core/server/driver";
+import { decodeJsonReply } from "@raylane/provider-core/server/textGenerationOperations";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 

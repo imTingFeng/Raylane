@@ -1,6 +1,6 @@
-import type { DesktopBridge } from "@cobyte/contracts";
+import type { DesktopBridge } from "@raylane/contracts";
 
-const SNAP_SHOT_FOCUS_EVENT = "cobyte:focus-composer";
+const SNAP_SHOT_FOCUS_EVENT = "raylane:focus-composer";
 
 export function dispatchSnapShotComposerFocus(): void {
   if (typeof window === "undefined") return;

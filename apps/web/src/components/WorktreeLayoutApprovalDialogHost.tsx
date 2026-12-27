@@ -1,4 +1,4 @@
-import type { WorktreeLayoutCommandKind } from "@cobyte/contracts";
+import type { WorktreeLayoutCommandKind } from "@raylane/contracts";
 import { msg, T, useMessages, Var } from "gt-react";
 import { useSyncExternalStore } from "react";
 
@@ -47,7 +47,7 @@ export function WorktreeLayoutApprovalDialogHost() {
           <AlertDialogDescription>
             <T>
               <Var>{request?.projectTitle ?? ""}</Var> sets up worktree threads with its own
-              commands from <code>cobyte.json</code>. They run on this environment's machine with
+              commands from <code>raylane.json</code>. They run on this environment's machine with
               your permissions, outside any agent sandbox. You are asked again whenever their text
               changes.
             </T>

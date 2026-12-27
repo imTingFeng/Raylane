@@ -1,4 +1,4 @@
-import type { ServerProcessSignal } from "@cobyte/contracts";
+import type { ServerProcessSignal } from "@raylane/contracts";
 import { T, useGT, Var } from "gt-react";
 
 import { InlineButton } from "../ui/button";

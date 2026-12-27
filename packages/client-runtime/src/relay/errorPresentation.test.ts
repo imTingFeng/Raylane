@@ -1,4 +1,4 @@
-import { RelayAuthInvalidError } from "@cobyte/contracts/relay";
+import { RelayAuthInvalidError } from "@raylane/contracts/relay";
 import { describe, expect, it } from "@effect/vitest";
 
 import {

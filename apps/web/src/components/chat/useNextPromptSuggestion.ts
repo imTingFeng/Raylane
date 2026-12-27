@@ -5,15 +5,15 @@ import {
   WS_METHODS,
   isProviderAvailable,
   isProviderTextGenerationCapable,
-} from "@cobyte/contracts";
-import { createEnvironmentRpcCommand } from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/contracts";
+import { createEnvironmentRpcCommand } from "@raylane/client-runtime/state/runtime";
 import { useEffect, useEffectEvent } from "react";
 import {
   canRegenerateSuggestion,
   settlePromptSuggestion,
   type PromptSuggestionState,
   type PromptSuggestionUnavailableReason,
-} from "@cobyte/client-runtime/state/prompt-suggestions";
+} from "@raylane/client-runtime/state/prompt-suggestions";
 import { create } from "zustand";
 
 import { connectionAtomRuntime } from "../../connection/runtime";
@@ -88,7 +88,7 @@ export function useNextPromptSuggestion(
   const requestOnEntry = useEffectEvent((entryKey: string, entryRunId: RunId) =>
     startSuggestion("auto", entryKey, entryRunId),
   );
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Re-entering an eligible turn reads its shared server result.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Re-entering an eligible turn reads its shared server result.
   useEffect(() => {
     if (enabled && providerReady && runId !== null) requestOnEntry(key, runId);
   }, [enabled, providerReady, key, runId]);

@@ -12,7 +12,7 @@ import { cn } from "~/lib/utils";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { ComposerControl } from "./ComposerControl";
 import { composerFloatingLayerProps } from "./composerEventScope";
-import type { PromptSuggestionState } from "@cobyte/client-runtime/state/prompt-suggestions";
+import type { PromptSuggestionState } from "@raylane/client-runtime/state/prompt-suggestions";
 
 /** A fixed composer slot: unavailable states remain focusable so their reasons stay discoverable. */
 export function PromptSuggestionControl({

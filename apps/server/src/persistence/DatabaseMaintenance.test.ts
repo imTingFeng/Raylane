@@ -1,7 +1,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import * as NodeSqliteClient from "@cobyte/shared/nodeSqliteClient";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import * as NodeSqliteClient from "@raylane/shared/nodeSqliteClient";
 import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";

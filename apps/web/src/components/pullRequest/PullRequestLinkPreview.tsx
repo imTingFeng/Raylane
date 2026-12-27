@@ -1,8 +1,8 @@
 import type { PreviewCard as PreviewCardPrimitive } from "@base-ui/react/preview-card";
-import { isAtomCommandInterrupted } from "@cobyte/client-runtime/state/runtime";
+import { isAtomCommandInterrupted } from "@raylane/client-runtime/state/runtime";
 import { useMessages } from "gt-react";
-import { parsePullRequestAnchor, pullRequestLinkCommit } from "@cobyte/shared/pullRequestAnchor";
-import type { EnvironmentId, PullRequestRef } from "@cobyte/contracts";
+import { parsePullRequestAnchor, pullRequestLinkCommit } from "@raylane/shared/pullRequestAnchor";
+import type { EnvironmentId, PullRequestRef } from "@raylane/contracts";
 import {
   cloneElement,
   useRef,

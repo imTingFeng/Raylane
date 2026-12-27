@@ -4,10 +4,10 @@ import type {
   OrchestrationV2ThreadShell,
   OrchestrationProjectShell,
   ServerProvider,
-} from "@cobyte/contracts";
-import { parseStandaloneStructuredReviewVerdict } from "@cobyte/shared/aiReview";
-import { formatModelSlugName, resolveSelectableModel } from "@cobyte/shared/model";
-import { fileDisplayName } from "@cobyte/shared/path";
+} from "@raylane/contracts";
+import { parseStandaloneStructuredReviewVerdict } from "@raylane/shared/aiReview";
+import { formatModelSlugName, resolveSelectableModel } from "@raylane/shared/model";
+import { fileDisplayName } from "@raylane/shared/path";
 import { resolveModelShortName } from "../providerClients.ts";
 import { isTerminalSubagentStatus } from "./subagentRuntime.ts";
 import { mFallback, msg } from "gt-i18n";

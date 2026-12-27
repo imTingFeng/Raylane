@@ -17,12 +17,12 @@ import { openHashChainedAuditLog, type HashChainedAuditWriter } from "./storage.
  */
 export const EGRESS_HONEST_DISCLOSURES = {
   coverageScope:
-    // oxlint-disable-next-line cobyte/no-em-dash-copy -- Blueprint Ch. 5.4 verbatim Chinese security disclosure.
+    // oxlint-disable-next-line raylane/no-em-dash-copy -- Blueprint Ch. 5.4 verbatim Chinese security disclosure.
     "L1 宿主 100% 网络拦截覆盖宿主进程的 JS 层出站路径：undici/全局 http/net/tls/dgram/node:dns 与 Chromium session.setProxy 全量渲染器流量。JS 层之外——原生 N-API addon（ffi-rs、node-pty、transcribe-cpp 等既有依赖）与第三方子进程内部的原生 TLS/socket——不在 L1 保证域内，按设计归 L2（loopback 代理 + NODE_USE_ENV_PROXY，best-effort 封锁全审计）或 L3（OS 防火墙硬模式，opt-in 全量保证）。",
   verifiablePromise:
     'EgressProof 双段自证：① 活宿主 60s 归因不变量（loopback/pipe 证明式排除，非全禁自反）；② 独立离线全禁探针 runner（空白名单环境零出站断言）。任何未覆盖路径的出站尝试将出现在 L2/L3 审计日志中并标记 origin: "uncovered-native"，我们承诺可发现而非可拦截（对 JS 层外路径）。',
   tierMatrix:
-    'L1 = 宿主 JS 层 100% + 诚实边界声明；L2 = 子进程 CLI 全审计、封锁 best-effort；L3 = OS 级全路径保证（用户 opt-in 安装防火墙规则后才可宣称）。CoByte 的默认安全叙事 = L1 + L2，L3 是用户的升级选项而非我们的默认口径。入站具名管道（kind: "pipe"，net.connect(path)）在 L1 外，审计计数但不拦截。',
+    'L1 = 宿主 JS 层 100% + 诚实边界声明；L2 = 子进程 CLI 全审计、封锁 best-effort；L3 = OS 级全路径保证（用户 opt-in 安装防火墙规则后才可宣称）。Raylane 的默认安全叙事 = L1 + L2，L3 是用户的升级选项而非我们的默认口径。入站具名管道（kind: "pipe"，net.connect(path)）在 L1 外，审计计数但不拦截。',
 } as const;
 
 export type EgressMode = "strict" | "audit-only";
@@ -292,11 +292,11 @@ export interface EgressGuardController {
 }
 
 const GUARD_DNS_ALS = new NodeAsyncHooks.AsyncLocalStorage<boolean>();
-const GUARD_WRAPPED_SYMBOL = Symbol.for("cobyte.egress.guardWrapped");
+const GUARD_WRAPPED_SYMBOL = Symbol.for("raylane.egress.guardWrapped");
 
 function makeSyntheticEnotfound(host: string, reason: string): NodeJS.ErrnoException {
   const err = new Error(
-    `CoByte Egress Guard blocked host "${host}" (${reason})`,
+    `Raylane Egress Guard blocked host "${host}" (${reason})`,
   ) as NodeJS.ErrnoException;
   err.code = "ENOTFOUND";
   err.syscall = "getaddrinfo";
@@ -530,7 +530,7 @@ export function createEgressGuard(input: {
           reason: "udp-deny-by-default",
           origin: "host-js",
         });
-        throw new Error("CoByte Egress Guard blocked UDP socket creation (deny-by-default).");
+        throw new Error("Raylane Egress Guard blocked UDP socket creation (deny-by-default).");
       }
       return originalCreateSocket(...args);
     }) as typeof NodeDgram.createSocket;

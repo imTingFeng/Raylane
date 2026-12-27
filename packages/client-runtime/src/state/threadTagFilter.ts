@@ -4,7 +4,7 @@ import {
   type OrchestrationV2ThreadShell,
   type ScopedThreadRef,
   type ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import { threadKey } from "./entities.ts";
 

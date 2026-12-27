@@ -1,8 +1,8 @@
 import type { DraftId } from "~/composerDraftStore";
 import { composerDraftHasUserContent, useComposerDraftStore } from "~/composerDraftStore";
-import { resolveEnvironmentMachineKind, type ScopedProjectRef } from "@cobyte/contracts";
-import { scopedProjectKey, scopeProjectRef } from "@cobyte/client-runtime/environment";
-import { isScratchProject } from "@cobyte/client-runtime/state/projects";
+import { resolveEnvironmentMachineKind, type ScopedProjectRef } from "@raylane/contracts";
+import { scopedProjectKey, scopeProjectRef } from "@raylane/client-runtime/environment";
+import { isScratchProject } from "@raylane/client-runtime/state/projects";
 import { T, useGT, Var } from "gt-react";
 import { FolderPlusIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
@@ -19,9 +19,8 @@ import { useClientSettings } from "~/hooks/useSettings";
 import { seedDraftModelSelection } from "~/lib/seedDraftModelSelection";
 import {
   deriveLogicalProjectKeyFromSettings,
-  pickableProjectGroups,
   selectProjectGroupingSettings,
-} from "@cobyte/client-runtime/state/project-grouping";
+} from "@raylane/client-runtime/state/project-grouping";
 import {
   buildSidebarProjectPickerEntries,
   projectGroupsSpanEnvironments,
@@ -31,7 +30,7 @@ import { useEnvironments, usePrimaryEnvironmentId } from "~/state/environments";
 import { ProjectEnvironmentBadge } from "../ProjectEnvironmentBadge";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { isProjectPinShortcut, ProjectPinButton } from "../ProjectPinButton";
-import { useSortedProjectGroups } from "../CommandPaletteLookups";
+import { useProjectPickerGroups } from "../CommandPaletteLookups";
 import {
   Combobox,
   ComboboxEmpty,
@@ -55,12 +54,14 @@ interface PickerItem {
 }
 
 interface DraftHeroHeadlineProps {
+  readonly variant?: "headline" | "header";
   readonly draftId: DraftId | null;
   readonly activeProjectRef: ScopedProjectRef | null;
   readonly activeProjectTitle: string | null;
 }
 
 export function DraftHeroHeadline({
+  variant = "headline",
   draftId,
   activeProjectRef,
   activeProjectTitle,
@@ -87,8 +88,8 @@ export function DraftHeroHeadline({
   const environmentLabelById = new Map(
     environments.map((environment) => [environment.environmentId, environment.label] as const),
   );
-  const projectGroups = useSortedProjectGroups(environmentLabelById);
-  const showProjectEnvironments = projectGroupsSpanEnvironments(projectGroups);
+  const { projectGroups, pickerGroups, scope } = useProjectPickerGroups(environmentLabelById);
+  const showProjectEnvironments = projectGroupsSpanEnvironments(pickerGroups);
   const environmentMachineById = new Map(
     environments.map(
       (environment) =>
@@ -99,7 +100,7 @@ export function DraftHeroHeadline({
     ),
   );
   const projectPickerEntries = buildSidebarProjectPickerEntries({
-    groups: pickableProjectGroups(projectGroups),
+    groups: pickerGroups,
     preferredProjectRef: activeProjectRef,
   });
   const projectEntryByKey = new Map(
@@ -130,7 +131,8 @@ export function DraftHeroHeadline({
             project.id === activeProjectRef.projectId,
         ) ?? null);
   const scratchTargetEnvironmentId = scratchEnvironmentId(activeProjectRef?.environmentId ?? null);
-  const scratchWorkspaceRoot = scratchWorkspaceRootFor(scratchTargetEnvironmentId);
+  const scratchWorkspaceRoot =
+    !scope || scope.includesScratch ? scratchWorkspaceRootFor(scratchTargetEnvironmentId) : null;
   const isScratchDraft =
     activeProject !== null &&
     isScratchProject(activeProject, scratchWorkspaceRootFor(activeProject.environmentId));
@@ -139,7 +141,7 @@ export function DraftHeroHeadline({
   const pickerItems: readonly PickerItem[] = useOrderWhileOpen(
     [
       ...menuEntries.map(({ group }) => ({ value: group.projectKey, label: group.displayName })),
-      { value: ADD_PROJECT_VALUE, label: gt("Add project") },
+      ...(scope === null ? [{ value: ADD_PROJECT_VALUE, label: gt("Add project") }] : []),
     ],
     (item) => item.value,
     pickerOpen,
@@ -226,27 +228,36 @@ export function DraftHeroHeadline({
         selectProject(entry.targetProject, entry.group.projectKey);
       }}
     >
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <ComboboxTrigger
-              render={<InlineButton tone="picker" />}
-              data-draft-project-trigger=""
-              className="pointer-events-auto min-w-0 max-w-full align-baseline"
-            />
-          }
+      {variant === "header" ? (
+        <ComboboxTrigger
+          render={<button type="button" className="v2-draft-project" />}
+          aria-label={gt("Switch target project")}
         >
-          <DraftProjectName
-            value={
-              isScratchDraft ? gt("No project") : (activeProjectTitle ?? gt("Choose a project"))
+          · {isScratchDraft ? gt("No project") : activeProjectTitle} ▾
+        </ComboboxTrigger>
+      ) : (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <ComboboxTrigger
+                render={<InlineButton tone="picker" />}
+                data-draft-project-trigger=""
+                className="pointer-events-auto min-w-0 max-w-full align-baseline"
+              />
             }
-            singleLine
-          />
-        </TooltipTrigger>
-        {activeProjectTitle && !isScratchDraft ? (
-          <TooltipPopup side="top">{activeProjectTitle}</TooltipPopup>
-        ) : null}
-      </Tooltip>
+          >
+            <DraftProjectName
+              value={
+                isScratchDraft ? gt("No project") : (activeProjectTitle ?? gt("Choose a project"))
+              }
+              singleLine
+            />
+          </TooltipTrigger>
+          {activeProjectTitle && !isScratchDraft ? (
+            <TooltipPopup side="top">{activeProjectTitle}</TooltipPopup>
+          ) : null}
+        </Tooltip>
+      )}
       <ComboboxPopup
         align="center"
         className="w-72 overflow-hidden"
@@ -317,6 +328,8 @@ export function DraftHeroHeadline({
       <DraftProjectName value={activeProjectTitle ?? gt("Add a project")} singleLine />
     </button>
   );
+
+  if (variant === "header") return projectSelector;
 
   const noProjectShortcut = shortcutLabelForCommand(keybindings, "chat.newWithoutProject");
   const orStartWithoutProject =

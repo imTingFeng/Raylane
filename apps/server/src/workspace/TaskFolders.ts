@@ -15,14 +15,14 @@ import {
   type VcsCreateWorktreeResult,
   type WorkspaceLayoutCommandsResult,
   type WorktreeLayoutCommandKind,
-  COBYTE_PROJECT_FILE_NAME,
-} from "@cobyte/contracts";
-import { resolveProjectSettings } from "@cobyte/shared/projectSettings";
-import { flattenTemporaryWorktreeBranchName, isTemporaryWorktreeBranch } from "@cobyte/shared/git";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { windowsSystem32Path } from "@cobyte/shared/windowsSystem";
-import * as KeyedLock from "@cobyte/shared/KeyedLock";
-import { parseCoByteProjectFile } from "@cobyte/shared/cobyteProjectFile";
+  RAYLANE_PROJECT_FILE_NAME,
+} from "@raylane/contracts";
+import { resolveProjectSettings } from "@raylane/shared/projectSettings";
+import { flattenTemporaryWorktreeBranchName, isTemporaryWorktreeBranch } from "@raylane/shared/git";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { windowsSystem32Path } from "@raylane/shared/windowsSystem";
+import * as KeyedLock from "@raylane/shared/KeyedLock";
+import { parseRaylaneProjectFile } from "@raylane/shared/raylaneProjectFile";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
@@ -200,12 +200,12 @@ export class TaskFolders extends Context.Service<
       readonly branch: string;
       readonly recreate: (checkout: TaskFolderCheckout) => Effect.Effect<void, E>;
     }) => Effect.Effect<void, TaskFolderError | E>;
-    /** The project's layout commands as its `cobyte.json` holds them now, and whether each is approved. */
+    /** The project's layout commands as its `raylane.json` holds them now, and whether each is approved. */
     readonly layoutCommands: (
       projectId: ProjectId,
     ) => Effect.Effect<WorkspaceLayoutCommandsResult, TaskFolderError>;
   }
->()("cobyte/workspace/TaskFolders") {}
+>()("raylane/workspace/TaskFolders") {}
 
 const isTaskFolderError = Schema.is(TaskFolderError);
 
@@ -249,7 +249,7 @@ export const projectCommandsForAgent = (
 };
 
 /** Only `layoutCommand` makes one, so nothing runs that was not checked there. */
-const cleared: unique symbol = Symbol("cobyte/workspace/TaskFolders/cleared");
+const cleared: unique symbol = Symbol("raylane/workspace/TaskFolders/cleared");
 interface ClearedLayoutCommand {
   readonly [cleared]: true;
   readonly text: string;
@@ -260,7 +260,7 @@ interface ClearedLayoutCommand {
 }
 
 const layoutRefusedDetail = (refusal: string) =>
-  `This project lays out its worktrees with its own command (worktreeLayout in ${COBYTE_PROJECT_FILE_NAME}), ${refusal}`;
+  `This project lays out its worktrees with its own command (worktreeLayout in ${RAYLANE_PROJECT_FILE_NAME}), ${refusal}`;
 
 const failureDetail = (cause: unknown) =>
   typeof cause === "object" &&
@@ -369,10 +369,10 @@ const make = Effect.gen(function* () {
     (cause: unknown): TaskFolderError =>
       new TaskFolderError({ operation, detail: `${prefix}: ${failureDetail(cause)}`, cause });
 
-  // A project that lays its own thread folder out says so in its `cobyte.json`.
+  // A project that lays its own thread folder out says so in its `raylane.json`.
   const projectFile = (projectRoot: string) =>
-    fileSystem.readFileString(path.join(projectRoot, COBYTE_PROJECT_FILE_NAME)).pipe(
-      Effect.map(parseCoByteProjectFile),
+    fileSystem.readFileString(path.join(projectRoot, RAYLANE_PROJECT_FILE_NAME)).pipe(
+      Effect.map(parseRaylaneProjectFile),
       Effect.orElseSucceed(() => null),
     );
   const worktreeLayout = (projectRoot: string) =>
@@ -467,12 +467,12 @@ const make = Effect.gen(function* () {
               ...hostEnvironment,
               // A `GIT_DIR` the server inherited would point the command's Git at another repository.
               ...VcsProcess.unsetInheritedRepositoryEnv(hostEnvironment, hostPlatform),
-              COBYTE_PROJECT_ROOT: taskFolder.projectRoot,
-              COBYTE_WORKTREE_ROOT: taskFolder.root,
-              COBYTE_WORKTREE_PROJECT_PATH: taskFolder.projectPath,
-              COBYTE_WORKTREE_BRANCH: branch,
-              COBYTE_WORKTREE_BASE: baseBranch ?? "",
-              COBYTE_WORKTREE_REPOSITORIES: repositories.join("\n"),
+              RAYLANE_PROJECT_ROOT: taskFolder.projectRoot,
+              RAYLANE_WORKTREE_ROOT: taskFolder.root,
+              RAYLANE_WORKTREE_PROJECT_PATH: taskFolder.projectPath,
+              RAYLANE_WORKTREE_BRANCH: branch,
+              RAYLANE_WORKTREE_BASE: baseBranch ?? "",
+              RAYLANE_WORKTREE_REPOSITORIES: repositories.join("\n"),
             },
             timeoutMs: LAYOUT_COMMAND_TIMEOUT_MS,
           })

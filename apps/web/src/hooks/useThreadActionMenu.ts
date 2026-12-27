@@ -1,19 +1,19 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
-import { scopeProjectRef } from "@cobyte/client-runtime/environment";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
+import { scopeProjectRef } from "@raylane/client-runtime/environment";
 import {
   type AtomCommandResult,
   isAtomCommandInterrupted,
   settlePromise,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
-import { canSnooze, effectiveSnoozed } from "@cobyte/client-runtime/state/thread-settled";
+} from "@raylane/client-runtime/state/runtime";
+import { canSnooze, effectiveSnoozed } from "@raylane/client-runtime/state/thread-settled";
 import {
   AuthOrchestrationOperateScope,
   ProjectId,
   type ScopedThreadRef,
   type ThreadId,
   type ContextMenuSource,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useRouter } from "@tanstack/react-router";
 import { msg } from "gt-react";
 
@@ -28,7 +28,7 @@ import { titleRegenerationToast } from "../components/threadTitleRegenerationToa
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
 import { copyThreadReference } from "../lib/copyThreadReference";
 import { m } from "../i18n/messages";
-import { threadChipCopyTarget } from "@cobyte/client-runtime/thread-reference";
+import { threadChipCopyTarget } from "@raylane/client-runtime/thread-reference";
 import { threadEnvironment } from "../state/threads";
 import { threadTriagePermitted, useOrchestrationCommand } from "../state/use-orchestration-command";
 import { readEnvironmentScope } from "../state/session";
@@ -45,9 +45,9 @@ import {
   deriveLogicalProjectKeyFromSettings,
   derivePhysicalProjectKey,
   selectProjectGroupingSettings,
-} from "@cobyte/client-runtime/state/project-grouping";
+} from "@raylane/client-runtime/state/project-grouping";
 import { buildPhysicalToLogicalProjectKeyMap } from "../sidebarProjectGrouping";
-import { threadRuntimeCanArchive } from "@cobyte/client-runtime/state/models";
+import { threadRuntimeCanArchive } from "@raylane/client-runtime/state/models";
 import { useCopyToClipboard } from "./useCopyToClipboard";
 import { useNewThreadHandler } from "./useHandleNewThread";
 import { useClientSettings } from "./useSettings";

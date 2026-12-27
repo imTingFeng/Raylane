@@ -83,7 +83,7 @@ describe("pluginConfigSchemas & egress hardening", () => {
 
     const safeRef = validatePluginConfig("local.custom", {
       apiKey: "secret-ref:0123456789abcdef0123456789abcdef",
-      clientSecretRef: "cobyte.qq_official.client_secret",
+      clientSecretRef: "raylane.qq_official.client_secret",
       tokenBudget: 8000,
     });
     expect(safeRef.ok).toBe(true);
@@ -193,7 +193,7 @@ describe("pluginConfigSchemas & egress hardening", () => {
     );
     expect(
       validatePluginConfig("builtin.channel-qq-official", {
-        clientSecretRef: "cobyte.other.secret",
+        clientSecretRef: "raylane.other.secret",
       }).ok,
     ).toBe(false);
 
@@ -245,7 +245,7 @@ describe("pluginConfigSchemas & egress hardening", () => {
     if (legacyMerged.ok) {
       expect(legacyMerged.config.oneBotBaseUrl).toBe("http://127.0.0.1:3000");
       expect(legacyMerged.config.webhookAuthMode).toBe("onebot-hmac");
-      expect(legacyMerged.config.tokenSecretRef).toBe("cobyte.napcat.webhook_token");
+      expect(legacyMerged.config.tokenSecretRef).toBe("raylane.napcat.webhook_token");
       expect(legacyMerged.config.allowedUserIds).toEqual([]);
       expect(legacyMerged.config.allowedHosts).toContain("::1");
     }
@@ -272,12 +272,12 @@ describe("pluginConfigSchemas & egress hardening", () => {
     ).toBe(false);
     expect(
       validatePluginConfig("community.napcat-qq", {
-        tokenSecretRef: "cobyte.other.token",
+        tokenSecretRef: "raylane.other.token",
       }).ok,
     ).toBe(false);
     expect(
       validatePluginConfig("community.napcat-qq", {
-        tokenSecretRef: "cobyte.napcat.prod.token",
+        tokenSecretRef: "raylane.napcat.prod.token",
       }).ok,
     ).toBe(false);
     expect(

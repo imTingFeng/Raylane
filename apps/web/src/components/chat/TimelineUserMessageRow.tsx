@@ -1,6 +1,6 @@
 import { copySnapshot as copySnapshotToClipboard } from "./copySnapshot";
 import { InlineAudioPreview } from "../files/InlineAudioPreview";
-import { filePreviewKind } from "@cobyte/shared/filePreview";
+import { filePreviewKind } from "@raylane/shared/filePreview";
 import type { MarkdownExtensions } from "~/markdown/wordsHast";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { findRevealRef } from "./markdownFindContext";
@@ -10,15 +10,15 @@ import {
   type ScheduledTaskId,
   type ServerProviderSkill,
   ThreadId,
-} from "@cobyte/contracts";
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
-import { resolveUserMessagePresentation } from "@cobyte/client-runtime/user-message";
+} from "@raylane/contracts";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import { resolveUserMessagePresentation } from "@raylane/client-runtime/user-message";
 import { Link } from "@tanstack/react-router";
 import { useQuietThreadShell } from "../../state/entities";
 import { useEnvironment } from "../../state/environments";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
-import { replaceComposerContextReferences } from "@cobyte/shared/composerContextReferences";
+import { replaceComposerContextReferences } from "@raylane/shared/composerContextReferences";
 import { memo, use, useState, type ReactNode } from "react";
 import {
   createMessageAttachmentPreviewProjector,
@@ -50,7 +50,7 @@ import {
   buildAssetPosterUrl,
   buildAssetThumbnailUrl,
   buildStableAssetCacheKey,
-  isCoByteAssetUrl,
+  isRaylaneAssetUrl,
   isLoopbackOriginUrl,
 } from "../../assets/mediaPreviewUrl";
 import { AttachmentImage } from "../media/AttachmentImage";
@@ -77,12 +77,12 @@ import {
 import {
   collectComposerContextReferences,
   formatComposerContextReference,
-} from "@cobyte/shared/composerContextReferences";
+} from "@raylane/shared/composerContextReferences";
 import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
   encodeComposerContextClipboardHtml,
   encodeComposerContextFragment,
-} from "@cobyte/shared/composerContextClipboard";
+} from "@raylane/shared/composerContextClipboard";
 import { chatMarkdownClipboardPayload } from "../../markdown-clipboard";
 import type { ChatMarkdownContextReference } from "../ChatMarkdown";
 import { cn } from "~/lib/utils";
@@ -324,7 +324,7 @@ function AutomationMessageRow({ row }: { row: Extract<TimelineRow, { kind: "mess
     "";
 
   const revertTurnCount = row.revertTurnCount;
-  const promptLink = promptLinkFor(text);
+  const promptLink = import.meta.env.MODE === "client" ? null : promptLinkFor(text);
   // Find reads the DOM, so a folded prompt stays mounted but hidden while find is open.
   const bodyMounted = expanded || ctx.findActive;
 
@@ -372,7 +372,8 @@ function AutomationMessageRow({ row }: { row: Extract<TimelineRow, { kind: "mess
           <div className="flex shrink-0 items-center gap-2">
             {scheduledTaskId ? (
               <Link
-                to="/settings/scheduled-tasks"
+                to="/settings/$"
+                params={{ _splat: "scheduled-tasks" }}
                 search={{ environmentId: ctx.activeThreadEnvironmentId, taskId: scheduledTaskId }}
                 className="rounded-sm text-xs text-muted-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring"
               >
@@ -492,7 +493,7 @@ function TimelineAttachmentImage({
   readonly className?: string | undefined;
 }) {
   const thumbUrl = buildAssetThumbnailUrl(src, width);
-  const isRemote = isCoByteAssetUrl(thumbUrl) && !isLoopbackOriginUrl(thumbUrl);
+  const isRemote = isRaylaneAssetUrl(thumbUrl) && !isLoopbackOriginUrl(thumbUrl);
   const cacheKey = buildStableAssetCacheKey({
     environmentId,
     resource: { _tag: "attachment", attachmentId },
@@ -647,7 +648,7 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
     resolvedContext.text,
     (reference) => reference.label,
   );
-  const promptLink = promptLinkFor(plainText);
+  const promptLink = import.meta.env.MODE === "client" ? null : promptLinkFor(plainText);
   const foldSummary =
     plainText
       .split(/\r?\n/)
@@ -955,15 +956,15 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
   );
   return (
     <div
-      className="group @container flex flex-col items-end gap-1"
+      className="group @container flex flex-col items-start gap-1"
       data-user-message-attribution={folded ? "agent" : undefined}
     >
-      {userMessage.attribution === "cobyte" ? (
+      {userMessage.attribution === "raylane" ? (
         <p
-          className="me-1 text-2xs text-muted-foreground/70"
-          data-user-message-attribution="cobyte"
+          className="ms-1 text-2xs text-muted-foreground/70"
+          data-user-message-attribution="raylane"
         >
-          <T>Sent by CoByte</T>
+          <T>Sent by Raylane</T>
         </p>
       ) : null}
       {(row.message.inputIntent === "steer" ||
@@ -975,7 +976,7 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
         />
       ) : null}
       {mediaAboveText ? (
-        <div className="flex max-w-[80%] justify-end">
+        <div className="flex max-w-[80%] justify-start">
           {/* The heading leads the media so screen readers reach it before the images. */}
           <MessageAuthorHeading>
             {gt("You", { $context: "author of the user's own message" })}
@@ -985,12 +986,9 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
       ) : null}
       <div
         className={cn(
-          "relative min-w-0 max-w-[80%] rounded-2xl text-message-foreground",
-          (mediaAboveText || row.groupedWithPrevious) && "rounded-tr-md",
-          row.groupedWithNext && "rounded-br-md",
+          "v2-user-prompt-block relative min-w-0 max-w-full text-message-foreground",
           BUBBLE_CHIP_CLASS_NAME,
-          !mediaOnly && !fileCardsOnly && !audioOnly && "bg-message",
-          !folded && !mediaOnly && !fileCardsOnly && !audioOnly && "p-3",
+          !folded && !mediaOnly && !fileCardsOnly && !audioOnly && "w-full",
           folded && expanded && "w-full",
         )}
         data-user-message-bubble=""
@@ -1164,7 +1162,7 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
       {!folded || expanded ? (
         <div
           className={cn(
-            "flex w-full max-w-[80%] justify-end pe-1",
+            "flex w-full justify-start ps-1",
             floatActions && "@min-[37rem]:hidden",
             ACTIONS_REVEAL_CLASS_NAME,
           )}
@@ -1264,18 +1262,19 @@ const CollapsibleUserMessageBody = memo(function CollapsibleUserMessageBody(prop
   const revealForFind = () => setExpanded(true);
   const revealRef = findRevealRef(revealForFind);
   const hasVisibleBody = props.text.trim().length > 0;
-  const { ref: contentRef, tallEnough: canCollapse } = useTallEnoughToFold(
+  const { ref: contentRef, tallEnough } = useTallEnoughToFold(
     props.collapsible !== false && hasVisibleBody,
   );
+  const canCollapse = tallEnough;
   const isCollapsed = canCollapse && !expanded;
   const showCollapseControl = canCollapse;
 
   return (
-    <div>
+    <div data-folded={isCollapsed ? "true" : undefined}>
       {hasVisibleBody ? (
         <div
           ref={revealRef}
-          className={cn("relative", isCollapsed && "max-h-44 overflow-hidden")}
+          className={cn("v2-prompt-text relative", isCollapsed && "max-h-44 overflow-hidden")}
           data-user-message-body="true"
           data-thread-find-text="true"
           data-thread-find-fold={isCollapsed ? "" : undefined}

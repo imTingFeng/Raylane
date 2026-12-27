@@ -22,7 +22,7 @@ NodeTest.test("surface events map to generic widget slots", async () => {
     slots.map((slot) => [slot.kind, slot.value, slot.deepLink]),
     [
       ["pendingApprovals", "3", undefined],
-      ["quickActions", "", "cobyte://open?host=h1&request=r1"],
+      ["quickActions", "", "raylane://open?host=h1&request=r1"],
     ],
   );
 });
@@ -34,7 +34,7 @@ NodeTest.test("shell policy: static bundle lock and zero telemetry", () => {
     /server:\s*\{[^}]*\burl\b/u,
     "server.url would enable remote code",
   );
-  NodeAssert.match(config, /appId: "dev\.cobyte\.mobile"/u);
+  NodeAssert.match(config, /appId: "dev\.raylane\.mobile"/u);
   const pkg = JSON.parse(read("../package.json")) as Record<string, Record<string, string>>;
   const deps = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
   const banned =

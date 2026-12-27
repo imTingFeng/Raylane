@@ -1,4 +1,4 @@
-import type { ServerSettings } from "@cobyte/contracts";
+import type { ServerSettings } from "@raylane/contracts";
 import type { ComponentProps } from "react";
 
 import { Switch } from "../ui/switch";

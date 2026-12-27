@@ -11,11 +11,11 @@ import {
   TurnItemId,
   type OrchestrationV2AppThread,
   type OrchestrationV2TurnItem,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import type {
   SubtaskSummaryGenerationInput,
   SubtaskSummaryGenerationResult,
-} from "@cobyte/provider-core/server/textGeneration";
+} from "@raylane/provider-core/server/textGeneration";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -28,7 +28,7 @@ import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as SubtaskSummaryCache from "../persistence/SubtaskSummaryCache.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import * as ContextHandoffService from "./ContextHandoffService.ts";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
 import { ProjectionStoreThreadNotFoundError } from "./ProjectionStore.ts";
 import * as SubtaskSummaryCacheService from "./SubtaskSummaryCacheService.ts";
 
@@ -213,7 +213,7 @@ it.effect("caps the side chat context block without summarizing discarded parent
     assert.isTrue(context.isWellFormed());
     assert.isTrue(
       context.endsWith(
-        `Use cobyte_thread_read on thread ${parentThreadId} to see the main thread's live state.`,
+        `Use raylane_thread_read on thread ${parentThreadId} to see the main thread's live state.`,
       ),
     );
 
@@ -362,7 +362,7 @@ it.effect("builds a budgeted subtask skeleton without side chat framing", () =>
     assert.include(handoff.summaryText, "Source cutoff: run=run:cutoff-1, ordinal=1");
     assert.include(handoff.summaryText, "- Earlier items truncated.");
     assert.include(handoff.summaryText, "entry-49");
-    assert.include(handoff.summaryText, `cobyte_thread_read({ threadId: "${parentThreadId}"`);
+    assert.include(handoff.summaryText, `raylane_thread_read({ threadId: "${parentThreadId}"`);
   }).pipe(Effect.provide(layerTest)),
 );
 
@@ -400,7 +400,7 @@ describe("Subtask cached semantic summary & fallback (P3-A3)", () => {
       sourceRunId: RunId.make("run:cutoff-semantic-1"),
       sourceOrdinal: 1,
       sourceTurnItemId: parentItems.at(-1)?.id,
-      excerpt: "Keep cobyte_thread_read back-references intact",
+      excerpt: "Keep raylane_thread_read back-references intact",
     },
     threadId: ThreadId.make(`thread:subtask-${childSuffix}`),
     targetRunId: RunId.make(`run:subtask-${childSuffix}`),
@@ -420,7 +420,7 @@ describe("Subtask cached semantic summary & fallback (P3-A3)", () => {
   });
 
   it.effect(
-    "generates structured semantic summary, caches it in SQLite, reuses on sibling subtask, and preserves cobyte_thread_read anchor",
+    "generates structured semantic summary, caches it in SQLite, reuses on sibling subtask, and preserves raylane_thread_read anchor",
     () => {
       let calls = 0;
       const seenInputs: Array<SubtaskSummaryGenerationInput> = [];
@@ -429,7 +429,7 @@ describe("Subtask cached semantic summary & fallback (P3-A3)", () => {
         seenInputs.push(input);
         return Effect.succeed({
           goal: "Ship cached semantic summaries for subtasks",
-          constraints: ["Preserve cobyte_thread_read anchor", "Stay under 8000 chars"],
+          constraints: ["Preserve raylane_thread_read anchor", "Stay under 8000 chars"],
           decisions: ["Use composite SQLite primary key with content digest"],
           openQuestions: ["Tune default prune TTL after telemetry"],
           keyAnchors: [
@@ -453,7 +453,7 @@ describe("Subtask cached semantic summary & fallback (P3-A3)", () => {
           importedItem({
             role: "assistant",
             id: "p-2",
-            text: "Agreed: preserve cobyte_thread_read anchor and content digest invalidation.",
+            text: "Agreed: preserve raylane_thread_read anchor and content digest invalidation.",
             ordinal: 2,
           }),
         ];
@@ -475,7 +475,7 @@ describe("Subtask cached semantic summary & fallback (P3-A3)", () => {
           "Context summary mode: semantic (llm-summary-v1, generated, model=codex/gpt-5.4-mini)",
         );
         assert.include(first.summaryText, "Goal: Ship cached semantic summaries for subtasks");
-        assert.include(first.summaryText, "Constraints:\n- Preserve cobyte_thread_read anchor");
+        assert.include(first.summaryText, "Constraints:\n- Preserve raylane_thread_read anchor");
         assert.include(
           first.summaryText,
           "Decisions:\n- Use composite SQLite primary key with content digest",
@@ -490,7 +490,7 @@ describe("Subtask cached semantic summary & fallback (P3-A3)", () => {
         );
         assert.include(
           first.summaryText,
-          `cobyte_thread_read({ threadId: "${parentThreadId}", view: "activity" })`,
+          `raylane_thread_read({ threadId: "${parentThreadId}", view: "activity" })`,
         );
         assert.include(first.summaryText, "item=turn-item:p-2");
 
@@ -501,7 +501,7 @@ describe("Subtask cached semantic summary & fallback (P3-A3)", () => {
         assert.include(second.summaryText, "Goal: Ship cached semantic summaries for subtasks");
         assert.include(
           second.summaryText,
-          `cobyte_thread_read({ threadId: "${parentThreadId}", view: "activity" })`,
+          `raylane_thread_read({ threadId: "${parentThreadId}", view: "activity" })`,
         );
 
         // Mutating parent content at the same sourceRunId invalidates via content_digest.
@@ -580,7 +580,7 @@ describe("Subtask cached semantic summary & fallback (P3-A3)", () => {
   );
 
   it.effect(
-    "degrades to MVP skeleton with timeout reason and cobyte_thread_read anchor when LLM summary times out",
+    "degrades to MVP skeleton with timeout reason and raylane_thread_read anchor when LLM summary times out",
     () => {
       const layer = makeSemanticLayer(() =>
         Effect.sleep("10 seconds").pipe(
@@ -624,7 +624,7 @@ describe("Subtask cached semantic summary & fallback (P3-A3)", () => {
         assert.include(handoff.summaryText, "PARENT_FALLBACK_CONTENT_ON_TIMEOUT");
         assert.include(
           handoff.summaryText,
-          `cobyte_thread_read({ threadId: "${parentThreadId}", view: "activity" })`,
+          `raylane_thread_read({ threadId: "${parentThreadId}", view: "activity" })`,
         );
         assert.include(handoff.summaryText, "item=turn-item:t-1");
 
@@ -676,7 +676,7 @@ describe("Subtask cached semantic summary & fallback (P3-A3)", () => {
         assert.include(handoff.summaryText, "PARENT_FALLBACK_CONTENT_ON_MODEL_ERROR");
         assert.include(
           handoff.summaryText,
-          `cobyte_thread_read({ threadId: "${parentThreadId}", view: "activity" })`,
+          `raylane_thread_read({ threadId: "${parentThreadId}", view: "activity" })`,
         );
       }).pipe(Effect.provide(layer));
     },
@@ -726,7 +726,7 @@ describe("Subtask cached semantic summary & fallback (P3-A3)", () => {
         assert.include(oversizedHandoff.summaryText, "PARENT_FALLBACK_CONTENT_ON_BUDGET");
         assert.include(
           oversizedHandoff.summaryText,
-          `cobyte_thread_read({ threadId: "${parentThreadId}", view: "activity" })`,
+          `raylane_thread_read({ threadId: "${parentThreadId}", view: "activity" })`,
         );
 
         const oversizedKey = SubtaskSummaryCacheService.buildSubtaskSummaryCacheKey({
@@ -750,7 +750,7 @@ describe("Subtask cached semantic summary & fallback (P3-A3)", () => {
         assert.include(tightHandoff.summaryText, "reason=budget_exceeded");
         assert.include(
           tightHandoff.summaryText,
-          `cobyte_thread_read({ threadId: "${parentThreadId}", view: "activity" })`,
+          `raylane_thread_read({ threadId: "${parentThreadId}", view: "activity" })`,
         );
       }).pipe(Effect.provide(layer));
     },
@@ -979,7 +979,7 @@ describe("prepareMultiMergeBack hard budget (MULTI_MERGE_BACK_MAX_CHARS = 12_000
         for (const source of sources) {
           assert.include(
             handoff.summaryText,
-            `Full history: cobyte_thread_read({ threadId: "${source.sourceThreadId}", view: "activity" })`,
+            `Full history: raylane_thread_read({ threadId: "${source.sourceThreadId}", view: "activity" })`,
           );
           assert.include(handoff.summaryText, "- Conclusion:");
         }
@@ -1011,7 +1011,7 @@ describe("prepareMultiMergeBack hard budget (MULTI_MERGE_BACK_MAX_CHARS = 12_000
         for (const source of fortyStandard) {
           assert.include(
             standardHandoff.summaryText,
-            `Full history: cobyte_thread_read({ threadId: "${source.sourceThreadId}", view: "activity" })`,
+            `Full history: raylane_thread_read({ threadId: "${source.sourceThreadId}", view: "activity" })`,
           );
         }
 
@@ -1038,10 +1038,10 @@ describe("prepareMultiMergeBack hard budget (MULTI_MERGE_BACK_MAX_CHARS = 12_000
         assert.isTrue(overflowHandoff.summaryText.isWellFormed());
         assert.include(
           overflowHandoff.summaryText,
-          `Full history: cobyte_thread_read({ threadId: "${fortyOversized[0]!.sourceThreadId}", view: "activity" })`,
+          `Full history: raylane_thread_read({ threadId: "${fortyOversized[0]!.sourceThreadId}", view: "activity" })`,
         );
         assert.include(overflowHandoff.summaryText, "additional child thread(s) due to shared");
-        assert.include(overflowHandoff.summaryText, "cobyte_thread_read");
+        assert.include(overflowHandoff.summaryText, "raylane_thread_read");
         assert.include(overflowHandoff.summaryText, fortyOversized.at(-1)!.sourceThreadId);
       }).pipe(Effect.provide(layerTest)),
   );

@@ -3,7 +3,7 @@ import {
   isTaskChildLineage,
   type OrchestrationV2ThreadShell,
   type ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 
 import type { ThreadStructure } from "./models.ts";

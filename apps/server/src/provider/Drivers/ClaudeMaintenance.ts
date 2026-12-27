@@ -1,4 +1,4 @@
-import { ProviderDriverKind } from "@cobyte/contracts";
+import { ProviderDriverKind } from "@raylane/contracts";
 import {
   makeCachedProviderMaintenanceResolution,
   makePackageManagedProviderMaintenanceResolver,
@@ -6,9 +6,9 @@ import {
   resolveProviderMaintenanceCapabilitiesEffect,
   type ProviderMaintenanceCapabilities,
   type ProviderMaintenanceResolverServices,
-} from "@cobyte/provider-core/server/maintenanceResolver";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { fromLenientJson } from "@cobyte/shared/schemaJson";
+} from "@raylane/provider-core/server/maintenanceResolver";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { fromLenientJson } from "@raylane/shared/schemaJson";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";

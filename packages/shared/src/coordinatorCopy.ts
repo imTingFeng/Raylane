@@ -9,7 +9,7 @@ import type {
   CoordinatorTierResolutionSource,
   ModelObservationSource,
   ModelTargetOrigin,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { mFallback, msg } from "gt-i18n";
 import type { MFunctionType } from "gt-i18n/types";
 

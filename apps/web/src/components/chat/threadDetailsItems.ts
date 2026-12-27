@@ -1,4 +1,4 @@
-import type { ClientSettings } from "@cobyte/contracts";
+import type { ClientSettings } from "@raylane/contracts";
 import { msg } from "gt-react";
 
 // Ids are stored in client settings, so never rename one.

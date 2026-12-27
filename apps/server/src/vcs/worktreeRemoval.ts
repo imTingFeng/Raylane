@@ -1,5 +1,5 @@
-import { GitCommandError } from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import { GitCommandError } from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";

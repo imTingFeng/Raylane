@@ -31,14 +31,14 @@ import {
   type SecretReference,
   type ServerProvider,
   type ServerProviderModel,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import {
   type CustomModelDefinition,
   readCustomModelEntries,
   toCustomModelSetting,
-} from "@cobyte/shared/model";
-import { supportsExtraCredits } from "@cobyte/shared/usageLimits";
+} from "@raylane/shared/model";
+import { supportsExtraCredits } from "@raylane/shared/usageLimits";
 import { cn } from "../../lib/utils";
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { useStableCallback } from "../../hooks/useStableCallback";
@@ -54,7 +54,7 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import type {
   ProviderClientDefinition,
   ProviderEnvironmentField,
-} from "@cobyte/provider-core/client";
+} from "@raylane/provider-core/client";
 import {
   deriveProviderSettingsFields,
   ProviderSettingsForm,
@@ -1032,32 +1032,38 @@ export function ProviderInstanceCard({
         ? gt("Unsupported")
         : gt("Limited support")
     : summary.detail;
-  const editorStatusNode =
-    isAuthenticated && authEmail ? (
-      <>
-        {needsAttention ? statusDotNode : null}
-        <span className="min-w-0 max-w-full">
-          <T>
-            Authenticated as{" "}
-            <Var>
-              <ProviderAuthEmail email={authEmail} />
-            </Var>
-          </T>
-        </span>
-        {authLabel ? <span>· {authLabel}</span> : null}
-        {inlineStatusDetail ? (
-          <span className="min-w-0 [overflow-wrap:anywhere]">· {inlineStatusDetail}</span>
-        ) : null}
-      </>
-    ) : (
-      <>
-        {statusDotNode}
-        <span>{summary.headline}</span>
-        {inlineStatusDetail ? (
-          <span className="min-w-0 [overflow-wrap:anywhere]">· {inlineStatusDetail}</span>
-        ) : null}
-      </>
-    );
+  const editorStatusNode = updateProgress ? (
+    <>
+      <Spinner size="sm" tone="muted" />
+      <span className="min-w-0 [overflow-wrap:anywhere]">
+        {gt("Updating · {progress}", { progress: updateProgress })}
+      </span>
+    </>
+  ) : isAuthenticated && authEmail ? (
+    <>
+      {needsAttention ? statusDotNode : null}
+      <span className="min-w-0 max-w-full">
+        <T>
+          Authenticated as{" "}
+          <Var>
+            <ProviderAuthEmail email={authEmail} />
+          </Var>
+        </T>
+      </span>
+      {authLabel ? <span>· {authLabel}</span> : null}
+      {inlineStatusDetail ? (
+        <span className="min-w-0 [overflow-wrap:anywhere]">· {inlineStatusDetail}</span>
+      ) : null}
+    </>
+  ) : (
+    <>
+      {statusDotNode}
+      <span>{summary.headline}</span>
+      {inlineStatusDetail ? (
+        <span className="min-w-0 [overflow-wrap:anywhere]">· {inlineStatusDetail}</span>
+      ) : null}
+    </>
+  );
   const versionAdvisoryNode = versionAdvisory ? (
     <Popover>
       <Tooltip>

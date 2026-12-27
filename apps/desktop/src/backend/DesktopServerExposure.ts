@@ -1,15 +1,15 @@
 import {
   createAdvertisedEndpoint,
   type CreateAdvertisedEndpointInput,
-} from "@cobyte/shared/advertisedEndpoint";
+} from "@raylane/shared/advertisedEndpoint";
 import {
   DesktopServerExposureModeSchema,
   type AdvertisedEndpoint,
   type AdvertisedEndpointProvider,
   type DesktopServerExposureMode,
   type DesktopServerExposureState,
-} from "@cobyte/contracts";
-import { isTailscaleIpv4Address, readTailscaleStatus } from "@cobyte/tailscale";
+} from "@raylane/contracts";
+import { isTailscaleIpv4Address, readTailscaleStatus } from "@raylane/tailscale";
 import * as Cache from "effect/Cache";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
@@ -66,9 +66,15 @@ const normalizeOptionalHost = (value: string | undefined): string | undefined =>
   return normalized && normalized.length > 0 ? normalized : undefined;
 };
 
+const isBenchmarkFakeIpIpv4 = (address: string): boolean => {
+  const parts = address.split(".").map(Number);
+  return parts.length === 4 && parts[0] === 198 && (parts[1] === 18 || parts[1] === 19);
+};
+
 const isUsableLanIpv4Address = (address: string): boolean =>
   !address.startsWith("127.") &&
   !address.startsWith("169.254.") &&
+  !isBenchmarkFakeIpIpv4(address) &&
   !isTailscaleIpv4Address(address);
 
 // Private bridges and VM adapters are fallbacks; host bridges can carry the real LAN address.
@@ -287,7 +293,7 @@ export class DesktopServerExposure extends Context.Service<
     }) => Effect.Effect<DesktopServerExposureChange, DesktopTailscaleServePersistenceError>;
     readonly getAdvertisedEndpoints: Effect.Effect<readonly AdvertisedEndpoint[]>;
   }
->()("@cobyte/desktop/backend/DesktopServerExposure") {}
+>()("@raylane/desktop/backend/DesktopServerExposure") {}
 
 interface RuntimeState {
   readonly requestedMode: DesktopServerExposureMode;

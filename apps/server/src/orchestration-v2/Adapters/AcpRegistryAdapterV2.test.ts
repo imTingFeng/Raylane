@@ -12,9 +12,9 @@ import {
   ProviderInstanceId,
   ProviderSessionId,
   ThreadId,
-} from "@cobyte/contracts";
-import { pendingBackgroundTurnItems } from "@cobyte/shared/orchestrationV2PendingBackgroundWork";
-import { resolveSelfInvocation, selfInvocationArgs } from "@cobyte/shared/nodeRuntime";
+} from "@raylane/contracts";
+import { pendingBackgroundTurnItems } from "@raylane/shared/orchestrationV2PendingBackgroundWork";
+import { resolveSelfInvocation, selfInvocationArgs } from "@raylane/shared/nodeRuntime";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as DateTime from "effect/DateTime";
@@ -32,37 +32,37 @@ import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as EffectAcpErrors from "effect-acp/errors";
 
-import { makeProviderFailure } from "@cobyte/provider-core/server/failure";
-import * as McpProviderSessions from "@cobyte/provider-core/server/McpProviderSessions";
-import * as TestProviderHost from "@cobyte/provider-testing/TestProviderHost";
+import { makeProviderFailure } from "@raylane/provider-core/server/failure";
+import * as McpProviderSessions from "@raylane/provider-core/server/McpProviderSessions";
+import * as TestProviderHost from "@raylane/provider-testing/TestProviderHost";
 import {
   makeProviderReplayGate,
   type ProviderReplayGate,
-} from "@cobyte/provider-testing/replayGate";
-import type { ProviderContinuationRequest } from "@cobyte/provider-core/server/ProviderContinuationRequests";
+} from "@raylane/provider-testing/replayGate";
+import type { ProviderContinuationRequest } from "@raylane/provider-core/server/ProviderContinuationRequests";
 import * as ServerSettings from "../../serverSettings.ts";
-import type { AcpRegistryLiveConfiguration } from "@cobyte/provider-acp-registry/testing";
-import * as AcpRegistrySupport from "@cobyte/provider-acp-registry/server/AcpRegistrySupport";
-import * as AcpRegistryRuntimeCoordinator from "@cobyte/provider-acp-registry/server/AcpRegistryRuntimeCoordinator";
-import { ACP_SESSION_MODE_OPTION_ID } from "@cobyte/provider-acp/server/sessionConfig";
-import * as AcpSessionRuntime from "@cobyte/provider-acp/server/AcpSessionRuntime";
-import { cobyteAcpPromptWithInstructions } from "@cobyte/provider-core/server/orchestrationInstructions";
-import { buildRuntimeInstructions } from "@cobyte/provider-core/server/runtimeInstructions";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
+import type { AcpRegistryLiveConfiguration } from "@raylane/provider-acp-registry/testing";
+import * as AcpRegistrySupport from "@raylane/provider-acp-registry/server/AcpRegistrySupport";
+import * as AcpRegistryRuntimeCoordinator from "@raylane/provider-acp-registry/server/AcpRegistryRuntimeCoordinator";
+import { ACP_SESSION_MODE_OPTION_ID } from "@raylane/provider-acp/server/sessionConfig";
+import * as AcpSessionRuntime from "@raylane/provider-acp/server/AcpSessionRuntime";
+import { raylaneAcpPromptWithInstructions } from "@raylane/provider-core/server/orchestrationInstructions";
+import { buildRuntimeInstructions } from "@raylane/provider-core/server/runtimeInstructions";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
 import {
   decodeAcpReplayTranscript,
   makeAcpReplayCompletenessAssertion,
   makeAcpReplayRuntime,
   makeTurnInput,
 } from "./AcpAdapterV2.testkit.ts";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
-import { AcpRegistryAdapterV2Driver } from "@cobyte/provider-acp-registry/server";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
+import { AcpRegistryAdapterV2Driver } from "@raylane/provider-acp-registry/server";
 import {
   ACP_REGISTRY_PROVIDER,
   makeAcpRegistryAdapterV2,
   acpRegistryPromptFailure,
   acpRegistryProbeResult,
-} from "@cobyte/provider-acp-registry/testing";
+} from "@raylane/provider-acp-registry/testing";
 
 const decodeAcpRegistryAdapterSettings = Schema.decodeUnknownEffect(
   AcpRegistryAdapterV2Driver.configSchema,
@@ -1523,7 +1523,7 @@ describe("AcpRegistryAdapterV2", () => {
                   spawn: {
                     command: process.execPath,
                     args: [mockAgentPath],
-                    env: { COBYTE_ACP_SESSION_LIFECYCLE: "1", ...agentEnvironment },
+                    env: { RAYLANE_ACP_SESSION_LIFECYCLE: "1", ...agentEnvironment },
                   },
                 }),
             }),
@@ -1568,7 +1568,7 @@ describe("AcpRegistryAdapterV2", () => {
       const plainHttp = (authorization: string) => [
         {
           type: "http",
-          name: "cobyte",
+          name: "raylane",
           url: endpoint,
           headers: [{ name: "Authorization", value: authorization }],
         },
@@ -1576,36 +1576,36 @@ describe("AcpRegistryAdapterV2", () => {
       const http = (authorization: string) => [
         {
           type: "http",
-          name: "cobyte",
+          name: "raylane",
           url: endpoint,
           headers: [
             { name: "Authorization", value: authorization },
-            { name: "cobyte-tool-exposure", value: "deferred" },
+            { name: "raylane-tool-exposure", value: "deferred" },
           ],
         },
       ];
       const stdio = (authorization: string) => [
         {
-          name: "cobyte",
+          name: "raylane",
           command: selfInvocation.command,
           args: [...selfInvocationArgs(selfInvocation, ["acp-mcp-bridge"])],
           env: [
             { name: "ELECTRON_RUN_AS_NODE", value: "1" },
-            { name: "COBYTE_ACP_MCP_ENDPOINT", value: endpoint },
-            { name: "COBYTE_ACP_MCP_AUTHORIZATION", value: authorization },
+            { name: "RAYLANE_ACP_MCP_ENDPOINT", value: endpoint },
+            { name: "RAYLANE_ACP_MCP_AUTHORIZATION", value: authorization },
           ],
         },
       ];
 
       assert.deepEqual(
-        yield* sessionMcpServers({ agentId: "github-copilot-cli" }, { COBYTE_ACP_MCP_HTTP: "1" }),
+        yield* sessionMcpServers({ agentId: "github-copilot-cli" }, { RAYLANE_ACP_MCP_HTTP: "1" }),
         { new: http("Bearer opened-token"), load: http("Bearer rotated-token") },
       );
-      const acp = [{ type: "acp", name: "cobyte", serverId: "cobyte" }];
+      const acp = [{ type: "acp", name: "raylane", serverId: "raylane" }];
       assert.deepEqual(
         yield* sessionMcpServers(
           { agentId: "github-copilot-cli" },
-          { COBYTE_ACP_MCP_HTTP: "1", COBYTE_ACP_MCP_ACP: "1" },
+          { RAYLANE_ACP_MCP_HTTP: "1", RAYLANE_ACP_MCP_ACP: "1" },
         ),
         { new: acp, load: acp },
       );
@@ -1614,7 +1614,7 @@ describe("AcpRegistryAdapterV2", () => {
         load: stdio("Bearer rotated-token"),
       });
       assert.deepEqual(
-        yield* sessionMcpServers({ agentId: "gemini" }, { COBYTE_ACP_MCP_HTTP: "1" }),
+        yield* sessionMcpServers({ agentId: "gemini" }, { RAYLANE_ACP_MCP_HTTP: "1" }),
         {
           new: stdio("Bearer opened-token"),
           load: stdio("Bearer rotated-token"),
@@ -1628,7 +1628,7 @@ describe("AcpRegistryAdapterV2", () => {
         commandArgs: ["acp"],
       };
       // Command Code is not Copilot: no deferred tool-exposure header.
-      assert.deepEqual(yield* sessionMcpServers(commandCode, { COBYTE_ACP_MCP_HTTP: "1" }), {
+      assert.deepEqual(yield* sessionMcpServers(commandCode, { RAYLANE_ACP_MCP_HTTP: "1" }), {
         new: plainHttp("Bearer opened-token"),
         load: plainHttp("Bearer rotated-token"),
       });
@@ -1640,7 +1640,7 @@ describe("AcpRegistryAdapterV2", () => {
       assert.deepEqual(
         yield* sessionMcpServers(
           { source: "local", commandPath: "C:\\tools\\node.exe", commandArgs: ["agent.mjs"] },
-          { COBYTE_ACP_MCP_HTTP: "1" },
+          { RAYLANE_ACP_MCP_HTTP: "1" },
         ),
         { new: stdio("Bearer opened-token"), load: stdio("Bearer rotated-token") },
       );
@@ -1667,7 +1667,7 @@ describe("AcpRegistryAdapterV2", () => {
       });
       // Several agents can run from one directory at once; the spawn env is how
       // a process the agent starts (an MCP server, a shell tool) finds its own
-      // CoByte thread, the same way Claude and Codex sessions do.
+      // Raylane thread, the same way Claude and Codex sessions do.
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
       const spawnEnvironments: Array<Record<string, unknown> | undefined> = [];
       const capturingSpawner = ChildProcessSpawner.make((command) =>
@@ -1694,7 +1694,7 @@ describe("AcpRegistryAdapterV2", () => {
                   spawn: {
                     command: process.execPath,
                     args: [mockAgentPath],
-                    env: { COBYTE_ACP_SESSION_LIFECYCLE: "1" },
+                    env: { RAYLANE_ACP_SESSION_LIFECYCLE: "1" },
                   },
                 }),
             }),
@@ -1717,12 +1717,12 @@ describe("AcpRegistryAdapterV2", () => {
       );
       yield* withCapturedSpawns(runtime.ensureThread({ threadId, modelSelection, runtimePolicy }));
       const agentEnvironment = spawnEnvironments.find(
-        (environment) => environment?.COBYTE_ACP_SESSION_LIFECYCLE === "1",
+        (environment) => environment?.RAYLANE_ACP_SESSION_LIFECYCLE === "1",
       );
       assert.isDefined(agentEnvironment, "the agent itself must have been spawned");
-      assert.equal(agentEnvironment?.COBYTE_THREAD_ID, "thread-acp-registry-thread-env");
-      assert.equal(agentEnvironment?.COBYTE_ACP_MCP_ENDPOINT, endpoint);
-      assert.equal(agentEnvironment?.COBYTE_ACP_MCP_AUTHORIZATION, "Bearer thread-env-token");
+      assert.equal(agentEnvironment?.RAYLANE_THREAD_ID, "thread-acp-registry-thread-env");
+      assert.equal(agentEnvironment?.RAYLANE_ACP_MCP_ENDPOINT, endpoint);
+      assert.equal(agentEnvironment?.RAYLANE_ACP_MCP_AUTHORIZATION, "Bearer thread-env-token");
     }).pipe(Effect.provide(layerTest)),
   );
 
@@ -1739,11 +1739,11 @@ describe("AcpRegistryAdapterV2", () => {
             type: "text",
             text:
               ordinal === 1
-                ? cobyteAcpPromptWithInstructions({
+                ? raylaneAcpPromptWithInstructions({
                     prompt: "test prompt",
                     state: {
                       interactionMode: "default",
-                      hasCoByteMcp: false,
+                      hasRaylaneMcp: false,
                       hasDeviceTools: false,
                     },
                   })
@@ -3491,7 +3491,7 @@ describe("AcpRegistryAdapterV2", () => {
               event.turnItem.nativeItemRef?.nativeId ===
                 "agent-1:session:grandchild:tool:terminal-tool" &&
               event.turnItem.threadId === row.subagent.childThreadId &&
-              event.turnItem.toolName === "cobyte.orchestrator_capabilities",
+              event.turnItem.toolName === "raylane.orchestrator_capabilities",
           ),
           "embedded agent-terminal commands preserve nested MCP identity",
         );

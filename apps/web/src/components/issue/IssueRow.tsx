@@ -1,4 +1,4 @@
-import type { EnvironmentIssueEntry } from "@cobyte/client-runtime/issue-list";
+import type { EnvironmentIssueEntry } from "@raylane/client-runtime/issue-list";
 import { MessageSquareIcon } from "lucide-react";
 import { memo } from "react";
 

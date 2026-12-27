@@ -1,5 +1,5 @@
-import type { SourceControlProviderAuth } from "@cobyte/contracts";
-import type { HostCredentialSettings } from "@cobyte/client-runtime/source-control-clients";
+import type { SourceControlProviderAuth } from "@raylane/contracts";
+import type { HostCredentialSettings } from "@raylane/client-runtime/source-control-clients";
 
 export type DiscoveredAccount = NonNullable<SourceControlProviderAuth["accounts"]>[number];
 

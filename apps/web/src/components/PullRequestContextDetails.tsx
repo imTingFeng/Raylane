@@ -1,5 +1,5 @@
-import type { PullRequestContextMetadata } from "@cobyte/contracts";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
+import type { PullRequestContextMetadata } from "@raylane/contracts";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
 import { useGT, useMessages } from "gt-react";
 import { ArrowRightIcon } from "lucide-react";
 

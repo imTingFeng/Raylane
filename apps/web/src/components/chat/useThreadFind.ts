@@ -1,6 +1,6 @@
-import type { InlineSkill } from "@cobyte/shared/inlineSkills";
-import type { OrchestrationV2SearchThreadResult, ScopedThreadRef } from "@cobyte/contracts";
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
+import type { InlineSkill } from "@raylane/shared/inlineSkills";
+import type { OrchestrationV2SearchThreadResult, ScopedThreadRef } from "@raylane/contracts";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { orchestrationEnvironment } from "~/state/orchestration";
 import { useRenderedAppearance } from "~/hooks/useTheme";
@@ -195,13 +195,13 @@ export function useThreadFind({
       }));
     }
   });
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- reruns a live refresh that was coalesced behind a server search once that search settles
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- reruns a live refresh that was coalesced behind a server search once that search settles
   useEffect(() => {
     if (!refreshAfterSearchRef.current || remote.isPending) return;
     refreshAfterSearchRef.current = false;
     if (!remote.error) refreshLiveResults();
   }, [remote.isPending, remote.error]);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- starts a debounce timer to refresh find results when streamed thread content changes
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- starts a debounce timer to refresh find results when streamed thread content changes
   useEffect(() => {
     if (lastContentRef.current === content) return;
     lastContentRef.current = content;
@@ -211,7 +211,7 @@ export function useThreadFind({
       refreshLiveResults();
     }, 300);
   }, [content, isOpen, state.query]);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- clears the pending refresh timer when the thread, open state or query changes
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- clears the pending refresh timer when the thread, open state or query changes
   useEffect(() => {
     if (!isOpen || threadKey === null || !state.query.trim()) return;
     return () => {

@@ -5,7 +5,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
-import * as NodeSqliteClient from "@cobyte/shared/nodeSqliteClient";
+import * as NodeSqliteClient from "@raylane/shared/nodeSqliteClient";
 
 import {
   IsoDateTime,
@@ -14,9 +14,9 @@ import {
   RunId,
   ThreadId,
   TurnItemId,
-} from "@cobyte/contracts";
-import type { SubtaskSummaryGenerationResult } from "@cobyte/provider-core/server/textGeneration";
-import { SubtaskSummaryOutputSchema } from "@cobyte/provider-core/server/textGenerationPrompts";
+} from "@raylane/contracts";
+import type { SubtaskSummaryGenerationResult } from "@raylane/provider-core/server/textGeneration";
+import { SubtaskSummaryOutputSchema } from "@raylane/provider-core/server/textGenerationPrompts";
 
 import {
   PersistenceDecodeError,
@@ -151,7 +151,7 @@ export interface SubtaskSummaryCacheRepositoryShape {
 export class SubtaskSummaryCacheRepository extends Context.Service<
   SubtaskSummaryCacheRepository,
   SubtaskSummaryCacheRepositoryShape
->()("cobyte/persistence/SubtaskSummaryCache/SubtaskSummaryCacheRepository") {}
+>()("raylane/persistence/SubtaskSummaryCache/SubtaskSummaryCacheRepository") {}
 
 const make = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;

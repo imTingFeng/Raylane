@@ -1,5 +1,5 @@
 {
-  "name": "@cobyte/secret-provider-core",
+  "name": "@raylane/secret-provider-core",
   "private": true,
   "type": "module",
   "exports": {
@@ -21,7 +21,7 @@
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
-    "@cobyte/contracts": "workspace:*",
+    "@raylane/contracts": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

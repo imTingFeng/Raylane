@@ -1,7 +1,7 @@
 // @effect-diagnostics nodeBuiltinImport:off globalTimers:off -- Exercise real Node HTTP trickle server timeouts in unit test.
 import * as NodeHttp from "node:http";
 import { describe, expect, it } from "vite-plus/test";
-import { beginPair, sealRequest } from "@cobyte/surface-bridge/remote";
+import { beginPair, sealRequest } from "@raylane/surface-bridge/remote";
 import {
   RemoteGateway,
   classifyRelayTransportKind,
@@ -20,10 +20,10 @@ describe("remote gateway multi-transport diagnostics", () => {
     ).toBe("wss://relay.example.com");
     expect(sanitizeDiagnosticEndpoint("javascript:alert(1)")).toBeNull();
 
-    expect(validateRelayUrlPolicy("wss://cobyte-relay.example.workers.dev")).toMatchObject({
+    expect(validateRelayUrlPolicy("wss://raylane-relay.example.workers.dev")).toMatchObject({
       valid: true,
-      wsOrigin: "wss://cobyte-relay.example.workers.dev",
-      httpOrigin: "https://cobyte-relay.example.workers.dev",
+      wsOrigin: "wss://raylane-relay.example.workers.dev",
+      httpOrigin: "https://raylane-relay.example.workers.dev",
       tlsRequired: true,
     });
     expect(validateRelayUrlPolicy("ws://127.0.0.1:8787")).toMatchObject({
@@ -40,13 +40,13 @@ describe("remote gateway multi-transport diagnostics", () => {
     expect(classifyRelayTransportKind("wss://my-relay.demo.workers.dev")).toBe("cloudflare-relay");
     expect(
       classifyRelayTransportKind("wss://relay.example.com", {
-        "x-cobyte-relay-impl": "cloudflare-worker",
+        "x-raylane-relay-impl": "cloudflare-worker",
       }),
     ).toBe("cloudflare-relay");
-    // A Go relay behind Cloudflare CDN carries cf-ray, so explicit x-cobyte-relay-impl must win.
+    // A Go relay behind Cloudflare CDN carries cf-ray, so explicit x-raylane-relay-impl must win.
     expect(
       classifyRelayTransportKind("wss://relay.example.com", {
-        "x-cobyte-relay-impl": "go",
+        "x-raylane-relay-impl": "go",
         "cf-ray": "9abc-SJC",
         server: "cloudflare",
       }),
@@ -96,7 +96,7 @@ describe("remote gateway multi-transport diagnostics", () => {
           headers: {
             "cache-control": "no-store",
             "content-security-policy": "default-src 'self'",
-            "x-cobyte-relay-impl": "cloudflare-worker",
+            "x-raylane-relay-impl": "cloudflare-worker",
             "cf-ray": "abc123-LAX",
           },
           bodyText: "ok\n",
@@ -118,7 +118,7 @@ describe("remote gateway multi-transport diagnostics", () => {
       ) {
         return { ok: false, status: 405, headers: {}, bodyText: "", rttMs: 23.0 };
       }
-      if (req.url === "https://devbox.tailnet.ts.net/.well-known/cobyte/environment") {
+      if (req.url === "https://devbox.tailnet.ts.net/.well-known/raylane/environment") {
         return {
           ok: true,
           status: 200,
@@ -233,7 +233,7 @@ describe("remote gateway multi-transport diagnostics", () => {
           headers: {
             "cache-control": "no-store",
             "content-security-policy": "default-src 'self'",
-            "x-cobyte-relay-impl": "go",
+            "x-raylane-relay-impl": "go",
           },
           bodyText: "ok\n",
           rttMs: 14,
@@ -245,7 +245,7 @@ describe("remote gateway multi-transport diagnostics", () => {
       if (req.method === "OPTIONS" || req.method === "POST") {
         return { ok: false, status: 405, headers: {}, bodyText: "", rttMs: 12 };
       }
-      if (req.url === "https://devbox.tailnet.ts.net/.well-known/cobyte/environment") {
+      if (req.url === "https://devbox.tailnet.ts.net/.well-known/raylane/environment") {
         return {
           ok: false,
           status: 404,
@@ -324,7 +324,7 @@ describe("remote gateway multi-transport diagnostics", () => {
       },
       authorizeEgress: async () => ({ allowed: true }),
       probeHttp: async (req) => {
-        if (req.url === "https://devbox.tailnet.ts.net/.well-known/cobyte/environment") {
+        if (req.url === "https://devbox.tailnet.ts.net/.well-known/raylane/environment") {
           return {
             ok: true,
             status: 200,
@@ -353,7 +353,7 @@ describe("remote gateway multi-transport diagnostics", () => {
     expect(mismatchedTailscale).toMatchObject({
       status: "degraded",
     });
-    expect(mismatchedTailscale?.detail).toContain("different CoByte host environment");
+    expect(mismatchedTailscale?.detail).toContain("different Raylane host environment");
   });
 
   it("enforces wall-clock probe deadlines on trickling servers and blocks literal metadata IPs before connecting", async () => {

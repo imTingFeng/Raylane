@@ -108,7 +108,7 @@ vi.mock("react", async (importOriginal) => {
 });
 
 import { App } from "./App";
-import { CobyteIosBridge, DEFAULT_BRIDGE_TIMEOUT_MS, type BridgeTransport } from "./bridge";
+import { RaylaneIosBridge, DEFAULT_BRIDGE_TIMEOUT_MS, type BridgeTransport } from "./bridge";
 import { extractSnippetFromLines, parseUnifiedDiff, toggleLineSelection } from "./diffParser";
 import {
   getWorkbenchTabTitle,
@@ -138,14 +138,14 @@ function createMockTransport() {
   return { sent, transport };
 }
 
-describe("CobyteIosBridge", () => {
+describe("RaylaneIosBridge", () => {
   afterEach(() => {
     vi.useRealTimers();
   });
 
   it("emits bridge.ready and correlates gateway.op requests with bridge.reply responses", async () => {
     const { sent, transport } = createMockTransport();
-    const bridge = new CobyteIosBridge({ transport });
+    const bridge = new RaylaneIosBridge({ transport });
 
     expect(bridge.notifyReady()).toBe(true);
     expect(sent[0]).toEqual({ type: "bridge.ready" });
@@ -177,7 +177,7 @@ describe("CobyteIosBridge", () => {
 
   it("rejects gateway.op when Swift returns an error reply", async () => {
     const { sent, transport } = createMockTransport();
-    const bridge = new CobyteIosBridge({ transport });
+    const bridge = new RaylaneIosBridge({ transport });
 
     const pending = bridge.rpcCall("server.getSettings");
     const reqMsg = sent[0];
@@ -199,7 +199,7 @@ describe("CobyteIosBridge", () => {
   it("cleans up pending gateway.op requests after the 25s timeout", async () => {
     vi.useFakeTimers();
     const { transport } = createMockTransport();
-    const bridge = new CobyteIosBridge({ transport, initialContext: { locale: "en" } });
+    const bridge = new RaylaneIosBridge({ transport, initialContext: { locale: "en" } });
 
     const pending = bridge.gatewayOp("fs.ops", { action: "list", projectId: "proj-1" });
     const caught = pending.catch((err: unknown) => err);
@@ -213,22 +213,22 @@ describe("CobyteIosBridge", () => {
     expect(bridge.getPendingCount()).toBe(0);
   });
 
-  it("updates workbench context via window.__COBYTE_IOS_RECEIVE__ and emits outbound workbench actions", () => {
+  it("updates workbench context via window.__RAYLANE_IOS_RECEIVE__ and emits outbound workbench actions", () => {
     const { sent, transport } = createMockTransport();
-    const bridge = new CobyteIosBridge({ transport, initialContext: { locale: "en" } });
-    const fakeWindow: { __COBYTE_IOS_RECEIVE__?: (msg: InboundBridgeMessage) => void } = {};
+    const bridge = new RaylaneIosBridge({ transport, initialContext: { locale: "en" } });
+    const fakeWindow: { __RAYLANE_IOS_RECEIVE__?: (msg: InboundBridgeMessage) => void } = {};
     const detach = bridge.attachToWindow(fakeWindow);
     let changeCount = 0;
     const unsubscribe = bridge.subscribe(() => {
       changeCount += 1;
     });
 
-    fakeWindow.__COBYTE_IOS_RECEIVE__?.({
+    fakeWindow.__RAYLANE_IOS_RECEIVE__?.({
       type: "context.update",
       activeTab: "files",
       detentLevel: "large",
       projectId: "proj-42",
-      projectTitle: "CoByte",
+      projectTitle: "Raylane",
       worktreePath: "/repo/wt",
       branch: "develop",
       threadId: "thread-9",
@@ -242,7 +242,7 @@ describe("CobyteIosBridge", () => {
       activeTab: "files",
       detentLevel: "large",
       projectId: "proj-42",
-      projectTitle: "CoByte",
+      projectTitle: "Raylane",
       worktreePath: "/repo/wt",
       branch: "develop",
       threadId: "thread-9",
@@ -253,7 +253,7 @@ describe("CobyteIosBridge", () => {
       locale: "en",
     });
 
-    fakeWindow.__COBYTE_IOS_RECEIVE__?.({
+    fakeWindow.__RAYLANE_IOS_RECEIVE__?.({
       type: "context.update",
       detentLevel: "peek",
       isOnline: false,
@@ -294,7 +294,7 @@ describe("CobyteIosBridge", () => {
 
     unsubscribe();
     detach();
-    expect(fakeWindow.__COBYTE_IOS_RECEIVE__).toBeUndefined();
+    expect(fakeWindow.__RAYLANE_IOS_RECEIVE__).toBeUndefined();
   });
 });
 
@@ -389,7 +389,7 @@ describe("buildSandboxedHtml", () => {
   const expectedCsp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:;" />`;
 
   it("injects CSP and non-configurable window.webkit neutralization before untrusted fragment scripts", () => {
-    const untrusted = `<div>Chart</div><script>window.webkit.messageHandlers.cobyteBridge.postMessage({type:"gateway.op"})</script>`;
+    const untrusted = `<div>Chart</div><script>window.webkit.messageHandlers.raylaneBridge.postMessage({type:"gateway.op"})</script>`;
     const srcDoc = buildSandboxedHtml(untrusted, "nonce-1");
 
     expect(srcDoc).toContain(expectedCsp);
@@ -397,32 +397,32 @@ describe("buildSandboxedHtml", () => {
     expect(srcDoc).toContain(
       'Object.defineProperty(window,"webkit",{value:undefined,writable:false,configurable:false})',
     );
-    expect(srcDoc.indexOf(expectedCsp)).toBeLessThan(srcDoc.indexOf("cobyteBridge"));
-    expect(srcDoc.indexOf("delete window.webkit;")).toBeLessThan(srcDoc.indexOf("cobyteBridge"));
+    expect(srcDoc.indexOf(expectedCsp)).toBeLessThan(srcDoc.indexOf("raylaneBridge"));
+    expect(srcDoc.indexOf("delete window.webkit;")).toBeLessThan(srcDoc.indexOf("raylaneBridge"));
     expect(srcDoc).toContain('"nonce-1"');
   });
 
   it("hardens full HTML documents with and without a <head> tag before any untrusted script runs", () => {
-    const withHead = `<!doctype html><html><head><script>window.webkit.messageHandlers.cobyteBridge.postMessage({})</script></head><body><p>Hi</p></body></html>`;
+    const withHead = `<!doctype html><html><head><script>window.webkit.messageHandlers.raylaneBridge.postMessage({})</script></head><body><p>Hi</p></body></html>`;
     const hardenedWithHead = buildSandboxedHtml(withHead, "nonce-2");
 
     expect(hardenedWithHead).toContain(expectedCsp);
     expect(hardenedWithHead.indexOf(expectedCsp)).toBeLessThan(
-      hardenedWithHead.indexOf("cobyteBridge"),
+      hardenedWithHead.indexOf("raylaneBridge"),
     );
     expect(hardenedWithHead.indexOf("delete window.webkit;")).toBeLessThan(
-      hardenedWithHead.indexOf("cobyteBridge"),
+      hardenedWithHead.indexOf("raylaneBridge"),
     );
 
-    const withoutHead = `<!doctype html><html><body><script>window.webkit.messageHandlers.cobyteBridge.postMessage({})</script></body></html>`;
+    const withoutHead = `<!doctype html><html><body><script>window.webkit.messageHandlers.raylaneBridge.postMessage({})</script></body></html>`;
     const hardenedWithoutHead = buildSandboxedHtml(withoutHead, "nonce-3");
 
     expect(hardenedWithoutHead).toContain(expectedCsp);
     expect(hardenedWithoutHead.indexOf(expectedCsp)).toBeLessThan(
-      hardenedWithoutHead.indexOf("cobyteBridge"),
+      hardenedWithoutHead.indexOf("raylaneBridge"),
     );
     expect(hardenedWithoutHead.indexOf("delete window.webkit;")).toBeLessThan(
-      hardenedWithoutHead.indexOf("cobyteBridge"),
+      hardenedWithoutHead.indexOf("raylaneBridge"),
     );
   });
 
@@ -464,7 +464,7 @@ describe("buildSandboxedHtml", () => {
     for (const testCase of cases) {
       const srcDoc = buildSandboxedHtml(testCase.input, "adv-nonce");
       expect(
-        srcDoc.startsWith('<!doctype html><html data-cobyte-theme="dark"><head>'),
+        srcDoc.startsWith('<!doctype html><html data-raylane-theme="dark"><head>'),
         testCase.name,
       ).toBe(true);
 
@@ -532,16 +532,16 @@ describe("ios-embed i18n and live locale sync", () => {
     expect(getWorkbenchTabTitle("serverSettings", "zh-Hans")).toBe("服务端设置");
   });
 
-  it("reads initial locale from window.__COBYTE_IOS_ENV__ and renders English default then switches live to zh-Hans on context.update", () => {
+  it("reads initial locale from window.__RAYLANE_IOS_ENV__ and renders English default then switches live to zh-Hans on context.update", () => {
     vi.stubGlobal("navigator", { language: "en-US", languages: ["en-US"] });
 
     const { transport } = createMockTransport();
-    const bridge = new CobyteIosBridge({ transport });
+    const bridge = new RaylaneIosBridge({ transport });
     const fakeWindow: {
-      __COBYTE_IOS_ENV__?: IosEmbedBootstrapEnv;
-      __COBYTE_IOS_RECEIVE__?: (msg: InboundBridgeMessage) => void;
+      __RAYLANE_IOS_ENV__?: IosEmbedBootstrapEnv;
+      __RAYLANE_IOS_RECEIVE__?: (msg: InboundBridgeMessage) => void;
     } = {
-      __COBYTE_IOS_ENV__: { platform: "ios-native-cockpit", version: "1.0", locale: "en-US" },
+      __RAYLANE_IOS_ENV__: { platform: "ios-native-cockpit", version: "1.0", locale: "en-US" },
     };
     const detach = bridge.attachToWindow(fakeWindow);
     let updates = 0;
@@ -558,7 +558,7 @@ describe("ios-embed i18n and live locale sync", () => {
     expect(enGitHtml).toContain('aria-label="Close workbench"');
 
     // Live switch to zh-Hans via context.update without reloading
-    fakeWindow.__COBYTE_IOS_RECEIVE__?.({
+    fakeWindow.__RAYLANE_IOS_RECEIVE__?.({
       type: "context.update",
       locale: "zh-Hans",
     });
@@ -574,7 +574,7 @@ describe("ios-embed i18n and live locale sync", () => {
     expect(zhGitHtml).toContain('aria-label="关闭工作台"');
 
     // Verify other surfaces & peek strip reflect live zh-Hans locale immediately
-    fakeWindow.__COBYTE_IOS_RECEIVE__?.({
+    fakeWindow.__RAYLANE_IOS_RECEIVE__?.({
       type: "context.update",
       activeTab: "serverSettings",
     });
@@ -583,7 +583,7 @@ describe("ios-embed i18n and live locale sync", () => {
     expect(zhSettingsHtml).toContain("主机配置");
     expect(zhSettingsHtml).toContain("模型提供方与自定义端点");
 
-    fakeWindow.__COBYTE_IOS_RECEIVE__?.({
+    fakeWindow.__RAYLANE_IOS_RECEIVE__?.({
       type: "context.update",
       activeTab: "controlCenter",
       detentLevel: "peek",
@@ -594,12 +594,12 @@ describe("ios-embed i18n and live locale sync", () => {
     expect(zhPeekHtml).toContain("0 个插件运行中");
 
     // Verify bootstrap env zh-CN initializes directly to zh-Hans
-    const zhBridge = new CobyteIosBridge({ transport });
+    const zhBridge = new RaylaneIosBridge({ transport });
     const zhWindow: {
-      __COBYTE_IOS_ENV__?: IosEmbedBootstrapEnv;
-      __COBYTE_IOS_RECEIVE__?: (msg: InboundBridgeMessage) => void;
+      __RAYLANE_IOS_ENV__?: IosEmbedBootstrapEnv;
+      __RAYLANE_IOS_RECEIVE__?: (msg: InboundBridgeMessage) => void;
     } = {
-      __COBYTE_IOS_ENV__: { platform: "ios-native-cockpit", locale: "zh-CN" },
+      __RAYLANE_IOS_ENV__: { platform: "ios-native-cockpit", locale: "zh-CN" },
     };
     const detachZh = zhBridge.attachToWindow(zhWindow);
     expect(zhBridge.locale).toBe("zh-Hans");
@@ -793,13 +793,13 @@ describe("ios-embed i18n and live locale sync", () => {
     };
 
     const fakeWindow: {
-      __COBYTE_IOS_ENV__?: IosEmbedBootstrapEnv;
-      __COBYTE_IOS_RECEIVE__?: (msg: InboundBridgeMessage) => void;
+      __RAYLANE_IOS_ENV__?: IosEmbedBootstrapEnv;
+      __RAYLANE_IOS_RECEIVE__?: (msg: InboundBridgeMessage) => void;
     } = {
-      __COBYTE_IOS_ENV__: { platform: "ios-native-cockpit", version: "1.0", locale: "en-US" },
+      __RAYLANE_IOS_ENV__: { platform: "ios-native-cockpit", version: "1.0", locale: "en-US" },
     };
 
-    let bridge!: CobyteIosBridge;
+    let bridge!: RaylaneIosBridge;
     const sent: OutboundBridgeMessage[] = [];
     const pendingReplies = new Set<Promise<void>>();
     const drainReplies = async (): Promise<void> => {
@@ -901,7 +901,7 @@ describe("ios-embed i18n and live locale sync", () => {
       },
     };
 
-    bridge = new CobyteIosBridge({
+    bridge = new RaylaneIosBridge({
       transport,
       initialContext: {
         activeTab: "controlCenter",
@@ -952,7 +952,7 @@ describe("ios-embed i18n and live locale sync", () => {
       );
 
       // Dispatch context.update switching locale en -> zh-Hans while error & draft are visible
-      fakeWindow.__COBYTE_IOS_RECEIVE__?.({ type: "context.update", locale: "zh-Hans" });
+      fakeWindow.__RAYLANE_IOS_RECEIVE__?.({ type: "context.update", locale: "zh-Hans" });
       await settle();
 
       const zhErrorText = collectText(mounted.getTree());
@@ -965,7 +965,7 @@ describe("ios-embed i18n and live locale sync", () => {
       );
 
       // Switch back zh-Hans -> en and verify error + unsaved draft remain intact
-      fakeWindow.__COBYTE_IOS_RECEIVE__?.({ type: "context.update", locale: "en" });
+      fakeWindow.__RAYLANE_IOS_RECEIVE__?.({ type: "context.update", locale: "en" });
       await settle();
 
       const enErrorText = collectText(mounted.getTree());
@@ -988,7 +988,7 @@ describe("ios-embed i18n and live locale sync", () => {
       expect(collectText(mounted.getTree())).toContain("Hot-reloaded plugins from plugins.yml.");
 
       // Switch en -> zh-Hans -> en and verify success notice updates live in both directions
-      fakeWindow.__COBYTE_IOS_RECEIVE__?.({ type: "context.update", locale: "zh-Hans" });
+      fakeWindow.__RAYLANE_IOS_RECEIVE__?.({ type: "context.update", locale: "zh-Hans" });
       await settle();
       expect(collectText(mounted.getTree())).toContain("已从 plugins.yml 热重载插件。");
       expect(collectText(mounted.getTree())).not.toContain(
@@ -998,7 +998,7 @@ describe("ios-embed i18n and live locale sync", () => {
         unsavedDraft,
       );
 
-      fakeWindow.__COBYTE_IOS_RECEIVE__?.({ type: "context.update", locale: "en" });
+      fakeWindow.__RAYLANE_IOS_RECEIVE__?.({ type: "context.update", locale: "en" });
       await settle();
       expect(collectText(mounted.getTree())).toContain("Hot-reloaded plugins from plugins.yml.");
       expect(findElement(mounted.getTree(), (el) => el.type === "textarea")?.props.value).toBe(
@@ -1006,7 +1006,7 @@ describe("ios-embed i18n and live locale sync", () => {
       );
 
       // Switch to FilesSurface, open src/app.ts, cite a line range, and verify cite notice re-localizes live
-      fakeWindow.__COBYTE_IOS_RECEIVE__?.({ type: "context.update", activeTab: "files" });
+      fakeWindow.__RAYLANE_IOS_RECEIVE__?.({ type: "context.update", activeTab: "files" });
       await settle();
 
       const fileRow = findElement(
@@ -1043,13 +1043,13 @@ describe("ios-embed i18n and live locale sync", () => {
       expect(collectText(mounted.getTree())).toContain("Cited @src/app.ts:L2-L3");
       expect(sent.some((msg) => msg.type === "workbench.cite")).toBe(true);
 
-      fakeWindow.__COBYTE_IOS_RECEIVE__?.({ type: "context.update", locale: "zh-Hans" });
+      fakeWindow.__RAYLANE_IOS_RECEIVE__?.({ type: "context.update", locale: "zh-Hans" });
       await settle();
       expect(collectText(mounted.getTree())).toContain("已引用 @src/app.ts:L2-L3");
       expect(collectText(mounted.getTree())).not.toContain("Cited @src/app.ts:L2-L3");
       expect(collectText(mounted.getTree())).toContain("src/app.ts");
 
-      fakeWindow.__COBYTE_IOS_RECEIVE__?.({ type: "context.update", locale: "en" });
+      fakeWindow.__RAYLANE_IOS_RECEIVE__?.({ type: "context.update", locale: "en" });
       await settle();
       expect(collectText(mounted.getTree())).toContain("Cited @src/app.ts:L2-L3");
     } finally {

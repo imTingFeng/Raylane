@@ -1,6 +1,6 @@
-import { isListedThreadLineage, type OrchestrationV2ThreadProjection } from "@cobyte/contracts";
-import { COMPACTION_SUGGESTION_MIN_TOKENS } from "@cobyte/shared/claudeCompaction";
-import { derivePendingBackgroundWork } from "@cobyte/shared/orchestrationV2PendingBackgroundWork";
+import { isListedThreadLineage, type OrchestrationV2ThreadProjection } from "@raylane/contracts";
+import { COMPACTION_SUGGESTION_MIN_TOKENS } from "@raylane/shared/claudeCompaction";
+import { derivePendingBackgroundWork } from "@raylane/shared/orchestrationV2PendingBackgroundWork";
 import * as DateTime from "effect/DateTime";
 
 // Claude Code's idleCompaction defaults to 200K and won't go below 100K. Below

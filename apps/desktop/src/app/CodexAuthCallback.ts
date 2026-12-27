@@ -2,4 +2,4 @@ export {
   CodexAuthCallbackError,
   cancelCodexAuthCallback,
   receiveCodexAuthCallback,
-} from "@cobyte/shared/codexAuthCallback";
+} from "@raylane/shared/codexAuthCallback";

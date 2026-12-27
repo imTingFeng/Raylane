@@ -1,4 +1,4 @@
-import type { ThreadId } from "@cobyte/contracts";
+import type { ThreadId } from "@raylane/contracts";
 
 export type CausationChainIntent =
   | "send"

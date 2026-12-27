@@ -4,8 +4,8 @@ import type {
   OrchestrationV2ShellSnapshot,
   OrchestrationV2ShellStreamItem,
   OrchestrationV2ThreadShell,
-} from "@cobyte/contracts";
-import { ProjectId, ProviderInstanceId, ThreadId } from "@cobyte/contracts";
+} from "@raylane/contracts";
+import { ProjectId, ProviderInstanceId, ThreadId } from "@raylane/contracts";
 import type * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";

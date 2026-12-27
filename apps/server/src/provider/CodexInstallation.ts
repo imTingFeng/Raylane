@@ -3,11 +3,11 @@ import {
   ProviderDriverKind,
   type ProviderInstallState,
   type ServerProviderCompatibilityAdvisory,
-} from "@cobyte/contracts";
-import { cliArchiveTarCommand, parseChecksums } from "@cobyte/shared/cliRelease";
-import { compareSemverVersions } from "@cobyte/shared/semver";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { resolveCommandPath, resolveSpawnCommand } from "@cobyte/shared/shell";
+} from "@raylane/contracts";
+import { cliArchiveTarCommand, parseChecksums } from "@raylane/shared/cliRelease";
+import { compareSemverVersions } from "@raylane/shared/semver";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { resolveCommandPath, resolveSpawnCommand } from "@raylane/shared/shell";
 import * as Clock from "effect/Clock";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
@@ -169,7 +169,7 @@ interface CodexInstallationService {
 export class CodexInstallation extends Context.Service<
   CodexInstallation,
   CodexInstallationService
->()("cobyte/provider/CodexInstallation") {
+>()("raylane/provider/CodexInstallation") {
   static readonly layer = Layer.effect(
     CodexInstallation,
     Effect.gen(function* () {
@@ -388,7 +388,7 @@ export const makeCodexInstallation = Effect.fn("makeCodexInstallation")(function
       return executable;
     },
     Effect.mapError(
-      wrapFailure("resolve", "Codex is not installed in CoByte. Install it to continue."),
+      wrapFailure("resolve", "Codex is not installed in Raylane. Install it to continue."),
     ),
   );
   const acquire = Effect.fn("CodexInstallation.acquire")(function* () {

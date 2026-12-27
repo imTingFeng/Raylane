@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * CoByte Internal Release Relay
+ * Raylane Internal Release Relay
  *
  * Zero-dependency Node 22+ HTTP service that authenticates GitHub Actions OIDC
  * staging/promotion uploads and issues per-device bearer tokens for protected
@@ -29,7 +29,7 @@ const DEFAULT_HOST = "127.0.0.1";
 const DEFAULT_PORT = 8788;
 const DEFAULT_OIDC_JWKS_URL = "https://token.actions.githubusercontent.com/.well-known/jwks";
 const DEFAULT_OIDC_ISSUER = "https://token.actions.githubusercontent.com";
-const DEFAULT_OIDC_AUDIENCE = "cobyte-internal-release";
+const DEFAULT_OIDC_AUDIENCE = "raylane-internal-release";
 const DEFAULT_DEVICE_TTL_DAYS = 90;
 const DEFAULT_MAX_UPLOAD_BYTES = 1024 * 1024 * 1024; // 1 GiB
 const DEFAULT_MAX_JSON_BYTES = 256 * 1024; // 256 KiB

@@ -1,6 +1,6 @@
-import { ORCHESTRATION_V2_WS_METHODS } from "@cobyte/contracts";
-import { createOrchestrationEnvironmentAtoms } from "@cobyte/client-runtime/state/orchestration";
-import { createEnvironmentRpcCommand } from "@cobyte/client-runtime/state/runtime";
+import { ORCHESTRATION_V2_WS_METHODS } from "@raylane/contracts";
+import { createOrchestrationEnvironmentAtoms } from "@raylane/client-runtime/state/orchestration";
+import { createEnvironmentRpcCommand } from "@raylane/client-runtime/state/runtime";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 import { environmentShell } from "./shell";

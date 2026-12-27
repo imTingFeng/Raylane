@@ -11,18 +11,18 @@ import {
   type ServerProviderModel,
   type ServerSettings,
   type ServerProviderState,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   normalizeProviderAccentColor,
   resolveProviderInstanceDisplayName,
   shouldShowInstanceBadge,
-} from "@cobyte/client-runtime/state/provider-instance-display";
+} from "@raylane/client-runtime/state/provider-instance-display";
 
 export { normalizeProviderAccentColor, shouldShowInstanceBadge };
 
 /** Placeholder for untargetable drafts. Never persist or dispatch it; disable send until replaced. */
 export const NO_PROVIDER_MODEL_SELECTION: ModelSelection = {
-  instanceId: ProviderInstanceId.make("cobyte_no_provider"),
+  instanceId: ProviderInstanceId.make("raylane_no_provider"),
   model: "",
 };
 

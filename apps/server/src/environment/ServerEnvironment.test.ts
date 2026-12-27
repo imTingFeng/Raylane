@@ -1,6 +1,6 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { ORCHESTRATION_PROTOCOL_VERSION } from "@cobyte/contracts";
+import { ORCHESTRATION_PROTOCOL_VERSION } from "@raylane/contracts";
 import { expect, it } from "@effect/vitest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Deferred from "effect/Deferred";
@@ -9,9 +9,9 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 
-import { DEFAULT_SIGNAL_EXPORT } from "@cobyte/shared/observability";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import * as OtelEnvironment from "@cobyte/shared/otelEnvironment";
+import { DEFAULT_SIGNAL_EXPORT } from "@raylane/shared/observability";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import * as OtelEnvironment from "@raylane/shared/otelEnvironment";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
@@ -82,13 +82,13 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("ServerEnvironmen
       const platform = yield* HostProcess.Platform;
       const baseDir = yield* fs.realPath(yield* fs.makeTempDirectoryScoped());
       const prefix = `${baseDir.replaceAll("\\", "/")}/node`;
-      const entry = `${prefix}/lib/node_modules/t3/dist/bin.mjs`;
-      yield* fs.makeDirectory(`${prefix}/lib/node_modules/t3/dist`, { recursive: true });
+      const entry = `${prefix}/lib/node_modules/raylane/dist/bin.mjs`;
+      yield* fs.makeDirectory(`${prefix}/lib/node_modules/raylane/dist`, { recursive: true });
       yield* fs.makeDirectory(`${prefix}/bin`, { recursive: true });
       yield* fs.writeFileString(entry, "");
       yield* fs.writeFileString(
-        `${prefix}/lib/node_modules/t3/package.json`,
-        '{"name":"t3","version":"0.0.45","bin":{"t3":"./dist/bin.mjs"}}',
+        `${prefix}/lib/node_modules/raylane/package.json`,
+        '{"name":"raylane","version":"0.0.45","bin":{"raylane":"./dist/bin.mjs"}}',
       );
       const config = yield* makeServerConfig(baseDir);
       yield* fs.makeDirectory(config.stateDir, { recursive: true });
@@ -111,7 +111,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("ServerEnvironmen
             ...fs,
             realPath: (file) =>
               fs
-                .realPath(file.replaceAll("\\", "/") === `${prefix}/bin/t3` ? entry : file)
+                .realPath(file.replaceAll("\\", "/") === `${prefix}/bin/raylane` ? entry : file)
                 .pipe(Effect.map((resolved) => resolved.replaceAll("\\", "/"))),
           }),
         );
@@ -191,8 +191,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("ServerEnvironmen
               ConfigProvider.layer(
                 ConfigProvider.fromEnv({
                   env: {
-                    COBYTE_ENVIRONMENT_LABEL: " MacBook ",
-                    COBYTE_ENVIRONMENT_MACHINE_KIND: "laptop",
+                    RAYLANE_ENVIRONMENT_LABEL: " MacBook ",
+                    RAYLANE_ENVIRONMENT_MACHINE_KIND: "laptop",
                   },
                 }),
               ),
@@ -293,6 +293,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("ServerEnvironmen
 
       expect(first.environmentId).toBe(second.environmentId);
       expect(first.orchestrationProtocolVersion).toBe(ORCHESTRATION_PROTOCOL_VERSION);
+      expect(first.runtimeMode).toBe("standalone");
       expect(second.capabilities.repositoryIdentity).toBe(true);
       expect(second.capabilities.connectionProbe).toBe(true);
       expect(second.capabilities.attachmentUploads).toBe(true);

@@ -1,7 +1,7 @@
 import { mFallback, msg } from "gt-i18n";
 import type { MFunctionType } from "gt-i18n/types";
 
-export const PINNED_QUICK_COMMANDS_STORAGE_KEY = "cobyte:pinned-quick-commands:v1";
+export const PINNED_QUICK_COMMANDS_STORAGE_KEY = "raylane:pinned-quick-commands:v1";
 export const PINNED_QUICK_COMMANDS_VERSION = 1;
 export const PINNED_QUICK_COMMAND_LABEL_MAX_LENGTH = 40;
 export const PINNED_QUICK_COMMAND_DESCRIPTION_MAX_LENGTH = 160;
@@ -60,7 +60,7 @@ export type BuiltinQuickCommandKey =
   | "builtin.scratchpad"
   | "builtin.review-changes"
   | "builtin.context-xray"
-  | "builtin.cobyte-guard";
+  | "builtin.raylane-guard";
 
 export interface PinnedQuickCommand {
   readonly id: string;
@@ -104,7 +104,7 @@ const VALID_BUILTIN_KEYS = new Set<string>([
   "builtin.scratchpad",
   "builtin.review-changes",
   "builtin.context-xray",
-  "builtin.cobyte-guard",
+  "builtin.raylane-guard",
 ]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -179,8 +179,8 @@ export function createDefaultPinnedQuickCommands(): readonly PinnedQuickCommand[
       pinned: false,
     },
     {
-      id: "quick-cmd-cobyte-guard",
-      builtinKey: "builtin.cobyte-guard",
+      id: "quick-cmd-raylane-guard",
+      builtinKey: "builtin.raylane-guard",
       label: "",
       kind: "workspace-action",
       actionId: "open-control-center-plugins",
@@ -474,8 +474,8 @@ export function resolveQuickCommandLabel(
       return resolve(msg("Review changes"));
     case "builtin.context-xray":
       return resolve(msg("Context X-Ray"));
-    case "builtin.cobyte-guard":
-      return resolve(msg("CoByte Guard"));
+    case "builtin.raylane-guard":
+      return resolve(msg("Raylane Guard"));
     default:
       return command.label;
   }

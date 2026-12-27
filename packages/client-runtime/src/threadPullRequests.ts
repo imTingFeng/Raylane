@@ -1,18 +1,18 @@
-import { makeThreadPullRequests } from "@cobyte/source-control-core/shared/threadPullRequests";
+import { makeThreadPullRequests } from "@raylane/source-control-core/shared/threadPullRequests";
 
 import { sourceControlClients } from "./sourceControlClients.ts";
 
 export {
   threadPullRequestSearchTerms,
   visibleThreadPullRequests,
-} from "@cobyte/shared/threadPullRequests";
+} from "@raylane/shared/threadPullRequests";
 export {
   pullRequestListLines,
   type PullRequestListLine,
   type ThreadCurrentPullRequest,
   type ThreadPullRequestBadge,
   type ThreadPullRequestChain,
-} from "@cobyte/source-control-core/shared/threadPullRequests";
+} from "@raylane/source-control-core/shared/threadPullRequests";
 
 export const {
   normalizeThreadPullRequestKey,

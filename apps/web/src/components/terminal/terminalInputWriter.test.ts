@@ -1,4 +1,4 @@
-import { TerminalWriteInput } from "@cobyte/contracts";
+import { TerminalWriteInput } from "@raylane/contracts";
 import * as Schema from "effect/Schema";
 import { describe, expect, it, vi } from "vite-plus/test";
 

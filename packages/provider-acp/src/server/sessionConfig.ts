@@ -1,4 +1,4 @@
-import type { ProviderOptionChoice, ProviderOptionDescriptor } from "@cobyte/contracts";
+import type { ProviderOptionChoice, ProviderOptionDescriptor } from "@raylane/contracts";
 import type * as EffectAcpSchema from "effect-acp/compat";
 
 import type { AcpSessionModeState } from "./runtimeModel.ts";
@@ -67,7 +67,7 @@ export function acpProviderOptionDescriptors(input: {
   let hasModeCategory = false;
 
   for (const option of input.configOptions ?? []) {
-    // Model and collaboration_mode choices use T3 model and interaction controls.
+    // Model and collaboration_mode choices use Raylane model and interaction controls.
     if (option.category === "model" || option.category === "collaboration_mode") {
       continue;
     }

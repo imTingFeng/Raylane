@@ -1,4 +1,4 @@
-import type { PullRequestReviewPosition } from "@cobyte/contracts";
+import type { PullRequestReviewPosition } from "@raylane/contracts";
 
 import { HUNK_HEADER, headerPath } from "./pullRequestReviewGuideNormalize.ts";
 

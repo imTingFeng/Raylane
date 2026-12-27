@@ -1,4 +1,4 @@
-import { injectHtmlRenderBootstrap } from "@cobyte/shared/htmlRender";
+import { injectHtmlRenderBootstrap } from "@raylane/shared/htmlRender";
 import { HtmlRenderDocument } from "../files/BrowserDocumentFrame";
 import { AudioPreview } from "../files/AudioPreview";
 import { cdp, page, userEvent } from "vite-plus/test/browser";
@@ -16,7 +16,7 @@ import {
   ScheduledTaskId,
   ThreadId,
   type OrchestrationV2Subagent,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { type LegendListRef } from "@legendapp/list/react";
 import {
   createRef,
@@ -46,8 +46,8 @@ import { ViewedImagesTimelineRow } from "./TimelineWorkEntryRow";
 import { THOUGHT_PREVIEW_MAX_LENGTH, thoughtPreviewMarkdown } from "./TimelineWorkEntryRow.logic";
 import { wordsHast } from "~/markdown/wordsHast";
 import { TimelineRowCtx } from "./timelineRowContext";
-import { searchableMessageSegments } from "@cobyte/shared/threadFindText";
-import { countThreadSearchOccurrences } from "@cobyte/shared/threadSearch";
+import { searchableMessageSegments } from "@raylane/shared/threadFindText";
+import { countThreadSearchOccurrences } from "@raylane/shared/threadSearch";
 import { collectThreadFindRanges } from "./threadFindHighlights";
 import { toastManager } from "../ui/toast";
 import type { CitedHistory } from "./citationProcedure";
@@ -56,8 +56,8 @@ import { rememberTimelinePosition } from "./timelineScrollAnchoring";
 import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
   decodeComposerContextFragment,
-} from "@cobyte/shared/composerContextClipboard";
-import { collectComposerContextReferences } from "@cobyte/shared/composerContextReferences";
+} from "@raylane/shared/composerContextClipboard";
+import { collectComposerContextReferences } from "@raylane/shared/composerContextReferences";
 import { useThreadTaskNavigation } from "./threadTaskNavigation";
 
 const environmentQuery = vi.hoisted(() => ({
@@ -613,6 +613,28 @@ describe("MessagesTimeline work rows", () => {
 });
 
 describe("MessagesTimeline messages", () => {
+  it("keeps sent text inert even when an explicit rewind action is available", async () => {
+    setup();
+    const runId = RunId.make("click-sent-message");
+    const onRevertToTurnCount = vi.fn();
+    await using screen = await renderTimeline(
+      [message("Select or copy this prompt", { runId, inputIntent: "turn_start" })],
+      {
+        supportsConversationRollback: true,
+        threadStartCheckpointAvailable: true,
+        onRevertToTurnCount,
+      },
+    );
+    const bubble = screen.container.querySelector<HTMLElement>("[data-user-message-bubble]")!;
+    expect(bubble.textContent).toContain("Select or copy this prompt");
+    await click(bubble);
+    await click(bubble.querySelector<HTMLElement>("p") ?? bubble);
+    expect(onRevertToTurnCount).not.toHaveBeenCalled();
+    expect(screen.buttons("Copy message")).toHaveLength(1);
+    await click(screen.button("Edit from here"));
+    expect(onRevertToTurnCount).toHaveBeenCalledTimes(1);
+  });
+
   it("settles when equally long messages have very different rendered heights", async () => {
     const props = baseProps();
     const tall = message("a\n\n".repeat(6000), { role: "assistant" }, "tall");
@@ -1816,7 +1838,7 @@ describe("MessagesTimeline agent messages", () => {
     expect(screen.buttons("Open thread")).toHaveLength(0);
   });
 
-  it("leaves messages sent by CoByte as full bubbles", async () => {
+  it("leaves messages sent by Raylane as full bubbles", async () => {
     setup();
     await using screen = await renderTimeline([
       message(AGENT_MESSAGE, { createdBy: "agent", creationSource: "server" }),
@@ -2246,7 +2268,7 @@ describe("MessagesTimeline thread find", () => {
 
     await screen.rerender(element(0, 2));
     await vi.waitFor(() => {
-      const [match] = CSS.highlights.get("t3-thread-find-active") ?? [];
+      const [match] = CSS.highlights.get("raylane-thread-find-active") ?? [];
       if (!(match instanceof Range)) throw new Error("Missing active match range");
       expect(match.startContainer.parentElement?.closest("td")).toBe(viewport.querySelector("td"));
       expect(match.getBoundingClientRect().left).toBeGreaterThanOrEqual(clip.left - 1);
@@ -2290,7 +2312,7 @@ describe("MessagesTimeline thread find", () => {
       />,
     );
     await vi.waitFor(() => {
-      const [match] = CSS.highlights.get("t3-thread-find-active") ?? [];
+      const [match] = CSS.highlights.get("raylane-thread-find-active") ?? [];
       if (!(match instanceof Range)) throw new Error("Missing active match range");
       const bounds = match.getBoundingClientRect();
       const clip = outerViewport.getBoundingClientRect();

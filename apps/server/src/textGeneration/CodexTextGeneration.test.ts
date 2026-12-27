@@ -4,8 +4,8 @@ import {
   ProviderDriverKind,
   type ModelSelection,
   type ServerProvider,
-} from "@cobyte/contracts";
-import type { ProviderInstance } from "@cobyte/provider-core/server/driver";
+} from "@raylane/contracts";
+import type { ProviderInstance } from "@raylane/provider-core/server/driver";
 import * as ProviderInstallationGate from "../provider/ProviderInstallationGate.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -21,17 +21,17 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
-import { createModelSelection } from "@cobyte/shared/model";
+import { createModelSelection } from "@raylane/shared/model";
 import { expect } from "vite-plus/test";
 
-import { CodexSettings, ProviderInstanceId } from "@cobyte/contracts";
+import { CodexSettings, ProviderInstanceId } from "@raylane/contracts";
 
 import * as ServerConfig from "../config.ts";
 import { makeProcessProbe, processProbeSource } from "../testUtils/processProbe.ts";
 import * as TextGeneration from "./TextGeneration.ts";
 import * as TextGenerators from "./TextGenerators.ts";
 import { makeCodexTextGeneration } from "./CodexTextGeneration.ts";
-import { writeFakeCli } from "@cobyte/provider-testing/fakeCli";
+import { writeFakeCli } from "@raylane/provider-testing/fakeCli";
 const decodeCodexSettings = Schema.decodeSync(CodexSettings);
 
 const DEFAULT_TEST_MODEL_SELECTION = createModelSelection(
@@ -40,7 +40,7 @@ const DEFAULT_TEST_MODEL_SELECTION = createModelSelection(
 );
 
 const layerCodexTextGenerationTest = ServerConfig.ServerConfig.layerTest(process.cwd(), {
-  prefix: "cobyte-codex-text-generation-test-",
+  prefix: "raylane-codex-text-generation-test-",
 }).pipe(Layer.provideMerge(NodeServices.layer));
 
 interface FakeCodexInput {
@@ -216,7 +216,7 @@ function withFakeCodexEnv<A, E, R>(
 ) {
   return Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
-    const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-codex-text-" });
+    const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-codex-text-" });
     const codexPath = yield* makeFakeCodexBinary(tempDir, input);
     const config = decodeCodexSettings({
       binaryPath: codexPath,
@@ -423,11 +423,11 @@ it.layer(layerCodexTextGenerationTest)("CodexTextGeneration", (it) => {
     withFakeCodexEnv(
       {
         output: JSON.stringify({ title: "Remove default shapes" }),
-        launchArgs: `-c 'mcp_servers.cobyte.url="http://127.0.0.1:1/mcp"' -c 'mcp_servers.cobyte.enabled=true'`,
-        mcpServers: [{ name: "cobyte", enabled: true }],
-        requireMcpServersOff: ["cobyte"],
+        launchArgs: `-c 'mcp_servers.raylane.url="http://127.0.0.1:1/mcp"' -c 'mcp_servers.raylane.enabled=true'`,
+        mcpServers: [{ name: "raylane", enabled: true }],
+        requireMcpServersOff: ["raylane"],
         requireArg:
-          "--config features.apps=false --config mcp_servers.cobyte.enabled=false --ephemeral",
+          "--config features.apps=false --config mcp_servers.raylane.enabled=false --ephemeral",
       },
       (textGeneration) =>
         Effect.gen(function* () {
@@ -526,9 +526,9 @@ it.layer(layerCodexTextGenerationTest)("CodexTextGeneration", (it) => {
     ),
   );
 
-  it.effect("identifies codex exec as CoByte", () =>
+  it.effect("identifies codex exec as Raylane", () =>
     withFakeCodexEnv(
-      { output: JSON.stringify({ title: "Live title" }), requireOriginator: "CoByte" },
+      { output: JSON.stringify({ title: "Live title" }), requireOriginator: "Raylane" },
       (textGeneration) =>
         Effect.gen(function* () {
           const result = yield* textGeneration.generateThreadTitle({
@@ -948,7 +948,7 @@ it.layer(layerCodexTextGenerationTest)(
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
           const path = yield* Path.Path;
-          const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "cobyte-codex-strict-" });
+          const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-codex-strict-" });
           const markerPath = path.join(tempDir, "spawned.txt");
           const codexPath = writeFakeCli({
             directory: path.join(tempDir, "bin"),

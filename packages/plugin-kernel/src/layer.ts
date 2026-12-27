@@ -2,7 +2,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import type { PluginRuntimeDescriptor } from "@cobyte/plugin-sdk/manifest";
+import type { PluginRuntimeDescriptor } from "@raylane/plugin-sdk/manifest";
 import { makePluginScopeBroker, type PluginScopeBrokerAdmin } from "./broker.ts";
 import {
   createEgressGuard,
@@ -29,7 +29,7 @@ export interface PluginKernelService {
 }
 
 export class PluginKernel extends Context.Service<PluginKernel, PluginKernelService>()(
-  "@cobyte/plugin-kernel/layer/PluginKernel",
+  "@raylane/plugin-kernel/layer/PluginKernel",
 ) {}
 
 export const makePluginKernel = Effect.fn("pluginKernel.make")(function* () {

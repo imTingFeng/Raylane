@@ -3,8 +3,8 @@ import {
   connectionRouteId,
   connectionRouteLabelText,
   connectionRoutes,
-} from "@cobyte/client-runtime/connection";
-import type { DesktopSshEnvironmentTarget, EnvironmentMachineKind } from "@cobyte/contracts";
+} from "@raylane/client-runtime/connection";
+import type { DesktopSshEnvironmentTarget, EnvironmentMachineKind } from "@raylane/contracts";
 import * as Option from "effect/Option";
 import { msg, useMessages } from "gt-react";
 import type { ReactNode } from "react";
@@ -16,7 +16,7 @@ import { isDesktopLocalConnectionTarget } from "~/connection/desktopLocal";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { m, type MessageResolver } from "../../i18n/messages";
 
-const COBYTE_CONNECT_NAME = "CoByte Connect";
+const RAYLANE_CONNECT_NAME = "Raylane Connect";
 
 export function formatDesktopSshTarget(target: DesktopSshEnvironmentTarget): string {
   const authority = target.username ? `${target.username}@${target.hostname}` : target.hostname;
@@ -42,7 +42,7 @@ export function environmentTransportLabel(
       ? connectionRouteLabelText(routes[0]!, resolve)
       : resolve(msg("via {route}", { route: connectionRouteLabelText(active, resolve) }));
   }
-  if (environment.relayManaged) return COBYTE_CONNECT_NAME;
+  if (environment.relayManaged) return RAYLANE_CONNECT_NAME;
   if (isDesktopLocalConnectionTarget(entry.target)) return "WSL";
   if (
     entry.target._tag === "SshConnectionTarget" &&
@@ -50,6 +50,9 @@ export function environmentTransportLabel(
     entry.profile.value._tag === "SshConnectionProfile"
   ) {
     return `SSH ${formatDesktopSshTarget(entry.profile.value.target)}`;
+  }
+  if (entry.target._tag === "P2pRelayConnectionTarget") {
+    return "Raylane P2P";
   }
   return environment.displayUrl ?? resolve(msg("Remote link"));
 }

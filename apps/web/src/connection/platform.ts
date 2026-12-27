@@ -3,7 +3,7 @@ import {
   ClientCapabilities,
   PlatformConnectionSource,
   Persistence,
-} from "@cobyte/client-runtime/platform";
+} from "@raylane/client-runtime/platform";
 import {
   BearerConnectionCredential,
   BearerConnectionProfile,
@@ -19,20 +19,23 @@ import {
   PrimaryConnectionTarget,
   sshTargetKey,
   Wakeups,
-} from "@cobyte/client-runtime/connection";
-import { bootstrapRemoteBearerSession } from "@cobyte/client-runtime/authorization";
-import { fetchRemoteEnvironmentDescriptor } from "@cobyte/client-runtime/environment";
-import { managedRelayAccountChanges, managedRelaySessionAtom } from "@cobyte/client-runtime/relay";
-import { EnvironmentRpcRequestObserver } from "@cobyte/client-runtime/rpc";
+} from "@raylane/client-runtime/connection";
+import {
+  bootstrapRemoteBearerSession,
+  fetchRemoteSessionState,
+} from "@raylane/client-runtime/authorization";
+import { fetchRemoteEnvironmentDescriptor } from "@raylane/client-runtime/environment";
+import { managedRelayAccountChanges, managedRelaySessionAtom } from "@raylane/client-runtime/relay";
+import { EnvironmentRpcRequestObserver } from "@raylane/client-runtime/rpc";
 import {
   AuthStandardClientScopes,
   type DesktopBridge,
   type DesktopEnvironmentBootstrap,
   type DesktopSshEnvironmentBootstrap,
   type DesktopSshEnvironmentTarget,
-  type EnvironmentId,
+  EnvironmentId,
   PRIMARY_LOCAL_ENVIRONMENT_ID,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -40,6 +43,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Ref from "effect/Ref";
+import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { FetchHttpClient } from "effect/http";
 
@@ -276,7 +280,7 @@ export const provisionDesktopSshEnvironment = Effect.fn(
         reason: "configuration",
         detail: m(
           msg(
-            "{label} runs CoByte {serverVersion}, but this desktop is {appVersion}, and that server could not accept its pairing. Restart the CoByte server on {label} so it runs {appVersion}, then retry.",
+            "{label} runs Raylane {serverVersion}, but this desktop is {appVersion}, and that server could not accept its pairing. Restart the Raylane server on {label} so it runs {appVersion}, then retry.",
             {
               label: descriptor.label,
               serverVersion: descriptor.serverVersion,
@@ -349,7 +353,171 @@ export const prepareDesktopSshEnvironment = Effect.fn("web.connectionPlatform.ss
   },
 );
 
-const ANALYTICS_DEVICE_ID_KEY = "cobyte:analytics-device-id";
+const isConnectionBlockedError = Schema.is(ConnectionBlockedError);
+const isConnectionTransientError = Schema.is(ConnectionTransientError);
+
+function p2pPreparationError(cause: unknown): ConnectionAttemptError {
+  if (isConnectionBlockedError(cause) || isConnectionTransientError(cause)) {
+    return cause;
+  }
+  const message =
+    cause instanceof Error && cause.message.trim().length > 0
+      ? cause.message
+      : String(cause ?? "Failed to open Raylane P2P tunnel.");
+  const lower = message.toLowerCase();
+  if (
+    lower.includes("full control") ||
+    lower.includes("not support full p2p tunneling") ||
+    lower.includes("different machine")
+  ) {
+    return new ConnectionBlockedError({
+      reason: "permission",
+      detail: message,
+    });
+  }
+  if (lower.includes("revoked") || lower.includes("not found")) {
+    return new ConnectionBlockedError({
+      reason: "authentication",
+      detail: message,
+    });
+  }
+  return new ConnectionTransientError({
+    reason: "remote-unavailable",
+    detail: message,
+  });
+}
+
+const provisionDesktopP2pRelayEnvironment = Effect.fn(
+  "web.connectionPlatform.p2pRelay.provisionDesktop",
+)(function* (
+  bridge: DesktopBridge,
+  relayConnectionId: string,
+  expectedEnvironmentId?: EnvironmentId,
+) {
+  const relayConnector = bridge.relayConnector;
+  if (!relayConnector) {
+    return yield* new ConnectionBlockedError({
+      reason: "unsupported",
+      detail: m(msg("Raylane P2P environments are only available in the desktop app.")),
+    });
+  }
+  const bootstrap = yield* Effect.tryPromise({
+    try: () =>
+      relayConnector.ensureTunnel({
+        connectionId: relayConnectionId,
+        issuePairingCredential: true,
+      }),
+    catch: p2pPreparationError,
+  });
+  const pairingCredential = bootstrap.pairingCredential;
+  if (!pairingCredential) {
+    return yield* new ConnectionBlockedError({
+      reason: "authentication",
+      detail: m(msg("The remote host did not issue a P2P tunnel pairing credential.")),
+    });
+  }
+  const descriptor = yield* fetchRemoteEnvironmentDescriptor({
+    httpBaseUrl: bootstrap.httpBaseUrl,
+  }).pipe(
+    Effect.provide(PrimaryEnvironmentHttpLayer.layer),
+    Effect.mapError((error) => mapRemoteEnvironmentError(error, "relay")),
+  );
+  if (expectedEnvironmentId !== undefined && descriptor.environmentId !== expectedEnvironmentId) {
+    return yield* new ConnectionBlockedError({
+      reason: "configuration",
+      detail: m(
+        msg(
+          "That host reaches {label}, a different machine. Add it as its own environment instead.",
+          { label: descriptor.label },
+        ),
+      ),
+    });
+  }
+  const access = yield* bootstrapRemoteBearerSession({
+    httpBaseUrl: bootstrap.httpBaseUrl,
+    credential: pairingCredential,
+    clientMetadata: currentClientMetadata(),
+  }).pipe(
+    Effect.provide(PrimaryEnvironmentHttpLayer.layer),
+    Effect.mapError((error) => mapRemoteEnvironmentError(error, "relay")),
+  );
+  return {
+    environmentId: EnvironmentId.make(descriptor.environmentId),
+    label: descriptor.label,
+    bootstrap,
+    bearerToken: access.access_token,
+  };
+});
+
+/** Reuses saved P2P bearer tokens with all standard scopes across tunnel reconnects. */
+const prepareDesktopP2pRelayEnvironment = Effect.fn(
+  "web.connectionPlatform.p2pRelay.prepareDesktop",
+)(function* (
+  bridge: DesktopBridge,
+  input: {
+    readonly relayConnectionId: string;
+    readonly expectedEnvironmentId: EnvironmentId;
+    readonly bearerToken?: string;
+  },
+) {
+  const relayConnector = bridge.relayConnector;
+  if (!relayConnector) {
+    return yield* new ConnectionBlockedError({
+      reason: "unsupported",
+      detail: m(msg("Raylane P2P environments are only available in the desktop app.")),
+    });
+  }
+  const bearerToken = input.bearerToken;
+  if (bearerToken !== undefined) {
+    const bootstrap = yield* Effect.tryPromise({
+      try: () =>
+        relayConnector.ensureTunnel({
+          connectionId: input.relayConnectionId,
+          issuePairingCredential: false,
+        }),
+      catch: p2pPreparationError,
+    });
+    const descriptor = yield* fetchRemoteEnvironmentDescriptor({
+      httpBaseUrl: bootstrap.httpBaseUrl,
+    }).pipe(
+      Effect.provide(PrimaryEnvironmentHttpLayer.layer),
+      Effect.mapError((error) => mapRemoteEnvironmentError(error, "relay")),
+    );
+    if (descriptor.environmentId !== input.expectedEnvironmentId) {
+      return yield* new ConnectionBlockedError({
+        reason: "configuration",
+        detail: m(
+          msg(
+            "That host reaches {label}, a different machine. Add it as its own environment instead.",
+            { label: descriptor.label },
+          ),
+        ),
+      });
+    }
+    const session = yield* fetchRemoteSessionState({
+      httpBaseUrl: bootstrap.httpBaseUrl,
+      bearerToken,
+    }).pipe(
+      Effect.provide(PrimaryEnvironmentHttpLayer.layer),
+      Effect.mapError((error) => mapRemoteEnvironmentError(error, "relay")),
+    );
+    const granted = session.permissions ?? session.scopes ?? [];
+    if (
+      session.authenticated &&
+      AuthStandardClientScopes.every((scope) => granted.includes(scope))
+    ) {
+      return { bootstrap, bearerToken };
+    }
+  }
+  const provisioned = yield* provisionDesktopP2pRelayEnvironment(
+    bridge,
+    input.relayConnectionId,
+    input.expectedEnvironmentId,
+  );
+  return { bootstrap: provisioned.bootstrap, bearerToken: provisioned.bearerToken };
+});
+
+const ANALYTICS_DEVICE_ID_KEY = "raylane:analytics-device-id";
 
 // Lives as long as this browser profile's site data. Storage can be blocked, which only drops the id.
 const analyticsDevice = {
@@ -378,7 +546,7 @@ const layerCapabilities = Layer.effectContext(
         if (session === null) {
           return yield* new ConnectionBlockedError({
             reason: "authentication",
-            detail: m(msg("Sign in to CoByte Connect to connect this environment.")),
+            detail: m(msg("Sign in to Raylane Connect to connect this environment.")),
           });
         }
         const token = yield* session.readIdentityToken().pipe(
@@ -393,7 +561,7 @@ const layerCapabilities = Layer.effectContext(
         if (token === null) {
           return yield* new ConnectionBlockedError({
             reason: "authentication",
-            detail: m(msg("The CoByte Connect session is unavailable.")),
+            detail: m(msg("The Raylane Connect session is unavailable.")),
           });
         }
         return token;
@@ -458,12 +626,48 @@ const layerCapabilities = Layer.effectContext(
       }),
     });
 
+    const p2pRelay = {
+      provision: Effect.fn("web.connectionPlatform.p2pRelay.provision")(function* (
+        relayConnectionId: string,
+        expectedEnvironmentId?: EnvironmentId,
+      ) {
+        const bridge = window.desktopBridge;
+        if (bridge === undefined) {
+          return yield* new ConnectionBlockedError({
+            reason: "unsupported",
+            detail: m(msg("Raylane P2P environments are only available in the desktop app.")),
+          });
+        }
+        return yield* provisionDesktopP2pRelayEnvironment(
+          bridge,
+          relayConnectionId,
+          expectedEnvironmentId,
+        );
+      }),
+      prepare: Effect.fn("web.connectionPlatform.p2pRelay.prepare")(function* (input: {
+        readonly connectionId: string;
+        readonly expectedEnvironmentId: EnvironmentId;
+        readonly relayConnectionId: string;
+        readonly bearerToken?: string;
+      }) {
+        const bridge = window.desktopBridge;
+        if (bridge === undefined) {
+          return yield* new ConnectionBlockedError({
+            reason: "unsupported",
+            detail: m(msg("Raylane P2P environments are only available in the desktop app.")),
+          });
+        }
+        return yield* prepareDesktopP2pRelayEnvironment(bridge, input);
+      }),
+    };
+
     return Context.make(ClientCapabilities.CloudSession, cloudSession).pipe(
       Context.add(ClientCapabilities.AnalyticsDevice, analyticsDevice),
       Context.add(ClientCapabilities.PrimaryEnvironmentAuth, primaryAuth),
       Context.add(ClientCapabilities.RelayDeviceIdentity, identity),
       Context.add(ClientCapabilities.ClientPresentation, presentation),
       Context.add(ClientCapabilities.SshEnvironmentGateway, ssh),
+      Context.add(ClientCapabilities.P2pRelayEnvironmentGateway, p2pRelay),
     );
   }),
 );

@@ -1,4 +1,5 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Private Unix sockets exercise the real compositor transport.
+// @effect-diagnostics nodeBuiltinImport:off -- Private IPC endpoints exercise the real compositor transport.
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeNet from "node:net";
 import * as NodeOS from "node:os";
@@ -41,8 +42,11 @@ let version: string;
 const send = (socket: NodeNet.Socket, value: unknown) => socket.write(`${JSON.stringify(value)}\n`);
 
 beforeEach(async () => {
-  directory = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-niri-test-"));
-  socketPath = NodePath.join(directory, "ipc");
+  directory = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-niri-test-"));
+  socketPath =
+    HostProcess.Platform.defaultValue() === "win32"
+      ? NodePath.join("\\\\.\\pipe", NodePath.basename(directory))
+      : NodePath.join(directory, "ipc");
   sockets = new Set();
   events = [];
   calls = [];
@@ -107,11 +111,11 @@ afterEach(async () => {
 });
 
 it("selects the native adapter without needing a portal or GNOME extension", async () => {
-  expect(await getLinuxCaptureSupport("dev.cobyte.CoByte")).toEqual({
+  expect(await getLinuxCaptureSupport("dev.raylane.Raylane")).toEqual({
     linuxBackend: "niri",
     linuxFeedbackAvailable: false,
   });
-  const snapshot = await captureLinuxWindow("dev.cobyte.CoByte");
+  const snapshot = await captureLinuxWindow("dev.raylane.Raylane");
   expect(snapshot?.png).toEqual(png);
   expect(snapshot?.window).toMatchObject({
     processId: 123,
@@ -131,11 +135,11 @@ it("does not activate T3 until requested, then matches PID and title", async () 
   const snapshot = await captureNiriWindow(socketPath);
   expect(calls.some((call) => typeof call !== "string" && call.Action.FocusWindow)).toBe(false);
   windows = [
-    { ...window, id: 1, pid: 999, title: "CoByte" },
+    { ...window, id: 1, pid: 999, title: "Raylane" },
     { ...window, id: 2, pid: process.pid, title: "Other T3" },
-    { ...window, id: 3, pid: process.pid, title: "CoByte" },
+    { ...window, id: 3, pid: process.pid, title: "Raylane" },
   ];
-  await snapshot.feedback!.activate("CoByte");
+  await snapshot.feedback!.activate("Raylane");
   expect(calls).toContainEqual({ Action: { FocusWindow: { id: 3 } } });
 });
 
@@ -146,17 +150,17 @@ it("waits for the restored T3 window to map instead of polling", async () => {
     await original(request, socket);
     if (request === "EventStream")
       send(socket, {
-        WindowOpenedOrChanged: { window: { ...window, id: 4, pid: process.pid, title: "CoByte" } },
+        WindowOpenedOrChanged: { window: { ...window, id: 4, pid: process.pid, title: "Raylane" } },
       });
   };
-  await snapshot.feedback!.activate("CoByte");
+  await snapshot.feedback!.activate("Raylane");
   expect(calls).toContainEqual({ Action: { FocusWindow: { id: 4 } } });
 });
 
 it("rejects ambiguous activation targets", async () => {
   const snapshot = await captureNiriWindow(socketPath);
-  windows = [1, 2].map((id) => ({ ...window, id, pid: process.pid, title: "CoByte" }));
-  await expect(snapshot.feedback!.activate("CoByte")).rejects.toThrow("More than one");
+  windows = [1, 2].map((id) => ({ ...window, id, pid: process.pid, title: "Raylane" }));
+  await expect(snapshot.feedback!.activate("Raylane")).rejects.toThrow("More than one");
 });
 
 it("cancels pending activation when capture feedback is closed", async () => {
@@ -167,7 +171,7 @@ it("cancels pending activation when capture feedback is closed", async () => {
     await original(request, socket);
     if (request === "EventStream") started.resolve();
   };
-  const activation = expect(snapshot.feedback!.activate("CoByte")).rejects.toThrow("cancelled");
+  const activation = expect(snapshot.feedback!.activate("Raylane")).rejects.toThrow("cancelled");
   await started.promise;
   snapshot.feedback!.close();
   await activation;
@@ -195,7 +199,7 @@ it("rejects compositor errors and cleans up its temporary image", async () => {
       send(socket, { Err: "window disappeared" });
     } else await original(request, socket);
   };
-  await expect(captureLinuxWindow("dev.cobyte.CoByte")).rejects.toThrow("window disappeared");
+  await expect(captureLinuxWindow("dev.raylane.Raylane")).rejects.toThrow("window disappeared");
   expect(await NodeFSP.stat(NodePath.dirname(capturePath!)).catch(() => undefined)).toBeUndefined();
 });
 

@@ -1,6 +1,6 @@
-import { CommandId } from "@cobyte/contracts";
-import { randomUuidV4 } from "@cobyte/provider-core/server/randomUuid";
-import * as KeyedLock from "@cobyte/shared/KeyedLock";
+import { CommandId } from "@raylane/contracts";
+import { randomUuidV4 } from "@raylane/provider-core/server/randomUuid";
+import * as KeyedLock from "@raylane/shared/KeyedLock";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";

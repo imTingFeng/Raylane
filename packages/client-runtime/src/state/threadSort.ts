@@ -1,13 +1,13 @@
-import type { ProjectId } from "@cobyte/contracts";
-import type { SidebarProjectSortOrder, SidebarThreadSortOrder } from "@cobyte/contracts/settings";
+import type { ProjectId } from "@raylane/contracts";
+import type { SidebarProjectSortOrder, SidebarThreadSortOrder } from "@raylane/contracts/settings";
 import {
   generateSpreadPinOrderKeys,
   LEADING_ORDER_TIER,
   pinOrderKeyBetween,
-} from "@cobyte/shared/pinOrderKey";
+} from "@raylane/shared/pinOrderKey";
 import type { EnvironmentThreadShell } from "./models.ts";
 
-export { generateSpreadPinOrderKeys, pinOrderKeyBetween } from "@cobyte/shared/pinOrderKey";
+export { generateSpreadPinOrderKeys, pinOrderKeyBetween } from "@raylane/shared/pinOrderKey";
 
 export interface ThreadSortInput {
   readonly createdAt: string;

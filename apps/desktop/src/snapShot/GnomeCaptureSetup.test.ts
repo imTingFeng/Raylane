@@ -21,6 +21,7 @@ afterEach(async () => {
 function fixture(
   options: {
     state?: number;
+    legacyState?: number;
     version?: number;
     shell?: string;
     enabled?: boolean;
@@ -35,13 +36,17 @@ function fixture(
             ShellVersion: { value: options.shell ?? "50.0" },
             UserExtensionsEnabled: { value: options.enabled ?? true },
           }
-        : message.member === "GetExtensionInfo"
-          ? {
-              ...(options.state === undefined ? {} : { state: { value: options.state } }),
-              ...(options.version === undefined ? {} : { version: { value: options.version } }),
-              error: { value: options.error ?? "" },
-            }
-          : (options.accepted ?? true),
+        : message.member === "GetExtensionInfo" && message.body[0] === "snap-shot@cobyte.didyou.eat"
+          ? options.legacyState === undefined
+            ? {}
+            : { state: { value: options.legacyState } }
+          : message.member === "GetExtensionInfo"
+            ? {
+                ...(options.state === undefined ? {} : { state: { value: options.state } }),
+                ...(options.version === undefined ? {} : { version: { value: options.version } }),
+                error: { value: options.error ?? "" },
+              }
+            : (options.accepted ?? true),
     ],
   }));
   const disconnect = vi.fn();
@@ -72,7 +77,7 @@ it("preserves the replaced extension as a recoverable backup", async () => {
   await installGnomeCaptureBundle({ bundle, dataHome });
   await NodeFSP.writeFile(NodePath.join(installedPath(), "custom.txt"), "local change");
   await installGnomeCaptureBundle({ bundle, dataHome });
-  const backups = NodePath.join(dataHome, "cobyte/extension-backups");
+  const backups = NodePath.join(dataHome, "raylane/extension-backups");
   const [backup] = await NodeFSP.readdir(backups);
   expect(
     await NodeFSP.readFile(
@@ -123,7 +128,35 @@ it.each([
   expect(call.mock.calls.map(([message]) => message.member).sort()).toEqual([
     "GetAll",
     "GetExtensionInfo",
+    "GetExtensionInfo",
   ]);
+  setup.close();
+});
+
+it("keeps the previous capture extension manageable until explicitly disabled", async () => {
+  const options = { legacyState: 1 };
+  const { setup, call } = fixture(options);
+  expect((await setup.state()).status).toBe("enabled");
+  await expect(setup.perform("install-extension")).rejects.toThrow("Disable it here");
+  await expect(setup.perform("enable-extension")).rejects.toThrow("Disable it here");
+  expect(call.mock.calls.every(([message]) => message.member.startsWith("Get"))).toBe(true);
+  await setup.perform("disable-extension");
+  expect(call.mock.calls.at(-1)?.[0]).toMatchObject({
+    member: "DisableExtension",
+    body: ["snap-shot@cobyte.didyou.eat"],
+  });
+  options.legacyState = 2;
+  expect((await setup.state()).status).toBe("not-installed");
+  setup.close();
+});
+
+it("disables the current extension when the previous one is inactive", async () => {
+  const { setup, call } = fixture({ state: 1, version: 3, legacyState: 2 });
+  await setup.perform("disable-extension");
+  expect(call.mock.calls.at(-1)?.[0]).toMatchObject({
+    member: "DisableExtension",
+    body: [GNOME_CAPTURE_UUID],
+  });
   setup.close();
 });
 

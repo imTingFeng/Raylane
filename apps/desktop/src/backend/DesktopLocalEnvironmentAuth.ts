@@ -1,7 +1,7 @@
-import { bootstrapRemoteBearerSession } from "@cobyte/client-runtime/authorization";
-import type { RemoteEnvironmentRequestError } from "@cobyte/client-runtime/rpc";
-import { PRIMARY_LOCAL_ENVIRONMENT_ID } from "@cobyte/contracts";
-import { currentDesktopBootstrapToken } from "@cobyte/shared/desktopBootstrapToken";
+import { bootstrapRemoteBearerSession } from "@raylane/client-runtime/authorization";
+import type { RemoteEnvironmentRequestError } from "@raylane/client-runtime/rpc";
+import { PRIMARY_LOCAL_ENVIRONMENT_ID } from "@raylane/contracts";
+import { currentDesktopBootstrapToken } from "@raylane/shared/desktopBootstrapToken";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
@@ -63,7 +63,7 @@ export class DesktopLocalEnvironmentAuth extends Context.Service<
   {
     readonly getBearerToken: Effect.Effect<string, DesktopLocalEnvironmentAuthError>;
   }
->()("@cobyte/desktop/backend/DesktopLocalEnvironmentAuth") {}
+>()("@raylane/desktop/backend/DesktopLocalEnvironmentAuth") {}
 
 /** @public */
 export const make = Effect.gen(function* () {
@@ -111,7 +111,7 @@ export const make = Effect.gen(function* () {
             httpBaseUrl: config.httpBaseUrl.href,
             credential,
             clientMetadata: {
-              label: "CoByte Desktop",
+              label: "Raylane Desktop",
               deviceType: "desktop",
             },
           }).pipe(Effect.provideService(HttpClient.HttpClient, httpClient));

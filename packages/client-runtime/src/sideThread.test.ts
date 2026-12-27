@@ -1,4 +1,4 @@
-import { ThreadId } from "@cobyte/contracts";
+import { ThreadId } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

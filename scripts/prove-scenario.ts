@@ -3,8 +3,8 @@
 // base and passes on head. See docs/internals/15_testing.md#scenarios.
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { fromJsonStringPretty } from "@cobyte/shared/schemaJson";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { fromJsonStringPretty } from "@raylane/shared/schemaJson";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -246,7 +246,7 @@ const runSide = Effect.fn("prove.runSide")(function* (
       ["run", scenarioPath, "--target", "web", "--output", path.relative(scripts, outDir)],
       {
         cwd: scripts,
-        env: { ...environment, COBYTE_SCENARIO_APP_DIR: appDir, E2E_TELEMETRY_DISABLED: "1" },
+        env: { ...environment, RAYLANE_SCENARIO_APP_DIR: appDir, E2E_TELEMETRY_DISABLED: "1" },
         // The report says how the run went; e2e's exit code only repeats it.
         allowExit: [0, 1, 2, 3, 4],
         echo: true,

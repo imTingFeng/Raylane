@@ -1,4 +1,4 @@
-import type { EnvironmentId, RuntimeMode } from "@cobyte/contracts";
+import type { EnvironmentId, RuntimeMode } from "@raylane/contracts";
 import { useAtomValue } from "@effect/atom-react";
 import { use } from "react";
 import { T, useGT, useMessages } from "gt-react";

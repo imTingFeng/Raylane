@@ -1,5 +1,5 @@
-import type { PreparedConnection } from "@cobyte/client-runtime/connection";
-import { EnvironmentId, ThreadId } from "@cobyte/contracts";
+import type { PreparedConnection } from "@raylane/client-runtime/connection";
+import { EnvironmentId, ThreadId } from "@raylane/contracts";
 import { markdownTree } from "~/markdown/wordsHast";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -31,8 +31,8 @@ vi.mock(import("~/state/assets"), async (original) => {
 });
 vi.mock(import("~/state/session"), async (original) => {
   const { Option } = await import("effect");
-  const { PrimaryConnectionTarget } = await import("@cobyte/client-runtime/connection");
-  const { EnvironmentId } = await import("@cobyte/contracts");
+  const { PrimaryConnectionTarget } = await import("@raylane/client-runtime/connection");
+  const { EnvironmentId } = await import("@raylane/contracts");
   const target = new PrimaryConnectionTarget({
     environmentId: EnvironmentId.make("environment-1"),
     label: "Local",

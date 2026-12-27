@@ -8,8 +8,8 @@ import type {
   PullRequestMergeability,
   PullRequestReviewDecision,
   PullRequestState,
-} from "@cobyte/contracts";
-import { formatDiffCount } from "@cobyte/client-runtime/diff-count";
+} from "@raylane/contracts";
+import { formatDiffCount } from "@raylane/client-runtime/diff-count";
 import {
   CircleCheckIcon,
   CircleDashedIcon,

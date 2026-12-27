@@ -1,4 +1,4 @@
-import { compileResolvedKeybindingsConfig } from "@cobyte/shared/keybindings";
+import { compileResolvedKeybindingsConfig } from "@raylane/shared/keybindings";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 

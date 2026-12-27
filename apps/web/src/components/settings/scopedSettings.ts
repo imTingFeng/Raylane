@@ -1,4 +1,4 @@
-import { errorDisplayMessage } from "@cobyte/client-runtime/errors";
+import { errorDisplayMessage } from "@raylane/client-runtime/errors";
 import {
   ClientSettingsSchema,
   type ClientSettingsPatch,
@@ -12,17 +12,17 @@ import {
   type ProjectScopedServerSettingKey,
   type ProjectSettingsOverrides,
   ServerSettings,
-  type CoByteProjectFile,
+  type RaylaneProjectFile,
   type ServerSettingsPatch,
-} from "@cobyte/contracts";
-import type { EnvironmentConnectionPhase } from "@cobyte/client-runtime/connection";
+} from "@raylane/contracts";
+import type { EnvironmentConnectionPhase } from "@raylane/client-runtime/connection";
 import {
   clearProjectSettingsOverrides,
   resolveProjectSettings,
   resolveWorktreeCleanup,
   type ProjectSettingSource,
-} from "@cobyte/shared/projectSettings";
-import { applyServerSettingsPatch } from "@cobyte/shared/serverSettings";
+} from "@raylane/shared/projectSettings";
+import { applyServerSettingsPatch } from "@raylane/shared/serverSettings";
 import * as Equal from "effect/Equal";
 import * as Cause from "effect/Cause";
 import { Atom } from "effect/reactivity";
@@ -154,7 +154,7 @@ export function resolveScopedSettingsTargets(
   scope: ResolvedSettingsScope,
   connectedEnvironments: readonly ScopedSettingsEnvironment[],
   // A member absent here has no file tier yet; null is a missing or invalid file.
-  projectFiles?: ReadonlyMap<string, CoByteProjectFile | null>,
+  projectFiles?: ReadonlyMap<string, RaylaneProjectFile | null>,
 ): readonly ScopedSettingsTarget[] {
   const byId = new Map(
     connectedEnvironments.map((environment) => [environment.environmentId, environment]),
@@ -233,8 +233,8 @@ export function scopedSettingsSource(
     ? "mixed"
     : sources.has("project")
       ? "project"
-      : sources.has("cobyte.json")
-        ? "cobyte.json"
+      : sources.has("raylane.json")
+        ? "raylane.json"
         : "environment";
 }
 
@@ -674,7 +674,7 @@ async function persistScopedSettingsPlan(
       return [
         {
           ...environment,
-          message: m(msg("This environment does not support this setting. Update CoByte on it.")),
+          message: m(msg("This environment does not support this setting. Update Raylane on it.")),
         },
       ];
     }

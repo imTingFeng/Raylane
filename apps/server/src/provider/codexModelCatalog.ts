@@ -1,11 +1,11 @@
-import type { ServerProviderUpdateRequiredModel } from "@cobyte/contracts";
-import * as ModelCatalog from "@cobyte/provider-core/server/ModelCatalog";
-import type { ServerProviderDraft } from "@cobyte/provider-core/server/snapshotProbe";
-import { codexModelFamily } from "@cobyte/shared/model";
-import { compareSemverVersions, parseSemver } from "@cobyte/shared/semver";
+import type { ServerProviderUpdateRequiredModel } from "@raylane/contracts";
+import * as ModelCatalog from "@raylane/provider-core/server/ModelCatalog";
+import type { ServerProviderDraft } from "@raylane/provider-core/server/snapshotProbe";
+import { codexModelFamily } from "@raylane/shared/model";
+import { compareSemverVersions, parseSemver } from "@raylane/shared/semver";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { TrimmedNonEmptyString } from "@cobyte/contracts";
+import { TrimmedNonEmptyString } from "@raylane/contracts";
 
 const CODEX_MATCHING: ModelCatalog.CatalogMatching = { family: codexModelFamily };
 

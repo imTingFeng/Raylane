@@ -1,0 +1,4 @@
+interface:
+  display_name: "Raylane App Testing"
+  short_description: "Test web and desktop in Raylane's Browser panel"
+  default_prompt: "Use $test-raylane-app to verify the affected web or desktop flow through Raylane's Browser panel."

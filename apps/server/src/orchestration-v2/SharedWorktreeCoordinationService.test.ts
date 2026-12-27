@@ -12,7 +12,7 @@ import {
   RunId,
   ThreadId,
   TurnItemId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -35,7 +35,7 @@ import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as SharedWorktreeCoordinationService from "./SharedWorktreeCoordinationService.ts";
 import * as ProviderReplayHarness from "./testkit/ProviderReplayHarness.ts";
 import * as ThreadManagementService from "./ThreadManagementService.ts";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 

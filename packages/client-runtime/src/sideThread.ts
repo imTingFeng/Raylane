@@ -1,4 +1,4 @@
-import type { OrchestrationV2AppThread, SideThreadOpenTarget } from "@cobyte/contracts";
+import type { OrchestrationV2AppThread, SideThreadOpenTarget } from "@raylane/contracts";
 
 /**
  * A thread that opens beside the one you are in. `linked` lives on a linked environment this client

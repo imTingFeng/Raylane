@@ -1,13 +1,20 @@
 import { useThreadDetailsPreferences } from "./chat/threadDetailsPreferences";
 import { m } from "../i18n/messages";
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { useGT, useMessages } from "gt-react";
+// cobyte-idea-sync:raylane-web-ui-v2
 import { ChildThreadApprovals } from "./chat/ChildThreadApprovals";
-import { draftSupportedRuntimeModes } from "./chat/runtimeModeConfig";
+// end-cobyte-idea-sync:raylane-web-ui-v2
+// cobyte-idea-sync:raylane-client-ui
+import {
+  RaylaneLiveCollabTray,
+  useRaylaneCoveredApprovalThreadIds,
+} from "../raylane/RaylaneLiveCollabTray";
+// end-cobyte-idea-sync:raylane-client-ui
 import { workspaceAreaProps } from "../lib/workspaceFocus";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
-import { resolveNewThreadModelSelection } from "@cobyte/shared/usageLimits";
-import { queuedRunEditBlockedReason } from "@cobyte/client-runtime/queued-run-edit";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
+import { resolveNewThreadModelSelection } from "@raylane/shared/usageLimits";
+import { queuedRunEditBlockedReason } from "@raylane/client-runtime/queued-run-edit";
 import { ScrollToEndButton, WorkspaceFileDropOverlay } from "./chat/TimelineOverlays";
 import { usePasteToFocusComposer } from "./chat/usePasteToFocusComposer";
 import { useFocusComposerOnThreadOpen } from "./chat/useFocusComposerOnThreadOpen";
@@ -15,7 +22,7 @@ import { configuredHostedAppUrl } from "../hostedPairing";
 import {
   announcedRun,
   isDetailBehindShell,
-} from "@cobyte/client-runtime/state/thread-activity-announcement";
+} from "@raylane/client-runtime/state/thread-activity-announcement";
 import {
   deriveAvailableRevertTurnCounts,
   deriveLiveRunHoldingCommands,
@@ -36,6 +43,14 @@ import {
 } from "./chat/optimisticUserMessages";
 import { useTimelineRewind } from "./chat/useTimelineRewind";
 import { useThreadLifecycle } from "./chat/useThreadLifecycle";
+// cobyte-idea-sync:raylane-web-ui-v2
+import {
+  activeThreadTool,
+  activeThreadToolGroup,
+  useWorkspaceLayoutStore,
+  visibleThreadPanel,
+} from "./workspace/workspaceLayoutStore";
+// end-cobyte-idea-sync:raylane-web-ui-v2
 import { useRightPanelActions } from "./chat/useRightPanelActions";
 import { type TerminalLaunchContext, useChatTerminalActions } from "./chat/useChatTerminalActions";
 import { useComposerSend } from "./chat/useComposerSend";
@@ -54,14 +69,16 @@ import { recallCheckoutIsRepo, rememberCheckoutIsRepo } from "./ChatView.logic";
 import { useLogicalProjectEnvironments } from "../hooks/useLogicalProjectEnvironments";
 import { useStableCallback } from "../hooks/useStableCallback";
 import { useProjectScriptEditing } from "./chat/useProjectScriptEditing";
-import { RightPanelSurfaceContent } from "./chat/RightPanelSurfaceContent";
+// cobyte-idea-sync:raylane-web-ui-v2
+import { V2ComposerRibbonsBridge, V2SessionHeaderBridge } from "./chat/v2/V2ChatViewBridge";
+// end-cobyte-idea-sync:raylane-web-ui-v2
 import { PluginStatusBarStrip } from "./plugin/PluginUiSlots"; // cobyte-seam-import:ui-slots-v01
 import { usePendingThreadRequests } from "./chat/usePendingThreadRequests";
-import { isScratchProject } from "@cobyte/client-runtime/state/projects";
-import { pendingMergeBackTransfersForThread } from "@cobyte/client-runtime/state/thread-relationships";
-import { resolveWorktreeRepositorySelection } from "@cobyte/client-runtime/state/thread-repositories";
-import { visibleThreadPullRequests } from "@cobyte/shared/threadPullRequests";
-import type { ThreadCoordinatorMode, UsageLimitSourceSnapshots } from "@cobyte/contracts";
+import { isScratchProject } from "@raylane/client-runtime/state/projects";
+import { pendingMergeBackTransfersForThread } from "@raylane/client-runtime/state/thread-relationships";
+import { resolveWorktreeRepositorySelection } from "@raylane/client-runtime/state/thread-repositories";
+import { visibleThreadPullRequests } from "@raylane/shared/threadPullRequests";
+import type { ThreadCoordinatorMode, UsageLimitSourceSnapshots } from "@raylane/contracts";
 import { feedbackBannerItem } from "./chat/ComposerFeedback";
 import { freshSessionBannerItem } from "./chat/ComposerFreshSession";
 import { pendingMergeBacksBannerItem } from "./chat/ComposerPendingMergeBacks";
@@ -86,16 +103,17 @@ import {
   type ChatFileAttachment,
   type EnvironmentId,
   type MessageId,
+  // cobyte-idea-sync:raylane-web-ui-v2
   type ModelSelection,
-  type PreviewAnnotationPayload,
   ProviderInstanceId,
+  // end-cobyte-idea-sync:raylane-web-ui-v2
   type ServerProvider,
   type ScopedThreadRef,
   type ThreadId,
   ProviderInteractionMode,
   resolveIdleCompaction,
   RuntimeMode,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   canResumeThread,
   deriveProviderSubagentStatus,
@@ -109,17 +127,17 @@ import {
   presentProviderStarting,
   deriveThreadStructureRuntime,
   limitRecoveryOwnsSnooze,
-} from "@cobyte/client-runtime/state/thread-execution";
+} from "@raylane/client-runtime/state/thread-execution";
 import {
   resolveWorkflowOpening,
   workflowOpeningParentThreadId,
-} from "@cobyte/client-runtime/state/subagentRuntime";
+} from "@raylane/client-runtime/state/subagentRuntime";
 import {
   getUserQueuedThreadRuns,
   threadCanSteer,
   threadSupportsProviderHandoff,
-} from "@cobyte/client-runtime/state/thread-workflows";
-import { resolvePendingHandoff } from "@cobyte/client-runtime/handoff";
+} from "@raylane/client-runtime/state/thread-workflows";
+import { resolvePendingHandoff } from "@raylane/client-runtime/handoff";
 import { HandoffRow } from "./chat/V2LifecycleRow";
 import {
   codexFeedbackMessage,
@@ -127,19 +145,19 @@ import {
   isCompleteTurnItemRow,
   shouldShowLoadEarlierControl,
   type CodexFeedbackSubmission,
-} from "@cobyte/client-runtime/state/threads";
+} from "@raylane/client-runtime/state/threads";
 import {
   parseScopedThreadKey,
   scopedThreadKey,
   scopeProjectRef,
   scopeThreadRef,
-} from "@cobyte/client-runtime/environment";
-import { formatModelSlugName, resolveSelectableModel } from "@cobyte/shared/model";
-import { projectScriptCwd, resolveProjectScripts } from "@cobyte/shared/projectScripts";
-import { resolveProjectSettings } from "@cobyte/shared/projectSettings";
-import { orchestrationV2WorktreePending } from "@cobyte/shared/orchestrationV2ThreadError";
-import { resolveThreadReferenceCopyTarget } from "@cobyte/client-runtime/thread-reference";
-import { resolveTerminalSessionLabel } from "@cobyte/shared/terminalLabelsCopy";
+} from "@raylane/client-runtime/environment";
+import { formatModelSlugName, resolveSelectableModel } from "@raylane/shared/model";
+import { projectScriptCwd, resolveProjectScripts } from "@raylane/shared/projectScripts";
+import { resolveProjectSettings } from "@raylane/shared/projectSettings";
+import { orchestrationV2WorktreePending } from "@raylane/shared/orchestrationV2ThreadError";
+import { resolveThreadReferenceCopyTarget } from "@raylane/client-runtime/thread-reference";
+import { resolveTerminalSessionLabel } from "@raylane/shared/terminalLabelsCopy";
 import { useAtomValue } from "@effect/atom-react";
 import {
   type CSSProperties,
@@ -147,6 +165,7 @@ import {
   type SetStateAction,
   use,
   useEffect,
+  useId, // cobyte-seam-import:ui-slots-v01
   useLayoutEffect,
   useRef,
   useState,
@@ -167,7 +186,7 @@ import {
   mapAtomCommandResult,
   squashAtomCommandFailure,
   type AtomCommandResult,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import { AsyncResult } from "effect/reactivity";
 import { isElectron } from "../env";
 import { useActiveThreadRef } from "../hooks/useActiveThreadRef";
@@ -191,21 +210,27 @@ import { FileMetadataThreadProvider } from "../hooks/FileMetadataThreadProvider"
 import { RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY } from "../rightPanelLayout";
 import { PopoverCreateHandle } from "./ui/popover";
 import {
-  selectActiveRightPanel,
+  isLinkedPanelSurface, // cobyte-idea-sync:raylane-web-ui-v2
   selectActiveRightPanelSurface,
   selectThreadPanelOpen,
   selectThreadRightPanelState,
   useRightPanelStore,
 } from "../rightPanelStore";
-import { isPreviewSupportedInRuntime, useThreadPreviewState } from "../previewStateStore";
-import { previewRuntimeTabId } from "../browser/previewRuntimeTabId";
+// cobyte-idea-sync:raylane-web-ui-v2
+import {
+  isPreviewSupportedInRuntime,
+  registerPreviewAnnotationSender,
+  useThreadPreviewState,
+} from "../previewStateStore";
+// end-cobyte-idea-sync:raylane-web-ui-v2
 import {
   ThreadPreviewMiniPlayer,
   useThreadPreviewCanvasSource,
 } from "./preview/ThreadPreviewMiniPlayer";
 import { createChatCanvasStore, resolveChatCanvasModel } from "./chat/canvasStore";
+// cobyte-idea-sync:raylane-web-ui-v2
 import { usePreviewSession } from "./preview/usePreviewSession";
-import { getConfiguredPreviewUrls } from "./preview/previewEmptyStateLogic";
+// end-cobyte-idea-sync:raylane-web-ui-v2
 
 import {
   previewMiniPlayerSourceKey,
@@ -215,11 +240,12 @@ import {
 import { threadPullRequestPanelTarget } from "./pullRequest/pullRequestDetail.logic";
 import { LinkPullRequestDialogHost } from "./pullRequest/LinkPullRequestDialog";
 import { useDeviceState } from "~/state/device";
-import { BranchToolbar, type BranchToolbarHandle } from "./BranchToolbar";
-import { ComposerContextPermissions } from "./ComposerContextPermissions";
+// cobyte-idea-sync:raylane-web-ui-v2
+import type { BranchToolbarHandle } from "./BranchToolbar";
+// end-cobyte-idea-sync:raylane-web-ui-v2
 import { makeWorkspaceFileDropHandlers } from "./chat/workspaceFileDrop";
 import { isEditableFocused } from "../lib/editableFocus";
-import { DEFAULT_RESOLVED_KEYBINDINGS } from "@cobyte/shared/keybindings";
+import { DEFAULT_RESOLVED_KEYBINDINGS } from "@raylane/shared/keybindings";
 import { shortcutLabelForCommand } from "../keybindings";
 import { cn } from "~/lib/utils";
 import { COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS } from "~/workspaceTitlebar";
@@ -229,9 +255,10 @@ import { newMessageId } from "~/lib/utils";
 import {
   isInSideChatPane,
   resolveThreadOpenRoute,
+  // cobyte-idea-sync:raylane-web-ui-v2
   type SideChatParentPanel,
-  type SideChatShellLocation,
 } from "~/lib/sideChatPane";
+// end-cobyte-idea-sync:raylane-web-ui-v2
 import {
   NO_PROVIDER_MODEL_SELECTION,
   providerInstanceEntriesFor,
@@ -244,7 +271,7 @@ import {
   useEnvironmentSettings,
 } from "../hooks/useSettings";
 import { useNowMinute } from "../hooks/useNowMinute";
-import { usePanelAnimationSettings, usePanelPresence } from "../panelAnimations";
+import { usePanelAnimationSettings } from "../panelAnimations"; // cobyte-idea-sync:raylane-web-ui-v2
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
 import { useWorktreeRepositoryChoices } from "../hooks/useWorktreeRepositoryChoices";
 import { useRememberedWorktreeRepositories } from "../worktreeRepositoryChoiceStore";
@@ -252,10 +279,7 @@ import { useOpenPanelPullRequestUrl } from "../hooks/useOpenPanelPullRequestUrl"
 import { isPreviewFocused } from "../lib/previewFocus";
 import { getTerminalFocusOwner } from "../lib/terminalFocus";
 import { draftModelSelectionApplies, threadHasStarted } from "../lib/chatThreadActions";
-import {
-  deriveLogicalProjectKeyFromSettings,
-  selectProjectGroupingSettings,
-} from "@cobyte/client-runtime/state/project-grouping";
+import { selectProjectGroupingSettings } from "@raylane/client-runtime/state/project-grouping";
 import {
   isSameSidebarThreadRef,
   useSidebarPendingFileDropStore,
@@ -282,7 +306,7 @@ import { environmentThreadDetails, threadEnvironment } from "../state/threads"; 
 import {
   resolveProviderSkillsForCwd,
   resolveProvidersForCwd,
-} from "@cobyte/client-runtime/providerSkills";
+} from "@raylane/client-runtime/providerSkills";
 import { chatGitStatusAtom, NO_CHAT_GIT_STATUS_ATOM, vcsEnvironment } from "../state/vcs";
 import {
   type EnvironmentPresentation,
@@ -324,25 +348,25 @@ import { NativeChildWorkDialog } from "./chat/NativeChildWorkDialog";
 import { ProviderSubagentBar } from "./chat/ProviderSubagentBar";
 import { getTriggerDisplayModelName } from "./chat/providerIconUtils";
 import { resolveScrollToEndClearance } from "./composerFooterLayout";
-import { ChatHeader } from "./chat/ChatHeader";
+// cobyte-idea-sync:raylane-web-ui-v2
 import { useSideChat } from "./chat/useSideChat";
+// end-cobyte-idea-sync:raylane-web-ui-v2
 import {
   useCanEscalateSubtaskFromThread,
   useCanSplitSubtaskFromThread,
   useSubtask,
 } from "./chat/useSubtask";
-import { sideThreadComposer, sideThreadKindOf } from "@cobyte/client-runtime/side-thread";
-import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
+// cobyte-idea-sync:raylane-web-ui-v2
+import { sideThreadComposer, sideThreadKindOf } from "@raylane/client-runtime/side-thread";
 import { useRemoteOpenState } from "~/remoteOpen";
+// end-cobyte-idea-sync:raylane-web-ui-v2
 import { shouldShowOpenInPicker } from "./chat/OpenInPicker.logic";
 import { useOpenFavoriteEditorShortcut } from "./chat/OpenInPickerShortcut";
-import {
-  PanelLayoutControls,
-  type PanelLayoutControlsProps,
-  RightPanelMaximizeControl,
-  ThreadPanelHeaderControl,
-  WorkspaceTitlebarControls,
-} from "./chat/PanelLayoutControls";
+// cobyte-idea-sync:raylane-web-ui-v2
+import { V2LinkedItemsPanel } from "./chat/v2/V2LinkedItemsPanel";
+import { V2SessionTools } from "./chat/v2/V2SessionTools";
+import type { PanelLayoutControlsProps } from "./chat/PanelLayoutControls";
+// end-cobyte-idea-sync:raylane-web-ui-v2
 import type { ExpandedImagePreview } from "./chat/ExpandedImagePreview";
 import { resolveContextWindowModelDisplayName } from "./chat/ContextWindowDetails.logic";
 import { ThreadDetailsPanel } from "./chat/ThreadDetailsPanel";
@@ -368,7 +392,6 @@ import { QueuedRunsControl, type QueuedRunsControlHandle } from "./chat/QueuedRu
 import { useThreadLinkedPullRequest } from "./pullRequest/useThreadLinkedPullRequest";
 import { useProactivePanels } from "../hooks/useProactivePanels";
 import { useIncrementalTimelineEntries } from "../hooks/useIncrementalTimelineEntries";
-import { useRightPanelSurfaceClose } from "../hooks/useRightPanelSurfaceClose";
 import { ComposerBannerStack, type ComposerBannerStackItem } from "./chat/ComposerBannerStack";
 import { modelFallbackBannerItem } from "./chat/ComposerUsageLimits";
 import { ComposerSurface } from "./chat/ComposerSurface";
@@ -380,7 +403,7 @@ import {
   keepFullHistoryBeforeSend,
   latestProviderTurnTokenUsage,
   shouldOfferResumeCompaction,
-} from "@cobyte/client-runtime/state/context-window";
+} from "@raylane/client-runtime/state/context-window";
 import {
   MOBILE_COMPOSER_VIEW_TRANSITION_NAME,
   MOBILE_DRAFT_HEADLINE_VIEW_TRANSITION_NAME,
@@ -403,7 +426,7 @@ import {
 } from "./ChatView.logic";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { useComposerHandleContext } from "../composerHandleContext";
-import { clampFileAttachmentUploadBytes } from "@cobyte/client-runtime/state/attachments";
+import { clampFileAttachmentUploadBytes } from "@raylane/client-runtime/state/attachments";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { assetEnvironment } from "../state/assets";
 import { readEnvironmentScope, readPreparedConnection } from "../state/session";
@@ -411,13 +434,13 @@ import { useAtomCommand } from "../state/use-atom-command";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useAtomQueryRunner } from "../state/use-atom-query-runner";
 import { observeResize } from "~/lib/observeResize";
+// cobyte-idea-sync:raylane-web-ui-v2
 import { ThreadVisitWatermark } from "./chat/ThreadVisitWatermark";
-import { ChatTerminalDrawers } from "./chat/ChatTerminalDrawers";
-import { ChatRightPanel } from "./chat/ChatRightPanel";
+// end-cobyte-idea-sync:raylane-web-ui-v2
 import { useDraftEnvironmentRouting } from "./chat/useDraftEnvironmentRouting";
 import { branchMismatchBannerItem, extensionStatusBannerItem } from "./chat/ThreadActivityBanners";
 import { ThreadNow } from "./chat/ThreadNow";
-import { threadRuntimeIsActive, type ThreadStructure } from "@cobyte/client-runtime/state/shell";
+import { threadRuntimeIsActive, type ThreadStructure } from "@raylane/client-runtime/state/shell";
 import { useDelayedStatus } from "../hooks/useDelayedStatus";
 import { useTimelineFollow } from "./chat/useTimelineFollow";
 import {
@@ -443,7 +466,7 @@ const ACTIVE_RUN_STATUSES: ReadonlySet<string> = new Set([
 ]);
 const EMPTY_PROVIDER_MODELS: ServerProvider["models"] = [];
 const EMPTY_USAGE_LIMIT_SOURCES: UsageLimitSourceSnapshots = [];
-import type { CodexArtifactTemplate } from "@cobyte/shared/codexArtifactTemplates";
+import type { CodexArtifactTemplate } from "@raylane/shared/codexArtifactTemplates";
 
 const EMPTY_FEEDBACK_SUBMISSIONS: ReadonlyArray<CodexFeedbackSubmission> = [];
 const EMPTY_PROVIDER_SKILLS: ServerProvider["skills"] = [];
@@ -452,7 +475,8 @@ const EMPTY_RUNS: ThreadStructure["runs"] = [];
 const EMPTY_AUTO_UPDATE_ENVIRONMENTS: ReadonlyArray<EnvironmentPresentation> = [];
 const EMPTY_COMPOSER_BANNER_ITEMS: ReadonlyArray<ComposerBannerStackItem> = [];
 
-const EMPTY_PENDING_FILE_SURFACE_IDS: ReadonlySet<string> = new Set();
+// cobyte-idea-sync:raylane-web-ui-v2
+// end-cobyte-idea-sync:raylane-web-ui-v2
 
 type ChatViewProps =
   | {
@@ -481,6 +505,13 @@ const DismissedFallbackWindowSchema = Schema.NullOr(Schema.String);
 
 const ignoreComposerFocus = () => {};
 
+// cobyte-idea-sync:raylane-client-ui
+function RaylaneChildApprovals({ threadRef }: { readonly threadRef: ScopedThreadRef | null }) {
+  const coveredThreadIds = useRaylaneCoveredApprovalThreadIds(threadRef);
+  return <ChildThreadApprovals threadRef={threadRef} coveredThreadIds={coveredThreadIds} />;
+}
+
+// end-cobyte-idea-sync:raylane-client-ui
 export default function ChatView(props: ChatViewProps) {
   const gt = useGT();
   const messages = useMessages();
@@ -501,7 +532,7 @@ export default function ChatView(props: ChatViewProps) {
   const routeThreadRef = scopeThreadRef(environmentId, threadId);
   const routeThreadKey = scopedThreadKey(routeThreadRef);
   const currentRouteThreadKeyRef = useRef<string | null>(routeThreadKey);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- publishes the committed route thread key to a ref that async handlers check before applying results
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- publishes the committed route thread key to a ref that async handlers check before applying results
   useLayoutEffect(() => {
     currentRouteThreadKeyRef.current = routeThreadKey;
     return () => {
@@ -701,11 +732,18 @@ export default function ChatView(props: ChatViewProps) {
   const composerFilesRef = useRef<ComposerFileAttachment[]>([]);
   const composerTerminalContextsRef = useRef<TerminalContextDraft[]>([]);
   const branchToolbarRef = useRef<BranchToolbarHandle>(null);
+  // cobyte-seam:ui-slots-v01
+  const composerBodyId = useId();
+  const [minimizedComposerThread, setMinimizedComposerThread] = useState<string | null>(null);
+  // end-cobyte-seam:ui-slots-v01
   const citeAssistantText = (
     citation: AssistantCitation,
     sourceAnchor: AssistantCitationSourceAnchor,
   ) => {
     const inserted = composerRef.current?.citeAssistantText(citation, sourceAnchor) ?? false;
+    // cobyte-seam:ui-slots-v01
+    if (inserted) setMinimizedComposerThread(null);
+    // end-cobyte-seam:ui-slots-v01
     if (!inserted) {
       toastManager.add({
         type: "warning",
@@ -720,6 +758,9 @@ export default function ChatView(props: ChatViewProps) {
   const citeAssistantTextStable = useStableCallback(citeAssistantText);
   const replyToResponseStable = useStableCallback((response: ResponseContextRecord) => {
     const accepted = composerRef.current?.replyToResponse(response) ?? false;
+    // cobyte-seam:ui-slots-v01
+    if (accepted) setMinimizedComposerThread(null);
+    // end-cobyte-seam:ui-slots-v01
     if (!accepted) {
       toastManager.add({
         type: "warning",
@@ -777,14 +818,14 @@ export default function ChatView(props: ChatViewProps) {
     setIsWorkspaceFileDragActive(false);
   }
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- window dragend listener that clears the workspace file drag state
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- window dragend listener that clears the workspace file drag state
   useEffect(() => {
     if (!isWorkspaceFileDragActive) return;
     const clearWorkspaceFileDrag = () => setIsWorkspaceFileDragActive(false);
     window.addEventListener("dragend", clearWorkspaceFileDrag);
     return () => window.removeEventListener("dragend", clearWorkspaceFileDrag);
   }, [isWorkspaceFileDragActive]);
-  const prefersPlanSidebarSheet = useMediaQuery(RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY);
+  const shouldUsePlanSidebarSheet = useMediaQuery(RIGHT_PANEL_INLINE_LAYOUT_MEDIA_QUERY); // cobyte-idea-sync:raylane-web-ui-v2
   const isMobileViewport = useMediaQuery("max-sm");
   // Focusing the composer without a tap raises the on-screen keyboard on touch devices.
   const isCoarsePointer = useMediaQuery({ pointer: "coarse" });
@@ -929,18 +970,15 @@ export default function ChatView(props: ChatViewProps) {
   const canResume =
     serverProjection !== null &&
     canResumeThread(serverProjection, resumableRunId, hasHeldQueuedRuns);
-  const parentSubagentThreadId =
-    activeThread?.lineage.relationshipToParent === "subagent"
-      ? activeThread.lineage.parentThreadId
+  const parentEnvironmentId = activeThread?.environmentId ?? null;
+  const localParentRef =
+    activeThread?.lineage.parentThreadId != null &&
+    (activeThread.lineage.sideChat ||
+      activeThread.lineage.relationshipToParent === "subagent" ||
+      activeThread.lineage.relationshipToParent === "subtask")
+      ? scopeThreadRef(activeThread.environmentId, activeThread.lineage.parentThreadId)
       : null;
-  const parentSubagentEnvironmentId = activeThread?.environmentId ?? null;
-  const parentSubagentThreadRef = (() => {
-    if (parentSubagentEnvironmentId === null || parentSubagentThreadId === null) {
-      return null;
-    }
-    return scopeThreadRef(parentSubagentEnvironmentId, parentSubagentThreadId);
-  })();
-  const parentSubagentThread = useQuietThreadShell(parentSubagentThreadRef);
+  const localParent = useQuietThreadShell(localParentRef);
   // Workflow threads open with a script; their replacement plan lives on the parent's coordinator row.
   const workflowOpeningParentId =
     serverProjection === null
@@ -950,9 +988,9 @@ export default function ChatView(props: ChatViewProps) {
           messages: serverProjection.messages,
         });
   const workflowOpeningParentProjection = useQuietThreadProjection(
-    workflowOpeningParentId === null || parentSubagentEnvironmentId === null
+    workflowOpeningParentId === null || parentEnvironmentId === null
       ? null
-      : scopeThreadRef(parentSubagentEnvironmentId, workflowOpeningParentId),
+      : scopeThreadRef(parentEnvironmentId, workflowOpeningParentId),
   );
   const workflowOpening =
     serverProjection === null || workflowOpeningParentId === null
@@ -974,14 +1012,9 @@ export default function ChatView(props: ChatViewProps) {
       : scopeThreadRef(delegatedFrom.environmentId, delegatedFrom.threadId);
   // The title it had at delegation, until this client sees the parent itself.
   const delegatedFromThread = useQuietThreadShell(delegatedFromRef);
-  const sideChatParentRef =
-    activeThread?.lineage.sideChat === true && activeThread.lineage.parentThreadId !== null
-      ? scopeThreadRef(activeThread.environmentId, activeThread.lineage.parentThreadId)
-      : null;
-  const sideChatParent = useQuietThreadShell(sideChatParentRef);
   const parentThreadLink = (() => {
-    if (sideChatParentRef !== null) {
-      const title = sideChatParent?.title ?? gt("Parent thread");
+    if (localParentRef && activeThread?.lineage.sideChat) {
+      const title = localParent?.title ?? gt("Parent thread");
       // Embedded, the parent is the view around it.
       if (embedded) return { title, sideChat: true };
       return {
@@ -990,17 +1023,17 @@ export default function ChatView(props: ChatViewProps) {
         open: (): void => {
           void navigate({
             to: "/$environmentId/$threadId",
-            params: buildThreadRouteParams(sideChatParentRef),
+            params: buildThreadRouteParams(localParentRef),
           });
         },
       };
     }
-    if (parentSubagentThreadRef !== null) {
-      const title = parentSubagentThread?.title ?? gt("Parent thread");
+    if (localParentRef && activeThread?.lineage.relationshipToParent === "subagent") {
+      const title = localParent?.title ?? gt("Parent thread");
       // Embedded in its parent's panel, the parent is the view around it.
       if (
         parentPanel !== undefined &&
-        scopedThreadKey(parentPanel.hostRef) === scopedThreadKey(parentSubagentThreadRef)
+        scopedThreadKey(parentPanel.hostRef) === scopedThreadKey(localParentRef)
       ) {
         return { title };
       }
@@ -1009,9 +1042,7 @@ export default function ChatView(props: ChatViewProps) {
         open: (): void => {
           void navigate({
             to: "/$environmentId/$threadId",
-            params: buildThreadRouteParams(
-              resolveThreadOpenRoute(parentSubagentThreadRef, parentSubagentThread),
-            ),
+            params: buildThreadRouteParams(resolveThreadOpenRoute(localParentRef, localParent)),
           });
         },
       };
@@ -1035,14 +1066,6 @@ export default function ChatView(props: ChatViewProps) {
           }),
     };
   })();
-  // The header's breadcrumb opens a parent in this environment only.
-  const headerParentThreadLink =
-    parentSubagentThreadRef === null
-      ? null
-      : {
-          threadId: parentSubagentThreadRef.threadId,
-          title: parentSubagentThread?.title ?? gt("Parent thread"),
-        };
   const { threadError, sessionDismissal: threadErrorSessionDismissal } = resolveThreadErrorBanner({
     isServerThread,
     localServerError,
@@ -1164,22 +1187,17 @@ export default function ChatView(props: ChatViewProps) {
   if (anchorRunSettled) {
     setTimelineAnchor({ threadKey: activeThreadKey, messageId: null });
   }
-  const activeRightPanelKind = useRightPanelStore((state) =>
-    selectActiveRightPanel(state.byThreadKey, activeThreadRef),
+  // cobyte-idea-sync:raylane-web-ui-v2
+  const diffOpen = useWorkspaceLayoutStore(
+    (state) => visibleThreadPanel(state.layout, activeThreadRef, "diff") !== null,
   );
-  const diffOpen = activeRightPanelKind === "diff";
   const rightPanelState = useRightPanelStore((state) =>
     selectThreadRightPanelState(state.byThreadKey, activeThreadRef),
   );
-  const shouldUsePlanSidebarSheet = prefersPlanSidebarSheet && rightPanelState.maximized !== true;
   const activeRightPanelSurface = useRightPanelStore((state) =>
     selectActiveRightPanelSurface(state.byThreadKey, activeThreadRef),
   );
   const activePreviewState = useThreadPreviewState(activeThreadRef);
-  const activePreviewServerEpoch = activePreviewState.serverEpoch;
-  const resolvePreviewRuntimeTabId = activeThreadRef
-    ? (tabId: string) => previewRuntimeTabId(activeThreadRef, activePreviewServerEpoch, tabId)
-    : undefined;
   const activePreviewMiniPlayer = usePreviewMiniPlayerStore((state) =>
     selectThreadPreviewMiniPlayer(state.byThreadKey, activeThreadRef),
   );
@@ -1189,36 +1207,30 @@ export default function ChatView(props: ChatViewProps) {
     ),
   );
   const canReuseTerminal = activeThreadKnownSessionsRaw !== null;
-  const previewPanelOpen = activeRightPanelKind === "preview" && browserAvailable;
-  const rightPanelOpen = rightPanelState.isOpen;
+  const previewPanelOpen = useWorkspaceLayoutStore(
+    (state) =>
+      browserAvailable && visibleThreadPanel(state.layout, activeThreadRef, "preview") !== null,
+  );
+  const linkedSurface =
+    !embedded && isLinkedPanelSurface(activeRightPanelSurface) ? activeRightPanelSurface : null;
+  const rightPanelOpen =
+    useWorkspaceLayoutStore((state) => activeThreadTool(state.layout, activeThreadRef) !== null) ||
+    linkedSurface !== null;
+  const toolGroup = useWorkspaceLayoutStore((state) =>
+    activeThreadToolGroup(state.layout, activeThreadRef),
+  );
+  const canMaximizeRightPanel = !embedded && toolGroup !== null;
+  const rightPanelMaximized = useWorkspaceLayoutStore(
+    (state) => toolGroup !== null && state.layout.maximizedGroupId === toolGroup,
+  );
   const { active: panelAnimationsActive, durationMs: panelAnimationDurationMs } =
     usePanelAnimationSettings();
-  const rightPanelPresenceValue = {
-    activeSurface: activeRightPanelSurface,
-    surfaces: rightPanelState.surfaces,
-  };
-  const rightPanelPresence = usePanelPresence(
-    rightPanelOpen && activeThreadRef !== null,
-    rightPanelPresenceValue,
-    panelAnimationsActive,
-    activeThreadKey,
-    panelAnimationDurationMs,
-  );
-  const rightPanelPresent = rightPanelPresence.present;
-  const rightPanelControlsInPanel =
-    shouldUsePlanSidebarSheet && rightPanelPresent && rightPanelOpen;
-  const rightPanelControlsAtRoot = rightPanelPresent && !shouldUsePlanSidebarSheet;
-  const renderedRightPanelSurface = rightPanelPresence.value?.activeSurface ?? null;
-  const renderedRightPanelSurfaces = rightPanelPresence.value?.surfaces ?? [];
+  const renderedRightPanelSurface = rightPanelOpen ? activeRightPanelSurface : null;
+  // end-cobyte-idea-sync:raylane-web-ui-v2
   const previewMiniPlayerVisible = shouldRenderPreviewMiniPlayer(
     activePreviewMiniPlayer?.source ?? null,
     renderedRightPanelSurface,
   );
-  const canMaximizeRightPanel = rightPanelOpen;
-  // An embedded side chat has no panel; a stale maximized flag would hide its own column.
-  const rightPanelMaximized =
-    !embedded && canMaximizeRightPanel && rightPanelState.maximized === true;
-  const inlineRightPanelOwnsTitleBar = rightPanelOpen && !shouldUsePlanSidebarSheet;
   const [threadPanelPopoverHandle] = useState(PopoverCreateHandle);
   const [chatCanvasStore] = useState(createChatCanvasStore);
 
@@ -1242,54 +1254,20 @@ export default function ChatView(props: ChatViewProps) {
     !isServerThread && draftFallback
       ? draftFallback.selection
       : activeProjectSettings.settings.defaultModelSelection;
+  // cobyte-idea-sync:raylane-web-ui-v2
   const handleNewThreadInActiveProject = () => {
     startNewThreadForProject(activeProjectRef, handleNewThread);
   };
-  const handleNewThreadInActiveProjectStable = useStableCallback(handleNewThreadInActiveProject);
   const projectGroupingSettings = selectProjectGroupingSettings(settings);
-  const activeDraftLogicalProjectKey =
-    !isServerThread && activeProject
-      ? deriveLogicalProjectKeyFromSettings(activeProject, projectGroupingSettings)
-      : undefined;
-  const handleOpenDraftProjectSettings = () => {
-    if (!activeDraftLogicalProjectKey) return;
-    void navigate({
-      to: "/projects/$projectKey",
-      params: { projectKey: activeDraftLogicalProjectKey },
-    });
-  };
-  const handleOpenDraftProjectSettingsStable = useStableCallback(handleOpenDraftProjectSettings);
   const activeEnvironmentBootstrapComplete = useEnvironmentShellHasSnapshot(
     activeThread?.environmentId ?? null,
   );
   const activeProjectKey = activeProject
     ? `${activeProject.environmentId}:${activeProject.workspaceRoot}`
     : null;
-  const [pendingFileSurfaceIdsByProject, setPendingFileSurfaceIdsByProject] = useState<
-    ReadonlyMap<string, ReadonlySet<string>>
-  >(() => new Map());
-  const pendingFileSurfaceIds = activeProjectKey
-    ? (pendingFileSurfaceIdsByProject.get(activeProjectKey) ?? EMPTY_PENDING_FILE_SURFACE_IDS)
-    : EMPTY_PENDING_FILE_SURFACE_IDS;
-  const handleFilePendingChange = (relativePath: string, pending: boolean) => {
-    if (!activeProjectKey) return;
-    setPendingFileSurfaceIdsByProject((currentByProject) => {
-      const current = currentByProject.get(activeProjectKey) ?? EMPTY_PENDING_FILE_SURFACE_IDS;
-      const surfaceId = `file:${relativePath}`;
-      if (current.has(surfaceId) === pending) return currentByProject;
-      const next = new Set(current);
-      if (pending) next.add(surfaceId);
-      else next.delete(surfaceId);
-      const nextByProject = new Map(currentByProject);
-      if (next.size === 0) nextByProject.delete(activeProjectKey);
-      else nextByProject.set(activeProjectKey, next);
-      return nextByProject;
-    });
-  };
-  const handleFilePendingChangeStable = useStableCallback(handleFilePendingChange);
-  const configuredPreviewUrls = getConfiguredPreviewUrls(activeProjectScripts);
+  // end-cobyte-idea-sync:raylane-web-ui-v2
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- drops file surfaces from the right panel store once bootstrap shows the thread has no workspace
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- drops file surfaces from the right panel store once bootstrap shows the thread has no workspace
   useEffect(() => {
     if (!activeThreadRef || !activeEnvironmentBootstrapComplete) return;
     useRightPanelStore.getState().reconcileFileSurfaces(activeThreadRef, activeProject !== null);
@@ -1468,6 +1446,9 @@ export default function ChatView(props: ChatViewProps) {
     providerStatuses.find((status) => status.instanceId === activeRuntime?.providerInstanceId) ??
     activeProviderStatus;
   const supportsConversationRollback =
+    // cobyte-seam:ui-slots-v01
+    import.meta.env.MODE !== "client" &&
+    // end-cobyte-seam:ui-slots-v01
     canOperateThread &&
     conversationProviderStatus !== null &&
     conversationProviderStatus.supportsConversationRollback !== false;
@@ -1760,10 +1741,16 @@ export default function ChatView(props: ChatViewProps) {
     panelAnimationDurationMs,
   );
   const turnDiffSummaries = useThreadCheckpointSummaries(routeThreadDetailRef);
-  const availableRevertTurnCounts = deriveAvailableRevertTurnCounts(serverProjection);
+  // cobyte-seam:ui-slots-v01
+  const availableRevertTurnCounts = supportsConversationRollback
+    ? deriveAvailableRevertTurnCounts(serverProjection)
+    : undefined;
   // A paged history window cannot identify the first loaded run as the thread start.
   const threadStartCheckpointAvailable =
-    !serverThreadHistory.hasMoreHistory && findRevertCheckpoint(serverProjection, 0) !== undefined;
+    supportsConversationRollback &&
+    !serverThreadHistory.hasMoreHistory &&
+    findRevertCheckpoint(serverProjection, 0) !== undefined;
+  // end-cobyte-seam:ui-slots-v01
 
   const workspaceMutationId = deriveWorkspaceMutationId(
     serverVisibleTurnItems,
@@ -1842,7 +1829,7 @@ export default function ChatView(props: ChatViewProps) {
   });
   const [resumeCompactionPermanentlyDismissed, setResumeCompactionPermanentlyDismissed] =
     useLocalStorage(
-      `cobyte:resume-compaction-dismissed:${environmentId}:${activeProviderInstanceId ?? "claudeAgent"}`,
+      `raylane:resume-compaction-dismissed:${environmentId}:${activeProviderInstanceId ?? "claudeAgent"}`,
       false,
       Schema.Boolean,
     );
@@ -1854,7 +1841,7 @@ export default function ChatView(props: ChatViewProps) {
         payload: { answers: request.answers },
       })),
   );
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- persists the server-reported resume compaction dismissal to localStorage
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- persists the server-reported resume compaction dismissal to localStorage
   useEffect(() => {
     if (nativeResumeCompactionDismissed && !resumeCompactionPermanentlyDismissed) {
       setResumeCompactionPermanentlyDismissed(true);
@@ -1865,7 +1852,7 @@ export default function ChatView(props: ChatViewProps) {
     setResumeCompactionPermanentlyDismissed,
   ]);
   const [dismissedFallbackWindow, setDismissedFallbackWindow] = useLocalStorage(
-    `cobyte:fallback-notice-dismissed:${environmentId}`,
+    `raylane:fallback-notice-dismissed:${environmentId}`,
     null,
     DismissedFallbackWindowSchema,
   );
@@ -1883,11 +1870,11 @@ export default function ChatView(props: ChatViewProps) {
   const hasTimelineTopBanner = Boolean(timelineThreadError) || visibleProviderStatus !== null;
   const activeProjectCwd = activeProject?.workspaceRoot ?? null;
   const activeThreadWorktreePath = activeThread?.worktreePath ?? null;
+  // cobyte-idea-sync:raylane-web-ui-v2
   const activeWorkspaceRoot = activeThreadWorktreePath ?? activeProjectCwd ?? undefined;
-  const activeTerminalLaunchContext =
-    terminalUiLaunchContext?.threadId === activeThreadId ? terminalUiLaunchContext : null;
+  // end-cobyte-idea-sync:raylane-web-ui-v2
   const liveIsGitRepo = gitStatusQuery.data?.isRepo;
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- records live git repo status in the session cache read while the status query is unavailable
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- records live git repo status in the session cache read while the status query is unavailable
   useEffect(() => {
     if (gitStatusCwd !== null && liveIsGitRepo !== undefined) {
       rememberCheckoutIsRepo(environmentId, gitStatusCwd, liveIsGitRepo);
@@ -1902,6 +1889,23 @@ export default function ChatView(props: ChatViewProps) {
   // Provider-native subagents cannot take messages; approvals and questions go to the top-level parent.
   const showProviderSubagentBar = isProviderSubagent;
   const composerMounted = !showProviderSubagentBar;
+  // cobyte-seam:ui-slots-v01
+  // A pending question or approval needs the composer even while the user is reading.
+  const showMobileComposerToggle =
+    isMobileViewport &&
+    !isElectron &&
+    !embedded &&
+    !backgroundThread &&
+    isServerThread &&
+    !isDraftHeroState &&
+    composerMounted &&
+    !queuedRunEdit.isEditing &&
+    activePendingApproval === null &&
+    activePendingUserInput === null &&
+    !activeThreadShell?.hasPendingUserInput;
+  const mobileComposerMinimized =
+    showMobileComposerToggle && minimizedComposerThread === routeThreadKey;
+  // end-cobyte-seam:ui-slots-v01
   const providerSubagentModels = selectedProviderEntry?.models ?? EMPTY_PROVIDER_MODELS;
   // Providers can report dated model ids or aliases.
   const providerSubagentModelSlug = selectedProviderEntry
@@ -1934,32 +1938,9 @@ export default function ChatView(props: ChatViewProps) {
       isGitRepo,
       showEnvironmentIndicator: showComposerEnvironmentIndicator,
     });
-  const terminalShortcutLabelOptions = {
-    context: {
-      terminalFocus: true,
-      terminalOpen: Boolean(terminalUiState.terminalOpen),
-    },
-  };
-  const splitTerminalShortcutLabel = shortcutLabelForCommand(
-    keybindings,
-    "terminal.split",
-    terminalShortcutLabelOptions,
-  );
-  const splitTerminalVerticalShortcutLabel = shortcutLabelForCommand(
-    keybindings,
-    "terminal.splitVertical",
-    terminalShortcutLabelOptions,
-  );
-  const newTerminalShortcutLabel = shortcutLabelForCommand(
-    keybindings,
-    "terminal.new",
-    terminalShortcutLabelOptions,
-  );
-  const closeTerminalShortcutLabel = shortcutLabelForCommand(
-    keybindings,
-    "terminal.close",
-    terminalShortcutLabelOptions,
-  );
+  // cobyte-idea-sync:raylane-web-ui-v2
+  // Terminal split/new/close shortcut labels moved to V2 dock terminal host.
+  // end-cobyte-idea-sync:raylane-web-ui-v2
 
   const {
     needsLoadBalancing,
@@ -2012,7 +1993,7 @@ export default function ChatView(props: ChatViewProps) {
     }
   };
   const onInterruptStable = useStableCallback(onInterrupt);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- window listener for the desktop snapshot event that focuses the composer
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- window listener for the desktop snapshot event that focuses the composer
   useEffect(
     () => (embedded ? undefined : subscribeSnapShotComposerFocus(focusComposerStable)),
     [embedded, focusComposerStable],
@@ -2056,21 +2037,20 @@ export default function ChatView(props: ChatViewProps) {
   const sendAppMessageStable = useStableCallback(sendAppMessage);
   const queuedRunsControlRef = useRef<QueuedRunsControlHandle>(null);
 
+  // cobyte-idea-sync:raylane-web-ui-v2
   const {
-    activatePanelTerminalStable,
-    addTerminalContextToDraftStable,
-    addTerminalSurfaceStable,
-    closePanelTerminalStable,
     lastInvokedScriptByProjectId,
     runProjectScriptStable,
     runShellCommandStable,
-    splitPanelTerminalStable,
-    splitPanelTerminalVerticalStable,
     toggleTerminalVisibilityStable,
+    revealTerminalStable,
+    terminalPanelOpen,
     shortcuts: terminalShortcuts,
   } = useChatTerminalActions({
     environmentId,
     composerRef,
+    canAddTerminalContext: canOperateThread && composerMounted && !!activeThread,
+    // end-cobyte-idea-sync:raylane-web-ui-v2
     terminalUiState,
     activeThread,
     activeThreadId,
@@ -2196,23 +2176,18 @@ export default function ChatView(props: ChatViewProps) {
     visiblePullRequestCount,
     onDiffPanelOpen,
   });
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- consumes a pending maximize request from the right panel store once the panel can maximize
+  // cobyte-idea-sync:raylane-web-ui-v2
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- consumes a pending maximize request from the right panel store once the panel can maximize
   useEffect(() => {
-    if (!canMaximizeRightPanel) return;
-    if (useRightPanelStore.getState().consumeMaximizeRequest(routeThreadRef)) {
-      useRightPanelStore.getState().setMaximized(routeThreadRef, true);
+    if (!canMaximizeRightPanel || toolGroup === null) return;
+    if (
+      useRightPanelStore.getState().consumeMaximizeRequest(routeThreadRef) &&
+      !rightPanelMaximized
+    ) {
+      useWorkspaceLayoutStore.getState().toggleMaximizeGroup(toolGroup);
     }
-  }, [canMaximizeRightPanel, routeThreadRef]);
-  const {
-    closeSurface: closeRightPanelSurface,
-    closeOtherSurfaces: closeOtherRightPanelSurfacesStable,
-    closeSurfacesToRight: closeRightPanelSurfacesToRightStable,
-    closeAllSurfaces: closeAllRightPanelSurfacesStable,
-  } = useRightPanelSurfaceClose({
-    threadRef: activeThreadRef,
-    terminalLabelsById: activeTerminalLabelsById,
-  });
-  const closeRightPanelSurfaceStable = closeRightPanelSurface;
+  }, [canMaximizeRightPanel, rightPanelMaximized, routeThreadRef, toolGroup]);
+  // end-cobyte-idea-sync:raylane-web-ui-v2
   const persistThreadSettingsForNextTurn = async (input: {
     threadId: ThreadId;
     createdAt: string;
@@ -2312,19 +2287,14 @@ export default function ChatView(props: ChatViewProps) {
     activeThreadRef,
     workspaceLayoutElement,
     !embedded,
-    terminalUiState.terminalOpen,
+    terminalPanelOpen, // cobyte-idea-sync:raylane-web-ui-v2
     isCoarsePointer ? ignoreComposerFocus : focusComposerStable,
   );
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- window focus listener that refocuses the composer after the window regains focus on a fine pointer
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- window focus listener that refocuses the composer after the window regains focus on a fine pointer
   useEffect(() => {
-    if (
-      embedded ||
-      !activeThread?.id ||
-      terminalUiState.terminalOpen ||
-      isMobileViewport ||
-      isCoarsePointer
-    ) {
+    if (embedded || !activeThread?.id || terminalPanelOpen || isMobileViewport || isCoarsePointer) {
+      // cobyte-idea-sync:raylane-web-ui-v2
       return;
     }
     let frame: number | null = null;
@@ -2355,7 +2325,7 @@ export default function ChatView(props: ChatViewProps) {
     focusComposerStable,
     isCoarsePointer,
     isMobileViewport,
-    terminalUiState.terminalOpen,
+    terminalPanelOpen, // cobyte-idea-sync:raylane-web-ui-v2
   ]);
 
   // Promotion drops draftId while a send may still be dispatching, so key by thread.
@@ -2484,7 +2454,7 @@ export default function ChatView(props: ChatViewProps) {
     setScrollToEndClearance(clearance);
   };
   const publishComposerOverlayHeightStable = useStableCallback(publishComposerOverlayHeight);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- measures the composer overlay element before paint for a new thread or composer mount
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- measures the composer overlay element before paint for a new thread or composer mount
   useLayoutEffect(() => {
     if (!composerOverlayElement) return;
     composerTimelineInsetRef.current = 0;
@@ -2499,7 +2469,7 @@ export default function ChatView(props: ChatViewProps) {
     publishComposerOverlayHeightStable,
   ]);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- observes the composer overlay element's size before paint and publishes its height
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- observes the composer overlay element's size before paint and publishes its height
   useLayoutEffect(() => {
     if (!composerOverlayElement) return;
 
@@ -2551,28 +2521,24 @@ export default function ChatView(props: ChatViewProps) {
       })
     : null;
   const getThreadPanelToggle = useStableCallback(() => threadPanelToggleRef.current);
+  // cobyte-idea-sync:raylane-web-ui-v2
   const {
-    activateRightPanelSurfaceStable,
-    addDeviceSurfaceStable,
     addDiffSurfaceStable,
     addFilesSurfaceStable,
+    parkActiveTool,
+    toolMenuOpen,
+    setToolMenuOpen,
+    togglePreviewPanelStable,
     addPullRequestSurfaceStable,
     addPullRequestsSurfaceStable,
-    addCollaborationSurfaceStable,
-    closePreviewPanelStable,
-    copyRightPanelFilePathStable,
-    createBrowserSurface,
-    createBrowserSurfaceStable,
-    duplicateBrowserSurfaceStable,
-    moveRightPanelSurfaceStable,
     onOpenToolDiffStable,
     openChangesFromThreadPanelStable,
-    openFileSurfaceStable,
     toggleRightPanelMaximizedStable,
     toggleRightPanelStable,
     toggleThreadPanelStable,
     shortcuts: rightPanelShortcuts,
   } = useRightPanelActions({
+    // end-cobyte-idea-sync:raylane-web-ui-v2
     activeThreadRef,
     activeProject,
     activeRightPanelSurface,
@@ -2589,7 +2555,6 @@ export default function ChatView(props: ChatViewProps) {
     canOperatePreview,
     diffOpen,
     previewPanelOpen,
-    rightPanelOpen,
     canMaximizeRightPanel,
     rightPanelMaximized,
     supportsPullRequests,
@@ -2597,13 +2562,15 @@ export default function ChatView(props: ChatViewProps) {
     gitCwd,
     activeProjectCwd,
     onDiffPanelOpen,
-    closeRightPanelSurface,
   });
   const pullRequestSurfaceAvailable = supportsPullRequests && pullRequestPanelTarget !== null;
   const {
     acknowledgeActiveThreadWoke,
     activeBranchMismatchKey,
     attentionNow,
+    // cobyte-idea-sync:raylane-client-ui
+    backgroundWork,
+    // end-cobyte-idea-sync:raylane-client-ui
     workNow,
     childInputNow,
     goalNow,
@@ -2952,7 +2919,7 @@ export default function ChatView(props: ChatViewProps) {
   if (
     terminalUiLaunchContext !== null &&
     (terminalUiLaunchContext.threadId !== activeThreadId ||
-      !terminalUiState.terminalOpen ||
+      !terminalPanelOpen || // cobyte-idea-sync:raylane-web-ui-v2
       (activeProjectCwd !== null &&
         projectScriptCwd({
           project: { cwd: activeProjectCwd },
@@ -2965,7 +2932,7 @@ export default function ChatView(props: ChatViewProps) {
 
   const getShortcutContext = (eventTarget: EventTarget | null = document.activeElement) => ({
     terminalFocus: getTerminalFocusOwner() !== null,
-    terminalOpen: Boolean(terminalUiState.terminalOpen),
+    terminalOpen: terminalPanelOpen, // cobyte-idea-sync:raylane-web-ui-v2
     previewFocus: isPreviewFocused(),
     previewOpen: previewPanelOpen,
     rightPanelOpen,
@@ -3053,26 +3020,24 @@ export default function ChatView(props: ChatViewProps) {
     },
   });
 
-  const closeActiveRightPanelSurfaceStable = useStableCallback(() => {
-    if (activeRightPanelSurface) closeRightPanelSurface(activeRightPanelSurface);
-  });
-
+  // cobyte-idea-sync:raylane-web-ui-v2
   // A focused desktop browser page forwards these chords as menu actions.
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- subscribes to desktop bridge menu actions that toggle or close the right panel
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- subscribes to desktop bridge menu actions that toggle or close the right panel
   useEffect(() => {
     if (embedded || backgroundThread) return;
     return window.desktopBridge?.onMenuAction((action) => {
       if (action === "rightPanel.toggle") toggleRightPanelStable();
       else if (action === "rightPanel.toggleMaximized") toggleRightPanelMaximizedStable();
-      else if (action === "rightPanel.close") closeActiveRightPanelSurfaceStable();
+      else if (action === "rightPanel.close") parkActiveTool();
     });
   }, [
     embedded,
     backgroundThread,
     toggleRightPanelStable,
     toggleRightPanelMaximizedStable,
-    closeActiveRightPanelSurfaceStable,
+    parkActiveTool,
   ]);
+  // end-cobyte-idea-sync:raylane-web-ui-v2
 
   usePasteToFocusComposer(embedded ? null : activeThreadId, composerRef);
   // A delegated task belongs to a remote environment's thread tree.
@@ -3125,13 +3090,9 @@ export default function ChatView(props: ChatViewProps) {
       if (activeThread) setThreadError(activeThread.id, message);
     },
   });
-  // A maximized panel covers the terminal drawer the command runs in.
-  const runSideChatShellCommandStable = useStableCallback(
-    (command: string, location?: SideChatShellLocation) => {
-      if (activeThreadRef) useRightPanelStore.getState().setMaximized(activeThreadRef, false);
-      runShellCommandStable(command, location);
-    },
-  );
+  // cobyte-idea-sync:raylane-web-ui-v2
+  // Side chat shell commands route through WorkspaceDockShell V2 terminal panels.
+  // end-cobyte-idea-sync:raylane-web-ui-v2
   // Main-thread surfaces show this reason; `/side` sent anyway gets it as a toast.
   const sideChatDisabledReason =
     activeThread?.lineage.sideChat === true
@@ -3143,7 +3104,7 @@ export default function ChatView(props: ChatViewProps) {
           : serverConfig === null
             ? gt("Side chats are not ready yet. Try again in a moment.")
             : serverConfig.environment.capabilities.sideChats !== true
-              ? gt("Update this environment's CoByte server to use side chats.")
+              ? gt("Update this environment's Raylane server to use side chats.")
               : sideChatsOffered && !isServerThread
                 ? gt("Side chats start after the first message.")
                 : sideChat.available &&
@@ -3153,9 +3114,10 @@ export default function ChatView(props: ChatViewProps) {
                     )
                   ? gt("Available once the thread's worktree is set up.")
                   : null;
+  // cobyte-idea-sync:raylane-web-ui-v2
   const openSideChatStable = useStableCallback(() => void sideChat.open());
-  const openSurfaceInMainView = useOpenSurfaceInMainView(activeThreadRef);
   const sendSideChatStable = useStableCallback(sideChat.open);
+  // end-cobyte-idea-sync:raylane-web-ui-v2
   const { onConfirmRevertStable, onForkFromRunStable, onRevertTimelineTurnStable } =
     useTimelineRewind({
       environmentId,
@@ -3352,15 +3314,17 @@ export default function ChatView(props: ChatViewProps) {
     });
   };
   const onWorktreeSetupWorkLocallyStable = useStableCallback(onWorktreeSetupWorkLocally);
+  // cobyte-idea-sync:raylane-web-ui-v2
   const onComposerSendStable = useStableCallback(onSend);
-  const sendPreviewAnnotation = (
-    annotation: PreviewAnnotationPayload,
-    image: ComposerImageAttachment | null,
-  ) => {
-    void onSend(undefined, "auto", "foreground", { annotation, image });
-  };
-  const sendPreviewAnnotationStable = useStableCallback(sendPreviewAnnotation);
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- the docked preview mounts outside the owning composer
+  useLayoutEffect(() => {
+    if (!activeThreadRef || !canOperateThread) return;
+    return registerPreviewAnnotationSender(activeThreadRef, (annotation, image) => {
+      void onComposerSendStable(undefined, "auto", "foreground", { annotation, image });
+    });
+  }, [activeThreadRef, canOperateThread, onComposerSendStable]);
   const onComposerResumeStable = useStableCallback(onResume);
+  // end-cobyte-idea-sync:raylane-web-ui-v2
   const composerSendBusy =
     (isSendBusy && !sendQueuesBehindSetup) ||
     (setupQueueSendThreadKey !== null && setupQueueSendThreadKey === activeThreadKey) ||
@@ -3427,7 +3391,7 @@ export default function ChatView(props: ChatViewProps) {
     !activeEnvironmentUnavailable &&
     !activePendingUserInput &&
     !feedbackUploading;
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- switches the draft to local mode, then resends the waiting message once sending is idle
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- switches the draft to local mode, then resends the waiting message once sending is idle
   useEffect(() => {
     if (
       !workLocallyResendReady ||
@@ -3508,7 +3472,7 @@ export default function ChatView(props: ChatViewProps) {
   const consumePendingFileDrop = useSidebarPendingFileDropStore(
     (state) => state.consumePendingFileDrop,
   );
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- hands pending sidebar file drops to the composer's imperative API once it mounts
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- hands pending sidebar file drops to the composer's imperative API once it mounts
   useEffect(() => {
     if (pendingSidebarFileDrops.length === 0) return;
     if (
@@ -3546,74 +3510,23 @@ export default function ChatView(props: ChatViewProps) {
     (folders: Parameters<ChatComposerHandle["addDroppedFolders"]>[0]) =>
       composerRef.current?.addDroppedFolders(folders),
   );
-  // Above the early return, where React Compiler can cache it for the side chat pane.
-  const sideChatParentPanel = {
-    hostRef: scopeThreadRef(environmentId, threadId),
-    openToolDiff: onOpenToolDiffStable,
-    runShellCommand: runSideChatShellCommandStable,
-  };
-
+  // cobyte-idea-sync:raylane-web-ui-v2
   if (!activeThread) {
     return embedded ? null : <NoActiveThreadState />;
   }
-
-  const rightPanelContent = activeThreadRef ? (
-    <RightPanelSurfaceContent
-      surface={renderedRightPanelSurface}
-      activeSurfaceId={activeRightPanelSurface?.id ?? null}
-      threadRef={activeThreadRef}
-      environmentId={activeThread.environmentId}
-      visible={rightPanelOpen}
-      composerDraftTarget={composerDraftTarget}
-      keybindings={keybindings}
-      configuredPreviewUrls={configuredPreviewUrls}
-      workspaceMutationId={workspaceMutationId}
-      workspaceRevision={workspaceRevision.revision}
-      getShortcutContext={getShortcutContextStable}
-      onSendAnnotation={sendPreviewAnnotationStable}
-      onCloseSurface={closeRightPanelSurface}
-      sideChatParentPanel={sideChatParentPanel}
-      terminal={{
-        launchContext: activeTerminalLaunchContext ?? null,
-        keybindings,
-        onAddTerminalContext: addTerminalContextToDraftStable,
-        onSplitTerminal: splitPanelTerminalStable,
-        onSplitTerminalVertical: splitPanelTerminalVerticalStable,
-        onNewTerminal: addTerminalSurfaceStable,
-        onActiveTerminalChange: activatePanelTerminalStable,
-        onCloseTerminal: closePanelTerminalStable,
-        splitShortcutLabel: splitTerminalShortcutLabel ?? undefined,
-        splitVerticalShortcutLabel: splitTerminalVerticalShortcutLabel ?? undefined,
-        newShortcutLabel: newTerminalShortcutLabel ?? undefined,
-        closeShortcutLabel: closeTerminalShortcutLabel ?? undefined,
-      }}
-      pullRequest={{
-        capabilityKnown: pullRequestsCapabilityKnown,
-        supported: supportsPullRequests,
-        projectId: activeThread.projectId,
-        pullRequests: visiblePullRequests,
-        linkedPullRequest: linkedThreadPullRequest,
-        branchPullRequest: activeThreadShell?.branchPullRequest ?? activeThread.branchPullRequest,
-        onBack:
-          pullRequestsSurfaceAvailable && visiblePullRequestCount > 1
-            ? addPullRequestsSurfaceStable
-            : undefined,
-      }}
-      issuesSupported={serverConfig?.environment.capabilities.issues === true}
-      files={{
-        projectId: activeProject?.id,
-        projectName: activeProject?.title ?? null,
-        workspaceRoot: activeWorkspaceRoot,
-        availableEditors,
-        pendingSurfaceIds: pendingFileSurfaceIds,
-        onOpenFile: openFileSurfaceStable,
-        onPendingChange: handleFilePendingChangeStable,
-      }}
-    />
-  ) : null;
+  const activeBranchName = gitStatusQuery.data?.refName ?? activeThreadBranch ?? null;
+  const activeBranchPr = activeThreadShell?.branchPullRequest ?? activeThread.branchPullRequest;
+  const activeTerminalCount = terminalUiState.terminalIds.length;
+  const v2CooldownReason =
+    limitRecoveryRun !== null && serverRuntime?.usageLimitResetAt
+      ? gt("Quota cooldown active until {resetAt}", { resetAt: serverRuntime.usageLimitResetAt })
+      : null;
+  const v2DraftMachineLabel =
+    logicalProjectEnvironments.find((entry) => entry.environmentId === environmentId)?.label ??
+    undefined;
   const panelToggleControlProps = {
     terminalAvailable: activeProject !== null,
-    terminalOpen: terminalUiState.terminalOpen,
+    terminalOpen: terminalPanelOpen,
     terminalShortcutLabel: shortcutLabelForCommand(keybindings, "terminal.toggle"),
     threadPanelOpen,
     threadPanelPresentation,
@@ -3627,24 +3540,23 @@ export default function ChatView(props: ChatViewProps) {
     onToggleThreadPanel: toggleThreadPanelStable,
     onToggleRightPanel: toggleRightPanelStable,
   } satisfies PanelLayoutControlsProps;
-  const panelToggleControls = (
-    <PanelLayoutControls
-      {...panelToggleControlProps}
-      showThreadPanelControl={!inlineRightPanelOwnsTitleBar}
+  const panelControls = (
+    <V2SessionTools
+      controls={panelToggleControlProps}
+      compact={isMobileViewport}
+      open={toolMenuOpen}
+      onOpenChange={setToolMenuOpen}
+      onOpenFiles={addFilesSurfaceStable}
+      onOpenLinkedItems={linkedItemsSurfaceAvailable ? addPullRequestsSurfaceStable : undefined}
+      onOpenDiff={isServerThread && diffAvailable ? addDiffSurfaceStable : undefined}
+      onOpenPreview={
+        browserAvailable && canOperatePreview && !previewPanelOpen
+          ? togglePreviewPanelStable
+          : undefined
+      }
     />
   );
-  const threadPanelHeaderControl = <ThreadPanelHeaderControl {...panelToggleControlProps} />;
-  const panelLayoutControls = (
-    <WorkspaceTitlebarControls
-      showMaximizeControl={!shouldUsePlanSidebarSheet}
-      rightPanelOpen={rightPanelOpen}
-      animationsActive={panelAnimationsActive}
-      maximized={rightPanelMaximized}
-      onToggleMaximized={toggleRightPanelMaximizedStable}
-    >
-      {panelToggleControls}
-    </WorkspaceTitlebarControls>
-  );
+  // end-cobyte-idea-sync:raylane-web-ui-v2
   const workspaceFileDropHandlers = makeWorkspaceFileDropHandlers({
     setDragActive: setIsWorkspaceFileDragActive,
     addFiles: addDroppedFilesToComposer,
@@ -3663,20 +3575,15 @@ export default function ChatView(props: ChatViewProps) {
           state={deviceState}
         />
       )}
-      {rightPanelControlsAtRoot && !embedded ? panelLayoutControls : null}
+      {/* cobyte-idea-sync:raylane-web-ui-v2 */}
       <div
-        className={cn(
-          "flex min-h-0 min-w-0 flex-col overflow-x-hidden",
-          rightPanelMaximized ? "w-0 flex-none" : "flex-1",
-        )}
-        data-chat-column-maximized-away={rightPanelMaximized ? "true" : "false"}
+        className="v2-session-column flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden"
         data-chat-column
         style={
           {
-            "--chat-header-height": embedded ? "0px" : "var(--workspace-topbar-height)",
+            "--chat-header-height": embedded ? "0px" : "36px",
           } as CSSProperties
         }
-        inert={rightPanelMaximized}
         onMouseUp={preventMiddleClickPasteOutsideEditable}
       >
         {embedded ? null : (
@@ -3684,44 +3591,99 @@ export default function ChatView(props: ChatViewProps) {
             ref={threadPanelPopoverAnchorRef}
             data-chat-header
             className={cn(
-              "relative bg-background [[data-panel-animations=true]_&]:motion-safe:transition-[padding-left] [[data-panel-animations=true]_&]:motion-safe:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:motion-safe:ease-out",
-              isElectron
-                ? cn(
-                    "drag-region flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center px-3 sm:px-5",
-                    reserveTitleBarControlInset &&
-                      !inlineRightPanelOwnsTitleBar &&
-                      "wco:pr-(--workspace-native-controls-inset)",
-                  )
-                : "flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center pl-(--workspace-gutter-start) pr-(--workspace-gutter-end)",
+              "relative shrink-0 bg-background [[data-panel-animations=true]_&]:motion-safe:transition-[padding-left] [[data-panel-animations=true]_&]:motion-safe:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:motion-safe:ease-out",
+              isElectron &&
+                reserveTitleBarControlInset &&
+                "wco:pr-(--workspace-native-controls-inset)",
               COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
             )}
           >
-            {isElectron && rightPanelControlsAtRoot ? (
-              <span
-                aria-hidden
-                className="pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] h-[var(--workspace-topbar-height)] w-36 [-webkit-app-region:no-drag]"
-              />
-            ) : null}
-            {!rightPanelControlsAtRoot && !rightPanelControlsInPanel ? panelLayoutControls : null}
-            {inlineRightPanelOwnsTitleBar ? threadPanelHeaderControl : null}
-            <ChatHeader
-              activeThreadEnvironmentId={activeThread.environmentId}
-              activeThreadId={activeThread.id}
+            <V2SessionHeaderBridge
+              panelControls={panelControls}
+              projectCwd={activeProjectCwd}
+              environmentId={activeThread.environmentId}
+              threadId={activeThread.id}
+              threadRef={routeThreadDetailRef}
+              title={isLocalDraftThread ? gt("New Session") : activeThread.title}
+              isDraft={isLocalDraftThread}
               isServerThread={isServerThread}
-              activeThreadTitle={isLocalDraftThread ? gt("New thread") : activeThread.title}
-              activeThreadLinkOrigin={activeThreadShell?.linkOrigin?.label ?? null}
-              activeProject={activeProject ?? null}
-              parentThreadLink={headerParentThreadLink}
-              onOpenThread={onOpenRelatedThreadStable}
-              rightPanelOpen={inlineRightPanelOwnsTitleBar}
-              onNewThreadInProject={handleNewThreadInActiveProjectStable}
-              {...(activeDraftLogicalProjectKey
-                ? { onOpenProjectSettings: handleOpenDraftProjectSettingsStable }
-                : {})}
-              {...(threadFindEnabled ? { onFindInThread: openThreadFindStable } : {})}
+              isSideChat={activeThread.lineage.sideChat === true}
+              parentTitle={localParentRef ? (localParent?.title ?? gt("Parent thread")) : undefined}
+              parentThreadId={activeThread.lineage.parentThreadId ?? undefined}
+              onNavigateToParent={
+                localParentRef
+                  ? () => {
+                      if (currentRouteThreadKeyRef.current === routeThreadKey) {
+                        onOpenRelatedThreadStable(localParentRef.threadId);
+                      }
+                    }
+                  : undefined
+              }
+              draftProjectPicker={
+                isLocalDraftThread && activeProject && draftId ? (
+                  <DraftHeroHeadline
+                    variant="header"
+                    draftId={draftId}
+                    activeProjectRef={activeProjectRef}
+                    activeProjectTitle={activeProject.title}
+                  />
+                ) : null
+              }
+              branch={activeBranchName}
+              worktreePath={activeThread.worktreePath ?? null}
+              gitCwd={gitCwd}
+              isGitRepo={isGitRepo}
+              changes={
+                gitStatusQuery.data
+                  ? {
+                      files: gitStatusQuery.data.changedFiles,
+                      added: gitStatusQuery.data.insertions,
+                      removed: gitStatusQuery.data.deletions,
+                    }
+                  : null
+              }
+              prNumber={activeBranchPr?.number ?? gitStatusQuery.data?.pr?.number}
+              onOpenDiff={addDiffSurfaceStable}
+              onOpenPr={pullRequestSurfaceAvailable ? addPullRequestSurfaceStable : undefined}
+              onMoveToWorktree={
+                envMode === "local" ? () => onEnvModeChangeStable("worktree") : undefined
+              }
+              availableEditors={availableEditors}
+              keybindings={keybindings}
+              showOpenInPicker={showOpenInPicker}
+              projectScripts={activeProject ? activeProjectScripts : []}
+              preferredScriptId={
+                activeProject ? (lastInvokedScriptByProjectId[activeProject.id] ?? null) : null
+              }
+              onRunProjectScript={runProjectScriptStable}
+              onAddProjectScript={saveProjectScriptStable}
+              onUpdateProjectScript={updateProjectScriptStable}
+              onDeleteProjectScript={deleteProjectScriptStable}
+              contextWindow={activeContextWindow}
+              onOpenUsageDetails={toggleThreadPanelStable}
+              isWorking={isWorking}
+              hasPendingApproval={activePendingApproval !== null}
+              hasError={timelineThreadError !== null}
+              activeTerminalCount={activeTerminalCount}
+              terminalPreviewLines={terminalUiState.terminalIds.map(
+                (id) => activeTerminalLabelsById.get(id) ?? id,
+              )}
+              hasMessagesOrRuns={
+                (serverProjection?.messages.length ?? 0) > 0 ||
+                (serverProjection?.runs.length ?? 0) > 0
+              }
+              canOperateThread={canOperateThread}
+              sideChatProjection={activeThread.lineage.sideChat ? serverProjection : null}
+              onOpenFind={
+                threadFindEnabled && activeThreadRef
+                  ? () => openThreadFindStable(activeThreadRef)
+                  : undefined
+              }
+              onOpenTerminal={revealTerminalStable}
             />
           </header>
         )}
+        {/* end-cobyte-idea-sync:raylane-web-ui-v2 */}
 
         <div className="relative flex min-h-0 min-w-0 flex-1">
           <ThreadFindCanvas
@@ -3795,17 +3757,7 @@ export default function ChatView(props: ChatViewProps) {
                       : undefined
                   }
                   onReplyToResponse={replyToResponseStable}
-                  {...(activeProject
-                    ? {
-                        onRunShellCommand: parentPanel
-                          ? (command: string) =>
-                              parentPanel.runShellCommand(command, {
-                                cwd: gitCwd ?? activeProject.workspaceRoot,
-                                worktreePath: activeThread.worktreePath ?? null,
-                              })
-                          : runShellCommandStable,
-                      }
-                    : {})}
+                  {...(activeProject ? { onRunShellCommand: runShellCommandStable } : {})} // cobyte-idea-sync:raylane-web-ui-v2
                   isWorking={isWorking}
                   runlessWorkActive={runlessWorkStartedAt !== null}
                   isCompacting={isCompacting}
@@ -3859,7 +3811,7 @@ export default function ChatView(props: ChatViewProps) {
                   routeThreadKey={displayedTimelineKey}
                   displayThreadKey={displayedTimelineKey}
                   announceTurnStatus={!isProviderSubagent}
-                  onOpenToolDiff={parentPanel?.openToolDiff ?? onOpenToolDiffStable}
+                  onOpenToolDiff={onOpenToolDiffStable} // cobyte-idea-sync:raylane-web-ui-v2
                   // A fork would promote the side chat.
                   {...(embedded ? {} : { onForkFromRun: onForkFromRunStable })}
                   onOpenThread={onOpenRelatedThreadStable}
@@ -3925,6 +3877,17 @@ export default function ChatView(props: ChatViewProps) {
               }
             >
               <div ref={draftHeroTransitionGroupRef} className="chat-composer-lane w-full">
+                {/* cobyte-seam:ui-slots-v01 */}
+                {showMobileComposerToggle ? (
+                  <ComposerSurface.MobileToggle
+                    controls={composerBodyId}
+                    minimized={mobileComposerMinimized}
+                    onToggle={() =>
+                      setMinimizedComposerThread(mobileComposerMinimized ? null : routeThreadKey)
+                    }
+                  />
+                ) : null}
+                {/* end-cobyte-seam:ui-slots-v01 */}
                 <div
                   data-chat-composer-stack="true"
                   className="group/composer-stack pointer-events-auto relative z-10 mx-auto w-full max-w-(--chat-content-max-width)"
@@ -3949,6 +3912,10 @@ export default function ChatView(props: ChatViewProps) {
                   ) : null}
                   <div
                     ref={draftHeroComposerAnchorRef}
+                    // cobyte-seam:ui-slots-v01
+                    id={composerBodyId}
+                    data-chat-composer-minimized={mobileComposerMinimized || undefined}
+                    // end-cobyte-seam:ui-slots-v01
                     className="relative z-10"
                     style={
                       forceExpandedMobileComposer
@@ -3956,8 +3923,45 @@ export default function ChatView(props: ChatViewProps) {
                         : undefined
                     }
                   >
-                    <ChildThreadApprovals threadRef={activeThreadRef} />
+                    {embedded ? (
+                      <ChildThreadApprovals threadRef={activeThreadRef} />
+                    ) : (
+                      <RaylaneChildApprovals threadRef={activeThreadRef} />
+                    )}
                     <WorktreeApprovalBanner threadRef={activeThreadRef} />
+                    {/* cobyte-idea-sync:raylane-web-ui-v2 */}
+                    <V2ComposerRibbonsBridge
+                      environmentId={activeThread.environmentId}
+                      isDraft={!isServerThread}
+                      envMode={envMode}
+                      branchLabel={activeBranchName ?? "main"}
+                      machineLabel={v2DraftMachineLabel}
+                      prNumber={activeBranchPr?.number}
+                      onSwitchMachine={
+                        canChangeEnvironment && logicalProjectEnvironments.length > 1
+                          ? () => {
+                              const idx = logicalProjectEnvironments.findIndex(
+                                (entry) => entry.environmentId === environmentId,
+                              );
+                              const next =
+                                logicalProjectEnvironments[
+                                  (idx + 1) % logicalProjectEnvironments.length
+                                ];
+                              if (next) onEnvironmentChangeStable(next.environmentId);
+                            }
+                          : undefined
+                      }
+                      onToggleIsolation={() =>
+                        onEnvModeChangeStable(envMode === "worktree" ? "local" : "worktree")
+                      }
+                      projection={serverProjection}
+                      onExpandTaskList={toggleThreadPanelStable}
+                      cooldownReason={v2CooldownReason}
+                      onSwitchFallback={usageLimitCoordinatorFallbackAction?.onSwitchToFallback}
+                      activePendingApproval={activePendingApproval}
+                      onRespondToProviderApproval={onRespondToApprovalStable}
+                    />
+                    {/* end-cobyte-idea-sync:raylane-web-ui-v2 */}
                     <div className="relative">
                       <ComposerSurface.Shell contextRow={showComposerContextStrip}>
                         <ComposerSurface.Host
@@ -3965,6 +3969,17 @@ export default function ChatView(props: ChatViewProps) {
                           aria-busy={queuedRunEdit.isSaving}
                         >
                           <div className="relative z-10">
+                            {/* cobyte-idea-sync:raylane-client-ui */}
+                            {!embedded && activeThreadRef ? (
+                              <RaylaneLiveCollabTray
+                                threadRef={activeThreadRef}
+                                backgroundWork={backgroundWork}
+                                onOpenThread={(childId, intent) =>
+                                  onOpenRelatedThreadStable(childId, undefined, intent)
+                                }
+                              />
+                            ) : null}
+                            {/* end-cobyte-idea-sync:raylane-client-ui */}
                             {showProviderSubagentBar ? (
                               <ProviderSubagentBar
                                 provider={selectedProviderEntry ?? null}
@@ -4098,7 +4113,7 @@ export default function ChatView(props: ChatViewProps) {
                                 settings={settings}
                                 keybindings={keybindings}
                                 getShortcutContext={getShortcutContextStable}
-                                terminalOpen={Boolean(terminalUiState.terminalOpen)}
+                                terminalOpen={terminalPanelOpen} // cobyte-idea-sync:raylane-web-ui-v2
                                 gitCwd={gitCwd}
                                 pullRequestProjectId={
                                   supportsPullRequests ? (activeProject?.id ?? null) : null
@@ -4110,9 +4125,6 @@ export default function ChatView(props: ChatViewProps) {
                                   (activeThreadShell ?? activeThread)?.pullRequests
                                 }
                                 onComposerOverlayHeightChange={publishComposerOverlayHeightStable}
-                                permissionsShownInStrip={
-                                  showComposerContextStrip && !isServerThread
-                                }
                                 promptRef={promptRef}
                                 composerImagesRef={composerImagesRef}
                                 composerFilesRef={composerFilesRef}
@@ -4156,82 +4168,44 @@ export default function ChatView(props: ChatViewProps) {
                                 onRestoreEditingQueuedAttachment={
                                   queuedRunEdit.restoreEditingAttachment
                                 }
+                                // cobyte-idea-sync:raylane-web-ui-v2
+                                contextWindow={activeContextWindow}
+                                onCompact={
+                                  composerMounted &&
+                                  manualCompactionProviderAvailable &&
+                                  canOperateThread
+                                    ? compactContextNow
+                                    : undefined
+                                }
+                                interactionMode={activeThread.interactionMode}
+                                onSetInteractionMode={(nextMode) => {
+                                  useComposerDraftStore
+                                    .getState()
+                                    .setInteractionMode(composerDraftTarget, nextMode);
+                                }}
+                                // end-cobyte-idea-sync:raylane-web-ui-v2
                               />
                             )}
                           </div>
                         </ComposerSurface.Host>
-                        <div className="min-h-0">
-                          <div
-                            data-terminal-open={terminalUiState.terminalOpen ? "true" : undefined}
-                            className="relative z-0"
-                          >
-                            {showComposerContextStrip && (
-                              <div className="pointer-events-auto">
-                                <BranchToolbar
-                                  forceNewWorktree={multipleModelSelections !== null}
-                                  ref={branchToolbarRef}
-                                  environmentId={activeThread.environmentId}
-                                  threadId={activeThread.id}
-                                  projectId={activeThread.projectId}
-                                  worktreePath={activeThread.worktreePath}
-                                  isServerThread={isServerThread}
-                                  showGitControls={workspaceModesOffered}
-                                  showBranchControls={isGitRepo}
-                                  {...(routeKind === "draft" && draftId ? { draftId } : {})}
-                                  onEnvModeChange={onEnvModeChangeStable}
-                                  startFromOrigin={startFromOrigin}
-                                  onStartFromOriginChange={onStartFromOriginChange}
-                                  envMode={envMode}
-                                  {...(canOverrideServerThreadEnvMode
-                                    ? {
-                                        activeThreadBranchOverride: activeThreadBranch,
-                                        onActiveThreadBranchOverrideChange:
-                                          setPendingServerThreadBranch,
-                                      }
-                                    : {})}
-                                  envLocked={envLocked}
-                                  onComposerFocusRequest={scheduleComposerFocusStable}
-                                  {...(canCheckoutPullRequestIntoThread
-                                    ? { onCheckoutPullRequestRequest: openPullRequestDialogStable }
-                                    : {})}
-                                  {...(canChangeEnvironment
-                                    ? { onEnvironmentChange: onEnvironmentChangeStable }
-                                    : {})}
-                                  autoEnvironmentLabel={autoEnvironmentLabel}
-                                  onAutoEnvironment={
-                                    draftId &&
-                                    !envLocked &&
-                                    canAutoBalanceEnvironments &&
-                                    loadBalancingSettings.loadBalancingEnabled
-                                      ? onAutoEnvironmentStable
-                                      : undefined
-                                  }
-                                  availableEnvironments={logicalProjectEnvironments}
-                                  {...(isServerThread
-                                    ? {}
-                                    : {
-                                        trailing: (
-                                          <ComposerContextPermissions
-                                            environmentId={environmentId}
-                                            runtimeMode={runtimeMode}
-                                            supportedRuntimeModes={draftSupportedRuntimeModes(
-                                              activeProviderStatus?.supportedRuntimeModes,
-                                              multipleModelSelections,
-                                              providerStatuses,
-                                            )}
-                                            onRuntimeModeChange={handleRuntimeModeChangeStable}
-                                          />
-                                        ),
-                                      })}
-                                />
-                              </div>
-                            )}
-                          </div>
-                        </div>
+                        {/* cobyte-idea-sync:raylane-web-ui-v2 */}
+                        {/* Bottom BranchToolbar strip replaced by Block 3 V2DraftIsolationStrip above composer. */}
+                        {/* end-cobyte-idea-sync:raylane-web-ui-v2 */}
                       </ComposerSurface.Shell>
                       {/* cobyte-seam:ui-slots-v01 */}
                       {!embedded && activeThreadRef ? (
-                        <PluginStatusBarStrip threadRef={activeThreadRef} />
+                        <div
+                          className={
+                            mobileComposerMinimized
+                              ? "hidden has-data-[raylane-pending-approval-alert]:contents has-data-[raylane-relay-approval-alert]:contents"
+                              : "contents"
+                          }
+                        >
+                          <PluginStatusBarStrip
+                            environmentId={activeThreadRef.environmentId}
+                            threadRef={routeThreadDetailRef}
+                          />
+                        </div>
                       ) : null}
                       {/* end-cobyte-seam:ui-slots-v01 */}
                       {isDraftHeroState && composerBannerItems.length > 0 ? (
@@ -4371,99 +4345,30 @@ export default function ChatView(props: ChatViewProps) {
             )}
           </ThreadFindCanvas>
         </div>
-
-        {embedded ? null : (
-          <ChatTerminalDrawers
-            activeThreadKey={activeThreadKey}
-            activeTerminalOpen={Boolean(terminalUiState.terminalOpen)}
-            composerHeight={composerReservedHeight}
-            launchContext={activeTerminalLaunchContext ?? null}
-            splitShortcutLabel={splitTerminalShortcutLabel ?? undefined}
-            splitVerticalShortcutLabel={splitTerminalVerticalShortcutLabel ?? undefined}
-            newShortcutLabel={newTerminalShortcutLabel ?? undefined}
-            closeShortcutLabel={closeTerminalShortcutLabel ?? undefined}
-            keybindings={keybindings}
-            onAddTerminalContext={addTerminalContextToDraftStable}
+        {/* cobyte-idea-sync:raylane-web-ui-v2 */}
+        {!backgroundThread && activeThreadRef && linkedSurface ? (
+          <V2LinkedItemsPanel
+            threadRef={activeThreadRef}
+            surface={linkedSurface}
+            animationDurationMs={panelAnimationDurationMs}
+            getShortcutContext={getShortcutContextStable}
           />
-        )}
+        ) : null}
+        {/* end-cobyte-idea-sync:raylane-web-ui-v2 */}
       </div>
 
-      {rightPanelPresent && activeThreadRef && !embedded ? (
-        <ChatRightPanel
-          sheet={shouldUsePlanSidebarSheet}
-          workspaceLayoutElement={workspaceLayoutElement}
-          widthStorageKey={`cobyte:preview-panel-width:${activeThreadKey}`}
-          sheetAnimationDurationMs={panelAnimationsActive ? panelAnimationDurationMs : 0}
-          onCloseSheet={closePreviewPanelStable}
-          open={rightPanelOpen}
-          keybindings={keybindings}
-          getShortcutContext={getShortcutContextStable}
-          maximized={rightPanelMaximized}
-          layoutControls={
-            rightPanelOpen ? (
-              <div className="mr-px flex items-center gap-1">
-                <RightPanelMaximizeControl
-                  maximized={rightPanelMaximized}
-                  onToggle={toggleRightPanelMaximizedStable}
-                />
-                {panelToggleControls}
-              </div>
-            ) : null
-          }
-          surfaces={renderedRightPanelSurfaces}
-          environmentId={activeThreadRef.environmentId}
-          activeSurfaceId={renderedRightPanelSurface?.id ?? null}
-          pendingSurfaceIds={pendingFileSurfaceIds}
-          previewSessions={activePreviewState.sessions}
-          desktopByTabId={activePreviewState.desktopByTabId}
-          previewRuntimeTabId={resolvePreviewRuntimeTabId}
-          terminalLabelsById={activeTerminalLabelsById}
-          onActivate={activateRightPanelSurfaceStable}
-          onCloseSurface={closeRightPanelSurfaceStable}
-          onOpenInMainView={openSurfaceInMainView}
-          onRenameDevice={(surfaceId, title) => {
-            if (activeThreadRef)
-              useRightPanelStore.getState().renameDevice(activeThreadRef, surfaceId, title);
-          }}
-          onCloseOtherSurfaces={closeOtherRightPanelSurfacesStable}
-          onCloseSurfacesToRight={closeRightPanelSurfacesToRightStable}
-          onCloseAllSurfaces={closeAllRightPanelSurfacesStable}
-          onMoveSurface={moveRightPanelSurfaceStable}
-          onCopyFilePath={copyRightPanelFilePathStable}
-          onAddBrowser={() => createBrowserSurface()}
-          onAddBrowserInProfile={createBrowserSurfaceStable}
-          onDuplicateBrowser={duplicateBrowserSurfaceStable}
-          onAddTerminal={addTerminalSurfaceStable}
-          onAddDiff={addDiffSurfaceStable}
-          onAddFiles={addFilesSurfaceStable}
-          onAddPullRequest={addPullRequestSurfaceStable}
-          onAddPullRequests={addPullRequestsSurfaceStable}
-          onAddCollaboration={addCollaborationSurfaceStable}
-          onAddDevice={addDeviceSurfaceStable}
-          onAddSideChat={sideChatsOffered ? openSideChatStable : undefined}
-          browserAvailable={canOperatePreview && browserAvailable}
-          terminalAvailable={activeProject !== null && canOperateTerminal}
-          diffAvailable={isServerThread && diffAvailable}
-          filesAvailable={activeProject !== null}
-          pullRequestAvailable={pullRequestSurfaceAvailable}
-          pullRequestsAvailable={linkedItemsSurfaceAvailable}
-          collaborationAvailable={activeThreadRef !== null}
-          deviceAvailable={activeThreadRef !== null}
-          sideChatAvailable={sideChat.available}
-          sideChatDisabledReason={sideChatDisabledReason}
-        >
-          {rightPanelContent}
-        </ChatRightPanel>
-      ) : null}
-
-      <RevertConfirmHost
-        threadKey={routeThreadKey}
-        environmentId={environmentId}
-        taskFolderPath={activeThreadWorktreePath}
-        projection={serverProjection}
-        worktreePath={activeThread?.worktreePath ?? null}
-        onConfirm={onConfirmRevertStable}
-      />
+      {/* cobyte-seam:ui-slots-v01 */}
+      {supportsConversationRollback && (
+        <RevertConfirmHost
+          threadKey={routeThreadKey}
+          environmentId={environmentId}
+          taskFolderPath={activeThreadWorktreePath}
+          projection={serverProjection}
+          worktreePath={activeThread?.worktreePath ?? null}
+          onConfirm={onConfirmRevertStable}
+        />
+      )}
+      {/* end-cobyte-seam:ui-slots-v01 */}
       {embedded ? null : <LinkPullRequestDialogHost />}
       <ThreadVisitWatermark threadRef={routeThreadRef} />
       <ExpandedImageDialogHost threadKey={routeThreadKey} />

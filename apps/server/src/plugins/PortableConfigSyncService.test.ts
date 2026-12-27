@@ -12,7 +12,7 @@ import {
   type ServerSettings,
   type ServerSettingsPatch,
   type ServerUpsertKeybindingInput,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import { it } from "@effect/vitest";
@@ -182,14 +182,14 @@ describe("PortableConfigSyncService", () => {
     "exports secret-free config to a bare Git remote and imports on a second machine with provider mapping",
     () =>
       Effect.gen(function* () {
-        const bareRemoteDir = mkTempDir("cobyte-sync-remote-");
+        const bareRemoteDir = mkTempDir("raylane-sync-remote-");
         NodeChildProcess.execFileSync("git", ["init", "--bare", "-b", "main"], {
           cwd: bareRemoteDir,
           stdio: "ignore",
         });
 
-        const machineADir = mkTempDir("cobyte-sync-a-");
-        const machineBDir = mkTempDir("cobyte-sync-b-");
+        const machineADir = mkTempDir("raylane-sync-a-");
+        const machineBDir = mkTempDir("raylane-sync-b-");
 
         // Seed Machine A themes and keybindings on disk.
         NodeFS.mkdirSync(NodePath.join(machineADir, "themes"), { recursive: true });
@@ -454,7 +454,7 @@ describe("PortableConfigSyncService", () => {
     "rejects tampered snapshots containing plaintext secrets and credentialed remote URLs",
     () =>
       Effect.gen(function* () {
-        const stateDir = mkTempDir("cobyte-sync-tamper-");
+        const stateDir = mkTempDir("raylane-sync-tamper-");
         const host = createFakeHost({
           stateDir,
           settings: DEFAULT_SERVER_SETTINGS,
@@ -474,7 +474,7 @@ describe("PortableConfigSyncService", () => {
         const repoDir = NodePath.join(stateDir, "config-sync");
         NodeFS.mkdirSync(repoDir, { recursive: true });
         NodeFS.writeFileSync(
-          NodePath.join(repoDir, "cobyte-sync-manifest.json"),
+          NodePath.join(repoDir, "raylane-sync-manifest.json"),
           JSON.stringify({
             schemaVersion: 1,
             exportedAt: "2026-12-03T10:00:00.000Z",
@@ -522,9 +522,9 @@ describe("PortableConfigSyncService", () => {
     "exports, inspects, and imports a single-file JSON bundle with provider mapping and client UI preferences",
     () =>
       Effect.gen(function* () {
-        const machineADir = mkTempDir("cobyte-bundle-a-");
-        const machineBDir = mkTempDir("cobyte-bundle-b-");
-        const exportDir = mkTempDir("cobyte-bundle-file-");
+        const machineADir = mkTempDir("raylane-bundle-a-");
+        const machineBDir = mkTempDir("raylane-bundle-b-");
+        const exportDir = mkTempDir("raylane-bundle-file-");
 
         const hostA = createFakeHost({
           stateDir: machineADir,
@@ -579,7 +579,7 @@ describe("PortableConfigSyncService", () => {
           },
         });
         expect(exported.secretAuditPassed).toBe(true);
-        expect(exported.suggestedFileName).toMatch(/^cobyte-config-.*\.json$/);
+        expect(exported.suggestedFileName).toMatch(/^raylane-config-.*\.json$/);
         expect(exported.bundle.clientSettings).toEqual({
           language: "zh-CN",
           chatWidth: "wide",

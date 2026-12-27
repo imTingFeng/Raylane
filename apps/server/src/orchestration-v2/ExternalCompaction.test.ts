@@ -26,11 +26,11 @@ import {
   type OrchestrationV2ThreadProjection,
   type OrchestrationV2TurnItem,
   type ServerSettings as ServerSettingsContract,
-} from "@cobyte/contracts";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
-import type * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
-import type * as ProviderContinuationRequests from "@cobyte/provider-core/server/ProviderContinuationRequests";
-import type { ContinuationSummaryGenerationInput } from "@cobyte/provider-core/server/textGeneration";
+} from "@raylane/contracts";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
+import type * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
+import type * as ProviderContinuationRequests from "@raylane/provider-core/server/ProviderContinuationRequests";
+import type { ContinuationSummaryGenerationInput } from "@raylane/provider-core/server/textGeneration";
 import { it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";

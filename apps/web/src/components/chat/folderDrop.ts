@@ -1,5 +1,5 @@
-import type { PreparedConnection } from "@cobyte/client-runtime/connection";
-import { PRIMARY_LOCAL_ENVIRONMENT_ID, type EnvironmentId } from "@cobyte/contracts";
+import type { PreparedConnection } from "@raylane/client-runtime/connection";
+import { PRIMARY_LOCAL_ENVIRONMENT_ID, type EnvironmentId } from "@raylane/contracts";
 
 import { desktopLocalBackendId, isDesktopLocalConnectionTarget } from "~/connection/desktopLocal";
 import { isLoopbackHostname } from "~/environments/primary/target";

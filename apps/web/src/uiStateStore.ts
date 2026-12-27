@@ -1,17 +1,17 @@
 import { Debouncer } from "@tanstack/react-pacer";
-import { PullRequestMergeMethod } from "@cobyte/contracts";
+import { PullRequestMergeMethod } from "@raylane/contracts";
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
-import { normalizeProjectPathForComparison } from "@cobyte/client-runtime/state/projects";
+import { normalizeProjectPathForComparison } from "@raylane/client-runtime/state/projects";
 
-export const PERSISTED_STATE_KEY = "cobyte:ui-state:v1";
+export const PERSISTED_STATE_KEY = "raylane:ui-state:v1";
 const LEGACY_PERSISTED_STATE_KEYS = [
-  "cobyte:renderer-state:v8",
-  "cobyte:renderer-state:v7",
-  "cobyte:renderer-state:v6",
-  "cobyte:renderer-state:v5",
-  "cobyte:renderer-state:v4",
-  "cobyte:renderer-state:v3",
+  "raylane:renderer-state:v8",
+  "raylane:renderer-state:v7",
+  "raylane:renderer-state:v6",
+  "raylane:renderer-state:v5",
+  "raylane:renderer-state:v4",
+  "raylane:renderer-state:v3",
   "codething:renderer-state:v4",
   "codething:renderer-state:v3",
   "codething:renderer-state:v2",

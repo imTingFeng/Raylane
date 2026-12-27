@@ -1,8 +1,8 @@
-import { type EnvironmentId, sessionGrantsScope } from "@cobyte/contracts";
+import { type EnvironmentId, sessionGrantsScope } from "@raylane/contracts";
 import {
   AUTH_SCOPE_OPTIONS,
   sessionPermissionsUnavailableMessage,
-} from "@cobyte/shared/authScopeOptions";
+} from "@raylane/shared/authScopeOptions";
 import { T, useGT, useMessages } from "gt-react";
 import { useEnvironmentSessionState } from "~/state/session";
 

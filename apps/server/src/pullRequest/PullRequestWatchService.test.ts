@@ -9,7 +9,7 @@ import {
   type OrchestrationProjectShell,
   type ThreadPullRequestLink,
   SourceControlProviderKind,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -31,16 +31,16 @@ const testCrypto = SecureRandom.make((size) => new Uint8Array(size).fill(7));
 
 function makeProject(
   repositoryIdentity: OrchestrationProjectShell["repositoryIdentity"] = {
-    canonicalKey: "github.com/cobyte/cobyte",
+    canonicalKey: "github.com/raylane/raylane",
     locator: {
       source: "git-remote",
       remoteName: "origin",
-      remoteUrl: "git@github.com:CoByteTools/CoByte.git",
+      remoteUrl: "git@github.com:RaylaneTools/Raylane.git",
     },
     provider: SourceControlProviderKind.make("github"),
-    displayName: "CoByteTools/CoByte",
-    owner: "CoByteTools",
-    name: "CoByte",
+    displayName: "RaylaneTools/Raylane",
+    owner: "RaylaneTools",
+    name: "Raylane",
   },
 ): OrchestrationProjectShell {
   return {
@@ -85,9 +85,9 @@ function makeLink(
   const { headBranch, baseBranch, ...rest } = overrides;
   return {
     host: "github.com",
-    repository: "cobyte/cobyte",
+    repository: "raylane/raylane",
     number,
-    url: `https://github.com/cobyte/cobyte/pull/${number}`,
+    url: `https://github.com/raylane/raylane/pull/${number}`,
     source: "manual",
     linkedAt: "2026-08-10T00:00:00.000Z",
     snapshot:
@@ -181,7 +181,7 @@ describe("PullRequestWatchService", () => {
       for (const [options, checksPending] of cases) {
         const harness = yield* makeHarness(options);
         const result = yield* harness.setWatching(true, {
-          url: "https://github.com/cobyte/cobyte/pull/9",
+          url: "https://github.com/raylane/raylane/pull/9",
         });
         expect(result).toMatchObject({ number: 9, wasWatching: false });
         const commands = yield* Ref.get(harness.commands);
@@ -190,7 +190,7 @@ describe("PullRequestWatchService", () => {
             type: "thread.pull-request.watch",
             number: 9,
             watching: true,
-            link: { url: "https://github.com/cobyte/cobyte/pull/9", source: "agent" },
+            link: { url: "https://github.com/raylane/raylane/pull/9", source: "agent" },
           },
         ]);
         const [command] = commands;
@@ -205,7 +205,7 @@ describe("PullRequestWatchService", () => {
     Effect.gen(function* () {
       const harness = yield* makeHarness({ readChecksState: "passing" });
       const result = yield* harness.setWatching(true, {
-        url: "https://github.com/cobyte/cobyte/pull/9",
+        url: "https://github.com/raylane/raylane/pull/9",
       });
       expect(result).toMatchObject({ wasWatching: false, checksState: "passing" });
     }),
@@ -216,7 +216,7 @@ describe("PullRequestWatchService", () => {
       const missing = new PullRequestUnavailableError({
         reason: "cli-missing",
         provider: SourceControlProviderKind.make("gitlab"),
-        requirement: "Install glab on the CoByte server's PATH.",
+        requirement: "Install glab on the Raylane server's PATH.",
       });
       const harness = yield* makeHarness({ readFailure: missing });
       const target = { url: "https://gitlab.example.com/team/project/-/merge_requests/42" };
@@ -235,7 +235,7 @@ describe("PullRequestWatchService", () => {
     Effect.gen(function* () {
       const freshMerged = yield* makeHarness({ readState: "merged" });
       expect(
-        yield* freshMerged.setWatching(true, { repository: "cobyte/cobyte", number: 1 }),
+        yield* freshMerged.setWatching(true, { repository: "raylane/raylane", number: 1 }),
       ).toMatchObject({ number: 1, watching: false, wasWatching: false, state: "merged" });
       expect(yield* Ref.get(freshMerged.commands)).toEqual([]);
 
@@ -260,13 +260,13 @@ describe("PullRequestWatchService", () => {
         ]),
       });
       expect(
-        yield* harness.setWatching(true, { repository: "cobyte/cobyte", number: 1 }),
+        yield* harness.setWatching(true, { repository: "raylane/raylane", number: 1 }),
       ).toMatchObject({ number: 1, watching: false, state: "merged" });
       expect(
-        yield* harness.setWatching(true, { repository: "cobyte/cobyte", number: 3 }),
+        yield* harness.setWatching(true, { repository: "raylane/raylane", number: 3 }),
       ).toMatchObject({ watching: true, wasWatching: true });
       expect(
-        yield* harness.setWatching(false, { repository: "cobyte/cobyte", number: 3 }),
+        yield* harness.setWatching(false, { repository: "raylane/raylane", number: 3 }),
       ).toMatchObject({ wasWatching: true });
       expect(yield* Ref.get(harness.commands)).toMatchObject([
         { type: "thread.pull-request.watch", number: 3, watching: true },
@@ -283,12 +283,12 @@ describe("PullRequestWatchService", () => {
       ]);
       const stillClosed = yield* makeHarness({ readState: "closed", thread: closedThread });
       expect(
-        yield* stillClosed.setWatching(true, { repository: "cobyte/cobyte", number: 1 }),
+        yield* stillClosed.setWatching(true, { repository: "raylane/raylane", number: 1 }),
       ).toMatchObject({ watching: false, state: "closed" });
       expect(yield* Ref.get(stillClosed.commands)).toEqual([]);
 
       const harness = yield* makeHarness({ readState: "open", thread: closedThread });
-      yield* harness.setWatching(true, { repository: "cobyte/cobyte", number: 1 });
+      yield* harness.setWatching(true, { repository: "raylane/raylane", number: 1 });
       expect(yield* Ref.get(harness.commands)).toMatchObject([
         { type: "thread.pull-request.watch", number: 1, watching: true },
       ]);
@@ -308,7 +308,7 @@ describe("PullRequestWatchService", () => {
         },
       });
       const error = yield* harness
-        .setWatching(true, { repository: "cobyte/cobyte", number: 1 })
+        .setWatching(true, { repository: "raylane/raylane", number: 1 })
         .pipe(Effect.flip);
       expect(error).toMatchObject({ _tag: "PullRequestWatchFromSubagentError" });
       expect(yield* Ref.get(harness.commands)).toEqual([]);

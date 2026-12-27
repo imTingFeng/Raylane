@@ -15,7 +15,7 @@ import type {
   LegacyImportedCategoryOutcome,
   LegacyImportReport,
 } from "../../packages/plugin-sdk/src/legacyImporter.ts";
-import { resolveLegacyReadOnlyImportCandidates } from "../../packages/shared/src/cobytePaths.ts";
+import { resolveLegacyReadOnlyImportCandidates } from "../../packages/shared/src/raylanePaths.ts";
 import {
   TUNNEL_META_FILENAME,
   acquireKernelExclusiveFileLock,
@@ -31,6 +31,7 @@ import {
 /** Infers legacy source brand from the resolved root folder name (handling optional trailing userdata/). */
 export function inferLegacySourceBrand(baseDir: string): LegacySourceBrand {
   const rootName = NodePath.basename(resolveLegacyRootDir(baseDir)).toLowerCase();
+  if (rootName === ".cobyte") return "cobyte";
   if (rootName === ".bytedock") return "bytedock";
   if (rootName === ".t3-plus") return "t3-plus";
   if (rootName === ".t3") return "t3";
@@ -96,7 +97,7 @@ function resolveTargetBaseDir(targetStateDir: string, explicitTargetBaseDir?: st
 
 /** Resolves the managed Antigravity ACP `<platform>-<arch>` folder name for the current host. */
 export function resolveAcpPlatformArch(): string {
-  // oxlint-disable-next-line cobyte/no-global-process-runtime -- synchronous filesystem scanner runs outside Effect context
+  // oxlint-disable-next-line raylane/no-global-process-runtime -- synchronous filesystem scanner runs outside Effect context
   return `${NodeOS.platform()}-${NodeOS.arch()}`;
 }
 
@@ -237,6 +238,8 @@ interface SupplementarySourceRef {
 
 function legacyBrandDisplayName(brand: LegacySourceBrand): string {
   switch (brand) {
+    case "cobyte":
+      return "CoByte";
     case "bytedock":
       return "ByteDock";
     case "t3-plus":
@@ -261,16 +264,20 @@ function resolveSupplementarySources(
   const primaryUserdata = NodePath.resolve(resolveUserdataDir(primaryBaseDir));
   const candidates: Array<{ readonly baseDir: string; readonly brand: LegacySourceBrand }> = [];
 
+  const primaryBrand = inferLegacySourceBrand(primaryBaseDir);
   if (explicitDirs !== undefined) {
     for (const dir of explicitDirs) {
       const trimmed = dir.trim();
       if (!trimmed) continue;
       candidates.push({ baseDir: trimmed, brand: inferLegacySourceBrand(trimmed) });
     }
-  } else if (inferLegacySourceBrand(primaryBaseDir) !== "custom") {
+  } else if (primaryBrand !== "custom" && primaryBrand !== "cobyte") {
     const parentHome = NodePath.dirname(primaryRoot);
     for (const candidate of resolveLegacyReadOnlyImportCandidates(parentHome, NodePath.join)) {
-      candidates.push({ baseDir: candidate.baseDir, brand: candidate.sourceBrand });
+      // Discovering CoByte must not expand the scope of a different profile's import.
+      if (candidate.sourceBrand !== "cobyte") {
+        candidates.push({ baseDir: candidate.baseDir, brand: candidate.sourceBrand });
+      }
     }
   }
 
@@ -636,9 +643,21 @@ function inspectAntigravitySessionsReadOnly(userdataDir: string): AntigravitySes
   };
 }
 
-/** Returns true when a legacy read-only import receipt already exists in the CoByte state dir. */
+/** Returns true when a legacy read-only import receipt already exists in the Raylane state dir. */
 export function hasLegacyImportReceipt(targetStateDir: string): boolean {
   return NodeFS.existsSync(NodePath.join(targetStateDir, LEGACY_IMPORT_RECEIPT_FILENAME));
+}
+
+// The secret store also holds server and MCP signing keys that belong to the target installation.
+function providerSecretFiles(userdata: string) {
+  const dir = NodePath.join(userdata, "secrets");
+  if (!NodeFS.lstatSync(dir, { throwIfNoEntry: false })?.isDirectory()) return [];
+  return NodeFS.readdirSync(dir).flatMap((name) => {
+    if (!/^provider-(env|config)-[A-Za-z0-9_-]+\.bin$/.test(name) || /clerk/i.test(name)) return [];
+    const path = NodePath.join(dir, name);
+    const stat = NodeFS.lstatSync(path, { throwIfNoEntry: false });
+    return stat?.isFile() && stat.nlink === 1 ? [{ name, path, size: stat.size }] : [];
+  });
 }
 
 function measurePathStats(targetPath: string): {
@@ -743,7 +762,7 @@ function inspectSqliteCountsReadOnly(dbPath: string): {
 }
 
 /**
- * Scans a ByteDock (`~/.bytedock`), T3 Code Plus (`~/.t3-plus`), or T3 Code (`~/.t3`) directory
+ * Scans a CoByte (`~/.cobyte`), ByteDock (`~/.bytedock`), T3 Code Plus (`~/.t3-plus`), or T3 Code (`~/.t3`) directory
  * strictly read-only. All three share the `<root>/userdata/` layout and SQLite v2 schema.
  */
 export function scanLegacySourceReadOnly(input: {
@@ -794,7 +813,7 @@ export function scanLegacySourceReadOnly(input: {
   const sqliteMeta = inspectSqliteCountsReadOnly(stateDbPath);
   const attachmentsStat = measurePathStats(NodePath.join(userdataDir, "attachments"));
   const usageDbStat = measurePathStats(NodePath.join(userdataDir, "usage-estimates.sqlite"));
-  const secretsStat = measurePathStats(NodePath.join(userdataDir, "secrets"));
+  const providerSecrets = providerSecretFiles(userdataDir);
   const providerAuthMeta = inspectProviderAuthReadOnly(userdataDir, supplementarySources);
   const acpMeta = inspectAcpRuntimeReadOnly(resolveLegacyRootDir(input.baseDir));
   const antigravitySessionsMeta = inspectAntigravitySessionsReadOnly(userdataDir);
@@ -847,9 +866,9 @@ export function scanLegacySourceReadOnly(input: {
     },
     {
       category: "secrets",
-      available: secretsStat.fileCount > 0,
-      fileCount: secretsStat.fileCount,
-      totalBytes: secretsStat.totalBytes,
+      available: providerSecrets.length > 0,
+      fileCount: providerSecrets.length,
+      totalBytes: providerSecrets.reduce((total, file) => total + file.size, 0),
       detail: "secrets/ (provider keys only, excludes clerk & telemetry)",
     },
     {
@@ -898,7 +917,7 @@ export function scanLegacySourceReadOnly(input: {
   };
 }
 
-/** Auto-discovers `~/.bytedock` (ByteDock), `~/.t3-plus` (T3 Code Plus), and `~/.t3` (T3 Code) read-only. */
+/** Discovers `~/.cobyte` (CoByte), `~/.bytedock` (ByteDock), `~/.t3-plus` (T3 Code Plus), and `~/.t3` (T3 Code) read-only. */
 export function discoverLegacySourcesReadOnly(
   homeDir: string = NodeOS.homedir(),
 ): ReadonlyArray<LegacySourceScanResult> {
@@ -913,7 +932,7 @@ interface SafeTargetWriteGuard {
   readonly sourceRootDir?: string;
 }
 
-const IMPORTER_FORBIDDEN_LEGACY_NAMES = [".t3", ".t3-plus", ".bytedock"] as const;
+const IMPORTER_FORBIDDEN_LEGACY_NAMES = [".cobyte", ".t3", ".t3-plus", ".bytedock"] as const;
 
 function resolveLongestExistingRealpath(inputPath: string): string {
   const resolved = NodePath.resolve(inputPath);
@@ -992,7 +1011,7 @@ function assertNoReparsePointAncestors(candidatePath: string, sourceRootDir?: st
   const rootPrefix = parsed.root;
   const remainder = resolved.slice(rootPrefix.length);
   const parts = remainder.split(/[\\/]+/).filter((s) => s.length > 0 && s !== ".");
-  // oxlint-disable-next-line cobyte/no-global-process-runtime -- synchronous importer runs outside Effect context
+  // oxlint-disable-next-line raylane/no-global-process-runtime -- synchronous importer runs outside Effect context
   const isDarwin = NodeOS.platform() === "darwin";
   let cursor = rootPrefix;
   for (let i = 0; i < parts.length; i += 1) {
@@ -1106,7 +1125,7 @@ async function copyFileSafe(
   if (NodeFS.existsSync(dest) && !overwrite) {
     return { copied: false, bytes: 0 };
   }
-  const tmpDest = `${dest}.cobyte-import-tmp`;
+  const tmpDest = `${dest}.raylane-import-tmp`;
   const bakDest = `${dest}.pre-import.bak`;
   if (guard) {
     assertSafeTargetWritePath(tmpDest, guard);
@@ -1276,7 +1295,7 @@ type LegacyImportRunOptions = LegacyImportOptions & {
 };
 
 const DERIVED_TUNNEL_LOG_FILENAMES = [
-  "cobyte-tunnel.log",
+  "raylane-tunnel.log",
   "t3-tunnel.log",
   "hysteria.log",
   "hysteria.err.log",
@@ -1290,7 +1309,7 @@ const IMPORT_LOCK_FILENAME = ".import.lock";
 const TUNNEL_IMPORT_PENDING_JOURNAL_FILENAME = ".tunnel-import-pending.json";
 
 /**
- * Executes a non-destructive read-only import from ByteDock, T3 Code Plus, or T3 Code into `~/.cobyte/userdata`.
+ * Executes a non-destructive read-only import from CoByte, ByteDock, T3 Code Plus, or T3 Code into `~/.raylane/userdata`.
  * Resolves after the receipt is written. Only one import may own a target's staging files at a time.
  */
 export async function runLegacyReadOnlyImport(
@@ -1298,7 +1317,7 @@ export async function runLegacyReadOnlyImport(
 ): Promise<LegacyImportReport> {
   const target = NodePath.resolve(options.targetStateDir);
   if (activeImportTargets.has(target))
-    throw new Error("A legacy import is already running for this CoByte profile.");
+    throw new Error("A legacy import is already running for this Raylane profile.");
   activeImportTargets.add(target);
   try {
     return await copyLegacyCategories(options);
@@ -1418,7 +1437,7 @@ function preflightValidateSettingsAndTunnelTargets(input: {
   for (const filename of SETTINGS_FILES) {
     const dest = NodePath.join(input.targetStateDir, filename);
     assertSafeTargetWritePath(dest, settingsGuard);
-    assertSafeTargetWritePath(`${dest}.cobyte-import-tmp`, settingsGuard);
+    assertSafeTargetWritePath(`${dest}.raylane-import-tmp`, settingsGuard);
   }
   assertSafeTargetWritePath(
     NodePath.join(input.targetStateDir, "settings.json.pre-import.bak"),
@@ -1443,12 +1462,12 @@ function preflightValidateSettingsAndTunnelTargets(input: {
   for (const logFile of DERIVED_TUNNEL_LOG_FILENAMES) {
     assertSafeTargetWritePath(NodePath.join(targetTunnelDir, "logs", logFile), tunnelGuard);
   }
-  assertSafeTargetWritePath(NodePath.join(targetTunnelDir, "cobyte-tunnel.ps1"), tunnelGuard);
-  assertSafeTargetWritePath(NodePath.join(targetTunnelDir, "cobyte-tunnel.cmd"), tunnelGuard);
-  assertSafeTargetWritePath(NodePath.join(targetTunnelDir, "cobyte-tunnel.sh"), tunnelGuard);
+  assertSafeTargetWritePath(NodePath.join(targetTunnelDir, "raylane-tunnel.ps1"), tunnelGuard);
+  assertSafeTargetWritePath(NodePath.join(targetTunnelDir, "raylane-tunnel.cmd"), tunnelGuard);
+  assertSafeTargetWritePath(NodePath.join(targetTunnelDir, "raylane-tunnel.sh"), tunnelGuard);
   assertSafeTargetWritePath(NodePath.join(targetTunnelDir, TUNNEL_META_FILENAME), tunnelGuard);
   assertSafeTargetWritePath(
-    NodePath.join(targetTunnelDir, `${TUNNEL_META_FILENAME}.cobyte-import-tmp`),
+    NodePath.join(targetTunnelDir, `${TUNNEL_META_FILENAME}.raylane-import-tmp`),
     tunnelGuard,
   );
 
@@ -1505,7 +1524,7 @@ function writeExclusiveFileFsync(targetPath: string, data: string | Buffer, mode
   } finally {
     NodeFS.closeSync(fd);
   }
-  // oxlint-disable-next-line cobyte/no-global-process-runtime -- synchronous importer runs outside Effect context
+  // oxlint-disable-next-line raylane/no-global-process-runtime -- synchronous importer runs outside Effect context
   if (mode !== undefined && NodeOS.platform() !== "win32") {
     NodeFS.chmodSync(targetPath, mode);
   }
@@ -1569,7 +1588,7 @@ function normalizeCanonicalSourceRoot(sourceRootDir: string): string {
   } catch {
     real = resolved;
   }
-  // oxlint-disable-next-line cobyte/no-global-process-runtime -- synchronous importer runs outside Effect context
+  // oxlint-disable-next-line raylane/no-global-process-runtime -- synchronous importer runs outside Effect context
   if (NodeOS.platform() === "win32") {
     const stripped = real.startsWith("\\\\?\\") ? real.slice(4) : real;
     return NodePath.win32
@@ -1855,13 +1874,13 @@ async function importSettingsAndTunnelAtomically(input: {
       return { foundAny, filesCopied, bytesCopied };
     }
 
-    // oxlint-disable-next-line cobyte/no-global-process-runtime -- synchronous importer runs outside Effect context
+    // oxlint-disable-next-line raylane/no-global-process-runtime -- synchronous importer runs outside Effect context
     const isWin = NodeOS.platform() === "win32";
     const targetEntryPath = NodePath.join(
       targetTunnelDir,
-      isWin ? "cobyte-tunnel.ps1" : "cobyte-tunnel.sh",
+      isWin ? "raylane-tunnel.ps1" : "raylane-tunnel.sh",
     );
-    const targetLogPath = NodePath.join(targetTunnelDir, "logs", "cobyte-tunnel.log");
+    const targetLogPath = NodePath.join(targetTunnelDir, "logs", "raylane-tunnel.log");
 
     const shouldCommitTunnelAssets =
       needTunnelAssetMigration &&
@@ -1944,13 +1963,13 @@ async function importSettingsAndTunnelAtomically(input: {
         stagedTunnelAssets,
       );
 
-      // Parse legacy launcher defaults read-only before generating hardened CoByte launchers.
+      // Parse legacy launcher defaults read-only before generating hardened Raylane launchers.
       let legacyScriptText = "";
       for (const candidateName of [
         "t3-tunnel.ps1",
         "t3-tunnel.sh",
-        "cobyte-tunnel.ps1",
-        "cobyte-tunnel.sh",
+        "raylane-tunnel.ps1",
+        "raylane-tunnel.sh",
       ]) {
         const candidatePath = NodePath.join(sourceTunnelDir, candidateName);
         if (readSafeFileStat(candidatePath) !== null) {
@@ -1973,20 +1992,20 @@ async function importSettingsAndTunnelAtomically(input: {
           remotePort: defaults.remotePort,
           localPort: defaults.localPort,
         });
-        const stagedPs = NodePath.join(stagingTunnelDir, "cobyte-tunnel.ps1");
+        const stagedPs = NodePath.join(stagingTunnelDir, "raylane-tunnel.ps1");
         stagedTunnelAssets.push({
-          relPath: "cobyte-tunnel.ps1",
+          relPath: "raylane-tunnel.ps1",
           stagedPath: stagedPs,
           destPath: targetEntryPath,
           bytes: writeExclusiveFileFsync(stagedPs, psScript),
           sha256: sha256Bytes(psScript),
         });
-        const cmdContent = `@echo off\r\npowershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0cobyte-tunnel.ps1" %*\r\n`;
-        const stagedCmd = NodePath.join(stagingTunnelDir, "cobyte-tunnel.cmd");
+        const cmdContent = `@echo off\r\npowershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0raylane-tunnel.ps1" %*\r\n`;
+        const stagedCmd = NodePath.join(stagingTunnelDir, "raylane-tunnel.cmd");
         stagedTunnelAssets.push({
-          relPath: "cobyte-tunnel.cmd",
+          relPath: "raylane-tunnel.cmd",
           stagedPath: stagedCmd,
-          destPath: NodePath.join(targetTunnelDir, "cobyte-tunnel.cmd"),
+          destPath: NodePath.join(targetTunnelDir, "raylane-tunnel.cmd"),
           bytes: writeExclusiveFileFsync(stagedCmd, cmdContent),
           sha256: sha256Bytes(cmdContent),
         });
@@ -1998,9 +2017,9 @@ async function importSettingsAndTunnelAtomically(input: {
           remotePort: defaults.remotePort,
           localPort: defaults.localPort,
         });
-        const stagedSh = NodePath.join(stagingTunnelDir, "cobyte-tunnel.sh");
+        const stagedSh = NodePath.join(stagingTunnelDir, "raylane-tunnel.sh");
         stagedTunnelAssets.push({
-          relPath: "cobyte-tunnel.sh",
+          relPath: "raylane-tunnel.sh",
           stagedPath: stagedSh,
           destPath: targetEntryPath,
           bytes: writeExclusiveFileFsync(stagedSh, shScript, 0o755),
@@ -2181,7 +2200,7 @@ async function importSettingsAndTunnelAtomically(input: {
           );
         }
 
-        const tmpDest = `${entry.destPath}.cobyte-import-tmp.${process.pid}.${NodeCrypto.randomBytes(4).toString("hex")}`;
+        const tmpDest = `${entry.destPath}.raylane-import-tmp.${process.pid}.${NodeCrypto.randomBytes(4).toString("hex")}`;
         assertSafeTargetWritePath(tmpDest, input.tunnelGuard);
         const bytes = NodeFS.readFileSync(entry.stagedPath);
         writeExclusiveFileFsync(tmpDest, bytes, entry.mode);
@@ -2318,7 +2337,7 @@ async function copyLegacyCategories(options: LegacyImportRunOptions): Promise<Le
 
   // Guardrail: never allow importing into the same directory as the source.
   if (NodePath.resolve(sourceUserdataDir) === NodePath.resolve(options.targetStateDir)) {
-    throw new Error("Source and target CoByte userdata directories must be distinct.");
+    throw new Error("Source and target Raylane userdata directories must be distinct.");
   }
 
   // Validate ALL existing ancestor and lower derived target segments BEFORE the very first mkdirSync!
@@ -2400,9 +2419,35 @@ async function copyLegacyCategories(options: LegacyImportRunOptions): Promise<Le
         break;
       }
 
-      case "themes":
-      case "attachments":
       case "secrets": {
+        const files = providerSecretFiles(sourceUserdataDir);
+        const destDir = NodePath.join(options.targetStateDir, category);
+        const guard = { sourceRootDir: sourceRootDirEarly, targetRootDir: options.targetStateDir };
+        let filesCopied = 0;
+        let bytesCopied = 0;
+        for (const file of files) {
+          const result = await copyFileSafe(
+            file.path,
+            NodePath.join(destDir, file.name),
+            overwrite,
+            guard,
+          );
+          if (result.copied) {
+            filesCopied++;
+            bytesCopied += result.bytes;
+          }
+        }
+        outcomes.push({
+          category,
+          status: filesCopied ? "imported" : files.length ? "skipped-exists" : "skipped-missing",
+          filesCopied,
+          bytesCopied,
+          targetPath: destDir,
+        });
+        break;
+      }
+      case "themes":
+      case "attachments": {
         const srcDir = NodePath.join(sourceUserdataDir, category);
         const destDir = NodePath.join(options.targetStateDir, category);
         if (!NodeFS.existsSync(srcDir)) {
@@ -2427,7 +2472,7 @@ async function copyLegacyCategories(options: LegacyImportRunOptions): Promise<Le
           outcomes.push({ category, status: "skipped-missing", filesCopied: 0, bytesCopied: 0 });
           break;
         }
-        if (NodeFS.existsSync(targetDb) && !overwrite && !deferLockedStateDb) {
+        if (NodeFS.existsSync(targetDb) && !overwrite) {
           outcomes.push({
             category,
             status: "skipped-exists",
@@ -2439,6 +2484,16 @@ async function copyLegacyCategories(options: LegacyImportRunOptions): Promise<Le
         }
         if (deferLockedStateDb) {
           const stagedPath = NodePath.join(options.targetStateDir, PENDING_STATE_DB_FILENAME);
+          if (!overwrite && NodeFS.existsSync(stagedPath)) {
+            outcomes.push({
+              category,
+              status: "skipped-exists",
+              filesCopied: 0,
+              bytesCopied: 0,
+              targetPath: stagedPath,
+            });
+            break;
+          }
           const bytes = await snapshotSqliteReadOnly(srcDb, stagedPath);
           restartRequired = true;
           outcomes.push({
@@ -2471,7 +2526,7 @@ async function copyLegacyCategories(options: LegacyImportRunOptions): Promise<Le
           outcomes.push({ category, status: "skipped-missing", filesCopied: 0, bytesCopied: 0 });
           break;
         }
-        if (NodeFS.existsSync(targetDb) && !overwrite && !deferLockedStateDb) {
+        if (NodeFS.existsSync(targetDb) && !overwrite) {
           outcomes.push({
             category,
             status: "skipped-exists",
@@ -2483,6 +2538,16 @@ async function copyLegacyCategories(options: LegacyImportRunOptions): Promise<Le
         }
         if (deferLockedStateDb) {
           const stagedPath = NodePath.join(options.targetStateDir, PENDING_USAGE_DB_FILENAME);
+          if (!overwrite && NodeFS.existsSync(stagedPath)) {
+            outcomes.push({
+              category,
+              status: "skipped-exists",
+              filesCopied: 0,
+              bytesCopied: 0,
+              targetPath: stagedPath,
+            });
+            break;
+          }
           const bytes = await snapshotSqliteReadOnly(srcDb, stagedPath);
           restartRequired = true;
           outcomes.push({

@@ -2,9 +2,9 @@ import {
   DEFAULT_SERVER_SETTINGS,
   type ModelSelection,
   type WorktreeSubmodules,
-} from "@cobyte/contracts";
-import { createModelSelection, pickModelSelection } from "@cobyte/shared/model";
-import { resolveProjectSettings } from "@cobyte/shared/projectSettings";
+} from "@raylane/contracts";
+import { createModelSelection, pickModelSelection } from "@raylane/shared/model";
+import { resolveProjectSettings } from "@raylane/shared/projectSettings";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT, useMessages } from "gt-react";
 
@@ -187,7 +187,8 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
               onOpenProviderSetup={(instanceId) => {
                 if (representative)
                   void navigate({
-                    to: "/settings/providers",
+                    to: "/settings/$",
+                    params: { _splat: "providers" },
                     search: { environmentId: representative.environmentId, instanceId },
                   });
               }}
@@ -229,7 +230,7 @@ export function ProjectDefaultsSettings({ category }: { category: ProjectSetting
       description={
         isProjectScope
           ? gt("Where new threads in this project start.")
-          : gt("Where new threads start. Projects and their cobyte.json can override it.")
+          : gt("Where new threads start. Projects and their raylane.json can override it.")
       }
       resetAction={
         !isProjectScope && settings.defaultThreadEnvMode !== null ? (
@@ -575,7 +576,7 @@ export function WorktreeSubmodulesRow() {
         isProjectScope
           ? gt("How new worktrees in this project populate git submodules.")
           : gt(
-              "How new worktrees populate git submodules. Projects and their cobyte.json can override it.",
+              "How new worktrees populate git submodules. Projects and their raylane.json can override it.",
             )
       }
       resetAction={

@@ -34,7 +34,7 @@ module.exports = {
       }
       // Windows installs need Linux x64 glibc binaries because WSL shares node_modules.
       // Keep other platforms native; release scripts set their own architectures.
-      // oxlint-disable-next-line cobyte/no-global-process-runtime -- pnpm loads this file before any Effect runtime exists.
+      // oxlint-disable-next-line raylane/no-global-process-runtime -- pnpm loads this file before any Effect runtime exists.
       if (process.platform !== "win32") return config;
       return {
         ...config,

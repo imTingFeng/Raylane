@@ -1,8 +1,8 @@
-import { EnvironmentId, ScheduledTaskId, ThreadId } from "@cobyte/contracts";
+import { EnvironmentId, ScheduledTaskId, ThreadId } from "@raylane/contracts";
 import {
   formatComposerContextReference,
   threadContextRecord,
-} from "@cobyte/shared/composerContextReferences";
+} from "@raylane/shared/composerContextReferences";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -85,9 +85,9 @@ describe("recallableComposerPrompt", () => {
 
   it("removes canonical references without restoring dangling chips", () => {
     const sent =
-      "Look at [Terminal](cobyte-context://v1/terminal/term-1) please\n    indented  code\n![image](cobyte-context://v1/image/img-1)";
+      "Look at [Terminal](raylane-context://v1/terminal/term-1) please\n    indented  code\n![image](raylane-context://v1/image/img-1)";
     expect(recallableComposerPrompt(sent)).toBe("Look at please\n    indented  code");
-    expect(recallableComposerPrompt("![image](cobyte-context://v1/image/img-1)")).toBe("");
+    expect(recallableComposerPrompt("![image](raylane-context://v1/image/img-1)")).toBe("");
   });
 });
 
@@ -123,7 +123,7 @@ describe("buildComposerPromptHistoryEntries", () => {
       {
         id: "m1",
         role: "user",
-        text: `Agent in ${threadChip} finished on ${machineChip}. See [Gone](cobyte-context://v1/thread/gone) ![shot](cobyte-context://v1/image/img-1)`,
+        text: `Agent in ${threadChip} finished on ${machineChip}. See [Gone](raylane-context://v1/thread/gone) ![shot](raylane-context://v1/image/img-1)`,
         context: { version: 1, records: [thread, unmentioned, machine] },
       },
     ]);
@@ -144,7 +144,7 @@ describe("buildComposerPromptHistoryEntries", () => {
     });
   });
 
-  it("skips messages sent by automations, agents, and CoByte", () => {
+  it("skips messages sent by automations, agents, and Raylane", () => {
     const typed = buildComposerPromptHistoryEntries([
       { id: "m1", role: "user", text: "typed" },
       { id: "m2", role: "user", text: "scheduled", scheduledTaskId: ScheduledTaskId.make("task") },

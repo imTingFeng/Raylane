@@ -1,9 +1,9 @@
-import { CommandId, MessageId, type OrchestrationV2Command } from "@cobyte/contracts";
+import { CommandId, MessageId, type OrchestrationV2Command } from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
-import type { OrchestrationV2DomainEvent } from "@cobyte/contracts";
+import type { OrchestrationV2DomainEvent } from "@raylane/contracts";
 import * as DueHint from "../scheduling/DueHint.ts";
 import * as Scheduler from "../scheduling/Scheduler.ts";
 import { forkParked } from "../serverActivation.ts";

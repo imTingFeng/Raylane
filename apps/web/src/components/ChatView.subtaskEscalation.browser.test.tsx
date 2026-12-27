@@ -1,19 +1,21 @@
 import "~/index.css";
 import { createMemoryHistory } from "@tanstack/react-router";
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
-import { collectAssistantCitations } from "@cobyte/shared/assistantCitations";
-import { RunId } from "@cobyte/contracts";
-import { DEFAULT_CLIENT_SETTINGS } from "@cobyte/contracts/settings";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import { collectAssistantCitations } from "@raylane/shared/assistantCitations";
+import { RunId } from "@raylane/contracts";
+import { DEFAULT_CLIENT_SETTINGS } from "@raylane/contracts/settings";
 import type * as Context from "effect/Context";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { AppRoot } from "~/AppRoot";
+// Load the split route's chat and dock modules before timing the selection workflow.
 import "~/components/ChatView";
+import "~/raylane/RaylaneShell";
+import { useWorkspaceLayoutStore } from "~/components/workspace/workspaceLayoutStore";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { getRouter } from "~/router";
-import { useThreadDetailsPreferences } from "./chat/threadDetailsPreferences";
 import {
   ENVIRONMENT_ID,
   type FakeDriver,
@@ -25,6 +27,7 @@ import {
   threadWithHistory,
 } from "../../test/fakeEnvironment";
 import { render } from "../../test/render";
+import { openThreadLineage, prepareThreadLineage } from "../../test/threadLineage";
 
 vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (importOriginal) => {
   const [actual, { fakeDriver }, Layer] = await Promise.all([
@@ -42,7 +45,7 @@ vi.mock(import("~/rpc/requestLatencyState"), async (original) => ({
 
 vi.mock(import("~/i18n/runtime"), async () => {
   const { getClientSettings, subscribeClientSettings } = await import("~/hooks/useSettings");
-  const { resolveLanguagePreference } = await import("@cobyte/shared/uiLanguage");
+  const { resolveLanguagePreference } = await import("@raylane/shared/uiLanguage");
   const zh = (await import("~/i18n/translations/zh.json")).default;
   const english = {
     locale: "en",
@@ -65,21 +68,12 @@ vi.mock(import("~/i18n/runtime"), async () => {
   };
 });
 
-function pinThreadDetailsOpen(): Disposable {
-  const previous = useThreadDetailsPreferences.getState();
-  useThreadDetailsPreferences.setState({ pinned: true, open: true, detailsCollapsed: false });
-  return {
-    [Symbol.dispose]() {
-      useThreadDetailsPreferences.setState(previous);
-    },
-  };
-}
-
 function enableTestSettings() {
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
     confirmThreadDelete: false,
+    threadDetailsItems: { lineage: true },
   });
 }
 
@@ -105,6 +99,8 @@ it("shows Escalate to L1 on L1 selection toolbar, creates sibling L1 draft witho
     acceptCommands: true,
   });
   enableTestSettings();
+  // Start on the routed chat, even if a previous test persisted a different active dock tab.
+  useWorkspaceLayoutStore.getState().resetLayout();
   await page.viewport(1400, 900);
 
   const router = getRouter(
@@ -181,7 +177,6 @@ it("shows Escalate to L1 on L1 selection toolbar, creates sibling L1 draft witho
 });
 
 it("offers parent-row horizontal escalation in L1 Lineage panel and hides it on L2 and Side Chat", async () => {
-  using _details = pinThreadDetailsOpen();
   const l0: FakeThread = {
     ...threadWithHistory("esc-lin-l0", 1),
     title: "Root Coordinator",
@@ -209,7 +204,7 @@ it("offers parent-row horizontal escalation in L1 Lineage panel and hides it on 
     acceptCommands: true,
   });
   enableTestSettings();
-  await page.viewport(1400, 900);
+  await using _details = await prepareThreadLineage();
 
   const router = getRouter(
     createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${l1.id}`] }),
@@ -218,7 +213,8 @@ it("offers parent-row horizontal escalation in L1 Lineage panel and hides it on 
   await using screen = await render(<AppRoot router={router} />, { router: false });
 
   await expect.element(screen.getByText(`Answer 0 for ${l1.id}.`, { exact: true })).toBeVisible();
-  const lineageEscalateButton = page.getByRole("button", {
+  const lineage = await openThreadLineage();
+  const lineageEscalateButton = lineage.getByRole("button", {
     name: "Escalate to Root Coordinator as new L1",
   });
   await expect.element(lineageEscalateButton).toBeVisible();

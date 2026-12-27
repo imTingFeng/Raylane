@@ -6,7 +6,7 @@ import {
   RunId,
   ThreadId,
   WorktreeApprovalRequestId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";

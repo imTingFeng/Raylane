@@ -4,6 +4,7 @@ import {
   DesktopRelayConnectionSummarySchema,
   DesktopRelayCreateThreadInputSchema,
   DesktopRelayCreateThreadResultSchema,
+  DesktopRelayEnsureTunnelInputSchema,
   DesktopRelayPairBeginInputSchema,
   DesktopRelayPairBeginResultSchema,
   DesktopRelayPairConfirmInputSchema,
@@ -17,7 +18,9 @@ import {
   DesktopRelaySyncShellInputSchema,
   DesktopRelaySyncThreadInputSchema,
   DesktopRelayThreadSnapshotSchema,
-} from "@cobyte/contracts";
+  DesktopRelayTransportInputSchema,
+  DesktopRelayTunnelBootstrapSchema,
+} from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
@@ -61,6 +64,15 @@ export const cancelPairing = DesktopIpc.makeIpcMethod({
   }),
 });
 
+export const configureTransports = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.RELAY_CONNECTOR_TRANSPORTS_CHANNEL,
+  payload: DesktopRelayTransportInputSchema,
+  result: DesktopRelayConnectionSummarySchema,
+  handler: Effect.fn("desktop.ipc.relayConnector.configureTransports")(function* (input) {
+    return yield* (yield* DesktopRelayConnector).configureTransports(input);
+  }),
+});
+
 export const reconnect = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.RELAY_CONNECTOR_RECONNECT_CHANNEL,
   payload: DesktopRelayConnectionIdInputSchema,
@@ -85,6 +97,15 @@ export const removeConnection = DesktopIpc.makeIpcMethod({
   result: Schema.Void,
   handler: Effect.fn("desktop.ipc.relayConnector.removeConnection")(function* ({ connectionId }) {
     return yield* (yield* DesktopRelayConnector).removeConnection(connectionId);
+  }),
+});
+
+export const ensureTunnel = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.RELAY_CONNECTOR_ENSURE_TUNNEL_CHANNEL,
+  payload: DesktopRelayEnsureTunnelInputSchema,
+  result: DesktopRelayTunnelBootstrapSchema,
+  handler: Effect.fn("desktop.ipc.relayConnector.ensureTunnel")(function* (input) {
+    return yield* (yield* DesktopRelayConnector).ensureTunnel(input);
   }),
 });
 

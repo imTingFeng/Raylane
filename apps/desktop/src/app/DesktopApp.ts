@@ -7,7 +7,7 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
-import * as NetService from "@cobyte/shared/Net";
+import * as NetService from "@raylane/shared/Net";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as ElectronApp from "../electron/ElectronApp.ts";
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
@@ -23,11 +23,13 @@ import { installRemoteControlTray } from "../window/RemoteControlTray.ts";
 import * as DesktopWindow from "../window/DesktopWindow.ts";
 import * as PreviewPasskeys from "../preview/Passkeys.ts";
 import * as DesktopBackendManager from "../backend/DesktopBackendManager.ts";
+import * as DesktopBackendConfiguration from "../backend/DesktopBackendConfiguration.ts";
+import { isProcessAlive } from "../backend/DesktopBackgroundProcess.ts";
+import * as DesktopBackgroundServer from "../backend/DesktopBackgroundServer.ts";
 import * as DesktopBackendPool from "../backend/DesktopBackendPool.ts";
 import * as DesktopHomeOwner from "../backend/DesktopHomeOwner.ts";
 import * as DesktopLocalEnvironmentAuth from "../backend/DesktopLocalEnvironmentAuth.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
-import * as DesktopLegacyLocalStorage from "./DesktopLegacyLocalStorage.ts";
 import * as DesktopLifecycle from "./DesktopLifecycle.ts";
 import * as DesktopLinuxUrlHandler from "./DesktopLinuxUrlHandler.ts";
 import * as DesktopObservability from "./DesktopObservability.ts";
@@ -46,7 +48,7 @@ import * as DesktopSnapShot from "../snapShot/DesktopSnapShot.ts";
 import * as DesktopWslBackend from "../wsl/DesktopWslBackend.ts";
 import * as DesktopRelayConnector from "../relay/DesktopRelayConnector.ts";
 import * as DesktopRendererHistory from "../telemetry/DesktopRendererHistory.ts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import { msg } from "gt-i18n";
 import { m } from "../i18n/messages.ts";
 
@@ -82,7 +84,7 @@ export class DesktopDevelopmentBackendPortRequiredError extends Schema.TaggedErr
   {},
 ) {
   override get message(): string {
-    return "COBYTE_PORT is required in desktop development.";
+    return "RAYLANE_PORT is required in desktop development.";
   }
 }
 
@@ -154,7 +156,7 @@ const handleFatalStartupError = Effect.fn("desktop.startup.handleFatalStartupErr
   const wasQuitting = yield* Ref.getAndSet(state.quitting, true);
   if (!wasQuitting) {
     yield* electronDialog.showErrorBox(
-      m(msg("CoByte failed to start")),
+      m(msg("Raylane failed to start")),
       `Stage: ${stage}\n${message}${detail}`,
     );
   }
@@ -165,21 +167,59 @@ const handleFatalStartupError = Effect.fn("desktop.startup.handleFatalStartupErr
 const fatalStartupCause = <E>(stage: string, cause: Cause.Cause<E>) =>
   handleFatalStartupError(stage, Cause.pretty(cause)).pipe(Effect.andThen(Effect.failCause(cause)));
 
-const stopAllPoolInstances = Effect.fn("desktop.app.stopAllPoolInstances")(
-  function* (): Effect.fn.Return<void, never, DesktopBackendPool.DesktopBackendPool> {
-    const pool = yield* DesktopBackendPool.DesktopBackendPool;
-    const instances = yield* pool.list;
-    yield* Effect.forEach(
-      instances,
-      (instance) => instance.stop({ timeout: DesktopBackendManager.BACKEND_QUIT_STOP_TIMEOUT }),
-      { concurrency: "unbounded" },
+const stopAllPoolInstances = Effect.fn("desktop.app.stopAllPoolInstances")(function* () {
+  const pool = yield* DesktopBackendPool.DesktopBackendPool;
+  const settings = yield* (yield* DesktopAppSettings.DesktopAppSettings).get;
+  const markerPath = yield* (yield* DesktopShutdown.DesktopShutdown).getReadyMarkerPath;
+  const instances = yield* pool.list;
+  const primary = instances.find(
+    (instance) => instance.id === DesktopBackendManager.PRIMARY_INSTANCE_ID,
+  );
+  const running = primary
+    ? Option.getOrUndefined(yield* primary.currentConfig)?.bootstrap
+    : undefined;
+  const updatePid =
+    markerPath !== null && primary && running?.desktopBackground
+      ? Option.getOrUndefined((yield* primary.snapshot).activePid)
+      : undefined;
+  let keepBackground = false;
+  if (
+    markerPath === null &&
+    running?.desktopBackground &&
+    settings.localEnvironmentEnabled &&
+    settings.keepAliveOnClientExit &&
+    !(settings.wslOnly && settings.wslBackendEnabled)
+  ) {
+    // Reattaching after an exposure change would keep serving the old configuration.
+    const next = yield* (yield* DesktopServerExposure.DesktopServerExposure).backendConfig;
+    keepBackground =
+      running.host === next.bindHost &&
+      running.port === next.port &&
+      running.tailscaleServeEnabled === next.tailscaleServeEnabled &&
+      running.tailscaleServePort === next.tailscaleServePort;
+  }
+  yield* Effect.forEach(
+    instances,
+    (instance) =>
+      instance.stop({
+        timeout: DesktopBackendManager.BACKEND_QUIT_STOP_TIMEOUT,
+        ...(keepBackground && instance === primary ? { preserveBackground: true } : {}),
+      }),
+    { concurrency: "unbounded" },
+  );
+  if (updatePid !== undefined && isProcessAlive(updatePid)) {
+    yield* logBootstrapWarning(
+      "withholding update readiness while the background server is running",
+      { pid: updatePid },
     );
-  },
-);
+    return null;
+  }
+  return markerPath;
+});
 
 // Spawns the local backend as soon as the protocol, IPC, and legacy storage that every window needs exist.
 /**
- * The server reads COBYTE_FEATURE_FLAGS once at start, from the value cached at the last
+ * The server reads RAYLANE_FEATURE_FLAGS once at start, from the value cached at the last
  * discovery. When the login shell now sets different flags, restart it so they apply.
  */
 const restartOnFeatureFlagChange = Effect.fn("desktop.restartOnFeatureFlagChange")(function* (
@@ -187,15 +227,15 @@ const restartOnFeatureFlagChange = Effect.fn("desktop.restartOnFeatureFlagChange
 ) {
   const state = yield* DesktopState.DesktopState;
   const shellEnvironment = yield* DesktopShellEnvironment.DesktopShellEnvironment;
-  let startedWith = (yield* HostProcess.Environment).COBYTE_FEATURE_FLAGS;
+  let startedWith = (yield* HostProcess.Environment).RAYLANE_FEATURE_FLAGS;
   yield* shellEnvironment.updates.pipe(
     Stream.filter((snapshot) => snapshot.discovered),
     Stream.runForEach(
       Effect.fnUntraced(function* (snapshot) {
-        const flags = snapshot.environment.COBYTE_FEATURE_FLAGS ?? undefined;
+        const flags = snapshot.environment.RAYLANE_FEATURE_FLAGS ?? undefined;
         if (flags === startedWith || (yield* Ref.get(state.quitting))) return;
         startedWith = flags;
-        yield* logBootstrapInfo("restarting backend for changed COBYTE_FEATURE_FLAGS");
+        yield* logBootstrapInfo("restarting backend for changed RAYLANE_FEATURE_FLAGS");
         yield* backend.stop();
         yield* backend.start;
       }),
@@ -216,47 +256,80 @@ const startLocalBackend = Effect.gen(function* () {
     scheme: ElectronProtocol.getDesktopScheme(environment.isDevelopment),
     ...(environment.isDevelopment
       ? { targetOrigin: Option.getOrThrow(environment.devServerUrl) }
-      : { assetDirectory: environment.clientAssetsDir }),
+      : {
+          assetDirectory: environment.clientAssetsDir,
+          ...(environment.clientOnly && environment.isPackaged
+            ? {
+                localUi: { stateDir: environment.stateDir, version: environment.appVersion },
+              }
+            : {}),
+        }),
     identityFrontendApiHostname: undefined,
   });
-  yield* installDesktopIpcHandlers();
+  yield* installDesktopIpcHandlers({ clientOnly: environment.clientOnly });
   yield* logBootstrapInfo("bootstrap ipc handlers registered");
-  // Before any window: the preload merges these items before the app reads storage.
-  yield* (yield* DesktopLegacyLocalStorage.DesktopLegacyLocalStorage).load(
-    yield* (yield* DesktopAppIdentity.DesktopAppIdentity).resolveUserDataPath,
-  );
-
   if (!settings.localEnvironmentEnabled) {
     yield* logBootstrapInfo("bootstrap skipping local environment (disabled in settings)");
     return false;
   }
 
-  const primaryBackend = yield* (yield* DesktopBackendPool.DesktopBackendPool).primary;
   const serverExposure = yield* DesktopServerExposure.DesktopServerExposure;
 
   if (environment.isDevelopment && Option.isNone(environment.configuredBackendPort)) {
     return yield* new DesktopDevelopmentBackendPortRequiredError();
   }
 
-  yield* DesktopBackendPool.recoverLocalBackend;
-  // A backend started while another server holds this home's lock can only exit with code 78.
-  if (
-    !(settings.wslOnly && settings.wslBackendEnabled) &&
-    !(yield* DesktopHomeOwner.awaitHomeOwnershipRelease())
-  ) {
+  const nativePrimary = !(settings.wslOnly && settings.wslBackendEnabled);
+  const background =
+    nativePrimary && environment.platform === "win32" && settings.keepAliveOnClientExit;
+  const discover = Effect.gen(function* () {
+    const live = yield* DesktopHomeOwner.discoverLocalServer();
+    if (!live) return null;
+    const mode = live.record.runtimeMode;
+    if (mode === "service" || mode === "standalone") return { kind: "independent", mode } as const;
+    if (background && mode === "desktop-managed" && live.record.desktopBackground === true) {
+      return { kind: "background", live } as const;
+    }
+    return null;
+  });
+
+  const initial = nativePrimary ? yield* discover : null;
+  if (!initial) yield* DesktopBackendPool.recoverLocalBackend;
+  const occupied =
+    nativePrimary && !initial && !(yield* DesktopHomeOwner.awaitHomeOwnershipRelease());
+  // A starting host can publish its runtime record while we wait for a previous owner to exit.
+  const current = occupied ? yield* discover : initial;
+  if (current?.kind === "independent") {
+    // Keep the saved preference. Existing paired connections use the normal authenticated catalog.
+    yield* desktopSettings.useIndependentServer(current.mode);
+    yield* logBootstrapInfo("using a separately managed local server", { mode: current.mode });
+    return false;
+  }
+  if (occupied && !current) {
     const owner = yield* DesktopHomeOwner.readLiveHomeOwner();
-    yield* logBootstrapWarning("bootstrap found another server owning the T3 home", {
+    yield* logBootstrapWarning("bootstrap found another server owning the Raylane home", {
       owner: Option.getOrNull(owner),
     });
     yield* (yield* ElectronDialog.ElectronDialog).showErrorBox(
-      m(msg("This T3 home is unavailable")),
+      m(msg("This Raylane home is unavailable")),
       DesktopHomeOwner.homeOwnedMessage(owner),
     );
     yield* (yield* ElectronApp.ElectronApp).quit;
     return false;
   }
 
-  const backendPortSelection = yield* resolveDesktopBackendPort(environment.configuredBackendPort);
+  const resume = current?.live;
+  if (background) {
+    const session = resume
+      ? yield* DesktopBackgroundServer.resumeSession(resume.origin, resume.record.pid)
+      : yield* DesktopBackgroundServer.createSession();
+    yield* (yield* DesktopBackendConfiguration.DesktopBackendConfiguration).configureBackground(
+      session,
+    );
+  }
+  const backendPortSelection = resume
+    ? { port: resume.record.port, selectedByScan: false }
+    : yield* resolveDesktopBackendPort(environment.configuredBackendPort);
   const backendPort = backendPortSelection.port;
   yield* logBootstrapInfo(
     backendPortSelection.selectedByScan
@@ -297,9 +370,10 @@ const startLocalBackend = Effect.gen(function* () {
   if (settings.wslOnly === true && settings.wslBackendEnabled === true) {
     yield* desktopWindow.showConnectingSplash;
   }
+  const primaryBackend = yield* (yield* DesktopBackendPool.DesktopBackendPool).primary;
   yield* primaryBackend.start;
   yield* logBootstrapInfo("bootstrap backend start requested");
-  yield* Effect.forkScoped(restartOnFeatureFlagChange(primaryBackend));
+  if (!resume) yield* Effect.forkScoped(restartOnFeatureFlagChange(primaryBackend));
   // The renderer asks for this token first; minting it at readiness saves a round trip.
   yield* Effect.forkScoped(
     (yield* DesktopLocalEnvironmentAuth.DesktopLocalEnvironmentAuth).getBearerToken.pipe(
@@ -326,26 +400,28 @@ const bootstrap = Effect.fn("desktop.bootstrap")(function* (backendStarted: bool
   }
 
   yield* snapShot.initialize;
-  // Only the user's own login shell PATH shows every t3 a new terminal runs; a fresh install has
-  // no cached one. Without it, the command is left to Settings.
-  const installCli = (yield* DesktopCliCommand.DesktopCliCommand).installOnFirstLaunch;
-  yield* Effect.forkScoped(
-    (yield* DesktopShellEnvironment.DesktopShellEnvironment).awaitUserShellDiscovery.pipe(
-      Effect.flatMap((found) =>
-        found || environment.platform === "win32"
-          ? installCli
-          : logBootstrapInfo("skipped installing the cobyte command without the shell PATH"),
+  if (!settings.clientOnly) {
+    // Only the user's own login shell PATH shows every raylane a new terminal runs; a fresh install has
+    // no cached one. Without it, the command is left to Settings.
+    const installCli = (yield* DesktopCliCommand.DesktopCliCommand).installOnFirstLaunch;
+    yield* Effect.forkScoped(
+      (yield* DesktopShellEnvironment.DesktopShellEnvironment).awaitUserShellDiscovery.pipe(
+        Effect.flatMap((found) =>
+          found || environment.platform === "win32"
+            ? installCli
+            : logBootstrapInfo("skipped installing the raylane command without the shell PATH"),
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   if (!settings.localEnvironmentEnabled) {
     // The backend config refreshes the launcher when the local environment runs; an update may move the app.
-    yield* DesktopCliShim.install;
+    if (!settings.clientOnly) yield* DesktopCliShim.install;
     if (!(yield* Ref.get(state.quitting))) {
       yield* desktopWindow.createMainIfBackendReady;
     }
-    // `t3 <dir>` still reaches the renderer, which opens it on this machine's connected service.
+    // `raylane <dir>` still reaches the renderer, which opens it on this machine's connected service.
     yield* startAppActivation;
     return;
   }
@@ -371,7 +447,6 @@ const startup = Effect.fn("desktop.startup")(function* (
   const electronApp = yield* ElectronApp.ElectronApp;
   const lifecycle = yield* DesktopLifecycle.DesktopLifecycle;
   const linuxUrlHandler = yield* DesktopLinuxUrlHandler.DesktopLinuxUrlHandler;
-  const shellEnvironment = yield* DesktopShellEnvironment.DesktopShellEnvironment;
   const desktopSettings = yield* DesktopAppSettings.DesktopAppSettings;
   const preReadyElectronOptions = yield* DesktopPreReadyPlatform.DesktopPreReadyElectronOptions;
   const safeStorage = yield* ElectronSafeStorage.ElectronSafeStorage;
@@ -379,7 +454,10 @@ const startup = Effect.fn("desktop.startup")(function* (
   const environment = yield* DesktopEnvironment.DesktopEnvironment;
   const previewPasskeys = yield* PreviewPasskeys.PreviewPasskeys;
 
-  yield* shellEnvironment.installIntoProcess;
+  // A paired host supplies its own tools. The client must not execute the user's login profile.
+  if (!environment.clientOnly) {
+    yield* (yield* DesktopShellEnvironment.DesktopShellEnvironment).installIntoProcess;
+  }
   const hasCommandLinePasswordStore =
     preReadyElectronOptions.linuxPasswordStoreCommandLine !== null;
   const linuxElectronOptions =
@@ -404,6 +482,14 @@ const startup = Effect.fn("desktop.startup")(function* (
   }
   const userDataPath = yield* appIdentity.resolveUserDataPath;
   yield* electronApp.setPath("userData", userDataPath);
+  if (
+    environment.clientOnly &&
+    environment.isPackaged &&
+    !(yield* electronApp.requestSingleInstanceLock)
+  ) {
+    yield* electronApp.exit(0);
+    return;
+  }
   yield* logStartupInfo("runtime logging configured", { logDir: environment.logDir });
   yield* desktopSettings.load;
 
@@ -435,10 +521,12 @@ const startup = Effect.fn("desktop.startup")(function* (
   yield* appIdentity.configure;
   // Sets canInstallUpdates, which the backend bootstrap payload reads.
   yield* updates.configure;
-  yield* (yield* DesktopUpdateCenter.DesktopUpdateCenter).start;
-  yield* DesktopShellControlBridge.listen;
-  yield* DesktopRemoteUpdates.listen;
-  yield* DesktopStartupRecovery.listen;
+  if (!environment.clientOnly) {
+    yield* (yield* DesktopUpdateCenter.DesktopUpdateCenter).start;
+    yield* DesktopShellControlBridge.listen;
+    yield* DesktopRemoteUpdates.listen;
+    yield* DesktopStartupRecovery.listen;
+  }
   const backendStarted = yield* startLocalBackend.pipe(
     Effect.catchCause((cause) => fatalStartupCause("bootstrap", cause)),
   );
@@ -473,23 +561,19 @@ const scopedProgram = Effect.scoped(
     const snapShot = yield* DesktopSnapShot.DesktopSnapShot;
     const trayShutdownRef = yield* Ref.make<Effect.Effect<void>>(Effect.void);
 
-    const writeShutdownReadyMarker = shutdown.getReadyMarkerPath.pipe(
-      Effect.flatMap((markerPath) =>
-        markerPath === null
-          ? Effect.void
-          : fileSystem.writeFileString(markerPath, `${process.pid}\n`).pipe(Effect.ignore),
-      ),
-    );
-
     yield* Effect.addFinalizer(() =>
       // Dispose backends, SnapShot worker pools, and tray before writing shutdown-ready so
-      // helper CoByte.exe workers exit before an updater observes the marker.
+      // helper Raylane.exe workers exit before an updater observes the marker.
       stopAllPoolInstances().pipe(
         Effect.ensuring(snapShot.shutdown),
         Effect.ensuring(Ref.get(trayShutdownRef).pipe(Effect.flatten)),
         Effect.ensuring(relayConnector.shutdown),
         Effect.ensuring(rendererHistory.shutdown),
-        Effect.ensuring(writeShutdownReadyMarker),
+        Effect.flatMap((markerPath) =>
+          markerPath === null
+            ? Effect.void
+            : fileSystem.writeFileString(markerPath, `${process.pid}\n`).pipe(Effect.ignore),
+        ),
         Effect.ensuring(shutdown.markComplete),
         Effect.withSpan("desktop.app.shutdown"),
       ),

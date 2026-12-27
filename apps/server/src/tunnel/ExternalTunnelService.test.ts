@@ -12,8 +12,8 @@ import {
   DEFAULT_SERVER_SETTINGS,
   ExternalTunnelOperationError,
   type ServerSettings as ServerSettingsValue,
-} from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import {
   DEFAULT_TUNNEL_SUPERVISOR_STATE,
   TUNNEL_LEGACY_SUPERVISOR_STATE_FILENAME,
@@ -22,8 +22,9 @@ import {
   readSupervisorState,
   writeRuntimeChildrenAtomic,
   writeSupervisorStateAtomic,
-} from "@cobyte/shared/externalTunnelLauncher";
-import { applyServerSettingsPatch } from "@cobyte/shared/serverSettings";
+} from "@raylane/shared/externalTunnelLauncher";
+import { applyServerSettingsPatch } from "@raylane/shared/serverSettings";
+import { symlinksSupported } from "@raylane/shared/testing/symlinks";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -57,11 +58,11 @@ describe("ExternalTunnelService helpers", () => {
   });
 
   it("classifies tunnel binaries and launcher scripts", () => {
-    expect(classifyTunnelCandidate("C:\\Users\\alice\\.cobyte\\tunnel\\t3-tunnel.ps1")?.kind).toBe(
+    expect(classifyTunnelCandidate("C:\\Users\\alice\\.raylane\\tunnel\\t3-tunnel.ps1")?.kind).toBe(
       "launcher",
     );
     expect(
-      classifyTunnelCandidate("C:\\Users\\alice\\.cobyte\\tunnel\\bin\\hysteria.exe")?.kind,
+      classifyTunnelCandidate("C:\\Users\\alice\\.raylane\\tunnel\\bin\\hysteria.exe")?.kind,
     ).toBe("hysteria");
     expect(classifyTunnelCandidate("/usr/local/bin/frpc")?.kind).toBe("frpc");
     expect(classifyTunnelCandidate("/home/me/scripts/vps-tunnel.sh")?.kind).toBe("ssh_script");
@@ -195,7 +196,7 @@ describe("ExternalTunnelService runtime", () => {
                 expect(redactedBundle.bundleJson).toContain("<REPLACE_WITH_HY2_AUTH>");
                 expect(redactedBundle.bundleJson).not.toContain("super-secret-hy2");
                 expect(redactedBundle.caddySnippet).toContain("reverse_proxy 127.0.0.1:3774");
-                expect(redactedBundle.caddySnippet).toContain("t3-macbook.example.com");
+                expect(redactedBundle.caddySnippet).toContain("raylane-macbook.example.com");
 
                 // Export with credentials includes them and imports into a fresh dir without network downloads
                 const fullBundle = yield* svc.exportBundle({
@@ -272,7 +273,7 @@ describe("ExternalTunnelService runtime", () => {
           return {
             tmpRoot,
             server,
-            healthUrl: `http://127.0.0.1:${port}/.well-known/cobyte/environment`,
+            healthUrl: `http://127.0.0.1:${port}/.well-known/raylane/environment`,
             setStatus: (status: number) => {
               responseStatus = status;
             },
@@ -370,10 +371,10 @@ describe("ExternalTunnelService runtime", () => {
       ),
   );
 
-  it("V2: probeHealthUrl upgrades /.well-known/t3/environment -> cobyte (404-only fallback), rejects 200 HTML, and accepts 2xx..3xx on custom URLs", async () => {
-    let cobyteStatus = 200;
-    let cobyteContentType = "application/json";
-    let cobyteBody = JSON.stringify({
+  it("V2: probeHealthUrl upgrades /.well-known/t3/environment -> raylane (404-only fallback), rejects 200 HTML, and accepts 2xx..3xx on custom URLs", async () => {
+    let raylaneStatus = 200;
+    let raylaneContentType = "application/json";
+    let raylaneBody = JSON.stringify({
       environmentId: "env-123",
       serverVersion: "0.1.6",
       platform: { os: "linux", arch: "x64" },
@@ -381,9 +382,9 @@ describe("ExternalTunnelService runtime", () => {
     let t3Calls = 0;
 
     const server = NodeHttp.createServer((req, res) => {
-      if (req.url === "/.well-known/cobyte/environment") {
-        res.writeHead(cobyteStatus, { "content-type": cobyteContentType });
-        res.end(cobyteBody);
+      if (req.url === "/.well-known/raylane/environment") {
+        res.writeHead(raylaneStatus, { "content-type": raylaneContentType });
+        res.end(raylaneBody);
         return;
       }
       if (req.url === "/.well-known/t3/environment") {
@@ -405,23 +406,23 @@ describe("ExternalTunnelService runtime", () => {
     const addr = server.address();
     const port = typeof addr === "object" && addr ? addr.port : 0;
     try {
-      // 1) Legacy URL hits cobyte first and does NOT call t3 when cobyte returns 200 valid JSON.
+      // 1) Legacy URL hits raylane first and does NOT call t3 when raylane returns 200 valid JSON.
       const okUpgrade = await probeHealthUrl(`http://127.0.0.1:${port}/.well-known/t3/environment`);
       expect(okUpgrade.ok).toBe(true);
       expect(okUpgrade.statusCode).toBe(200);
       expect(t3Calls).toBe(0);
 
       // 2) Non-404 error (502) does NOT fall back to legacy t3 URL.
-      cobyteStatus = 502;
+      raylaneStatus = 502;
       const err502 = await probeHealthUrl(`http://127.0.0.1:${port}/.well-known/t3/environment`);
       expect(err502.ok).toBe(false);
       expect(err502.statusCode).toBe(502);
       expect(t3Calls).toBe(0);
 
       // 3) 200 text/html SPA fallback is explicitly rejected on environment endpoints (no fallback).
-      cobyteStatus = 200;
-      cobyteContentType = "text/html; charset=utf-8";
-      cobyteBody = "<!doctype html><html><body>SPA</body></html>";
+      raylaneStatus = 200;
+      raylaneContentType = "text/html; charset=utf-8";
+      raylaneBody = "<!doctype html><html><body>SPA</body></html>";
       const htmlReject = await probeHealthUrl(
         `http://127.0.0.1:${port}/.well-known/t3/environment`,
       );
@@ -429,10 +430,10 @@ describe("ExternalTunnelService runtime", () => {
       expect(htmlReject.errorMessage).toContain("content-type");
       expect(t3Calls).toBe(0);
 
-      // 4) HTTP 404 on cobyte DOES fall back to legacy t3 endpoint.
-      cobyteStatus = 404;
-      cobyteContentType = "text/plain";
-      cobyteBody = "Not Found";
+      // 4) HTTP 404 on raylane DOES fall back to legacy t3 endpoint.
+      raylaneStatus = 404;
+      raylaneContentType = "text/plain";
+      raylaneBody = "Not Found";
       const fallbackOk = await probeHealthUrl(
         `http://127.0.0.1:${port}/.well-known/t3/environment`,
       );
@@ -452,11 +453,11 @@ describe("ExternalTunnelService runtime", () => {
     "V1(d): stopTunnel returns stop_timeout while retaining unexited child in .runtime-children.json and preserving paused:true; surfaces stateCorrupted fail-closed alert",
     () =>
       Effect.acquireUseRelease(
-        Effect.promise(() => NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-ext-stop-"))),
+        Effect.promise(() => NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-ext-stop-"))),
         (tmpRoot) =>
           Effect.gen(function* () {
             const tunnelDir = NodePath.join(tmpRoot, "tunnel");
-            const launcherPath = NodePath.join(tunnelDir, "cobyte-tunnel.ps1");
+            const launcherPath = NodePath.join(tunnelDir, "raylane-tunnel.ps1");
             yield* Effect.promise(async () => {
               await NodeFSP.mkdir(tunnelDir, { recursive: true });
               await NodeFSP.writeFile(launcherPath, "# dummy\n", "utf8");
@@ -488,7 +489,7 @@ describe("ExternalTunnelService runtime", () => {
                 ...DEFAULT_SERVER_SETTINGS.externalTunnel,
                 enabled: true,
                 entryPath: launcherPath,
-                logPath: NodePath.join(tunnelDir, "logs", "cobyte-tunnel.log"),
+                logPath: NodePath.join(tunnelDir, "logs", "raylane-tunnel.log"),
                 alertOnFailure: true,
               },
             };
@@ -601,12 +602,12 @@ describe("ExternalTunnelService runtime", () => {
         `http://127.0.0.1:${port}/.well-known/t3/environment?probe=1`,
       );
       expect(ok.ok).toBe(true);
-      expect(requestedUrls).toEqual(["/.well-known/cobyte/environment?probe=1"]);
+      expect(requestedUrls).toEqual(["/.well-known/raylane/environment?probe=1"]);
 
       // Reject text/plain; x=application/json
       ct = "text/plain; x=application/json";
       const badMime = await probeHealthUrl(
-        `http://127.0.0.1:${port}/.well-known/cobyte/environment?probe=2`,
+        `http://127.0.0.1:${port}/.well-known/raylane/environment?probe=2`,
       );
       expect(badMime.ok).toBe(false);
 
@@ -614,7 +615,7 @@ describe("ExternalTunnelService runtime", () => {
       ct = "application/json";
       body = JSON.stringify({ ok: "true", environmentId: "   " });
       const badPayload = await probeHealthUrl(
-        `http://127.0.0.1:${port}/.well-known/cobyte/environment?probe=3`,
+        `http://127.0.0.1:${port}/.well-known/raylane/environment?probe=3`,
       );
       expect(badPayload.ok).toBe(false);
 
@@ -623,7 +624,7 @@ describe("ExternalTunnelService runtime", () => {
       requestedUrls.length = 0;
       await probeHealthUrl(`http://127.0.0.1:${port}/.well-known/t3/environment?probe=4`);
       expect(requestedUrls).toEqual([
-        "/.well-known/cobyte/environment?probe=4",
+        "/.well-known/raylane/environment?probe=4",
         "/.well-known/t3/environment?probe=4",
       ]);
     } finally {
@@ -636,7 +637,7 @@ describe("ExternalTunnelService runtime", () => {
     () =>
       Effect.acquireUseRelease(
         Effect.promise(async () => {
-          const fakeHome = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-f56911-"));
+          const fakeHome = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-f56911-"));
           let healthOnline = true;
           const server = NodeHttp.createServer((_req, res) => {
             if (healthOnline) {
@@ -658,7 +659,7 @@ describe("ExternalTunnelService runtime", () => {
           return {
             fakeHome,
             server,
-            healthUrl: `http://127.0.0.1:${port}/.well-known/cobyte/environment`,
+            healthUrl: `http://127.0.0.1:${port}/.well-known/raylane/environment`,
             setOnline: (v: boolean) => {
               healthOnline = v;
             },
@@ -666,10 +667,10 @@ describe("ExternalTunnelService runtime", () => {
         }),
         ({ fakeHome, healthUrl, setOnline }) =>
           Effect.gen(function* () {
-            // Prepare isolated fake home with forbidden ~/.t3 and clean ~/.cobyte/tunnel.
+            // Prepare isolated fake home with forbidden ~/.t3 and clean ~/.raylane/tunnel.
             const legacyT3 = NodePath.join(fakeHome, ".t3");
             const legacyTunnel = NodePath.join(legacyT3, "tunnel");
-            const cobyteTunnel = NodePath.join(fakeHome, ".cobyte", "tunnel");
+            const raylaneTunnel = NodePath.join(fakeHome, ".raylane", "tunnel");
             const junctionToLegacy = NodePath.join(fakeHome, "junction-to-t3");
             const linkType = (yield* HostProcess.Platform) === "win32" ? "junction" : "dir";
             yield* Effect.promise(async () => {
@@ -679,14 +680,14 @@ describe("ExternalTunnelService runtime", () => {
                 "# legacy\n",
                 "utf8",
               );
-              await NodeFSP.mkdir(NodePath.join(cobyteTunnel, "config"), { recursive: true });
+              await NodeFSP.mkdir(NodePath.join(raylaneTunnel, "config"), { recursive: true });
               await NodeFSP.writeFile(
-                NodePath.join(cobyteTunnel, "cobyte-tunnel.ps1"),
-                "# cobyte\n",
+                NodePath.join(raylaneTunnel, "raylane-tunnel.ps1"),
+                "# raylane\n",
                 "utf8",
               );
               await NodeFSP.writeFile(
-                NodePath.join(cobyteTunnel, "config", "hysteria.yaml"),
+                NodePath.join(raylaneTunnel, "config", "hysteria.yaml"),
                 "server: vps:443\nauth: pw-1\n",
                 "utf8",
               );
@@ -698,9 +699,9 @@ describe("ExternalTunnelService runtime", () => {
               externalTunnel: {
                 ...DEFAULT_SERVER_SETTINGS.externalTunnel,
                 enabled: true,
-                entryPath: NodePath.join(cobyteTunnel, "cobyte-tunnel.ps1"),
+                entryPath: NodePath.join(raylaneTunnel, "raylane-tunnel.ps1"),
                 healthUrl,
-                logPath: NodePath.join(cobyteTunnel, "logs", "cobyte-tunnel.log"),
+                logPath: NodePath.join(raylaneTunnel, "logs", "raylane-tunnel.log"),
                 alertOnFailure: true,
               },
             };
@@ -764,16 +765,18 @@ describe("ExternalTunnelService runtime", () => {
                     scanComplete.candidates.some((c) => c.path.includes("junction-to-t3")),
                   ).toBe(false);
                   expect(
-                    scanComplete.candidates.some((c) => c.path.includes("cobyte-tunnel.ps1")),
+                    scanComplete.candidates.some((c) => c.path.includes("raylane-tunnel.ps1")),
                   ).toBe(true);
                 }
 
-                const scanLegacy = yield* Effect.result(
-                  svc.scan({ searchPath: legacyT3 }).pipe(Stream.runCollect),
-                );
-                expect(scanLegacy._tag).toBe("Failure");
-                if (scanLegacy._tag === "Failure") {
-                  expect(scanLegacy.failure.code).toBe("legacy_path_forbidden");
+                for (const source of [legacyT3, NodePath.join(fakeHome, ".cobyte")]) {
+                  const scanLegacy = yield* Effect.result(
+                    svc.scan({ searchPath: source }).pipe(Stream.runCollect),
+                  );
+                  expect(scanLegacy._tag).toBe("Failure");
+                  if (scanLegacy._tag === "Failure") {
+                    expect(scanLegacy.failure.code).toBe("legacy_path_forbidden");
+                  }
                 }
 
                 const scanJunction = yield* Effect.result(
@@ -824,7 +827,7 @@ describe("ExternalTunnelService runtime", () => {
                   expect(exportLegacy.failure.code).toBe("legacy_path_forbidden");
                 }
 
-                // Restore clean ~/.cobyte/tunnel entryPath.
+                // Restore clean ~/.raylane/tunnel entryPath.
                 currentSettings = {
                   ...currentSettings,
                   externalTunnel: {
@@ -834,7 +837,7 @@ describe("ExternalTunnelService runtime", () => {
                 };
 
                 // Config change resets circuitOpenReason while preserving paused: true.
-                writeSupervisorStateAtomic(cobyteTunnel, {
+                writeSupervisorStateAtomic(raylaneTunnel, {
                   paused: true,
                   consecutiveFailures: 4,
                   nextRetryAtMs: 4_102_444_800_000,
@@ -843,7 +846,7 @@ describe("ExternalTunnelService runtime", () => {
                   circuitOpenReason: "auth_failed",
                 });
                 yield* svc.getStatus;
-                const resetSup = readSupervisorState(cobyteTunnel).state;
+                const resetSup = readSupervisorState(raylaneTunnel).state;
                 expect(resetSup.paused).toBe(true);
                 expect(resetSup.circuitOpenReason).toBeNull();
                 expect(resetSup.consecutiveFailures).toBe(0);
@@ -851,7 +854,7 @@ describe("ExternalTunnelService runtime", () => {
                 expect(resetSup.nextRetryAtMs).toBe(0);
 
                 // access_denied is retained in .runtime-children.json with paused:true and fails stop_failed.
-                writeRuntimeChildrenAtomic(cobyteTunnel, {
+                writeRuntimeChildrenAtomic(raylaneTunnel, {
                   supervisorPid: 55001,
                   supervisorCreationFileTime: "134413500000000010",
                   supervisorImagePath: "c:\\windows\\powershell.exe",
@@ -870,10 +873,10 @@ describe("ExternalTunnelService runtime", () => {
                 if (stopDenied._tag === "Failure") {
                   expect(stopDenied.failure.code).toBe("stop_failed");
                 }
-                const retainedOnDenied = readRuntimeChildren(cobyteTunnel).record;
+                const retainedOnDenied = readRuntimeChildren(raylaneTunnel).record;
                 expect(retainedOnDenied.supervisorPid).toBe(55001);
                 expect(retainedOnDenied.children).toHaveLength(1);
-                expect(readSupervisorState(cobyteTunnel).state.paused).toBe(true);
+                expect(readSupervisorState(raylaneTunnel).state.paused).toBe(true);
 
                 // Post-stop fresh health probe: offline yields Stopped + Auto-start paused + unknown (no spurious error).
                 terminateStatus = "terminated";
@@ -917,17 +920,17 @@ describe("ExternalTunnelService runtime", () => {
     () =>
       Effect.acquireUseRelease(
         Effect.promise(async () => {
-          const fakeHome = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-r2-svc-"));
+          const fakeHome = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-r2-svc-"));
           const requestedUrls: string[] = [];
-          let cobyteStatus = 404;
+          let raylaneStatus = 404;
           const server = NodeHttp.createServer((req, res) => {
             requestedUrls.push(req.url ?? "");
-            if ((req.url ?? "").startsWith("/.well-known/cobyte/environment")) {
-              res.writeHead(cobyteStatus, { "content-type": "application/json" });
+            if ((req.url ?? "").startsWith("/.well-known/raylane/environment")) {
+              res.writeHead(raylaneStatus, { "content-type": "application/json" });
               res.end(
-                cobyteStatus === 200
+                raylaneStatus === 200
                   ? JSON.stringify({
-                      environmentId: "env-cobyte",
+                      environmentId: "env-raylane",
                       serverVersion: "0.1.6",
                       platform: { os: "windows", arch: "x64" },
                     })
@@ -950,17 +953,17 @@ describe("ExternalTunnelService runtime", () => {
             server,
             port,
             requestedUrls,
-            setCobyteStatus: (s: number) => {
-              cobyteStatus = s;
+            setRaylaneStatus: (s: number) => {
+              raylaneStatus = s;
             },
           };
         }),
-        ({ fakeHome, port, requestedUrls, setCobyteStatus }) =>
+        ({ fakeHome, port, requestedUrls, setRaylaneStatus }) =>
           Effect.gen(function* () {
             const platform = yield* HostProcess.Platform;
             const legacyT3 = NodePath.join(fakeHome, ".t3");
             const legacyCfgDir = NodePath.join(legacyT3, "tunnel", "config");
-            const installDir = NodePath.join(fakeHome, ".cobyte", "tunnel");
+            const installDir = NodePath.join(fakeHome, ".raylane", "tunnel");
             const binDir = NodePath.join(installDir, "bin");
             const legacyMarkerPath = NodePath.join(legacyCfgDir, "hysteria.yaml");
             const legacyOriginal = "server: legacy-secret:443\nauth: legacy-pw\n";
@@ -1070,7 +1073,7 @@ describe("ExternalTunnelService runtime", () => {
                 const svc = yield* ExternalTunnelService;
 
                 // Finding 10: healthUrl-only (entryPath === "") -> healthy external status, and stop rejects config_missing!
-                setCobyteStatus(200);
+                setRaylaneStatus(200);
                 const healthOnlyStatus = yield* svc.action({ action: "check" });
                 expect(healthOnlyStatus.running).toBe(false);
                 expect(healthOnlyStatus.healthState).toBe("healthy");
@@ -1103,28 +1106,28 @@ describe("ExternalTunnelService runtime", () => {
                   NodeFS.readFileSync(NodePath.join(installDir, "tunnel-meta.json"), "utf8"),
                 ) as { healthUrl: string; allowLegacyEnvironmentFallback: boolean };
                 expect(metaParsed.healthUrl).toBe(
-                  `http://127.0.0.1:${port}/.well-known/cobyte/environment?token=abc`,
+                  `http://127.0.0.1:${port}/.well-known/raylane/environment?token=abc`,
                 );
                 expect(metaParsed.allowLegacyEnvironmentFallback).toBe(true);
                 expect(currentSettings.externalTunnel.healthUrl).toBe(
-                  `http://127.0.0.1:${port}/.well-known/cobyte/environment?token=abc`,
+                  `http://127.0.0.1:${port}/.well-known/raylane/environment?token=abc`,
                 );
 
                 // Post-install check: 404 falls back to /.well-known/t3/environment?token=abc preserving query; 502 does NOT fall back!
                 requestedUrls.length = 0;
-                setCobyteStatus(404);
+                setRaylaneStatus(404);
                 const fallbackCheck = yield* svc.action({ action: "check" });
                 expect(fallbackCheck.healthState).toBe("healthy");
                 expect(requestedUrls).toEqual([
-                  "/.well-known/cobyte/environment?token=abc",
+                  "/.well-known/raylane/environment?token=abc",
                   "/.well-known/t3/environment?token=abc",
                 ]);
 
                 requestedUrls.length = 0;
-                setCobyteStatus(502);
+                setRaylaneStatus(502);
                 const noFallback502 = yield* svc.action({ action: "check" });
                 expect(noFallback502.healthState).not.toBe("healthy");
-                expect(requestedUrls).toEqual(["/.well-known/cobyte/environment?token=abc"]);
+                expect(requestedUrls).toEqual(["/.well-known/raylane/environment?token=abc"]);
 
                 // Finding 8: valid installDir containing a subdir junction config -> ~/.t3/tunnel/config
                 // is rejected across install, exportBundle, refreshStatus, and scan with 0 legacy reads/writes!
@@ -1134,7 +1137,7 @@ describe("ExternalTunnelService runtime", () => {
                 yield* Effect.promise(async () => {
                   await NodeFSP.mkdir(junctionDirRoot, { recursive: true });
                   await NodeFSP.writeFile(
-                    NodePath.join(junctionDirRoot, "cobyte-tunnel.ps1"),
+                    NodePath.join(junctionDirRoot, "raylane-tunnel.ps1"),
                     "# launcher\n",
                     "utf8",
                   );
@@ -1162,7 +1165,7 @@ describe("ExternalTunnelService runtime", () => {
                     ...currentSettings,
                     externalTunnel: {
                       ...currentSettings.externalTunnel,
-                      entryPath: NodePath.join(junctionDirRoot, "cobyte-tunnel.ps1"),
+                      entryPath: NodePath.join(junctionDirRoot, "raylane-tunnel.ps1"),
                     },
                   };
                   const exportSubJunction = yield* Effect.result(
@@ -1239,7 +1242,7 @@ describe("ExternalTunnelService runtime", () => {
                   NodeFSP.mkdtemp(NodePath.join(fakeHome, "fb-only-")),
                 );
                 const fbTunnel = NodePath.join(fbTmp, "tunnel");
-                const fbLauncher = NodePath.join(fbTunnel, "cobyte-tunnel.ps1");
+                const fbLauncher = NodePath.join(fbTunnel, "raylane-tunnel.ps1");
                 yield* Effect.promise(async () => {
                   await NodeFSP.mkdir(fbTunnel, { recursive: true });
                   await NodeFSP.writeFile(fbLauncher, "# fb\n", "utf8");
@@ -1257,7 +1260,7 @@ describe("ExternalTunnelService runtime", () => {
                       imagePath: process.execPath,
                       startedAt: "2026-12-09T00:00:00.000Z",
                       entryPath: fbLauncher,
-                      logPath: NodePath.join(fbTunnel, "logs", "cobyte-tunnel.log"),
+                      logPath: NodePath.join(fbTunnel, "logs", "raylane-tunnel.log"),
                     }),
                     "utf8",
                   );
@@ -1268,7 +1271,7 @@ describe("ExternalTunnelService runtime", () => {
                     ...DEFAULT_SERVER_SETTINGS.externalTunnel,
                     enabled: true,
                     entryPath: fbLauncher,
-                    logPath: NodePath.join(fbTunnel, "logs", "cobyte-tunnel.log"),
+                    logPath: NodePath.join(fbTunnel, "logs", "raylane-tunnel.log"),
                   },
                 };
                 const fbLayer = makeExternalTunnelLayer({
@@ -1336,27 +1339,27 @@ describe("ExternalTunnelService runtime", () => {
     () =>
       Effect.acquireRelease(
         Effect.promise(async () => {
-          const sandbox = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-r3-svc-"));
+          const sandbox = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-r3-svc-"));
           const fakeHome = NodePath.join(sandbox, "home");
           const outsideRoot = NodePath.join(sandbox, "outside");
           await NodeFSP.mkdir(fakeHome, { recursive: true });
           await NodeFSP.mkdir(outsideRoot, { recursive: true });
 
           const requests: string[] = [];
-          let cobyteStatus = 404;
+          let raylaneStatus = 404;
           const server = NodeHttp.createServer((req, res) => {
             const url = req.url ?? "";
             requests.push(url);
-            if (url.startsWith("/.well-known/cobyte/environment")) {
-              res.writeHead(cobyteStatus, { "content-type": "application/json" });
+            if (url.startsWith("/.well-known/raylane/environment")) {
+              res.writeHead(raylaneStatus, { "content-type": "application/json" });
               res.end(
-                cobyteStatus === 200
+                raylaneStatus === 200
                   ? JSON.stringify({
-                      environmentId: "env-cobyte",
+                      environmentId: "env-raylane",
                       serverVersion: "0.1.6",
                       platform: { os: "windows", arch: "x64" },
                     })
-                  : JSON.stringify({ error: "status-" + cobyteStatus }),
+                  : JSON.stringify({ error: "status-" + raylaneStatus }),
               );
               return;
             }
@@ -1378,8 +1381,8 @@ describe("ExternalTunnelService runtime", () => {
             server,
             port,
             requests,
-            setCobyteStatus: (code: number) => {
-              cobyteStatus = code;
+            setRaylaneStatus: (code: number) => {
+              raylaneStatus = code;
             },
           };
         }),
@@ -1389,7 +1392,7 @@ describe("ExternalTunnelService runtime", () => {
             await NodeFSP.rm(sandbox, { recursive: true, force: true }).catch(() => {});
           }),
       ).pipe(
-        Effect.flatMap(({ fakeHome, outsideRoot, port, requests, setCobyteStatus }) =>
+        Effect.flatMap(({ fakeHome, outsideRoot, port, requests, setRaylaneStatus }) =>
           Effect.gen(function* () {
             const platform = yield* HostProcess.Platform;
             const linkType: "junction" | "dir" = platform === "win32" ? "junction" : "dir";
@@ -1400,7 +1403,7 @@ describe("ExternalTunnelService runtime", () => {
             yield* Effect.promise(async () => {
               await NodeFSP.mkdir(legacyTunnel, { recursive: true });
               await NodeFSP.writeFile(
-                NodePath.join(legacyTunnel, "cobyte-tunnel.ps1"),
+                NodePath.join(legacyTunnel, "raylane-tunnel.ps1"),
                 "# legacy\n",
                 "utf8",
               );
@@ -1410,14 +1413,14 @@ describe("ExternalTunnelService runtime", () => {
             // Finding 2(a): intermediate ancestor junction outside homeDir rejected on start & auto_heal.
             const outsideMidLink = NodePath.join(outsideRoot, "mid-junction");
             yield* Effect.promise(() => NodeFSP.symlink(legacyRoot, outsideMidLink, linkType));
-            const outsideEntry = NodePath.join(outsideMidLink, "tunnel", "cobyte-tunnel.ps1");
+            const outsideEntry = NodePath.join(outsideMidLink, "tunnel", "raylane-tunnel.ps1");
             const outsideSettings: ServerSettingsValue = {
               ...DEFAULT_SERVER_SETTINGS,
               externalTunnel: {
                 ...DEFAULT_SERVER_SETTINGS.externalTunnel,
                 enabled: true,
                 entryPath: outsideEntry,
-                logPath: NodePath.join(outsideMidLink, "tunnel", "logs", "cobyte-tunnel.log"),
+                logPath: NodePath.join(outsideMidLink, "tunnel", "logs", "raylane-tunnel.log"),
               },
             };
             const outsideStateDir = NodePath.join(fakeHome, "state-f2a");
@@ -1470,84 +1473,87 @@ describe("ExternalTunnelService runtime", () => {
             );
 
             // Finding 2(b): symlinks on logs/hysteria.err.log, logs/frpc.log, logs/ssh-fwd.log rejected.
-            for (const logRel of ["hysteria.err.log", "frpc.log", "ssh-fwd.log"] as const) {
-              const tunnelDir = NodePath.join(
-                fakeHome,
-                `tunnel-log-${logRel.replaceAll(".", "-")}`,
-              );
-              const logsDir = NodePath.join(tunnelDir, "logs");
-              const entryPath = NodePath.join(tunnelDir, "cobyte-tunnel.ps1");
-              const badLogLink = NodePath.join(logsDir, logRel);
-              const stDir = NodePath.join(fakeHome, `state-log-${logRel.replaceAll(".", "-")}`);
-              yield* Effect.promise(async () => {
-                await NodeFSP.mkdir(logsDir, { recursive: true });
-                await NodeFSP.mkdir(stDir, { recursive: true });
-                await NodeFSP.writeFile(entryPath, "# launcher\n", "utf8");
-                await NodeFSP.symlink(legacyLogTarget, badLogLink, "file");
-              });
-              const logSettings: ServerSettingsValue = {
-                ...DEFAULT_SERVER_SETTINGS,
-                externalTunnel: {
-                  ...DEFAULT_SERVER_SETTINGS.externalTunnel,
-                  enabled: true,
-                  entryPath,
-                  logPath: NodePath.join(logsDir, "cobyte-tunnel.log"),
-                },
-              };
-              const logLayer = makeExternalTunnelLayer({
-                homeDir: fakeHome,
-                scheduledTaskRegistrar: async () => {},
-                monitorInitialDelayMs: 40,
-                processController: {
-                  probeLifetimeLock: async () => false,
-                  verifyIdentity: async () => false,
-                  terminateVerified: async () => [],
-                },
-              }).pipe(
-                Layer.provide(
-                  Layer.mergeAll(
-                    ServerConfig.layerTest(stDir, stDir),
-                    Layer.mock(ServerSettings.ServerSettingsService)({
-                      getSettings: Effect.succeed(logSettings),
-                      updateSettings: () => Effect.succeed(logSettings),
+            if (symlinksSupported) {
+              for (const logRel of ["hysteria.err.log", "frpc.log", "ssh-fwd.log"] as const) {
+                const tunnelDir = NodePath.join(
+                  fakeHome,
+                  `tunnel-log-${logRel.replaceAll(".", "-")}`,
+                );
+                const logsDir = NodePath.join(tunnelDir, "logs");
+                const entryPath = NodePath.join(tunnelDir, "raylane-tunnel.ps1");
+                const badLogLink = NodePath.join(logsDir, logRel);
+                const stDir = NodePath.join(fakeHome, `state-log-${logRel.replaceAll(".", "-")}`);
+                yield* Effect.promise(async () => {
+                  await NodeFSP.mkdir(logsDir, { recursive: true });
+                  await NodeFSP.mkdir(stDir, { recursive: true });
+                  await NodeFSP.writeFile(entryPath, "# launcher\n", "utf8");
+                  await NodeFSP.symlink(legacyLogTarget, badLogLink, "file");
+                });
+                const logSettings: ServerSettingsValue = {
+                  ...DEFAULT_SERVER_SETTINGS,
+                  externalTunnel: {
+                    ...DEFAULT_SERVER_SETTINGS.externalTunnel,
+                    enabled: true,
+                    entryPath,
+                    logPath: NodePath.join(logsDir, "raylane-tunnel.log"),
+                  },
+                };
+                const logLayer = makeExternalTunnelLayer({
+                  homeDir: fakeHome,
+                  scheduledTaskRegistrar: async () => {},
+                  monitorInitialDelayMs: 40,
+                  processController: {
+                    probeLifetimeLock: async () => false,
+                    verifyIdentity: async () => false,
+                    terminateVerified: async () => [],
+                  },
+                }).pipe(
+                  Layer.provide(
+                    Layer.mergeAll(
+                      ServerConfig.layerTest(stDir, stDir),
+                      Layer.mock(ServerSettings.ServerSettingsService)({
+                        getSettings: Effect.succeed(logSettings),
+                        updateSettings: () => Effect.succeed(logSettings),
+                      }),
+                    ),
+                  ),
+                  Layer.provide(NodeServices.layer),
+                );
+                yield* Effect.scoped(
+                  Effect.gen(function* () {
+                    const svc = yield* ExternalTunnelService;
+                    const res = yield* Effect.result(svc.action({ action: "start" }));
+                    expect(res._tag).toBe("Failure");
+                    if (res._tag === "Failure") {
+                      expect(res.failure.code).toBe("legacy_path_forbidden");
+                    }
+                    yield* TestClock.adjust(Duration.millis(120));
+                    const st = yield* svc.getStatus;
+                    expect(st.running).toBe(false);
+                    expect(st.autoStartPaused).toBe(true);
+                    expect(st.alert?.code).toBe("config_missing");
+                  }).pipe(Effect.provide(logLayer)),
+                ).pipe(
+                  Effect.ensuring(
+                    Effect.sync(() => {
+                      try {
+                        NodeFS.unlinkSync(badLogLink);
+                      } catch {
+                        // ignore
+                      }
                     }),
                   ),
-                ),
-                Layer.provide(NodeServices.layer),
-              );
-              yield* Effect.scoped(
-                Effect.gen(function* () {
-                  const svc = yield* ExternalTunnelService;
-                  const res = yield* Effect.result(svc.action({ action: "start" }));
-                  expect(res._tag).toBe("Failure");
-                  if (res._tag === "Failure") {
-                    expect(res.failure.code).toBe("legacy_path_forbidden");
-                  }
-                  yield* TestClock.adjust(Duration.millis(120));
-                  const st = yield* svc.getStatus;
-                  expect(st.running).toBe(false);
-                  expect(st.autoStartPaused).toBe(true);
-                  expect(st.alert?.code).toBe("config_missing");
-                }).pipe(Effect.provide(logLayer)),
-              ).pipe(
-                Effect.ensuring(
-                  Effect.sync(() => {
-                    try {
-                      NodeFS.unlinkSync(badLogLink);
-                    } catch {
-                      // ignore
-                    }
-                  }),
-                ),
-              );
-              expect(NodeFS.readFileSync(legacyLogTarget, "utf8")).toBe(legacyOriginal);
+                );
+                expect(NodeFS.readFileSync(legacyLogTarget, "utf8")).toBe(legacyOriginal);
+              }
             }
 
             // Finding 7: stopTunnel deduplicates & reconciles by full instance identity (pid, creationFileTime, imagePath).
             const f7StateDir = NodePath.join(fakeHome, "state-f7");
             const f7Tunnel = NodePath.join(fakeHome, "tunnel-f7");
-            const f7Launcher = NodePath.join(f7Tunnel, "cobyte-tunnel.ps1");
-            const sharedPid = 54321;
+            const f7Launcher = NodePath.join(f7Tunnel, "raylane-tunnel.ps1");
+            // Loading persisted state probes liveness before calling the mocked process controller.
+            const sharedPid = process.pid;
             const oldFt = "134413500000000001";
             const liveFt = "134413500000000002";
             yield* Effect.promise(async () => {
@@ -1568,7 +1574,7 @@ describe("ExternalTunnelService runtime", () => {
                   imagePath: "c:\\windows\\powershell.exe",
                   startedAt: "2026-12-09T00:00:00.000Z",
                   entryPath: f7Launcher,
-                  logPath: NodePath.join(f7Tunnel, "logs", "cobyte-tunnel.log"),
+                  logPath: NodePath.join(f7Tunnel, "logs", "raylane-tunnel.log"),
                 }),
                 "utf8",
               );
@@ -1580,7 +1586,7 @@ describe("ExternalTunnelService runtime", () => {
                 ...DEFAULT_SERVER_SETTINGS.externalTunnel,
                 enabled: true,
                 entryPath: f7Launcher,
-                logPath: NodePath.join(f7Tunnel, "logs", "cobyte-tunnel.log"),
+                logPath: NodePath.join(f7Tunnel, "logs", "raylane-tunnel.log"),
               },
             };
             const f7Layer = makeExternalTunnelLayer({
@@ -1655,7 +1661,7 @@ describe("ExternalTunnelService runtime", () => {
                 enabled: true,
                 entryPath: "",
                 logPath: "",
-                healthUrl: `http://127.0.0.1:${port}/.well-known/cobyte/environment?x=1`,
+                healthUrl: `http://127.0.0.1:${port}/.well-known/raylane/environment?x=1`,
                 allowLegacyHealthFallback: true,
               },
             };
@@ -1684,22 +1690,22 @@ describe("ExternalTunnelService runtime", () => {
               Effect.gen(function* () {
                 const svc = yield* ExternalTunnelService;
                 requests.length = 0;
-                setCobyteStatus(404);
+                setRaylaneStatus(404);
                 const st404 = yield* svc.action({ action: "check" });
                 expect(st404.running).toBe(false);
                 expect(st404.healthState).toBe("healthy");
                 expect(requests).toEqual([
-                  "/.well-known/cobyte/environment?x=1",
+                  "/.well-known/raylane/environment?x=1",
                   "/.well-known/t3/environment?x=1",
                 ]);
 
                 // HTTP 502 and 503 must make 0 fallback requests to t3!
                 for (const errCode of [502, 503] as const) {
                   requests.length = 0;
-                  setCobyteStatus(errCode);
+                  setRaylaneStatus(errCode);
                   const stErr = yield* svc.action({ action: "check" });
                   expect(stErr.healthState).not.toBe("healthy");
-                  expect(requests).toEqual(["/.well-known/cobyte/environment?x=1"]);
+                  expect(requests).toEqual(["/.well-known/raylane/environment?x=1"]);
                 }
               }).pipe(Effect.provide(f8Layer)),
             );
@@ -1716,7 +1722,11 @@ describe("ExternalTunnelService runtime", () => {
             // Finding 10: stopTunnel fails with config_missing on missing dir, and persists paused:true across restart.
             const missingDirState = NodePath.join(fakeHome, "state-f10-missing");
             yield* Effect.promise(() => NodeFSP.mkdir(missingDirState, { recursive: true }));
-            const missingEntry = NodePath.join(fakeHome, "removed-tunnel-dir", "cobyte-tunnel.ps1");
+            const missingEntry = NodePath.join(
+              fakeHome,
+              "removed-tunnel-dir",
+              "raylane-tunnel.ps1",
+            );
             const f10MissingSettings: ServerSettingsValue = {
               ...DEFAULT_SERVER_SETTINGS,
               externalTunnel: {
@@ -1760,7 +1770,7 @@ describe("ExternalTunnelService runtime", () => {
             // Existing dir: stopTunnel succeeds, persists paused:true, survives getStatus & fresh restart!
             const existingTunnelDir = NodePath.join(fakeHome, "tunnel-f10-existing");
             const existingStateDir = NodePath.join(fakeHome, "state-f10-existing");
-            const existingEntry = NodePath.join(existingTunnelDir, "cobyte-tunnel.ps1");
+            const existingEntry = NodePath.join(existingTunnelDir, "raylane-tunnel.ps1");
             yield* Effect.promise(async () => {
               await NodeFSP.mkdir(existingTunnelDir, { recursive: true });
               await NodeFSP.mkdir(existingStateDir, { recursive: true });
@@ -1772,7 +1782,7 @@ describe("ExternalTunnelService runtime", () => {
                 ...DEFAULT_SERVER_SETTINGS.externalTunnel,
                 enabled: true,
                 entryPath: existingEntry,
-                logPath: NodePath.join(existingTunnelDir, "logs", "cobyte-tunnel.log"),
+                logPath: NodePath.join(existingTunnelDir, "logs", "raylane-tunnel.log"),
               },
             };
             const makeF10Layer = () =>
@@ -1827,7 +1837,7 @@ describe("ExternalTunnelService runtime", () => {
     let legacyCalls = 0;
 
     const server = NodeHttp.createServer((req, res) => {
-      if (req.url === "/.well-known/cobyte/environment") {
+      if (req.url === "/.well-known/raylane/environment") {
         res.writeHead(primaryStatus, { "content-type": "application/json" });
         res.end(primaryBody);
         return;
@@ -1846,7 +1856,7 @@ describe("ExternalTunnelService runtime", () => {
     try {
       // 1) Primary {ok: true} without environmentId -> rejected, no fallback.
       const okOnlyPrimary = await probeHealthUrl(
-        `http://127.0.0.1:${port}/.well-known/cobyte/environment`,
+        `http://127.0.0.1:${port}/.well-known/raylane/environment`,
         { allowLegacyEnvironmentFallback: true },
       );
       expect(okOnlyPrimary.ok).toBe(false);
@@ -1856,7 +1866,7 @@ describe("ExternalTunnelService runtime", () => {
       // 2) Primary missing serverVersion/platform -> rejected.
       primaryBody = JSON.stringify({ environmentId: "env-local" });
       const missingDesc = await probeHealthUrl(
-        `http://127.0.0.1:${port}/.well-known/cobyte/environment`,
+        `http://127.0.0.1:${port}/.well-known/raylane/environment`,
       );
       expect(missingDesc.ok).toBe(false);
       expect(missingDesc.errorCode).toBe("invalid_payload");
@@ -1868,7 +1878,7 @@ describe("ExternalTunnelService runtime", () => {
         platform: { os: "linux", arch: "x64" },
       });
       const mismatch = await probeHealthUrl(
-        `http://127.0.0.1:${port}/.well-known/cobyte/environment`,
+        `http://127.0.0.1:${port}/.well-known/raylane/environment`,
         { allowLegacyEnvironmentFallback: true, expectedEnvironmentId: "env-local" },
       );
       expect(mismatch.ok).toBe(false);
@@ -1881,7 +1891,7 @@ describe("ExternalTunnelService runtime", () => {
       // 4) Primary 404 falls back to legacy, where {ok: true} without environmentId STILL fails!
       primaryStatus = 404;
       const legacyOkOnly = await probeHealthUrl(
-        `http://127.0.0.1:${port}/.well-known/cobyte/environment`,
+        `http://127.0.0.1:${port}/.well-known/raylane/environment`,
         { allowLegacyEnvironmentFallback: true, expectedEnvironmentId: "env-local" },
       );
       expect(legacyOkOnly.ok).toBe(false);
@@ -1891,7 +1901,7 @@ describe("ExternalTunnelService runtime", () => {
       // 5) Legacy with matching environmentId succeeds; foreign environmentId returns environment_mismatch!
       legacyBody = JSON.stringify({ environmentId: "env-other" });
       const legacyMismatch = await probeHealthUrl(
-        `http://127.0.0.1:${port}/.well-known/cobyte/environment`,
+        `http://127.0.0.1:${port}/.well-known/raylane/environment`,
         { allowLegacyEnvironmentFallback: true, expectedEnvironmentId: "env-local" },
       );
       expect(legacyMismatch.ok).toBe(false);
@@ -1899,7 +1909,7 @@ describe("ExternalTunnelService runtime", () => {
 
       legacyBody = JSON.stringify({ environmentId: "env-local" });
       const legacyOk = await probeHealthUrl(
-        `http://127.0.0.1:${port}/.well-known/cobyte/environment`,
+        `http://127.0.0.1:${port}/.well-known/raylane/environment`,
         { allowLegacyEnvironmentFallback: true, expectedEnvironmentId: "env-local" },
       );
       expect(legacyOk.ok).toBe(true);
@@ -1913,7 +1923,7 @@ describe("ExternalTunnelService runtime", () => {
     () =>
       Effect.acquireUseRelease(
         Effect.promise(async () => {
-          const fakeHome = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-r4-svc-"));
+          const fakeHome = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-r4-svc-"));
           let servedEnvId = "env-foreign-999";
           let healthStatus = 200;
           const server = NodeHttp.createServer((_req, res) => {
@@ -1935,7 +1945,7 @@ describe("ExternalTunnelService runtime", () => {
           return {
             fakeHome,
             server,
-            healthUrl: `http://127.0.0.1:${port}/.well-known/cobyte/environment`,
+            healthUrl: `http://127.0.0.1:${port}/.well-known/raylane/environment`,
             setHealth: (status: number, envId: string) => {
               healthStatus = status;
               servedEnvId = envId;
@@ -1948,7 +1958,7 @@ describe("ExternalTunnelService runtime", () => {
             const stateBaseDir = NodePath.join(ctx.fakeHome, "state-r4");
             const tunnelDir = NodePath.join(ctx.fakeHome, "tunnel-r4");
             const outsideTarget = NodePath.join(ctx.fakeHome, "outside-state.txt");
-            const entryPath = NodePath.join(tunnelDir, "cobyte-tunnel.ps1");
+            const entryPath = NodePath.join(tunnelDir, "raylane-tunnel.ps1");
             yield* Effect.promise(async () => {
               await NodeFSP.mkdir(NodePath.join(stateBaseDir, "userdata"), { recursive: true });
               await NodeFSP.mkdir(tunnelDir, { recursive: true });
@@ -1960,11 +1970,13 @@ describe("ExternalTunnelService runtime", () => {
                 "utf8",
               );
               // Symlink external-tunnel-state.json to outsideTarget -> must NEVER read or overwrite!
-              NodeFS.symlinkSync(
-                outsideTarget,
-                NodePath.join(stateBaseDir, "external-tunnel-state.json"),
-                "file",
-              );
+              if (symlinksSupported) {
+                NodeFS.symlinkSync(
+                  outsideTarget,
+                  NodePath.join(stateBaseDir, "external-tunnel-state.json"),
+                  "file",
+                );
+              }
             });
 
             const mismatchSettings: ServerSettingsValue = {
@@ -2012,7 +2024,7 @@ describe("ExternalTunnelService runtime", () => {
 
             // Finding 8: stopTunnel when tunnelRootDir is missing returns config_missing and NEVER recreates dir
             const absentDir = NodePath.join(ctx.fakeHome, "tunnel-absent-r4");
-            const absentEntry = NodePath.join(absentDir, "cobyte-tunnel.ps1");
+            const absentEntry = NodePath.join(absentDir, "raylane-tunnel.ps1");
             const absentStateDir = NodePath.join(ctx.fakeHome, "state-absent-r4");
             yield* Effect.promise(() => NodeFSP.mkdir(absentStateDir, { recursive: true }));
             const absentSettings: ServerSettingsValue = {
@@ -2058,7 +2070,7 @@ describe("ExternalTunnelService runtime", () => {
             // Finding 2: Case-sensitive POSIX makeInstanceKey in stopTunnel
             const posixTunnelDir = NodePath.join(ctx.fakeHome, "tunnel-posix-case");
             const posixStateDir = NodePath.join(ctx.fakeHome, "state-posix-case");
-            const posixEntry = NodePath.join(posixTunnelDir, "cobyte-tunnel.sh");
+            const posixEntry = NodePath.join(posixTunnelDir, "raylane-tunnel.sh");
             yield* Effect.promise(async () => {
               await NodeFSP.mkdir(posixTunnelDir, { recursive: true });
               await NodeFSP.mkdir(posixStateDir, { recursive: true });
@@ -2143,7 +2155,7 @@ describe("ExternalTunnelService runtime", () => {
             // Finding 4: Active self-healing for running && unhealthy + controlled-clock budget/cooldown
             const healTunnelDir = NodePath.join(ctx.fakeHome, "tunnel-r4-heal");
             const healStateDir = NodePath.join(ctx.fakeHome, "state-r4-heal");
-            const healEntry = NodePath.join(healTunnelDir, "cobyte-tunnel.cmd");
+            const healEntry = NodePath.join(healTunnelDir, "raylane-tunnel.cmd");
             const spawnCountFile = NodePath.join(healTunnelDir, "spawn-count.txt");
             const currentHostPlatform = yield* HostProcess.Platform.pipe(
               Effect.provide(NodeServices.layer),
@@ -2435,7 +2447,7 @@ describe("ExternalTunnelService runtime", () => {
     () =>
       Effect.acquireUseRelease(
         Effect.promise(async () => {
-          const fakeHome = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-r5-svc-"));
+          const fakeHome = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-r5-svc-"));
           let healthStatus = 502;
           const server = NodeHttp.createServer((_req, res) => {
             res.writeHead(healthStatus, { "content-type": "application/json" });
@@ -2452,7 +2464,7 @@ describe("ExternalTunnelService runtime", () => {
           return {
             fakeHome,
             server,
-            healthUrl: `http://127.0.0.1:${port}/.well-known/cobyte/environment`,
+            healthUrl: `http://127.0.0.1:${port}/.well-known/raylane/environment`,
             setHealth: (status: number) => {
               healthStatus = status;
             },
@@ -2463,7 +2475,7 @@ describe("ExternalTunnelService runtime", () => {
             // Item 4: stopTunnel fails with config_missing if tunnelRootDir vanishes during stop, with zero dir/file recreated.
             const vanishDir = NodePath.join(ctx.fakeHome, "tunnel-vanish-mid-stop");
             const vanishStateDir = NodePath.join(ctx.fakeHome, "state-vanish-mid-stop");
-            const vanishEntry = NodePath.join(vanishDir, "cobyte-tunnel.ps1");
+            const vanishEntry = NodePath.join(vanishDir, "raylane-tunnel.ps1");
             yield* Effect.promise(async () => {
               await NodeFSP.mkdir(vanishDir, { recursive: true });
               await NodeFSP.mkdir(vanishStateDir, { recursive: true });
@@ -2543,7 +2555,7 @@ describe("ExternalTunnelService runtime", () => {
             // Item 3: Legacy .supervisor-state.json upgrade compat in ExternalTunnelService.getStatus.
             const migDir = NodePath.join(ctx.fakeHome, "tunnel-mig-state");
             const migStateDir = NodePath.join(ctx.fakeHome, "state-mig-state");
-            const migEntry = NodePath.join(migDir, "cobyte-tunnel.ps1");
+            const migEntry = NodePath.join(migDir, "raylane-tunnel.ps1");
             yield* Effect.promise(async () => {
               await NodeFSP.mkdir(migDir, { recursive: true });
               await NodeFSP.mkdir(migStateDir, { recursive: true });
@@ -2609,7 +2621,7 @@ describe("ExternalTunnelService runtime", () => {
             );
             const healEntry = NodePath.join(
               healDir,
-              currentHostPlatform === "win32" ? "cobyte-tunnel.cmd" : "cobyte-tunnel.sh",
+              currentHostPlatform === "win32" ? "raylane-tunnel.cmd" : "raylane-tunnel.sh",
             );
             const spawnCountFile = NodePath.join(healDir, "spawns.log");
             yield* Effect.promise(async () => {
@@ -2777,7 +2789,9 @@ describe("ExternalTunnelService runtime", () => {
               "bin",
               `${hy2BinName}.downloading`,
             );
-            NodeFS.symlinkSync(outsideVictim, downloadingSymlink, "file");
+            if (symlinksSupported) {
+              NodeFS.symlinkSync(outsideVictim, downloadingSymlink, "file");
+            }
 
             const installSettings: ServerSettingsValue = {
               ...DEFAULT_SERVER_SETTINGS,
@@ -2808,27 +2822,29 @@ describe("ExternalTunnelService runtime", () => {
               yield* Effect.scoped(
                 Effect.gen(function* () {
                   const svc = yield* ExternalTunnelService;
-                  const res = yield* Effect.result(
-                    Stream.runCollect(
-                      svc.install({
-                        installDir,
-                        tools: ["hysteria"],
-                        mode: "ssh",
-                        remotePort: 3773,
-                        localPort: 3773,
-                        sshTarget: "sv-us-01",
-                        autoStart: false,
-                      }),
-                    ),
-                  );
-                  expect(res._tag).toBe("Failure");
-                  if (res._tag === "Failure") {
-                    expect(res.failure.code).toBe("legacy_path_forbidden");
-                  }
-                  expect(NodeFS.readFileSync(outsideVictim, "utf8")).toBe("do-not-truncate");
+                  if (symlinksSupported) {
+                    const res = yield* Effect.result(
+                      Stream.runCollect(
+                        svc.install({
+                          installDir,
+                          tools: ["hysteria"],
+                          mode: "ssh",
+                          remotePort: 3773,
+                          localPort: 3773,
+                          sshTarget: "sv-us-01",
+                          autoStart: false,
+                        }),
+                      ),
+                    );
+                    expect(res._tag).toBe("Failure");
+                    if (res._tag === "Failure") {
+                      expect(res.failure.code).toBe("legacy_path_forbidden");
+                    }
+                    expect(NodeFS.readFileSync(outsideVictim, "utf8")).toBe("do-not-truncate");
 
+                    NodeFS.unlinkSync(downloadingSymlink);
+                  }
                   // Also verify leading-dash sshTarget rejected in runInstall!
-                  NodeFS.unlinkSync(downloadingSymlink);
                   const badSshRes = yield* Effect.result(
                     Stream.runCollect(
                       svc.install({
@@ -2903,7 +2919,7 @@ tcpForwarding:
 
   it("prefers local tunnel SOCKS5 proxy for health probes and falls back to fetch when SOCKS5 is unavailable", async () => {
     const httpServer = NodeHttp.createServer((req, res) => {
-      if (req.url === "/.well-known/cobyte/environment") {
+      if (req.url === "/.well-known/raylane/environment") {
         res.statusCode = 200;
         res.setHeader("content-type", "application/json");
         res.end(
@@ -2996,7 +3012,7 @@ tcpForwarding:
     try {
       // 1) System proxy / fetch is broken, but local tunnel SOCKS5 succeeds without calling fetch.
       const proxiedOk = await probeHealthUrl(
-        `http://127.0.0.1:${httpAddr.port}/.well-known/cobyte/environment`,
+        `http://127.0.0.1:${httpAddr.port}/.well-known/raylane/environment`,
         {
           expectedEnvironmentId: "env-socks-1",
           localSocks5Proxy: proxy,
@@ -3010,7 +3026,7 @@ tcpForwarding:
 
       // 2) Loopback healthUrl skips SOCKS5 by default and surfaces cause code on fetch failure.
       const skippedLoopback = await probeHealthUrl(
-        `http://127.0.0.1:${httpAddr.port}/.well-known/cobyte/environment`,
+        `http://127.0.0.1:${httpAddr.port}/.well-known/raylane/environment`,
         {
           expectedEnvironmentId: "env-socks-1",
           localSocks5Proxy: proxy,
@@ -3025,7 +3041,7 @@ tcpForwarding:
       await closeSocksServer();
       fetchSpy.mockRestore();
       const fallbackOk = await probeHealthUrl(
-        `http://127.0.0.1:${httpAddr.port}/.well-known/cobyte/environment`,
+        `http://127.0.0.1:${httpAddr.port}/.well-known/raylane/environment`,
         {
           expectedEnvironmentId: "env-socks-1",
           localSocks5Proxy: proxy,
@@ -3047,11 +3063,11 @@ tcpForwarding:
     () =>
       Effect.acquireUseRelease(
         Effect.promise(async () => {
-          const fakeHome = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-ack-"));
-          const cobyteDir = NodePath.join(fakeHome, ".cobyte");
-          const tunnelDir = NodePath.join(cobyteDir, "tunnel");
+          const fakeHome = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-ack-"));
+          const raylaneDir = NodePath.join(fakeHome, ".raylane");
+          const tunnelDir = NodePath.join(raylaneDir, "tunnel");
           await NodeFSP.mkdir(tunnelDir, { recursive: true });
-          const migratedEntry = NodePath.join(tunnelDir, "cobyte-tunnel.ps1");
+          const migratedEntry = NodePath.join(tunnelDir, "raylane-tunnel.ps1");
           await NodeFSP.writeFile(migratedEntry, "# migrated launcher\n", "utf8");
 
           let statusCode = 502;
@@ -3073,16 +3089,16 @@ tcpForwarding:
           }
           return {
             fakeHome,
-            cobyteDir,
+            raylaneDir,
             migratedEntry,
             server,
-            healthUrl: `http://127.0.0.1:${addr.port}/.well-known/cobyte/environment`,
+            healthUrl: `http://127.0.0.1:${addr.port}/.well-known/raylane/environment`,
             setStatus: (code: number) => {
               statusCode = code;
             },
           };
         }),
-        ({ fakeHome, cobyteDir, migratedEntry, healthUrl, setStatus }) =>
+        ({ fakeHome, raylaneDir, migratedEntry, healthUrl, setStatus }) =>
           Effect.gen(function* () {
             let fakeNowMs = 1_800_000_000_000;
             let currentSettings: ServerSettingsValue = {
@@ -3104,8 +3120,8 @@ tcpForwarding:
                   return currentSettings;
                 }),
             });
-            const serverConfigLayer = ServerConfig.layerTest(cobyteDir, {
-              prefix: "cobyte-ack-",
+            const serverConfigLayer = ServerConfig.layerTest(raylaneDir, {
+              prefix: "raylane-ack-",
             });
             const testLayer = makeExternalTunnelLayer({
               homeDir: fakeHome,
@@ -3125,7 +3141,7 @@ tcpForwarding:
                 const blocked = yield* svc.action({ action: "check" });
                 expect(blocked.alert?.code).toBe("config_missing");
 
-                // 2) Migrating entryPath into ~/.cobyte/tunnel clears stale config_missing even on first degraded probe.
+                // 2) Migrating entryPath into ~/.raylane/tunnel clears stale config_missing even on first degraded probe.
                 currentSettings = {
                   ...currentSettings,
                   externalTunnel: {
@@ -3185,13 +3201,13 @@ tcpForwarding:
       Effect.acquireRelease(
         Effect.promise(async () => {
           const fakeHome = await NodeFSP.mkdtemp(
-            NodePath.join(NodeOS.tmpdir(), "cobyte-tunnel-dedupe-verify-"),
+            NodePath.join(NodeOS.tmpdir(), "raylane-tunnel-dedupe-verify-"),
           );
-          const tunnelDir = NodePath.join(fakeHome, ".cobyte", "tunnel");
-          const stateDir = NodePath.join(fakeHome, ".cobyte", "userdata");
+          const tunnelDir = NodePath.join(fakeHome, ".raylane", "tunnel");
+          const stateDir = NodePath.join(fakeHome, ".raylane", "userdata");
           await NodeFSP.mkdir(tunnelDir, { recursive: true });
           await NodeFSP.mkdir(stateDir, { recursive: true });
-          const entry = NodePath.join(tunnelDir, "cobyte-tunnel.ps1");
+          const entry = NodePath.join(tunnelDir, "raylane-tunnel.ps1");
           await NodeFSP.writeFile(entry, "Write-Output 'ok'\n", "utf8");
           await NodeFSP.writeFile(
             NodePath.join(tunnelDir, ".runtime-children.json"),

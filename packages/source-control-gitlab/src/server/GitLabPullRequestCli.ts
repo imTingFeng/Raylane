@@ -1,9 +1,9 @@
-import { removeAgentCredits } from "@cobyte/source-control-core/server/mergeMessage";
-import { isCommitSha } from "@cobyte/source-control-core/server/pullRequestUtils";
+import { removeAgentCredits } from "@raylane/source-control-core/server/mergeMessage";
+import { isCommitSha } from "@raylane/source-control-core/server/pullRequestUtils";
 import {
   diffFileSection,
   truncateLongDiffLines,
-} from "@cobyte/source-control-core/server/diffFileRevisions";
+} from "@raylane/source-control-core/server/diffFileRevisions";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
@@ -12,8 +12,8 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import { resolvePullRequestAuthorFilter, VcsProcessExitError } from "@cobyte/contracts";
-import { quoteGitPatchPath } from "@cobyte/shared/gitPatchPath";
+import { resolvePullRequestAuthorFilter, VcsProcessExitError } from "@raylane/contracts";
+import { quoteGitPatchPath } from "@raylane/shared/gitPatchPath";
 import type {
   PullRequestAction,
   PullRequestActor,
@@ -37,7 +37,7 @@ import type {
   PullRequestConversationThread,
   PullRequestReviewVerdict,
   PullRequestReviewerCandidateList,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import * as GitLabCli from "./GitLabCli.ts";
 import {
@@ -99,7 +99,7 @@ import type {
   ProviderChangeRequestWatchFingerprint,
   ProviderFileStats,
   ProviderListCursor,
-} from "@cobyte/source-control-core/server/PullRequestProvider";
+} from "@raylane/source-control-core/server/PullRequestProvider";
 
 export class GitLabMergeRequestReadError extends Schema.TaggedError<GitLabMergeRequestReadError>()(
   "GitLabMergeRequestReadError",
@@ -692,7 +692,7 @@ export class GitLabPullRequestCli extends Context.Service<
       readonly reacted: boolean;
     }) => Effect.Effect<void, GitLabPullRequestCliError>;
   }
->()("@cobyte/source-control-gitlab/server/GitLabPullRequestCli") {}
+>()("@raylane/source-control-gitlab/server/GitLabPullRequestCli") {}
 
 function projectPath(repository: string): string {
   return encodeURIComponent(repository.trim());

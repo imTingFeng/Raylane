@@ -1,5 +1,5 @@
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
-import type { ScopedThreadRef, SnapShotSource } from "@cobyte/contracts";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
+import type { ScopedThreadRef, SnapShotSource } from "@raylane/contracts";
 
 import type { DraftId } from "../composerDraftStore";
 import { getDesktopSnapShotBridge } from "./desktopSnapShot";

@@ -4,7 +4,7 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
 import { vi } from "vite-plus/test";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -80,8 +80,8 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("NonBlockingSpa
         "a pipeline": ChildProcess.make("printf", ["a\\nb\\n"], { cwd: root }).pipe(
           ChildProcess.pipeTo(ChildProcess.make("tail", ["-n", "1"])),
         ),
-        "a missing command": ChildProcess.make("cobyte-missing-command", ["--version"]),
-        "a missing command in a cwd": ChildProcess.make("cobyte-missing-command", [], {
+        "a missing command": ChildProcess.make("raylane-missing-command", ["--version"]),
+        "a missing command in a cwd": ChildProcess.make("raylane-missing-command", [], {
           cwd: root,
         }),
         "a non-executable command": ChildProcess.make("tool", [], {
@@ -124,7 +124,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("NonBlockingSpa
         ChildProcess.make("true", [], { cwd: directory }),
         ChildProcess.make("true", []),
         ChildProcess.make("/bin/true", []),
-        ChildProcess.make("cobyte-missing-command", []),
+        ChildProcess.make("raylane-missing-command", []),
         ChildProcess.make("true", [], { cwd: directory, shell: true }),
         ChildProcess.make("printf", ["a"], { cwd: directory }).pipe(
           ChildProcess.pipeTo(ChildProcess.make("cat", [], { cwd: directory })),
@@ -177,7 +177,7 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("NonBlockingSpa
         ["a", "b", "c"],
         (name) =>
           ChildProcessSpawner.ChildProcessSpawner.use((spawner) =>
-            spawner.exitCode(ChildProcess.make("true", [], { cwd: `/cobyte-hung/${name}` })),
+            spawner.exitCode(ChildProcess.make("true", [], { cwd: `/raylane-hung/${name}` })),
           ).pipe(Effect.flip),
         { concurrency: "unbounded" },
       ).pipe(

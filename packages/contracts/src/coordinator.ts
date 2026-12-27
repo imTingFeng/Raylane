@@ -12,6 +12,13 @@ import { ExternalCompactionTriggerTokens } from "./externalCompaction.ts";
 import { ModelSelection } from "./modelSelection.ts";
 import { ProviderInstanceId } from "./providerInstance.ts";
 
+/** Evidence requirements for advisory visual work, separate from AI Review receipts. */
+export const CoordinatorVisualEvaluation = Schema.Struct({
+  kind: Schema.Literals(["visual", "compare"]),
+  imageCount: NonNegativeInt.check(Schema.isLessThanOrEqualTo(8)),
+});
+export type CoordinatorVisualEvaluation = typeof CoordinatorVisualEvaluation.Type;
+
 const COORDINATOR_ROLE_TEMPLATE_ID_MAX_LENGTH = 64;
 const COORDINATOR_ROLE_TEMPLATE_NAME_MAX_LENGTH = 80;
 const COORDINATOR_ROLE_TEMPLATE_DESCRIPTION_MAX_LENGTH = 240;
@@ -747,7 +754,7 @@ export const ThreadCoordinatorModeJson = ThreadCoordinatorMode.mapFields((fields
 
 /**
  * Ergonomic per-thread coordinator and AI Review configuration input for MCP tools
- * (`cobyte_thread_configure`, `cobyte_thread_launch`, `create_threads`).
+ * (`raylane_thread_configure`, `raylane_thread_launch`, `create_threads`).
  */
 export const CoordinatorThreadConfigInput = Schema.Struct({
   enabled: Schema.optional(Schema.Boolean),

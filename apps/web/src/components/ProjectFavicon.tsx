@@ -1,8 +1,8 @@
-import type { EnvironmentProject } from "@cobyte/client-runtime/state/shell";
+import type { EnvironmentProject } from "@raylane/client-runtime/state/shell";
 import {
   getProjectFaviconResourceKey,
   isProjectFaviconFallbackUrl,
-} from "@cobyte/shared/projectFavicon";
+} from "@raylane/shared/projectFavicon";
 import { FolderCodeIcon } from "lucide-react";
 import type { ComponentType } from "react";
 import { createElement, lazy, Suspense, useState } from "react";

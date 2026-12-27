@@ -16,6 +16,37 @@ export function remoteControlEndpoint(primaryBase: string | URL): URL {
 
 export type RemoteDeviceAccess = "read" | "chat" | "full";
 
+/** fs.ops read with a byte offset. Subsequent requests echo the first revision. */
+export interface RemoteWorkspaceFileChunk {
+  readonly path: string;
+  readonly offset: number;
+  readonly revision: string;
+  readonly sizeBytes: number;
+  readonly truncated: boolean;
+  readonly encoding: "base64";
+  readonly content: string;
+}
+
+export const REMOTE_WORKSPACE_FILE_MAX_BYTES = 32 * 1024 * 1024;
+
+/** A snapshot carries only descriptors. The opaque id works with media.thumb and media.chunk. */
+export interface RemoteHtmlImage {
+  readonly id: string;
+  readonly name: string;
+  readonly mimeType: string;
+  readonly sizeBytes: number;
+}
+
+/** fs.ops imagePreview returns a WebP. A matching ifRevision on a preview
+ * or initial read returns only the original file metadata. */
+export interface RemoteWorkspaceImagePreview {
+  readonly path: string;
+  readonly revision: string;
+  readonly sizeBytes: number;
+  readonly encoding: "base64";
+  readonly content: string;
+}
+
 export type RemoteControlAction =
   | { readonly action: "status" | "enable" | "pause" | "invite" | "diagnostics" }
   | {
@@ -25,7 +56,7 @@ export type RemoteControlAction =
       readonly clearHostToken?: boolean;
     }
   | {
-      readonly action: "configure-lan-direct";
+      readonly action: "configure-lan-direct" | "configure-webrtc";
       readonly enabled: boolean;
     }
   | {
@@ -50,6 +81,11 @@ export type RemoteControlAction =
       readonly deviceId: string;
       readonly sas: string;
       readonly access: RemoteDeviceAccess;
+    }
+  | {
+      readonly action: "register-peer-tunnel";
+      readonly environmentId: string;
+      readonly url: string | null;
     };
 
 export const RemoteControlLanDirectStatus = Schema.Struct({
@@ -100,6 +136,8 @@ export const RemoteControlStatus = Schema.Struct({
   enabled: Schema.Boolean,
   relay: Schema.optionalKey(RemoteControlRelayStatus),
   lanDirect: Schema.optionalKey(RemoteControlLanDirectStatus),
+  webRtcEnabled: Schema.optionalKey(Schema.Boolean),
+  webRtcAllowed: Schema.optionalKey(Schema.Boolean),
   apns: Schema.optionalKey(RemoteControlApnsStatus),
   host: Schema.optionalKey(RemoteControlHostInfo),
   devices: Schema.Array(

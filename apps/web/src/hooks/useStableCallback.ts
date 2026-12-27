@@ -21,7 +21,7 @@ export function useStableCallback<Args extends ReadonlyArray<unknown>, Result>(
   const [box] = useState(() => createStableCallbackBox(fn));
   // Insertion effects run before every layout effect in the commit, so a
   // child's layout effect already calls this render's fn.
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- updates the box during commit, before any layout effect can call the stable callback
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- updates the box during commit, before any layout effect can call the stable callback
   useInsertionEffect(() => {
     box.set(fn);
   });

@@ -4,11 +4,11 @@ import {
   ASSISTANT_CITATION_MAX_ID_LENGTH,
   ASSISTANT_CITATION_MAX_TEXT_LENGTH,
   AssistantCitation,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-export const ASSISTANT_CITATION_PROTOCOL = "cobyte-citation";
+export const ASSISTANT_CITATION_PROTOCOL = "raylane-citation";
 export const LEGACY_ASSISTANT_CITATION_PROTOCOL = "t3-citation";
 const CITATION_PROTOCOL = `${ASSISTANT_CITATION_PROTOCOL}:`;
 const LEGACY_CITATION_PROTOCOL = `${LEGACY_ASSISTANT_CITATION_PROTOCOL}:`;
@@ -23,7 +23,7 @@ const MAX_CITATION_HREF_LENGTH =
       2 * ASSISTANT_CITATION_CONTEXT_LENGTH) +
   1_000;
 const CITATION_LINK = new RegExp(
-  String.raw`\[Assistant quote\]\(((?:cobyte|t3)-citation:\/\/v1\/[^\s)]{1,${MAX_CITATION_HREF_LENGTH - CITATION_HREF_PREFIX.length}})\)`,
+  String.raw`\[Assistant quote\]\(((?:raylane|t3)-citation:\/\/v1\/[^\s)]{1,${MAX_CITATION_HREF_LENGTH - CITATION_HREF_PREFIX.length}})\)`,
   "g",
 );
 const decodeCitation = Schema.decodeUnknownOption(AssistantCitation);

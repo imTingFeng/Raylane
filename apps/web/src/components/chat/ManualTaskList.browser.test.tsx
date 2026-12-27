@@ -4,7 +4,7 @@ import {
   ThreadId,
   RunId,
   type OrchestrationV2ConversationMessage,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import { act, render } from "../../../test/render";
 import { ManualTaskList } from "./ManualTaskList";
@@ -51,9 +51,9 @@ it("saves selected message anchors, rehydrates, edits and deletes within the own
   const saved = useManualThreadTasks.getState().tasks[0]!;
   expect(saved.source.messageId).toBe("message-0");
   expect(saved.execution?.messageId).toBe("message-1");
-  const stored = localStorage.getItem("cobyte:manual-thread-tasks:v1")!;
+  const stored = localStorage.getItem("raylane:manual-thread-tasks:v1")!;
   await act(() => useManualThreadTasks.setState({ tasks: [] }));
-  localStorage.setItem("cobyte:manual-thread-tasks:v1", stored);
+  localStorage.setItem("raylane:manual-thread-tasks:v1", stored);
   await act(() => useManualThreadTasks.persist.rehydrate());
   expect(useManualThreadTasks.getState().tasks).toEqual([saved]);
   await screen.getByRole("button", { name: /My task/ }).click();

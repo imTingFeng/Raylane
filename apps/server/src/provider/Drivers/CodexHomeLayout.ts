@@ -1,12 +1,12 @@
-import { ProviderDriverKind, type CodexSettings } from "@cobyte/contracts";
+import { ProviderDriverKind, type CodexSettings } from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as PlatformError from "effect/PlatformError";
 
-import { expandHomePath } from "@cobyte/provider-core/server/pathExpansion";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import { expandHomePath } from "@raylane/provider-core/server/pathExpansion";
+import * as HostProcess from "@raylane/shared/HostProcess";
 
 export interface CodexHomeLayout {
   readonly mode: "direct" | "authOverlay";

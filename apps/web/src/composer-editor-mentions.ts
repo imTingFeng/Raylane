@@ -1,12 +1,12 @@
-import { collectComposerModelMentions } from "@cobyte/client-runtime/composer-model-mentions";
-import type { AssistantCitation } from "@cobyte/contracts";
-import { collectAssistantCitations } from "@cobyte/shared/assistantCitations";
-import { collectComposerContextReferences } from "@cobyte/shared/composerContextReferences";
+import { collectComposerModelMentions } from "@raylane/client-runtime/composer-model-mentions";
+import type { AssistantCitation } from "@raylane/contracts";
+import { collectAssistantCitations } from "@raylane/shared/assistantCitations";
+import { collectComposerContextReferences } from "@raylane/shared/composerContextReferences";
 import {
   collectComposerInlineTokens,
   composerMathRanges,
   type ComposerInlineToken,
-} from "@cobyte/shared/composerInlineTokens";
+} from "@raylane/shared/composerInlineTokens";
 import { markdownMathRanges } from "~/markdown/wordsHast";
 
 export type ComposerPromptSegment =

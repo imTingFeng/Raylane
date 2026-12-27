@@ -1,4 +1,4 @@
-import type { EditorId } from "@cobyte/contracts";
+import type { EditorId } from "@raylane/contracts";
 import { FolderClosedIcon } from "lucide-react";
 
 import { isMacPlatform, isWindowsPlatform } from "~/lib/utils";

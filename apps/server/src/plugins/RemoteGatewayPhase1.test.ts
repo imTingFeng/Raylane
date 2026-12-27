@@ -29,10 +29,12 @@ import {
   ProviderSessionId,
   RuntimeRequestId,
   TurnItemId,
+  type RemoteWorkspaceFileChunk,
+  type RemoteWorkspaceImagePreview,
   type SecretRequestAnswerInput,
-} from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { makePluginKernel } from "@cobyte/plugin-kernel";
+} from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { makePluginKernel } from "@raylane/plugin-kernel";
 import {
   ApnsDirectClient,
   RemoteGateway,
@@ -40,7 +42,7 @@ import {
   type ApnsWirePayload,
   type RemoteDeviceAccess,
   type RemoteOperation,
-} from "@cobyte/plugin-remote-gateway";
+} from "@raylane/plugin-remote-gateway";
 import {
   base64url,
   beginPair,
@@ -53,7 +55,7 @@ import {
   type RemoteCryptoKey,
   type RemoteInvite,
   type RemoteSession,
-} from "@cobyte/surface-bridge/remote";
+} from "@raylane/surface-bridge/remote";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -76,6 +78,7 @@ import { SessionStore } from "../auth/SessionStore.ts";
 import { ServerConfig } from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
+import { encodeThreadHistoryCursor } from "../orchestration-v2/threadHistoryPaging.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as ProviderReplayHarness from "../orchestration-v2/testkit/ProviderReplayHarness.ts";
 import * as ApplicationEvents from "../persistence/OrchestrationEventStore.ts";
@@ -95,7 +98,7 @@ function writeVaultEntries(
     const key = Option.getOrThrow(yield* store.get("remote-gateway-vault-key"));
     const iv = NodeCrypto.randomBytes(12);
     const cipher = NodeCrypto.createCipheriv("aes-256-gcm", key, iv);
-    cipher.setAAD(Buffer.from("cobyte.remote-vault.v1"));
+    cipher.setAAD(Buffer.from("raylane.remote-vault.v1"));
     const ciphertext = Buffer.concat([
       cipher.update(JSON.stringify(entries), "utf8"),
       cipher.final(),
@@ -118,13 +121,13 @@ function execGitSync(cwd: string, args: ReadonlyArray<string>) {
 async function createTempGitProject(prefix: string) {
   const dir = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), prefix));
   execGitSync(dir, ["init"]);
-  execGitSync(dir, ["config", "user.email", "test@cobyte.local"]);
-  execGitSync(dir, ["config", "user.name", "CoByte Test"]);
-  await NodeFSP.writeFile(NodePath.join(dir, "README.md"), "# CoByte Test\nhello world\n", "utf8");
+  execGitSync(dir, ["config", "user.email", "test@raylane.local"]);
+  execGitSync(dir, ["config", "user.name", "Raylane Test"]);
+  await NodeFSP.writeFile(NodePath.join(dir, "README.md"), "# Raylane Test\nhello world\n", "utf8");
   await NodeFSP.mkdir(NodePath.join(dir, "src"), { recursive: true });
   await NodeFSP.writeFile(
     NodePath.join(dir, "src", "app.ts"),
-    "export const greeting = 'COBYTE_SEARCH_HIT';\n",
+    "export const greeting = 'RAYLANE_SEARCH_HIT';\n",
     "utf8",
   );
   execGitSync(dir, ["add", "-A"]);
@@ -154,7 +157,7 @@ it.effect(
   "enforces read/chat/full access levels across Phase 1A operations and rejects unauthorized devices with 403",
   () =>
     Effect.gen(function* () {
-      const repoDir = yield* Effect.promise(() => createTempGitProject("cobyte-phase1-rbac-"));
+      const repoDir = yield* Effect.promise(() => createTempGitProject("raylane-phase1-rbac-"));
       yield* Effect.addFinalizer(() =>
         Effect.promise(() => NodeFSP.rm(repoDir, { recursive: true, force: true })),
       );
@@ -261,6 +264,8 @@ it.effect(
         ["terminal.session", { action: "open", projectId }],
         ["git.ops", { projectId, action: "status" }],
         ["fs.ops", { projectId, action: "list" }],
+        ["fs.ops", { projectId, action: "read", path: "src/app.ts", offset: 0 }],
+        ["fs.ops", { projectId, action: "imagePreview", path: "image.png" }],
         ["rpc.call", { method: "server.probe" }],
         ["rpc.http", { method: "GET", path: "/api/test" }],
       ];
@@ -471,7 +476,7 @@ it.effect(
   () =>
     Effect.gen(function* () {
       const attachmentsDir = yield* Effect.promise(() =>
-        NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-phase1-att-")),
+        NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-phase1-att-")),
       );
       yield* Effect.addFinalizer(() =>
         Effect.promise(() => NodeFSP.rm(attachmentsDir, { recursive: true, force: true })),
@@ -834,6 +839,62 @@ it.effect(
           }),
         ]),
       );
+      yield* Effect.promise(async () => {
+        const png =
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+        const path = NodePath.join(attachmentsDir, `${htmlAttachmentId}.html`);
+        const large = Buffer.alloc(420 * 1024, 17);
+        await NodeFSP.writeFile(
+          path,
+          `<h3>设计图</h3><img src="data:image/png;base64,${png}" alt="图一.png">
+          <img src="/outside/private.png"><img src="https://example.org/a.png">
+          <img alt='Second' src='data:image/png;base64,${large.toString("base64")}'>`,
+        );
+        const updated = (await client.send("sync.thread", { threadId })) as {
+          turnItems: Array<{
+            kind: string;
+            html?: string;
+            images?: Array<{ id: string; name: string }>;
+          }>;
+        };
+        const artifact = updated.turnItems.find((item) => item.kind === "html_render");
+        expect(artifact?.html).toBe("");
+        expect(artifact?.images?.map((image) => image.name)).toEqual(["图一.png", "Second"]);
+        expect(JSON.stringify(artifact)).not.toContain("base64");
+        const first = artifact!.images![0]!.id;
+        const second = artifact!.images![1]!.id;
+        const older = await client.send("sync.thread", {
+          threadId,
+          historyCursor: encodeThreadHistoryCursor({
+            snapshotSequence: 0,
+            sourceThreadId: threadId,
+            sourceItemId: "item-html-1",
+            position: 18,
+            inclusive: true,
+          }),
+        });
+        expect(older).toMatchObject({ turnItems: [artifact] });
+        const thumb = await client.send("media.thumb", { attachmentId: first, index: 0 });
+        expect(thumb).toMatchObject({ mimeType: "image/webp", total: 1 });
+        const chunk = (await client.send("media.chunk", { attachmentId: second, index: 6 })) as {
+          data: string;
+        };
+        expect(Buffer.from(fromBase64url(chunk.data)).equals(large.subarray(6 * 65536))).toBe(true);
+        const read = (id: string) => remote.readMedia(id, { signal: new AbortController().signal });
+        const parts = JSON.parse(first) as unknown[];
+        for (const [position, replacement] of [
+          [0, "other-thread"],
+          [1, "other-item"],
+          [2, "other-html"],
+          [3, "old"],
+          [4, -1],
+          [4, 2],
+        ] as const) {
+          await expect(read(JSON.stringify(parts.with(position, replacement)))).rejects.toThrow();
+        }
+        await NodeFSP.writeFile(path, "<p>Replaced</p>");
+        await expect(read(first)).rejects.toThrow();
+      });
       expect(snap.cards).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
@@ -976,12 +1037,12 @@ it.effect(
   "supports thread.manage, thread.queue, project.detail, git.ops, fs.ops, terminal.session, and blocks path traversal",
   () =>
     Effect.gen(function* () {
-      const repoDir = yield* Effect.promise(() => createTempGitProject("cobyte-phase1-repo-"));
+      const repoDir = yield* Effect.promise(() => createTempGitProject("raylane-phase1-repo-"));
       const worktreesDir = yield* Effect.promise(() =>
-        NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-phase1-wts-")),
+        NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-phase1-wts-")),
       );
       const outsideDir = yield* Effect.promise(() =>
-        NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-phase1-outside-")),
+        NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-phase1-outside-")),
       );
       yield* Effect.promise(() =>
         NodeFSP.writeFile(NodePath.join(outsideDir, "secret.txt"), "OUTSIDE_SECRET", "utf8"),
@@ -1159,9 +1220,72 @@ it.effect(
         client.send("fs.ops", { projectId, action: "read", path: "src/app.ts" }),
       )) as { encoding: string; content: string; truncated: boolean };
       expect(readRes.encoding).toBe("utf8");
-      expect(readRes.content).toContain("COBYTE_SEARCH_HIT");
+      expect(readRes.content).toContain("RAYLANE_SEARCH_HIT");
+      yield* Effect.promise(async () => {
+        const path = "preview.bin";
+        const target = NodePath.join(repoDir, path);
+        const read = (params: Record<string, unknown>) =>
+          client.send("fs.ops", { projectId, action: "read", path, ...params });
+        const offset = 512 * 1024;
+        const bytes = Buffer.concat([Buffer.alloc(offset - 1, 65), Buffer.from("图\0")]);
+        await NodeFSP.writeFile(target, bytes);
+        await expect(read({})).resolves.toMatchObject({ truncated: true, sizeBytes: bytes.length });
+        const first = (await read({ offset: 0 })) as RemoteWorkspaceFileChunk;
+        expect(first).toMatchObject({ offset: 0, encoding: "base64", truncated: true });
+        const { revision } = first;
+        const unchanged = await read({ offset: 0, ifRevision: revision });
+        expect(unchanged).toMatchObject({ unchanged: true, revision });
+        expect(unchanged).not.toHaveProperty("content");
+        const last = (await read({ offset, revision })) as RemoteWorkspaceFileChunk;
+        expect(last).toMatchObject({ offset, revision, truncated: false, sizeBytes: bytes.length });
+        expect(Buffer.from(first.content, "base64").equals(bytes.subarray(0, offset))).toBe(true);
+        expect(Buffer.from(last.content, "base64").equals(bytes.subarray(offset))).toBe(true);
+        for (const params of [
+          { offset },
+          { offset: -1 },
+          { offset: 1.5 },
+          { offset: "0" },
+          { offset: offset * 2, revision },
+        ]) {
+          await expect(read(params)).rejects.toMatchObject({ status: 400 });
+        }
+        await expect(read({ offset: 0, path: "../secret.txt" })).rejects.toMatchObject({
+          status: 403,
+        });
+        await NodeFSP.appendFile(target, "changed");
+        await expect(read({ offset, revision })).rejects.toMatchObject({ status: 409 });
+        await NodeFSP.truncate(target, 32 * 1024 * 1024);
+        await expect(read({ offset: 0 })).resolves.toMatchObject({ truncated: true });
+        await NodeFSP.appendFile(target, "!");
+        await expect(read({ offset: 0 })).rejects.toMatchObject({ status: 413 });
+        await NodeFSP.unlink(target);
+        const preview = (path: string, ifRevision?: string) =>
+          client.send("fs.ops", { projectId, action: "imagePreview", path, ifRevision });
+        await expect(preview("../secret.png")).rejects.toMatchObject({ status: 403 });
+        await expect(preview("src/app.ts")).rejects.toMatchObject({ status: 400 });
+        const png = Buffer.from(
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+          "base64",
+        );
+        const imagePath = NodePath.join(repoDir, "image.png");
+        await NodeFSP.writeFile(imagePath, png);
+        const thumb = (await preview("image.png")) as RemoteWorkspaceImagePreview;
+        expect(Buffer.from(thumb.content, "base64").toString("ascii", 8, 12)).toBe("WEBP");
+        await expect(preview("image.png", thumb.revision)).resolves.toMatchObject({
+          unchanged: true,
+        });
+        await NodeFSP.appendFile(imagePath, "updated");
+        await expect(
+          read({ path: "image.png", offset: 0, ifRevision: thumb.revision }),
+        ).resolves.toMatchObject({
+          content: Buffer.concat([png, Buffer.from("updated")]).toString("base64"),
+        });
+        await NodeFSP.truncate(imagePath, 32 * 1024 * 1024 + 1);
+        await expect(preview("image.png")).rejects.toMatchObject({ status: 413 });
+        await NodeFSP.unlink(imagePath);
+      });
       const searchRes = (yield* Effect.promise(() =>
-        client.send("fs.ops", { projectId, action: "search", query: "COBYTE_SEARCH_HIT" }),
+        client.send("fs.ops", { projectId, action: "search", query: "RAYLANE_SEARCH_HIT" }),
       )) as { results: Array<{ path: string; kind: string; line?: number }> };
       expect(searchRes.results).toEqual(
         expect.arrayContaining([
@@ -1185,7 +1309,7 @@ it.effect(
 
       // 5. git.ops status, fileDiff, stage, diff, commit, createWorktree + boundary guards.
       yield* Effect.promise(() =>
-        NodeFSP.writeFile(NodePath.join(repoDir, "README.md"), "# CoByte Updated\n", "utf8"),
+        NodeFSP.writeFile(NodePath.join(repoDir, "README.md"), "# Raylane Updated\n", "utf8"),
       );
       const status1 = (yield* Effect.promise(() =>
         client.send("git.ops", { projectId, action: "status" }),
@@ -1196,7 +1320,7 @@ it.effect(
       const fileDiff = (yield* Effect.promise(() =>
         client.send("git.ops", { projectId, action: "fileDiff", path: "README.md" }),
       )) as { diff: string };
-      expect(fileDiff.diff).toContain("CoByte Updated");
+      expect(fileDiff.diff).toContain("Raylane Updated");
 
       yield* Effect.promise(() =>
         client.send("git.ops", { projectId, action: "stage", paths: ["README.md"] }),
@@ -1204,7 +1328,7 @@ it.effect(
       const stagedDiff = (yield* Effect.promise(() =>
         client.send("git.ops", { projectId, action: "diff", staged: true }),
       )) as { diff: string };
-      expect(stagedDiff.diff).toContain("CoByte Updated");
+      expect(stagedDiff.diff).toContain("Raylane Updated");
 
       const committed = (yield* Effect.promise(() =>
         client.send("git.ops", { projectId, action: "commit", message: "chore: update readme" }),
@@ -1236,18 +1360,18 @@ it.effect(
 
       // 5b. createWorktree rejects pre-existing junction/symlink inside worktreesDir pointing outside managed root.
       const escapeParentDir = yield* Effect.promise(() =>
-        NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-phase1-escparent-")),
+        NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-phase1-escparent-")),
       );
       const escapeOutsideDir = yield* Effect.promise(() =>
-        NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-phase1-escout-")),
+        NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-phase1-escout-")),
       );
       const escapeRepoDir = NodePath.join(escapeParentDir, "escape-link");
       const hostPlatform = yield* HostProcess.Platform;
       yield* Effect.promise(async () => {
         await NodeFSP.mkdir(escapeRepoDir, { recursive: true });
         execGitSync(escapeRepoDir, ["init"]);
-        execGitSync(escapeRepoDir, ["config", "user.email", "test@cobyte.local"]);
-        execGitSync(escapeRepoDir, ["config", "user.name", "CoByte Test"]);
+        execGitSync(escapeRepoDir, ["config", "user.email", "test@raylane.local"]);
+        execGitSync(escapeRepoDir, ["config", "user.name", "Raylane Test"]);
         await NodeFSP.writeFile(
           NodePath.join(escapeRepoDir, "README.md"),
           "# Escape Test\n",
@@ -1549,7 +1673,7 @@ it.effect(
       });
       const originalSend = ApnsDirectClient.prototype.send;
       ApnsDirectClient.prototype.send = async function (input) {
-        const { buildApnsWirePayload } = await import("@cobyte/plugin-remote-gateway");
+        const { buildApnsWirePayload } = await import("@raylane/plugin-remote-gateway");
         const wire = await buildApnsWirePayload(
           input.toClientKey,
           input.device.deviceId,
@@ -1599,7 +1723,7 @@ it.effect(
         const regWire = await sealRequest(pair.session, "push.register", {
           apnsToken,
           apnsEnv: "production",
-          bundleId: "eat.didyou.cobyte",
+          bundleId: "eat.didyou.raylane",
         });
         expect((await post("/v1/remote/exchange", regWire)).status).toBe(200);
         return pair;
@@ -1619,7 +1743,7 @@ it.effect(
                 enabled: true,
                 teamId: "TEAM123456",
                 keyId: "KEY1234567",
-                bundleId: "eat.didyou.cobyte",
+                bundleId: "eat.didyou.raylane",
                 environment: "production",
                 privateKeyPem,
               },
@@ -1954,7 +2078,7 @@ it.effect(
       expect(GatewayHttp.resolveTrustedLoopbackTarget(mkInet("10.0.0.5", 5733))).toBeUndefined();
       expect(GatewayHttp.resolveTrustedLoopbackTarget(mkInet("fe80::1", 5733))).toBeUndefined();
       expect(
-        GatewayHttp.resolveTrustedLoopbackTarget(NetAddress.unixPathAddress("/tmp/cobyte.sock")),
+        GatewayHttp.resolveTrustedLoopbackTarget(NetAddress.unixPathAddress("/tmp/raylane.sock")),
       ).toBeUndefined();
       expect(GatewayHttp.resolveTrustedLoopbackTarget(undefined)).toBeUndefined();
 
@@ -2132,7 +2256,7 @@ it.effect(
   "fails terminal.session open explicitly with 503 instead of spawning a pipe fallback when node-pty is unavailable",
   () =>
     Effect.gen(function* () {
-      const repoDir = yield* Effect.promise(() => createTempGitProject("cobyte-phase1-nopty-"));
+      const repoDir = yield* Effect.promise(() => createTempGitProject("raylane-phase1-nopty-"));
       yield* Effect.addFinalizer(() =>
         Effect.promise(() => NodeFSP.rm(repoDir, { recursive: true, force: true })),
       );
@@ -2350,7 +2474,7 @@ it.effect(
               ? Option.some({
                   id: testProjectId,
                   workspaceRoot: import.meta.dirname,
-                } as unknown as import("@cobyte/contracts").OrchestrationProjectShell)
+                } as unknown as import("@raylane/contracts").OrchestrationProjectShell)
               : Option.none(),
           ),
       } as unknown as ProjectStore.ProjectStoreV2["Service"];
@@ -2522,7 +2646,7 @@ it.effect(
         socket.destroy();
       }
 
-      // 3. node-pty self-terminates during startup (_failPtyConnection -> _ptyNative.kill -> onError -> exit): CoByte must not kill the same native PTY handle a second time.
+      // 3. node-pty self-terminates during startup (_failPtyConnection -> _ptyNative.kill -> onError -> exit): Raylane must not kill the same native PTY handle a second time.
       for (const timing of ["async_exit", "sync_in_spawn"] as const) {
         const nativeKillIds: number[] = [];
         let deferredPublicKills = 0;
@@ -2770,7 +2894,7 @@ async function deriveClientSessionFromServerPair(input: {
   const material = await crypto.subtle.importKey("raw", sharedBits, "HKDF", false, ["deriveKey"]);
   const transcript = encoder.encode(
     JSON.stringify([
-      "cobyte.pair.v1",
+      "raylane.pair.v1",
       input.hostKey,
       input.signingKey,
       input.clientPublicKey,
@@ -4988,7 +5112,7 @@ it.effect(
             const sign = async (timestamp = now) => {
               const nonce = crypto.randomUUID();
               const message = [
-                "cobyte.bootstrap.pair.v1",
+                "raylane.bootstrap.pair.v1",
                 keys.clientPublicKey,
                 keys.clientSigningKey,
                 timestamp,
@@ -6356,7 +6480,7 @@ it.effect(
       const encoder = new TextEncoder();
       const decoder = new TextDecoder();
       const VAULT_MAGIC = new Uint8Array([0x43, 0x42, 0x52, 0x56, 0x31]); // "CBRV1"
-      const VAULT_AAD = encoder.encode("cobyte.remote-vault.v1");
+      const VAULT_AAD = encoder.encode("raylane.remote-vault.v1");
 
       let postRenameErrorOnNextVaultWrite = false;
       let failVaultDeletesAfterPostRenameVaultWrite = 0;
@@ -6917,7 +7041,7 @@ it.effect(
       const encoder = new TextEncoder();
       const decoder = new TextDecoder();
       const VAULT_MAGIC = new Uint8Array([0x43, 0x42, 0x52, 0x56, 0x31]); // "CBRV1"
-      const VAULT_AAD = encoder.encode("cobyte.remote-vault.v1");
+      const VAULT_AAD = encoder.encode("raylane.remote-vault.v1");
 
       let ignoreVaultWrite = false;
       let restoreOldVaultOnMetaWrite:

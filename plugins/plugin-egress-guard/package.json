@@ -1,5 +1,5 @@
 {
-  "name": "@cobyte/plugin-egress-guard",
+  "name": "@raylane/plugin-egress-guard",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -15,9 +15,9 @@
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
-    "@cobyte/plugin-kernel": "workspace:*",
-    "@cobyte/plugin-sdk": "workspace:*",
-    "@cobyte/plugin-ui-renderer": "workspace:*",
+    "@raylane/plugin-kernel": "workspace:*",
+    "@raylane/plugin-sdk": "workspace:*",
+    "@raylane/plugin-ui-renderer": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

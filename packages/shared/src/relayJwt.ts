@@ -15,8 +15,8 @@ export const RELAY_MINT_RESPONSE_TYP = "t3-env-mint+jwt";
 export const RELAY_HEALTH_RESPONSE_TYP = "t3-env-health+jwt";
 export const RELAY_ACTIVITY_PUBLISH_TYP = "t3-env-activity+jwt";
 export const RELAY_MANAGED_TUNNEL_RECOVERY_TYP = "t3-env-managed-tunnel-recovery+jwt";
-export const RELAY_HOOK_DELIVERY_TYP = "cobyte-relay-hook-delivery+jwt";
-export const RELAY_HOOK_DELIVERY_HEADER = "x-cobyte-relay-delivery";
+export const RELAY_HOOK_DELIVERY_TYP = "raylane-relay-hook-delivery+jwt";
+export const RELAY_HOOK_DELIVERY_HEADER = "x-raylane-relay-delivery";
 
 export class RelayJwtError extends Schema.TaggedError<RelayJwtError>()("RelayJwtError", {
   operation: Schema.Literals(["sign", "verify", "decode"]),

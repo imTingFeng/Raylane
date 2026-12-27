@@ -3,9 +3,9 @@ import type {
   DesktopWindowsDefenderExclusionKind,
   DesktopWindowsDefenderExclusionsApplyOptions,
   DesktopWindowsDefenderExclusionsState,
-} from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { windowsPowerShellPath } from "@cobyte/shared/windowsSystem";
+} from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { windowsPowerShellPath } from "@raylane/shared/windowsSystem";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -267,24 +267,24 @@ $argList = @(
   '-NoProfile',
   '-NonInteractive',
   '-ExecutionPolicy', 'Bypass',
-  '-File', (& $quote $env:COBYTE_DEFENDER_SCRIPT),
-  '-InputPath', (& $quote $env:COBYTE_DEFENDER_INPUT),
-  '-ResultPath', (& $quote $env:COBYTE_DEFENDER_RESULT)
+  '-File', (& $quote $env:RAYLANE_DEFENDER_SCRIPT),
+  '-InputPath', (& $quote $env:RAYLANE_DEFENDER_INPUT),
+  '-ResultPath', (& $quote $env:RAYLANE_DEFENDER_RESULT)
 )
 try {
-  $proc = Start-Process -FilePath $env:COBYTE_DEFENDER_PS -ArgumentList $argList -Verb RunAs -WindowStyle Hidden -Wait -PassThru
+  $proc = Start-Process -FilePath $env:RAYLANE_DEFENDER_PS -ArgumentList $argList -Verb RunAs -WindowStyle Hidden -Wait -PassThru
   if ($null -eq $proc) { exit 1 }
   exit $proc.ExitCode
 } catch [System.ComponentModel.Win32Exception] {
   if ($_.Exception.NativeErrorCode -eq 1223) {
-    [Console]::Error.WriteLine('COBYTE_UAC_CANCELLED')
+    [Console]::Error.WriteLine('RAYLANE_UAC_CANCELLED')
     exit 1223
   }
   [Console]::Error.WriteLine($_.Exception.Message)
   exit 1
 } catch {
   if ($_.Exception.InnerException -is [System.ComponentModel.Win32Exception] -and $_.Exception.InnerException.NativeErrorCode -eq 1223) {
-    [Console]::Error.WriteLine('COBYTE_UAC_CANCELLED')
+    [Console]::Error.WriteLine('RAYLANE_UAC_CANCELLED')
     exit 1223
   }
   [Console]::Error.WriteLine($_.Exception.Message)
@@ -601,7 +601,7 @@ export class DesktopWindowsDefenderExclusions extends Context.Service<
     >;
     readonly dismissPrompt: Effect.Effect<DesktopWindowsDefenderExclusionsState>;
   }
->()("@cobyte/desktop/app/DesktopWindowsDefenderExclusions") {}
+>()("@raylane/desktop/app/DesktopWindowsDefenderExclusions") {}
 
 export const make = Effect.gen(function* () {
   const environment = yield* DesktopEnvironment.DesktopEnvironment;
@@ -765,7 +765,7 @@ export const make = Effect.gen(function* () {
       const applyResult = yield* Effect.scoped(
         Effect.gen(function* () {
           const tempDir = yield* fs
-            .makeTempDirectoryScoped({ prefix: "cobyte-defender-" })
+            .makeTempDirectoryScoped({ prefix: "raylane-defender-" })
             .pipe(
               Effect.mapError(() => fail("Could not prepare temporary Windows Defender script.")),
             );
@@ -792,10 +792,10 @@ export const make = Effect.gen(function* () {
           const elevated = yield* runPowerShell(WINDOWS_DEFENDER_ELEVATE_SCRIPT, {
             timeout: APPLY_TIMEOUT,
             env: {
-              COBYTE_DEFENDER_PS: windowsPowerShellPath(env),
-              COBYTE_DEFENDER_SCRIPT: scriptPath,
-              COBYTE_DEFENDER_INPUT: inputPath,
-              COBYTE_DEFENDER_RESULT: resultPath,
+              RAYLANE_DEFENDER_PS: windowsPowerShellPath(env),
+              RAYLANE_DEFENDER_SCRIPT: scriptPath,
+              RAYLANE_DEFENDER_INPUT: inputPath,
+              RAYLANE_DEFENDER_RESULT: resultPath,
             },
           }).pipe(
             Effect.mapError((error) =>
@@ -807,7 +807,7 @@ export const make = Effect.gen(function* () {
 
           if (
             elevated.exitCode === 1223 ||
-            elevated.stderr.includes("COBYTE_UAC_CANCELLED") ||
+            elevated.stderr.includes("RAYLANE_UAC_CANCELLED") ||
             /canceled by the user/i.test(elevated.stderr)
           ) {
             return yield* fail("Administrator permission was cancelled.");

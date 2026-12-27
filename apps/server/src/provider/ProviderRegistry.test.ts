@@ -41,14 +41,14 @@ import {
   type ServerProviderUpdateState,
   type ServerProviderVersionAdvisoryStatus,
   type ServerSettings as ContractServerSettings,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import { ChildProcessSpawner } from "effect/process";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { SpawnExecutableResolution, WindowsShellEnvironment } from "@cobyte/shared/shell";
-import { deepMerge } from "@cobyte/shared/Struct";
-import { createModelCapabilities } from "@cobyte/shared/model";
-import { applyServerSettingsPatch } from "@cobyte/shared/serverSettings";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { SpawnExecutableResolution, WindowsShellEnvironment } from "@raylane/shared/shell";
+import { deepMerge } from "@raylane/shared/Struct";
+import { createModelCapabilities } from "@raylane/shared/model";
+import { applyServerSettingsPatch } from "@raylane/shared/serverSettings";
 
 import {
   checkCodexProviderStatus,
@@ -66,9 +66,9 @@ import * as AntigravityInstallation from "./AntigravityInstallation.ts";
 import * as ModelManifest from "./ModelManifest.ts";
 import { applyProviderCompatibility } from "./providerCompatibility.ts";
 import * as ResetCreditCoordinator from "./resetCreditCoordinator.ts";
-import * as ProviderLatestVersions from "@cobyte/provider-core/server/ProviderLatestVersions";
-import * as McpProviderSessions from "@cobyte/provider-core/server/McpProviderSessions";
-import * as ProviderEventLoggers from "@cobyte/provider-core/server/ProviderEventLoggers";
+import * as ProviderLatestVersions from "@raylane/provider-core/server/ProviderLatestVersions";
+import * as McpProviderSessions from "@raylane/provider-core/server/McpProviderSessions";
+import * as ProviderEventLoggers from "@raylane/provider-core/server/ProviderEventLoggers";
 import * as ProviderInstallationGate from "./ProviderInstallationGate.ts";
 import * as ProviderDriverRegistry from "./ProviderDriverRegistry.ts";
 import * as ProviderInstanceRegistryHydration from "./ProviderInstanceRegistryHydration.ts";
@@ -81,19 +81,19 @@ import {
   resolveProviderStatusCachePath,
   writeProviderStatusCache,
 } from "./providerStatusCache.ts";
-import { COMPACT_SLASH_COMMAND } from "@cobyte/provider-core/server/snapshotProbe";
+import { COMPACT_SLASH_COMMAND } from "@raylane/provider-core/server/snapshotProbe";
 import type {
   AnyProviderDriver,
   ProviderInstance,
   ProviderWorkspaceSnapshot,
-} from "@cobyte/provider-core/server/driver";
+} from "@raylane/provider-core/server/driver";
 import * as ProviderInstanceRegistry from "./ProviderInstanceRegistry.ts";
 import * as ProviderInstanceRegistryMutator from "./ProviderInstanceRegistryMutator.ts";
 import * as ProviderRegistry from "./ProviderRegistry.ts";
-import { ProviderDriverError } from "@cobyte/provider-core/server/errors";
-import { mergeProviderInstanceEnvironment } from "@cobyte/provider-core/server/instanceEnvironment";
-import { makeManualOnlyProviderMaintenanceCapabilities } from "@cobyte/provider-core/server/maintenanceResolver";
-import * as SecretResolver from "@cobyte/secret-provider-core/server/SecretResolver";
+import { ProviderDriverError } from "@raylane/provider-core/server/errors";
+import { mergeProviderInstanceEnvironment } from "@raylane/provider-core/server/instanceEnvironment";
+import { makeManualOnlyProviderMaintenanceCapabilities } from "@raylane/provider-core/server/maintenanceResolver";
+import * as SecretResolver from "@raylane/secret-provider-core/server/SecretResolver";
 import * as ProviderHostPathWatcher from "./ProviderHostPathWatcher.ts";
 import * as DesktopTelemetryReceiver from "../resourceTelemetry/DesktopTelemetryReceiver.ts";
 vi.mock("@anthropic-ai/claude-agent-sdk", { spy: true });
@@ -118,7 +118,7 @@ const defaultClaudeSettings: ClaudeSettings = Schema.decodeSync(ClaudeSettings)(
 const decodeCodexSettings = Schema.decodeSync(CodexSettings);
 const defaultCodexSettings: CodexSettings = Schema.decodeSync(CodexSettings)({});
 
-process.env.COBYTE_CURSOR_ENABLED = "1";
+process.env.RAYLANE_CURSOR_ENABLED = "1";
 
 const encoder = new TextEncoder();
 const TEST_EPOCH = DateTime.makeUnsafe("1970-01-01T00:00:00.000Z");
@@ -805,7 +805,7 @@ it.layer(
         const fiber = yield* checkCodexProviderStatus(
           defaultCodexSettings,
           () => Effect.sleep("22 seconds").pipe(Effect.as(makeCodexProbeSnapshot())),
-          { COBYTE_CODEX_PROBE_TIMEOUT_MS: "60000" },
+          { RAYLANE_CODEX_PROBE_TIMEOUT_MS: "60000" },
         ).pipe(Effect.forkChild);
         yield* TestClock.adjust("22 seconds");
         const status = yield* Fiber.join(fiber);
@@ -981,7 +981,7 @@ it.layer(
       Effect.gen(function* () {
         if ((yield* HostProcess.Platform) === "win32") return;
         const codexHome = yield* FileSystem.FileSystem.pipe(
-          Effect.flatMap((fs) => fs.makeTempDirectoryScoped({ prefix: "cobytex-home-" })),
+          Effect.flatMap((fs) => fs.makeTempDirectoryScoped({ prefix: "raylanex-home-" })),
         );
         const { binaryPath } = yield* writeFakeCodexCli(
           [
@@ -1878,7 +1878,7 @@ it.layer(
         checkedAt: "2026-10-03T00:02:00.000Z",
         status: "ready",
         version: "1.0.0",
-        message: "Pi is available, but CoByte could not refresh its models and commands.",
+        message: "Pi is available, but Raylane could not refresh its models and commands.",
       } satisfies ServerProvider;
 
       it("retains Pi inventories during incomplete probes without restoring removed custom models", () => {
@@ -2022,7 +2022,7 @@ it.layer(
         // PATH. Installed instances may hold live sessions, so it must not be rebuilt.
         const failsEarly = mode === "installed error";
         const replay = mode === "replay" || failsEarly;
-        const host = { PATH: "/early/bin", COBYTE_CODEX_LAUNCH_ARGS: "hidden" };
+        const host = { PATH: "/early/bin", RAYLANE_CODEX_LAUNCH_ARGS: "hidden" };
         const environment = host;
         const updates = yield* DesktopTelemetryReceiver.makeDesktopShellEnvironmentUpdates(
           host,
@@ -2331,7 +2331,7 @@ it.layer(
         }).pipe(
           Effect.provide(
             ServerConfig.layerTest(process.cwd(), {
-              prefix: "cobytex-retired-model-cache-",
+              prefix: "raylanex-retired-model-cache-",
             }).pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
           ),
         ),
@@ -2409,10 +2409,139 @@ it.layer(
         }).pipe(
           Effect.provide(
             ServerConfig.layerTest(process.cwd(), {
-              prefix: "cobytex-probed-before-boot-",
+              prefix: "raylanex-probed-before-boot-",
             }).pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
           ),
         ),
+      );
+
+      it.effect(
+        "skips probing an instance while ProviderInstallationGate is actively updating it",
+        () =>
+          Effect.gen(function* () {
+            const instanceId = ProviderInstanceId.make("codex");
+            const readySnapshot: ServerProvider = {
+              instanceId,
+              driver: ProviderDriverKind.make("codex"),
+              status: "ready",
+              enabled: true,
+              installed: true,
+              auth: { status: "authenticated" },
+              checkedAt: "2026-12-14T10:55:00.000Z",
+              version: "0.176.0",
+              models: [],
+              slashCommands: [],
+              skills: [],
+            };
+            const missingMidUpdateSnapshot: ServerProvider = {
+              ...readySnapshot,
+              status: "error",
+              installed: false,
+              version: null,
+              checkedAt: "2026-12-14T11:09:00.000Z",
+              message: "Could not start Codex CLI (`codex`).",
+            };
+            const updatedSnapshot: ServerProvider = {
+              ...readySnapshot,
+              version: "0.177.4",
+              checkedAt: "2026-12-14T11:12:38.000Z",
+            };
+            const currentSnapshotRef = yield* Ref.make<ServerProvider>(readySnapshot);
+            const streamPubSub = yield* PubSub.unbounded<ServerProvider>();
+            let probeCalls = 0;
+
+            const instance = {
+              instanceId,
+              driverKind: ProviderDriverKind.make("codex"),
+              enabled: true,
+              snapshot: {
+                getSnapshot: Ref.get(currentSnapshotRef),
+                refresh: Effect.sync(() => {
+                  probeCalls += 1;
+                }),
+                streamChanges: Stream.fromPubSub(streamPubSub),
+                resolveMaintenance: () =>
+                  Effect.succeed(
+                    makeManualOnlyProviderMaintenanceCapabilities({
+                      provider: ProviderDriverKind.make("codex"),
+                      packageName: "@openai/codex",
+                    }),
+                  ),
+              },
+            } as unknown as ProviderInstance;
+
+            const layerInstanceRegistry = Layer.succeed(
+              ProviderInstanceRegistry.ProviderInstanceRegistry,
+              {
+                getInstance: (id) => Effect.succeed(id === instanceId ? instance : undefined),
+                listInstances: Effect.succeed([instance]),
+                listUnavailable: Effect.succeed([]),
+                streamChanges: Stream.empty,
+                subscribeChanges: Effect.flatMap(PubSub.unbounded<void>(), PubSub.subscribe),
+              },
+            );
+
+            const services = yield* Layer.build(
+              Layer.mergeAll(ProviderRegistry.layer, ProviderInstallationGate.layer).pipe(
+                Layer.provide(layerInstanceRegistry),
+                Layer.provide(layerUnusedMutator),
+                Layer.provideMerge(ProviderInstallationGate.layer),
+              ),
+            );
+            const registry = yield* ProviderRegistry.ProviderRegistry.pipe(
+              Effect.provide(services),
+            );
+            const gate = yield* ProviderInstallationGate.ProviderInstallationGate.pipe(
+              Effect.provide(services),
+            );
+
+            const enteredUpdate = yield* Deferred.make<void>();
+            const finishUpdate = yield* Deferred.make<void>();
+            const updateFiber = yield* gate
+              .update(
+                [instanceId],
+                Deferred.succeed(enteredUpdate, undefined).pipe(
+                  Effect.andThen(Deferred.await(finishUpdate)),
+                ),
+              )
+              .pipe(Effect.forkScoped);
+            yield* Deferred.await(enteredUpdate);
+
+            // Simulate npm moving shims aside mid-update: refreshes and stray stream emissions
+            // must not clobber the cached ready snapshot with a transient "not found" error.
+            yield* Ref.set(currentSnapshotRef, missingMidUpdateSnapshot);
+            yield* registry.refresh();
+            yield* registry.refreshInstance(instanceId);
+            yield* PubSub.publish(streamPubSub, missingMidUpdateSnapshot);
+            yield* Effect.yieldNow.pipe(Effect.repeat({ times: 10 }));
+
+            assert.strictEqual(probeCalls, 0);
+            const duringUpdate = (yield* registry.getProviders).find(
+              (provider) => provider.instanceId === instanceId,
+            );
+            assert.strictEqual(duringUpdate?.installed, true);
+            assert.strictEqual(duringUpdate?.status, "ready");
+            assert.strictEqual(duringUpdate?.version, "0.176.0");
+
+            // Once the update finishes and releases the gate, post-update refresh probes normally.
+            yield* Ref.set(currentSnapshotRef, updatedSnapshot);
+            yield* Deferred.succeed(finishUpdate, undefined);
+            yield* Fiber.join(updateFiber);
+
+            yield* registry.refreshAfterUpdate(ProviderDriverKind.make("codex"), instanceId);
+            assert.strictEqual(probeCalls, 1);
+            const afterUpdate = (yield* registry.getProviders).find(
+              (provider) => provider.instanceId === instanceId,
+            );
+            assert.strictEqual(afterUpdate?.version, "0.177.4");
+            assert.strictEqual(afterUpdate?.status, "ready");
+          }).pipe(
+            Effect.provide(
+              ServerConfig.layerTest(process.cwd(), {
+                prefix: "raylane-mid-update-refresh-",
+              }).pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+            ),
+          ),
       );
     });
 
@@ -3033,7 +3162,7 @@ it.layer(
               // Exercise login-shell parsing without asking Windows to execute a POSIX script.
               Layer.provideMerge(
                 layerMockSpawner(() => ({
-                  stdout: "__COBYTE_ENV_PATH_START__/opt/late:/usr/bin__COBYTE_ENV_PATH_END__",
+                  stdout: "__RAYLANE_ENV_PATH_START__/opt/late:/usr/bin__RAYLANE_ENV_PATH_END__",
                   stderr: "",
                   code: 0,
                 })),
@@ -4213,7 +4342,7 @@ it.layer(
             status: "unchanged",
             finishedAt: "2026-04-14T00:01:30.000Z",
             message:
-              "Update command completed, but CoByte still detects an outdated provider version.",
+              "Update command completed, but Raylane still detects an outdated provider version.",
           } as const;
           yield* registry.setProviderMaintenanceActionState({
             instanceId: claudeInstanceId,
@@ -4544,8 +4673,8 @@ it.layer(
 
     it.effect("re-probes when settings change the codex binaryPath", () =>
       Effect.gen(function* () {
-        const firstMissing = `cobyte_codex_first_`;
-        const secondMissing = `cobyte_codex_second_`;
+        const firstMissing = `raylane_codex_first_`;
+        const secondMissing = `raylane_codex_second_`;
         const spawnedCommands: Array<string> = [];
         const secondProbeStarted = yield* Deferred.make<void>();
         const releaseSecondProbe = yield* Deferred.make<void>();

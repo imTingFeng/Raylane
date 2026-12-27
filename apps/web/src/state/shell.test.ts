@@ -2,10 +2,10 @@ import {
   AVAILABLE_CONNECTION_STATE,
   BearerConnectionTarget,
   PrimaryConnectionTarget,
-} from "@cobyte/client-runtime/connection";
-import type { EnvironmentCatalogState } from "@cobyte/client-runtime/state/connections";
-import { EMPTY_SHELL_STATE, type EnvironmentShellState } from "@cobyte/client-runtime/state/shell";
-import { EnvironmentId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/connection";
+import type { EnvironmentCatalogState } from "@raylane/client-runtime/state/connections";
+import { EMPTY_SHELL_STATE, type EnvironmentShellState } from "@raylane/client-runtime/state/shell";
+import { EnvironmentId } from "@raylane/contracts";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";

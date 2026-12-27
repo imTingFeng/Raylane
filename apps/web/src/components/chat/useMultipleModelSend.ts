@@ -1,16 +1,16 @@
 import { msg } from "gt-react";
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import {
   type EnvironmentId,
   type ModelSelection,
   type RuntimeMode,
   type ThreadId,
-} from "@cobyte/contracts";
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
-import { deriveThreadTitleSeed } from "@cobyte/client-runtime/operations";
-import { settlePromise, squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
-import type { EnvironmentProject } from "@cobyte/client-runtime/state/shell";
+} from "@raylane/contracts";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
+import { deriveThreadTitleSeed } from "@raylane/client-runtime/operations";
+import { settlePromise, squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
+import type { EnvironmentProject } from "@raylane/client-runtime/state/shell";
 import { useNavigate } from "@tanstack/react-router";
 import { newMessageId } from "~/lib/utils";
 import { collapseExpandedComposerCursor } from "../../composer-logic";

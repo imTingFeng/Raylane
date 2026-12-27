@@ -33,20 +33,21 @@ import {
   type ThreadId,
   isRuntimeModeAbove,
   type TurnTokenUsage,
-} from "@cobyte/contracts";
-import { AgentScope, AgentScopeThreadId } from "@cobyte/shared/AgentScope";
-import { parseGrepOutput } from "@cobyte/shared/grepOutput";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { HTML_RENDER_TOOL_NAME } from "@cobyte/shared/htmlRender";
-import { modelSelectionsEqual } from "@cobyte/shared/model";
-import { type SelfInvocation, selfInvocationArgs } from "@cobyte/shared/nodeRuntime";
-import { resolveCoByteMcpToolId } from "@cobyte/shared/cobyteMcpToolPresentation";
+} from "@raylane/contracts";
+import { AgentScope, AgentScopeThreadId } from "@raylane/shared/AgentScope";
+import { isReadOnlyDelegate } from "@raylane/shared/coordinatorSpecialists";
+import { parseGrepOutput } from "@raylane/shared/grepOutput";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { HTML_RENDER_TOOL_NAME } from "@raylane/shared/htmlRender";
+import { modelSelectionsEqual } from "@raylane/shared/model";
+import { type SelfInvocation, selfInvocationArgs } from "@raylane/shared/nodeRuntime";
+import { resolveRaylaneMcpToolId } from "@raylane/shared/raylaneMcpToolPresentation";
 import {
   compactDynamicToolOutput,
-  compactCoByteMcpToolOutput,
+  compactRaylaneMcpToolOutput,
   htmlRenderFromToolItem,
   mcpToolResultOutput,
-} from "@cobyte/shared/toolOutput";
+} from "@raylane/shared/toolOutput";
 import { FILE_HEADERS_ONLY, formatPatch, structuredPatch } from "diff";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
@@ -77,16 +78,16 @@ import {
   formatReadToolLabel,
   formatSearchToolLabel,
   searchToolLabelParts,
-} from "@cobyte/shared/toolActivity";
-import { isWorkspaceImagePreviewPath } from "@cobyte/shared/mediaPreview";
-import * as ProviderHost from "@cobyte/provider-core/server/ProviderHost";
+} from "@raylane/shared/toolActivity";
+import { isWorkspaceImagePreviewPath } from "@raylane/shared/mediaPreview";
+import * as ProviderHost from "@raylane/provider-core/server/ProviderHost";
 import { ACP_MCP_CALL_LAUNCHER, ACP_MCP_CALL_STANDALONE_SCRIPT } from "./acpMcpCallLauncher.ts";
 
 export { ACP_MCP_CALL_LAUNCHER };
 import { makeAcpMcpOverAcpBridge, type AcpMcpOverAcpBridge } from "./mcpOverAcpBridge.ts";
-import { mcpToolPresentation } from "@cobyte/provider-core/server/mcpToolPresentation";
-import * as McpProviderSessions from "@cobyte/provider-core/server/McpProviderSessions";
-import * as McpProviderSession from "@cobyte/provider-core/server/mcpSession";
+import { mcpToolPresentation } from "@raylane/provider-core/server/mcpToolPresentation";
+import * as McpProviderSessions from "@raylane/provider-core/server/McpProviderSessions";
+import * as McpProviderSession from "@raylane/provider-core/server/mcpSession";
 import {
   ACP_MCP_SERVER_NAME,
   applyAcpAgentTerminalUpdate,
@@ -127,32 +128,32 @@ import {
 } from "./sessionConfig.ts";
 import * as AcpSessionRuntime from "./AcpSessionRuntime.ts";
 import {
-  cobyteAcpPromptWithInstructions,
-  type CoByteAcpInstructionState,
-} from "@cobyte/provider-core/server/orchestrationInstructions";
-import { buildRuntimeInstructions } from "@cobyte/provider-core/server/runtimeInstructions";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
-import type * as ProviderContinuationRequests from "@cobyte/provider-core/server/ProviderContinuationRequests";
+  raylaneAcpPromptWithInstructions,
+  type RaylaneAcpInstructionState,
+} from "@raylane/provider-core/server/orchestrationInstructions";
+import { buildRuntimeInstructions } from "@raylane/provider-core/server/runtimeInstructions";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
+import type * as ProviderContinuationRequests from "@raylane/provider-core/server/ProviderContinuationRequests";
 import {
   type BackgroundWork,
   type BackgroundWorkReport,
   backgroundWorkNotification,
-} from "@cobyte/provider-core/server/notification";
+} from "@raylane/provider-core/server/notification";
 import {
   makeProviderFailure,
   makeProviderRetryTurnItem,
-} from "@cobyte/provider-core/server/failure";
-import { acpSelectionTransition } from "@cobyte/provider-core/server/selectionTransition";
+} from "@raylane/provider-core/server/failure";
+import { acpSelectionTransition } from "@raylane/provider-core/server/selectionTransition";
 import {
   isProviderNativeImageAttachment,
   providerMessageTextWithAttachmentPaths,
-} from "@cobyte/provider-core/server/attachmentPrompt";
+} from "@raylane/provider-core/server/attachmentPrompt";
 import {
   makeSubagentChildThread,
   makeSubagentConversationArtifacts,
   subagentThreadTitle,
-} from "@cobyte/provider-core/server/subagentProjection";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+} from "@raylane/provider-core/server/subagentProjection";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 
 export const ACP_PROTOCOL = "acp.ndjson-jsonrpc" as const;
 
@@ -483,7 +484,7 @@ export interface AcpAdapterV2Flavor {
   ) => Effect.Effect<() => Effect.Effect<boolean>>;
   readonly requiresSignIn?: (cause: unknown) => boolean;
   /**
-   * Runs before attachment paths, T3 instructions and native slash-command detection,
+   * Runs before attachment paths, Raylane instructions and native slash-command detection,
    * so a rewrite can turn the user's text into a native command.
    */
   readonly rewriteUserText?: (
@@ -497,7 +498,7 @@ export interface AcpAdapterV2Flavor {
     EffectAcpSchema.InitializeRequest["clientCapabilities"]
   >["_meta"];
   readonly mcpOverHttp?: boolean;
-  /** The agent has no tool search of its own, so T3 lists optional tools on demand. */
+  /** The agent has no tool search of its own, so Raylane lists optional tools on demand. */
   readonly deferMcpTools?: boolean;
   readonly normalizeSessionUpdate?: (
     notification: EffectAcpSchema.SessionNotification,
@@ -606,7 +607,7 @@ export interface AcpAdapterV2Flavor {
         ) => EffectAcpSchema.RequestPermissionResponse | undefined;
       }
     | undefined;
-  /** Grok Auto asks only about classifier refusals; T3 policy must not auto-approve them. */
+  /** Grok Auto asks only about classifier refusals; Raylane policy must not auto-approve them. */
   readonly permissionDisposition?: (
     policy: ProviderAdapter.ProviderAdapterV2RuntimePolicy,
     request: EffectAcpSchema.RequestPermissionRequest,
@@ -614,7 +615,7 @@ export interface AcpAdapterV2Flavor {
   readonly approvalOptions?: (
     request: EffectAcpSchema.RequestPermissionRequest,
   ) => ReadonlyArray<ProviderApprovalOption>;
-  /** Options T3 may answer with; the rest (e.g. Devin's bypass-permissions plan exit) are never sent. */
+  /** Options Raylane may answer with; the rest (e.g. Devin's bypass-permissions plan exit) are never sent. */
   readonly answerablePermissionOptions?: (
     request: EffectAcpSchema.RequestPermissionRequest,
   ) => ReadonlyArray<EffectAcpSchema.PermissionOption>;
@@ -839,7 +840,7 @@ export interface AcpAdapterV2Flavor {
    */
   readonly supportsImagePrompts?: boolean;
   /**
-   * True when this session's native system prompt carries T3's PR-linking instructions, so
+   * True when this session's native system prompt carries Raylane's PR-linking instructions, so
    * turns omit them. Must use the same negotiated check that sent them on session setup.
    */
   readonly sessionCarriesPullRequestLinking?: (
@@ -1193,8 +1194,8 @@ function acpMcpContext(
         args: [...selfInvocationArgs(self, ["acp-mcp-bridge"])],
         env: [
           { name: "ELECTRON_RUN_AS_NODE", value: "1" },
-          { name: "COBYTE_ACP_MCP_ENDPOINT", value: session.endpoint },
-          { name: "COBYTE_ACP_MCP_AUTHORIZATION", value: session.authorizationHeader },
+          { name: "RAYLANE_ACP_MCP_ENDPOINT", value: session.endpoint },
+          { name: "RAYLANE_ACP_MCP_AUTHORIZATION", value: session.authorizationHeader },
         ],
       },
     ],
@@ -1219,17 +1220,17 @@ function acpMcpContext(
     authorization: session.authorizationHeader,
     processEnvironment: {
       // Thread identity for PortScanner (POSIX-only) and ACP client terminals; warm standbys
-      // rebind it via COBYTE_ACP_MCP_CONFIG because ACP session/new has no per-session env.
-      COBYTE_THREAD_ID: session.threadId,
-      COBYTE_ACP_MCP_ENDPOINT: session.endpoint,
-      COBYTE_ACP_MCP_AUTHORIZATION: session.authorizationHeader,
-      COBYTE_ACP_MCP_NODE: self.command,
-      ...(self.entrypoint === undefined ? {} : { COBYTE_ACP_MCP_ENTRYPOINT: self.entrypoint }),
+      // rebind it via RAYLANE_ACP_MCP_CONFIG because ACP session/new has no per-session env.
+      RAYLANE_THREAD_ID: session.threadId,
+      RAYLANE_ACP_MCP_ENDPOINT: session.endpoint,
+      RAYLANE_ACP_MCP_AUTHORIZATION: session.authorizationHeader,
+      RAYLANE_ACP_MCP_NODE: self.command,
+      ...(self.entrypoint === undefined ? {} : { RAYLANE_ACP_MCP_ENTRYPOINT: self.entrypoint }),
       ...(callLauncher === undefined
         ? {}
         : {
-            COBYTE_ACP_MCP_CALL: callLauncher.launcherPath,
-            COBYTE_ACP_MCP_CALL_SCRIPT: callLauncher.scriptPath,
+            RAYLANE_ACP_MCP_CALL: callLauncher.launcherPath,
+            RAYLANE_ACP_MCP_CALL_SCRIPT: callLauncher.scriptPath,
           }),
     },
   };
@@ -1818,7 +1819,7 @@ interface ActiveAcpTurn {
   contextUsage: ThreadTokenUsageSnapshot | null;
   nativeMetadata: OrchestrationV2ProviderThreadNativeMetadata | null;
   readonly tools: Map<string, AcpToolCallState & { readonly backgroundCommandTaskId?: string }>;
-  /** Confirmed CoByte MCP tool outputs keyed by `${toolCallId}\0${tool}\0${inputHash}`. */
+  /** Confirmed Raylane MCP tool outputs keyed by `${toolCallId}\0${tool}\0${inputHash}`. */
   readonly claimedToolResults: Map<string, unknown>;
   /** `${toolCallId}\0${tool}\0${inputHash}` keys that already drained a recorded MCP result. */
   readonly drainedToolResultKeys: Set<string>;
@@ -2550,7 +2551,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
           ProviderAdapter.ProviderAdapterV2RuntimePolicy["runtimeMode"] | null
         >(null);
         const promptInstructionStates = yield* Ref.make(
-          new Map<string, CoByteAcpInstructionState>(),
+          new Map<string, RaylaneAcpInstructionState>(),
         );
         const promptRuntimeInstructions = yield* Ref.make(new Map<string, string>());
         const deliveredAppContext = yield* Ref.make(new Map<string, ReadonlyMap<string, string>>());
@@ -2558,7 +2559,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
         const compactionMarkers = yield* Ref.make(new Map<string, symbol>());
         // ACP may patch a completed compaction again; each compaction id marks its session once.
         const completedCompactionIds = yield* Ref.make(new Set<string>());
-        // The next prompt in a compacted session resends T3's instructions and runtime notes.
+        // The next prompt in a compacted session resends Raylane's instructions and runtime notes.
         // Only root sessions get prompts, so a marker on a child session is never read.
         const markSessionCompacted = Effect.fn("AcpAdapterV2.markSessionCompacted")(function* (
           sessionId: string,
@@ -3197,7 +3198,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
               elicitation: { form: {}, ...(flavor.onUrlElicitation ? { url: {} } : {}) },
               ...(flavor.clientCapabilitiesMeta ? { _meta: flavor.clientCapabilitiesMeta } : {}),
             },
-            clientInfo: { name: "cobyte", version: "0.0.0" },
+            clientInfo: { name: "raylane", version: "0.0.0" },
             onTermination: (error) =>
               Effect.sync(() => agentRequests.clear()).pipe(Effect.andThen(onTermination(error))),
             ...(promptInactivityTimeoutMillis === undefined
@@ -5140,18 +5141,18 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
             const input =
               mcpIdentity.input ?? unknownRecord(rawInputRecord?.arguments) ?? rawInputRecord ?? {};
             let output = rawOutput === undefined ? undefined : acpMcpToolCallOutput(rawOutput);
-            const resolvedCoByteTool = resolveCoByteMcpToolId(toolName);
-            const isHtmlRender = resolvedCoByteTool === HTML_RENDER_TOOL_NAME;
+            const resolvedRaylaneTool = resolveRaylaneMcpToolId(toolName);
+            const isHtmlRender = resolvedRaylaneTool === HTML_RENDER_TOOL_NAME;
             const isError =
               compactDynamicToolOutput(output)?.isError === true ||
               compactDynamicToolOutput(rawOutputRecord?.result)?.isError === true;
             const callInputKey =
-              resolvedCoByteTool !== null && !isHtmlRender
-                ? `${toolCall.toolCallId}\0${resolvedCoByteTool}\0${McpProviderSessions.hashToolInput(input)}`
+              resolvedRaylaneTool !== null && !isHtmlRender
+                ? `${toolCall.toolCallId}\0${resolvedRaylaneTool}\0${McpProviderSessions.hashToolInput(input)}`
                 : undefined;
             if (
               status === "completed" &&
-              resolvedCoByteTool !== null &&
+              resolvedRaylaneTool !== null &&
               callInputKey !== undefined &&
               isError
             ) {
@@ -5175,10 +5176,10 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
               context.claimedToolResults.set(callInputKey, output);
             }
             if (
-              resolvedCoByteTool !== null &&
+              resolvedRaylaneTool !== null &&
               (status === "failed" || (status === "completed" && isError))
             ) {
-              // A failed call may have completed on T3's MCP server before the provider lost its result.
+              // A failed call may have completed on Raylane's MCP server before the provider lost its result.
               if (isHtmlRender) {
                 if (previous?.status !== "failed" && previous?.status !== "completed") {
                   yield* mcpSessions.takeHtmlRender(
@@ -5188,7 +5189,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                   );
                 }
               } else if (callInputKey !== undefined) {
-                const reportedError = compactCoByteMcpToolOutput(resolvedCoByteTool, output);
+                const reportedError = compactRaylaneMcpToolOutput(resolvedRaylaneTool, output);
                 context.blockedInputRecoveryKeys.add(callInputKey);
                 // Only drain when the failed call reported an explicit output to match;
                 // a bare failure without output must not consume a sibling's cached record.
@@ -5198,7 +5199,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                 ) {
                   const drained = yield* mcpSessions.takeToolResult(
                     context.input.threadId,
-                    resolvedCoByteTool,
+                    resolvedRaylaneTool,
                     input,
                     reportedError,
                   );
@@ -5229,11 +5230,11 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
             }
             if (
               status === "completed" &&
-              resolvedCoByteTool !== null &&
+              resolvedRaylaneTool !== null &&
               callInputKey !== undefined &&
               !isError
             ) {
-              const reportedOutput = compactCoByteMcpToolOutput(resolvedCoByteTool, output);
+              const reportedOutput = compactRaylaneMcpToolOutput(resolvedRaylaneTool, output);
               // ACP runtimes may omit or summarize MCP results, including across repeated or
               // interleaved in_progress updates. Claims are keyed by (callId, tool, inputHash).
               const claimedOutput = context.claimedToolResults.get(callInputKey);
@@ -5242,7 +5243,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                 if (!context.drainedToolResultKeys.has(callInputKey)) {
                   const drained = yield* mcpSessions.takeToolResult(
                     context.input.threadId,
-                    resolvedCoByteTool,
+                    resolvedRaylaneTool,
                     input,
                     reportedOutput,
                   );
@@ -5261,7 +5262,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                   context.attemptedInputRecoveryKeys.add(callInputKey);
                   recoveredOutput = yield* mcpSessions.takeToolResult(
                     context.input.threadId,
-                    resolvedCoByteTool,
+                    resolvedRaylaneTool,
                     input,
                     undefined,
                   );
@@ -7235,7 +7236,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
           const waiting = turnAttached;
           turnAttached = yield* Deferred.make<boolean>();
           yield* Deferred.succeed(waiting, false);
-          // session/cancel does not end the agent's MCP calls; T3 runs them, so it stops them.
+          // session/cancel does not end the agent's MCP calls; Raylane runs them, so it stops them.
           if (options.stopMcpCalls && runtimeMcpBridge !== undefined) {
             yield* runtimeMcpBridge.stopCalls;
           }
@@ -7734,8 +7735,8 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
               Effect.fail(
                 EffectAcpErrors.AcpRequestError.internalError(
                   disposition === "ask"
-                    ? `The active T3 runtime policy requires approval for ${operation}. Request permission with session/request_permission before retrying.`
-                    : `The active T3 runtime policy does not allow ${operation}.`,
+                    ? `The active Raylane runtime policy requires approval for ${operation}. Request permission with session/request_permission before retrying.`
+                    : `The active Raylane runtime policy does not allow ${operation}.`,
                 ),
               ),
             ),
@@ -9889,7 +9890,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                 recorded?.failure ??
                   makeProviderFailure({
                     class: "provider_error",
-                    message: `${flavor.runtimeHarness ?? driver} sent nothing for ${minutes} ${minutes === 1 ? "minute" : "minutes"}, so CoByte stopped the turn and restarted the agent. Send a message to continue.`,
+                    message: `${flavor.runtimeHarness ?? driver} sent nothing for ${minutes} ${minutes === 1 ? "minute" : "minutes"}, so Raylane stopped the turn and restarted the agent. Send a message to continue.`,
                   }),
                 recorded === undefined
                   ? undefined
@@ -10028,9 +10029,9 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
           const mcpSession = yield* mcpSessions.read(turnInput.threadId);
           const instructionState = {
             interactionMode: turnInput.runtimePolicy.interactionMode,
-            hasCoByteMcp: mcpSession !== undefined,
+            hasRaylaneMcp: mcpSession !== undefined,
             hasDeviceTools: mcpSession?.capabilities?.has("device") === true,
-          } satisfies CoByteAcpInstructionState;
+          } satisfies RaylaneAcpInstructionState;
           const userText =
             flavor.rewriteUserText === undefined
               ? turnInput.message.text
@@ -10042,9 +10043,11 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                       childProcessSpawner,
                     ),
                   );
+          const evaluating = isReadOnlyDelegate(turnInput.appThread);
           const messageText = yield* providerMessageTextWithAttachmentPaths({
             text: userText,
             attachments: turnInput.message.attachments,
+            omitImagePaths: evaluating,
             resolveAttachmentPath: host.resolveAttachmentPath,
             resolveExtractedTextPath: host.resolveExtractedTextPath,
           });
@@ -10053,6 +10056,14 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
             messageText,
             turnInput.message.attachments,
           );
+          // A path-only prompt cannot support an independent assessment of the supplied evidence.
+          if (
+            evaluating &&
+            attachmentBlocks.filter((block) => block.type === "image").length !==
+              turnInput.message.attachments.filter((item) => item.type === "image").length
+          ) {
+            return yield* ProviderAdapter.missingVisualEvidence(driver);
+          }
           // Read delivery state after the awaits above, so a compaction that lands
           // while the prompt is prepared still resends the notes in this prompt.
           const previousInstructionState = (yield* Ref.get(promptInstructionStates)).get(sessionId);
@@ -10063,7 +10074,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
             deliveredContext,
             isNativeSlashCommand,
           );
-          const text = cobyteAcpPromptWithInstructions({
+          const text = raylaneAcpPromptWithInstructions({
             prompt: messageText,
             state: instructionState,
             ...(previousInstructionState === undefined || compactionMarker !== undefined
@@ -10072,7 +10083,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
           });
           const sessionSetup = yield* Ref.get(activeSessionSetup);
           const runtimeInstructions = buildRuntimeInstructions({
-            agentFeedback: instructionState.hasCoByteMcp
+            agentFeedback: instructionState.hasRaylaneMcp
               ? (turnInput.agentFeedback ?? "off")
               : "off",
             harness: flavor.runtimeHarness ?? driver,
@@ -10129,7 +10140,7 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
           yield* resetPublishedCatalogKey;
           yield* Ref.set(activeSelection, null);
           yield* Ref.set(activeInteractionMode, null);
-          // A failed prompt may have been dropped, so the fresh runtime sends T3's notes again.
+          // A failed prompt may have been dropped, so the fresh runtime sends Raylane's notes again.
           yield* Ref.set(promptInstructionStates, new Map());
           yield* Ref.set(promptRuntimeInstructions, new Map());
           yield* Ref.set(deliveredAppContext, new Map());

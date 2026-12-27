@@ -1,6 +1,6 @@
 import { useState, type Dispatch, type MouseEvent, type SetStateAction } from "react";
 import { Globe, Monitor, RefreshCw, Send, Smartphone } from "lucide-react";
-import type { CobyteIosBridge } from "../bridge";
+import type { RaylaneIosBridge } from "../bridge";
 import type { WorkbenchPeekSummary } from "../components/PeekStrip";
 import {
   l10nError,
@@ -49,7 +49,7 @@ export function BrowserPreviewSurface({
   context,
   onUpdatePeek,
 }: {
-  readonly bridge: CobyteIosBridge;
+  readonly bridge: RaylaneIosBridge;
   readonly context: WorkbenchContextState;
   readonly onUpdatePeek: Dispatch<SetStateAction<WorkbenchPeekSummary>>;
 }) {
@@ -136,6 +136,7 @@ export function BrowserPreviewSurface({
           const mime = snap?.mimeType ?? "image/png";
           setSnapshotUrl(img.startsWith("data:") ? img : `data:${mime};base64,${img}`);
           setHtmlPreviewText(null);
+          setLoading(false);
           return;
         }
       }
@@ -163,9 +164,8 @@ export function BrowserPreviewSurface({
       }
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   };
 
   const handleViewportToggle = (next: ViewportPreset) => {

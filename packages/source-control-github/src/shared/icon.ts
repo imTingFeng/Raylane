@@ -1,4 +1,4 @@
-import type { SourceControlIcon } from "@cobyte/source-control-core/shared/definition";
+import type { SourceControlIcon } from "@raylane/source-control-core/shared/definition";
 
 export const icon: SourceControlIcon = {
   viewBox: "0 0 16 16",

@@ -4,8 +4,8 @@ import * as NodePath from "node:path";
 
 import { expect } from "e2e";
 
-import { COBYTE_HOME } from "../e2e.config.ts";
-import { makeState, runPromise, test, WEB } from "./cobyte.ts";
+import { RAYLANE_HOME } from "../e2e.config.ts";
+import { makeState, runPromise, test, WEB } from "./raylane.ts";
 
 const CHOSEN_MODEL = "anthropic/claude-sonnet-4";
 // A supported Pi whose RPC discovery fails, so its catalog falls back to the "default" alias.
@@ -20,8 +20,8 @@ test(
   WEB,
   async ({ t3, app, screen, browser }) => {
     const project = await t3.project("demo");
-    const fakePi = NodePath.join(COBYTE_HOME, "bin/fake-pi");
-    const settingsPath = NodePath.join(COBYTE_HOME, "userdata/settings.json");
+    const fakePi = NodePath.join(RAYLANE_HOME, "bin/fake-pi");
+    const settingsPath = NodePath.join(RAYLANE_HOME, "userdata/settings.json");
     const originalSettings = await NodeFSP.readFile(settingsPath, "utf8");
     const settings = JSON.parse(originalSettings);
     try {
@@ -44,7 +44,7 @@ test(
 
       await screen.getByRole("textbox").fill("Which model is this?");
       await screen.getByRole("textbox").press("Enter");
-      const { cli } = makeState(COBYTE_HOME);
+      const { cli } = makeState(RAYLANE_HOME);
       await expect
         .poll(
           async () => {

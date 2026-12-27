@@ -8,7 +8,7 @@ import {
   ThreadId,
   type WorktreeApprovalRequest,
   type WorktreeApprovalStatus,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -30,8 +30,8 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as TerminalManager from "../terminal/Manager.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import * as TaskFolders from "../workspace/TaskFolders.ts";
-import * as IdAllocator from "@cobyte/provider-core/server/IdAllocator";
-import type * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+import * as IdAllocator from "@raylane/provider-core/server/IdAllocator";
+import type * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
 import * as CommandReceiptStore from "./CommandReceiptStore.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
@@ -517,7 +517,7 @@ it.effect(
       const userApprovals = yield* approvals.listForThread(userLaunched.threadId);
       assert.equal(userApprovals.length, 0);
 
-      // 2. AI-initiated launch (e.g. cobyte_thread_launch via MCP) MUST block before createWorktree
+      // 2. AI-initiated launch (e.g. raylane_thread_launch via MCP) MUST block before createWorktree
       const aiLaunched = yield* launches.launch({
         commandId: CommandId.make("cmd:ai-wt-launch"),
         projectId,

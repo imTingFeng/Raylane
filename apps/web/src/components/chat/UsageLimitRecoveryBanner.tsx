@@ -1,5 +1,5 @@
 import { T, msg, useGT } from "gt-react";
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import { m, type MessageResolver } from "~/i18n/messages";
 import {
   type EnvironmentId,
@@ -13,18 +13,18 @@ import {
   type ServerProvider,
   type ThreadCoordinatorMode,
   type ThreadId,
-} from "@cobyte/contracts";
-import { type TimestampFormat } from "@cobyte/contracts/settings";
-import { deadlineStore } from "@cobyte/client-runtime/clock";
-import { limitRecoveryOwnsSnooze } from "@cobyte/client-runtime/state/thread-execution";
+} from "@raylane/contracts";
+import { type TimestampFormat } from "@raylane/contracts/settings";
+import { deadlineStore } from "@raylane/client-runtime/clock";
+import { limitRecoveryOwnsSnooze } from "@raylane/client-runtime/state/thread-execution";
 import {
   resolveCoordinatorModels,
   type CoordinatorResolutionSettingsSlice,
-} from "@cobyte/shared/coordinator";
+} from "@raylane/shared/coordinator";
 import {
   CHATGPT_USAGE_LIMIT_CODE,
   CHATGPT_WORKSPACE_USAGE_LIMIT_CODE,
-} from "@cobyte/shared/usageLimits";
+} from "@raylane/shared/usageLimits";
 import { GaugeIcon } from "lucide-react";
 import { useState } from "react";
 import { type DraftId, useComposerDraftStore } from "../../composerDraftStore";

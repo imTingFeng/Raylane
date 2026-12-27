@@ -1,4 +1,4 @@
-import type { UiLanguage } from "@cobyte/shared/uiLanguage";
+import type { UiLanguage } from "@raylane/shared/uiLanguage";
 import { createContext, useContext } from "react";
 
 import {
@@ -6,7 +6,7 @@ import {
   translateUiText,
   type MessageKey,
   type MessageValues,
-} from "@cobyte/shared/i18n/messages";
+} from "@raylane/shared/i18n/messages";
 
 import sourceMessages from "./translations/en.json";
 

@@ -1,9 +1,9 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Control plane scans default ~/.cobyte/plugins and watches plugins.yml on disk.
+// @effect-diagnostics nodeBuiltinImport:off -- Control plane scans default ~/.raylane/plugins and watches plugins.yml on disk.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
@@ -26,17 +26,17 @@ import {
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
   type PluginsStreamEvent,
-} from "@cobyte/contracts";
-import * as PluginKernel from "@cobyte/plugin-kernel";
+} from "@raylane/contracts";
+import * as PluginKernel from "@raylane/plugin-kernel";
 import {
   isApiVersionCompatible,
   resolveHostPlatform,
   selectRegistryAssetForPlatform,
-  type CoBytePluginManifest,
+  type RaylanePluginManifest,
   type PluginHostPlatform,
   type PluginRegistryEntry,
   type PluginRuntimeDescriptor,
-} from "@cobyte/plugin-kernel";
+} from "@raylane/plugin-kernel";
 
 import { isAuthenticInstallation } from "./OfficialPluginCatalog.ts";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
@@ -146,8 +146,8 @@ export interface ControlPlanePluginEntry {
   readonly name: string;
   readonly version: string;
   readonly revision: number;
-  readonly execution: CoBytePluginManifest["execution"];
-  readonly trust: CoBytePluginManifest["trust"];
+  readonly execution: RaylanePluginManifest["execution"];
+  readonly trust: RaylanePluginManifest["trust"];
   readonly status: "active" | "degraded" | "disabled";
   readonly enabled: boolean;
   readonly config: Readonly<Record<string, unknown>>;
@@ -159,13 +159,13 @@ export interface ControlPlanePluginEntry {
   readonly bundledVersion?: string | undefined;
   readonly activeVersion?: string | undefined;
   readonly previousVersion?: string | undefined;
-  readonly entryMode?: CoBytePluginManifest["entryMode"] | undefined;
-  readonly runtimeKind?: CoBytePluginManifest["runtimeKind"] | undefined;
+  readonly entryMode?: RaylanePluginManifest["entryMode"] | undefined;
+  readonly runtimeKind?: RaylanePluginManifest["runtimeKind"] | undefined;
   readonly defaultEnabled?: boolean | undefined;
   readonly description?: string | undefined;
   readonly diskSizeBytes?: number | undefined;
   readonly restartRequired?: boolean | undefined;
-  readonly clientAssets?: CoBytePluginManifest["clientAssets"] | undefined;
+  readonly clientAssets?: RaylanePluginManifest["clientAssets"] | undefined;
 }
 
 export interface ControlPlaneRegistryCatalogItem {
@@ -174,7 +174,7 @@ export interface ControlPlaneRegistryCatalogItem {
   readonly version: string;
   readonly minApiVersion: string;
   readonly description?: string | undefined;
-  readonly runtimeKind?: CoBytePluginManifest["runtimeKind"] | undefined;
+  readonly runtimeKind?: RaylanePluginManifest["runtimeKind"] | undefined;
   readonly trust?: PluginRegistryEntry["trust"] | undefined;
   readonly defaultEnabled?: boolean | undefined;
   readonly signatureVerified: boolean;
@@ -185,7 +185,7 @@ export interface ControlPlaneRegistryCatalogItem {
   readonly installed: boolean;
   readonly installedVersion?: string | undefined;
   readonly updateAvailable: boolean;
-  readonly permissions?: CoBytePluginManifest["permissions"] | undefined;
+  readonly permissions?: RaylanePluginManifest["permissions"] | undefined;
 }
 
 export interface ControlPlaneRegistryCatalog {
@@ -246,7 +246,7 @@ export interface ControlPlaneApprovalResolution {
 }
 
 interface DiscoveredPlugin {
-  readonly manifest: CoBytePluginManifest;
+  readonly manifest: RaylanePluginManifest;
   readonly entryPath: string;
   readonly sourcePath: string;
   readonly permissionsFingerprint: string;
@@ -370,6 +370,7 @@ export interface PluginControlPlaneService {
     readonly decision: "approve" | "reject";
     readonly actor: ControlPlaneActor;
     readonly note?: string | undefined;
+    readonly localImportExecutor?: HostMutationExecutor;
   }) => Effect.Effect<ControlPlaneApprovalResolution, ControlPlaneError>;
   readonly reloadFromDisk: (options?: {
     readonly reason?: string | undefined;
@@ -380,9 +381,9 @@ export interface PluginControlPlaneService {
 export class PluginControlPlane extends Context.Service<
   PluginControlPlane,
   PluginControlPlaneService
->()("cobyte/plugins/PluginControlPlane") {}
+>()("raylane/plugins/PluginControlPlane") {}
 
-const BUILTIN_BY_ID = new Map<string, CoBytePluginManifest>(
+const BUILTIN_BY_ID = new Map<string, RaylanePluginManifest>(
   BUILTIN_PLUGIN_MANIFESTS.map((m) => [m.id, m]),
 );
 
@@ -408,6 +409,7 @@ const CONTROL_PLANE_METHODS: ReadonlyArray<{
   { method: "configSyncPush", minScopes: [AuthOrchestrationOperateScope] },
   { method: "configSyncPullInspect", minScopes: [AuthOrchestrationReadScope] },
   { method: "configSyncApplyImport", minScopes: [AuthOrchestrationOperateScope] },
+  { method: "localWorkspaceImport", minScopes: [AuthOrchestrationOperateScope] },
   { method: "quickLocalUpdateStatus", minScopes: [AuthOrchestrationReadScope] },
   { method: "quickLocalUpdateTrigger", minScopes: [AuthOrchestrationOperateScope] },
 ];
@@ -482,7 +484,7 @@ function buildDefaultState(): InternalRuntimeState {
  * (`resources/bundled-plugins`) or dev workspace checkouts (`apps/desktop/bundled-plugins`).
  */
 export function resolveDefaultBundledPluginsDir(): string | undefined {
-  const envOverride = process.env.COBYTE_BUNDLED_PLUGINS_DIR?.trim();
+  const envOverride = process.env.RAYLANE_BUNDLED_PLUGINS_DIR?.trim();
   if (envOverride && NodeFS.existsSync(envOverride)) {
     return NodePath.resolve(envOverride);
   }
@@ -497,6 +499,8 @@ export function resolveDefaultBundledPluginsDir(): string | undefined {
   // When Electron spawns `resources/{server,app}.asar/apps/server/dist/bin.mjs` with
   // `ELECTRON_RUN_AS_NODE=1`, `process.resourcesPath` is unset, so probe ASAR-sibling resources too.
   const relativeCandidates = [
+    // Standalone Server ships its signed catalog next to the bundled server entry.
+    NodePath.join(import.meta.dirname, "bundled-plugins"),
     NodePath.resolve(import.meta.dirname, "../../../../bundled-plugins"),
     NodePath.resolve(import.meta.dirname, "../../../bundled-plugins"),
     NodePath.resolve(import.meta.dirname, "../../../desktop/bundled-plugins"),
@@ -509,9 +513,9 @@ export function resolveDefaultBundledPluginsDir(): string | undefined {
   return undefined;
 }
 
-function isValidManifestObject(raw: unknown): raw is CoBytePluginManifest {
+function isValidManifestObject(raw: unknown): raw is RaylanePluginManifest {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return false;
-  const m = raw as Partial<CoBytePluginManifest>;
+  const m = raw as Partial<RaylanePluginManifest>;
   const apiCompatible =
     m.apiVersion === "0.1" ||
     (typeof m.apiVersion === "string" &&
@@ -534,7 +538,7 @@ function isValidManifestObject(raw: unknown): raw is CoBytePluginManifest {
 }
 
 function findManifestPath(dirPath: string): string | undefined {
-  const v2Path = NodePath.join(dirPath, "cobyte-plugin.json");
+  const v2Path = NodePath.join(dirPath, "raylane-plugin.json");
   if (NodeFS.existsSync(v2Path)) return v2Path;
   const legacyPath = NodePath.join(dirPath, "manifest.json");
   if (NodeFS.existsSync(legacyPath)) return legacyPath;
@@ -697,7 +701,7 @@ function scanPluginsDirectory(
           file: manifestPath,
           line: 1,
           column: 1,
-          message: `Plugin id "${parsed.id}" collides with a builtin CoByte plugin.`,
+          message: `Plugin id "${parsed.id}" collides with a builtin Raylane plugin.`,
         });
         continue;
       }
@@ -791,7 +795,7 @@ function scanPluginsDirectory(
   };
 }
 
-/** Singleton control plane coordinating plugins.yml, default ~/.cobyte/plugins watcher, hot reload, MCP mutations, and human approvals. */
+/** Singleton control plane coordinating plugins.yml, default ~/.raylane/plugins watcher, hot reload, MCP mutations, and human approvals. */
 export const makePluginControlPlane = Effect.fn("PluginControlPlane.make")(function* (options: {
   readonly kernel: PluginKernel.PluginKernelService;
   readonly stateDir: string;
@@ -1474,7 +1478,7 @@ export const makePluginControlPlane = Effect.fn("PluginControlPlane.make")(funct
     st: InternalRuntimeState,
     pluginId: string,
   ):
-    | { readonly kind: "builtin"; readonly manifest: CoBytePluginManifest }
+    | { readonly kind: "builtin"; readonly manifest: RaylanePluginManifest }
     | {
         readonly kind: "bundled";
         readonly bundled: DiscoveredPlugin;
@@ -1630,7 +1634,7 @@ export const makePluginControlPlane = Effect.fn("PluginControlPlane.make")(funct
           return yield* new ControlPlaneError({
             code: "main_session_required",
             pluginId: input.pluginId,
-            message: `Firewall policy for "builtin.egress-guard" can only be modified from a live local main CoByte session (${input.actor.reason}).`,
+            message: `Firewall policy for "builtin.egress-guard" can only be modified from a live local main Raylane session (${input.actor.reason}).`,
           });
         }
 
@@ -1647,7 +1651,7 @@ export const makePluginControlPlane = Effect.fn("PluginControlPlane.make")(funct
           return yield* new ControlPlaneError({
             code: "main_session_required",
             pluginId: input.pluginId,
-            message: `Bot channel "${input.pluginId}" can only be toggled from a live local main CoByte session (${input.actor.reason}).`,
+            message: `Bot channel "${input.pluginId}" can only be toggled from a live local main Raylane session (${input.actor.reason}).`,
           });
         }
 
@@ -1713,7 +1717,7 @@ export const makePluginControlPlane = Effect.fn("PluginControlPlane.make")(funct
               return yield* new ControlPlaneError({
                 code: "main_session_required",
                 pluginId: input.pluginId,
-                message: `Privileged plugin action on "${input.pluginId}" requires a live local main CoByte session.`,
+                message: `Privileged plugin action on "${input.pluginId}" requires a live local main Raylane session.`,
               });
             }
             yield* expireDueAndEmit();
@@ -1833,7 +1837,7 @@ export const makePluginControlPlane = Effect.fn("PluginControlPlane.make")(funct
           return yield* new ControlPlaneError({
             code: "main_session_required",
             pluginId: input.pluginId,
-            message: `Firewall rules for "builtin.egress-guard" can only be changed from a live local main CoByte session (${input.actor.reason}).`,
+            message: `Firewall rules for "builtin.egress-guard" can only be changed from a live local main Raylane session (${input.actor.reason}).`,
           });
         }
 
@@ -1851,7 +1855,7 @@ export const makePluginControlPlane = Effect.fn("PluginControlPlane.make")(funct
           return yield* new ControlPlaneError({
             code: "main_session_required",
             pluginId: input.pluginId,
-            message: `Bot channel "${input.pluginId}" configuration can only be changed from a live local main CoByte session (${input.actor.reason}).`,
+            message: `Bot channel "${input.pluginId}" configuration can only be changed from a live local main Raylane session (${input.actor.reason}).`,
           });
         }
 
@@ -1890,7 +1894,7 @@ export const makePluginControlPlane = Effect.fn("PluginControlPlane.make")(funct
             return yield* new ControlPlaneError({
               code: "main_session_required",
               pluginId: input.pluginId,
-              message: `Privileged config change for "${input.pluginId}" requires a live local main CoByte session.`,
+              message: `Privileged config change for "${input.pluginId}" requires a live local main Raylane session.`,
             });
           }
 
@@ -1984,6 +1988,20 @@ export const makePluginControlPlane = Effect.fn("PluginControlPlane.make")(funct
           ),
         );
 
+        const localImport =
+          pending.mutation.kind === "config-sync" && pending.mutation.action === "import_local";
+        if (
+          localImport !== Boolean(input.localImportExecutor) ||
+          (localImport &&
+            (pending.requestedBy.kind !== "local-client" ||
+              pending.requestedBy.sessionHash !==
+                NodeCrypto.createHash("sha256").update(input.actor.actorId).digest("hex")))
+        ) {
+          return yield* new ControlPlaneError({
+            code: "host_client_required",
+            message: "Review this request in the original local import window.",
+          });
+        }
         if (input.decision === "reject") {
           const rejected = yield* approvals
             .finalizeResolution({
@@ -2040,7 +2058,7 @@ export const makePluginControlPlane = Effect.fn("PluginControlPlane.make")(funct
           );
         } else {
           const hostActorId = input.actor.actorId;
-          const executor = hostMutationExecutor;
+          const executor = localImport ? input.localImportExecutor : hostMutationExecutor;
           if (!executor) {
             return yield* new ControlPlaneError({
               code: "service_unavailable",
@@ -2536,7 +2554,7 @@ export const makePluginControlPlane = Effect.fn("PluginControlPlane.make")(funct
       const selectedAsset = selectRegistryAssetForPlatform(entry, hostPlatform);
       const compatible = apiOk && selectedAsset !== undefined;
       const incompatibleReason = !apiOk
-        ? `Requires CoByte Plugin API >= ${entry.minApiVersion}`
+        ? `Requires Raylane Plugin API >= ${entry.minApiVersion}`
         : selectedAsset === undefined
           ? `No asset available for ${hostPlatform}`
           : undefined;
@@ -2916,10 +2934,10 @@ export const layer = Layer.effect(
       pluginsDir: config.pluginsDir,
       bundledPluginsDir: resolveDefaultBundledPluginsDir(),
       registryDir: Option.getOrUndefined(
-        yield* Config.String("COBYTE_PLUGIN_REGISTRY_DIR").pipe(Config.option),
+        yield* Config.String("RAYLANE_PLUGIN_REGISTRY_DIR").pipe(Config.option),
       ),
       archiveMirrorDir: Option.getOrUndefined(
-        yield* Config.String("COBYTE_PLUGIN_ARCHIVE_MIRROR").pipe(Config.option),
+        yield* Config.String("RAYLANE_PLUGIN_ARCHIVE_MIRROR").pipe(Config.option),
       ),
       secretStore: Option.getOrUndefined(maybeSecretStore),
       getWorkspaceRoots,

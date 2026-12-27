@@ -1,4 +1,4 @@
-import { ThreadId, type WorktreeSetupSnapshot } from "@cobyte/contracts";
+import { ThreadId, type WorktreeSetupSnapshot } from "@raylane/contracts";
 import { expect, it, vi } from "vite-plus/test";
 
 import { act, fakeTimers, render } from "../../../test/render";
@@ -12,9 +12,9 @@ function snapshot(overrides: Partial<WorktreeSetupSnapshot>): WorktreeSetupSnaps
     phase: "running",
     startedAt: "2026-10-26T12:00:00.000Z",
     endedAt: null,
-    branch: "cobyte/feature",
+    branch: "raylane/feature",
     baseRef: "main",
-    worktreePath: "/repo/.cobyte/worktrees/feature",
+    worktreePath: "/repo/.raylane/worktrees/feature",
     setupScript: null,
     stages: [
       {

@@ -1,4 +1,4 @@
-import { EnvironmentId, ProjectId, type PullRequestReviewThread } from "@cobyte/contracts";
+import { EnvironmentId, ProjectId, type PullRequestReviewThread } from "@raylane/contracts";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 

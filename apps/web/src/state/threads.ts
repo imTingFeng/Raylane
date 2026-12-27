@@ -1,7 +1,7 @@
-import { createChildThreadApprovalsAtom } from "@cobyte/client-runtime/state/thread-requests";
+import { createChildThreadApprovalsAtom } from "@raylane/client-runtime/state/thread-requests";
 import { useAtomValue } from "@effect/atom-react";
-import { enabledEnvironmentIds } from "@cobyte/client-runtime/state/connections";
-import { arrayElementsEqual } from "@cobyte/client-runtime/state/entities";
+import { enabledEnvironmentIds } from "@raylane/client-runtime/state/connections";
+import { arrayElementsEqual } from "@raylane/client-runtime/state/entities";
 import {
   createEnvironmentThreadDetailAtoms,
   createEnvironmentThreadShellAtoms,
@@ -11,8 +11,8 @@ import {
   createOlderSettledThreadAtoms,
   createThreadEnvironmentAtoms,
   createThreadFamilyAtoms,
-} from "@cobyte/client-runtime/state/threads";
-import type { EnvironmentId, OrchestrationV2ThreadShell, ThreadId } from "@cobyte/contracts";
+} from "@raylane/client-runtime/state/threads";
+import type { EnvironmentId, OrchestrationV2ThreadShell, ThreadId } from "@raylane/contracts";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
 

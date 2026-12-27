@@ -4,9 +4,9 @@ import {
   resolveV2ItemSupport,
   v2ItemSupportEqual,
   type V2ItemSupport,
-} from "@cobyte/client-runtime/state/item-support";
-import type { EnvironmentId, ThreadId, TurnItemId } from "@cobyte/contracts";
-import { scopeThreadRef } from "@cobyte/client-runtime/environment";
+} from "@raylane/client-runtime/state/item-support";
+import type { EnvironmentId, ThreadId, TurnItemId } from "@raylane/contracts";
+import { scopeThreadRef } from "@raylane/client-runtime/environment";
 import { Atom } from "effect/reactivity";
 
 import { environmentThreadDetails } from "./threads";

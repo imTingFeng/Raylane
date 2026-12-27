@@ -15,12 +15,13 @@ import {
   ProviderInteractionMode,
   RuntimeMode,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import { pendingUploadsLayer } from "./DelegatedImages.ts";
 import * as Logger from "effect/Logger";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
@@ -205,14 +206,14 @@ it.effect("rejects a metadata-only response when the screenshot is saved", () =>
 const layerRecordingTools = (calls: Array<unknown>) => {
   const RecordingToolkit = Toolkit.make(
     OrchestratorToolkit.tools.delegate_task,
-    OrchestratorToolkit.tools.cobyte_thread_list,
-    OrchestratorToolkit.tools.cobyte_thread_read,
-    OrchestratorToolkit.tools.cobyte_thread_wait,
-    ProjectToolkit.tools.cobyte_project_list,
-    ProjectToolkit.tools.cobyte_project_update,
-    ThreadToolkit.tools.cobyte_queue,
-    PreviewControlsToolkit.tools.cobyte_preview_list,
-    ProjectToolkit.tools.cobyte_thread_launch,
+    OrchestratorToolkit.tools.raylane_thread_list,
+    OrchestratorToolkit.tools.raylane_thread_read,
+    OrchestratorToolkit.tools.raylane_thread_wait,
+    ProjectToolkit.tools.raylane_project_list,
+    ProjectToolkit.tools.raylane_project_update,
+    ThreadToolkit.tools.raylane_queue,
+    PreviewControlsToolkit.tools.raylane_preview_list,
+    ProjectToolkit.tools.raylane_thread_launch,
   );
   const record = McpToolAccess.reads((params: unknown) =>
     Effect.sync(() => calls.push(params)).pipe(
@@ -225,14 +226,14 @@ const layerRecordingTools = (calls: Array<unknown>) => {
     RecordingToolkit,
     McpToolAccess.toLayer(RecordingToolkit, {
       delegate_task: record,
-      cobyte_thread_list: record,
-      cobyte_thread_read: record,
-      cobyte_thread_wait: record,
-      cobyte_project_list: record,
-      cobyte_project_update: record,
-      cobyte_queue: record,
-      cobyte_preview_list: record,
-      cobyte_thread_launch: record,
+      raylane_thread_list: record,
+      raylane_thread_read: record,
+      raylane_thread_wait: record,
+      raylane_project_list: record,
+      raylane_project_update: record,
+      raylane_queue: record,
+      raylane_preview_list: record,
+      raylane_thread_launch: record,
     }),
   ).pipe(
     Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
@@ -564,11 +565,11 @@ it.effect("decodes null optional arguments the way it decodes omitted ones", () 
   const calls: Array<unknown> = [];
   return Effect.gen(function* () {
     const thread = { threadId: "thread-null-arguments" };
-    yield* callTool("cobyte_thread_read", thread);
-    yield* callTool("cobyte_thread_read", { ...thread, afterPosition: null, view: null });
+    yield* callTool("raylane_thread_read", thread);
+    yield* callTool("raylane_thread_read", { ...thread, afterPosition: null, view: null });
     yield* callTool("delegate_task", { task: "Inspect", target: {} });
     yield* callTool("delegate_task", { task: "Inspect", title: null, target: { model: null } });
-    yield* callTool("cobyte_project_update", { projectId: "project-1", projectIcon: null });
+    yield* callTool("raylane_project_update", { projectId: "project-1", projectIcon: null });
 
     expect(calls).toHaveLength(5);
     expect(calls[1]).toEqual(calls[0]);
@@ -609,10 +610,10 @@ it.effect("rejects arguments a tool does not declare instead of dropping them", 
   const calls: Array<unknown> = [];
   return Effect.gen(function* () {
     const launch = yield* Effect.flip(
-      callTool("cobyte_thread_launch", { title: "Repro", scratch: true, prompt: "say hi" }),
+      callTool("raylane_thread_launch", { title: "Repro", scratch: true, prompt: "say hi" }),
     );
     const wait = yield* Effect.flip(
-      callTool("cobyte_thread_wait", { threadId: "thread-excess-arguments", timeout: 5_000 }),
+      callTool("raylane_thread_wait", { threadId: "thread-excess-arguments", timeout: 5_000 }),
     );
 
     expect(calls).toEqual([]);
@@ -625,7 +626,7 @@ it.effect("accepts a nested key the merged advertised schema shows", () => {
   const calls: Array<unknown> = [];
   return Effect.gen(function* () {
     yield* Effect.exit(
-      callTool("cobyte_thread_launch", {
+      callTool("raylane_thread_launch", {
         title: "Root",
         projectId: "project-1",
         message: "say hi",
@@ -638,25 +639,25 @@ it.effect("accepts a nested key the merged advertised schema shows", () => {
 });
 
 it.effect(
-  "clamps cobyte_thread_read page sizes above their maximum instead of rejecting the call",
+  "clamps raylane_thread_read page sizes above their maximum instead of rejecting the call",
   () => {
     const calls: Array<unknown> = [];
     return Effect.gen(function* () {
       const thread = { threadId: "thread-clamped-arguments" };
       // Codex never shows the model these bounds, so an over-large page must still read.
-      yield* callTool("cobyte_thread_read", {
+      yield* callTool("raylane_thread_read", {
         ...thread,
         limit: 150,
         runLimit: 80,
         maxCharsPerItem: 60_000,
       });
-      yield* callTool("cobyte_thread_read", {
+      yield* callTool("raylane_thread_read", {
         ...thread,
         limit: 100,
         runLimit: 50,
         maxCharsPerItem: 20_000,
       });
-      yield* callTool("cobyte_thread_read", {
+      yield* callTool("raylane_thread_read", {
         ...thread,
         limit: 7,
         runLimit: 1,
@@ -673,12 +674,12 @@ it.effect(
 );
 
 it.effect.each(["limit", "runLimit", "maxCharsPerItem"])(
-  "still rejects a cobyte_thread_read %s below its minimum",
+  "still rejects a raylane_thread_read %s below its minimum",
   (field) => {
     const calls: Array<unknown> = [];
     return Effect.gen(function* () {
       // Zero is a different request than one item, so it fails rather than answering another question.
-      const rejected = yield* callTool("cobyte_thread_read", {
+      const rejected = yield* callTool("raylane_thread_read", {
         threadId: "thread-below-minimum",
         [field]: 0,
       }).pipe(Effect.flip);
@@ -690,10 +691,10 @@ it.effect.each(["limit", "runLimit", "maxCharsPerItem"])(
 );
 
 const clampedListLimits = [
-  { tool: "cobyte_thread_list", input: { allProjects: true }, maximum: 100 },
-  { tool: "cobyte_project_list", input: {}, maximum: 100 },
-  { tool: "cobyte_queue", input: { action: "list" }, maximum: 100 },
-  { tool: "cobyte_preview_list", input: {}, maximum: 50 },
+  { tool: "raylane_thread_list", input: { allProjects: true }, maximum: 100 },
+  { tool: "raylane_project_list", input: {}, maximum: 100 },
+  { tool: "raylane_queue", input: { action: "list" }, maximum: 100 },
+  { tool: "raylane_preview_list", input: {}, maximum: 50 },
 ];
 
 it.effect.each(clampedListLimits)(
@@ -714,9 +715,9 @@ it.effect.each(clampedListLimits)(
 
 it("keeps cross-tool routing out of the delegate_task description", () => {
   const description = OrchestratorToolkit.tools.delegate_task.description ?? "";
-  expect(description).toContain("Start one child agent with only `task`");
+  expect(description).toContain("Only task/images to child.");
   // Review rounds, follow-ups, and polling are routed in the system text.
-  expect(description).not.toContain("cobyte_thread_send");
+  expect(description).not.toContain("raylane_thread_send");
   expect(description).not.toContain("Do not poll");
   expect(description).not.toContain("Prefer native");
 });
@@ -758,7 +759,7 @@ it.effect("bounds large ARIA trees without dropping every server locator", () =>
     Effect.gen(function* () {
       const accessibilityTree = Array.from(
         { length: 2_000 },
-        (_, index) => `- button "删除 ${index}" [ref=t3-snapshot-e${index}]`,
+        (_, index) => `- button "删除 ${index}" [ref=raylane-snapshot-e${index}]`,
       ).join("\n");
       const visibleText = Array.from({ length: 700 }, (_, index) => `Row ${index} value`).join(
         "\n",
@@ -775,7 +776,7 @@ it.effect("bounds large ARIA trees without dropping every server locator", () =>
         visibleText: string;
       };
       expect(metadata.visibleText.slice(0, 1_000)).toBe(visibleText.slice(0, 1_000));
-      expect(metadata.accessibilityTree).toContain("[ref=t3-snapshot-e0]");
+      expect(metadata.accessibilityTree).toContain("[ref=raylane-snapshot-e0]");
       expect(metadata.accessibilityTree.length).toBeLessThan(accessibilityTree.length);
       const body = result.content[1];
       expect(Buffer.byteLength(body?.type === "text" ? body.text : "", "utf8")).toBeLessThanOrEqual(
@@ -872,7 +873,7 @@ it.effect("bounds page text made of wide characters before dropping locators", (
     Effect.gen(function* () {
       const accessibilityTree = Array.from(
         { length: 20 },
-        (_, i) => `- button "Button ${i}" [ref=t3-1-e${i}]`,
+        (_, i) => `- button "Button ${i}" [ref=raylane-1-e${i}]`,
       ).join("\n");
       yield* serveSnapshots("mcp-wide-text-client", {
         ...snapshotResult,
@@ -1420,7 +1421,7 @@ it.effect("gives outside clients an upload URL on the origin their request reach
         issuedAt: 1,
       };
       const serverLayer = McpHttpServer.layerMcpTransport(
-        McpHttpServer.layerAttachmentToolkit,
+        McpHttpServer.layerAttachmentToolkit.pipe(Layer.provide(pendingUploadsLayer)),
       ).pipe(
         Layer.provide(ServerSettings.layerTest()),
         Layer.provide(McpToolAccessTestkit.liveThreadsLayer),
@@ -1477,7 +1478,7 @@ it.effect("gives outside clients an upload URL on the origin their request reach
                 id: 2,
                 method: "tools/call",
                 params: {
-                  name: "cobyte_attachment_prepare_upload",
+                  name: "raylane_attachment_prepare_upload",
                   arguments: {
                     upload: {
                       type: "image",
@@ -1762,7 +1763,7 @@ it.effect(
           environmentId,
           requestNamespace: "client:linked",
           thread: undefined,
-          client: { sessionId: "linked", label: "CoByte · laptop", access: "auto" },
+          client: { sessionId: "linked", label: "Raylane · laptop", access: "auto" },
           capabilities: new Set(["orchestration"]),
           issuedAt: 1,
         };
@@ -1959,7 +1960,7 @@ it.effect("lists optional tools to a deferring client only after tool_search loa
           const headers = {
             accept: "application/json, text/event-stream",
             authorization: `Bearer ${token}`,
-            ...(deferred ? { "cobyte-tool-exposure": "deferred" } : {}),
+            ...(deferred ? { "raylane-tool-exposure": "deferred" } : {}),
           };
           const initialize = yield* httpClient.post("/mcp", {
             headers,

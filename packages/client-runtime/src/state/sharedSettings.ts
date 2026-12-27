@@ -1,5 +1,5 @@
-import type { ServerSettings, ServerSettingsPatch } from "@cobyte/contracts";
-import { isModelSelectionProviderEnabled } from "@cobyte/shared/serverSettings";
+import type { ServerSettings, ServerSettingsPatch } from "@raylane/contracts";
+import { isModelSelectionProviderEnabled } from "@raylane/shared/serverSettings";
 import * as Struct from "effect/Struct";
 
 import type { EnvironmentConnectionPhase } from "../connection/presentation.ts";

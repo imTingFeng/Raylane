@@ -1,5 +1,5 @@
-import { DEFAULT_SERVER_SETTINGS, type ServerSettings } from "@cobyte/contracts";
-import { applyServerSettingsPatch } from "@cobyte/shared/serverSettings";
+import { DEFAULT_SERVER_SETTINGS, type ServerSettings } from "@raylane/contracts";
+import { applyServerSettingsPatch } from "@raylane/shared/serverSettings";
 import { describe, expect, it } from "vite-plus/test";
 
 import { sourceIdFromUrl } from "./AddUsageLimitSourceDialog.logic";

@@ -6,15 +6,15 @@ import {
   ServerProvider,
   ServerProviderResetCredits,
   ServerProviderUsageWindow,
-} from "@cobyte/contracts";
-import { normalizeProviderAccentColor } from "@cobyte/client-runtime/state/provider-instance-display";
+} from "@raylane/contracts";
+import { normalizeProviderAccentColor } from "@raylane/client-runtime/state/provider-instance-display";
 import {
   type LimitPace,
   paceOf,
   paceRemainingPercent,
   remainingPercent,
   type ResetCreditChoice,
-} from "@cobyte/shared/usageLimits";
+} from "@raylane/shared/usageLimits";
 import { GaugeIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { Fragment, useLayoutEffect, useState } from "react";
@@ -36,7 +36,7 @@ import {
 } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
-import { formatResetsIn, resetCreditChoices } from "@cobyte/shared/usageLimitsCopy";
+import { formatResetsIn, resetCreditChoices } from "@raylane/shared/usageLimitsCopy";
 
 const DRIVER_BAR_COLOR: Readonly<Record<string, string>> = {
   acpRegistry: "#808080",
@@ -110,7 +110,7 @@ function paceMarkStyles(timeLeft: number | null) {
 function usePaceMark(timeLeft: number | null) {
   const [bar, setBar] = useState<HTMLElement | null>(null);
   const [roomy, setRoomy] = useState(false);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- measures the bar DOM width before paint and remeasures through a ResizeObserver
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- measures the bar DOM width before paint and remeasures through a ResizeObserver
   useLayoutEffect(() => {
     if (!bar) return;
     const measure = () => setRoomy(bar.getBoundingClientRect().width >= 6);

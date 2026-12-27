@@ -1,4 +1,4 @@
-import type { ServerProvider } from "@cobyte/contracts";
+import type { ServerProvider } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { reuseProvidersIgnoringCheckedAt } from "./serverProviders.logic";

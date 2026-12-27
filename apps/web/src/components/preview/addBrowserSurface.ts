@@ -1,5 +1,8 @@
-import { mapAtomCommandResult, type AtomCommandResult } from "@cobyte/client-runtime/state/runtime";
-import type { PreviewSessionSnapshot, ScopedThreadRef } from "@cobyte/contracts";
+import {
+  mapAtomCommandResult,
+  type AtomCommandResult,
+} from "@raylane/client-runtime/state/runtime";
+import type { PreviewSessionSnapshot, ScopedThreadRef } from "@raylane/contracts";
 
 import type { BrowserSettingsReadError, OpenPreviewMutation } from "~/browser/openFileInPreview";
 import { selectThreadRightPanelState, useRightPanelStore } from "~/rightPanelStore";

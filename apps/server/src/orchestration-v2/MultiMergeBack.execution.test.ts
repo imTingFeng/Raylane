@@ -12,8 +12,8 @@ import {
   RunId,
   ThreadId,
   TurnItemId,
-} from "@cobyte/contracts";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+} from "@raylane/contracts";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -744,7 +744,7 @@ describe("Multi-attachment passive Bring back pool (Acceptance Scenario 3)", () 
         assert.include(turnM.text, childAId);
         assert.include(turnM.text, childBId);
         assert.include(turnM.text, childCId);
-        assert.include(turnM.text, "cobyte_thread_read");
+        assert.include(turnM.text, "raylane_thread_read");
 
         // All 3 transfers are promoted to consumed right after provider acceptance
         yield* waitUntil(

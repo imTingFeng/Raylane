@@ -1,4 +1,4 @@
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Schema from "effect/Schema";
@@ -12,21 +12,31 @@ export const NO_SANDBOX_SIGNATURE = "No usable sandbox";
 const ROOT_SANDBOX_SIGNATURE = "Running as root without --no-sandbox";
 
 export const sandboxDisabled = (env: Readonly<Record<string, string | undefined>>) =>
-  env.COBYTE_SERVER_BROWSER_SANDBOX === "0";
+  env.RAYLANE_SERVER_BROWSER_SANDBOX === "0";
 
 /** Set on Ubuntu 23.10+: unprivileged user namespaces need an AppArmor profile. */
 const USERNS_RESTRICTION = "/proc/sys/kernel/apparmor_restrict_unprivileged_userns";
-export const APPARMOR_PROFILE_PATH = "/etc/apparmor.d/t3-chrome-headless-shell";
+export const APPARMOR_PROFILE_PATH = "/etc/apparmor.d/raylane-chrome-headless-shell";
+const LEGACY_APPARMOR_PROFILE_PATH = "/etc/apparmor.d/t3-chrome-headless-shell";
+
+// Both profiles match the same executable. Reuse an administrator's existing rules.
+export const installedAppArmorProfile = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  for (const path of [APPARMOR_PROFILE_PATH, LEGACY_APPARMOR_PROFILE_PATH]) {
+    if (yield* fs.exists(path)) return path;
+  }
+  return undefined;
+}).pipe(Effect.withSpan("PreviewBrowserHost.installedAppArmorProfile"));
 
 /** Match Ubuntu's Chrome profile; unconfined adds nothing beyond userns. */
-export const APPARMOR_PROFILE = `# Written by \`t3 browser setup\`: lets CoByte's headless browser use Chrome's sandbox.
+export const APPARMOR_PROFILE = `# Written by \`raylane browser setup\`: lets Raylane's headless browser use Chrome's sandbox.
 abi <abi/4.0>,
 include <tunables/global>
 
-profile t3-chrome-headless-shell /**/tools/chrome-headless-shell/*/*/chrome-headless-shell flags=(unconfined) {
+profile raylane-chrome-headless-shell /**/tools/chrome-headless-shell/*/*/chrome-headless-shell flags=(unconfined) {
   userns,
 
-  include if exists <local/t3-chrome-headless-shell>
+  include if exists <local/raylane-chrome-headless-shell>
 }
 `;
 
@@ -56,7 +66,7 @@ export class PreviewBrowserSandboxError extends Schema.TaggedError<PreviewBrowse
   { setupCommand: Schema.String },
 ) {
   override get message(): string {
-    return `This host blocks the sandbox T3's browser runs in (AppArmor on Ubuntu 23.10+). Run \`${this.setupCommand}\` on the host once to allow it, then try again.`;
+    return `This host blocks the sandbox Raylane's browser runs in (AppArmor on Ubuntu 23.10+). Run \`${this.setupCommand}\` on the host once to allow it, then try again.`;
   }
 }
 
@@ -65,7 +75,7 @@ export class PreviewBrowserLibrariesError extends Schema.TaggedError<PreviewBrow
   { setupCommand: Schema.String, libraries: Schema.Array(Schema.String) },
 ) {
   override get message(): string {
-    return `This host is missing libraries T3's browser needs (${this.libraries.join(", ")}). Run \`${this.setupCommand}\` on the host to install them, then try again.`;
+    return `This host is missing libraries Raylane's browser needs (${this.libraries.join(", ")}). Run \`${this.setupCommand}\` on the host to install them, then try again.`;
   }
 }
 
@@ -75,7 +85,7 @@ export class PreviewBrowserRootError extends Schema.TaggedError<PreviewBrowserRo
   {},
 ) {
   override get message(): string {
-    return "CoByte server is running as root; Chrome's sandbox cannot start. Run CoByte as a nonroot user. Otherwise set `COBYTE_SERVER_BROWSER_SANDBOX=0` in the CoByte server's environment and restart the server; this disables Chrome's sandbox. Manual: `COBYTE_SERVER_BROWSER_SANDBOX=0 t3 serve`. Systemd: add `Environment=COBYTE_SERVER_BROWSER_SANDBOX=0` under `[Service]`, reload systemd, then restart the service. `t3 browser setup` cannot fix root sandboxing.";
+    return "Raylane server is running as root; Chrome's sandbox cannot start. Run Raylane as a nonroot user. Otherwise set `RAYLANE_SERVER_BROWSER_SANDBOX=0` in the Raylane server's environment and restart the server; this disables Chrome's sandbox. Manual: `RAYLANE_SERVER_BROWSER_SANDBOX=0 raylane serve`. Systemd: add `Environment=RAYLANE_SERVER_BROWSER_SANDBOX=0` under `[Service]`, reload systemd, then restart the service. `raylane browser setup` cannot fix root sandboxing.";
   }
 }
 
@@ -141,6 +151,7 @@ export const usernsRestricted = Effect.gen(function* () {
 /** A profile on disk can still be unloaded; only a failed launch shows that without root. */
 export const sandboxBlocked = Effect.gen(function* () {
   if (!(yield* usernsRestricted)) return false;
-  const fs = yield* FileSystem.FileSystem;
-  return !(yield* fs.exists(APPARMOR_PROFILE_PATH).pipe(Effect.orElseSucceed(() => false)));
+  return (
+    (yield* installedAppArmorProfile.pipe(Effect.orElseSucceed(() => undefined))) === undefined
+  );
 }).pipe(Effect.withSpan("PreviewBrowserHost.sandboxBlocked"));

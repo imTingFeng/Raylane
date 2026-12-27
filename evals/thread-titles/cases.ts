@@ -1,4 +1,4 @@
-import type { ThreadTitleMessage } from "@cobyte/provider-core/server/threadTitleContext";
+import type { ThreadTitleMessage } from "@raylane/provider-core/server/threadTitleContext";
 
 export const threadTitleEvaluationCases = [
   {
@@ -9,7 +9,7 @@ export const threadTitleEvaluationCases = [
     messages: [
       {
         role: "user",
-        text: "[xlsx: chart data labels use the cells' number format](cobyte-context://v1/thread/thread_labels) why could this thread not start up? [Run chart format tests on external target](cobyte-context://v1/thread/thread_tests) why did i have to say it like this over here to get it working?",
+        text: "[xlsx: chart data labels use the cells' number format](raylane-context://v1/thread/thread_labels) why could this thread not start up? [Run chart format tests on external target](raylane-context://v1/thread/thread_tests) why did i have to say it like this over here to get it working?",
       },
     ],
     rubric:
@@ -23,7 +23,7 @@ export const threadTitleEvaluationCases = [
     messages: [
       {
         role: "user",
-        text: "Continue [xlsx: chart data labels use the cells' number format](cobyte-context://v1/thread/thread_labels). Make the chart labels inherit the cells' number formats.",
+        text: "Continue [xlsx: chart data labels use the cells' number format](raylane-context://v1/thread/thread_labels). Make the chart labels inherit the cells' number formats.",
       },
     ],
     rubric:
@@ -31,15 +31,15 @@ export const threadTitleEvaluationCases = [
   },
   {
     id: "linked-reset-credits",
-    source: "https://github.com/kaku1210/CoByte/pull/10462",
+    source: "https://github.com/imTingFeng/Raylane/pull/10462",
     request: "Review the reset credit routing change.",
     previousTitle: "Review PR 10462",
-    messages: [{ role: "user", text: "Review https://github.com/kaku1210/CoByte/pull/10462" }],
+    messages: [{ role: "user", text: "Review https://github.com/imTingFeng/Raylane/pull/10462" }],
     rubric: "Name reset credit routing. Distinguish it from displaying credit balances.",
   },
   {
     id: "onboarding-merge",
-    source: "https://github.com/kaku1210/CoByte/pull/10465",
+    source: "https://github.com/imTingFeng/Raylane/pull/10465",
     request: "Make onboarding one shared wizard across computers, then merge when green.",
     previousTitle: "Finish onboarding PR",
     messages: [
@@ -119,10 +119,10 @@ export const threadTitleEvaluationCases = [
   {
     id: "research",
     source: "Maintainer title generation request",
-    request: "How can we improve title generation in CoByte?",
+    request: "How can we improve title generation in Raylane?",
     previousTitle: "Research title gen improvements",
     messages: [
-      { role: "user", text: "How can we improve title gen further in CoByte?" },
+      { role: "user", text: "How can we improve title gen further in Raylane?" },
       {
         role: "assistant",
         text: "Prioritize user messages, refine vague titles once, and resolve PR subjects.",
@@ -136,7 +136,7 @@ export const threadTitleEvaluationCases = [
   },
   {
     id: "project-name",
-    source: "https://github.com/kaku1210/CoByte/pull/33418",
+    source: "https://github.com/imTingFeng/Raylane/pull/33418",
     request: "Make hyperdrive init create a default config instead of crashing.",
     projectTitle: "Hyperdrive",
     previousTitle: "Hyperdrive Init Missing Config Crash",
@@ -154,7 +154,7 @@ export const threadTitleEvaluationCases = [
   },
   {
     id: "custom-title-scheme",
-    source: "https://github.com/kaku1210/CoByte/pull/37565",
+    source: "https://github.com/imTingFeng/Raylane/pull/37565",
     request: "Relay chat to the lead agent, titled with the user's naming scheme.",
     previousTitle: "Relay chat to lead agent",
     instructions: 'Title every thread "Owner: what it does (model effort)".',

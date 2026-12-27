@@ -1,11 +1,11 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
-import type { ScopedThreadRef } from "@cobyte/contracts";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
+import type { ScopedThreadRef } from "@raylane/contracts";
 import {
   pullRequestLinkProject,
   resolveLinkPullRequestInput,
-} from "@cobyte/client-runtime/pull-request-link-input";
+} from "@raylane/client-runtime/pull-request-link-input";
 import { useAtomValue } from "@effect/atom-react";
-import { settlePromise, squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
+import { settlePromise, squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
 import { msg, T, useGT } from "gt-react";
 import { useRef, useState } from "react";
 import { m } from "~/i18n/messages";

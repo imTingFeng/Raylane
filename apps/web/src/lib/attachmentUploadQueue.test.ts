@@ -1,7 +1,8 @@
-import { EnvironmentId, ProjectId } from "@cobyte/contracts";
+import { EnvironmentId, ProjectId } from "@raylane/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { Atom, AsyncResult } from "effect/reactivity";
 import { appAtomRegistry } from "../rpc/atomRegistry";
+import { usePromptStashStore } from "../promptStashStore";
 
 import {
   composerFileNeedsReattach,
@@ -36,7 +37,7 @@ const mocks = vi.hoisted(() => ({
     ),
 }));
 
-vi.mock("@cobyte/client-runtime/state/runtime", async () => {
+vi.mock("@raylane/client-runtime/state/runtime", async () => {
   const Effect = await import("effect/Effect");
   return {
     awaitAtomResult: (...args: ReadonlyArray<unknown>) =>
@@ -675,6 +676,83 @@ describe("attachmentUploadQueue", () => {
       useComposerDraftStore.getState().clearComposerContent(draftId);
     }
   });
+
+  it("retains a shared pending file until its stashed copy is discarded", () => {
+    const { entries } = usePromptStashStore.getState();
+    const stashed = {
+      id: "stashed-file",
+      name: "shared.txt",
+      mimeType: "text/plain",
+      sizeBytes: 12,
+      attachmentId: "pending-stashed",
+      environmentId: firstEnvironment,
+    };
+    usePromptStashStore.setState({
+      entries: [
+        {
+          id: "file-stash",
+          createdAt: "2026-01-01T00:00:00Z",
+          prompt: "",
+          attachments: [],
+          files: [stashed],
+          droppedImageNames: [],
+        },
+      ],
+    });
+    try {
+      releasePersistedAttachmentUpload({ ...stashed, id: "draft-file" });
+      expect(mocks.runAtomCommand).not.toHaveBeenCalled();
+    } finally {
+      usePromptStashStore.setState({ entries });
+    }
+    releasePersistedAttachmentUpload(stashed);
+    expect(mocks.runAtomCommand).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["source", "copy"])(
+    "retains a restored upload when the %s draft releases it first",
+    async (first) => {
+      const source = DraftId.make("source-draft");
+      const copy = DraftId.make("copy-draft");
+      const store = useComposerDraftStore.getState();
+      const original: ComposerFileAttachment = {
+        ...makeFile("restored-file"),
+        file: null,
+        uploadedAttachmentId: "pending-shared",
+        uploadEnvironmentId: firstEnvironment,
+      };
+      const duplicate = { ...original, id: "restored-copy" };
+      store.addFiles(source, [original]);
+      store.addFiles(copy, [duplicate]);
+      try {
+        const [removed, kept] = first === "source" ? [original, duplicate] : [duplicate, original];
+        const [removedDraft, keptDraft] = first === "source" ? [source, copy] : [copy, source];
+        startAttachmentUpload({
+          environmentId: firstEnvironment,
+          image: removed,
+          draftTarget: removedDraft,
+        });
+        await awaitAttachmentUploads([removed.id]);
+        releaseDraftAttachment(removed);
+        store.removeFile(removedDraft, removed.id);
+        expect(readAttachmentUpload(removed.id)).toBeUndefined();
+        expect(mocks.runAtomCommand).not.toHaveBeenCalled();
+
+        store.removeFile(keptDraft, kept.id);
+        releaseDraftAttachment(kept);
+        expect(mocks.runAtomCommand).toHaveBeenCalledTimes(1);
+        expect(mocks.runAtomCommand).toHaveBeenCalledWith(
+          expect.anything(),
+          mocks.removeUpload,
+          { environmentId: firstEnvironment, input: { attachmentId: "pending-shared" } },
+          expect.anything(),
+        );
+      } finally {
+        store.clearComposerContent(source);
+        store.clearComposerContent(copy);
+      }
+    },
+  );
 
   it("removes a persisted upload when its draft is discarded during verification", async () => {
     const file: ComposerFileAttachment = {

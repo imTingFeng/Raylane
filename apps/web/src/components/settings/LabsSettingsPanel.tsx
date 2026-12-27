@@ -88,7 +88,7 @@ function GuestLinksRow() {
       serverScoped
       {...searchableSetting("guest-links")}
       settingKeys={["guestSharingEnabled"]}
-      description={gt("CoByte Connect is not available in this build.")}
+      description={gt("Raylane Connect is not available in this build.")}
       control={
         <ScopedSwitch
           settingKeys={["guestSharingEnabled"]}
@@ -115,7 +115,11 @@ function LinkedEnvironmentsRow() {
         <T>
           Let agents here work on your other machines, and theirs here. Turn it on for each machine,
           then link them in{" "}
-          <Link to="/settings/connections" className="underline underline-offset-2">
+          <Link
+            to="/settings/$"
+            params={{ _splat: "connections" }}
+            className="underline underline-offset-2"
+          >
             Connections
           </Link>
           . While off, nothing new starts over a link; running tasks finish.
@@ -185,7 +189,7 @@ function FastWorktreeCheckoutRow() {
       {...searchableSetting("worktree-fast-checkout")}
       settingKeys={["fastWorktreeCheckout"]}
       description={gt(
-        "On a Mac, clone new worktrees from a checkout cached in the T3 home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
+        "On a Mac, clone new worktrees from a checkout cached in the Raylane home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
       )}
       control={
         <ScopedSwitch

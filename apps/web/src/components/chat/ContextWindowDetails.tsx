@@ -1,5 +1,5 @@
 import { Button } from "../ui/button";
-import type { ContextWindowSnapshot } from "@cobyte/client-runtime/state/context-window";
+import type { ContextWindowSnapshot } from "@raylane/client-runtime/state/context-window";
 import { formatContextWindowTokens } from "~/lib/contextWindow";
 import { formatContextWindowCost, UNKNOWN_CONTEXT_VALUE } from "./ContextWindowDetails.logic";
 import { Minimize2Icon } from "lucide-react";

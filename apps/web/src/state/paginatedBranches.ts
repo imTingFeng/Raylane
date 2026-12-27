@@ -1,4 +1,4 @@
-import type { VcsListRefsResult } from "@cobyte/contracts";
+import type { VcsListRefsResult } from "@raylane/contracts";
 import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
 

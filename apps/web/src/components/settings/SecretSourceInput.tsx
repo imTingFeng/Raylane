@@ -3,7 +3,7 @@ import {
   type EnvironmentId,
   type SecretProviderId,
   type SecretProviderKind,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";

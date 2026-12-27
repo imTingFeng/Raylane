@@ -1,5 +1,5 @@
-import { formatDiffCount } from "@cobyte/client-runtime/diff-count";
-import type { PullRequestChangeBreakdown } from "@cobyte/contracts";
+import { formatDiffCount } from "@raylane/client-runtime/diff-count";
+import type { PullRequestChangeBreakdown } from "@raylane/contracts";
 import { msg, useGT, useMessages } from "gt-react";
 
 const KIND_LABELS = {

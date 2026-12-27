@@ -1,4 +1,4 @@
-import { type UnifiedSettings, UsageLimitSourceId } from "@cobyte/contracts";
+import { type UnifiedSettings, UsageLimitSourceId } from "@raylane/contracts";
 
 export function sourceIdFromUrl(
   url: string,

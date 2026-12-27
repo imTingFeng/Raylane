@@ -5,11 +5,13 @@ import type {
   PushPermissionState,
   RemoteDeepLinkTarget,
   RemoteUiModuleId,
-} from "@cobyte/surface-bridge";
+} from "@raylane/surface-bridge";
+import { isBrowserRtcSupported } from "@raylane/surface-bridge/rtc-browser";
 import { Panel, ModuleFrame, isHighRiskCard, type ModuleBridgeData } from "./Panel";
 import { Timeline, isInsideHorizontalScroll } from "./Timeline";
 import { receivedMedia, requestMediaBlob } from "./AttachmentView";
 import { clearOfflineShell, enableOfflineShell } from "./offline";
+import { isRtcWorkerNotice, MainThreadRtcBridge } from "./rtcBridge";
 import {
   forgetHostPushOwnership,
   getNotificationPermission,
@@ -33,7 +35,21 @@ import {
   type RemoteModuleItem,
   type Thread,
   type Tier,
+  type TransportMode,
 } from "./model";
+import {
+  EMPTY_STAGE_STRIP_STATE,
+  clearAllStageStripStorage,
+  deriveRemoteStageStripItems,
+  readHostStageStripState,
+  recordStageStripSelection,
+  removeHostStageStripState,
+  resolveReconnectThreadId,
+  toggleStageStripPin,
+  writeHostStageStripState,
+  type RemoteStageStripItem,
+  type RemoteStageStripPersistedState,
+} from "./stageStrip";
 import "./style.css";
 
 let fragment = location.hash.slice(1);
@@ -47,6 +63,9 @@ const sas = signal("");
 const sasHostLabel = signal("");
 const sasKeyReplaced = signal(false);
 const error = signal("");
+function setError(message: string) {
+  error.value = message;
+}
 const tier = signal<Tier>(matchMedia("(max-width: 720px)").matches ? 1 : 0);
 const theme = signal<"light" | "dark">("light");
 const hosts = signal<HostSummary[]>([]);
@@ -55,6 +74,80 @@ const activeHost = signal<HostSummary | null>(null);
 const shell = signal(emptyShell);
 const selected = signal<string | null>(null);
 const project = signal("");
+const createProject = signal<string | null>(null);
+const creating = signal(false);
+let createId = "";
+type UploadDraft = {
+  files: { id: string; file: File }[];
+  commandId: string;
+  text: string;
+  progress: number | null;
+};
+const uploads = signal(new Map<string, UploadDraft>());
+function updateFiles(key: string, draft?: UploadDraft) {
+  const next = new Map(uploads.value);
+  if (draft) next.set(key, draft);
+  else next.delete(key);
+  uploads.value = next;
+}
+
+// Only resume a previously unlocked tab within its original idle period.
+const idleTimeout = 15 * 60 * 1000;
+const positionKey = "raylane.remote.position";
+type Position = {
+  hostId: string;
+  deviceId: string;
+  project: string;
+  threadId: string | null;
+  expires: number;
+  scroll: number;
+};
+function readPosition(): Position | null {
+  try {
+    const p = JSON.parse(sessionStorage.getItem(positionKey) || "null") as Position | null;
+    return p && p.expires > Date.now() && p.expires <= Date.now() + idleTimeout ? p : null;
+  } catch {
+    return null;
+  }
+}
+let restoring = fragment ? null : readPosition();
+const resuming = signal(!!restoring);
+let listScroll = 0;
+function remember() {
+  const host = activeHost.value;
+  if (!paired.value || !host || tier.value === 0 || restoring || switchingHost.value) return;
+  try {
+    sessionStorage.setItem(
+      positionKey,
+      JSON.stringify({
+        hostId: host.hostId,
+        deviceId: host.deviceId,
+        project: project.value,
+        threadId: selected.value,
+        expires: deadline,
+        scroll: listScroll,
+      } satisfies Position),
+    );
+  } catch {
+    /* Storage may be disabled in private browsers. */
+  }
+}
+function cancelResume() {
+  restoring = null;
+  resuming.value = false;
+  try {
+    sessionStorage.removeItem(positionKey);
+  } catch {
+    /* No persistent tab storage. */
+  }
+}
+function filterProject(id: string) {
+  project.value = id;
+  listScroll = 0;
+  const list = document.querySelector(".threads");
+  if (list) list.scrollTop = 0;
+  remember();
+}
 const status = signal<ConnectionStatus>("Idle");
 const thread = signal<Thread>(emptyThread);
 const outbox = signal<Command[]>([]);
@@ -72,8 +165,23 @@ const pushConfig = signal<HostPushConfig>({
   subscribed: false,
   privacyMode: "redacted",
 });
+const WEBRTC_PREF_KEY = "raylane.remote.webrtc";
+const browserRtcSupported = isBrowserRtcSupported();
+
+function readWebRtcPref(): boolean {
+  try {
+    return localStorage.getItem(WEBRTC_PREF_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+
 const pushNote = signal("");
 const hostAccess = signal<"read" | "chat">("chat");
+const transportMode = signal<TransportMode>("relay");
+const hostWebRtcSupported = signal(false);
+const webRtcPreferred = signal<boolean>(readWebRtcPref());
+const stageStripState = signal<RemoteStageStripPersistedState>(EMPTY_STAGE_STRIP_STATE);
 
 // Keep iPhone Safari / PWA layout pinned cleanly above the virtual keyboard without CLS.
 if (typeof window !== "undefined" && window.visualViewport) {
@@ -94,6 +202,14 @@ if (typeof window !== "undefined" && window.visualViewport) {
 }
 
 let worker: Worker | undefined;
+const rtcBridge = new MainThreadRtcBridge((action, transfer) => {
+  if (!worker) return;
+  if (transfer && transfer.length > 0) {
+    worker.postMessage(action, transfer);
+  } else {
+    worker.postMessage(action);
+  }
+});
 let expireTimer: number | undefined;
 let nextFrame = 0;
 let pendingThread: Thread | undefined;
@@ -103,6 +219,43 @@ const pendingDraftClears = new Map<
   string,
   { hostId: string; threadId: string; clearQuote: () => void }
 >();
+const stageStripByHost = new Map<string, RemoteStageStripPersistedState>();
+let hasAttemptedReconnectTakeover = false;
+
+function clearStageStripMemory(hostId?: string) {
+  if (!hostId) {
+    stageStripByHost.clear();
+    stageStripState.value = EMPTY_STAGE_STRIP_STATE;
+    hasAttemptedReconnectTakeover = false;
+    return;
+  }
+  stageStripByHost.delete(hostId);
+  if (activeHost.value?.hostId === hostId) {
+    stageStripState.value = EMPTY_STAGE_STRIP_STATE;
+  }
+}
+
+function commitStageStripState(next: RemoteStageStripPersistedState) {
+  stageStripState.value = next;
+  const hostId = activeHost.value?.hostId;
+  if (!hostId) return;
+  stageStripByHost.set(hostId, next);
+  writeHostStageStripState(hostId, next, tier.value);
+}
+
+function loadStageStripForHost(hostId: string, hostTier: Tier) {
+  const next =
+    hostTier === 0
+      ? (stageStripByHost.get(hostId) ?? EMPTY_STAGE_STRIP_STATE)
+      : readHostStageStripState(hostId, hostTier);
+  stageStripByHost.set(hostId, next);
+  stageStripState.value = next;
+  hasAttemptedReconnectTakeover = false;
+}
+
+function toggleStagePin(threadId: string) {
+  commitStageStripState(toggleStageStripPin(stageStripState.value, threadId));
+}
 
 function draftKey(hostId: string | undefined, threadId: string): string {
   return `${hostId ?? ""}\0${threadId}`;
@@ -126,16 +279,37 @@ function applyTheme(next: "light" | "dark") {
   if (meta) meta.setAttribute("content", next === "dark" ? "#0f171d" : "#152c38");
 }
 
+function toggleWebRtcPreference() {
+  const next = !webRtcPreferred.value;
+  webRtcPreferred.value = next;
+  if (tier.value > 0) {
+    try {
+      localStorage.setItem(WEBRTC_PREF_KEY, next ? "1" : "0");
+    } catch {
+      // Ignore storage quota / privacy mode failures.
+    }
+  }
+  drive({ type: "rtc.pref", enabled: next, supported: browserRtcSupported });
+  activity();
+}
+
 function drive(action: Action) {
   if (!worker) {
     worker = new Worker(new URL("./remote.worker.ts", import.meta.url), { type: "module" });
     worker.onmessage = (e: MessageEvent<Notice>) => receive(e.data);
     worker.onerror = () => {
+      if (resuming.value) cancelResume();
       busy.value = false;
       switchingHost.value = false;
       error.value = "The secure worker could not complete the request.";
     };
+    worker.postMessage({
+      type: "rtc.pref",
+      enabled: webRtcPreferred.value,
+      supported: browserRtcSupported,
+    } satisfies Action);
   }
+  // oxlint-disable-next-line unicorn/require-post-message-target-origin -- Web Worker postMessage does not accept a targetOrigin argument
   worker.postMessage(action);
 }
 
@@ -145,11 +319,12 @@ function activity() {
     lock("Locked after 15 minutes of inactivity.");
     return;
   }
-  deadline = Date.now() + 15 * 60 * 1000;
+  deadline = Date.now() + idleTimeout;
+  remember();
   clearTimeout(expireTimer);
   expireTimer = window.setTimeout(
     () => lock("Locked after 15 minutes of inactivity."),
-    15 * 60 * 1000,
+    idleTimeout,
   );
 }
 
@@ -159,9 +334,18 @@ function clearFrame() {
   pendingThread = undefined;
 }
 
+function resetWriting() {
+  createProject.value = null;
+  createId = "";
+  creating.value = false;
+  uploads.value = new Map();
+  listScroll = 0;
+}
 function clearActiveConversationView() {
+  resetWriting();
   clearFrame();
   pendingDraftClears.clear();
+  hasAttemptedReconnectTakeover = false;
   batch(() => {
     shell.value = emptyShell;
     thread.value = emptyThread;
@@ -175,11 +359,14 @@ function clearActiveConversationView() {
     focusedRequestId.value = null;
     pushNote.value = "";
     hostAccess.value = "chat";
+    transportMode.value = "relay";
+    hostWebRtcSupported.value = false;
   });
 }
 
 function switchHost(hostId: string) {
   if (!hostId || activeHost.value?.hostId === hostId) return;
+  cancelResume();
   clearActiveConversationView();
   switchingHost.value = true;
   busy.value = true;
@@ -189,6 +376,9 @@ function switchHost(hostId: string) {
 }
 
 function lock(reason: string) {
+  cancelResume();
+  resetWriting();
+  rtcBridge.closeAll();
   worker?.terminate();
   worker = undefined;
   fragment = "";
@@ -197,6 +387,7 @@ function lock(reason: string) {
   clearFrame();
   // Always clear in-memory drafts on lock so private or locked drafts cannot leak to another host or user.
   clearHostDrafts();
+  clearStageStripMemory();
   pendingDraftClears.clear();
   batch(() => {
     paired.value = false;
@@ -219,18 +410,26 @@ function lock(reason: string) {
     composerDraft.value = "";
     focusedRequestId.value = null;
     status.value = "Idle";
+    transportMode.value = "relay";
+    hostWebRtcSupported.value = false;
     error.value = reason;
   });
 }
 
 function select(id: string | null) {
   clearFrame();
+  hasAttemptedReconnectTakeover = true;
   thread.value = emptyThread;
   selected.value = id;
   const hostId = activeHost.value?.hostId;
+  if (id) {
+    const meta = shell.value.threads.find((t) => t.id === id);
+    commitStageStripState(recordStageStripSelection(stageStripState.value, id, meta?.updatedAtMs));
+  }
   composerDraft.value = id ? (draftsByThread.get(draftKey(hostId, id)) ?? "") : "";
   openPanel.value = false;
   if (!id) focusedRequestId.value = null;
+  remember();
   drive({ type: "select", id, ...(hostId ? { hostId } : {}) });
 }
 
@@ -280,6 +479,10 @@ function applyThread(time: number) {
 }
 
 function receive(msg: Notice) {
+  if (isRtcWorkerNotice(msg)) {
+    rtcBridge.handle(msg);
+    return;
+  }
   switch (msg.type) {
     case "sas":
       busy.value = false;
@@ -292,6 +495,7 @@ function receive(msg: Notice) {
       activity();
       break;
     case "paired":
+      resuming.value = false;
       clearActiveConversationView();
       batch(() => {
         paired.value = true;
@@ -305,6 +509,7 @@ function receive(msg: Notice) {
         addingHost.value = false;
         error.value = "";
       });
+      loadStageStripForHost(msg.host.hostId, msg.tier);
       fragment = "";
       drive({ type: "visible", active: !document.hidden });
       activity();
@@ -316,6 +521,19 @@ function receive(msg: Notice) {
       applyDeepLinkIfReady();
       break;
     case "hosts":
+      if (restoring && !paired.value && !fragment && !busy.value) {
+        const target = restoring;
+        if (
+          msg.items.some((h) => h.hostId === target.hostId && h.deviceId === target.deviceId) &&
+          target.expires > Date.now()
+        ) {
+          hosts.value = msg.items;
+          hostsLoaded.value = true;
+          start({ type: "resume", hostId: target.hostId });
+          break;
+        }
+        cancelResume();
+      }
       batch(() => {
         hosts.value = msg.items;
         hostsLoaded.value = true;
@@ -325,6 +543,8 @@ function receive(msg: Notice) {
       break;
     case "host.removed":
       clearHostDrafts(msg.hostId);
+      clearStageStripMemory(msg.hostId);
+      removeHostStageStripState(msg.hostId);
       forgetHostPushOwnership(msg.hostId);
       batch(() => {
         hosts.value = msg.items;
@@ -336,8 +556,53 @@ function receive(msg: Notice) {
       break;
     case "shell":
       shell.value = msg.value;
+      if (restoring && (msg.value.seq || msg.value.projects.length || msg.value.threads.length)) {
+        const p = restoring;
+        restoring = null;
+        if (
+          !pendingDeepLink.value &&
+          p.hostId === activeHost.value?.hostId &&
+          p.deviceId === activeHost.value.deviceId
+        ) {
+          project.value =
+            p.project === "__active__" || msg.value.projects.some((i) => i.id === p.project)
+              ? p.project
+              : "";
+          listScroll = p.scroll || 0;
+          if (msg.value.threads.some((t) => t.id === p.threadId)) select(p.threadId);
+          remember();
+        }
+      }
+      if (
+        project.value &&
+        project.value !== "__active__" &&
+        !msg.value.projects.some((p) => p.id === project.value)
+      )
+        filterProject("");
       if (selected.value && !msg.value.threads.some((t) => t.id === selected.value)) select(null);
       applyDeepLinkIfReady();
+      if (
+        !hasAttemptedReconnectTakeover &&
+        !selected.value &&
+        !pendingDeepLink.value &&
+        msg.value.threads.length > 0
+      ) {
+        hasAttemptedReconnectTakeover = true;
+        const reconnectId = resolveReconnectThreadId(msg.value.threads, stageStripState.value);
+        if (reconnectId) select(reconnectId);
+      } else if (selected.value) {
+        const currentRow = msg.value.threads.find((t) => t.id === selected.value);
+        if (
+          currentRow &&
+          !currentRow.running &&
+          typeof currentRow.updatedAtMs === "number" &&
+          currentRow.updatedAtMs > (stageStripState.value.seenCompletedAtById?.[currentRow.id] ?? 0)
+        ) {
+          commitStageStripState(
+            recordStageStripSelection(stageStripState.value, currentRow.id, currentRow.updatedAtMs),
+          );
+        }
+      }
       break;
     case "thread":
       if (msg.id === selected.value) {
@@ -345,6 +610,37 @@ function receive(msg: Notice) {
         if (!nextFrame) nextFrame = requestAnimationFrame(applyThread);
       }
       break;
+    case "created":
+      if (createId === msg.commandId) {
+        filterProject(createProject.value || "");
+        createProject.value = null;
+        creating.value = false;
+        createId = "";
+        select(msg.threadId);
+      }
+      break;
+    case "writeFailed":
+    case "filesSent":
+    case "upload": {
+      if (msg.type === "writeFailed" && createId === msg.commandId) {
+        creating.value = false;
+        error.value = msg.message;
+      }
+      for (const [key, draft] of uploads.value) {
+        if (draft.commandId !== msg.commandId) continue;
+        if (msg.type === "filesSent") {
+          updateFiles(key);
+          draftsByThread.delete(key);
+          if (selected.value && draftKey(activeHost.value?.hostId, selected.value) === key) {
+            composerDraft.value = "";
+          }
+        } else {
+          updateFiles(key, { ...draft, progress: msg.type === "upload" ? msg.progress : null });
+          if (msg.type === "writeFailed") error.value = msg.message;
+        }
+      }
+      break;
+    }
     case "outbox":
       outbox.value = msg.items;
       break;
@@ -371,6 +667,13 @@ function receive(msg: Notice) {
     case "status":
       status.value = msg.value;
       break;
+    case "transport":
+      batch(() => {
+        transportMode.value = msg.mode;
+        hostWebRtcSupported.value = msg.hostSupported;
+        webRtcPreferred.value = msg.enabled;
+      });
+      break;
     case "media":
       receivedMedia(msg);
       break;
@@ -392,6 +695,7 @@ function receive(msg: Notice) {
       lock(msg.reason);
       break;
     case "error":
+      if (resuming.value) cancelResume();
       busy.value = false;
       switchingHost.value = false;
       error.value = msg.message;
@@ -406,9 +710,23 @@ document.addEventListener("visibilitychange", () => {
   else if (worker) drive({ type: "visible", active: !document.hidden });
 });
 addEventListener("online", () => {
-  if (paired.value) drive({ type: "refresh" });
+  if (paired.value) {
+    if (webRtcPreferred.value && browserRtcSupported) {
+      drive({ type: "rtc.pref", enabled: true, supported: browserRtcSupported });
+    }
+    drive({ type: "refresh" });
+  }
 });
-addEventListener("pagehide", () => lock(""));
+window.addEventListener("pagehide", (event) => {
+  remember();
+  if (!event.persisted) {
+    rtcBridge.closeAll();
+    worker?.terminate();
+  }
+});
+addEventListener("pageshow", () => {
+  if (deadline && Date.now() >= deadline) lock("Locked after 15 minutes of inactivity.");
+});
 addEventListener("hashchange", () => {
   const invite = location.hash.slice(1);
   if (!invite) return;
@@ -428,14 +746,20 @@ if (!fragment && typeof indexedDB !== "undefined") {
   void (async () => {
     if (
       indexedDB.databases &&
-      !(await indexedDB.databases()).some((d) => d.name === "cobyte-remote")
+      !(await indexedDB.databases()).some((d) => d.name === "raylane-remote")
     ) {
+      cancelResume();
       hostsLoaded.value = true;
       return;
     }
     drive({ type: "hosts.list" });
-  })();
+  })().catch(() => {
+    cancelResume();
+    hostsLoaded.value = true;
+    error.value = "Saved device storage unavailable.";
+  });
 } else {
+  cancelResume();
   hostsLoaded.value = true;
 }
 
@@ -444,6 +768,8 @@ function start(action: Action) {
   error.value = "";
   if (action.type === "forget" || (action.type === "begin" && action.tier === 0)) {
     clearHostDrafts();
+    clearStageStripMemory();
+    clearAllStageStripStorage();
     void clearOfflineShell()
       .then(() => {
         drive(action);
@@ -536,7 +862,7 @@ function Pair() {
     <main class="pair">
       <div class="brand">
         <img src="./icon.svg" width="36" height="36" alt="" />
-        <strong>CoByte</strong>
+        <strong>Raylane</strong>
       </div>
       <div class="pair-content">
         <h1>{sas.value ? "Compare pairing codes" : "Connect to your host"}</h1>
@@ -865,13 +1191,198 @@ function HostApprovalsBanner() {
   );
 }
 
+function AttachmentChip({
+  file,
+  disabled,
+  remove,
+}: {
+  file: File;
+  disabled: boolean;
+  remove: () => void;
+}) {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) {
+      setUrl("");
+      return;
+    }
+    const src = URL.createObjectURL(file);
+    setUrl(src);
+    return () => URL.revokeObjectURL(src);
+  }, [file]);
+  return (
+    <button type="button" disabled={disabled} onClick={remove} aria-label={"Remove " + file.name}>
+      {url && <img src={url} alt="" />}
+      <span>{file.name}</span> ×
+    </button>
+  );
+}
+
+const STAGE_LONG_PRESS_MS = 450;
+
+function StageStripDroplet({
+  item,
+  disabled,
+  onSelect,
+  onTogglePin,
+}: {
+  item: RemoteStageStripItem;
+  disabled: boolean;
+  onSelect: (threadId: string) => void;
+  onTogglePin: (threadId: string) => void;
+}) {
+  const timerRef = useRef<number | null>(null);
+  const pressRef = useRef<{ x: number; y: number; triggered: boolean } | null>(null);
+
+  const cancelLongPress = () => {
+    if (timerRef.current !== null) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+
+  useEffect(() => () => cancelLongPress(), []);
+
+  return (
+    <div
+      class={
+        "stage-droplet" + (item.selected ? " is-selected" : "") + (item.pinned ? " is-pinned" : "")
+      }
+      data-thread-id={item.id}
+      data-beacon={item.beacon}
+    >
+      <button
+        type="button"
+        role="tab"
+        aria-selected={item.selected}
+        disabled={disabled}
+        class="stage-droplet-trigger"
+        onPointerDown={(e) => {
+          if (disabled || e.button !== 0) return;
+          pressRef.current = { x: e.clientX, y: e.clientY, triggered: false };
+          cancelLongPress();
+          timerRef.current = window.setTimeout(() => {
+            timerRef.current = null;
+            if (pressRef.current) pressRef.current.triggered = true;
+            onTogglePin(item.id);
+          }, STAGE_LONG_PRESS_MS);
+        }}
+        onPointerMove={(e) => {
+          const origin = pressRef.current;
+          if (!origin || timerRef.current === null) return;
+          if (Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > 8) {
+            cancelLongPress();
+          }
+        }}
+        onPointerUp={cancelLongPress}
+        onPointerCancel={cancelLongPress}
+        onPointerLeave={cancelLongPress}
+        onClick={() => {
+          if (pressRef.current?.triggered) {
+            pressRef.current = null;
+            return;
+          }
+          pressRef.current = null;
+          if (!item.selected) onSelect(item.id);
+        }}
+      >
+        <span class={"stage-dot stage-dot-" + item.beacon} aria-hidden="true" />
+        <span class="stage-droplet-title">{item.title}</span>
+      </button>
+      {(item.selected || item.pinned) && (
+        <button
+          type="button"
+          class={"stage-pin-btn" + (item.pinned ? " is-pinned" : "")}
+          disabled={disabled}
+          aria-pressed={item.pinned}
+          aria-label={item.pinned ? `Unpin ${item.title}` : `Pin ${item.title}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onTogglePin(item.id);
+          }}
+        >
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.65"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9.5 2.5L13.5 6.5L10.5 9.5L10.5 11.5L4.5 5.5L6.5 5.5Z" />
+            <path d="M7 9L2.5 13.5" />
+          </svg>
+        </button>
+      )}
+    </div>
+  );
+}
+
+function StageStrip({ variant = "detail" }: { variant?: "detail" | "aside" }) {
+  const activeId = selected.value;
+  const items = deriveRemoteStageStripItems({
+    threads: shell.value.threads,
+    hostApprovals: shell.value.hostApprovals,
+    pendingApprovalThreadIds: activeId && thread.value.cards.length > 0 ? [activeId] : undefined,
+    selectedThreadId: activeId,
+    persisted: stageStripState.value,
+  });
+  if (items.length === 0) return null;
+
+  return (
+    <div
+      class={"stage-strip" + (variant === "aside" ? " stage-strip-aside" : "")}
+      data-testid="remote-stage-strip"
+      data-hscroll="true"
+    >
+      <div
+        class="stage-strip-track"
+        data-hscroll="true"
+        role="tablist"
+        aria-label="Active cockpit sessions"
+      >
+        {items.map((item) => (
+          <StageStripDroplet
+            key={item.id}
+            item={item}
+            disabled={switchingHost.value}
+            onSelect={select}
+            onTogglePin={toggleStagePin}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Conversation() {
   const id = selected.value;
   const [quote, setQuote] = useState<string>("");
   const [tiersOpen, setTiersOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const photoRef = useRef<HTMLInputElement>(null);
+  const fileKey = draftKey(activeHost.value?.hostId, id ?? "");
+  const upload = uploads.value.get(fileKey);
+  const sendingFiles = upload?.progress != null;
+  const [picking, setPicking] = useState(false);
+  const sendingRef = useRef(false);
+  useEffect(() => {
+    if (sendingRef.current && !upload) setQuote("");
+    sendingRef.current = sendingFiles;
+  }, [upload, sendingFiles]);
 
-  if (!id) return <div class="empty">Select a conversation</div>;
+  if (!id) {
+    return (
+      <>
+        <StageStrip />
+        <div class="empty">Select a conversation</div>
+      </>
+    );
+  }
   const draft = composerDraft.value;
   const threadMeta = shell.value.threads.find((t) => t.id === id);
   const title = threadMeta?.title;
@@ -913,11 +1424,53 @@ function Conversation() {
     composerDraft.value = next;
   }
 
+  function pickFiles(input: HTMLInputElement) {
+    const added = Array.from(input.files ?? []);
+    input.value = "";
+    setPicking(false);
+    if (!added.length || readOnly || sendingFiles) return;
+    if (added.some((f) => f.size === 0 || f.size > 25 * 1024 * 1024)) {
+      setError("Choose non-empty files up to 25 MiB each.");
+      return;
+    }
+    updateFiles(fileKey, {
+      files: [
+        ...(upload?.files ?? []),
+        ...added.map((file) => ({ id: crypto.randomUUID(), file })),
+      ],
+      commandId: "",
+      text: "",
+      progress: null,
+    });
+  }
   function submit(e: Event) {
     e.preventDefault();
     const body = draft.trim();
-    if (!body || !id || switchingHost.value) return;
+    if (
+      (!body && !upload) ||
+      !id ||
+      readOnly ||
+      switchingHost.value ||
+      uploads.value.get(fileKey)?.progress != null
+    )
+      return;
     const text = quote ? `> ${quote}\n\n${body}` : body;
+    if (upload && activeHost.value) {
+      const commandId =
+        upload.commandId && upload.text === text ? upload.commandId : crypto.randomUUID();
+      updateFiles(fileKey, { ...upload, commandId, text, progress: 0 });
+      setError("");
+      setPicking(false);
+      drive({
+        type: "sendFiles",
+        hostId: activeHost.value.hostId,
+        threadId: id,
+        files: upload.files.map(({ file }) => file),
+        text,
+        commandId,
+      });
+      return;
+    }
     // Keep the draft intact until the worker confirms local outbox persistence (`outbox.enqueued`).
     send({ op: "message.send", args: { threadId: id, commandId: crypto.randomUUID(), text } }, () =>
       setQuote(""),
@@ -958,6 +1511,7 @@ function Conversation() {
           ☰
         </button>
       </header>
+      <StageStrip />
       <HostApprovalsBanner />
       {(activeModel || activeCoordinator) && (
         <div class="runtime-strip" data-testid="remote-runtime-strip">
@@ -1197,7 +1751,63 @@ function Conversation() {
           Media
         </button>
       </div>
+      {upload && (
+        <div class="file-chips" data-hscroll="true">
+          {upload.files.map(({ id: fileId, file }) => (
+            <AttachmentChip
+              key={fileId}
+              file={file}
+              disabled={sendingFiles}
+              remove={() => {
+                const files = upload.files.filter((entry) => entry.id !== fileId);
+                updateFiles(
+                  fileKey,
+                  files.length ? { files, commandId: "", text: "", progress: null } : undefined,
+                );
+              }}
+            />
+          ))}
+          {sendingFiles && <strong role="status">{upload.progress}%</strong>}
+        </div>
+      )}
+      {picking && (
+        <div class="file-chips" aria-label="Attach">
+          <button type="button" onClick={() => photoRef.current?.click()}>
+            Photos
+          </button>
+          <button type="button" onClick={() => fileRef.current?.click()}>
+            Files
+          </button>
+        </div>
+      )}
+      <input
+        hidden
+        type="file"
+        multiple
+        ref={fileRef}
+        aria-label="Choose files"
+        onChange={(e) => pickFiles(e.currentTarget)}
+      />
+      <input
+        hidden
+        type="file"
+        multiple
+        accept="image/*"
+        ref={photoRef}
+        aria-label="Choose photos"
+        onChange={(e) => pickFiles(e.currentTarget)}
+      />
       <form class="composer" onSubmit={submit}>
+        <button
+          type="button"
+          class="attach-btn"
+          aria-label="Attach photos or files"
+          aria-expanded={picking}
+          disabled={sendingFiles || readOnly || switchingHost.value}
+          onClick={() => setPicking(!picking)}
+        >
+          {picking ? "×" : "+"}
+        </button>
         <button
           type="button"
           class="slash-btn"
@@ -1211,12 +1821,16 @@ function Conversation() {
           ref={inputRef}
           aria-label="Message"
           value={draft}
-          disabled={switchingHost.value}
+          disabled={switchingHost.value || readOnly || sendingFiles}
           onInput={(e) => updateDraft(e.currentTarget.value)}
-          placeholder="Message your host…"
+          placeholder={readOnly ? "Read-only device" : "Message your host…"}
           maxLength={16384}
         />
-        <button type="submit" class="primary" disabled={switchingHost.value || !draft.trim()}>
+        <button
+          type="submit"
+          class="primary"
+          disabled={switchingHost.value || readOnly || sendingFiles || (!draft.trim() && !upload)}
+        >
           Send
         </button>
       </form>
@@ -1370,8 +1984,15 @@ function DeviceSheet() {
         <section class="sheet-section">
           <h3>Paired hosts ({hosts.value.length || 1})</h3>
           <p class="sheet-meta">
-            Active: <strong>{currentHost?.label ?? "CoByte Host"}</strong> ·{" "}
+            Active: <strong>{currentHost?.label ?? "Raylane Host"}</strong> ·{" "}
             {["Private tab (0 bytes)", "Light storage", "Offline storage"][tier.value]}
+          </p>
+          <p class="sheet-meta">
+            Route:{" "}
+            <strong>{transportMode.value === "webrtc" ? "WebRTC P2P (E2EE)" : "Relay E2EE"}</strong>
+            {transportMode.value === "relay" && webRtcPreferred.value && !hostWebRtcSupported.value
+              ? " · Host WebRTC off"
+              : ""}
           </p>
           {shell.value.hostDefaults && (
             <p class="sheet-meta">
@@ -1403,11 +2024,20 @@ function DeviceSheet() {
             <button type="button" onClick={() => (addingHost.value = !addingHost.value)}>
               {addingHost.value ? "Cancel add host" : "+ Add host"}
             </button>
+            {browserRtcSupported && (
+              <button
+                type="button"
+                aria-pressed={webRtcPreferred.value}
+                onClick={() => toggleWebRtcPreference()}
+              >
+                WebRTC P2P: {webRtcPreferred.value ? "On" : "Off"}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => applyTheme(theme.value === "dark" ? "light" : "dark")}
             >
-              Theme: {theme.value === "dark" ? "CoByte Night" : "Light"}
+              Theme: {theme.value === "dark" ? "Raylane Night" : "Light"}
             </button>
             <button type="button" onClick={() => lock("Device locked.")}>
               Lock device
@@ -1591,10 +2221,39 @@ function DeviceSheet() {
 function Workspace() {
   const [edgeOffset, setEdgeOffset] = useState(0);
   const edgeStartRef = useRef<{ x: number; y: number } | null>(null);
-  const threads = shell.value.threads.filter((t) => {
-    if (project.value === "__active__") return t.running;
-    return !project.value || t.projectId === project.value;
-  });
+  const snapshot = shell.value;
+  const list = useRef<HTMLDivElement>(null);
+  const tabs = useRef<HTMLDivElement>(null);
+  const projects = useMemo(() => {
+    const latest = new Map<string, number>();
+    snapshot.threads.forEach((t, i) =>
+      latest.set(t.projectId, Math.max(latest.get(t.projectId) ?? -Infinity, t.updatedAtMs ?? -i)),
+    );
+    return [...snapshot.projects].sort(
+      (a, b) => (latest.get(b.id) ?? -Infinity) - (latest.get(a.id) ?? -Infinity),
+    );
+  }, [snapshot]);
+  useEffect(() => {
+    if (!selected.value && list.current) {
+      list.current.scrollTo({ top: listScroll, behavior: "instant" });
+      tabs.current
+        ?.querySelector('[aria-selected="true"]')
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  }, [selected.value, project.value, activeHost.value?.hostId, !!snapshot.threads.length]);
+  useEffect(() => {
+    if (createProject.value !== null) {
+      document
+        .querySelector('.project-options [aria-pressed="true"]')
+        ?.scrollIntoView({ block: "nearest" });
+    }
+  }, [createProject.value !== null]);
+  const threads = [...snapshot.threads]
+    .sort((a, b) => (b.updatedAtMs ?? 0) - (a.updatedAtMs ?? 0))
+    .filter((t) => {
+      if (project.value === "__active__") return t.running;
+      return !project.value || t.projectId === project.value;
+    });
   const currentHost = activeHost.value;
 
   return (
@@ -1602,7 +2261,7 @@ function Workspace() {
       <nav>
         <div class="brand">
           <img src="./icon.svg" width="32" height="32" alt="" />
-          <strong>CoByte</strong>
+          <strong>Raylane</strong>
         </div>
         {hosts.value.length > 1 && tier.value > 0 ? (
           <label class="nav-host">
@@ -1620,25 +2279,25 @@ function Workspace() {
             </select>
           </label>
         ) : (
-          <p class="nav-host-pill">{currentHost?.label ?? "CoByte Host"} · E2EE</p>
+          <p class="nav-host-pill">{currentHost?.label ?? "Raylane Host"} · E2EE</p>
         )}
         <h2>Projects</h2>
-        <button type="button" aria-pressed={!project.value} onClick={() => (project.value = "")}>
+        <button type="button" aria-pressed={!project.value} onClick={() => filterProject("")}>
           All conversations
         </button>
         <button
           type="button"
           aria-pressed={project.value === "__active__"}
-          onClick={() => (project.value = "__active__")}
+          onClick={() => filterProject("__active__")}
         >
           Active running
         </button>
-        {shell.value.projects.map((p) => (
+        {projects.map((p) => (
           <button
             type="button"
             aria-pressed={project.value === p.id}
             key={p.id}
-            onClick={() => (project.value = p.id)}
+            onClick={() => filterProject(p.id)}
           >
             {p.title}
           </button>
@@ -1657,9 +2316,29 @@ function Workspace() {
           <div class="aside-title">
             <h2>Conversations</h2>
             <small>
-              {currentHost?.label ?? "CoByte"} · {status.value}
+              {currentHost?.label ?? "Raylane"} · {status.value} ·{" "}
+              {transportMode.value === "webrtc" ? "P2P" : "Relay"}
             </small>
           </div>
+          {status.value === "Offline (cached)" && (
+            <button type="button" onClick={() => drive({ type: "refresh" })}>
+              Retry
+            </button>
+          )}
+          <button
+            class="new-thread primary"
+            type="button"
+            aria-label="New conversation"
+            disabled={hostAccess.value === "read" || switchingHost.value || !projects.length}
+            onClick={() => {
+              createProject.value =
+                projects.find((p) => p.id === project.value)?.id ?? projects[0]?.id ?? "";
+              createId = "";
+              error.value = "";
+            }}
+          >
+            + New
+          </button>
           {hosts.value.length > 1 && tier.value > 0 && (
             <select
               class="mobile-host"
@@ -1683,12 +2362,13 @@ function Workspace() {
             ☰
           </button>
         </header>
-        <div class="project-pills" role="tablist" aria-label="Project filter pills">
+        <StageStrip variant="aside" />
+        <div ref={tabs} class="project-pills" role="tablist" aria-label="Project filter pills">
           <button
             type="button"
             role="tab"
             aria-selected={!project.value}
-            onClick={() => (project.value = "")}
+            onClick={() => filterProject("")}
           >
             All
           </button>
@@ -1696,38 +2376,30 @@ function Workspace() {
             type="button"
             role="tab"
             aria-selected={project.value === "__active__"}
-            onClick={() => (project.value = "__active__")}
+            onClick={() => filterProject("__active__")}
           >
             Active
           </button>
-          {shell.value.projects.map((p) => (
+          {projects.map((p) => (
             <button
               type="button"
               role="tab"
               key={p.id}
               aria-selected={project.value === p.id}
-              onClick={() => (project.value = p.id)}
+              onClick={() => filterProject(p.id)}
             >
               {p.title}
             </button>
           ))}
         </div>
-        <select
-          class="mobile-project"
-          aria-label="Filter project"
-          value={project.value}
-          onChange={(e) => (project.value = e.currentTarget.value)}
-        >
-          <option value="">All projects</option>
-          <option value="__active__">Active running</option>
-          {shell.value.projects.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.title}
-            </option>
-          ))}
-        </select>
         <HostApprovalsBanner />
-        <div class="threads">
+        <div
+          class="threads"
+          ref={list}
+          onScroll={(e) => {
+            if (!selected.value) listScroll = e.currentTarget.scrollTop;
+          }}
+        >
           {threads.map((t) => (
             <button
               type="button"
@@ -1795,6 +2467,72 @@ function Workspace() {
       >
         <Conversation key={selected.value ?? ""} />
       </section>
+      {createProject.value !== null && (
+        <div
+          class="shade"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !creating.value) createProject.value = null;
+          }}
+        >
+          <section
+            class="sheet project-picker"
+            role="dialog"
+            aria-modal="true"
+            aria-label="New conversation"
+          >
+            <header>
+              <h2>New conversation</h2>
+              <button
+                type="button"
+                disabled={creating.value}
+                onClick={() => (createProject.value = null)}
+              >
+                Cancel
+              </button>
+            </header>
+            <div class="project-options" aria-label="Choose project">
+              {projects.map((p) => (
+                <button
+                  type="button"
+                  key={p.id}
+                  aria-pressed={createProject.value === p.id}
+                  disabled={creating.value}
+                  onClick={() => {
+                    if (createProject.value !== p.id) createId = "";
+                    createProject.value = p.id;
+                  }}
+                >
+                  <span>{p.title}</span>
+                  {createProject.value === p.id && " ✓"}
+                </button>
+              ))}
+            </div>
+            <button
+              class="primary"
+              type="button"
+              disabled={
+                creating.value ||
+                hostAccess.value === "read" ||
+                !projects.some((p) => p.id === createProject.value)
+              }
+              onClick={() => {
+                if (creating.value || !currentHost || !createProject.value) return;
+                creating.value = true;
+                createId ||= crypto.randomUUID();
+                error.value = "";
+                drive({
+                  type: "newThread",
+                  hostId: currentHost.hostId,
+                  projectId: createProject.value,
+                  commandId: createId,
+                });
+              }}
+            >
+              {creating.value ? "Creating…" : "Create conversation"}
+            </button>
+          </section>
+        </div>
+      )}
       {openPanel.value && <DeviceSheet />}
       {error.value && (
         <div role="alert" class="toast">
@@ -1809,6 +2547,12 @@ function Workspace() {
 }
 
 function App() {
+  if (resuming.value)
+    return (
+      <main class="resume-state" role="status">
+        Connecting…
+      </main>
+    );
   return paired.value ? <Workspace /> : <Pair />;
 }
 

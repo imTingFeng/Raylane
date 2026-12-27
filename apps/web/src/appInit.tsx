@@ -2,9 +2,9 @@ import {
   scopedThreadKey,
   scopeProjectRef,
   scopeThreadRef,
-} from "@cobyte/client-runtime/environment";
-import type { ScopedThreadRef } from "@cobyte/contracts";
-import type { ClientSettings } from "@cobyte/contracts/settings";
+} from "@raylane/client-runtime/environment";
+import type { ScopedThreadRef } from "@raylane/contracts";
+import type { ClientSettings } from "@raylane/contracts/settings";
 import { createBrowserHistory, createHashHistory } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 

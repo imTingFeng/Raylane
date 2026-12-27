@@ -1,4 +1,4 @@
-import { MessageId, type RuntimeRequestId, type ThreadId } from "@cobyte/contracts";
+import { MessageId, type RuntimeRequestId, type ThreadId } from "@raylane/contracts";
 
 const INITIAL_PREFIX = "message:delegated-task-question:";
 const CATCHUP_PREFIX = "message:delegated-task-question-catchup:";

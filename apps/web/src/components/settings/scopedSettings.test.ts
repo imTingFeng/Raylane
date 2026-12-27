@@ -6,11 +6,11 @@ import {
   ProviderInstanceId,
   type ServerSettings,
   type ServerSettingsPatch,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { applyServerSettingsPatch } from "@cobyte/shared/serverSettings";
+import { applyServerSettingsPatch } from "@raylane/shared/serverSettings";
 import * as Cause from "effect/Cause";
-import { resolveWorktreeCleanup } from "@cobyte/shared/projectSettings";
+import { resolveWorktreeCleanup } from "@raylane/shared/projectSettings";
 
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import {
@@ -283,7 +283,7 @@ describe("scoped settings writes", () => {
     const unsupported = [
       {
         label: server.label,
-        message: "This environment does not support this setting. Update CoByte on it.",
+        message: "This environment does not support this setting. Update Raylane on it.",
       },
     ];
 

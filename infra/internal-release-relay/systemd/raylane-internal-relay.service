@@ -1,0 +1,26 @@
+[Unit]
+Description=Raylane Internal Release Relay
+Documentation=https://github.com/imTingFeng/Raylane
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=raylane-relay
+Group=raylane-relay
+WorkingDirectory=/opt/raylane-internal-release-relay
+# Store only SHA-256 digests (INTERNAL_RELAY_*_SHA256*) in this file—never plaintext tokens.
+EnvironmentFile=/etc/raylane-internal-release-relay.env
+ExecStart=/usr/bin/node /opt/raylane-internal-release-relay/server.mjs
+Restart=on-failure
+RestartSec=5
+
+# Sandboxing
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/raylane-internal-release-relay
+
+[Install]
+WantedBy=multi-user.target

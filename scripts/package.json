@@ -1,5 +1,5 @@
 {
-  "name": "@cobyte/scripts",
+  "name": "@raylane/scripts",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,16 +8,16 @@
     "test": "vp test run --config ../vite.config.ts --dir ."
   },
   "dependencies": {
-    "@cobyte/contracts": "workspace:*",
-    "@cobyte/plugin-kernel": "workspace:*",
-    "@cobyte/plugin-sdk": "workspace:*",
-    "@cobyte/provider-testing": "workspace:*",
-    "@cobyte/shared": "workspace:*",
-    "@cobyte/tailscale": "workspace:*",
     "@e2e-dev/web": "0.15.5",
     "@effect/platform-node": "catalog:",
     "@electron/asar": "^4.3.0",
     "@electron/osx-sign": "2.7.0",
+    "@raylane/contracts": "workspace:*",
+    "@raylane/plugin-kernel": "workspace:*",
+    "@raylane/plugin-sdk": "workspace:*",
+    "@raylane/provider-testing": "workspace:*",
+    "@raylane/shared": "workspace:*",
+    "@raylane/tailscale": "workspace:*",
     "e2e": "0.24.0",
     "effect": "catalog:",
     "playwright-core": "1.64.1",

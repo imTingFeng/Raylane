@@ -1,14 +1,14 @@
 // @effect-diagnostics-next-line nodeBuiltinImport:off - Effect's symlink has no type argument, and Windows needs a junction to link without elevation.
 import * as NodeFSP from "node:fs/promises";
 
-import type { AntigravityAuthMethod, ProviderInstanceId } from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import type { AntigravityAuthMethod, ProviderInstanceId } from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import {
   resolveNodeExecutable,
   nodeRuntimeUnavailableMessage,
   type SelfInvocation,
-} from "@cobyte/shared/nodeRuntime";
-import { ACP_MCP_CALL_LAUNCHER } from "@cobyte/provider-acp/server/adapter";
+} from "@raylane/shared/nodeRuntime";
+import { ACP_MCP_CALL_LAUNCHER } from "@raylane/provider-acp/server/adapter";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Hex from "effect/encoding/Hex";
@@ -24,8 +24,8 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as AcpErrors from "effect-acp/errors";
 
 import { windowsElectronBrowserProbe } from "./windowsElectronBrowserProbe.ts";
-import { collectUint8StreamText } from "@cobyte/provider-core/server/collectStreamText";
-import type * as AcpSessionRuntime from "@cobyte/provider-acp/server/AcpSessionRuntime";
+import { collectUint8StreamText } from "@raylane/provider-core/server/collectStreamText";
+import type * as AcpSessionRuntime from "@raylane/provider-acp/server/AcpSessionRuntime";
 import {
   antigravityUserSkillDirectories,
   resolveAntigravityUserHome,
@@ -33,7 +33,7 @@ import {
 
 export const ANTIGRAVITY_AUTH_STDOUT_PREFIX =
   "Open the following link to authenticate the ACP server: ";
-export const ANTIGRAVITY_AUTH_BROWSER_MARKER = "__T3_ANTIGRAVITY_AUTH_URL__";
+export const ANTIGRAVITY_AUTH_BROWSER_MARKER = "__RAYLANE_ANTIGRAVITY_AUTH_URL__";
 export const ANTIGRAVITY_SIGN_IN_REQUIRED_MESSAGE =
   "Sign in to Antigravity in Settings before you continue.";
 
@@ -64,7 +64,7 @@ const browserHelperSource =
   `process.stderr.on("error",()=>process.exit(0)).write(` +
   `"${ANTIGRAVITY_AUTH_BROWSER_MARKER}"+JSON.stringify(process.argv[1])+"\\n",` +
   `()=>process.exit(0))`;
-const browserPreflightUrl = "https://example.invalid/t3-antigravity-browser-preflight";
+const browserPreflightUrl = "https://example.invalid/raylane-antigravity-browser-preflight";
 
 interface BrowserPreflightCacheEntry {
   verified: boolean;
@@ -253,7 +253,7 @@ function antigravityEnvironment(
       : auth.authMethod === "agent-platform" && auth.apiKey
         ? { GOOGLE_API_KEY: auth.apiKey }
         : {};
-  // Each launch unpacks about 1 GB; use T3-owned temp so the driver can reclaim files after force-kill.
+  // Each launch unpacks about 1 GB; use Raylane-owned temp so the driver can reclaim files after force-kill.
   const tempDirectory = runtimeTempDirectory ?? profile.tempDirectory;
   return {
     ...environment,
@@ -378,15 +378,20 @@ const copyAntigravityUserConfigFiles = Effect.fn("copyAntigravityUserConfigFiles
   function* (input: {
     readonly profileDirectory: string;
     readonly userHome: string;
-  }): Effect.fn.Return<void, never, FileSystem.FileSystem | Path.Path> {
+  }): Effect.fn.Return<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const manifestPath = path.join(input.profileDirectory, ".t3-rule-copies.json");
+    const manifestPath = path.join(input.profileDirectory, ".raylane-rule-copies.json");
     const readOptional = (file: string) =>
-      fs.readFileString(file).pipe(Effect.orElseSucceed((): string | undefined => undefined));
+      fs
+        .readFileString(file)
+        .pipe(Effect.catchReason("PlatformError", "NotFound", () => Effect.undefined));
     const manifestText = yield* readOptional(manifestPath);
+    const previous =
+      manifestText ??
+      (yield* readOptional(path.join(input.profileDirectory, ".t3-rule-copies.json")));
     const copies: Record<string, string> = {
-      ...Option.getOrElse(decodeRuleCopies(manifestText), () => ({})),
+      ...Option.getOrElse(decodeRuleCopies(previous), () => ({})),
     };
     for (const segments of antigravityUserConfigFiles) {
       const key = segments.join("/");
@@ -420,13 +425,7 @@ const copyAntigravityUserConfigFiles = Effect.fn("copyAntigravityUserConfigFiles
     }
     const nextManifestText = encodeRuleCopies(copies);
     if (nextManifestText === manifestText) return;
-    yield* fs
-      .writeFileString(manifestPath, nextManifestText)
-      .pipe(
-        Effect.catch((error) =>
-          Effect.logWarning("Antigravity rule copy record could not be written.", { error }),
-        ),
-      );
+    yield* fs.writeFileString(manifestPath, nextManifestText);
   },
 );
 
@@ -474,7 +473,7 @@ export const prepareAntigravityProfile = Effect.fn("prepareAntigravityProfile")(
     helperExecutable.includes("%s")
   ) {
     return yield* authSupportError(
-      "The T3 runtime path cannot be used to suppress Antigravity browser launches.",
+      "The Raylane runtime path cannot be used to suppress Antigravity browser launches.",
     );
   }
 
@@ -644,7 +643,11 @@ export const prepareAntigravityProfile = Effect.fn("prepareAntigravityProfile")(
   }
   yield* linkAntigravityUserConfig({ profileDirectory: geminiHome, userHome, platform });
   if (platform === "win32") {
-    yield* copyAntigravityUserConfigFiles({ profileDirectory: geminiHome, userHome });
+    yield* copyAntigravityUserConfigFiles({ profileDirectory: geminiHome, userHome }).pipe(
+      Effect.catch((error) =>
+        Effect.logWarning("Antigravity rule copy record could not be synchronized.", { error }),
+      ),
+    );
   }
   return profile;
 });
@@ -654,18 +657,18 @@ const ANTIGRAVITY_STANDBY_MCP_CALL_FILENAME = "acp-mcp-call.cmd";
 const ANTIGRAVITY_STANDBY_MCP_CALL_SCRIPT_FILENAME = "acp-mcp-call.mjs";
 
 const ANTIGRAVITY_REBINDABLE_THREAD_ENV_KEYS: ReadonlySet<string> = new Set([
-  "COBYTE_THREAD_ID",
-  "COBYTE_ACP_MCP_ENDPOINT",
-  "COBYTE_ACP_MCP_AUTHORIZATION",
-  "COBYTE_ACP_MCP_NODE",
-  "COBYTE_ACP_MCP_ENTRYPOINT",
-  "COBYTE_ACP_MCP_CALL",
-  "COBYTE_ACP_MCP_CALL_SCRIPT",
+  "RAYLANE_THREAD_ID",
+  "RAYLANE_ACP_MCP_ENDPOINT",
+  "RAYLANE_ACP_MCP_AUTHORIZATION",
+  "RAYLANE_ACP_MCP_NODE",
+  "RAYLANE_ACP_MCP_ENTRYPOINT",
+  "RAYLANE_ACP_MCP_CALL",
+  "RAYLANE_ACP_MCP_CALL_SCRIPT",
 ]);
 
 const STANDBY_STRIPPED_ENV_KEYS: ReadonlySet<string> = new Set([
   ...ANTIGRAVITY_REBINDABLE_THREAD_ENV_KEYS,
-  "COBYTE_ACP_MCP_CONFIG",
+  "RAYLANE_ACP_MCP_CONFIG",
 ]);
 
 const StandbyMcpTargetFile = Schema.Struct({
@@ -679,20 +682,20 @@ const encodeStandbyMcpTarget = Schema.encodeSync(Schema.fromJsonString(StandbyMc
 // Thin Node wrapper placed inside each standby's runtimeTempDirectory so the static batch
 // launcher resolves the claiming thread's endpoint, authorization, and script from disk.
 const ANTIGRAVITY_STANDBY_MCP_CALL_REBIND_SCRIPT = [
-  "// Auto-generated by CoByte for Antigravity warm-standby acp-mcp-call rebinding.",
+  "// Auto-generated by Raylane for Antigravity warm-standby acp-mcp-call rebinding.",
   'import * as fs from "node:fs";',
   'import { pathToFileURL } from "node:url";',
   "",
-  "const configPath = process.env.COBYTE_ACP_MCP_CONFIG;",
+  "const configPath = process.env.RAYLANE_ACP_MCP_CONFIG;",
   "if (!configPath) {",
-  '  process.stderr.write("acp-mcp-call requires COBYTE_ACP_MCP_CONFIG.\\n");',
+  '  process.stderr.write("acp-mcp-call requires RAYLANE_ACP_MCP_CONFIG.\\n");',
   "  process.exit(2);",
   "}",
   "let config;",
   "try {",
   '  config = JSON.parse(fs.readFileSync(configPath, "utf8"));',
   "} catch {",
-  '  process.stderr.write("acp-mcp-call could not read COBYTE_ACP_MCP_CONFIG.\\n");',
+  '  process.stderr.write("acp-mcp-call could not read RAYLANE_ACP_MCP_CONFIG.\\n");',
   "  process.exit(2);",
   "}",
   "if (",
@@ -705,12 +708,12 @@ const ANTIGRAVITY_STANDBY_MCP_CALL_REBIND_SCRIPT = [
   '  process.stderr.write("acp-mcp-call config is missing endpoint or authorization.\\n");',
   "  process.exit(2);",
   "}",
-  "process.env.COBYTE_ACP_MCP_ENDPOINT = config.endpoint;",
-  "process.env.COBYTE_ACP_MCP_AUTHORIZATION = config.authorization;",
+  "process.env.RAYLANE_ACP_MCP_ENDPOINT = config.endpoint;",
+  "process.env.RAYLANE_ACP_MCP_AUTHORIZATION = config.authorization;",
   'if (typeof config.threadId === "string" && config.threadId.length > 0) {',
-  "  process.env.COBYTE_THREAD_ID = config.threadId;",
+  "  process.env.RAYLANE_THREAD_ID = config.threadId;",
   "} else {",
-  "  delete process.env.COBYTE_THREAD_ID;",
+  "  delete process.env.RAYLANE_THREAD_ID;",
   "}",
   'if (typeof config.scriptPath !== "string" || config.scriptPath.length === 0) {',
   "  process.exit(125);",
@@ -744,9 +747,9 @@ function stripAntigravityStandbyThreadEnvironment(baseEnv: NodeJS.ProcessEnv): N
 
 /**
  * Standby processes cannot mutate their OS env after spawn, so only standard ACP MCP keys are
- * rebound via `COBYTE_ACP_MCP_CONFIG` (`acp-mcp-target.json`, which records `threadId` and
- * re-exports `COBYTE_THREAD_ID` in the Windows `acp-mcp-call` wrapper; PortScanner only reads
- * `COBYTE_THREAD_ID` on POSIX where standby defaults to 0). Extra keys force a cold spawn.
+ * rebound via `RAYLANE_ACP_MCP_CONFIG` (`acp-mcp-target.json`, which records `threadId` and
+ * re-exports `RAYLANE_THREAD_ID` in the Windows `acp-mcp-call` wrapper; PortScanner only reads
+ * `RAYLANE_THREAD_ID` on POSIX where standby defaults to 0). Extra keys force a cold spawn.
  */
 export function canRebindAntigravityThreadEnvironment(
   threadEnvironment: NodeJS.ProcessEnv | undefined,
@@ -761,11 +764,11 @@ export function canRebindAntigravityThreadEnvironment(
     if (!ANTIGRAVITY_REBINDABLE_THREAD_ENV_KEYS.has(upper)) {
       return false;
     }
-    if (upper === "COBYTE_ACP_MCP_NODE") {
+    if (upper === "RAYLANE_ACP_MCP_NODE") {
       sawNode = true;
       if (value !== selfInvocation.command) return false;
     }
-    if (upper === "COBYTE_ACP_MCP_ENTRYPOINT") {
+    if (upper === "RAYLANE_ACP_MCP_ENTRYPOINT") {
       sawEntrypoint = true;
       if (value !== selfInvocation.entrypoint) return false;
     }
@@ -790,18 +793,18 @@ export function buildAntigravityStandbyEnvironment(input: {
   );
   return {
     ...cleaned,
-    COBYTE_ACP_MCP_CONFIG: configPath,
-    COBYTE_ACP_MCP_NODE: input.selfInvocation.command,
+    RAYLANE_ACP_MCP_CONFIG: configPath,
+    RAYLANE_ACP_MCP_NODE: input.selfInvocation.command,
     ...(input.selfInvocation.entrypoint === undefined
       ? {}
-      : { COBYTE_ACP_MCP_ENTRYPOINT: input.selfInvocation.entrypoint }),
+      : { RAYLANE_ACP_MCP_ENTRYPOINT: input.selfInvocation.entrypoint }),
     ...(input.platform === "win32"
       ? {
-          COBYTE_ACP_MCP_CALL: input.path.join(
+          RAYLANE_ACP_MCP_CALL: input.path.join(
             input.runtimeTempDirectory,
             ANTIGRAVITY_STANDBY_MCP_CALL_FILENAME,
           ),
-          COBYTE_ACP_MCP_CALL_SCRIPT: input.path.join(
+          RAYLANE_ACP_MCP_CALL_SCRIPT: input.path.join(
             input.runtimeTempDirectory,
             ANTIGRAVITY_STANDBY_MCP_CALL_SCRIPT_FILENAME,
           ),
@@ -848,15 +851,15 @@ export const rebindAntigravityStandbyMcpTarget = Effect.fn("rebindAntigravitySta
       input.runtimeTempDirectory,
       ANTIGRAVITY_STANDBY_MCP_CONFIG_FILENAME,
     );
-    const endpoint = readCaseInsensitiveEnv(input.threadEnvironment, "COBYTE_ACP_MCP_ENDPOINT");
+    const endpoint = readCaseInsensitiveEnv(input.threadEnvironment, "RAYLANE_ACP_MCP_ENDPOINT");
     const authorization = readCaseInsensitiveEnv(
       input.threadEnvironment,
-      "COBYTE_ACP_MCP_AUTHORIZATION",
+      "RAYLANE_ACP_MCP_AUTHORIZATION",
     );
-    const threadId = readCaseInsensitiveEnv(input.threadEnvironment, "COBYTE_THREAD_ID");
+    const threadId = readCaseInsensitiveEnv(input.threadEnvironment, "RAYLANE_THREAD_ID");
     const scriptPath = readCaseInsensitiveEnv(
       input.threadEnvironment,
-      "COBYTE_ACP_MCP_CALL_SCRIPT",
+      "RAYLANE_ACP_MCP_CALL_SCRIPT",
     );
     if (
       endpoint === undefined ||

@@ -15,10 +15,10 @@ import {
   SystemSettingsPaneSchema,
   type DesktopEnvironmentBootstrap,
   type PickedThemeFile,
-} from "@cobyte/contracts";
-import { PROJECT_FAVICON_EXTENSIONS } from "@cobyte/shared/projectFavicon";
-import { resolveEditorCommand } from "@cobyte/shared/editor";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/contracts";
+import { PROJECT_FAVICON_EXTENSIONS } from "@raylane/shared/projectFavicon";
+import { resolveEditorCommand } from "@raylane/shared/editor";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Effect from "effect/Effect";
@@ -93,7 +93,7 @@ export const getAppBranding = DesktopIpc.makeSyncIpcMethod({
 });
 
 /**
- * Outbound relay tracing export is removed in CoByte; always answers false.
+ * Outbound relay tracing export is removed in Raylane; always answers false.
  */
 export const installRelayTelemetryEnabled = Effect.fn("desktop.ipc.window.installRelayTelemetry")(
   function* () {
@@ -189,7 +189,11 @@ export const getLocalEnvironmentBootstraps = DesktopIpc.makeSyncIpcMethod({
         ...(!snapshot.ready
           ? {}
           : bootstrap.desktopBootstrapSecret
-            ? { bootstrapToken: yield* configuration.currentBootstrapToken }
+            ? {
+                bootstrapToken: yield* configuration.currentBootstrapToken(
+                  bootstrap.desktopBootstrapSecret,
+                ),
+              }
             : bootstrap.desktopBootstrapToken
               ? { bootstrapToken: bootstrap.desktopBootstrapToken }
               : {}),
@@ -500,6 +504,38 @@ export const revealWindow = DesktopIpc.makeIpcMethod({
       return;
     }
     yield* electronWindow.reveal(window.value);
+  }),
+});
+
+export const windowControl = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.WINDOW_CONTROL_CHANNEL,
+  payload: Schema.Literals(["minimize", "toggle-maximize", "close"]),
+  result: Schema.Void,
+  handler: Effect.fn("desktop.ipc.window.windowControl")(function* (action, event) {
+    const electronWindow = yield* ElectronWindow.ElectronWindow;
+    const main = yield* electronWindow.main;
+    if (
+      event === undefined ||
+      Option.isNone(main) ||
+      main.value.isDestroyed() ||
+      main.value.webContents.id !== event.sender.id
+    ) {
+      return;
+    }
+    const win = main.value;
+    if (action === "minimize") {
+      win.minimize();
+      return;
+    }
+    if (action === "toggle-maximize") {
+      if (win.isMaximized()) {
+        win.unmaximize();
+      } else {
+        win.maximize();
+      }
+      return;
+    }
+    win.close();
   }),
 });
 

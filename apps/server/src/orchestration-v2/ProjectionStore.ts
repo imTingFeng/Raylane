@@ -1,24 +1,24 @@
-import type { ProjectThreadAwarenessV2Input } from "@cobyte/shared/agentAwareness";
-import { applyOrchestrationV2ThreadVisit } from "@cobyte/contracts";
+import type { ProjectThreadAwarenessV2Input } from "@raylane/shared/agentAwareness";
+import { applyOrchestrationV2ThreadVisit } from "@raylane/contracts";
 import { applyThreadPullRequestLinkUpdate } from "../sourceControl/threadPullRequests.ts";
 import { projectTurnItemForWire } from "./WireProjection.ts";
 import * as Stream from "effect/Stream";
-import * as NodeSqliteClient from "@cobyte/shared/nodeSqliteClient";
+import * as NodeSqliteClient from "@raylane/shared/nodeSqliteClient";
 import { makeThreadFind } from "./ThreadFind.ts";
-import { unsentManualContinuationSource } from "@cobyte/shared/orchestrationV2ManualContinuation";
+import { unsentManualContinuationSource } from "@raylane/shared/orchestrationV2ManualContinuation";
 import type {
   OrchestrationV2ThreadLinkMetadata,
   OrchestrationV2SearchThreadInput,
   OrchestrationV2SearchThreadResult,
   OrchestrationV2ThreadHistoryPage,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   latestRootProviderFailure,
   latestUnheldRun,
   runRanAfter,
   threadErrorSummary,
   usageLimitRunPresentedAsLatest,
-} from "@cobyte/shared/orchestrationV2ThreadError";
+} from "@raylane/shared/orchestrationV2ThreadError";
 import { threadPullRequestsOf } from "../sourceControl/threadPullRequests.ts";
 import {
   anchorsModelSwitch,
@@ -52,7 +52,7 @@ import type {
   ProviderThreadId,
   ProviderTurnId,
   RunAttemptId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   IDLE_COMPACTION_TEXT,
   idleCompactionOf,
@@ -85,12 +85,12 @@ import {
   NodeId,
   ProjectId,
   ProviderInstanceId,
-} from "@cobyte/contracts";
-import { createOrchestrationV2TurnItemVisibility } from "@cobyte/shared/orchestrationV2Timeline";
+} from "@raylane/contracts";
+import { createOrchestrationV2TurnItemVisibility } from "@raylane/shared/orchestrationV2Timeline";
 import {
   deriveBlockedOnThreadWait,
   derivePendingBackgroundWork,
-} from "@cobyte/shared/orchestrationV2PendingBackgroundWork";
+} from "@raylane/shared/orchestrationV2PendingBackgroundWork";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -100,8 +100,8 @@ import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 import type * as Statement from "effect/sql/Statement";
 
-import { MCP_APP_OUTPUT_KEY } from "@cobyte/shared/mcpApp";
-import { normalizeProjectPathForComparison } from "@cobyte/shared/path";
+import { MCP_APP_OUTPUT_KEY } from "@raylane/shared/mcpApp";
+import { normalizeProjectPathForComparison } from "@raylane/shared/path";
 import { threadHtmlRenderAttachmentIds } from "../attachmentStore.ts";
 import { DELEGATED_TASK_MESSAGE_CONDITION } from "./delegatedTaskMessage.ts";
 import {
@@ -493,6 +493,7 @@ export interface ProjectionTimelinePage {
 }
 
 export interface ShellSnapshotOptions {
+  readonly includeUserSentAt?: boolean;
   readonly location?: "active" | "archive";
   readonly projectId?: ProjectId;
   readonly unsettledOnly?: boolean;
@@ -907,7 +908,7 @@ type ProjectionWindow = Omit<
 };
 
 export class ProjectionStoreV2 extends Context.Service<ProjectionStoreV2, ProjectionStoreV2Shape>()(
-  "cobyte/orchestration-v2/ProjectionStore/ProjectionStoreV2",
+  "raylane/orchestration-v2/ProjectionStore/ProjectionStoreV2",
 ) {}
 
 // The provider batch owns the writer, so no other write can change these rows before it commits.
@@ -918,7 +919,7 @@ export interface ProviderBatchProjection {
 }
 export class ProviderBatchProjectionState extends Context.Reference<
   ProviderBatchProjection | undefined
->("cobyte/orchestration-v2/ProjectionStore/ProviderBatchProjectionState", {
+>("raylane/orchestration-v2/ProjectionStore/ProviderBatchProjectionState", {
   defaultValue: () => undefined,
 }) {}
 
@@ -1291,6 +1292,7 @@ type ShellThreadRow = {
   readonly pending_link_request_payload_json: string | null;
   readonly latest_user_message_at: string | null;
   readonly latest_user_authored_message_at: string | null;
+  readonly latest_user_sent_at: string | null;
   readonly has_actionable_proposed_plan: number;
 };
 
@@ -1884,7 +1886,7 @@ export function threadShellFromProjection(
         (left, right) =>
           DateTime.toEpochMillis(right.updatedAt) - DateTime.toEpochMillis(left.updatedAt),
       )[0] ?? null;
-  // CoByte's own idle compactions stay out of the shell unless they fail, so thread lists,
+  // Raylane's own idle compactions stay out of the shell unless they fail, so thread lists,
   // notifications and the relay keep presenting the user's last turn.
   const runs = projection.runs.filter((run) => !isSilentRunForShell(run, projection));
   const latestRun =
@@ -2158,6 +2160,7 @@ type ShellThreadState = {
   readonly pendingRuntimeRequest: OrchestrationV2PendingRuntimeRequestSummary | null;
   readonly latestUserMessageAt: DateTime.Utc | null;
   readonly latestUserAuthoredMessageAt: DateTime.Utc | null;
+  readonly latestUserSentAt?: DateTime.Utc;
   readonly hasActionableProposedPlan: boolean;
   readonly pendingBackgroundTasks: OrchestrationV2ThreadShell["pendingBackgroundTasks"];
   readonly providerInstanceHistory: OrchestrationV2ThreadShell["providerInstanceHistory"];
@@ -2347,6 +2350,7 @@ function shellFromState(input: {
     latestVisibleMessage: null,
     latestUserMessageAt: input.state.latestUserMessageAt,
     latestUserAuthoredMessageAt: input.state.latestUserAuthoredMessageAt,
+    ...(input.state.latestUserSentAt ? { latestUserSentAt: input.state.latestUserSentAt } : {}),
     hasActionableProposedPlan: input.state.hasActionableProposedPlan,
     pendingBackgroundTasks: input.state.pendingBackgroundTasks,
     providerInstanceHistory: input.state.providerInstanceHistory,
@@ -8554,6 +8558,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
     const selectShellThreadRows = (
       threadId?: ThreadId,
       {
+        includeUserSentAt = false,
         location,
         projectId,
         unsettledOnly = false,
@@ -8713,6 +8718,26 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
                 ORDER BY message.updated_at DESC, message.message_id DESC
                 LIMIT 1
               ) AS latest_user_authored_message_at,
+              ${
+                includeUserSentAt
+                  ? sql`(
+                SELECT message.created_at
+                FROM orchestration_v2_projection_messages message
+                WHERE message.thread_id = t.thread_id
+                  AND message.role = 'user'
+                  AND json_extract(message.payload_json, '$.createdBy') = 'user'
+                  AND json_extract(message.payload_json, '$.scheduledTaskId') IS NULL
+                  AND json_extract(message.payload_json, '$.notification') IS NULL
+                  AND json_extract(message.payload_json, '$.senderThreadId') IS NULL
+                  AND json_extract(message.payload_json, '$.linkedSender') IS NULL
+                  AND json_extract(message.payload_json, '$.delegatedCompletion') IS NULL
+                  AND json_extract(message.payload_json, '$.idleCompaction') IS NULL
+                  AND NOT coalesce(json_extract(message.payload_json, '$.workflowScript'), 0)
+                ORDER BY message.created_at DESC, message.message_id DESC
+                LIMIT 1
+              )`
+                  : sql`NULL`
+              } AS latest_user_sent_at,
               EXISTS (
                 SELECT 1
                 FROM orchestration_v2_projection_plans plan
@@ -9399,6 +9424,9 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
               ? null
               : DateTime.makeUnsafe(row.latest_user_message_at),
           latestUserAuthoredMessageAt,
+          ...(row.latest_user_sent_at === null
+            ? {}
+            : { latestUserSentAt: DateTime.makeUnsafe(row.latest_user_sent_at) }),
           hasActionableProposedPlan: row.has_actionable_proposed_plan === 1,
           pendingBackgroundTasks,
           providerInstanceHistory: providerInstanceHistoryForShell({

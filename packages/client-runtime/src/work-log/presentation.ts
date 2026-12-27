@@ -8,29 +8,29 @@ import {
   type ToolActivityIcon,
   type OrchestrationV2TurnItem,
   type ThreadId,
-} from "@cobyte/contracts";
-import type { ToolCallVisibility } from "@cobyte/contracts/settings";
+} from "@raylane/contracts";
+import type { ToolCallVisibility } from "@raylane/contracts/settings";
 import {
-  resolveCoByteMcpSummaryAction,
-  resolveCoByteMcpToolDefinition,
-  type CoByteMcpToolDefinition,
-  type CoByteMcpToolSummaryAction,
-} from "@cobyte/shared/cobyteMcpToolPresentation";
-import { classifyMarkdownImageSource } from "@cobyte/client-runtime/markdown-images";
-import { resolveMediaSource } from "@cobyte/client-runtime/media-source";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
-import { isWorkspaceImagePreviewPath } from "@cobyte/shared/mediaPreview";
-import { formatTokens } from "@cobyte/shared/usageFormat";
-import { classifyToolActivity } from "@cobyte/shared/toolActivity";
-import { toolOutputIndicatesFailure } from "@cobyte/shared/toolOutput";
+  resolveRaylaneMcpSummaryAction,
+  resolveRaylaneMcpToolDefinition,
+  type RaylaneMcpToolDefinition,
+  type RaylaneMcpToolSummaryAction,
+} from "@raylane/shared/raylaneMcpToolPresentation";
+import { classifyMarkdownImageSource } from "@raylane/client-runtime/markdown-images";
+import { resolveMediaSource } from "@raylane/client-runtime/media-source";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
+import { isWorkspaceImagePreviewPath } from "@raylane/shared/mediaPreview";
+import { formatTokens } from "@raylane/shared/usageFormat";
+import { classifyToolActivity } from "@raylane/shared/toolActivity";
+import { toolOutputIndicatesFailure } from "@raylane/shared/toolOutput";
 
 import {
-  summarizeCoByteToolCalls,
-  cobyteToolResultIndicatesFailure,
-  type CoByteToolSummaryCall,
-} from "@cobyte/client-runtime/cobyteToolSummary";
+  summarizeRaylaneToolCalls,
+  raylaneToolResultIndicatesFailure,
+  type RaylaneToolSummaryCall,
+} from "@raylane/client-runtime/raylaneToolSummary";
 import { mFallback, msg } from "gt-i18n";
-import { cobyteToolSentence } from "./cobyteToolSentences.ts";
+import { raylaneToolSentence } from "./raylaneToolSentences.ts";
 import type { MFunctionType } from "gt-i18n/types";
 
 export type WorkLogToolLifecycleStatus = RuntimeItemStatus | "stopped" | "idle";
@@ -87,7 +87,7 @@ export function contextCompactionLabel(
 }
 
 export interface WorkLogPresentationEntry {
-  readonly questionAnswer?: import("@cobyte/contracts").UserInputAttachmentAnswerPayload;
+  readonly questionAnswer?: import("@raylane/contracts").UserInputAttachmentAnswerPayload;
   readonly id: string;
   readonly createdAt: string;
   readonly label: string;
@@ -148,7 +148,7 @@ function workEntryToolName(
     return `${data.server}.${data.tool}`;
   }
   if (typeof data?.toolName === "string") return data.toolName;
-  return resolveCoByteMcpToolDefinition(entry.toolTitle) ? entry.toolTitle : entry.label;
+  return resolveRaylaneMcpToolDefinition(entry.toolTitle) ? entry.toolTitle : entry.label;
 }
 
 function workEntryToolInput(
@@ -171,7 +171,7 @@ function workEntryToolOutput(
     : (data?.output ?? data?.result ?? data?.rawOutput ?? data?.content);
 }
 
-function cobyteToolStatusKey(status: string | undefined) {
+function raylaneToolStatusKey(status: string | undefined) {
   return status === "inProgress" ||
     status === "completed" ||
     status === "failed" ||
@@ -181,8 +181,8 @@ function cobyteToolStatusKey(status: string | undefined) {
     : "other";
 }
 
-function resolveCoByteMcpToolPresentation(
-  definition: CoByteMcpToolDefinition | null,
+function resolveRaylaneMcpToolPresentation(
+  definition: RaylaneMcpToolDefinition | null,
   status: string | undefined,
   data: unknown,
   resolve: MFunctionType,
@@ -214,9 +214,9 @@ function resolveCoByteMcpToolPresentation(
     number > 0
       ? number
       : null;
-  const sentence = cobyteToolSentence(definition.labels);
-  const statusKey = cobyteToolStatusKey(status);
-  // A tool added to the shared table after `cobyteToolSentences.ts` was generated.
+  const sentence = raylaneToolSentence(definition.labels);
+  const statusKey = raylaneToolStatusKey(status);
+  // A tool added to the shared table after `raylaneToolSentences.ts` was generated.
   const [action, running, completed] = definition.labels;
   const fallbackVerb =
     status === "inProgress"
@@ -300,14 +300,14 @@ export function resolveWorkEntryToolPresentation(
   fallbackStatus?: "inProgress" | "completed",
   resolve: MFunctionType = mFallback,
 ) {
-  const definition = resolveCoByteMcpToolDefinition(
+  const definition = resolveRaylaneMcpToolDefinition(
     workEntryToolName(entry),
     workEntryToolInput(entry),
   );
   const status = entry.toolLifecycleStatus ?? fallbackStatus;
-  return resolveCoByteMcpToolPresentation(
+  return resolveRaylaneMcpToolPresentation(
     definition,
-    definition && cobyteToolResultIndicatesFailure(workEntryToolOutput(entry)) ? "failed" : status,
+    definition && raylaneToolResultIndicatesFailure(workEntryToolOutput(entry)) ? "failed" : status,
     entry.toolData,
     resolve,
   );
@@ -342,8 +342,8 @@ function workEntryIndicatesToolFailureFromOutput(
   // "that exit code 2 is expected" as a failed tool.
   if (!workLogEntryIsToolLike(entry) || entry.itemType === "reasoning") return false;
   if (
-    resolveCoByteMcpToolDefinition(workEntryToolName(entry)) &&
-    cobyteToolResultIndicatesFailure(workEntryToolOutput(entry))
+    resolveRaylaneMcpToolDefinition(workEntryToolName(entry)) &&
+    raylaneToolResultIndicatesFailure(workEntryToolOutput(entry))
   ) {
     return true;
   }
@@ -660,7 +660,7 @@ function joinClauses(items: ReadonlyArray<string>, resolve: MFunctionType): stri
   );
 }
 
-function cobyteToolSummaryCall(entry: WorkLogPresentationEntry): CoByteToolSummaryCall {
+function raylaneToolSummaryCall(entry: WorkLogPresentationEntry): RaylaneToolSummaryCall {
   return {
     input: workEntryToolInput(entry),
     output: workEntryToolOutput(entry),
@@ -675,7 +675,7 @@ function cobyteToolSummaryCall(entry: WorkLogPresentationEntry): CoByteToolSumma
   };
 }
 
-function summaryActionPriority(action: ToolGroupAction | CoByteMcpToolSummaryAction): number {
+function summaryActionPriority(action: ToolGroupAction | RaylaneMcpToolSummaryAction): number {
   switch (action) {
     case "command":
     case "edit":
@@ -738,37 +738,37 @@ export function summarizeToolGroup(
   }
   entries = toolEntries;
   const groups = new Map<
-    ToolGroupAction | CoByteMcpToolSummaryAction,
+    ToolGroupAction | RaylaneMcpToolSummaryAction,
     {
       action: ToolGroupAction;
-      cobyteAction: CoByteMcpToolSummaryAction | null;
+      raylaneAction: RaylaneMcpToolSummaryAction | null;
       entries: WorkLogPresentationEntry[];
     }
   >();
   const sources = new Map<string, ToolActivitySource>();
   for (const entry of entries) {
-    const cobyteAction = resolveCoByteMcpSummaryAction(
+    const raylaneAction = resolveRaylaneMcpSummaryAction(
       workEntryToolName(entry),
-      cobyteToolSummaryCall(entry).input,
+      raylaneToolSummaryCall(entry).input,
     );
-    if (entry.toolSource && cobyteAction === null) {
+    if (entry.toolSource && raylaneAction === null) {
       sources.set(entry.toolSource.key, entry.toolSource);
       continue;
     }
     const action = toolGroupAction(entry);
-    const key = cobyteAction ?? action;
+    const key = raylaneAction ?? action;
     const group = groups.get(key);
     if (group) group.entries.push(entry);
-    else groups.set(key, { action, cobyteAction, entries: [entry] });
+    else groups.set(key, { action, raylaneAction, entries: [entry] });
   }
   const summaries = [...groups].map(([action, group], index) => ({
     index,
     count: group.entries.length,
     priority: summaryActionPriority(action),
-    ...(group.cobyteAction
-      ? summarizeCoByteToolCalls(
-          group.cobyteAction,
-          group.entries.map(cobyteToolSummaryCall),
+    ...(group.raylaneAction
+      ? summarizeRaylaneToolCalls(
+          group.raylaneAction,
+          group.entries.map(raylaneToolSummaryCall),
           resolve,
         )
       : {
@@ -804,7 +804,7 @@ export function summarizeToolGroup(
   const sourcedCount = entries.filter(
     (entry) =>
       entry.toolSource !== undefined &&
-      resolveCoByteMcpToolDefinition(workEntryToolName(entry)) === null,
+      resolveRaylaneMcpToolDefinition(workEntryToolName(entry)) === null,
   ).length;
   const remainingCount =
     entries.length - sourcedCount - selected.reduce((count, group) => count + group.count, 0);

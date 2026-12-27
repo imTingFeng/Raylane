@@ -1,3 +1,7 @@
+import {
+  BUNDLED_DEFAULT_OFFICIAL_PLUGINS,
+  DISTRIBUTED_PLUGIN_IDS,
+} from "./lib/plugin-distribution.ts";
 import * as NodeAssert from "node:assert/strict";
 import * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "node:crypto";
@@ -17,7 +21,7 @@ NodeAssert.ok(
 );
 const dir = NodePath.resolve(process.argv[2]);
 const mirror = NodePath.resolve(process.argv[3] ?? "release/plugins");
-const exe = NodePath.join(dir, "CoByte.exe");
+const exe = NodePath.join(dir, "Raylane.exe");
 const entry = NodePath.join(dir, "resources/server.asar/apps/server/dist/bin.mjs");
 NodeAssert.ok(NodeFS.statSync(exe).isFile());
 NodeAssert.ok(NodeFS.statSync(NodePath.join(dir, "resources/server.asar")).isFile());
@@ -25,7 +29,7 @@ NodeAssert.ok(
   NodeFS.statSync(mirror).isDirectory(),
   "An offline mirror of the signed archives is required",
 );
-const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "cobyte-offline-"));
+const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-offline-"));
 const reserve = NodeNet.createServer();
 reserve.listen(0, "127.0.0.1");
 await NodeEvents.once(reserve, "listening");
@@ -35,7 +39,7 @@ const origin = "http://127.0.0.1:" + port;
 const env = {
   ...process.env,
   ELECTRON_RUN_AS_NODE: "1",
-  COBYTE_HOME: home,
+  RAYLANE_HOME: home,
   HOME: home,
   USERPROFILE: home,
   APPDATA: home,
@@ -44,15 +48,15 @@ const env = {
   HTTPS_PROXY: "http://127.0.0.1:1",
   ALL_PROXY: "http://127.0.0.1:1",
   NO_PROXY: "localhost,127.0.0.1",
-  COBYTE_PLUGIN_ARCHIVE_MIRROR: mirror,
-  COBYTE_BOOTSTRAP_FD: "3",
-  COBYTE_NO_BROWSER: "true",
-  COBYTE_HOST: "127.0.0.1",
-  COBYTE_PORT: String(port),
+  RAYLANE_PLUGIN_ARCHIVE_MIRROR: mirror,
+  RAYLANE_BOOTSTRAP_FD: "3",
+  RAYLANE_NO_BROWSER: "true",
+  RAYLANE_HOST: "127.0.0.1",
+  RAYLANE_PORT: String(port),
 };
-delete env.COBYTE_BUNDLED_PLUGINS_DIR;
+delete env.RAYLANE_BUNDLED_PLUGINS_DIR;
 delete env.VITE_DEV_SERVER_URL;
-delete env.COBYTE_PLUGIN_REGISTRY_DIR;
+delete env.RAYLANE_PLUGIN_REGISTRY_DIR;
 env.NODE_USE_ENV_PROXY = "1";
 let child, ws;
 const execFile = NodeUtil.promisify(NodeChildProcess.execFile);
@@ -114,7 +118,7 @@ async function connect() {
       port,
       host: "127.0.0.1",
       noBrowser: true,
-      cobyteHome: home,
+      raylaneHome: home,
       tailscaleServeEnabled: false,
       tailscaleServePort: 443,
       desktopBootstrapToken: credential,
@@ -217,13 +221,7 @@ try {
     .sort((a, b) => a.id.localeCompare(b.id));
   NodeAssert.deepEqual(
     bundled.map((p) => p.id),
-    [
-      "builtin.legacy-importer",
-      "official.preview",
-      "official.scm-github",
-      "official.scm-gitlab",
-      "official.snapshot",
-    ],
+    [...BUNDLED_DEFAULT_OFFICIAL_PLUGINS].sort(),
   );
   for (const p of bundled) {
     NodeAssert.ok(
@@ -236,18 +234,10 @@ try {
   const catalog = await rpc("getRegistryCatalog");
   NodeAssert.ok(catalog.signatureVerified, "The packaged registry signature must verify");
   NodeAssert.equal(catalog.hostPlatform, "win32-x64");
-  const transports = ["dingtalk", "feishu", "napcat-qq", "qq-official", "telegram", "wecom"];
-  const providers = ["cursor", "fx", "grok", "kiro", "muse", "opencode", "pi"];
-  const expected = [
-    "builtin.legacy-importer",
-    "official.context-xray",
-    "official.doc-office",
-    pluginId,
-    "official.speech-native",
-    ...transports.map((id) => "official.transport-" + id),
-    ...providers.map((id) => "official.provider-" + id),
-  ];
-  NodeAssert.deepEqual(catalog.entries.map((entry) => entry.id).sort(), expected.sort());
+  NodeAssert.deepEqual(
+    catalog.entries.map((entry) => entry.id).sort(),
+    [...DISTRIBUTED_PLUGIN_IDS].sort(),
+  );
   for (const entry of catalog.entries) {
     NodeAssert.ok(
       entry.compatible && entry.signatureVerified,

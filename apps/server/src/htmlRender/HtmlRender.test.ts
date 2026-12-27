@@ -1,10 +1,10 @@
 // @effect-diagnostics nodeBuiltinImport:off - plain local servers stand in for LAN services.
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, expect, it } from "@effect/vitest";
-import { EnvironmentId, ProviderInstanceId, ThreadId } from "@cobyte/contracts";
-import * as McpProviderSessions from "@cobyte/provider-core/server/McpProviderSessions";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { symlinksSupported } from "@cobyte/shared/testing/symlinks";
+import { EnvironmentId, ProviderInstanceId, ThreadId } from "@raylane/contracts";
+import * as McpProviderSessions from "@raylane/provider-core/server/McpProviderSessions";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { symlinksSupported } from "@raylane/shared/testing/symlinks";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -14,6 +14,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as TestClock from "effect/testing/TestClock";
 import * as NodeDgram from "node:dgram";
 import * as NodeHttp from "node:http";
 import * as NodeURL from "node:url";
@@ -21,11 +22,11 @@ import * as NodeURL from "node:url";
 import { resolveAttachmentPathById } from "../attachmentStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as HtmlRender from "./HtmlRender.ts";
-import { HtmlRenderBrowserError } from "./headlessChrome.ts";
+import { HtmlRenderBrowserError, makeBrowserRunner } from "./headlessChrome.ts";
 import * as PreviewBrowser from "../preview/PreviewBrowser.ts";
 import * as PreviewBrowserHost from "../preview/PreviewBrowserHost.ts";
 
-const TEST_BROWSER_ENV = "COBYTE_TEST_HEADLESS_SHELL";
+const TEST_BROWSER_ENV = "RAYLANE_TEST_HEADLESS_SHELL";
 
 const layerHtmlRender = (
   executable?: string,
@@ -55,6 +56,34 @@ const layerTest = layerHtmlRender();
 const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 describe("HtmlRender", () => {
+  it.effect(
+    "delivers a screenshot before slow shutdown without freeing the browser slot early",
+    () =>
+      Effect.gen(function* () {
+        const runBrowser = yield* makeBrowserRunner(1);
+        const closing = yield* Deferred.make<void>();
+        const closed = yield* Deferred.make<void>();
+        const first = yield* runBrowser(
+          Effect.gen(function* () {
+            yield* Effect.addFinalizer(() =>
+              Deferred.succeed(closing, undefined).pipe(
+                Effect.andThen(Effect.sleep("25 seconds")),
+                Effect.andThen(Deferred.succeed(closed, undefined)),
+              ),
+            );
+            return "png";
+          }),
+        ).pipe(Effect.forkChild);
+        yield* Deferred.await(closing);
+        const next = yield* runBrowser(Deferred.isDone(closed)).pipe(Effect.forkChild);
+        yield* TestClock.adjust("20 seconds");
+        const returned = first.pollUnsafe();
+        yield* TestClock.adjust("5 seconds");
+        expect(returned).toEqual(Exit.succeed("png"));
+        expect(yield* Fiber.join(next)).toBe(true);
+      }),
+  );
+
   it.effect("inlines local images by absolute path and leaves URLs and relative paths alone", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
@@ -89,8 +118,12 @@ describe("HtmlRender", () => {
       expect(prepared).toContain(`['${pngUri}', \`${svgUri}\`]`);
       expect(prepared).not.toContain(directory);
       for (const src of kept) expect(prepared).toContain(`<img src="${src}">`);
-      expect(prepared.indexOf("<head>")).toBeLessThan(prepared.indexOf('<style id="t3-theme">'));
-      expect(prepared.indexOf('<style id="t3-theme">')).toBeLessThan(prepared.indexOf("<title>"));
+      expect(prepared.indexOf("<head>")).toBeLessThan(
+        prepared.indexOf('<style id="raylane-theme">'),
+      );
+      expect(prepared.indexOf('<style id="raylane-theme">')).toBeLessThan(
+        prepared.indexOf("<title>"),
+      );
     }).pipe(Effect.provide(layerTest)),
   );
 
@@ -222,7 +255,7 @@ describe("HtmlRender", () => {
       });
       expect(stored?.endsWith(".html")).toBe(true);
       const html = yield* fileSystem.readFileString(stored ?? "");
-      expect(html).toContain('<style id="t3-theme">');
+      expect(html).toContain('<style id="raylane-theme">');
       expect(html).toContain("<p>Quarterly revenue</p>");
       // Antigravity reports the call without its result, so the thread's
       // provider session keeps the page for one call with these arguments.

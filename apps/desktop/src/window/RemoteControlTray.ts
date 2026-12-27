@@ -2,7 +2,7 @@ import {
   RemoteControlStatus,
   remoteControlEndpoint,
   type RemoteControlAction,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { Menu, Tray, dialog, nativeImage, type MenuItemConstructorOptions } from "electron";
 import * as Effect from "effect/Effect";
 import * as Clock from "effect/Clock";
@@ -38,7 +38,7 @@ export const installRemoteControlTray = Effect.gen(function* () {
     }
   });
   yield* Effect.addFinalizer(() => destroyTray);
-  tray.setToolTip(m(msg("CoByte remote access")));
+  tray.setToolTip(m(msg("Raylane remote access")));
   const client = yield* HttpClient.HttpClient;
   const run = Effect.runPromiseWith(yield* Effect.context<never>());
   const request = Effect.fn("desktop.remoteControl.request")(function* (

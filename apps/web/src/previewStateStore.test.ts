@@ -1,10 +1,10 @@
-import { scopedThreadKey, scopeThreadRef } from "@cobyte/client-runtime/environment";
+import { scopedThreadKey, scopeThreadRef } from "@raylane/client-runtime/environment";
 import {
   type EnvironmentId,
   type PreviewEvent,
   type PreviewSessionSnapshot,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import {
@@ -17,6 +17,7 @@ import {
   previewStateAtom,
   readThreadPreviewState,
   reconcilePreviewServerSessions,
+  registerPreviewAnnotationSender,
   resetPreviewStateForTests,
   setActivePreviewTab,
 } from "./previewStateStore";
@@ -58,6 +59,38 @@ beforeEach(() => {
 });
 
 describe("previewStateStore (single-tab)", () => {
+  it("routes picks by environment and ignores late captures after the composer leaves", () => {
+    const other = scopeThreadRef("env-2" as EnvironmentId, ref.threadId);
+    const sent: string[] = [];
+    const current = () =>
+      appAtomRegistry.get(__testing.previewAnnotationSenders(scopedThreadKey(ref))).at(-1);
+    const closeOther = registerPreviewAnnotationSender(other, () => sent.push("other"));
+    expect(current()).toBeUndefined();
+    const close = registerPreviewAnnotationSender(ref, (annotation) => sent.push(annotation.id));
+    const annotation = {
+      id: "pick",
+      pageUrl: "http://localhost:5173/",
+      pageTitle: null,
+      comment: "fix this",
+      elements: [],
+      regions: [],
+      strokes: [],
+      styleChanges: [],
+      screenshot: null,
+      createdAt: "2026-10-16T00:00:00.000Z",
+    };
+    const captured = current();
+    captured?.(annotation, null);
+    const closeSecond = registerPreviewAnnotationSender(ref, () => sent.push("second"));
+    closeSecond();
+    expect(current()).toBe(captured);
+    close();
+    captured?.(annotation, null);
+    expect(current()).toBeUndefined();
+    expect(sent).toEqual(["pick"]);
+    closeOther();
+  });
+
   it("resized event updates tab viewport without changing the active tab", () => {
     const active = makeSnapshot({ tabId: "tab_a" });
     const background = makeSnapshot({ tabId: "tab_b" });

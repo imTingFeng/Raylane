@@ -1,4 +1,4 @@
-import { minuteTick } from "@cobyte/client-runtime/clock";
+import { minuteTick } from "@raylane/client-runtime/clock";
 import { useSyncExternalStore } from "react";
 
 export function useNowMinute(): string {

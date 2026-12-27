@@ -2,8 +2,8 @@ import {
   pinThreadRepository,
   unpinThreadRepository,
   type PinnedThreadRepository,
-} from "@cobyte/client-runtime/state/thread-repositories";
-import type { ScopedThreadRef } from "@cobyte/contracts";
+} from "@raylane/client-runtime/state/thread-repositories";
+import type { ScopedThreadRef } from "@raylane/contracts";
 import { create } from "zustand";
 
 const NO_PINS: ReadonlyArray<PinnedThreadRepository> = Object.freeze([]);

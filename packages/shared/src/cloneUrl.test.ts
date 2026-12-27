@@ -117,11 +117,11 @@ describe("cloneUrlForProtocol", () => {
   });
 
   it("switches between scp-style SSH and HTTPS", () => {
-    expect(cloneUrlForProtocol("git@github.com:kaku1210/CoByte.git", "https")).toBe(
-      "https://github.com/kaku1210/CoByte.git",
+    expect(cloneUrlForProtocol("git@github.com:imTingFeng/Raylane.git", "https")).toBe(
+      "https://github.com/imTingFeng/Raylane.git",
     );
-    expect(cloneUrlForProtocol("https://github.com/kaku1210/CoByte.git", "ssh")).toBe(
-      "git@github.com:kaku1210/CoByte.git",
+    expect(cloneUrlForProtocol("https://github.com/imTingFeng/Raylane.git", "ssh")).toBe(
+      "git@github.com:imTingFeng/Raylane.git",
     );
     expect(cloneUrlForProtocol("ssh://git@gitlab.com/group/sub/repo.git", "https")).toBe(
       "https://gitlab.com/group/sub/repo.git",

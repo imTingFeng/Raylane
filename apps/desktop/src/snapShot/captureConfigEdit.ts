@@ -1,4 +1,4 @@
-import { parseKeybindingShortcut } from "@cobyte/shared/keybindings";
+import { parseKeybindingShortcut } from "@raylane/shared/keybindings";
 import { readKdlNodes, type KdlNode } from "./captureConfigKdl.ts";
 import { niriCaptureBinding } from "./linuxCaptureSession.ts";
 

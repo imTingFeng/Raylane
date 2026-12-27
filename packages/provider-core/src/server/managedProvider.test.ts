@@ -5,8 +5,8 @@ import {
   ProviderInstanceId,
   ServerSettingsError,
   type ServerProvider,
-} from "@cobyte/contracts";
-import { createModelCapabilities } from "@cobyte/shared/model";
+} from "@raylane/contracts";
+import { createModelCapabilities } from "@raylane/shared/model";
 import * as Cache from "effect/Cache";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";

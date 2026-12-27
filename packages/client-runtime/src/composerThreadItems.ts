@@ -4,8 +4,8 @@ import {
   type EnvironmentMachineKind,
   type ScopedThreadRef,
   type ThreadId,
-} from "@cobyte/contracts";
-import { foldSearchQuery, rankSearchItems, scoreThreadSearch } from "@cobyte/shared/paletteSearch";
+} from "@raylane/contracts";
+import { foldSearchQuery, rankSearchItems, scoreThreadSearch } from "@raylane/shared/paletteSearch";
 
 import type { EnvironmentThreadShell } from "./state/models.ts";
 import { threadSearchSubject, type ThreadSearchShell } from "./state/threadSearch.ts";

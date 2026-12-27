@@ -1,4 +1,4 @@
-import { createSourceControlEnvironmentAtoms } from "@cobyte/client-runtime/state/source-control";
+import { createSourceControlEnvironmentAtoms } from "@raylane/client-runtime/state/source-control";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 

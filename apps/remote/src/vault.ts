@@ -1,8 +1,8 @@
-import { base64url, type RemoteSession, type SignedModule } from "@cobyte/surface-bridge/remote";
+import { base64url, type RemoteSession, type SignedModule } from "@raylane/surface-bridge/remote";
 import type { HostSummary, Tier } from "./model";
 
-const databaseName = "cobyte-remote";
-const moduleCachePrefix = "cobyte-remote-modules-";
+const databaseName = "raylane-remote";
+const moduleCachePrefix = "raylane-remote-modules-";
 
 export interface Connection {
   hostId: string;
@@ -118,7 +118,7 @@ function moduleCacheName(hostId: string) {
 }
 
 function moduleCacheUrl(moduleId: string) {
-  return new URL("./__cobyte_module__/" + encodeURIComponent(moduleId), self.location.href).href;
+  return new URL("./__raylane_module__/" + encodeURIComponent(moduleId), self.location.href).href;
 }
 
 export function toHostSummary(conn: Connection): HostSummary {
@@ -192,7 +192,7 @@ export async function listCachedModuleIds(hostId: string): Promise<string[]> {
   const keys = await cache.keys();
   const ids: string[] = [];
   for (const req of keys) {
-    const marker = "/__cobyte_module__/";
+    const marker = "/__raylane_module__/";
     const idx = req.url.indexOf(marker);
     if (idx >= 0) ids.push(decodeURIComponent(req.url.slice(idx + marker.length)));
   }
@@ -209,7 +209,7 @@ export async function eraseVault() {
     const deletion = indexedDB.deleteDatabase(databaseName);
     deletion.onsuccess = () => resolve();
     deletion.onerror = () => reject(deletion.error);
-    deletion.onblocked = () => reject(new Error("Close other CoByte Remote tabs and try again."));
+    deletion.onblocked = () => reject(new Error("Close other Raylane Remote tabs and try again."));
   });
 }
 
@@ -443,7 +443,7 @@ export async function restoreConnection(requestedHostId?: string): Promise<Conne
 
   const migrated: Connection = {
     hostId: migratedHostId,
-    label: "CoByte Host",
+    label: "Raylane Host",
     endpointOrigin: "",
     addedAt: Date.now(),
     session: legacy.device.session,

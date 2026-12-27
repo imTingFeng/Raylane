@@ -74,6 +74,18 @@ const largeNotification = (index: number, textLength: number) =>
       params: { index, text: "x".repeat(textLength) },
     })}\n`,
   );
+const brokenStdin: Stdio.Stdio["stdout"] = () =>
+  Sink.forEach(() =>
+    Effect.fail(
+      PlatformError.systemError({
+        _tag: "Unknown",
+        module: "Stdio",
+        method: "stdout",
+        description: "EPIPE: broken pipe while writing to child stdin",
+      }),
+    ),
+  );
+
 const mockPeerPath = Effect.map(Effect.service(Path.Path), (path) =>
   path.join(import.meta.dirname, "../test/fixtures/acp-mock-peer.ts"),
 );
@@ -1317,6 +1329,34 @@ it.layer(NodeServices.layer)("effect-acp protocol", (it) => {
     }),
   );
 
+  it.effect.each(["has exited", "is running"] as const)(
+    "classifies a broken stdin before stdout ends when the child %s",
+    (state) =>
+      Effect.gen(function* () {
+        const exited = new AcpError.AcpProcessExitedError({ signal: "SIGABRT" });
+        const terminated = yield* Deferred.make<AcpError.AcpError>();
+        const transport = yield* AcpProtocol.makeAcpPatchedProtocol({
+          stdio: Stdio.make({
+            args: Effect.succeed([]),
+            stdin: Stream.never,
+            stdout: brokenStdin,
+            stderr: () => Sink.drain,
+          }),
+          terminationError: state === "has exited" ? Effect.succeed(exited) : Effect.never,
+          serverRequestMethods: new Set(),
+          onTermination: (error) => Deferred.succeed(terminated, error).pipe(Effect.asVoid),
+        });
+
+        const error = yield* transport.request("x/start", {}).pipe(Effect.flip, Effect.orDie);
+        assert.strictEqual(yield* Deferred.await(terminated), error);
+        if (state === "has exited") {
+          assert.strictEqual(error, exited);
+        } else {
+          assert.instanceOf(error, AcpError.AcpTransportError);
+        }
+      }),
+  );
+
   it.effect("propagates the real child exit code when the input stream ends", () =>
     Effect.gen(function* () {
       const handle = yield* makeHandle({ ACP_MOCK_EXIT_IMMEDIATELY_CODE: "7" });
@@ -1459,17 +1499,7 @@ it.layer(NodeServices.layer)("effect-acp protocol", (it) => {
         const stdio = Stdio.make({
           args: Effect.succeed([]),
           stdin: Stream.fromQueue(input),
-          stdout: () =>
-            Sink.forEach(() =>
-              Effect.fail(
-                PlatformError.systemError({
-                  _tag: "Unknown",
-                  module: "Stdio",
-                  method: "stdout",
-                  description: "EPIPE: broken pipe while writing to child stdin",
-                }),
-              ),
-            ),
+          stdout: brokenStdin,
           stderr: () => Sink.drain,
         });
         const transport = yield* AcpProtocol.makeAcpPatchedProtocol({

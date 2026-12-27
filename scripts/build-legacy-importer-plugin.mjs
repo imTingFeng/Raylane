@@ -8,7 +8,7 @@ const syncBundled = args.includes("--sync-bundled");
 const positionalArgs = args.filter((arg) => arg !== "--sync-bundled");
 
 const plugin = NodePath.resolve(import.meta.dirname, "../plugins/plugin-legacy-importer");
-const manifest = NodeFS.readFileSync(NodePath.join(plugin, "cobyte-plugin.json"));
+const manifest = NodeFS.readFileSync(NodePath.join(plugin, "raylane-plugin.json"));
 const runtime = buildSync({
   entryPoints: [NodePath.join(plugin, "importer.ts")],
   platform: "node",
@@ -23,7 +23,7 @@ const serverShim = `module.exports = {id:${JSON.stringify(id)}};\n`;
 if (syncBundled) {
   const bundledDir = NodePath.resolve(import.meta.dirname, "../apps/desktop/bundled-plugins", id);
   NodeFS.mkdirSync(NodePath.join(bundledDir, "dist"), { recursive: true });
-  NodeFS.writeFileSync(NodePath.join(bundledDir, "cobyte-plugin.json"), manifest);
+  NodeFS.writeFileSync(NodePath.join(bundledDir, "raylane-plugin.json"), manifest);
   NodeFS.writeFileSync(NodePath.join(bundledDir, "dist/server.cjs"), serverShim);
   NodeFS.writeFileSync(NodePath.join(bundledDir, "dist/importer.cjs"), runtime);
   console.log(bundledDir);
@@ -38,7 +38,7 @@ if (!syncBundled || positionalArgs.length > 0) {
   NodeFS.writeFileSync(
     archivePath,
     createTarGzArchive([
-      { path: "cobyte-plugin.json", content: manifest },
+      { path: "raylane-plugin.json", content: manifest },
       { path: "dist/server.cjs", content: serverShim },
       { path: "dist/importer.cjs", content: runtime },
     ]),

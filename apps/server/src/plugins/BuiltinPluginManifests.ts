@@ -1,10 +1,10 @@
-import { AuthOrchestrationOperateScope, AuthOrchestrationReadScope } from "@cobyte/contracts";
-import type { CoBytePluginManifest } from "@cobyte/plugin-kernel";
+import { AuthOrchestrationOperateScope, AuthOrchestrationReadScope } from "@raylane/contracts";
+import type { RaylanePluginManifest } from "@raylane/plugin-kernel";
 
-export const BUILTIN_PLUGIN_MANIFESTS: ReadonlyArray<CoBytePluginManifest> = [
+export const BUILTIN_PLUGIN_MANIFESTS: ReadonlyArray<RaylanePluginManifest> = [
   {
     id: "builtin.remote-gateway",
-    name: "CoByte Remote Gateway",
+    name: "Raylane Remote Gateway",
     version: "0.1.0",
     apiVersion: "0.1",
     execution: "trusted-worker",
@@ -18,7 +18,7 @@ export const BUILTIN_PLUGIN_MANIFESTS: ReadonlyArray<CoBytePluginManifest> = [
   },
   {
     id: "builtin.egress-guard",
-    name: "CoByte Egress Guard",
+    name: "Raylane Egress Guard",
     version: "0.1.0",
     apiVersion: "0.1",
     execution: "trusted-worker",
@@ -26,7 +26,7 @@ export const BUILTIN_PLUGIN_MANIFESTS: ReadonlyArray<CoBytePluginManifest> = [
     permissions: {
       rpcScopes: [AuthOrchestrationReadScope, AuthOrchestrationOperateScope],
       networkHosts: ["**"],
-      secretNamespaces: ["cobyte.egress"],
+      secretNamespaces: ["raylane.egress"],
       storage: "kv",
       hooks: [{ name: "egress.request.before", onError: "deny", timeoutMs: 2_000 }],
     },
@@ -45,7 +45,7 @@ export const BUILTIN_PLUGIN_MANIFESTS: ReadonlyArray<CoBytePluginManifest> = [
   },
   {
     id: "builtin.token-optimizer",
-    name: "CoByte Token Optimizer",
+    name: "Raylane Token Optimizer",
     version: "0.1.0",
     apiVersion: "0.1",
     execution: "trusted-worker",
@@ -60,7 +60,7 @@ export const BUILTIN_PLUGIN_MANIFESTS: ReadonlyArray<CoBytePluginManifest> = [
   },
   {
     id: "builtin.bots-core",
-    name: "CoByte Bots Core",
+    name: "Raylane Bots Core",
     version: "0.1.0",
     apiVersion: "0.1",
     execution: "trusted-worker",
@@ -96,7 +96,7 @@ export const BUILTIN_PLUGIN_MANIFESTS: ReadonlyArray<CoBytePluginManifest> = [
     trust: "builtin",
     permissions: {
       rpcScopes: [AuthOrchestrationReadScope, AuthOrchestrationOperateScope],
-      secretNamespaces: ["cobyte.qq_official"],
+      secretNamespaces: ["raylane.qq_official"],
       networkHosts: ["bots.qq.com", "api.sgroup.qq.com", "sandbox.api.sgroup.qq.com"],
       storage: "kv",
       hooks: [{ name: "egress.request.before", onError: "deny", timeoutMs: 2_000 }],
@@ -119,7 +119,7 @@ export const BUILTIN_PLUGIN_MANIFESTS: ReadonlyArray<CoBytePluginManifest> = [
     trust: "builtin",
     permissions: {
       rpcScopes: [AuthOrchestrationReadScope, AuthOrchestrationOperateScope],
-      secretNamespaces: ["cobyte.feishu"],
+      secretNamespaces: ["raylane.feishu"],
       networkHosts: [
         "open.feishu.cn",
         "open.larksuite.com",
@@ -147,7 +147,7 @@ export const BUILTIN_PLUGIN_MANIFESTS: ReadonlyArray<CoBytePluginManifest> = [
     trust: "builtin",
     permissions: {
       rpcScopes: [AuthOrchestrationReadScope, AuthOrchestrationOperateScope],
-      secretNamespaces: ["cobyte.dingtalk"],
+      secretNamespaces: ["raylane.dingtalk"],
       networkHosts: ["api.dingtalk.com", "oapi.dingtalk.com", "wss-open-connection.dingtalk.com"],
       storage: "kv",
       hooks: [{ name: "egress.request.before", onError: "deny", timeoutMs: 2_000 }],
@@ -170,7 +170,7 @@ export const BUILTIN_PLUGIN_MANIFESTS: ReadonlyArray<CoBytePluginManifest> = [
     trust: "builtin",
     permissions: {
       rpcScopes: [AuthOrchestrationReadScope, AuthOrchestrationOperateScope],
-      secretNamespaces: ["cobyte.telegram"],
+      secretNamespaces: ["raylane.telegram"],
       networkHosts: ["api.telegram.org"],
       storage: "kv",
       hooks: [{ name: "egress.request.before", onError: "deny", timeoutMs: 2_000 }],
@@ -193,7 +193,7 @@ export const BUILTIN_PLUGIN_MANIFESTS: ReadonlyArray<CoBytePluginManifest> = [
     trust: "builtin",
     permissions: {
       rpcScopes: [AuthOrchestrationReadScope, AuthOrchestrationOperateScope],
-      secretNamespaces: ["cobyte.wecom"],
+      secretNamespaces: ["raylane.wecom"],
       networkHosts: ["qyapi.weixin.qq.com"],
       storage: "kv",
       hooks: [{ name: "egress.request.before", onError: "deny", timeoutMs: 2_000 }],
@@ -216,7 +216,7 @@ export const BUILTIN_PLUGIN_MANIFESTS: ReadonlyArray<CoBytePluginManifest> = [
     trust: "local-dev",
     permissions: {
       rpcScopes: [AuthOrchestrationReadScope, AuthOrchestrationOperateScope],
-      secretNamespaces: ["cobyte.napcat"],
+      secretNamespaces: ["raylane.napcat"],
       networkHosts: ["127.0.0.1", "localhost", "::1"],
       storage: "kv",
       hooks: [{ name: "egress.request.before", onError: "deny", timeoutMs: 2_000 }],

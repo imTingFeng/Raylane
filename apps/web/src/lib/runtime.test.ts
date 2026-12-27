@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "@effect/vitest";
-import { withRelayClientTracing } from "@cobyte/shared/relayTracing";
+import { withRelayClientTracing } from "@raylane/shared/relayTracing";
 import * as Effect from "effect/Effect";
 import * as Tracer from "effect/Tracer";
 // Load the runtime's module graph once at collection, outside the per-test timeout;
@@ -43,7 +43,7 @@ describe("web runtime relay telemetry policy", () => {
   ])("never exports relay spans for $surface", async (surface) => {
     const { desktopBridge } = surface;
     vi.resetModules();
-    vi.stubEnv("COBYTE_TELEMETRY_ENABLED", "true");
+    vi.stubEnv("RAYLANE_TELEMETRY_ENABLED", "true");
     vi.stubEnv("VITE_RELAY_OTLP_TRACES_URL", "https://telemetry.example.test/v1/traces");
     vi.stubEnv("VITE_RELAY_OTLP_TRACES_DATASET", "relay-test");
     vi.stubEnv("VITE_RELAY_OTLP_TRACES_TOKEN", "test-token");

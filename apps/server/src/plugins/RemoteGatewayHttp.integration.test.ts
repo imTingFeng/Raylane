@@ -1,18 +1,20 @@
 // @effect-diagnostics globalFetch:off globalFetchInEffect:off nodeBuiltinImport:off -- Exercise the browser Fetch contract against a real loopback listener.
 import * as NodeCrypto from "node:crypto";
+import * as NodeEvents from "node:events";
+import * as NodeNet from "node:net";
 import * as NodePlatformCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
-import { AuthAccessWriteScope, CommandId, MessageId } from "@cobyte/contracts";
-import { makePluginKernel } from "@cobyte/plugin-kernel";
+import { AuthAccessWriteScope, CommandId, MessageId } from "@raylane/contracts";
+import { makePluginKernel } from "@raylane/plugin-kernel";
 import {
   beginPair,
   sealRequest,
   openReply,
   type RemoteInvite,
-} from "@cobyte/surface-bridge/remote";
-import { decodeRemoteReply, encodeRemoteRequest } from "@cobyte/surface-bridge/transport";
+} from "@raylane/surface-bridge/remote";
+import { decodeRemoteReply, encodeRemoteRequest } from "@raylane/surface-bridge/transport";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -48,7 +50,7 @@ const config = Layer.effect(
     yield* fs.makeDirectory(remote, { recursive: true });
     yield* fs.writeFileString(
       path.join(remote, "index.html"),
-      "<title>CoByte remote HTTP integration</title>",
+      "<title>Raylane remote HTTP integration</title>",
     );
     yield* fs.writeFileString(
       path.join(remote, "module.html"),
@@ -149,7 +151,68 @@ function httpClient(origin: string, ownerToken: string) {
 }
 
 it.effect(
-  "requires local desktop authority, serves the isolated PWA and pairs a real device over direct HTTP",
+  "requires a connected Relay on desktop and honors independent direct transport preferences",
+  () =>
+    Effect.gen(function* () {
+      const desktop = Layer.effect(
+        ServerConfig,
+        Effect.map(ServerConfig, (env) => ({
+          ...env,
+          mode: "desktop" as const,
+        })),
+      );
+      const ctx = yield* Layer.build(
+        HttpRouter.serve(GatewayHttp.routeLayer, {
+          disableListenLog: true,
+          disableLogger: true,
+        }).pipe(
+          Layer.provide(desktop),
+          Layer.provideMerge(services),
+          Layer.provideMerge(NodeHttpServer.layerTest),
+        ),
+      );
+      const address = Context.get(ctx, HttpServer.HttpServer).address;
+      if (!("port" in address)) throw new Error("Expected a TCP listener");
+      const owner = yield* Context.get(ctx, SessionStore).issue({
+        subject: "desktop-bootstrap",
+        method: "bearer-access-token",
+        scopes: [AuthAccessWriteScope],
+      });
+      const { admin, post } = httpClient("http://127.0.0.1:" + address.port, owner.token);
+      yield* Effect.promise(async () => {
+        expect(await (await admin({ action: "enable" }, owner.token)).json()).toMatchObject({
+          enabled: true,
+          webRtcEnabled: false,
+          webRtcAllowed: false,
+        });
+        expect((await admin({ action: "invite" }, owner.token)).status).toBe(409);
+        expect((await post("/v1/remote/pair", {})).status).toBe(403);
+        expect((await admin({ action: "configure-webrtc", enabled: true })).status).toBe(403);
+        expect(
+          (await admin({ action: "configure-webrtc", enabled: true }, owner.token)).status,
+        ).toBe(200);
+        expect(
+          await (
+            await admin({ action: "configure-lan-direct", enabled: false }, owner.token)
+          ).json(),
+        ).toMatchObject({
+          webRtcEnabled: true,
+          webRtcAllowed: false,
+          lanDirect: { enabled: false },
+        });
+        expect(
+          await (await admin({ action: "configure-webrtc", enabled: false }, owner.token)).json(),
+        ).toMatchObject({
+          webRtcEnabled: false,
+          lanDirect: { enabled: false },
+        });
+        expect((await admin({ action: "pause" }, owner.token)).status).toBe(200);
+      });
+    }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))),
+);
+
+it.effect(
+  "requires local authority and keeps the standalone server's local bootstrap compatible",
   () =>
     Effect.gen(function* () {
       const ctx = yield* Layer.build(server);
@@ -195,7 +258,7 @@ it.effect(
         });
         const page = await fetch(origin + "/remote/");
         expect(page.status).toBe(200);
-        expect(await page.text()).toContain("CoByte remote HTTP integration");
+        expect(await page.text()).toContain("Raylane remote HTTP integration");
         const csp = page.headers.get("content-security-policy");
         for (const directive of [
           "default-src 'self'",
@@ -238,6 +301,56 @@ it.effect(
         expect((await fetch(origin + "/remote/")).status).toBe(404);
       });
     }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))),
+);
+
+it.effect("keeps a saved Relay enabled after a TLS reset without allowing offline pairing", () =>
+  Effect.gen(function* () {
+    const ctx = yield* Layer.build(server);
+    const address = Context.get(ctx, HttpServer.HttpServer).address;
+    if (!("port" in address)) throw new Error("Expected loopback TCP listener");
+    const owner = yield* Context.get(ctx, SessionStore).issue({
+      subject: "desktop-bootstrap",
+      method: "bearer-access-token",
+      scopes: [AuthAccessWriteScope],
+    });
+    const { admin } = httpClient("http://127.0.0.1:" + address.port, owner.token);
+    yield* Effect.promise(async () => {
+      let hello = false;
+      const listener = NodeNet.createServer((socket) => {
+        socket.on("readable", () => {
+          const header: Buffer | null = socket.read(6);
+          if (!header) return;
+          hello = header[0] === 22 && header[5] === 1;
+          socket.destroy();
+        });
+      });
+      listener.listen(0, "127.0.0.1");
+      await NodeEvents.EventEmitter.once(listener, "listening");
+      try {
+        const target = listener.address();
+        if (!target || typeof target === "string") throw new Error("Expected TCP listener");
+        const hostToken = NodeCrypto.randomBytes(32).toString("base64url");
+        const configure = await admin(
+          { action: "configure-relay", relayUrl: "wss://127.0.0.1:" + target.port, hostToken },
+          owner.token,
+        );
+        expect(configure.status).toBe(200);
+        const enabled = await admin({ action: "enable" }, owner.token);
+        expect(hello).toBe(true);
+        expect(enabled.status).toBe(200);
+        const status = await enabled.json();
+        expect(JSON.stringify(status)).not.toContain(hostToken);
+        expect(status).toMatchObject({
+          enabled: true,
+          relay: { state: "reconnecting", connected: false, hasHostToken: true },
+        });
+        expect((await admin({ action: "invite" }, owner.token)).status).toBe(409);
+      } finally {
+        await admin({ action: "pause" }, owner.token);
+        await new Promise<void>((done) => listener.close(() => done()));
+      }
+    });
+  }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))),
 );
 
 it.effect(
@@ -525,7 +638,7 @@ it.effect(
             enabled: true,
             teamId: "TEAM123456",
             keyId: "KEY1234567",
-            bundleId: "dev.cobyte.ios",
+            bundleId: "dev.raylane.ios",
             environment: "sandbox",
             privateKeyPem,
           },
@@ -542,7 +655,7 @@ it.effect(
             environment: "sandbox",
             teamId: "TEAM123456",
             keyId: "KEY1234567",
-            bundleId: "dev.cobyte.ios",
+            bundleId: "dev.raylane.ios",
             registeredDeviceCount: 0,
           },
         });
@@ -564,7 +677,7 @@ it.effect(
           await pair.send("push.register", {
             apnsToken: deviceToken,
             apnsEnv: "sandbox",
-            bundleId: "dev.cobyte.ios",
+            bundleId: "dev.raylane.ios",
           }),
         ).toEqual({ ok: true, status: "registered", apnsEnv: "sandbox" });
 
@@ -655,7 +768,7 @@ it.effect(
                 enabled: true,
                 teamId: "TEAM123456",
                 keyId: "KEY1234567",
-                bundleId: "eat.didyou.cobyte",
+                bundleId: "eat.didyou.raylane",
                 environment: "production",
                 privateKeyPem,
               },
@@ -668,7 +781,7 @@ it.effect(
           await paired.send("push.register", {
             apnsToken: deviceToken,
             apnsEnv: "production",
-            bundleId: "eat.didyou.cobyte",
+            bundleId: "eat.didyou.raylane",
           }),
         ).toEqual({ ok: true, status: "registered", apnsEnv: "production" });
         const status1 = (await (
@@ -758,13 +871,13 @@ it.effect(
 );
 
 function withSimulatedKeyringFailure(): () => void {
-  const previous = process.env.COBYTE_TEST_FAIL_KEYRING;
-  process.env.COBYTE_TEST_FAIL_KEYRING = "1";
+  const previous = process.env.RAYLANE_TEST_FAIL_KEYRING;
+  process.env.RAYLANE_TEST_FAIL_KEYRING = "1";
   return () => {
     if (previous === undefined) {
-      delete process.env.COBYTE_TEST_FAIL_KEYRING;
+      delete process.env.RAYLANE_TEST_FAIL_KEYRING;
     } else {
-      process.env.COBYTE_TEST_FAIL_KEYRING = previous;
+      process.env.RAYLANE_TEST_FAIL_KEYRING = previous;
     }
   };
 }
@@ -840,7 +953,7 @@ it.effect(
                 enabled: true,
                 teamId: "TEAM999999",
                 keyId: "KEY9999999",
-                bundleId: "eat.didyou.cobyte",
+                bundleId: "eat.didyou.raylane",
                 environment: "production",
                 privateKeyPem,
               },
@@ -862,7 +975,7 @@ it.effect(
           await paired.send("push.register", {
             apnsToken: deviceToken,
             apnsEnv: "production",
-            bundleId: "eat.didyou.cobyte",
+            bundleId: "eat.didyou.raylane",
           }),
         ).toEqual({ ok: true, status: "registered", apnsEnv: "production" });
         const status1 = (await (

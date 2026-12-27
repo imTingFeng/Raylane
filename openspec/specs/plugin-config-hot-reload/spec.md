@@ -2,18 +2,18 @@
 
 ## Purpose
 
-定义 CoByte 以默认配置文件（`~/.cobyte/userdata/plugins.yml`）和默认本地插件目录（`~/.cobyte/plugins/`）为唯一持久化真源的插件启停、声明式配置 Schema 校验、文件监听实时热更及失败回滚诊断的外部可观察行为，确保人工编辑、UI 操作与 AI 控制面归口到同一条安全生效链路。
+定义 Raylane 以默认配置文件（`~/.raylane/userdata/plugins.yml`）和默认本地插件目录（`~/.raylane/plugins/`）为唯一持久化真源的插件启停、声明式配置 Schema 校验、文件监听实时热更及失败回滚诊断的外部可观察行为，确保人工编辑、UI 操作与 AI 控制面归口到同一条安全生效链路。
 
 ## Requirements
 
 ### Requirement: 默认路径真源与启动加载
 
-系统 SHALL 以当前 CoByte 状态目录下的 `plugins.yml`（默认 `~/.cobyte/userdata/plugins.yml`，开发模式跟随实际 `stateDir`）作为插件启停与声明式配置的唯一持久化真源，并以数据根目录下的 `plugins`（默认 `~/.cobyte/plugins/`）作为本地热加载插件的唯一扫描目录。首次启动且 `plugins.yml` 尚未存在时，系统 SHALL 按内置默认配置正常启动而不报错；系统 MUST NOT 接受或回显明文密钥字段，所有敏感凭证引用 MUST 仅以安全引用形式表达。
+系统 SHALL 以当前 Raylane 状态目录下的 `plugins.yml`（默认 `~/.raylane/userdata/plugins.yml`，开发模式跟随实际 `stateDir`）作为插件启停与声明式配置的唯一持久化真源，并以数据根目录下的 `plugins`（默认 `~/.raylane/plugins/`）作为本地热加载插件的唯一扫描目录。首次启动且 `plugins.yml` 尚未存在时，系统 SHALL 按内置默认配置正常启动而不报错；系统 MUST NOT 接受或回显明文密钥字段，所有敏感凭证引用 MUST 仅以安全引用形式表达。
 
 #### Scenario: 首次启动无配置文件
 
-- **WHEN** CoByte 在干净的 `~/.cobyte` 目录首次启动且 `plugins.yml` 不存在
-- **THEN** 系统自动创建默认插件目录 `~/.cobyte/plugins/`（若不存在），以默认启停与默认参数加载所有内置插件并正常就绪
+- **WHEN** Raylane 在干净的 `~/.raylane` 目录首次启动且 `plugins.yml` 不存在
+- **THEN** 系统自动创建默认插件目录 `~/.raylane/plugins/`（若不存在），以默认启停与默认参数加载所有内置插件并正常就绪
 
 #### Scenario: 配置文件包含疑似明文密钥字段
 
@@ -22,7 +22,7 @@
 
 ### Requirement: 普通插件启停实时热更
 
-系统 SHALL 支持通过修改 `plugins.yml` 中普通插件（非高风险权限受保护项）的 `enabled` 布尔值或通过控制面写操作，在不重启 CoByte 进程的前提下实时启用或停用该插件，并将最新状态同步到插件列表接口与客户端界面。
+系统 SHALL 支持通过修改 `plugins.yml` 中普通插件（非高风险权限受保护项）的 `enabled` 布尔值或通过控制面写操作，在不重启 Raylane 进程的前提下实时启用或停用该插件，并将最新状态同步到插件列表接口与客户端界面。
 
 #### Scenario: 停用普通插件即时生效
 
@@ -59,11 +59,11 @@
 
 ### Requirement: 默认目录本地插件热重载与错误诊断
 
-系统 SHALL 监听默认插件目录 `~/.cobyte/plugins/`（不引入外部自定义路径映射），并在检测到源码或清单变更或收到显式重载指令时执行内容哈希去重与隔离编译加载；任何插件编译或加载失败时，系统 MUST 保留当前活动 Revision 不受影响并暴露可定位的错误诊断。
+系统 SHALL 监听默认插件目录 `~/.raylane/plugins/`（不引入外部自定义路径映射），并在检测到源码或清单变更或收到显式重载指令时执行内容哈希去重与隔离编译加载；任何插件编译或加载失败时，系统 MUST 保留当前活动 Revision 不受影响并暴露可定位的错误诊断。
 
 #### Scenario: 默认目录插件源码热重载成功
 
-- **WHEN** 默认目录 `~/.cobyte/plugins/<plugin-id>/` 下已获批准的本地插件源码发生有效改动并触发热重载
+- **WHEN** 默认目录 `~/.raylane/plugins/<plugin-id>/` 下已获批准的本地插件源码发生有效改动并触发热重载
 - **THEN** 系统编译并安装新的活动 Revision，原有会话保持旧 Revision 排空语义，新请求按新 Revision 执行
 
 #### Scenario: 本地插件源码存在语法错误

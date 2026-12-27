@@ -1,4 +1,4 @@
-import { ProviderDriverKind, ProviderInstanceId } from "@cobyte/contracts";
+import { ProviderDriverKind, ProviderInstanceId } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { nextTextGeneratorId, textGeneratorBrand } from "./textGenerators";

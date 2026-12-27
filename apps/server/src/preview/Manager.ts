@@ -12,12 +12,12 @@ import {
   FILL_PREVIEW_VIEWPORT,
   PreviewSessionLookupError,
   type PreviewSessionSnapshot,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   isPreviewUrlNormalizationError,
   newPreviewTabId,
   normalizePreviewUrl,
-} from "@cobyte/shared/preview";
+} from "@raylane/shared/preview";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
@@ -27,7 +27,7 @@ import * as PubSub from "effect/PubSub";
 import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import * as SynchronizedRef from "effect/SynchronizedRef";
-import { PreviewControlRequiredError } from "@cobyte/contracts";
+import { PreviewControlRequiredError } from "@raylane/contracts";
 
 export class PreviewManager extends Context.Service<
   PreviewManager,
@@ -68,7 +68,7 @@ export class PreviewManager extends Context.Service<
     readonly events: Stream.Stream<PreviewEvent>;
     readonly subscribeEvents: Effect.Effect<PubSub.Subscription<PreviewEvent>, never, Scope.Scope>;
   }
->()("cobyte/preview/Manager/PreviewManager") {}
+>()("raylane/preview/Manager/PreviewManager") {}
 
 interface PreviewSessionState {
   readonly threadId: string;

@@ -7,8 +7,8 @@ import * as NodePath from "node:path";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, expect, it } from "@effect/vitest";
-import * as AcpSessionRuntime from "@cobyte/provider-acp/server/AcpSessionRuntime";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as AcpSessionRuntime from "@raylane/provider-acp/server/AcpSessionRuntime";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";

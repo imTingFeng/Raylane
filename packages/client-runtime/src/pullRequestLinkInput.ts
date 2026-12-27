@@ -1,4 +1,4 @@
-import type { RepositoryIdentity } from "@cobyte/contracts";
+import type { RepositoryIdentity } from "@raylane/contracts";
 
 import { sourceControlClients, type ChangeRequestTerminology } from "./sourceControlClients.ts";
 import { mFallback, msg } from "gt-i18n";

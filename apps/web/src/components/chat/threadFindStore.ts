@@ -2,13 +2,13 @@ import type {
   OrchestrationThreadSearchMatch,
   OrchestrationV2SearchThreadResult,
   ScopedThreadRef,
-} from "@cobyte/contracts";
-import { parseScopedThreadKey, scopedThreadKey } from "@cobyte/client-runtime/environment";
+} from "@raylane/contracts";
+import { parseScopedThreadKey, scopedThreadKey } from "@raylane/client-runtime/environment";
 import {
   findSearchTokenRanges,
   messagePhrase,
   messageSearchTokens,
-} from "@cobyte/shared/paletteSearch";
+} from "@raylane/shared/paletteSearch";
 import { create } from "zustand";
 import type { ThemeAppearance } from "~/themePalette";
 import { rightPanelHostRef } from "../../rightPanelStore";
@@ -147,11 +147,6 @@ export function setThreadFindQuery(threadKey: string, query: string): void {
 
 export function closeThreadFind(): void {
   useThreadFindStore.setState(CLOSED_THREAD_FIND);
-}
-
-/** Closes find if it is open in `threadKey`, leaving another thread's find alone. */
-export function closeThreadFindIn(threadKey: string): void {
-  if (useThreadFindStore.getState().threadKey === threadKey) closeThreadFind();
 }
 
 /**

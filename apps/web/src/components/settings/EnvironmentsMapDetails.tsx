@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
-import { connectionStatusTitle } from "@cobyte/client-runtime/connection";
-import type { PeerLinkHealth } from "@cobyte/client-runtime/state/peerLinks";
-import { AuthMcpClientAccess, resolveEnvironmentMachineKind } from "@cobyte/contracts";
+import { connectionStatusTitle } from "@raylane/client-runtime/connection";
+import type { PeerLinkHealth } from "@raylane/client-runtime/state/peerLinks";
+import { AuthMcpClientAccess, resolveEnvironmentMachineKind } from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import { useGT, useMessages } from "gt-react";
 import { ArrowRightIcon, ClockAlertIcon, PlusIcon, TriangleAlertIcon, XIcon } from "lucide-react";
@@ -111,7 +111,7 @@ export interface FleetDetailsProps {
   readonly graph: FleetGraph;
   readonly stacks: ReadonlyArray<FleetStack>;
   readonly environments: ReadonlyArray<EnvironmentPresentation>;
-  /** Why the account's CoByte Connect machines are missing from the map, and how to ask again. */
+  /** Why the account's Raylane Connect machines are missing from the map, and how to ask again. */
   readonly selection: FleetFocus | null;
   /** The machine a map search landed on inside the selected stack. */
   readonly found: string | null;

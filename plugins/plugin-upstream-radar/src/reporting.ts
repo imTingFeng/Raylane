@@ -68,7 +68,7 @@ export interface UpstreamDailyReport {
 }
 
 /**
- * Structurally compatible with @cobyte/plugin-ui-renderer/protocol JsonNode (12 frozen primitives).
+ * Structurally compatible with @raylane/plugin-ui-renderer/protocol JsonNode (12 frozen primitives).
  * Defined locally to avoid introducing unlocked workspace dependencies into plugin-upstream-radar.
  */
 export type RadarPrimitiveName =
@@ -248,7 +248,7 @@ export function renderClassCEvaluationCardMarkdown(card: ClassCEvaluationCard): 
     "| Dimension | Rating |",
     "| --- | --- |",
     `| User Value | ${card.valueAssessment.userValue} |`,
-    `| CoByte Microkernel Fit | ${card.valueAssessment.coByteFit} |`,
+    `| Raylane Microkernel Fit | ${card.valueAssessment.raylaneFit} |`,
     `| Kernel Pollution Risk | ${card.valueAssessment.kernelPollutionRisk} |`,
     `| Execution Tier | \`${card.pluginArchitecture.recommendedExecutionTier}\` |`,
     `| Storage Policy | \`${card.pluginArchitecture.requiredStorage}\` |`,
@@ -284,7 +284,7 @@ export function renderClassCEvaluationCardMarkdown(card: ClassCEvaluationCard): 
 export function renderDailyReportMarkdown(report: UpstreamDailyReport): string {
   const s = report.summary;
   const lines: Array<string> = [
-    `# CoByte Upstream Radar Daily Patrol (${report.generatedAt.slice(0, 10)})`,
+    `# Raylane Upstream Radar Daily Patrol (${report.generatedAt.slice(0, 10)})`,
     "",
     `- **Report ID**: \`${report.reportId}\``,
     `- **Upstream**: \`${report.upstreamRepo}\` (\`${report.baseBranch}\`)${report.baselineCommit ? ` · baseline \`${report.baselineCommit}\`` : ""}`,
@@ -341,7 +341,7 @@ export function renderDailyReportMarkdown(report: UpstreamDailyReport): string {
     lines.push("## Class C Pluginization Evaluation Cards", "");
     for (const card of report.classCEvaluationCards) {
       lines.push(
-        `- \`${card.cardId}\` -> \`${card.proposedPluginId}\` (\`${card.proposedPluginDir}\`) · fit=${card.valueAssessment.coByteFit} · tier=\`${card.pluginArchitecture.recommendedExecutionTier}\` · ext=${card.pluginArchitecture.suggestedExtensionPoints.join(",")}`,
+        `- \`${card.cardId}\` -> \`${card.proposedPluginId}\` (\`${card.proposedPluginDir}\`) · fit=${card.valueAssessment.raylaneFit} · tier=\`${card.pluginArchitecture.recommendedExecutionTier}\` · ext=${card.pluginArchitecture.suggestedExtensionPoints.join(",")}`,
       );
     }
     lines.push("");
@@ -465,8 +465,8 @@ export function buildClassCEvaluationCardNode(card: ClassCEvaluationCard): Radar
         { labelI18n: "radar.card.class", value: "C", tone: "info" },
         {
           labelI18n: "radar.card.fit",
-          value: card.valueAssessment.coByteFit.toUpperCase(),
-          tone: card.valueAssessment.coByteFit === "high" ? "success" : "warning",
+          value: card.valueAssessment.raylaneFit.toUpperCase(),
+          tone: card.valueAssessment.raylaneFit === "high" ? "success" : "warning",
         },
         {
           labelI18n: "radar.card.tier",

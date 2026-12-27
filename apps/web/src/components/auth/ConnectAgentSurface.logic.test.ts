@@ -1,5 +1,5 @@
 import { expect, it } from "vite-plus/test";
-import { AuthMcpClientAccess } from "@cobyte/contracts";
+import { AuthMcpClientAccess } from "@raylane/contracts";
 
 import {
   agentRedirectUrl,

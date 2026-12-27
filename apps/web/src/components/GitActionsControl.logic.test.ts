@@ -1,6 +1,6 @@
-import { SourceControlProviderKind, type VcsStatusResult } from "@cobyte/contracts";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
-import { resolveAutoFeatureBranchName } from "@cobyte/shared/git";
+import { SourceControlProviderKind, type VcsStatusResult } from "@raylane/contracts";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
+import { resolveAutoFeatureBranchName } from "@raylane/shared/git";
 import { assert, describe, it } from "vite-plus/test";
 import {
   buildMenuItems,
@@ -290,8 +290,8 @@ describe("resolveLiveThreadBranchUpdate", () => {
 
   it("does not regress a semantic thread ref back to a temporary worktree ref", () => {
     const update = resolveLiveThreadBranchUpdate({
-      threadBranch: "cobyte/github-query-rate-limit",
-      gitStatus: status({ refName: "cobyte/bda76797" }),
+      threadBranch: "raylane/github-query-rate-limit",
+      gitStatus: status({ refName: "raylane/bda76797" }),
     });
 
     assert.equal(update, null);

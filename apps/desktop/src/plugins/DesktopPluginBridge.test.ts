@@ -63,12 +63,12 @@ describe("DesktopPluginBridge (Wave 2c)", () => {
         yield* bridge
           .registerPluginChannel({
             pluginId: "official.preview",
-            channel: "cobyte:plugin:official.preview:ping",
+            channel: "raylane:plugin:official.preview:ping",
             handler: (raw) => Effect.succeed({ pong: raw }),
           })
           .pipe(Scope.provide(pluginScope));
 
-        const listener = handlers.get("cobyte:plugin:official.preview:ping");
+        const listener = handlers.get("raylane:plugin:official.preview:ping");
         expect(listener).toBeDefined();
 
         const trustedRes = yield* Effect.promise(() =>
@@ -83,7 +83,7 @@ describe("DesktopPluginBridge (Wave 2c)", () => {
         expect(untrustedErr.message).toContain("not the app window");
 
         yield* Scope.close(pluginScope, Exit.void);
-        expect(handlers.has("cobyte:plugin:official.preview:ping")).toBe(false);
+        expect(handlers.has("raylane:plugin:official.preview:ping")).toBe(false);
       }),
   );
 

@@ -1,4 +1,4 @@
-import { createPreviewTunnelUrlReader } from "@cobyte/client-runtime/state/previewTunnel";
+import { createPreviewTunnelUrlReader } from "@raylane/client-runtime/state/previewTunnel";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 import { appAtomRegistry } from "../rpc/atomRegistry";

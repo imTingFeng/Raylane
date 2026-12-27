@@ -1,6 +1,6 @@
 // @effect-diagnostics globalDate:off -- Verify 60s LAN candidate exchange, private-IP filtering, and full E2EE+PoP probe validation.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { beginPair, openReply, sealRequest } from "@cobyte/surface-bridge/remote";
+import { beginPair, openReply, sealRequest } from "@raylane/surface-bridge/remote";
 import {
   LAN_CANDIDATE_WINDOW_MS,
   RemoteGateway,
@@ -73,6 +73,45 @@ describe("LAN direct candidate exchange & E2EE probe guard", () => {
       nonce: offer.nonce,
       expiresAt: EPOCH + LAN_CANDIDATE_WINDOW_MS,
     });
+  });
+
+  it("cancels only LAN streams on opt-out and all remaining streams on host pause", async () => {
+    let enabled = true;
+    const signals: AbortSignal[] = [];
+    const gateway = new RemoteGateway({
+      audit: async () => {},
+      dispatch: async () => ({}),
+      lanDirect: { isEnabled: () => enabled, listEndpoints: async () => [] },
+      stream: async function* (_, { signal }) {
+        signals.push(signal);
+        yield { seq: 1 };
+        yield { seq: 2 };
+      },
+    });
+    const { session } = await pairChatDevice(gateway);
+    const open = async (via: "local" | "lan") =>
+      gateway.openEvents(
+        await sealRequest(session, "stream.thread", { threadId: "t" }),
+        undefined,
+        via,
+      );
+    try {
+      const lan = await open("lan");
+      const relay = await open("local");
+      expect((await lan.next()).done).toBe(false);
+      expect((await relay.next()).done).toBe(false);
+      enabled = false;
+      gateway.clearLanOffer();
+      expect(signals.map((signal) => signal.aborted)).toEqual([true, false]);
+      await expect(lan.next()).rejects.toThrow();
+      await expect(open("lan")).rejects.toMatchObject({ status: 503 });
+      expect((await relay.next()).done).toBe(false);
+      await gateway.pause();
+      expect(signals.every((signal) => signal.aborted)).toBe(true);
+      await relay.return();
+    } finally {
+      await gateway.shutdown();
+    }
   });
 
   it("verifies lan.probe under E2EE+PoP, rejects expired/mismatched probes, and clears state when disabled", async () => {

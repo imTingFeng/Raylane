@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { BrowserImportSource } from "@cobyte/contracts";
+import type { BrowserImportSource } from "@raylane/contracts";
 
 import {
   initialWizardStep,

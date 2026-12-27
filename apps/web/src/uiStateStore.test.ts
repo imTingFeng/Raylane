@@ -1,4 +1,4 @@
-import { ThreadId } from "@cobyte/contracts";
+import { ThreadId } from "@raylane/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
@@ -216,7 +216,7 @@ describe("uiStateStore persistence", () => {
   });
 
   it("restores the sidebar project scope across reloads", () => {
-    const keys = ["github.com/kaku1210/CoByte", "github.com/pingdotgg/uploadthing"];
+    const keys = ["github.com/imTingFeng/Raylane", "github.com/pingdotgg/uploadthing"];
     persistState(
       makeUiState({ sidebarProjectScopeKeys: keys, sidebarHiddenEnvironmentIds: ["remote"] }),
     );
@@ -230,13 +230,13 @@ describe("uiStateStore persistence", () => {
   });
 
   it("keeps a single-project scope readable by older clients", () => {
-    persistState(makeUiState({ sidebarProjectScopeKeys: ["github.com/kaku1210/CoByte"] }));
+    persistState(makeUiState({ sidebarProjectScopeKeys: ["github.com/imTingFeng/Raylane"] }));
 
     const persisted = JSON.parse(
       localStorageStub.getItem(PERSISTED_STATE_KEY) ?? "{}",
     ) as PersistedUiState;
 
-    expect(persisted.sidebarProjectScopeKey).toBe("github.com/kaku1210/CoByte");
+    expect(persisted.sidebarProjectScopeKey).toBe("github.com/imTingFeng/Raylane");
   });
 
   it("keeps legacy projects omitted from the expanded list collapsed across a save and reload", () => {
@@ -256,8 +256,8 @@ describe("uiStateStore persistence", () => {
 
   it("restores a single-project scope saved before multi-project filtering", () => {
     expect(
-      parsePersistedState({ sidebarProjectScopeKey: "github.com/kaku1210/CoByte" })
+      parsePersistedState({ sidebarProjectScopeKey: "github.com/imTingFeng/Raylane" })
         .sidebarProjectScopeKeys,
-    ).toEqual(["github.com/kaku1210/CoByte"]);
+    ).toEqual(["github.com/imTingFeng/Raylane"]);
   });
 });

@@ -1,4 +1,4 @@
-import { EnvironmentId, ProviderInstanceId } from "@cobyte/contracts";
+import { EnvironmentId, ProviderInstanceId } from "@raylane/contracts";
 import * as Schema from "effect/Schema";
 import { oauthCallbackUrl } from "./oauthCallback.ts";
 import { providerAuthReturnUrl } from "./providerAuthReturnUrl.ts";
@@ -65,7 +65,7 @@ export function codexCallbackUrl(value: string, redirectUri: string, state: stri
 }
 
 export function codexAuthHandoffUrl(input: CodexAuthHandoff, development = false) {
-  const url = new URL(`${development ? "cobyte-dev" : "cobyte"}://auth/codex`);
+  const url = new URL(`${development ? "raylane-dev" : "raylane"}://auth/codex`);
   url.searchParams.set("request", encodeHandoff(input));
   return url.toString();
 }
@@ -75,7 +75,7 @@ export function readCodexAuthHandoff(value: string, development: boolean) {
     const url = new URL(value);
     if (
       value.length > 32_768 ||
-      url.protocol !== (development ? "cobyte-dev:" : "cobyte:") ||
+      url.protocol !== (development ? "raylane-dev:" : "raylane:") ||
       url.host !== "auth" ||
       url.pathname !== "/codex" ||
       url.username ||
@@ -98,7 +98,7 @@ export function codexAuthDeliveryUrl(input: CodexAuthHandoff, callbackUrl: strin
   const request = codexAuthorizationRequest(input.authorizationUrl);
   codexCallbackUrl(callbackUrl, request.redirectUri, request.state);
   const destination = providerAuthReturnUrl(input.returnUrl);
-  if (!destination) throw new Error("Invalid CoByte return address.");
+  if (!destination) throw new Error("Invalid Raylane return address.");
   const url = new URL(destination);
   const delivery = {
     environmentId: input.environmentId,

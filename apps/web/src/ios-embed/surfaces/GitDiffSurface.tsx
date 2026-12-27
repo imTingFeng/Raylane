@@ -11,7 +11,7 @@ import {
   Quote,
   RefreshCw,
 } from "lucide-react";
-import type { CobyteIosBridge } from "../bridge";
+import type { RaylaneIosBridge } from "../bridge";
 import type { WorkbenchPeekSummary } from "../components/PeekStrip";
 import {
   extractSnippetFromLines,
@@ -73,7 +73,7 @@ export function GitDiffSurface({
   context,
   onUpdatePeek,
 }: {
-  readonly bridge: CobyteIosBridge;
+  readonly bridge: RaylaneIosBridge;
   readonly context: WorkbenchContextState;
   readonly onUpdatePeek: Dispatch<SetStateAction<WorkbenchPeekSummary>>;
 }) {
@@ -132,12 +132,11 @@ export function GitDiffSurface({
       if (detailRes) setDetail(detailRes);
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   };
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Fetches initial Git status and project branches/worktrees from host gateway when workspace context changes.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Fetches initial Git status and project branches/worktrees from host gateway when workspace context changes.
   useEffect(() => {
     if (!projectId || !context.isOnline) return;
     let cancelled = false;
@@ -195,9 +194,8 @@ export function GitDiffSurface({
       setDiffFiles(parseUnifiedDiff(res.diff ?? "", path));
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setDiffLoading(false);
     }
+    setDiffLoading(false);
   };
 
   const runGitAction = async (
@@ -221,9 +219,8 @@ export function GitDiffSurface({
       after?.(res);
     } catch (err) {
       setError(l10nError(err));
-    } finally {
-      setBusyAction(null);
     }
+    setBusyAction(null);
   };
 
   const handleCiteSelection = () => {

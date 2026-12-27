@@ -1,6 +1,6 @@
 # Night Guard & Morning Digest (`official.night-guard`)
 
-Independent CoByte plugin providing timezone-aware quiet-hours notification gating, urgent breakthrough rules, and idempotent Morning Digest cards rendered with the frozen 12-primitive declarative `JsonNode` protocol.
+Independent Raylane plugin providing timezone-aware quiet-hours notification gating, urgent breakthrough rules, and idempotent Morning Digest cards rendered with the frozen 12-primitive declarative `JsonNode` protocol.
 
 - **Plugin ID**: `official.night-guard`
 - **Default state**: Disabled (`defaultEnabled: false`)
@@ -45,7 +45,7 @@ plugins:
         maxDigestHistory: 30
 ```
 
-> Only logical CoByte channel identifiers (`surface:notify`, `surface:push`, `bot:<channelPluginId>`) are permitted in `digest.channels`. Raw URLs and plaintext secrets are rejected during schema validation.
+> Only logical Raylane channel identifiers (`surface:notify`, `surface:push`, `bot:<channelPluginId>`) are permitted in `digest.channels`. Raw URLs and plaintext secrets are rejected during schema validation.
 
 ## RPC Capabilities (`plugins.official.night-guard.<method>`)
 

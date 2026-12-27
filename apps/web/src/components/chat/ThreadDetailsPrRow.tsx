@@ -1,13 +1,13 @@
-import { resolvePullRequestDetailChecks } from "@cobyte/client-runtime/pull-request-checks";
-import { sourceControlClients } from "@cobyte/client-runtime/source-control-clients";
+import { resolvePullRequestDetailChecks } from "@raylane/client-runtime/pull-request-checks";
+import { sourceControlClients } from "@raylane/client-runtime/source-control-clients";
 import { changeRequestTermKind } from "../pullRequest/changeRequestTerm";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { PullRequestChangeBreakdownRows } from "../pullRequest/PullRequestChangeBreakdownStat";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
-import { selectEnvironmentQueryData } from "@cobyte/client-runtime/state/runtime";
-import type { EnvironmentProject } from "@cobyte/client-runtime/state/shell";
-import type { EnvironmentId, ProjectId, PullRequestRef } from "@cobyte/contracts";
+import { selectEnvironmentQueryData } from "@raylane/client-runtime/state/runtime";
+import type { EnvironmentProject } from "@raylane/client-runtime/state/shell";
+import type { EnvironmentId, ProjectId, PullRequestRef } from "@raylane/contracts";
 import {
   ArrowUpRightIcon,
   EyeIcon,

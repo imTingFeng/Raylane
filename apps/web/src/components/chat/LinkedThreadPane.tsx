@@ -1,5 +1,5 @@
-import { isLinkedThreadWorking, linkedThreadFailure } from "@cobyte/client-runtime/linked-thread";
-import type { ScopedThreadRef } from "@cobyte/contracts";
+import { isLinkedThreadWorking, linkedThreadFailure } from "@raylane/client-runtime/linked-thread";
+import type { ScopedThreadRef } from "@raylane/contracts";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { EyeIcon, PlugIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -273,15 +273,4 @@ export function LinkedThread(props: {
       )}
     </div>
   );
-}
-
-/** A linked environment's thread as a right panel tab. Key it by its surface id. */
-export function LinkedThreadPane(props: {
-  /** The thread whose panel shows the tab. */
-  readonly panelRef: ScopedThreadRef;
-  readonly surface: LinkedThreadSurface;
-  /** Whether the tab is showing. */
-  readonly visible: boolean;
-}) {
-  return <LinkedThread panelRef={props.panelRef} surface={props.surface} visible={props.visible} />;
 }

@@ -1,4 +1,4 @@
-// Four-state runtime from docs/cobyte/10-remote-client-and-relay-architecture.md section 6.1.
+// Four-state runtime from docs/raylane/10-remote-client-and-relay-architecture.md section 6.1.
 export type LinkState = "IDLE" | "REQ_RESP" | "ACTIVE_STREAM" | "BACKGROUND_SLEEP";
 
 export type LinkEvent =

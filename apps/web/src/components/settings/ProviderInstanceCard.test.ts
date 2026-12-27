@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { SecretProviderId, type ServerProviderModel } from "@cobyte/contracts";
+import { SecretProviderId, type ServerProviderModel } from "@raylane/contracts";
 
 import {
   deriveProviderModelsForDisplay,

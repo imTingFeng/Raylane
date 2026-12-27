@@ -14,11 +14,12 @@
       (() => {
         const LIGHT_BACKGROUND = "#ffffff";
         const DARK_BACKGROUND = "#000000";
-        const CUSTOM_THEMES_STORAGE_KEY = "cobyte:themes:v1";
-        const ENVIRONMENT_THEMES_STORAGE_KEY = "cobyte:environment-themes:v1";
-        const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "cobyte:theme-follow-system";
-        const THEME_APPEARANCE_MODE_STORAGE_KEY = "cobyte:theme-appearance-mode";
-        const THEME_HALVES_STORAGE_KEY = "cobyte:theme-halves:v1";
+        const CUSTOM_THEMES_STORAGE_KEY = "raylane:themes:v1";
+        const ENVIRONMENT_THEMES_STORAGE_KEY = "raylane:environment-themes:v1";
+        const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "raylane:theme-follow-system";
+        const THEME_APPEARANCE_MODE_STORAGE_KEY = "raylane:theme-appearance-mode";
+        const THEME_HALVES_STORAGE_KEY = "raylane:theme-halves:v1";
+        const V2_APPEARANCE_STORAGE_KEY = "raylane:v2-appearance:v1";
         const SPLASH_COLORS = {
           light: {
             background: "#ffffff",
@@ -30,6 +31,62 @@
             foreground: "#f5f5f5",
             accent: "#818cf8",
           },
+        };
+        // Raylane V2 optical material engine: pre-paint the active material and
+        // glass tier from persisted settings so reloads show the correct
+        // surface with zero FOUC. `system` leaves the material unset so the
+        // CSS per-tone defaults (paired with `.dark` above) stay in charge.
+        const V2_LIGHT_MATERIALS = ["daylight-ice"];
+        const V2_DARK_MATERIALS = ["obsidian-aurora", "titanium-obsidian", "nebula-translucent"];
+        const syncV2MaterialBoot = () => {
+          const root = document.documentElement;
+          root.dataset.v2Material = null;
+          root.dataset.v2GlassTier = null;
+          let settings = {};
+          try {
+            settings = JSON.parse(window.localStorage.getItem(V2_APPEARANCE_STORAGE_KEY) ?? "{}");
+          } catch {}
+          if (
+            typeof settings.appearanceMode !== "string" ||
+            !["system", "light", "dark"].includes(settings.appearanceMode)
+          ) {
+            return;
+          }
+          // Manual mode pins the concrete material; system mode defers to the
+          // CSS tone defaults so the V1 `.dark` class remains authoritative.
+          if (settings.appearanceMode === "light") {
+            root.dataset.v2ToneMode = "light";
+            if (
+              typeof settings.lightMaterial === "string" &&
+              V2_LIGHT_MATERIALS.includes(settings.lightMaterial)
+            ) {
+              root.dataset.v2Material = settings.lightMaterial;
+            }
+          } else if (settings.appearanceMode === "dark") {
+            root.dataset.v2ToneMode = "dark";
+            if (
+              typeof settings.darkMaterial === "string" &&
+              V2_DARK_MATERIALS.includes(settings.darkMaterial)
+            ) {
+              root.dataset.v2Material = settings.darkMaterial;
+            }
+          }
+          if (
+            typeof settings.glassTierPreference === "string" &&
+            ["t0", "t1", "t2"].includes(settings.glassTierPreference)
+          ) {
+            // Accessibility floor: the host prefers reduced transparency.
+            let reducedTransparency = false;
+            try {
+              reducedTransparency = window.matchMedia(
+                "(prefers-reduced-transparency: reduce)",
+              ).matches;
+            } catch {}
+            // t2 is the default glass budget, so only override on t0 / t1.
+            if (!reducedTransparency && settings.glassTierPreference !== "t2") {
+              root.dataset.v2GlassTier = settings.glassTierPreference;
+            }
+          }
         };
         // These are the runtime defaults used to complete a custom palette
         // when a stored theme omits a role. Keep them separate from the
@@ -52,7 +109,7 @@
         // Keep this small boot-time copy in sync with the built-in palettes so
         // the selected theme is visible before the app has mounted.
         const BUILT_IN_THEME_PALETTES = {
-          "cobyte-chat": {
+          "raylane-chat": {
             light: {
               background: "oklch(0.982446 0.010114 325.653)",
               foreground: "oklch(0.325698 0.116116 325.037)",
@@ -133,12 +190,12 @@
           "system",
           "light",
           "dark",
-          "cobyte-chat",
+          "raylane-chat",
           "grove",
           "ocean",
           "ember",
           "iris",
-          "cobyte-chat-dark",
+          "raylane-chat-dark",
           "t3-grove",
           "t3-ocean",
           "t3-ember",
@@ -219,19 +276,19 @@
         };
 
         try {
-          const storedTheme = window.localStorage.getItem("cobyte:theme");
+          const storedTheme = window.localStorage.getItem("raylane:theme");
           const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
           const LEGACY_THEME_IDS = {
-            "cobyte-chat-dark": "cobyte-chat",
+            "raylane-chat-dark": "raylane-chat",
             "t3-grove": "grove",
             "t3-ocean": "ocean",
             "t3-ember": "ember",
             "t3-iris": "iris",
           };
-          const isLegacyCoByteChatDark = storedTheme === "cobyte-chat-dark";
+          const isLegacyRaylaneChatDark = storedTheme === "raylane-chat-dark";
           const themeId =
             storedTheme === null ? "" : (LEGACY_THEME_IDS[storedTheme] ?? storedTheme);
-          const legacyMode = isLegacyCoByteChatDark ? "dark" : null;
+          const legacyMode = isLegacyRaylaneChatDark ? "dark" : null;
           const builtInModes = BUILT_IN_THEME_MODES[themeId] ?? null;
           const customTheme = builtInModes ? null : findCustomTheme(themeId);
           const themeModes =
@@ -378,6 +435,9 @@
             }
           }
           setThemeColor(chromeColor);
+          // Raylane V2 optical material engine: pre-paint the active material
+          // and glass tier so reloads never flash the wrong surface.
+          syncV2MaterialBoot();
         } catch {
           let prefersDark = true;
           try {
@@ -389,6 +449,7 @@
           const fallbackColor = prefersDark ? DARK_BACKGROUND : LIGHT_BACKGROUND;
           document.documentElement.style.backgroundColor = fallbackColor;
           setThemeColor(fallbackColor);
+          syncV2MaterialBoot();
         }
       })();
     </script>
@@ -443,6 +504,10 @@
         width: 64px;
         height: 64px;
         object-fit: contain;
+      }
+
+      #boot-shell-logo[alt="Raylane"] {
+        border-radius: 20%;
       }
 
       #boot-shell-progress {
@@ -690,13 +755,13 @@
       if (desktopDisplayName) document.title = desktopDisplayName;
     </script>
     <!-- vite.config.ts stamps the web build's channel into this title. -->
-    <title>CoByte</title>
+    <title>Raylane</title>
   </head>
   <body>
     <div id="root">
       <div id="boot-shell">
-        <div id="boot-shell-card" aria-label="CoByte splash screen">
-          <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="CoByte" />
+        <div id="boot-shell-card" aria-label="Raylane splash screen">
+          <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="Raylane" />
           <p id="boot-shell-progress" role="status" aria-live="polite"></p>
         </div>
       </div>

@@ -1,7 +1,7 @@
 import "~/index.css";
 
-import { EnvironmentId, MessageId, ThreadId } from "@cobyte/contracts";
-import { serializeAssistantCitation } from "@cobyte/shared/assistantCitations";
+import { EnvironmentId, MessageId, ThreadId } from "@raylane/contracts";
+import { serializeAssistantCitation } from "@raylane/shared/assistantCitations";
 import { expect, it } from "vite-plus/test";
 
 import { formatInlineContextReference } from "~/lib/composerContextReferences";

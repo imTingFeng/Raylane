@@ -1,6 +1,7 @@
 // @effect-diagnostics nodeBuiltinImport:off globalDate:off globalTimers:off globalFetch:off cryptoRandomUUID:off -- Host bridge executes bounded local git/fs/pty/loopback operations behind full-access remote E2EE checks.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeCrypto from "node:crypto";
+import type * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeModule from "node:module";
 import * as NodeNet from "node:net";
@@ -8,19 +9,23 @@ import * as NodePath from "node:path";
 import {
   ChatAttachmentId,
   ProjectId,
+  REMOTE_WORKSPACE_FILE_MAX_BYTES,
   ServerSettings as ServerSettingsSchema,
   ThreadId,
   type ChatAttachment,
   type OrchestrationProjectShell,
+  type RemoteWorkspaceFileChunk,
+  type RemoteWorkspaceImagePreview,
   type ServerProvider,
   type ServerSettings,
-} from "@cobyte/contracts";
-import * as PluginKernel from "@cobyte/plugin-kernel";
-import { RemoteError } from "@cobyte/plugin-remote-gateway";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+} from "@raylane/contracts";
+import * as PluginKernel from "@raylane/plugin-kernel";
+import { RemoteError } from "@raylane/plugin-remote-gateway";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import { generateImageThumbnailBuffer } from "../assets/MediaPreviewCache.ts";
 import { resolveAttachmentRelativePath } from "../attachmentPaths.ts";
 import {
   attachmentFileExtension,
@@ -45,6 +50,7 @@ const PARTIAL_UPLOAD_TTL_MS = 10 * 60 * 1000;
 const COMPLETED_UPLOAD_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_IMAGE_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 const MAX_FS_READ_BYTES = 512 * 1024;
+let activeWorkspaceThumbnails = 0;
 const MAX_FS_SEARCH_FILES = 5000;
 const MAX_FS_SEARCH_FILE_BYTES = 256 * 1024;
 const MAX_GIT_DIFF_CHARS = 1024 * 1024;
@@ -953,7 +959,8 @@ export async function handleGitOps(input: {
       rawRepoSlug && rawRepoSlug !== "." && rawRepoSlug !== ".." ? rawRepoSlug : "repo";
     const rawBranchSlug = branch.replace(/[^A-Za-z0-9._-]+/gu, "-").replace(/^-+|-+$/gu, "");
     const branchSlug = `${rawBranchSlug && rawBranchSlug !== "." && rawBranchSlug !== ".." ? rawBranchSlug : "wt"}-${NodeCrypto.randomBytes(4).toString("hex")}`;
-    const baseDir = input.worktreesDir ?? NodePath.join(NodePath.dirname(cwd), ".cobyte-worktrees");
+    const baseDir =
+      input.worktreesDir ?? NodePath.join(NodePath.dirname(cwd), ".raylane-worktrees");
     const targetDir = await prepareManagedWorktreeTarget(baseDir, [repoSlug, branchSlug]);
     const branchExists = await execGit(cwd, [
       "show-ref",
@@ -976,6 +983,12 @@ export async function handleGitOps(input: {
     };
   }
   throw new RemoteError(400, `Unsupported git action: ${action}`);
+}
+
+function fileRevision({ dev, ino, size, mtimeMs, ctimeMs }: NodeFS.Stats): string {
+  return NodeCrypto.createHash("sha256")
+    .update(JSON.stringify([dev, ino, size, mtimeMs, ctimeMs]))
+    .digest("base64url");
 }
 
 export async function handleFsOps(input: {
@@ -1047,7 +1060,7 @@ export async function handleFsOps(input: {
     };
   }
 
-  if (action === "read") {
+  if (action === "read" || action === "imagePreview") {
     const { absPath, relPath } = await resolveWorkspacePath(
       cwd,
       typeof params.path === "string" ? params.path : undefined,
@@ -1059,17 +1072,87 @@ export async function handleFsOps(input: {
     if (!stat.isFile()) {
       throw new RemoteError(400, "Target path is not a regular file.");
     }
-    const bytesToRead = Math.min(stat.size, MAX_FS_READ_BYTES);
-    const buf = Buffer.allocUnsafe(bytesToRead);
+    const thumbnail = action === "imagePreview";
+    if (
+      thumbnail &&
+      (!/\.(?:png|jpe?g|gif|webp|avif|heic|heif)$/iu.test(relPath) || params.offset !== undefined)
+    ) {
+      throw new RemoteError(400, "Expected a workspace image.");
+    }
+    const chunked = params.offset !== undefined;
+    const start = chunked ? params.offset : 0;
+    if (
+      typeof start !== "number" ||
+      !Number.isSafeInteger(start) ||
+      start < 0 ||
+      start % MAX_FS_READ_BYTES !== 0 ||
+      (start > 0 && typeof params.revision !== "string") ||
+      (!chunked && params.revision !== undefined)
+    ) {
+      throw new RemoteError(400, "Invalid file offset or missing revision.");
+    }
+    let decodingThumbnail = false;
     const fh = await NodeFSP.open(absPath, "r");
     try {
+      const opened = await fh.stat();
+      if (!opened.isFile() || (start > 0 && start >= opened.size)) {
+        throw new RemoteError(400, "Invalid file or offset.");
+      }
+      if ((chunked || thumbnail) && opened.size > REMOTE_WORKSPACE_FILE_MAX_BYTES) {
+        throw new RemoteError(413, "Workspace file preview exceeds 32 MiB.");
+      }
+      const revision = chunked || thumbnail ? fileRevision(opened) : undefined;
+      if (params.revision !== undefined && params.revision !== revision) {
+        throw new RemoteError(409, "File changed during preview. Please reopen it.");
+      }
+      if (start === 0 && revision && params.ifRevision === revision) {
+        return { path: relPath, revision, sizeBytes: opened.size, unchanged: true };
+      }
+      if (thumbnail && activeWorkspaceThumbnails >= 2) {
+        throw new RemoteError(429, "Image preview queue busy.");
+      }
+      if (thumbnail) {
+        activeWorkspaceThumbnails++;
+        decodingThumbnail = true;
+      }
+      const bytesToRead = thumbnail
+        ? opened.size
+        : Math.min(opened.size - start, MAX_FS_READ_BYTES);
+      const buf = Buffer.allocUnsafe(bytesToRead);
       let offset = 0;
       while (offset < bytesToRead) {
-        const { bytesRead } = await fh.read(buf, offset, bytesToRead - offset, offset);
+        const { bytesRead } = await fh.read(buf, offset, bytesToRead - offset, start + offset);
         if (bytesRead <= 0) break;
         offset += bytesRead;
       }
       const slice = buf.subarray(0, offset);
+      if (revision !== undefined) {
+        if (offset !== bytesToRead || fileRevision(await fh.stat()) !== revision) {
+          throw new RemoteError(409, "File changed during preview. Please reopen it.");
+        }
+        if (thumbnail) {
+          const bytes = await generateImageThumbnailBuffer(slice, 480);
+          if (!bytes || bytes.byteLength > 256 * 1024) {
+            throw new RemoteError(422, "Image preview unavailable. Open the original.");
+          }
+          return {
+            path: relPath,
+            revision,
+            sizeBytes: opened.size,
+            encoding: "base64",
+            content: Buffer.from(bytes).toString("base64"),
+          } satisfies RemoteWorkspaceImagePreview;
+        }
+        return {
+          path: relPath,
+          offset: start,
+          revision,
+          sizeBytes: opened.size,
+          truncated: start + offset < opened.size,
+          encoding: "base64",
+          content: slice.toString("base64"),
+        } satisfies RemoteWorkspaceFileChunk;
+      }
       const sample = slice.subarray(0, Math.min(8192, slice.byteLength));
       let binary = sample.includes(0);
       let content = "";
@@ -1082,12 +1165,13 @@ export async function handleFsOps(input: {
       }
       return {
         path: relPath,
-        sizeBytes: stat.size,
-        truncated: stat.size > MAX_FS_READ_BYTES,
+        sizeBytes: opened.size,
+        truncated: opened.size > MAX_FS_READ_BYTES,
         encoding: binary ? ("base64" as const) : ("utf8" as const),
         content: binary ? slice.toString("base64") : content,
       };
     } finally {
+      if (decodingThumbnail) activeWorkspaceThumbnails--;
       await fh.close().catch(() => undefined);
     }
   }
@@ -1964,7 +2048,7 @@ export async function handleRpcCall(
   if (method === "server.probe") {
     const info = deps.hostInfo
       ? await deps.hostInfo()
-      : { environmentId: "local", label: "CoByte Host" };
+      : { environmentId: "local", label: "Raylane Host" };
     return { ok: true, ...info };
   }
   if (method === "server.getSettings") {
@@ -2007,7 +2091,7 @@ export async function handleRpcCall(
     const [info, providers] = await Promise.all([
       deps.hostInfo
         ? deps.hostInfo()
-        : Promise.resolve({ environmentId: "local", label: "CoByte Host" }),
+        : Promise.resolve({ environmentId: "local", label: "Raylane Host" }),
       deps.getProviders ? deps.getProviders().catch(() => []) : Promise.resolve([]),
     ]);
     return { host: info, providers };

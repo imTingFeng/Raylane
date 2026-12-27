@@ -1,5 +1,5 @@
-import { EnvironmentId, ThreadId, type ResolvedKeybindingsConfig } from "@cobyte/contracts";
-import { compileResolvedKeybindingsConfig, isMacPlatform } from "@cobyte/shared/keybindings";
+import { EnvironmentId, ThreadId, type ResolvedKeybindingsConfig } from "@raylane/contracts";
+import { compileResolvedKeybindingsConfig, isMacPlatform } from "@raylane/shared/keybindings";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 

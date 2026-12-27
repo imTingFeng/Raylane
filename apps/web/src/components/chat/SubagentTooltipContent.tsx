@@ -6,13 +6,13 @@ import type {
   ProviderDriverKind,
   ProviderInstanceId,
   OrchestrationV2Subagent,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   resolveSubagentMetadata,
   subagentDetailPreview,
-} from "@cobyte/client-runtime/state/subagent-display";
-import { readSelectedEffortValue } from "@cobyte/client-runtime/state/thread-execution";
-import { resolveSelectableModel } from "@cobyte/shared/model";
+} from "@raylane/client-runtime/state/subagent-display";
+import { readSelectedEffortValue } from "@raylane/client-runtime/state/thread-execution";
+import { resolveSelectableModel } from "@raylane/shared/model";
 import { getTraitsSpeedDisplay, TraitsSpeedIcon } from "./TraitsSpeed";
 import { useGT, useMessages } from "gt-react";
 import type { ReactNode } from "react";

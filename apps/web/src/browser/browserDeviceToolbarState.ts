@@ -1,4 +1,4 @@
-import type { PreviewViewportSetting } from "@cobyte/contracts";
+import type { PreviewViewportSetting } from "@raylane/contracts";
 
 export async function commitViewportAndAspectRatio(
   setting: PreviewViewportSetting,

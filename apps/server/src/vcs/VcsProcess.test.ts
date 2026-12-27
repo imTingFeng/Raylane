@@ -1,6 +1,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, expect, it } from "@effect/vitest";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -16,7 +16,7 @@ import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 import { ChildProcessSpawner } from "effect/process";
 
-import { VcsProcessExitError, VcsProcessSpawnError } from "@cobyte/contracts";
+import { VcsProcessExitError, VcsProcessSpawnError } from "@raylane/contracts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as VcsProcess from "./VcsProcess.ts";
 
@@ -205,13 +205,13 @@ describe("VcsProcess.run", () => {
     },
     {
       stderr:
-        "fatal: update_ref failed for ref 'refs/cobyte/checkpoints/x': cannot update ref 'refs/cobyte/checkpoints/x': couldn't write '/Volumes/share/.git/refs/cobyte/checkpoints/x.lock'",
+        "fatal: update_ref failed for ref 'refs/raylane/checkpoints/x': cannot update ref 'refs/raylane/checkpoints/x': couldn't write '/Volumes/share/.git/refs/raylane/checkpoints/x.lock'",
       fsyncMethods: ["fsync", "writeout-only"],
     },
     { stderr: "fatal: Operation not supported", fsyncMethods: ["fsync"] },
     {
       stderr:
-        "fatal: update_ref failed for ref 'refs/cobyte/checkpoints/x': cannot update ref 'refs/cobyte/checkpoints/x': couldn't write '/Volumes/share/.git/refs/cobyte/checkpoints/x.lock': Input/output error",
+        "fatal: update_ref failed for ref 'refs/raylane/checkpoints/x': cannot update ref 'refs/raylane/checkpoints/x': couldn't write '/Volumes/share/.git/refs/raylane/checkpoints/x.lock': Input/output error",
       fsyncMethods: ["fsync"],
     },
     {
@@ -235,7 +235,7 @@ describe("VcsProcess.run", () => {
     },
     {
       stderr:
-        "fatal: update_ref failed for ref 'refs/cobyte/checkpoints/x': cannot update ref 'refs/cobyte/checkpoints/x': couldn't write '/Volumes/share/.git/refs/cobyte/checkpoints/x.lock'",
+        "fatal: update_ref failed for ref 'refs/raylane/checkpoints/x': cannot update ref 'refs/raylane/checkpoints/x': couldn't write '/Volumes/share/.git/refs/raylane/checkpoints/x.lock'",
       fsyncMethods: ["batch", "writeout-only"],
     },
   ] as const)(
@@ -526,7 +526,7 @@ describe("VcsProcess.run", () => {
       const secretArgument = "--token=super-secret-token";
       const error = yield* run({
         operation: "test.spawn",
-        command: "definitely-not-a-cobyte-executable",
+        command: "definitely-not-a-raylane-executable",
         args: [secretArgument],
         cwd: process.cwd(),
       }).pipe(Effect.flip);
@@ -534,7 +534,7 @@ describe("VcsProcess.run", () => {
       expect(error).toBeInstanceOf(VcsProcessSpawnError);
       expect(error).toMatchObject({
         operation: "test.spawn",
-        command: "definitely-not-a-cobyte-executable",
+        command: "definitely-not-a-raylane-executable",
         argumentCount: 1,
       });
       expect(error).toHaveProperty("cause");

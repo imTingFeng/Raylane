@@ -128,6 +128,13 @@ describe("storage cleanup settings", () => {
   });
 });
 
+describe("ClientSettings project sidebar", () => {
+  it("groups by project by default and preserves a saved opt-out", () => {
+    expect(decodeClientSettings({}).boringSidebarEnabled).toBe(true);
+    expect(decodeClientSettings({ boringSidebarEnabled: false }).boringSidebarEnabled).toBe(false);
+  });
+});
+
 describe("ClientSettings terminal close confirmation", () => {
   it("keeps confirmation enabled for settings without a saved preference", () => {
     expect(decodeClientSettings({}).confirmTerminalClose).toBe(true);
@@ -389,6 +396,14 @@ describe("provider enabled defaults", () => {
 });
 
 describe("ServerSettings worktree defaults", () => {
+  it("uses the Raylane branch prefix only when the user has no saved prefix", () => {
+    expect(decodeServerSettings({}).branchNamePrefix).toBe("raylane");
+    for (const branchNamePrefix of ["t3", "my-team"]) {
+      const saved = decodeServerSettings({ branchNamePrefix });
+      expect(encodeServerSettings(saved).branchNamePrefix).toBe(branchNamePrefix);
+    }
+  });
+
   it("defaults the thread env mode to inherit and keeps stored values", () => {
     expect(decodeServerSettings({}).defaultThreadEnvMode).toBeNull();
     expect(decodeServerSettings({ defaultThreadEnvMode: "worktree" }).defaultThreadEnvMode).toBe(

@@ -3,8 +3,8 @@ import {
   fetchRemoteSessionState,
   RemoteEnvironmentAuthUndeclaredStatusError,
   type RemoteEnvironmentAuthError,
-} from "@cobyte/client-runtime/authorization";
-import { fetchRemoteEnvironmentDescriptor } from "@cobyte/client-runtime/environment";
+} from "@raylane/client-runtime/authorization";
+import { fetchRemoteEnvironmentDescriptor } from "@raylane/client-runtime/environment";
 import {
   EnvironmentAuthInvalidError,
   DesktopDiscoveredSshHostSchema,
@@ -23,9 +23,9 @@ import {
   EnvironmentScopeRequiredError,
   AuthAccessTokenResult,
   AuthSessionState,
-} from "@cobyte/contracts";
-import { SshHttpBridgeError } from "@cobyte/ssh/errors";
-import { resolveLoopbackSshHttpBaseUrl } from "@cobyte/ssh/tunnel";
+} from "@raylane/contracts";
+import { SshHttpBridgeError } from "@raylane/ssh/errors";
+import { resolveLoopbackSshHttpBaseUrl } from "@raylane/ssh/tunnel";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 

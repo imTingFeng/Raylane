@@ -6,7 +6,7 @@ import * as NodeURL from "node:url";
 import * as NodeVM from "node:vm";
 import type * as Layer from "effect/Layer";
 import type * as Scope from "effect/Scope";
-import type { AnyProviderDriver } from "@cobyte/provider-core/server/driver";
+import type { AnyProviderDriver } from "@raylane/provider-core/server/driver";
 import type { BuiltInDriversEnv, BuiltInUsageReadersEnv } from "./builtInDrivers.ts";
 import { providerEffectModule } from "./providerEffectModules.ts";
 

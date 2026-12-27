@@ -1,6 +1,6 @@
-import type { PullRequestReviewGuideExcerpt, PullRequestReviewGuideStop } from "@cobyte/contracts";
-import type { ReviewGuideGenerationResult } from "@cobyte/provider-core/server/textGeneration";
-import { unquoteGitPatchPath } from "@cobyte/shared/gitPatchPath";
+import type { PullRequestReviewGuideExcerpt, PullRequestReviewGuideStop } from "@raylane/contracts";
+import type { ReviewGuideGenerationResult } from "@raylane/provider-core/server/textGeneration";
+import { unquoteGitPatchPath } from "@raylane/shared/gitPatchPath";
 
 const MAX_EXCERPT_LINES = 25;
 

@@ -1,5 +1,5 @@
-import { resolveEnvironmentMachineKind } from "@cobyte/contracts";
-import { fileDisplayName } from "@cobyte/shared/path";
+import { resolveEnvironmentMachineKind } from "@raylane/contracts";
+import { fileDisplayName } from "@raylane/shared/path";
 import { useLocation } from "@tanstack/react-router";
 import { CheckIcon, ChevronDownIcon, FolderIcon, LayersIcon } from "lucide-react";
 import { Fragment, useState, type ReactNode } from "react";

@@ -1,5 +1,5 @@
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { isWindowsDrivePath } from "@cobyte/shared/path";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { isWindowsDrivePath } from "@raylane/shared/path";
 import * as Effect from "effect/Effect";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";

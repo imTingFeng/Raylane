@@ -19,8 +19,8 @@ import {
   type OrchestrationV2AppThread,
   type OrchestrationV2Run,
   type ServerProvider,
-} from "@cobyte/contracts";
-import * as ProviderAdapter from "@cobyte/provider-core/server/ProviderAdapter";
+} from "@raylane/contracts";
+import * as ProviderAdapter from "@raylane/provider-core/server/ProviderAdapter";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -28,7 +28,7 @@ import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
-import { resolveCoordinatorDelegationTarget } from "@cobyte/shared/coordinator";
+import { resolveCoordinatorDelegationTarget } from "@raylane/shared/coordinator";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import { CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES } from "../provider/CodexDeveloperInstructions.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
@@ -55,6 +55,7 @@ function makeCoordinatorTestLayer(
   name: string,
   options?: {
     readonly supportsNativeCoordinatorInstructions?: true;
+    readonly supportsResume?: boolean;
     readonly capturedTurns?: Array<ProviderAdapter.ProviderAdapterV2TurnInput>;
     readonly providers?: ReadonlyArray<ServerProvider>;
     readonly serverSettings?: Parameters<typeof ServerSettings.layerTest>[0];
@@ -134,6 +135,14 @@ function makeCoordinatorTestLayer(
             Effect.sync(() => {
               options?.capturedTurns?.push(input);
             }),
+          ...(options?.supportsResume
+            ? {
+                resumeTurn: (input: ProviderAdapter.ProviderAdapterV2ResumeTurnInput) =>
+                  Effect.sync(() => {
+                    options.capturedTurns?.push(ProviderAdapter.resumeTurnInput(input));
+                  }),
+              }
+            : {}),
           steerTurn: () => Effect.void,
           interruptTurn: () => Effect.void,
           respondToRuntimeRequest: () => Effect.void,
@@ -949,6 +958,416 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
     }).pipe(Effect.provide(layer));
   });
 
+  it.effect.each([
+    "continue",
+    "resume button",
+    "inline resume",
+    "inline unavailable",
+    "short",
+    "disabled",
+    "no delegation",
+    "repeated opt-out",
+    "repeated continue",
+    "button then text opt-out",
+    "button then text continue",
+    "steered opt-out",
+    "explicit direct",
+    "unavailable",
+    "new topic",
+    "untagged",
+    "background",
+    "existing child",
+    "older child",
+    "older child inline",
+    "new context",
+    "mismatched target",
+  ] as const)("automatic continuation dispatch: %s", (scenario) => {
+    const olderChild = scenario === "older child" || scenario === "older child inline";
+    const buttonFirst =
+      scenario === "button then text opt-out" || scenario === "button then text continue";
+    const inline =
+      scenario === "inline resume" ||
+      scenario === "inline unavailable" ||
+      scenario === "older child inline";
+    const manual = inline || scenario === "resume button";
+    const unavailable = scenario === "unavailable" || scenario === "inline unavailable";
+    const repeated =
+      olderChild ||
+      buttonFirst ||
+      scenario === "repeated opt-out" ||
+      scenario === "repeated continue";
+    const capturedTurns: Array<ProviderAdapter.ProviderAdapterV2TurnInput> = [];
+    const owner = ProviderInstanceId.make("codex");
+    const worker = ProviderInstanceId.make("engineering");
+    const target = { instanceId: worker, model: "model-gamma" };
+    const { modelSelection, layer } = makeCoordinatorTestLayer("auto-resume", {
+      capturedTurns,
+      providers: [...sampleProviders(owner), ...(unavailable ? [] : sampleProviders(worker))],
+      extraAdapterInstanceIds: [worker],
+      ...(inline ? {} : { supportsNativeCoordinatorInstructions: true }),
+      supportsResume: manual || buttonFirst,
+    });
+    return Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const sink = yield* EventSink.EventSinkV2;
+      const settings = yield* ServerSettings.ServerSettingsService;
+      const templateId = CoordinatorRoleTemplateId.make("auto-resume");
+      const threadId = ThreadId.make("thread:auto-resume");
+      yield* settings.updateSettings({
+        coordinatorRoleTemplates: {
+          [templateId]: {
+            name: "Auto resume",
+            description: "",
+            mode: "general",
+            tierModels: {
+              L0: modelSelection,
+              L1: modelSelection,
+              L2: scenario === "mismatched target" ? modelSelection : target,
+            },
+            preferDelegation: scenario !== "disabled",
+            delegationStrategy: "tiered",
+            instructions: "",
+            conditionalRoutes: [
+              {
+                id: "engineering",
+                enabled: true,
+                condition:
+                  scenario === "untagged"
+                    ? "Independent checks"
+                    : "[raylane:engineering] Independent checks",
+                target,
+              },
+            ],
+          },
+        },
+      });
+      yield* orchestrator.dispatch({
+        type: "thread.create",
+        commandId: CommandId.make("cmd:create-resume"),
+        threadId,
+        projectId: ProjectId.make("project:auto-resume"),
+        title: "Auto resume",
+        modelSelection,
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        coordinatorMode: {
+          enabled: true,
+          templateId,
+          strategy: "auto",
+          activeRoute: "direct",
+          ...(scenario === "explicit direct" ? { activeRouteRationale: "Work alone" } : {}),
+        },
+        branch: "main",
+        worktreePath: NodeOS.tmpdir(),
+        createdBy: "user",
+        creationSource: "web",
+      });
+      const send = (index: number, text: string, manualContinuationOfRunId?: RunId) =>
+        Effect.gen(function* () {
+          yield* orchestrator.dispatch({
+            type: "message.dispatch",
+            threadId,
+            commandId: CommandId.make("cmd:resume:" + index),
+            messageId: MessageId.make("msg:resume:" + index),
+            text,
+            attachments: [],
+            dispatchMode: { type: "start_immediately" },
+            ...(manualContinuationOfRunId ? { manualContinuationOfRunId } : {}),
+            ...(scenario === "new context" && index === 2 ? { freshContext: true } : {}),
+            createdBy: scenario === "background" && index === 2 ? "agent" : "user",
+            creationSource: "web",
+          });
+          yield* drainWorker;
+          return yield* orchestrator.getThreadProjection(threadId);
+        });
+      const initial = yield* send(
+        1,
+        scenario === "no delegation" ||
+          scenario === "repeated opt-out" ||
+          scenario === "button then text opt-out"
+          ? "优化 Unity，不要委派"
+          : "检查 Unity 建模 private-marker",
+      );
+      const now = yield* DateTime.now;
+      if (scenario === "existing child" || olderChild) {
+        yield* orchestrator.dispatch({
+          type: "delegated_task.request",
+          commandId: CommandId.make("cmd:existing"),
+          parentThreadId: threadId,
+          parentRunId: initial.runs[0]!.id,
+          parentNodeId: capturedTurns[0]!.rootNodeId,
+          task: "Check existing artifacts",
+          modelSelection: target,
+          runtimeMode: "approval-required",
+          interactionMode: "plan",
+          createdBy: "agent",
+          creationSource: "mcp",
+        });
+        yield* drainWorker;
+      }
+      if (repeated) {
+        const before = initial.runs[0]!;
+        yield* sink.write({
+          events: [
+            {
+              id: EventId.make("event:resume:initial"),
+              type: "run.updated",
+              threadId,
+              runId: before.id,
+              occurredAt: now,
+              payload: {
+                ...before,
+                status: buttonFirst ? "interrupted" : "completed",
+                completedAt: now,
+              },
+            },
+          ],
+        });
+      }
+      const first = buttonFirst
+        ? yield* send(2, "", initial.runs[0]!.id)
+        : repeated
+          ? yield* send(2, "继续")
+          : initial;
+      const run = first.runs.at(-1)!;
+      const turn = capturedTurns.at(-1)!;
+      if (scenario === "steered opt-out") {
+        const user = first.turnItems.find((item) => item.type === "user_message")!;
+        yield* sink.write({
+          events: [
+            {
+              id: EventId.make("event:resume:steer"),
+              type: "turn-item.updated",
+              threadId,
+              runId: run.id,
+              occurredAt: now,
+              payload: {
+                ...user,
+                id: TurnItemId.make("item:resume:steer"),
+                messageId: MessageId.make("msg:resume:steer"),
+                ordinal: user.ordinal + 1,
+                inputIntent: "steer",
+                text: "Please work alone.",
+              },
+            },
+          ],
+        });
+      }
+      yield* sink.write({
+        events: [
+          ...Array.from({ length: scenario === "short" ? 6 : 7 }, (_, index) => ({
+            id: EventId.make("event:resume:read:" + index),
+            type: "turn-item.updated" as const,
+            threadId,
+            runId: run.id,
+            occurredAt: now,
+            payload: {
+              id: TurnItemId.make("item:resume:read:" + index),
+              threadId,
+              runId: run.id,
+              nodeId: turn.rootNodeId,
+              providerThreadId: turn.providerThread.id,
+              providerTurnId: null,
+              nativeItemRef: null,
+              parentItemId: null,
+              ordinal: index + 1,
+              status: "completed" as const,
+              startedAt: now,
+              completedAt: now,
+              updatedAt: now,
+              ...(scenario === "continue"
+                ? {
+                    type: "command_execution" as const,
+                    title: "Run checks",
+                    input: "private-marker",
+                  }
+                : {
+                    type: "dynamic_tool" as const,
+                    title: "Read",
+                    toolName: "Read",
+                    input: { path: "private-marker" },
+                  }),
+            },
+          })),
+          {
+            id: EventId.make("event:resume:delivered"),
+            type: "provider-turn.updated",
+            threadId,
+            runId: run.id,
+            occurredAt: now,
+            payload: {
+              id: ProviderTurnId.make("turn:resume:previous"),
+              providerThreadId: turn.providerThread.id,
+              nodeId: turn.rootNodeId,
+              runAttemptId: turn.attemptId,
+              nativeTurnRef: null,
+              ordinal: 1,
+              status: "interrupted",
+              startedAt: now,
+              completedAt: now,
+            },
+          },
+          {
+            id: EventId.make("event:resume:interrupt"),
+            type: "run.updated",
+            threadId,
+            runId: run.id,
+            occurredAt: now,
+            payload: { ...run, status: "interrupted", completedAt: now },
+          },
+        ],
+      });
+      const next = run.ordinal + 1;
+      const resumed = manual
+        ? yield* send(next, "", run.id)
+        : yield* send(next, scenario === "new topic" ? "继续解释这段代码" : "继续");
+      const main = capturedTurns.find((t) => t.runId === resumed.runs.at(-1)?.id)!;
+      assert.isDefined(main);
+      if (scenario === "existing child" || olderChild) {
+        assert.lengthOf(resumed.subagents, 1);
+        assert.equal(resumed.subagents[0]?.runId, initial.runs[0]!.id);
+        assert.equal(resumed.subagents[0]?.status, "running");
+        assert.lengthOf(capturedTurns, next + 1);
+        assert.notInclude(main.coordinatorInstructions ?? "", "engineering check unavailable");
+        assert.notInclude(main.message.text, "engineering check unavailable");
+        if (inline) assert.isTrue(main.resume);
+        return;
+      }
+      if (inline) {
+        assert.include(
+          main.message.text,
+          unavailable ? "engineering check unavailable" : "already dispatched",
+        );
+        assert.include(main.message.text, "Continue where you left off.");
+        assert.isNotTrue(main.resume);
+      } else if (manual) assert.isTrue(main.resume);
+      if (!scenario.endsWith("continue") && (!manual || unavailable)) {
+        assert.lengthOf(resumed.subagents, 0);
+        assert.lengthOf(capturedTurns, next);
+        if (scenario === "no delegation" || scenario.endsWith("opt-out"))
+          assert.include(main.coordinatorInstructions, "Do not delegate this continuation.");
+        if (scenario === "unavailable")
+          assert.include(main.coordinatorInstructions, "engineering check unavailable");
+        return;
+      }
+      assert.lengthOf(resumed.subagents, 1);
+      const child = resumed.subagents[0]!;
+      assert.equal(child.origin, "app_owned");
+      assert.equal(child.runId, main.runId);
+      assert.equal(child.providerInstanceId, worker);
+      assert.equal(child.coordinatorRoute, "background_split");
+      assert.equal(resumed.thread.coordinatorMode?.activeRoute, "background_split");
+      assert.include(main.coordinatorInstructions, "already dispatched");
+      assert.isTrue(
+        resumed.turnItems.some((i) => i.type === "subagent" && i.subagentId === child.id),
+      );
+      const state = yield* orchestrator.getThreadProjection(child.childThreadId!);
+      assert.deepEqual(state.thread.sandboxPolicy, { type: "readOnly", networkAccess: false });
+      assert.equal(state.thread.approvalPolicy, "never");
+      assert.isUndefined(state.thread.coordinatorMode);
+      assert.equal(state.runs[0]?.status, "running");
+      const started = capturedTurns.find((t) => t.runId === state.runs[0]?.id)!;
+      assert.equal(started.modelSelection.model, "model-gamma");
+      assert.include(started.message.text, "Modeling:");
+      assert.notInclude(started.message.text, "private-marker");
+      assert.lengthOf(capturedTurns, next + 1);
+      const childRun = state.runs[0]!;
+      const result = "Check the changed mesh before reusing cached exports.";
+      const childMessageId = MessageId.make("msg:child:report");
+      const scope = { threadId: state.thread.id, runId: childRun.id, occurredAt: now };
+      yield* sink.write({
+        events: [
+          {
+            ...scope,
+            id: EventId.make("event:child:report"),
+            type: "message.updated",
+            payload: {
+              id: childMessageId,
+              threadId: state.thread.id,
+              runId: childRun.id,
+              nodeId: childRun.rootNodeId,
+              role: "assistant",
+              text: result,
+              attachments: [],
+              streaming: false,
+              createdAt: now,
+              updatedAt: now,
+              createdBy: "agent",
+              creationSource: "provider",
+            },
+          },
+          {
+            ...scope,
+            id: EventId.make("event:child:answer"),
+            type: "turn-item.updated",
+            payload: {
+              id: TurnItemId.make("item:child:report"),
+              type: "assistant_message",
+              phase: "final_answer",
+              threadId: state.thread.id,
+              runId: childRun.id,
+              nodeId: childRun.rootNodeId,
+              providerThreadId: childRun.providerThreadId,
+              providerTurnId: null,
+              nativeItemRef: null,
+              parentItemId: null,
+              ordinal: 2,
+              status: "completed",
+              title: null,
+              startedAt: now,
+              completedAt: now,
+              updatedAt: now,
+              messageId: childMessageId,
+              text: result,
+              streaming: false,
+            },
+          },
+          {
+            ...scope,
+            id: EventId.make("event:child:complete"),
+            type: "run.updated",
+            payload: { ...childRun, status: "completed", completedAt: now },
+          },
+        ],
+      });
+      yield* orchestrator.recoverDelegatedTask(state.thread.id, { sourceRunId: childRun.id });
+      const after = yield* orchestrator.getThreadProjection(threadId);
+      assert.equal(after.subagents[0]?.status, "completed");
+      assert.include(after.subagents[0]?.result, result);
+      assert.lengthOf(after.subagents, 1);
+      assert.equal(after.runs.find((r) => r.id === main.runId)?.status, "running");
+      if (scenario === "continue") {
+        const finish = (active: OrchestrationV2Run) =>
+          sink.write({
+            events: [
+              {
+                id: EventId.make("event:resume:finish:" + active.ordinal),
+                type: "run.updated",
+                threadId,
+                runId: active.id,
+                occurredAt: now,
+                payload: { ...active, status: "completed", completedAt: now },
+              },
+            ],
+          });
+        const ownerRun = after.runs.at(-1)!;
+        yield* finish(ownerRun);
+        const continued = yield* send(next + 1, "继续");
+        const sameTask = continued.runs.at(-1)!;
+        assert.equal(sameTask.coordinatorTaskId, ownerRun.coordinatorTaskId);
+        assert.equal(sameTask.coordinatorRoute, "background_split");
+        assert.equal(continued.thread.coordinatorMode?.activeRoute, "background_split");
+        assert.lengthOf(continued.subagents, 1);
+        yield* finish(sameTask);
+        const unrelated = yield* send(next + 2, "继续解释这段代码");
+        assert.notEqual(unrelated.runs.at(-1)?.coordinatorTaskId, ownerRun.coordinatorTaskId);
+        assert.equal(unrelated.runs.at(-1)?.coordinatorRoute, "direct");
+        assert.equal(unrelated.thread.coordinatorMode?.activeRoute, "direct");
+        assert.lengthOf(unrelated.subagents, 1);
+      }
+    }).pipe(Effect.provide(layer));
+  });
+
   it.effect(
     "counts recon reads from prior completed and interrupted direct coordinator runs for the auto-routing advisory",
     () => {
@@ -1542,7 +1961,7 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
         assert.isDefined(firstTurn.coordinatorInstructions);
         assert.include(
           firstTurn.coordinatorInstructions!,
-          "## CoByte L0 Coordinator Mode (Tiered Team)",
+          "## Raylane L0 Coordinator Mode (Tiered Team)",
         );
         assert.include(firstTurn.coordinatorInstructions!, "`codex/model-alpha` [root_thread]");
         assert.include(
@@ -1553,7 +1972,7 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
           firstTurn.coordinatorInstructions!,
           "`codex/model-gamma` [template_configured]",
         );
-        assert.include(firstTurn.message.text, "<cobyte_coordinator_instructions>");
+        assert.include(firstTurn.message.text, "<raylane_coordinator_instructions>");
         assert.include(firstTurn.message.text, "Build feature X");
 
         // 2. Disabled L0 thread receives zero coordinator instructions or inline wrapper.
@@ -1744,7 +2163,7 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
         // Legacy `general-batch` falls back cleanly to the single built-in `default` template.
         assert.include(
           l1SubCoordTurn.coordinatorInstructions!,
-          "## CoByte L1 Sub-Coordinator Mode (Default Coordinator)",
+          "## Raylane L1 Sub-Coordinator Mode (Default Coordinator)",
         );
         assert.include(
           l1SubCoordTurn.coordinatorInstructions!,
@@ -1756,7 +2175,7 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
         );
         assert.notInclude(l1SubCoordTurn.coordinatorInstructions!, "escalationRequestId");
         assert.notInclude(l1SubCoordTurn.coordinatorInstructions!, "L0 (coordinator)");
-        assert.include(l1SubCoordTurn.message.text, "<cobyte_coordinator_instructions>");
+        assert.include(l1SubCoordTurn.message.text, "<raylane_coordinator_instructions>");
         assert.include(l1SubCoordTurn.message.text, "Produce Episode 1 scenes");
       }).pipe(Effect.provide(layer));
     },
@@ -1824,7 +2243,7 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
             interactionMode: "default",
           },
           modelSelection,
-          hasCoByteMcp: true,
+          hasRaylaneMcp: true,
           coordinatorInstructions: turn.coordinatorInstructions,
         });
         const withoutMcp = yield* buildCodexTurnStartParams({
@@ -1836,15 +2255,15 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
             interactionMode: "default",
           },
           modelSelection,
-          hasCoByteMcp: false,
+          hasRaylaneMcp: false,
           coordinatorInstructions: turn.coordinatorInstructions,
         });
 
         for (const params of [withMcp, withoutMcp]) {
-          const entry = params.additionalContext?.cobyte_coordinator;
+          const entry = params.additionalContext?.raylane_coordinator;
           assert.isDefined(entry);
           assert.strictEqual(entry!.kind, "application");
-          assert.include(entry!.value, "## CoByte L0 Coordinator Mode");
+          assert.include(entry!.value, "## Raylane L0 Coordinator Mode");
           assert.isAtMost(
             Buffer.byteLength(entry!.value, "utf8"),
             CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES,
@@ -1950,7 +2369,7 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
         assert.isDefined(l0Turn.coordinatorInstructions);
         assert.isUndefined(childTurn.coordinatorInstructions);
         assert.include(childTurn.message.text, "Implement the feature directly");
-        assert.notInclude(childTurn.message.text, "<cobyte_coordinator_instructions>");
+        assert.notInclude(childTurn.message.text, "<raylane_coordinator_instructions>");
         assert.notInclude(childTurn.message.text, "Sub-Coordinator Mode");
       }).pipe(Effect.provide(layer));
     },
@@ -2028,7 +2447,7 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
         assert.include(turn.coordinatorInstructions!, "<=8000 chars");
         assert.include(turn.coordinatorInstructions!, "<=80 lines");
         assert.include(turn.coordinatorInstructions!, "No L0 ops loops");
-        assert.include(turn.message.text, "<cobyte_coordinator_instructions>");
+        assert.include(turn.message.text, "<raylane_coordinator_instructions>");
         assert.include(turn.message.text, "Cost discipline (pay-as-you-go L0");
       }).pipe(Effect.provide(layer));
     },
@@ -2166,9 +2585,18 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
       ),
   );
 
-  it.effect(
-    "fails over a delegated child run on runtime usage_limit to fallback model while never silently swapping an L0 root thread",
-    () => {
+  it.effect.each([
+    {
+      visual: false,
+      behavior: "retries an ordinary child and never silently swaps the root model",
+    },
+    {
+      visual: true,
+      behavior: "stops an independent evaluation without switching to a text-only substitute",
+    },
+  ])(
+    "when a delegated child hits the provider usage_limit during execution, $behavior",
+    ({ visual }) => {
       const capturedTurns: Array<ProviderAdapter.ProviderAdapterV2TurnInput> = [];
       const instanceId = ProviderInstanceId.make("codex");
       const { modelSelection, layer } = makeCoordinatorTestLayer("coordinator-runtime-failover", {
@@ -2234,8 +2662,16 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
           task: "Implement module Y cleanly",
           title: "L1 Module Y",
           modelSelection: { instanceId, model: "model-beta" },
-          runtimeMode: "full-access",
-          interactionMode: "default",
+          runtimeMode: visual ? "approval-required" : "full-access",
+          interactionMode: visual ? "plan" : "default",
+          ...(visual
+            ? {
+                approvalPolicy: "never",
+                sandboxPolicy: { type: "readOnly", networkAccess: false },
+                coordinatorStepKind: "delegate" as const,
+                visualEvaluation: { kind: "visual" as const, imageCount: 0 },
+              }
+            : {}),
           createdBy: "agent",
           creationSource: "mcp",
         });
@@ -2304,6 +2740,23 @@ describe("L0 coordinator turn-start instruction injection (P3-B2)", () => {
           ],
         });
 
+        if (visual) {
+          yield* sink
+            .stream({ afterSequence: 0, threadId: l0Id, eventType: "subagent.updated" })
+            .pipe(
+              Stream.filter(
+                ({ event }) =>
+                  event.type === "subagent.updated" &&
+                  event.payload.childThreadId === childThreadId &&
+                  event.payload.status === "failed",
+              ),
+              Stream.runHead,
+            );
+          const after = yield* projectionStore.getThreadProjection(childThreadId!);
+          assert.strictEqual(after.runs.length, 1);
+          assert.strictEqual(after.runs[0]?.modelSelection.model, "model-beta");
+          return;
+        }
         // Await the failover run.created event emitted by Orchestrator's eventSink reaction fiber.
         yield* sink
           .stream({ afterSequence: 0, threadId: childThreadId!, eventType: "run.created" })

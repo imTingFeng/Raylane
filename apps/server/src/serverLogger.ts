@@ -1,5 +1,5 @@
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import * as SharedObservability from "@cobyte/shared/observability";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import * as SharedObservability from "@raylane/shared/observability";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

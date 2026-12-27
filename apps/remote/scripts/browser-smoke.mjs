@@ -6,9 +6,11 @@ import * as NodeURL from "node:url";
 import * as NodeEvents from "node:events";
 import { chromium } from "playwright-core";
 import { setHeaders } from "../headers.mjs";
+import { verifyMobile } from "./mobile-conversations.mjs";
 import { gatewayFixture } from "./gateway-fixture.mjs";
 
 const hostA = await gatewayFixture({
+  mobileProjects: process.argv.includes("--mobile"),
   environmentId: "host-home",
   label: "Home PC",
   projectId: "proj-home",
@@ -68,17 +70,17 @@ const origin = "http://127.0.0.1:" + server.address().port;
 
 async function installClsObserver(page) {
   await page.addInitScript(() => {
-    window.__cobyteCls = 0;
-    window.__cobyteClsSources = [];
+    window.__raylaneCls = 0;
+    window.__raylaneClsSources = [];
     try {
       const observer = new PerformanceObserver((list) => {
         for (const entry of list.getEntries()) {
           if (!entry.hadRecentInput) {
-            window.__cobyteCls += entry.value;
+            window.__raylaneCls += entry.value;
             const tags = (entry.sources ?? []).map(
               (s) => `${s.node?.tagName ?? "?"}.${s.node?.className ?? ""}`,
             );
-            window.__cobyteClsSources.push({ value: entry.value, tags });
+            window.__raylaneClsSources.push({ value: entry.value, tags });
           }
         }
       });
@@ -99,8 +101,8 @@ async function auditRenderGuards(page) {
     return {
       backdropCount,
       animationCount,
-      cls: Number(window.__cobyteCls ?? 0),
-      clsSources: window.__cobyteClsSources ?? [],
+      cls: Number(window.__raylaneCls ?? 0),
+      clsSources: window.__raylaneClsSources ?? [],
     };
   });
   NodeAssert.equal(result.backdropCount, 0, "Expected zero backdrop-filter usage");
@@ -117,7 +119,7 @@ async function moduleCacheEntryCount(page) {
   return page.evaluate(async () => {
     let count = 0;
     for (const name of await caches.keys()) {
-      if (!name.startsWith("cobyte-remote-modules-")) continue;
+      if (!name.startsWith("raylane-remote-modules-")) continue;
       const cache = await caches.open(name);
       count += (await cache.keys()).length;
     }
@@ -175,6 +177,79 @@ try {
       external.push(req.url());
   });
 
+  async function buildInviteFragment(targetHost) {
+    const invitation = await targetHost.gateway.invite();
+    const params = new URLSearchParams(Object.entries(invitation).map(([k, v]) => [k, String(v)]));
+    params.set("routeToken", targetHost.routeToken);
+    params.set("hostLabel", targetHost.label);
+    params.set("environmentId", targetHost.environmentId);
+    return params.toString();
+  }
+
+  async function pair(tab, targetHost, tier, querySuffix = "") {
+    const fragment = await buildInviteFragment(targetHost);
+    await tab.goto(origin + "/" + querySuffix + "#" + fragment, { waitUntil: "commit" });
+    await tab.getByLabel("Device storage").selectOption(String(tier));
+    await tab.getByRole("button", { name: "Pair this device" }).click();
+    const digits = tab.locator("output");
+    await digits.waitFor();
+    const pending = targetHost.gateway.status().devices.find((d) => d.state === "pending");
+    NodeAssert.equal(await digits.innerText(), pending.sas);
+    await tab.getByRole("button", { name: "Codes match" }).click();
+    await tab.getByRole("alert").filter({ hasText: "Confirm the matching digits" }).waitFor();
+    await targetHost.gateway.confirm(pending.deviceId, pending.sas);
+    await tab.getByRole("button", { name: "Codes match" }).click();
+    if (!querySuffix) {
+      await tab.getByRole("button", { name: targetHost.threadTitle }).click();
+    }
+    return pending.deviceId;
+  }
+
+  if (process.argv.includes("--mobile")) {
+    await verifyMobile({ page, hostA, pair, failures });
+  } else {
+    await verifyWorkspace({
+      page,
+      hostA,
+      hostB,
+      pair,
+      failures,
+      external,
+      buildInviteFragment,
+      context,
+    });
+  }
+} catch (error) {
+  console.error(error);
+  process.exitCode = 1;
+} finally {
+  await Promise.all([hostA.gateway.pause(), hostB.gateway.pause()]);
+  server.closeAllConnections();
+  await Promise.all([
+    browser
+      ? Promise.race([
+          (async () => {
+            for (const ctx of browser.contexts()) await ctx.close().catch(() => {});
+            await browser.close().catch(() => {});
+          })(),
+          new Promise((resolve) => setTimeout(resolve, 4000).unref()),
+        ])
+      : Promise.resolve(),
+    new Promise((resolve) => server.close(resolve)),
+  ]);
+  process.exit(process.exitCode ?? 0);
+}
+
+async function verifyWorkspace({
+  page,
+  hostA,
+  hostB,
+  pair,
+  failures,
+  external,
+  buildInviteFragment,
+  context,
+}) {
   // 1. Strict CSP, fragment hygiene, Tier 0 zero-byte failure handling.
   const main = await page.goto(origin + "/#code=example", { waitUntil: "commit" });
   await page.getByRole("button", { name: "Pair this device" }).waitFor();
@@ -248,34 +323,6 @@ try {
   });
   for (const key of ["parentBlocked", "storageBlocked", "databaseBlocked", "networkBlocked"])
     NodeAssert.equal(report[key], true, key);
-
-  async function buildInviteFragment(targetHost) {
-    const invitation = await targetHost.gateway.invite();
-    const params = new URLSearchParams(Object.entries(invitation).map(([k, v]) => [k, String(v)]));
-    params.set("routeToken", targetHost.routeToken);
-    params.set("hostLabel", targetHost.label);
-    params.set("environmentId", targetHost.environmentId);
-    return params.toString();
-  }
-
-  async function pair(tab, targetHost, tier, querySuffix = "") {
-    const fragment = await buildInviteFragment(targetHost);
-    await tab.goto(origin + "/" + querySuffix + "#" + fragment);
-    await tab.getByLabel("Device storage").selectOption(String(tier));
-    await tab.getByRole("button", { name: "Pair this device" }).click();
-    const digits = tab.locator("output");
-    await digits.waitFor();
-    const pending = targetHost.gateway.status().devices.find((d) => d.state === "pending");
-    NodeAssert.equal(await digits.innerText(), pending.sas);
-    await tab.getByRole("button", { name: "Codes match" }).click();
-    await tab.getByRole("alert").filter({ hasText: "Confirm the matching digits" }).waitFor();
-    await targetHost.gateway.confirm(pending.deviceId, pending.sas);
-    await tab.getByRole("button", { name: "Codes match" }).click();
-    if (!querySuffix) {
-      await tab.getByRole("button", { name: targetHost.threadTitle }).click();
-    }
-    return pending.deviceId;
-  }
 
   hostA.local("Posted on desktop.");
   hostA.seedRichContent();
@@ -358,14 +405,14 @@ try {
   // 4e. PDF Document Viewer (ui.doc-pdf) - encrypted FlateDecode PDF chunks + Cache Storage tamper guard
   const pdfRow = phone.locator(".module-row", { hasText: "ui.doc-pdf" });
   await pdfRow.getByRole("button", { name: "Enable" }).click();
-  await frame.getByText("CoByte Remote PDF", { exact: true }).waitFor();
+  await frame.getByText("Raylane Remote PDF", { exact: true }).waitFor();
   await frame.getByText("FlateDecode verified inside sandbox", { exact: true }).waitFor();
   // Close modal without purging so ui.doc-pdf stays cached, then tamper cached bytes & verify rejection offline.
   await phone.getByRole("button", { name: "Close", exact: true }).click();
   NodeAssert.ok((await moduleCacheEntryCount(phone)) >= 1);
   await phone.evaluate(async () => {
     for (const name of await caches.keys()) {
-      if (!name.startsWith("cobyte-remote-modules-")) continue;
+      if (!name.startsWith("raylane-remote-modules-")) continue;
       const cache = await caches.open(name);
       for (const req of await cache.keys()) {
         if (!req.url.includes("ui.doc-pdf")) continue;
@@ -389,7 +436,7 @@ try {
   const remainingDocPdfCache = await phone.evaluate(async () => {
     let found = 0;
     for (const name of await caches.keys()) {
-      if (!name.startsWith("cobyte-remote-modules-")) continue;
+      if (!name.startsWith("raylane-remote-modules-")) continue;
       const cache = await caches.open(name);
       for (const req of await cache.keys()) {
         if (req.url.includes("ui.doc-pdf")) found++;
@@ -546,10 +593,8 @@ try {
     ),
   );
 
-  // 8. Mobile reload -> reconnect saved host -> retained offline outbox flush.
+  // 8. The unlocked tab returns directly to the selected conversation.
   await phone.reload();
-  await phone.getByRole("button", { name: "Reconnect saved device" }).click();
-  await phone.getByRole("button", { name: "Shared conversation" }).click();
   await phone.getByText("Posted on phone.", { exact: true }).waitFor();
   await phone.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   NodeAssert.ok(
@@ -607,23 +652,4 @@ try {
   console.log(
     `Chromium E2E passed (390x844 mobile & 1400x900 desktop): Ed25519+SHA-256 8-module lifecycle (incl. doc-pdf, doc-office, math-mermaid, decision-deck), tampered cache rejection & purge, SEC-04 high-risk desktop-only gate, code-block horizontal swipe guard, encrypted 360px WebP + full-res AEAD media, multi-host isolation/switching, outbox dedupe retry, deep-link approval focus, virtualization (${bubbleCount} <= 35 bubbles), CLS=${guards.cls}, backdropFilter=${guards.backdropCount}, animations=${guards.animationCount}, Tier-0 0-byte reset & 15m idle lock.`,
   );
-} catch (error) {
-  console.error(error);
-  process.exitCode = 1;
-} finally {
-  await Promise.all([hostA.gateway.pause(), hostB.gateway.pause()]);
-  server.closeAllConnections();
-  await Promise.all([
-    browser
-      ? Promise.race([
-          (async () => {
-            for (const ctx of browser.contexts()) await ctx.close().catch(() => {});
-            await browser.close().catch(() => {});
-          })(),
-          new Promise((resolve) => setTimeout(resolve, 4000).unref()),
-        ])
-      : Promise.resolve(),
-    new Promise((resolve) => server.close(resolve)),
-  ]);
-  process.exit(process.exitCode ?? 0);
 }

@@ -2644,7 +2644,7 @@ const WsPluginsSubscribeRpc = Rpc.make(WS_METHODS.pluginsSubscribe, {
 // end-cobyte-seam:rpc-plugins
 
 export class RpcScopeAuthorization extends RpcMiddleware.Service<RpcScopeAuthorization>()(
-  "cobyte/contracts/RpcScopeAuthorization",
+  "raylane/contracts/RpcScopeAuthorization",
   { error: EnvironmentAuthorizationError },
 ) {}
 

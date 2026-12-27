@@ -633,7 +633,7 @@ describe("RelayClient", () => {
         Effect.provideService(
           ConfigProvider.ConfigProvider,
           ConfigProvider.fromEnv({
-            env: { PATH: "", COBYTE_CLOUDFLARED_PATH: executablePath },
+            env: { PATH: "", RAYLANE_CLOUDFLARED_PATH: executablePath },
           }),
         ),
         Effect.provideService(HostProcess.Environment, { PATH: "" }),
@@ -765,7 +765,7 @@ describe("RelayClient", () => {
             yield* writeExecutable(overridePath);
             versions[overridePath] = "2026.10.2";
             const manager = yield* RelayClient.makeCloudflaredRelayClient({ baseDir });
-            const env = { PATH: "", COBYTE_CLOUDFLARED_PATH: overridePath };
+            const env = { PATH: "", RAYLANE_CLOUDFLARED_PATH: overridePath };
             const withEnv = Effect.provideService(
               ConfigProvider.ConfigProvider,
               ConfigProvider.fromEnv({ env }),

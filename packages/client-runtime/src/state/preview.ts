@@ -1,4 +1,4 @@
-import { WS_METHODS } from "@cobyte/contracts";
+import { WS_METHODS } from "@raylane/contracts";
 import * as Stream from "effect/Stream";
 import { Atom } from "effect/reactivity";
 

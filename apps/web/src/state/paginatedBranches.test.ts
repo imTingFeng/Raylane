@@ -1,4 +1,4 @@
-import type { VcsListRefsResult } from "@cobyte/contracts";
+import type { VcsListRefsResult } from "@raylane/contracts";
 import { AsyncResult } from "effect/reactivity";
 import { describe, expect, it } from "vite-plus/test";
 

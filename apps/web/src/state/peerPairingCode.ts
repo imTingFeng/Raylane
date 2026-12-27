@@ -1,6 +1,6 @@
-import { createPeerPairingCodeCommand } from "@cobyte/client-runtime/state/peerPairingCode";
-import { runAtomCommand, squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
-import type { AuthMcpClientAccess, EnvironmentId } from "@cobyte/contracts";
+import { createPeerPairingCodeCommand } from "@raylane/client-runtime/state/peerPairingCode";
+import { runAtomCommand, squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
+import type { AuthMcpClientAccess, EnvironmentId } from "@raylane/contracts";
 import * as Result from "effect/Result";
 
 import { connectionAtomRuntime } from "../connection/runtime";

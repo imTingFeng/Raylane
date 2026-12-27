@@ -1,18 +1,18 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
-import type { ContextMenuSource } from "@cobyte/contracts";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
+import type { ContextMenuSource } from "@raylane/contracts";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import { m as resolveMessage } from "~/i18n/messages";
 import { settingsScopeEnvironmentLabels } from "./settingsScopeAxis";
 import { Spinner } from "~/components/ui/spinner";
 import { ArchiveIcon, ArchiveX, Trash2Icon } from "lucide-react";
-import { scopeThreadRef, scopedThreadKey } from "@cobyte/client-runtime/environment";
-import { presentThreadShell } from "@cobyte/client-runtime/state/shell";
+import { scopeThreadRef, scopedThreadKey } from "@raylane/client-runtime/environment";
+import { presentThreadShell } from "@raylane/client-runtime/state/shell";
 import {
   type AtomCommandResult,
   isAtomCommandInterrupted,
   settlePromise,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import { useSettingsScope } from "./SettingsScopeContext";
 import { useThreadActions } from "../../hooks/useThreadActions";
 import { readLocalApi } from "../../localApi";

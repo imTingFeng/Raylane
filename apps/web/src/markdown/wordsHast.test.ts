@@ -108,8 +108,8 @@ const CASES: ReadonlyArray<readonly [markdown: string, html: string]> = [
     '<div data-codex-artifact-template="true" data-artifact-kind="document" data-display-name="Doc" data-skill-directory="/s" data-skill-name="artifact-template-doc"></div>\n<p dir="ltr">::artifact-template{bad="x"}</p>',
   ],
   [
-    "[file](C:\\work\\a.ts) and C:\\Users\\me\\.cobyte\\shot.png and \\*kept\\*",
-    '<p dir="ltr"><a href="file:///C:/work/a.ts">file</a> and C:\\Users\\me\\.cobyte\\shot.png and *kept*</p>',
+    "[file](C:\\work\\a.ts) and C:\\Users\\me\\.raylane\\shot.png and \\*kept\\*",
+    '<p dir="ltr"><a href="file:///C:/work/a.ts">file</a> and C:\\Users\\me\\.raylane\\shot.png and *kept*</p>',
   ],
   [
     '```ts title="a.ts"\nconst a = 1;\n```',
@@ -397,7 +397,7 @@ describe("wordsHast", () => {
 
   it("keeps authored SVG and ids out of the math it restores", () => {
     const html = wordsHtml(
-      '<svg width="99999" viewBox="0 0 1 1"><rect x="0" y="0" width="1" height="1"/></svg> <svg data-sourcepos="0-3" height="99999"></svg> <span id="t3-math-0">kept</span> $x$',
+      '<svg width="99999" viewBox="0 0 1 1"><rect x="0" y="0" width="1" height="1"/></svg> <svg data-sourcepos="0-3" height="99999"></svg> <span id="raylane-math-0">kept</span> $x$',
       { math: true },
     );
     expect(html).not.toContain("99999");
@@ -416,11 +416,11 @@ describe("wordsHast", () => {
     expect(html).toContain('aria-label="y"');
   });
 
-  it("preserves cobyte-citation and cobyte-context protocols after sanitization", () => {
+  it("preserves raylane-citation and raylane-context protocols after sanitization", () => {
     const citationHref =
-      "cobyte-citation://v1/env/thread/msg?text=hello&start=0&end=5&prefix=&suffix=";
-    const contextHref = "cobyte-context://v1/preview-annotation/ann_1";
-    const imageContextSrc = "cobyte-context://v1/image/img_1";
+      "raylane-citation://v1/env/thread/msg?text=hello&start=0&end=5&prefix=&suffix=";
+    const contextHref = "raylane-context://v1/preview-annotation/ann_1";
+    const imageContextSrc = "raylane-context://v1/image/img_1";
     const html = toHtml(
       wordsHast(
         `[Assistant quote](${citationHref}) [Annotation](${contextHref}) ![Shot](${imageContextSrc})`,

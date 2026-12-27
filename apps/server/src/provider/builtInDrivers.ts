@@ -1,13 +1,16 @@
-import { AcpRegistryDriver, type AcpRegistryDriverEnv } from "@cobyte/provider-acp-registry/server";
+import {
+  AcpRegistryDriver,
+  type AcpRegistryDriverEnv,
+} from "@raylane/provider-acp-registry/server";
 import { AntigravityDriver, type AntigravityDriverEnv } from "./Drivers/AntigravityDriver.ts";
 import { ClaudeDriver, type ClaudeDriverEnv } from "./Drivers/ClaudeDriver.ts";
 import { CodexDriver, type CodexDriverEnv } from "./Drivers/CodexDriver.ts";
 import type {
   AnyProviderDriver,
   ProviderUsageReaderEnv,
-} from "@cobyte/provider-core/server/driver";
+} from "@raylane/provider-core/server/driver";
 
-import type { ProviderHost } from "@cobyte/provider-core/server/ProviderHost";
+import type { ProviderHost } from "@raylane/provider-core/server/ProviderHost";
 
 export type BuiltInDriversEnv =
   | AcpRegistryDriverEnv

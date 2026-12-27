@@ -10,7 +10,7 @@ import {
   type RemoteDeviceAccess,
   type RemoteDiagnosticChannelStatus,
   type RemoteDiagnosticTransportKind,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
 import { useEffect, useRef, useState } from "react";
@@ -135,7 +135,7 @@ export function RemoteControlPanel() {
   const diagnosticsAbort = useRef<AbortController | null>(null);
   const apnsTestAbort = useRef<AbortController | null>(null);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Poll the local desktop gateway while the control panel is visible; cancel its request and timer on close.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Poll the local desktop gateway while the control panel is visible; cancel its request and timer on close.
   useEffect(() => {
     let timer: number;
     let closed = false;
@@ -170,7 +170,7 @@ export function RemoteControlPanel() {
     };
   }, []);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- Remove the displayed single-use link and QR code when the pairing timer expires.
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- Remove the displayed single-use link and QR code when the pairing timer expires.
   useEffect(() => {
     if (!invitation) return;
     const timer = window.setTimeout(() => setInvitation(""), 60_000);
@@ -265,7 +265,7 @@ export function RemoteControlPanel() {
     setApnsEnabledDraft(status?.apns?.enabled === true);
     setApnsTeamIdDraft(status?.apns?.teamId ?? "");
     setApnsKeyIdDraft(status?.apns?.keyId ?? "");
-    setApnsBundleIdDraft(status?.apns?.bundleId ?? "eat.didyou.cobyte");
+    setApnsBundleIdDraft(status?.apns?.bundleId ?? "eat.didyou.raylane");
     setApnsEnvironmentDraft(status?.apns?.environment ?? "production");
     setApnsPrivateKeyDraft("");
     setApnsConfigSaved(false);
@@ -382,7 +382,7 @@ export function RemoteControlPanel() {
       case "lan-direct":
         return gt("LAN direct");
       case "go-relay":
-        return gt("Go cobyte-relay");
+        return gt("Go raylane-relay");
       case "cloudflare-relay":
         return gt("Cloudflare Workers Relay");
       case "tailscale":
@@ -419,7 +419,7 @@ export function RemoteControlPanel() {
             ? gt("Relay error")
             : relayStatus?.configured
               ? gt("Relay configured")
-              : gt("Direct mode");
+              : gt("Relay not configured");
 
   return (
     <section className="flex flex-col gap-2" aria-label={gt("Remote access")}>
@@ -434,6 +434,11 @@ export function RemoteControlPanel() {
           {lanDirectStatus?.enabled ? (
             <Badge size="sm" variant="success">
               {gt("LAN direct")}
+            </Badge>
+          ) : null}
+          {status?.webRtcEnabled && status.webRtcAllowed !== false ? (
+            <Badge size="sm" variant="success">
+              WebRTC
             </Badge>
           ) : null}
           {apnsStatus?.enabled && apnsStatus.configured ? (
@@ -454,8 +459,27 @@ export function RemoteControlPanel() {
             </Button>
           ) : null}
           {status ? (
-            <Button size="xs" variant="ghost" disabled={busy} onClick={toggleLanDirect}>
+            <Button
+              size="xs"
+              variant="ghost"
+              disabled={busy}
+              aria-pressed={lanDirectStatus?.enabled === true}
+              onClick={toggleLanDirect}
+            >
               {lanDirectStatus?.enabled ? gt("Disable LAN direct") : gt("Enable LAN direct")}
+            </Button>
+          ) : null}
+          {status ? (
+            <Button
+              size="xs"
+              variant="ghost"
+              disabled={busy}
+              aria-pressed={status.webRtcEnabled === true}
+              onClick={() =>
+                void run({ action: "configure-webrtc", enabled: !status.webRtcEnabled })
+              }
+            >
+              {status.webRtcEnabled ? gt("Disable WebRTC") : gt("Enable WebRTC")}
             </Button>
           ) : null}
           {status ? (
@@ -472,7 +496,7 @@ export function RemoteControlPanel() {
             <Button
               size="xs"
               variant="outline"
-              disabled={busy}
+              disabled={busy || relayStatus?.state !== "connected"}
               onClick={() => void run({ action: "invite" })}
             >
               {gt("Pair device")}
@@ -488,6 +512,24 @@ export function RemoteControlPanel() {
           </Button>
         </div>
       </div>
+      {status?.enabled && relayStatus?.state !== "connected" ? (
+        <p className="text-xs text-muted-foreground">{gt("Connect the relay to pair a device.")}</p>
+      ) : null}
+      {status ? (
+        <p className="text-xs text-muted-foreground">
+          {gt("WebRTC uses Cloudflare STUN to discover your public IP address.")}
+        </p>
+      ) : null}
+      {status?.webRtcEnabled && status.webRtcAllowed === false ? (
+        <p role="status" className="text-xs text-muted-foreground">
+          {gt("Raylane network policy blocks WebRTC. LAN and relay remain available.")}
+        </p>
+      ) : null}
+      {lanDirectStatus?.enabled && lanDirectStatus.endpointCount === 0 ? (
+        <p className="text-xs text-muted-foreground">
+          {gt("This host has no LAN address available for direct connections.")}
+        </p>
+      ) : null}
       {relayStatus?.url ? (
         <p className="truncate font-mono text-2xs text-muted-foreground">{relayStatus.url}</p>
       ) : null}
@@ -498,7 +540,7 @@ export function RemoteControlPanel() {
         <div className="flex flex-col gap-2 rounded-md border border-border/70 bg-muted/20 p-2.5">
           <p className="text-2xs text-muted-foreground">
             {gt(
-              "Connect this host to a self-hosted cobyte-relay server so your remote PC CoByte Desktop or mobile browser can pair over zero-knowledge E2EE.",
+              "Connect this host to a self-hosted raylane-relay server so your remote PC Raylane Desktop or mobile browser can pair over zero-knowledge E2EE.",
             )}
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -590,7 +632,7 @@ export function RemoteControlPanel() {
                 size="sm"
                 value={apnsBundleIdDraft}
                 onChange={(event) => setApnsBundleIdDraft(event.target.value)}
-                placeholder="eat.didyou.cobyte"
+                placeholder="eat.didyou.raylane"
                 disabled={busy}
                 spellCheck={false}
               />
@@ -627,7 +669,7 @@ export function RemoteControlPanel() {
               placeholder={
                 apnsStatus?.hasPrivateKey
                   ? gt("Leave blank to keep saved .p8 key")
-                  : // oxlint-disable-next-line cobyte/no-untranslated-copy -- Standard PKCS#8 PEM header marker is protocol syntax.
+                  : // oxlint-disable-next-line raylane/no-untranslated-copy -- Standard PKCS#8 PEM header marker is protocol syntax.
                     "-----BEGIN PRIVATE KEY-----"
               }
               disabled={busy}

@@ -1,12 +1,12 @@
 import {
   assistantCitationsToPlainText,
   splitsSurrogatePair,
-} from "@cobyte/shared/assistantCitations";
-import { parseThreadLinkHref } from "@cobyte/shared/threadLinks";
+} from "@raylane/shared/assistantCitations";
+import { parseThreadLinkHref } from "@raylane/shared/threadLinks";
 import {
   isAttachmentOnlyBootstrapPrompt,
   replaceComposerContextReferences,
-} from "@cobyte/shared/composerContextReferences";
+} from "@raylane/shared/composerContextReferences";
 import type { Nodes } from "hast";
 
 import { markdownTree } from "~/markdown/wordsHast";
@@ -18,6 +18,13 @@ export interface TimelineMinimapItem {
   readonly rowIndex: number;
   readonly userText: string | null;
   readonly assistantText: string | null;
+  readonly branchKind?: "fork" | "merge" | undefined;
+  readonly branchBrand?: "gpt" | "claude" | "gemini" | "process" | "neutral" | undefined;
+  readonly branchLane?: number | undefined;
+  readonly branchIds?: ReadonlyArray<string> | undefined;
+  readonly branchActive?: boolean | undefined;
+  readonly branchFailed?: boolean | undefined;
+  readonly branchContinuesBelow?: boolean | undefined;
 }
 
 export function deriveTimelineMinimapItems(

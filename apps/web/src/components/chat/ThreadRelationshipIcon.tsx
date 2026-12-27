@@ -1,4 +1,4 @@
-import type { ProviderDriverKind, ServerProvider } from "@cobyte/contracts";
+import type { ProviderDriverKind, ServerProvider } from "@raylane/contracts";
 import { msg, useMessages } from "gt-react";
 import { BotIcon, CheckIcon, type LucideIcon } from "lucide-react";
 import { m, type MessageResolver } from "../../i18n/messages";

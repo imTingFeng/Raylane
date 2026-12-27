@@ -10,9 +10,9 @@ import {
   settingsSecretLiteral,
   type UsageLimitSourceId,
   type UsageLimitSourceSnapshot,
-} from "@cobyte/contracts";
-import { resolveServerBackgroundActivitySettings } from "@cobyte/shared/backgroundActivitySettings";
-import { antigravityWindowLimitsModel, hubRoutes } from "@cobyte/shared/usageLimits";
+} from "@raylane/contracts";
+import { resolveServerBackgroundActivitySettings } from "@raylane/shared/backgroundActivitySettings";
+import { antigravityWindowLimitsModel, hubRoutes } from "@raylane/shared/usageLimits";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -28,7 +28,7 @@ import * as HttpClientError from "effect/http/HttpClientError";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
-import * as SecretResolver from "@cobyte/secret-provider-core/server/SecretResolver";
+import * as SecretResolver from "@raylane/secret-provider-core/server/SecretResolver";
 import * as SecretResolverLayer from "../secrets/SecretResolver.ts";
 import { resolveSettingsSecrets } from "../secrets/settingsSecretValue.ts";
 import * as Settings from "../serverSettings.ts";
@@ -72,7 +72,7 @@ export class UsageLimitSources extends Context.Service<
       input: UsageLimitSourceConsumeResetCreditInput,
     ) => Effect.Effect<ProviderConsumeResetCreditResult, UsageLimitSourceError>;
   }
->()("cobyte/usage/UsageLimitSources") {}
+>()("raylane/usage/UsageLimitSources") {}
 
 function sourceLabel(id: string, config: UsageLimitSourceConfig): string {
   if (config.label) return config.label;
@@ -346,7 +346,7 @@ export class UsageLimitResetFallback extends Context.Reference<{
     model: string | null,
   ) => Effect.Effect<string | null>;
   readonly refreshSources?: Effect.Effect<void> | undefined;
-}>("cobyte/usage/UsageLimitResetFallback", {
+}>("raylane/usage/UsageLimitResetFallback", {
   defaultValue: () => ({ resetAt: () => Effect.succeed(null) }),
 }) {}
 

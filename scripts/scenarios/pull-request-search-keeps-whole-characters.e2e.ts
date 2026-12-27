@@ -1,6 +1,6 @@
 import { expect } from "e2e";
 
-import { test, WEB } from "./cobyte.ts";
+import { test, WEB } from "./raylane.ts";
 
 const KEPT = "a".repeat(47);
 // The emoji's two UTF-16 units straddle unit 48, where the shown search is cut.

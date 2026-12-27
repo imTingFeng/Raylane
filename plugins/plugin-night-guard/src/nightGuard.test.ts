@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Integration tests read cobyte-plugin.json and isolate temp plugin KV/YAML files.
+// @effect-diagnostics nodeBuiltinImport:off -- Integration tests read raylane-plugin.json and isolate temp plugin KV/YAML files.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
@@ -12,11 +12,11 @@ import {
   makeHotReloadController,
   makePluginConfigService,
   makeRevisionManager,
-} from "@cobyte/plugin-kernel";
-import { decodePluginManifest } from "@cobyte/plugin-sdk/manifest";
-import type { PluginServerContext } from "@cobyte/plugin-sdk/server";
-import { FROZEN_PRIMITIVE_NAMES, type JsonNode } from "@cobyte/plugin-ui-renderer/protocol";
-import type { SurfaceEvents } from "@cobyte/surface-bridge";
+} from "@raylane/plugin-kernel";
+import { decodePluginManifest } from "@raylane/plugin-sdk/manifest";
+import type { PluginServerContext } from "@raylane/plugin-sdk/server";
+import { FROZEN_PRIMITIVE_NAMES, type JsonNode } from "@raylane/plugin-ui-renderer/protocol";
+import type { SurfaceEvents } from "@raylane/surface-bridge";
 
 import {
   createInMemoryNightGuardStore,
@@ -37,7 +37,7 @@ import {
   type NightGuardEvent,
 } from "./index.ts";
 
-const MANIFEST_PATH = NodePath.resolve(import.meta.dirname, "../cobyte-plugin.json");
+const MANIFEST_PATH = NodePath.resolve(import.meta.dirname, "../raylane-plugin.json");
 
 // Asia/Shanghai is UTC+8 without DST.
 function shanghaiMs(
@@ -93,7 +93,7 @@ function makeRecordingBridge(enabledChannels: ReadonlyArray<string>) {
 describe("official.night-guard plugin", () => {
   describe("manifest and configuration validation", () => {
     it.effect(
-      "validates cobyte-plugin.json as default-disabled with zero network/secret permissions",
+      "validates raylane-plugin.json as default-disabled with zero network/secret permissions",
       () =>
         Effect.gen(function* () {
           const raw = JSON.parse(NodeFS.readFileSync(MANIFEST_PATH, "utf8")) as unknown;
@@ -469,7 +469,7 @@ describe("official.night-guard plugin", () => {
               kind: "scheduled-run",
               severity: "info",
               projectId: "p-core",
-              projectName: "CoByte Core",
+              projectName: "Raylane Core",
               scheduledTaskId: "sched-nightly-test",
               scheduledTaskName: "Nightly Regression",
               title: "Nightly regression suite passed",
@@ -500,7 +500,7 @@ describe("official.night-guard plugin", () => {
               kind: "error",
               severity: "error",
               projectId: "p-core",
-              projectName: "CoByte Core",
+              projectName: "Raylane Core",
               threadId: "thr-build-9",
               title: "Optional benchmark timed out",
               summary: "Skipped after 60s timeout",
@@ -623,7 +623,7 @@ describe("official.night-guard plugin", () => {
       "hot-reloads plugins.yml config atomically, preserves previous config on error, persists across restart, and cleans up on disable",
       () =>
         Effect.gen(function* () {
-          const tempDir = makeTempDir("cobyte-night-guard-");
+          const tempDir = makeTempDir("raylane-night-guard-");
           const pluginsYamlPath = NodePath.join(tempDir, "plugins.yml");
           const pluginsDataDir = NodePath.join(tempDir, "plugins-data");
 
@@ -835,7 +835,7 @@ describe("official.night-guard plugin", () => {
           };
 
           const scope = yield* Scope.make();
-          // @effect-diagnostics-next-line anyUnknownInErrorContext:off -- CoByteServerPlugin.activate declares an unknown error channel in @cobyte/plugin-sdk.
+          // @effect-diagnostics-next-line anyUnknownInErrorContext:off -- RaylaneServerPlugin.activate declares an unknown error channel in @raylane/plugin-sdk.
           yield* nightGuardServerPlugin.activate(ctx).pipe(Scope.provide(scope), Effect.orDie);
           assert.strictEqual(registeredHooks, 1);
           assert.strictEqual(scheduledTasks, 1);
@@ -847,7 +847,7 @@ describe("official.night-guard plugin", () => {
 
           // Verify HotReloadController invokes exported dispose() when draining an old revision.
           const disposeEvents: Array<string> = [];
-          const probeKey = "__cobyteNightGuardDisposeProbe";
+          const probeKey = "__raylaneNightGuardDisposeProbe";
           const globalProbe = globalThis as unknown as Record<string, unknown>;
           globalProbe[probeKey] = (tag: string) => {
             disposeEvents.push(tag);
@@ -856,7 +856,7 @@ describe("official.night-guard plugin", () => {
             const hostModules = makeHostModuleRegistry();
             const revisions = yield* makeRevisionManager({ graceMs: 1_000, forceReapMs: 60_000 });
             const controller = yield* makeHotReloadController({ hostModules, revisions });
-            const entryPath = NodePath.join(NodeOS.tmpdir(), "cobyte-ng-hr", "server.cjs");
+            const entryPath = NodePath.join(NodeOS.tmpdir(), "raylane-ng-hr", "server.cjs");
 
             const first = yield* controller.reloadFromSources(
               [

@@ -1,6 +1,6 @@
 import { PROJECT_ICON_COLORS } from "./projectIconColors";
-import type { ProjectIconColor } from "@cobyte/contracts";
-import { projectMonogram } from "@cobyte/shared/projectMonogram";
+import type { ProjectIconColor } from "@raylane/contracts";
+import { projectMonogram } from "@raylane/shared/projectMonogram";
 
 export interface ProjectIdentity {
   readonly monogram: string;

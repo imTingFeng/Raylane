@@ -1,4 +1,4 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import {
   defaultInstanceIdForDriver,
   PROVIDER_DISPLAY_NAMES,
@@ -6,12 +6,12 @@ import {
   type ProviderDriverKind,
   type ProviderInstanceId,
   type ServerProvider,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
   type AtomCommandResult,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import { msg } from "gt-react";
 
 import { m, type MessageResolver } from "../i18n/messages";
@@ -485,7 +485,7 @@ export function getProviderUpdateSidebarPillView(
       description: allUnverified
         ? resolve(
             msg(
-              "The update finished, but CoByte could not verify {providers} yet. Refresh provider status to confirm.",
+              "The update finished, but Raylane could not verify {providers} yet. Refresh provider status to confirm.",
               { providers: formatProviderList(unchangedProviders, resolve) },
             ),
           )

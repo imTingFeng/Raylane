@@ -34,8 +34,8 @@ import {
   type IssueUpdateInput,
   type OrchestrationProjectShell,
   type ProjectId,
-} from "@cobyte/contracts";
-import * as SourceControlRateLimit from "@cobyte/source-control-core/server/SourceControlRateLimit";
+} from "@raylane/contracts";
+import * as SourceControlRateLimit from "@raylane/source-control-core/server/SourceControlRateLimit";
 import {
   IssueTrackerError,
   isStandaloneIssueTracker,
@@ -44,9 +44,9 @@ import {
   type StandaloneIssueTrackerApi,
   type TrackerIssueDetail,
   type TrackerIssueLink,
-} from "@cobyte/source-control-core/server/IssueTracker";
-import { asIssueTrackerAccount } from "@cobyte/source-control-core/server/IssueTrackerHost";
-import { parseUrl } from "@cobyte/shared/url";
+} from "@raylane/source-control-core/server/IssueTracker";
+import { asIssueTrackerAccount } from "@raylane/source-control-core/server/IssueTrackerHost";
+import { parseUrl } from "@raylane/shared/url";
 
 import * as IssueTrackerBindings from "../persistence/IssueTrackerBindings.ts";
 import * as ProjectService from "../project/ProjectService.ts";
@@ -201,7 +201,7 @@ export class IssueService extends Context.Service<
       IssueError
     >;
   }
->()("cobyte/issue/IssueService") {}
+>()("raylane/issue/IssueService") {}
 
 const make = Effect.gen(function* () {
   const registry = yield* IssueTrackerRegistry.IssueTrackerRegistry;
@@ -837,7 +837,7 @@ const make = Effect.gen(function* () {
         if (found === null) {
           return yield* new IssueOperationError({
             operation: "resolveUrl",
-            detail: `No project in CoByte is on ${link.host}. Add any ${link.host} project to read its issues.`,
+            detail: `No project in Raylane is on ${link.host}. Add any ${link.host} project to read its issues.`,
           });
         }
         return found.resolved;

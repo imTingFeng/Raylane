@@ -1,4 +1,4 @@
-import { type OrchestrationV2TurnItem } from "@cobyte/contracts";
+import { type OrchestrationV2TurnItem } from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 
 export function subagentGroupTiming(

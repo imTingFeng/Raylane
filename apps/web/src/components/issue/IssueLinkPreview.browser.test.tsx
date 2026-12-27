@@ -1,4 +1,4 @@
-import { EnvironmentId, IssueTrackerKind, ProjectId } from "@cobyte/contracts";
+import { EnvironmentId, IssueTrackerKind, ProjectId } from "@raylane/contracts";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 

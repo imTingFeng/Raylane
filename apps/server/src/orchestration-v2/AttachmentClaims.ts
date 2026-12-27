@@ -3,10 +3,10 @@ import {
   ChatAttachmentId,
   getProviderAttachmentLimitError,
   type ChatAttachment,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { isSvgAttachment } from "@cobyte/shared/image";
+import { isSvgAttachment } from "@raylane/shared/image";
 
 import {
   parseThreadSegmentFromAttachmentId,

@@ -7,7 +7,7 @@ import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
 
-import type { CoBytePluginManifest } from "@cobyte/plugin-sdk/manifest";
+import type { RaylanePluginManifest } from "@raylane/plugin-sdk/manifest";
 import type { EsmTlaRejectedError, PluginCompileError } from "./compiler.ts";
 import type { LoadedPluginModule, PluginLoadError, SingletonSplitError } from "./hostModules.ts";
 
@@ -16,7 +16,7 @@ export type RevisionState = "loading" | "active" | "draining" | "frozen-due" | "
 export interface PluginRevision {
   readonly rev: number;
   readonly scope: Scope.Closeable;
-  readonly manifests: ReadonlyArray<CoBytePluginManifest>;
+  readonly manifests: ReadonlyArray<RaylanePluginManifest>;
   readonly state: RevisionState;
   readonly frozen: boolean;
   readonly installedAt: number;
@@ -128,7 +128,7 @@ export interface RevisionManagerService {
   ) => Effect.Effect<void>;
   readonly getPin: (sessionId: string) => Effect.Effect<PinRecord | undefined>;
   readonly installRevision: (input: {
-    readonly manifests: ReadonlyArray<CoBytePluginManifest>;
+    readonly manifests: ReadonlyArray<RaylanePluginManifest>;
     readonly modules?: ReadonlyArray<LoadedPluginModule> | undefined;
     readonly nowMs?: number | undefined;
   }) => Effect.Effect<PluginRevision>;
@@ -137,13 +137,13 @@ export interface RevisionManagerService {
 }
 
 export class RevisionManager extends Context.Service<RevisionManager, RevisionManagerService>()(
-  "@cobyte/plugin-kernel/revision/RevisionManager",
+  "@raylane/plugin-kernel/revision/RevisionManager",
 ) {}
 
 interface MutableRevisionEntry {
   readonly rev: number;
   readonly scope: Scope.Closeable;
-  readonly manifests: ReadonlyArray<CoBytePluginManifest>;
+  readonly manifests: ReadonlyArray<RaylanePluginManifest>;
   state: RevisionState;
   frozen: boolean;
   readonly installedAt: number;
@@ -314,7 +314,7 @@ export const makeRevisionManager = Effect.fn("pluginKernel.makeRevisionManager")
     Ref.get(stateRef).pipe(Effect.map((s) => s.pins.get(sessionId)));
 
   const installRevision = (input: {
-    readonly manifests: ReadonlyArray<CoBytePluginManifest>;
+    readonly manifests: ReadonlyArray<RaylanePluginManifest>;
     readonly modules?: ReadonlyArray<LoadedPluginModule> | undefined;
     readonly nowMs?: number | undefined;
   }) =>

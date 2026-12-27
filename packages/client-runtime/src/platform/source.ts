@@ -11,4 +11,4 @@ export class PlatformConnectionSource extends Context.Service<
     // alongside it).
     readonly registrations: Stream.Stream<ReadonlyArray<PlatformConnectionRegistration>>;
   }
->()("@cobyte/client-runtime/platform/source/PlatformConnectionSource") {}
+>()("@raylane/client-runtime/platform/source/PlatformConnectionSource") {}

@@ -1,4 +1,4 @@
-import { IssueTrackerKind, ThreadId } from "@cobyte/contracts";
+import { IssueTrackerKind, ThreadId } from "@raylane/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -20,7 +20,7 @@ describe("ThreadIssueService", () => {
           key: {
             tracker: IssueTrackerKind.make("github"),
             host: "github.com",
-            scope: "cobyte/cobyte",
+            scope: "raylane/raylane",
             key: "7",
           },
         })

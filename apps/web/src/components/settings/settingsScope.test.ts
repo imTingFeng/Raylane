@@ -1,4 +1,4 @@
-import { EnvironmentId, ProjectId } from "@cobyte/contracts";
+import { EnvironmentId, ProjectId } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import type {
@@ -18,7 +18,7 @@ function member(id: string, environmentId: EnvironmentId): SidebarProjectGroupMe
   return {
     id: ProjectId.make(id),
     environmentId,
-    title: "CoByte",
+    title: "Raylane",
     workspaceRoot: `/repos/${id}`,
     physicalProjectKey: `${environmentId}:/repos/${id}`,
     environmentLabel:
@@ -59,7 +59,7 @@ function group(
   };
 }
 
-const groups = [group("cobyte", [first, second, third]), group("other", [other])];
+const groups = [group("raylane", [first, second, third]), group("other", [other])];
 
 describe("settings scope search", () => {
   it("retains an orphan checkout so it cannot turn into all environments", () => {
@@ -76,7 +76,7 @@ describe("settings scope search", () => {
 
 describe("settings scope resolution", () => {
   it("keeps all physical members in a project aggregate, including several on one environment", () => {
-    expect(resolveSettingsScope({ project: "cobyte" }, groups, environments)).toMatchObject({
+    expect(resolveSettingsScope({ project: "raylane" }, groups, environments)).toMatchObject({
       kind: "project",
       environmentId: null,
       members: [first, second, third],
@@ -87,7 +87,7 @@ describe("settings scope resolution", () => {
   it("narrows a checkout target to exactly one member, deriving its environment when omitted", () => {
     expect(
       resolveSettingsScope(
-        { project: "cobyte", checkout: second.physicalProjectKey },
+        { project: "raylane", checkout: second.physicalProjectKey },
         groups,
         environments,
       ),
@@ -95,7 +95,7 @@ describe("settings scope resolution", () => {
       kind: "checkout",
       checkout: second,
       environmentId: laptopId,
-      label: "cobyte / Laptop · /repos/second",
+      label: "raylane / Laptop · /repos/second",
       members: [second],
       environmentIds: [laptopId],
     });
@@ -104,11 +104,11 @@ describe("settings scope resolution", () => {
   it.each([
     { project: "missing" },
     { machine: "removed" },
-    { project: "cobyte", machine: "removed" },
-    { project: "cobyte", checkout: "deleted" },
+    { project: "raylane", machine: "removed" },
+    { project: "raylane", checkout: "deleted" },
     { project: "other", machine: laptopId },
     { project: "other", checkout: first.physicalProjectKey },
-    { project: "cobyte", machine: serverId, checkout: first.physicalProjectKey },
+    { project: "raylane", machine: serverId, checkout: first.physicalProjectKey },
   ])("never widens an invalid or stale target: %j", (search) => {
     expect(resolveSettingsScope(search, groups, environments)).toMatchObject({
       kind: "unavailable",
@@ -119,7 +119,7 @@ describe("settings scope resolution", () => {
 
   it("leaves a removed checkout unavailable while sibling checkouts remain", () => {
     const search = {
-      project: "cobyte",
+      project: "raylane",
       machine: laptopId,
       checkout: first.physicalProjectKey,
     };
@@ -128,17 +128,17 @@ describe("settings scope resolution", () => {
       members: [first],
     });
     expect(
-      resolveSettingsScope(search, [group("cobyte", [second, third])], environments),
+      resolveSettingsScope(search, [group("raylane", [second, third])], environments),
     ).toMatchObject({ kind: "unavailable", members: [], environmentIds: [] });
   });
 
   it("does not select another environment after removing a project's last local checkout", () => {
-    const search = { project: "cobyte", machine: laptopId };
+    const search = { project: "raylane", machine: laptopId };
     expect(resolveSettingsScope(search, groups, environments)).toMatchObject({
       kind: "project",
       members: [first, second],
     });
-    expect(resolveSettingsScope(search, [group("cobyte", [third])], environments)).toMatchObject({
+    expect(resolveSettingsScope(search, [group("raylane", [third])], environments)).toMatchObject({
       kind: "unavailable",
       members: [],
       environmentIds: [],
@@ -148,7 +148,7 @@ describe("settings scope resolution", () => {
   it("rejects a cached checkout whose environment was removed", () => {
     expect(
       resolveSettingsScope(
-        { project: "cobyte", checkout: third.physicalProjectKey },
+        { project: "raylane", checkout: third.physicalProjectKey },
         groups,
         environments.slice(0, 1),
       ),

@@ -8,17 +8,17 @@ import {
   ProviderInstanceId,
   type ServerProvider,
   type ServerSettings,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   type CustomModelDefinition,
   createModelSelection,
   normalizeCustomModelSlug,
   readCustomModelEntries,
   resolveSelectableModel,
-} from "@cobyte/shared/model";
+} from "@raylane/shared/model";
 import { getComposerProviderState } from "./components/chat/composerProviderState";
-import { type ClientSettings, UnifiedSettings } from "@cobyte/contracts/settings";
-import { resolveModelPreferences } from "@cobyte/shared/serverSettings";
+import { type ClientSettings, UnifiedSettings } from "@raylane/contracts/settings";
+import { resolveModelPreferences } from "@raylane/shared/serverSettings";
 import * as Arr from "effect/Array";
 import * as Equal from "effect/Equal";
 import * as Result from "effect/Result";
@@ -38,7 +38,7 @@ import {
   resolveProjectDefaultProviderModelSelection,
 } from "./providerInstances";
 import { sortModelsForProviderInstance } from "./modelOrdering";
-import { resolveModelShortName } from "@cobyte/client-runtime/provider-clients";
+import { resolveModelShortName } from "@raylane/client-runtime/provider-clients";
 
 export const MAX_CUSTOM_MODEL_LENGTH = 256;
 const DEFAULT_TEXT_GENERATION_INSTANCE_ID = ProviderInstanceId.make("codex");

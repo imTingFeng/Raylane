@@ -42,7 +42,7 @@ export function WorkspaceScratchpadPane({ target }: { readonly target: ThreadRou
 
   return (
     <div
-      data-cobyte-workspace-pane="scratchpad"
+      data-raylane-workspace-pane="scratchpad"
       className="flex h-full min-h-0 flex-col gap-2.5 p-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">

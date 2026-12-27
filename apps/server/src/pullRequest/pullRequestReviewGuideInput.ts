@@ -1,6 +1,6 @@
-import type { PullRequestActivity, PullRequestDetail } from "@cobyte/contracts";
-import type { ReviewGuideGenerationInput } from "@cobyte/provider-core/server/textGeneration";
-import { splitsSurrogatePair } from "@cobyte/shared/assistantCitations";
+import type { PullRequestActivity, PullRequestDetail } from "@raylane/contracts";
+import type { ReviewGuideGenerationInput } from "@raylane/provider-core/server/textGeneration";
+import { splitsSurrogatePair } from "@raylane/shared/assistantCitations";
 
 const SETTLED_REMARK_CHARS = 200;
 

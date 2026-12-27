@@ -1,5 +1,5 @@
-import { threadIssueKeyOf, type ScopedThreadRef, type ThreadIssueLink } from "@cobyte/contracts";
-import { scopedThreadKey } from "@cobyte/client-runtime/environment";
+import { threadIssueKeyOf, type ScopedThreadRef, type ThreadIssueLink } from "@raylane/contracts";
+import { scopedThreadKey } from "@raylane/client-runtime/environment";
 import { useGT } from "gt-react";
 import { MessageSquareIcon } from "lucide-react";
 import { useState, type MouseEvent } from "react";

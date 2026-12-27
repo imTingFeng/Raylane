@@ -1,3 +1,4 @@
+import { CoordinatorRouteCondition } from "./CoordinatorRouteCondition";
 import {
   COORDINATOR_CONDITIONAL_ROUTE_CONDITION_MAX_LENGTH,
   COORDINATOR_CONDITIONAL_ROUTE_MAX_COUNT,
@@ -21,12 +22,12 @@ import {
   type ServerProvider,
   type ServerSettingsPatch,
   type ThreadCoordinatorMode,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   extractCoordinatorTemplateConfigFromSession,
   type CoordinatorResolutionSettingsSlice,
   type CoordinatorSelectableProviderGroup,
-} from "@cobyte/shared/coordinator";
+} from "@raylane/shared/coordinator";
 import {
   COORDINATOR_SCENE_MODE_LABELS,
   COORDINATOR_STRATEGY_DESCRIPTIONS,
@@ -40,8 +41,8 @@ import {
   coordinatorStrategyLabel,
   coordinatorSwitchDeliveryDescription,
   coordinatorSwitchReceiptLabel,
-} from "@cobyte/shared/coordinatorCopy";
-import { createModelSelection } from "@cobyte/shared/model";
+} from "@raylane/shared/coordinatorCopy";
+import { createModelSelection } from "@raylane/shared/model";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT, useLocale, useMessages } from "gt-react";
 import {
@@ -62,9 +63,10 @@ import {
   XCircleIcon,
   XIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useContext, useState } from "react";
 
 import { cn, randomUUID } from "~/lib/utils";
+import { ReadingMode } from "../workspace/readingMode";
 import {
   canCreateCoordinatorRoleTemplate,
   slugifyCoordinatorTemplateId,
@@ -979,6 +981,7 @@ export function CoordinatorModeControl({
   const locale = useLocale();
   const formatTemplateName = useTemplateDisplayName();
   const navigate = useNavigate();
+  const reading = useContext(ReadingMode)?.showTools === false;
   const composerFloatingLayerProps = useComposerMenuProps();
   const [open, setOpen] = useState(false);
   const [saveAsOpen, setSaveAsOpen] = useState(false);
@@ -1522,7 +1525,9 @@ export function CoordinatorModeControl({
     ? gt("Sub-Coordinator")
     : state.enabled
       ? `${compactModePrefix} · ${compactTemplateName}`
-      : gt("Normal");
+      : reading
+        ? gt("Collaboration")
+        : gt("Normal");
 
   const baseEnabledAriaLabel = gt("Collaboration: {strategy}", { strategy: strategyLabel });
   const triggerAriaLabel = state.enabled
@@ -2112,21 +2117,14 @@ export function CoordinatorModeControl({
                                 })
                               }
                             />
-                            <Input
-                              size="compact"
-                              maxLength={COORDINATOR_CONDITIONAL_ROUTE_CONDITION_MAX_LENGTH}
-                              value={route.condition}
+                            <CoordinatorRouteCondition
+                              compact
+                              index={index}
+                              route={route}
+                              routes={displayedConditionalRoutes}
                               disabled={disabled}
-                              placeholder={gt(
-                                "e.g. UI aesthetics / 0-to-1 gameplay ideation / art style",
-                              )}
-                              aria-label={gt("Route condition {index}", { index: index + 1 })}
-                              data-testid={`coordinator-conditional-route-condition-${index}`}
-                              className="min-w-0 flex-1"
-                              onChange={(event) =>
-                                handleUpdateConditionalRoute(route.id, {
-                                  condition: event.target.value,
-                                })
+                              onChange={(condition) =>
+                                handleUpdateConditionalRoute(route.id, { condition })
                               }
                             />
                             <Button
@@ -2350,7 +2348,7 @@ export function CoordinatorModeControl({
                   data-testid="coordinator-manage-templates"
                   onClick={() => {
                     setOpen(false);
-                    void navigate({ to: "/settings/threads" });
+                    void navigate({ to: "/settings/$", params: { _splat: "threads" } });
                   }}
                 >
                   <Settings2Icon aria-hidden />
@@ -2383,7 +2381,7 @@ export function CoordinatorModeControl({
                   data-testid="coordinator-manage-templates"
                   onClick={() => {
                     setOpen(false);
-                    void navigate({ to: "/settings/threads" });
+                    void navigate({ to: "/settings/$", params: { _splat: "threads" } });
                   }}
                 >
                   <Settings2Icon aria-hidden />

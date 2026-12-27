@@ -1,18 +1,18 @@
-import { type AssistantCitation } from "@cobyte/contracts";
+import { type AssistantCitation } from "@raylane/contracts";
 
 import { mathWrapperOf } from "../markdown-clipboard";
 
 export {
   createAssistantTextSelector,
   findAssistantCitationText,
-} from "@cobyte/shared/assistantCitations";
+} from "@raylane/shared/assistantCitations";
 import {
   createAssistantTextSelector,
   findAssistantCitationText,
   splitsSurrogatePair,
   type AssistantTextSelector,
-} from "@cobyte/shared/assistantCitations";
-export type { AssistantTextSelector } from "@cobyte/shared/assistantCitations";
+} from "@raylane/shared/assistantCitations";
+export type { AssistantTextSelector } from "@raylane/shared/assistantCitations";
 
 export type AssistantCitationSourceAnchor = {
   source: HTMLElement;

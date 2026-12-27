@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { ThreadFindMatch } from "./threadFind";
-import type { MessageId } from "@cobyte/contracts";
+import type { MessageId } from "@raylane/contracts";
 
 export interface TaskJump {
   readonly threadKey: string;

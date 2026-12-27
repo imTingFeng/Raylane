@@ -4,19 +4,19 @@ import type {
   ReviewCommentContextRecord,
   ThreadContextRecord,
   UserInputQuestion,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   projectComposerContextForProvider,
   replaceComposerContextReferences,
-} from "@cobyte/shared/composerContextReferences";
-import { formatThreadLink } from "@cobyte/shared/threadLinks";
+} from "@raylane/shared/composerContextReferences";
+import { formatThreadLink } from "@raylane/shared/threadLinks";
 import {
   buildPendingUserInputAnswers,
   normalizeSelectedOptionValues,
   resolvePendingUserInputAnswer,
   type PendingUserInputAnswer,
   type PendingUserInputDraftAnswer,
-} from "@cobyte/client-runtime/state/pending-user-input";
+} from "@raylane/client-runtime/state/pending-user-input";
 
 import { collectInlineContextIds } from "./lib/composerContextReferences";
 import {

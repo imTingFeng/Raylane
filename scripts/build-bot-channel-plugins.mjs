@@ -21,7 +21,7 @@ export async function buildBotChannelPlugins(directory) {
   await NodeFSP.mkdir(directory, { recursive: true });
   for (const [key, { plugin, channel }] of Object.entries(botTransports)) {
     const definition = BUILTIN_PLUGIN_MANIFESTS.find((manifest) => manifest.id === channel);
-    const stage = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "cobyte-channel-"));
+    const stage = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-channel-"));
     try {
       const dist = NodePath.join(stage, "dist");
       await NodeFSP.mkdir(dist);
@@ -38,13 +38,13 @@ export async function buildBotChannelPlugins(directory) {
         target: "node22",
         format: "cjs",
         bundle: true,
-        external: ["effect", "effect/*", "@cobyte/plugin-kernel"],
+        external: ["effect", "effect/*", "@raylane/plugin-kernel"],
         plugins: [
           {
             name: "host-channel-capabilities",
             setup(bundler) {
               bundler.onResolve({ filter: /\/secrets\/SecretResolver\.ts$/ }, () => ({
-                path: "cobyte:channel-secret-policy",
+                path: "raylane:channel-secret-policy",
                 external: true,
               }));
             },
@@ -72,7 +72,7 @@ export async function buildBotChannelPlugins(directory) {
       );
       await NodeFSP.copyFile(NodePath.join(root, "LICENSE"), NodePath.join(dist, "LICENSE"));
       await NodeFSP.writeFile(
-        NodePath.join(stage, "cobyte-plugin.json"),
+        NodePath.join(stage, "raylane-plugin.json"),
         JSON.stringify(manifest, null, 2) + "\n",
       );
       const archive = NodePath.join(directory, plugin + "-1.0.0-noarch.tgz");
@@ -81,7 +81,7 @@ export async function buildBotChannelPlugins(directory) {
         archive,
         "-C",
         stage,
-        "cobyte-plugin.json",
+        "raylane-plugin.json",
         "dist",
       ]);
     } finally {

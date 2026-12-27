@@ -1,4 +1,4 @@
-import type { EnvironmentId, ScopedThreadRef } from "@cobyte/contracts";
+import type { EnvironmentId, ScopedThreadRef } from "@raylane/contracts";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT, useMessages } from "gt-react";
 import { MessagesSquareIcon } from "lucide-react";
@@ -7,9 +7,9 @@ import {
   guessThreadLinkRef,
   threadLinkCandidates,
   type ThreadLink,
-} from "@cobyte/shared/threadLinks";
-import { unknownThreadLinkLabel } from "@cobyte/shared/threadLinksCopy";
-import { resolveLinkedThreadOpen } from "@cobyte/client-runtime/linked-thread";
+} from "@raylane/shared/threadLinks";
+import { unknownThreadLinkLabel } from "@raylane/shared/threadLinksCopy";
+import { resolveLinkedThreadOpen } from "@raylane/client-runtime/linked-thread";
 
 import { configuredHostedAppUrl } from "../../hostedPairing";
 import { useThreadRefs, useThreadShell } from "../../state/entities";

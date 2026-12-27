@@ -13,19 +13,19 @@ import {
   type SecretRequestItem,
   type SecretRequestReply,
   type SecretRequestSource,
-} from "@cobyte/client-runtime/secret-request";
+} from "@raylane/client-runtime/secret-request";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import {
   AuthProvidersManageScope,
   type EnvironmentId,
   type OrchestrationV2ProjectedTurnItem,
   type SecretProviderId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import { useAtomValue } from "@effect/atom-react";
-import { hasFeatureFlag } from "@cobyte/client-runtime/state/server";
+import { hasFeatureFlag } from "@raylane/client-runtime/state/server";
 import { T, useGT, useMessages, Var } from "gt-react";
 import {
   CheckIcon,

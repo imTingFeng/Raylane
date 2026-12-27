@@ -4,9 +4,9 @@ import {
   normalizeProviderAccentColor,
   providerAccentForegroundColor,
   providerInstanceInitials,
-} from "@cobyte/client-runtime/state/provider-instance-display";
+} from "@raylane/client-runtime/state/provider-instance-display";
 
-import { ProviderDriverKind } from "@cobyte/contracts";
+import { ProviderDriverKind } from "@raylane/contracts";
 import {
   AnthropicIcon,
   AntigravityIcon,

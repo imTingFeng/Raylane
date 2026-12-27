@@ -1,4 +1,4 @@
-import { EnvironmentId, ProjectId, type AgentSessionProjectCandidate } from "@cobyte/contracts";
+import { EnvironmentId, ProjectId, type AgentSessionProjectCandidate } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -73,18 +73,18 @@ describe("partitionOnboardingProjects", () => {
 
 describe("groupOnboardingProjects", () => {
   it("groups clones by origin, keeps local repos separate, and folds non-git folders away", () => {
-    const main = candidate("/code/cobyte", {
-      git: github("kaku1210/CoByte"),
+    const main = candidate("/code/raylane", {
+      git: github("imTingFeng/Raylane"),
       threadCount: 79,
       lastActiveAt: "2026-08-21T12:00:00.000Z",
     });
-    const clone = candidate("/code/clones/cobyte-2", {
-      git: github("kaku1210/CoByte"),
+    const clone = candidate("/code/clones/raylane-2", {
+      git: github("imTingFeng/Raylane"),
       threadCount: 13,
       lastActiveAt: "2026-08-10T12:00:00.000Z",
     });
     const older = candidate("/code/fleet", {
-      git: github("kaku1210/fleet"),
+      git: github("imTingFeng/fleet"),
       threadCount: 295,
       lastActiveAt: "2026-08-22T00:00:00.000Z",
     });
@@ -103,14 +103,14 @@ describe("groupOnboardingProjects", () => {
       })),
     ).toEqual([
       {
-        label: "kaku1210/fleet",
+        label: "imTingFeng/fleet",
         paths: ["/code/fleet"],
         threadCount: 295,
         lastActiveAt: "2026-08-22T00:00:00.000Z",
       },
       {
-        label: "kaku1210/CoByte",
-        paths: ["/code/cobyte", "/code/clones/cobyte-2"],
+        label: "imTingFeng/Raylane",
+        paths: ["/code/raylane", "/code/clones/raylane-2"],
         threadCount: 92,
         lastActiveAt: "2026-08-21T12:00:00.000Z",
       },

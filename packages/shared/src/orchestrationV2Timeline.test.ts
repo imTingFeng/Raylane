@@ -1,4 +1,4 @@
-import { NodeId, RunId } from "@cobyte/contracts";
+import { NodeId, RunId } from "@raylane/contracts";
 import { DateTime } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 

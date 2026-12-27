@@ -1,6 +1,6 @@
-import { SourceControlProviderKind } from "@cobyte/contracts";
+import { SourceControlProviderKind } from "@raylane/contracts";
 import { describe, expect, it } from "vite-plus/test";
-import { EnvironmentId, ProjectId } from "@cobyte/contracts";
+import { EnvironmentId, ProjectId } from "@raylane/contracts";
 
 import {
   findExistingAddProject,
@@ -49,11 +49,11 @@ describe("add project shared logic", () => {
     );
 
     for (const input of [
-      "kaku1210/CoByte",
+      "imTingFeng/Raylane",
       "mona-cat_octo/repo",
       "pingdotgg",
-      "https://github.com/kaku1210/CoByte.git",
-      "git@github.com:kaku1210/CoByte.git",
+      "https://github.com/imTingFeng/Raylane.git",
+      "git@github.com:imTingFeng/Raylane.git",
     ]) {
       expect(githubIncompleteOwnerRepositoryMessage(github, input)).toBeNull();
     }
@@ -70,8 +70,8 @@ describe("add project shared logic", () => {
     expect(normalizePastedCloneUrl("imputnet/helium")).toBe(
       "https://github.com/imputnet/helium.git",
     );
-    expect(normalizePastedCloneUrl("  kaku1210/CoByte  ")).toBe(
-      "https://github.com/kaku1210/CoByte.git",
+    expect(normalizePastedCloneUrl("  imTingFeng/Raylane  ")).toBe(
+      "https://github.com/imTingFeng/Raylane.git",
     );
   });
 
@@ -96,12 +96,12 @@ describe("add project shared logic", () => {
 
   it("clones the repository when given a page URL copied from the browser", () => {
     for (const [pageUrl, pageRoute, repository] of [
-      ["https://github.com/kaku1210/CoByte/tree/main", "/tree/", "CoByte"],
+      ["https://github.com/imTingFeng/Raylane/tree/main", "/tree/", "Raylane"],
       ["https://gitlab.com/gitlab-org/gitlab-runner/-/tree/main", "/-/", "gitlab-runner"],
-      ["https://github.example.test/kaku1210/CoByte/tree/main", "/tree/", "CoByte"],
+      ["https://github.example.test/imTingFeng/Raylane/tree/main", "/tree/", "Raylane"],
       ["https://gitlab.example.test/g/p/-/blob/main/src/branch/x", "/-/", "p"],
       ["https://code.company.test/g/p/-/tree/main", "/-/", "p"],
-      ["https://github.com/kaku1210/CoByte/tree/release.git", "/tree/", "CoByte"],
+      ["https://github.com/imTingFeng/Raylane/tree/release.git", "/tree/", "Raylane"],
     ] as const) {
       const cloneUrl = normalizePastedCloneUrl(pageUrl);
       expect(cloneUrl).not.toContain(pageRoute);

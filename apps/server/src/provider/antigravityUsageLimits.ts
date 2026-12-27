@@ -1,7 +1,8 @@
 import * as NodeModule from "node:module";
+import { serverLogic } from "../hot/serverHot.ts";
 
-import type { AntigravitySettings, ServerProviderUsageWindow } from "@cobyte/contracts";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import type { AntigravitySettings, ServerProviderUsageWindow } from "@raylane/contracts";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Clock from "effect/Clock";
 import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
@@ -15,7 +16,7 @@ import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } fr
 import {
   makeUnavailableUsageLimits,
   makeUsageLimits,
-} from "@cobyte/provider-core/server/usageLimits";
+} from "@raylane/provider-core/server/usageLimits";
 
 export function antigravityUserAgent(platform: NodeJS.Platform, architecture: NodeJS.Architecture) {
   return `antigravity/hub/2.24.0 (aidev_client; os_type=${platform}; arch=${architecture}; cl=963137146)`;
@@ -50,7 +51,7 @@ const LoadCodeAssistResponse = Schema.Struct({
   cloudaicompanionProject: Schema.optional(Schema.String),
 });
 // The 1.5.x CLI never writes acp_token.json: it keeps its sign-in in the OS keyring, or in
-// antigravity-oauth-token without one or when T3 bypasses the keyring. It stores no OAuth client, so T3 cannot refresh it.
+// antigravity-oauth-token without one or when Raylane bypasses the keyring. It stores no OAuth client, so Raylane cannot refresh it.
 const CliToken = Schema.Struct({
   token: Schema.Struct({
     access_token: Schema.NonEmptyString,
@@ -198,11 +199,11 @@ export function readWindowsCliCredential(
     throw new Error(`no credential access on ${architecture}`);
   }
   const { DataType, load, open } = requireExternal("ffi-rs") as typeof import("ffi-rs");
-  open({ library: "t3-advapi32", path: "advapi32.dll" });
-  open({ library: "t3-kernel32", path: "kernel32.dll" });
+  open({ library: "raylane-advapi32", path: "advapi32.dll" });
+  open({ library: "raylane-kernel32", path: "kernel32.dll" });
   const copy = (into: Buffer, from: bigint) =>
     load({
-      library: "t3-kernel32",
+      library: "raylane-kernel32",
       funcName: "RtlMoveMemory",
       retType: DataType.Void,
       paramsType: [DataType.U8Array, DataType.BigInt, DataType.BigInt],
@@ -210,7 +211,7 @@ export function readWindowsCliCredential(
     });
   const out = Buffer.alloc(8);
   const read = load({
-    library: "t3-advapi32",
+    library: "raylane-advapi32",
     funcName: "CredReadW",
     retType: DataType.I32,
     // CRED_TYPE_GENERIC
@@ -235,7 +236,7 @@ export function readWindowsCliCredential(
     return blob;
   } finally {
     load({
-      library: "t3-advapi32",
+      library: "raylane-advapi32",
       funcName: "CredFree",
       retType: DataType.Void,
       paramsType: [DataType.BigInt],
@@ -275,16 +276,7 @@ function summaryWindows(summary: typeof Summary.Type, requestedAt: number) {
   for (const group of groups ?? []) {
     for (const bucket of group.buckets ?? []) {
       if (bucket.disabled) continue;
-      // Argon and Carbon are metered separately from the default Gemini buckets.
-      const family = bucket.bucketId.startsWith("gemini-argon-")
-        ? group.displayName?.trim() || "Gemini Argon"
-        : bucket.bucketId.startsWith("gemini-carbon-")
-          ? group.displayName?.trim() || "Gemini Carbon"
-          : bucket.bucketId.startsWith("gemini-")
-            ? "Gemini"
-            : bucket.bucketId.startsWith("3p-")
-              ? "Claude & GPT (shared)"
-              : group.displayName?.trim() || bucket.bucketId;
+      const family = serverLogic.quotaFamily(bucket.bucketId, group.displayName);
       const weekly = bucket.window === "weekly";
       const session = bucket.window === "5h";
       const windowDurationMins = SUMMARY_WINDOW_MINS.get(bucket.window ?? "");
@@ -338,6 +330,7 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
   readonly profileDirectory: string;
   readonly authMethod: AntigravitySettings["authMethod"];
   readonly readKeyringToken?: Effect.Effect<string | undefined>;
+  readonly renewSession?: Effect.Effect<boolean>;
   readonly readKeyringSecret?: Effect.Effect<string | undefined, AntigravityKeyringError>;
 }) {
   const fs = yield* FileSystem.FileSystem;
@@ -442,12 +435,14 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
         cached = undefined;
         const { token } = cliToken.value;
         if (!(Date.parse(token.expiry ?? "") > now + 60_000)) {
-          return makeUnavailableUsageLimits({
-            checkedAt,
-            reason: "probeFailed",
-            message:
-              "Antigravity's saved sign-in has expired. Start an Antigravity turn to renew it, then refresh limits.",
-          });
+          return {
+            expired: makeUnavailableUsageLimits({
+              checkedAt,
+              reason: "probeFailed",
+              message:
+                "Antigravity's saved sign-in has expired. Start an Antigravity turn to renew it, then refresh limits.",
+            }),
+          };
         }
         accessToken = token.access_token;
         account = yield* request(
@@ -464,12 +459,14 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
         const expiryMs = expiryRaw ? Date.parse(expiryRaw) : Number.NaN;
         if (Number.isFinite(expiryMs) && expiryMs <= now + 10_000) {
           cached = undefined;
-          return makeUnavailableUsageLimits({
-            checkedAt,
-            reason: "probeFailed",
-            message:
-              "Antigravity token expired. Start an Antigravity session or sign in again to refresh.",
-          });
+          return {
+            expired: makeUnavailableUsageLimits({
+              checkedAt,
+              reason: "probeFailed",
+              message:
+                "Antigravity token expired. Start an Antigravity session or sign in again to refresh.",
+            }),
+          };
         }
         const fingerprint = yield* sha256(
           `access-token\0${directToken.access_token}\0${directToken.project_id ?? ""}`,
@@ -586,9 +583,32 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
     }
     return { ...makeUsageLimits({ checkedAt, windows }), credentialFingerprint: account };
   });
-  const probe = read.pipe(
+  let nextRenewal = 0;
+  const probe = Effect.gen(function* () {
+    const initial = yield* read;
+    if (!("expired" in initial)) return initial;
+    if (!input.renewSession) return initial.expired;
+    const now = yield* Clock.currentTimeMillis;
+    if (now >= nextRenewal) {
+      nextRenewal = now + serverLogic.renewalCooldownMs();
+      if (
+        yield* input.renewSession.pipe(
+          Effect.timeout("15 seconds"),
+          Effect.orElseSucceed(() => false),
+        )
+      ) {
+        const retry = yield* read;
+        if (!("expired" in retry)) return retry;
+      }
+    }
+    return makeUnavailableUsageLimits({
+      checkedAt: initial.expired.checkedAt,
+      reason: "probeFailed",
+      message: "Could not renew the Antigravity session. Refresh provider status to retry.",
+    });
+  }).pipe(
     Effect.provideService(Digest.Digest, crypto),
-    Effect.timeout("30 seconds"),
+    Effect.timeout("45 seconds"),
     Effect.tapError((error) =>
       Effect.logWarning("Antigravity quota probe failed", {
         error: String(error),
@@ -607,6 +627,7 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
   return {
     probe,
     clear: Effect.sync(() => {
+      nextRenewal = 0;
       cached = undefined;
       generation++;
     }),

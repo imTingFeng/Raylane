@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest";
-import * as HostProcess from "@cobyte/shared/HostProcess";
+import * as HostProcess from "@raylane/shared/HostProcess";
 import * as Effect from "effect/Effect";
 
 import { readAntigravityKeyringToken } from "./antigravityKeyring.ts";

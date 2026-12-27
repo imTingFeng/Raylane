@@ -23,17 +23,17 @@ export interface RelayClientTracingResource {
 }
 
 export class RelayClientTracer extends Context.Reference(
-  "@cobyte/shared/relayTracing/RelayClientTracer",
+  "@raylane/shared/relayTracing/RelayClientTracer",
   {
     defaultValue: () => Option.none<Tracer.Tracer>(),
   },
 ) {}
 
-class LocalTracer extends Context.Reference("@cobyte/shared/relayTracing/LocalTracer", {
+class LocalTracer extends Context.Reference("@raylane/shared/relayTracing/LocalTracer", {
   defaultValue: () => Option.none<Tracer.Tracer>(),
 }) {}
 
-/** Export only CoByte Connect spans; wrap local work with {@link withLocalTracing}. */
+/** Export only Raylane Connect spans; wrap local work with {@link withLocalTracing}. */
 export const withRelayClientTracing = <A, E, R>(
   effect: Effect.Effect<A, E, R>,
 ): Effect.Effect<A, E, R> =>
@@ -136,7 +136,7 @@ export function nonInterferingTracer(delegate: Tracer.Tracer): Tracer.Tracer {
 }
 
 /**
- * Outbound relay OTLP/Axiom trace export is removed in CoByte.
+ * Outbound relay OTLP/Axiom trace export is removed in Raylane.
  * Always provides `Option.none()` so no spans are exported externally.
  */
 export function layer(

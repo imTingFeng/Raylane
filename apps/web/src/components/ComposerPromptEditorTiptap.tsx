@@ -1,9 +1,9 @@
 import { useNativeFileDrag } from "../useNativeFileDrag";
-import { resolvePathLinkTarget } from "@cobyte/shared/fileLinks";
+import { resolvePathLinkTarget } from "@raylane/shared/fileLinks";
 import { useAtomValue } from "@effect/atom-react";
 import { documentChipKindForFileName } from "~/pierre-icons";
-import { isProviderSkillUserInvocable } from "@cobyte/client-runtime/providerSkills";
-import { formatProviderSkillDisplayName } from "@cobyte/shared/inlineSkills";
+import { isProviderSkillUserInvocable } from "@raylane/client-runtime/providerSkills";
+import { formatProviderSkillDisplayName } from "@raylane/shared/inlineSkills";
 import {
   Extension,
   findChildren,
@@ -33,15 +33,15 @@ import type {
   AssistantCitation,
   ComposerContextClipboardFragment,
   ServerProviderSkill,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import {
   serializeAssistantCitation,
   withAssistantCitationComment,
-} from "@cobyte/shared/assistantCitations";
+} from "@raylane/shared/assistantCitations";
 import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
   encodeComposerContextClipboardHtml,
-} from "@cobyte/shared/composerContextClipboard";
+} from "@raylane/shared/composerContextClipboard";
 import {
   createContext,
   use,
@@ -124,7 +124,7 @@ import { cn, isMacPlatform } from "~/lib/utils";
 import { isThreadNavigationShortcut } from "~/keybindings";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { primaryServerKeybindingsAtom } from "~/state/server";
-import { hasCommandForKeyDown } from "~/shortcuts/dispatcher";
+import { hasCommandForKeyDown, isCompositionKey } from "~/shortcuts/dispatcher";
 import { basenameOfPath } from "~/pierre-icons";
 import { WorkspaceEntryTooltip } from "./chat/WorkspaceEntryIcon";
 import { FileTagChipContent } from "./chat/FileTagChip";
@@ -1291,9 +1291,13 @@ function ComposerPromptEditorTiptapInner(
       editorProps: {
         attributes: editorAttributes,
         handleDOMEvents: {
-          // Composer commands keep precedence; otherwise true skips the editor's keymaps without
-          // preventDefault, so a bound app command still runs.
           keydown: (_view, event) => {
+            // A DOM handler can skip editor keymaps without cancelling the IME's native action.
+            if (isCompositionKey(event)) {
+              event.stopPropagation();
+              return true;
+            }
+            // Composer commands take precedence over app shortcuts, then editor formatting.
             if (!isRichTextFormattingShortcut(event)) return false;
             if (readCallbacks().onCommandKeyDown?.(event.key, event)) {
               event.preventDefault();
@@ -1315,13 +1319,7 @@ function ComposerPromptEditorTiptapInner(
             : event.key === "Home" || event.key === "End"
               ? "lineboundary"
               : null;
-          if (
-            isMacPlatform(navigator.platform) &&
-            boundary &&
-            !event.altKey &&
-            !event.ctrlKey &&
-            !event.isComposing
-          ) {
+          if (isMacPlatform(navigator.platform) && boundary && !event.altKey && !event.ctrlKey) {
             if (
               isThreadNavigationShortcut(event, appAtomRegistry.get(primaryServerKeybindingsAtom), {
                 context: { editableFocus: true },
@@ -1369,7 +1367,6 @@ function ComposerPromptEditorTiptapInner(
             !event.altKey &&
             !event.metaKey &&
             !event.ctrlKey &&
-            !event.isComposing &&
             view.state.selection.empty
           ) {
             const { $from } = view.state.selection;
@@ -1432,10 +1429,6 @@ function ComposerPromptEditorTiptapInner(
               }
             }
           }
-          if (event.key === "Enter" && (event.isComposing || event.keyCode === 229)) {
-            event.stopPropagation();
-            return true;
-          }
           if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
             event.preventDefault();
             return true;
@@ -1452,13 +1445,7 @@ function ComposerPromptEditorTiptapInner(
               view.dispatch(tr),
             );
           }
-          if (
-            event.key === "Enter" &&
-            richText &&
-            !event.metaKey &&
-            !event.ctrlKey &&
-            !event.isComposing
-          ) {
+          if (event.key === "Enter" && richText && !event.metaKey && !event.ctrlKey) {
             if (selectionInOneCodeBlock(view.state)) {
               event.preventDefault();
               event.stopPropagation();
@@ -1632,7 +1619,7 @@ function ComposerPromptEditorTiptapInner(
   );
 
   const resumeEditingFocusRef = useRef(false);
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- preserves native selection focus across temporarily making the editor read-only for dictation
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- preserves native selection focus across temporarily making the editor read-only for dictation
   useEffect(() => {
     if (!editor) return;
     if (disabled && editor.isEditable) resumeEditingFocusRef.current = editor.view.hasFocus();
@@ -1661,7 +1648,7 @@ function ComposerPromptEditorTiptapInner(
   }, [disabled, editor]);
 
   // Push attributes before layout measurements; Tiptap updates them later in a passive effect.
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- pushes DOM attributes into the ProseMirror view before layout measurements read them
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- pushes DOM attributes into the ProseMirror view before layout measurements read them
   useLayoutEffect(() => {
     if (!editor?.isInitialized) return;
     editor.view.setProps({ attributes: editorAttributes });
@@ -1722,7 +1709,7 @@ function ComposerPromptEditorTiptapInner(
 
   // The one place the controlled value reaches the editor. Imperative handlers compare against
   // the committed value, so it is recorded here even before the editor exists.
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- writes the controlled value and cursor into the Tiptap document before paint
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- writes the controlled value and cursor into the Tiptap document before paint
   useLayoutEffect(() => {
     latestValueRef.current = value;
     if (!editor) return;
@@ -1831,7 +1818,7 @@ function ComposerPromptEditorTiptapInner(
   ]);
 
   // Reconcile loaded or switched provider skills and models without rebuilding citation node views.
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- replaces skill and model chip nodes in the Tiptap document when the provider skill or model list loads or changes
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- replaces skill and model chip nodes in the Tiptap document when the provider skill or model list loads or changes
   useEffect(() => {
     if (!editor || literalText) return;
     const replacements = skillChipReplacements(
@@ -1842,12 +1829,12 @@ function ComposerPromptEditorTiptapInner(
     if (replacements.length > 0) replaceSkillChips(editor, replacements);
   }, [editor, literalText, modelKeys, skills]);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- keeps the mounted editor's visible text anchored while its DOM width changes
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- keeps the mounted editor's visible text anchored while its DOM width changes
   useLayoutEffect(() => {
     if (editor) return preserveReadingPosition(editor.view.dom);
   }, [editor]);
 
-  // oxlint-disable-next-line cobyte/no-unreasoned-state-sync -- restores ProseMirror focus and caret scroll when the keyed editor remounts, capturing focus on teardown
+  // oxlint-disable-next-line raylane/no-unreasoned-state-sync -- restores ProseMirror focus and caret scroll when the keyed editor remounts, capturing focus on teardown
   useLayoutEffect(() => {
     if (!editor) return;
     if (restoreFocusRef.current) {

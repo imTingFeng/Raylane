@@ -70,7 +70,7 @@ SQLite placeholders are empty history; unreadable or populated unknown schemas r
 
 The production store is a separate `usage-estimates.sqlite` file in T3's configured
 user data directory (`ServerConfig.stateDir`). On this installation its designated
-path is `C:\Users\gh\.cobyte\userdata\usage-estimates.sqlite`. It follows the configured
+path is `C:\Users\gh\.raylane\userdata\usage-estimates.sqlite`. It follows the configured
 T3 home rather than the program installation directory. Development follows the
 configured development state directory. SQLite may create adjacent `-wal` and `-shm`
 files while the database is open. The connection is private to estimate storage and
@@ -144,7 +144,7 @@ From the repository root, run:
 ```powershell
 node apps/server/scripts/replay-usage-estimates.ts `
   --db 'D:\UsageValidation\usage-estimates.sqlite' `
-  --prices 'C:\Users\you\.cobyte\userdata\usage-model-rates.json' `
+  --prices 'C:\Users\you\.raylane\userdata\usage-model-rates.json' `
   --source 'workstation-codex-history' `
   --device 'workstation' `
   --from '2026-11-09T00:00:00Z' `

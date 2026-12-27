@@ -107,7 +107,7 @@ export const layer = Worker.make(
       Cloudflare.Workers.CronEventSourceLive,
       Layer.unwrap(
         Effect.map(Observability, ({ traces, token }) =>
-          Axiom.Telemetry({ serviceName: "cobyte-task-cache", traces, token }),
+          Axiom.Telemetry({ serviceName: "raylane-task-cache", traces, token }),
         ),
       ),
     ]),

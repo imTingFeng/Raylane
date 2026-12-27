@@ -8,14 +8,14 @@ import {
   type RuntimeMode,
   type ServerProvider,
   ThreadId,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
-import type { ProviderInstance } from "@cobyte/provider-core/server/driver";
-import { acpPermissionDisposition } from "@cobyte/provider-acp/server/clientPolicy";
+import type { ProviderInstance } from "@raylane/provider-core/server/driver";
+import { acpPermissionDisposition } from "@raylane/provider-acp/server/clientPolicy";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import * as ProjectStore from "./ProjectStore.ts";
 import * as RuntimePolicy from "./RuntimePolicy.ts";

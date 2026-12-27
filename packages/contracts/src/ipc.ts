@@ -97,6 +97,7 @@ export type DesktopUpdateStatus =
 export type DesktopRuntimeArch = "arm64" | "x64" | "other";
 export type DesktopTheme = "light" | "dark" | "system";
 export type DesktopAppStageLabel = "Alpha" | "Beta" | "Dev" | "Nightly";
+export type DesktopWindowControlAction = "minimize" | "toggle-maximize" | "close";
 
 export const DesktopUpdateStatusSchema = Schema.Literals([
   "disabled",
@@ -369,9 +370,9 @@ export const DesktopCliCommandStateSchema = Schema.Struct({
   installedPath: Schema.NullOr(Schema.String),
   onPath: Schema.Boolean,
   shadowedBy: Schema.optionalKey(Schema.String),
-  /** For an installed `t3` that is off PATH: the shell startup file that adds it, and whether it has. */
+  /** Tracks which shell startup file adds `raylane` to PATH and whether the entry exists. */
   pathSetup: Schema.optionalKey(Schema.Struct({ file: Schema.String, added: Schema.Boolean })),
-  /** The app's bundled `t3` launcher, which runs without Node or a PATH entry. */
+  /** The app's bundled `raylane` launcher, which runs without Node or a PATH entry. */
   launcherPath: Schema.NullOr(Schema.String),
 });
 export type DesktopCliCommandState = typeof DesktopCliCommandStateSchema.Type;
@@ -1146,6 +1147,49 @@ export type DesktopMediaRead = typeof DesktopMediaReadSchema.Type;
 export const SystemSettingsPaneSchema = Schema.Literals(["full-disk-access"]);
 export type SystemSettingsPane = typeof SystemSettingsPaneSchema.Type;
 
+export type LocalComponentAction =
+  | "status"
+  | "start"
+  | "stop"
+  | "restart"
+  | "cancel"
+  | "pair"
+  | "both"
+  | "client"
+  | "ask"
+  | "stop-on-quit"
+  | "keep"
+  | "client-login-on"
+  | "client-login-off"
+  | "server-login-on"
+  | "server-login-off";
+
+export interface LocalComponentStatus {
+  readonly installed: boolean;
+  readonly launch: "both" | "client" | "ask";
+  readonly stopOnQuit: boolean;
+  readonly signInClient: boolean;
+  readonly signInServer: boolean;
+  readonly state:
+    | "missing"
+    | "stopped"
+    | "starting"
+    | "ready"
+    | "busy"
+    | "waiting"
+    | "stopping"
+    | "failed"
+    | "external"
+    | "unknown";
+  readonly origin?: string;
+  readonly environmentId?: string;
+  readonly serverVersion?: string;
+  readonly running?: number;
+  readonly approvals?: number;
+  readonly queued?: number;
+  readonly pairUrl?: string;
+}
+
 export interface DesktopBridge {
   readonly updateCenter?: DesktopUpdateCenterBridge;
   getAppBranding: () => DesktopAppBranding | null;
@@ -1154,6 +1198,7 @@ export interface DesktopBridge {
   getRelayTelemetryEnabled: () => boolean | null;
   getPathForFile: (file: File) => string;
   getClientPlatform: () => string;
+  windowControl?: (action: DesktopWindowControlAction) => Promise<void>;
   relaunchApp?: (reason?: string) => Promise<boolean>;
   setNotificationBadge: (badge: { count: number; image: string | null }) => Promise<void>;
   onNotificationBadgeClear: (listener: () => void) => () => void;
@@ -1178,7 +1223,17 @@ export interface DesktopBridge {
   getLocalEnvironmentBootstraps: () => readonly DesktopEnvironmentBootstrap[];
   getLocalEnvironmentEnabled: () => boolean;
   setLocalEnvironmentEnabled: (enabled: boolean) => Promise<void>;
-  /** The environment ID recorded in this app's T3 home, such as its own machine's background service. */
+  /** Null for hosts without native Windows background controls, including WSL and remote-only. */
+  getLocalServerMode?: () =>
+    | "foreground"
+    | "background"
+    | "service"
+    | "standalone"
+    | "client-only"
+    | null;
+  setKeepAliveOnClientExit?: (enabled: boolean) => Promise<void>;
+  manageLocalComponent?: (action: LocalComponentAction) => Promise<LocalComponentStatus>;
+  /** The environment ID recorded in this app's Raylane home, such as its own machine's background service. */
   getHostEnvironmentId?: () => Promise<string | null>;
   getLocalEnvironmentBearerToken: () => Promise<string>;
   getClientSettings: () => Promise<ClientSettings | null>;
@@ -1276,13 +1331,14 @@ export interface DesktopBridge {
     readonly revokeRemote?: boolean;
   }) => Promise<InternalDeviceRegistrationState>;
   onUpdateState: (listener: (state: DesktopUpdateState) => void) => () => void;
-  cliCommand: {
+  /** Available only in distributions that include a local server and its CLI. */
+  cliCommand?: {
     getState: () => Promise<DesktopCliCommandState>;
     install: () => Promise<DesktopCliCommandState>;
     uninstall: () => Promise<DesktopCliCommandState>;
     addToPath: () => Promise<DesktopCliCommandState>;
   };
-  /** Windows-only helper to add Antigravity and CoByte folders to Windows Defender exclusions. */
+  /** Windows-only helper to add Antigravity and Raylane folders to Windows Defender exclusions. */
   windowsDefenderExclusions?: {
     getState: () => Promise<DesktopWindowsDefenderExclusionsState>;
     apply: (
@@ -1300,12 +1356,12 @@ export interface DesktopBridge {
     onRequest: (listener: (request: DesktopAppActivationRequest) => void) => () => void;
   };
   preview: DesktopPreviewBridge;
-  /** Bidirectional E2EE/PoP connector for remote CoByte hosts over `cobyte-relay`. */
+  /** Bidirectional E2EE/PoP connector for remote Raylane hosts over `raylane-relay`. */
   readonly relayConnector?: DesktopRelayBridge;
 }
 
 /** Renderer callback invoked by Electron with a fresh user gesture before display-media capture. */
-export const DESKTOP_PREVIEW_RECORDING_CAPTURE_TRIGGER = "__t3DesktopPreviewRecordingCapture";
+export const DESKTOP_PREVIEW_RECORDING_CAPTURE_TRIGGER = "__raylaneDesktopPreviewRecordingCapture";
 
 export const DesktopPreviewPickElementInputSchema = Schema.Struct({
   tabId: DesktopPreviewTabIdSchema,

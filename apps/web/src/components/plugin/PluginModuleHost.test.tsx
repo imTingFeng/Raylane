@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vite-plus/test";
-import type { UiModuleManifest } from "@cobyte/plugin-ui-renderer/moduleProtocol";
+import type { UiModuleManifest } from "@raylane/plugin-ui-renderer/moduleProtocol";
 
 import { PluginModuleHost } from "./PluginModuleHost";
 
@@ -26,7 +26,7 @@ describe("PluginModuleHost (Wave 2c)", () => {
     expect(html).toContain("<iframe");
     expect(html).toContain('sandbox="allow-scripts"');
     expect(html).not.toContain("allow-same-origin");
-    expect(html).not.toContain('data-cobyte-plugin-module="community.widget"');
+    expect(html).not.toContain('data-raylane-plugin-module="community.widget"');
   });
 
   it("mounts trusted first-party official/builtin modules inside the verified ESM host container", () => {
@@ -47,8 +47,8 @@ describe("PluginModuleHost (Wave 2c)", () => {
       />,
     );
 
-    expect(html).toContain('data-cobyte-plugin-module="official.scm-github"');
-    expect(html).toContain('data-cobyte-plugin-module-state="loading"');
+    expect(html).toContain('data-raylane-plugin-module="official.scm-github"');
+    expect(html).toContain('data-raylane-plugin-module-state="loading"');
     expect(html).not.toContain("<iframe");
   });
 });

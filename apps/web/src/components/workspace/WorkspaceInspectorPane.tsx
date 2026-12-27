@@ -7,7 +7,7 @@ import {
   type DockPanelKind,
   type WorkspaceDockLayoutState,
   type WorkspaceLayoutPresetId,
-} from "@cobyte/client-runtime/state/workspace-layout";
+} from "@raylane/client-runtime/state/workspace-layout";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { Columns2Icon, PuzzleIcon, RotateCcwIcon, Rows2Icon } from "lucide-react";
 
@@ -18,7 +18,7 @@ import { Switch } from "~/components/ui/switch";
 import { toastManager } from "~/components/ui/toast";
 import {
   clearActivePluginDockPanel,
-  openCoByteModal,
+  openRaylaneModal,
   usePluginSlotState,
 } from "../plugin/PluginSlotStore";
 import { DockPanelKindIcon } from "./quickCommandIcons";
@@ -60,7 +60,7 @@ export function WorkspaceInspectorPane({
 
   return (
     <div
-      data-cobyte-workspace-pane="inspector"
+      data-raylane-workspace-pane="inspector"
       className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-3"
     >
       <div className="flex items-center justify-between gap-2 border-b border-border pb-2.5">
@@ -138,7 +138,7 @@ export function WorkspaceInspectorPane({
           <Button size="xs" variant="outline" onClick={() => onOpenPanel("plugin-dock")}>
             <T>Focus Plugin Dock</T>
           </Button>
-          <Button size="xs" variant="ghost" onClick={() => openCoByteModal("plugins", "chat")}>
+          <Button size="xs" variant="ghost" onClick={() => openRaylaneModal("plugins", "chat")}>
             <T>Open Control Center</T>
           </Button>
           {activeDockPluginId ? (
@@ -151,22 +151,22 @@ export function WorkspaceInspectorPane({
 
       <div className="flex flex-col gap-3 border-t border-border pt-3">
         <div className="flex items-center justify-between gap-3">
-          <Label htmlFor="cobyte-dock-single-header">
+          <Label htmlFor="raylane-dock-single-header">
             <T>Show tab bar in single-pane mode</T>
           </Label>
           <Switch
-            id="cobyte-dock-single-header"
+            id="raylane-dock-single-header"
             size="sm"
             checked={layout.showSinglePaneHeader}
             onCheckedChange={onSetShowSinglePaneHeader}
           />
         </div>
         <div className="flex items-center justify-between gap-3">
-          <Label htmlFor="cobyte-dock-quick-bar">
+          <Label htmlFor="raylane-dock-quick-bar">
             <T>Show pinned quick commands bar</T>
           </Label>
           <Switch
-            id="cobyte-dock-quick-bar"
+            id="raylane-dock-quick-bar"
             size="sm"
             checked={layout.quickCommandsBarVisible}
             onCheckedChange={onSetQuickCommandsBarVisible}

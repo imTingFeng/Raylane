@@ -13,8 +13,8 @@ import { DEVELOPMENT_ICON_OVERRIDES } from "../../../scripts/lib/brand-assets.ts
 import { findEsmImportsOfExternalPackages } from "../../../scripts/lib/cli-executable-imports.ts";
 import { injectLinuxArm64Sea } from "../../../scripts/lib/linux-arm64-sea.ts";
 import rootPackageJson from "../../../package.json" with { type: "json" };
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { resolveSpawnCommand } from "@cobyte/shared/shell";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { resolveSpawnCommand } from "@raylane/shared/shell";
 import {
   ServerCliBootstrapTooLargeError,
   ServerCliBuildAssetMissingError,
@@ -70,6 +70,10 @@ const applyDevelopmentIconOverrides = Effect.fn("applyDevelopmentIconOverrides")
 const buildCmd = Command.make(
   "build",
   {
+    serverOnly: Flag.Boolean("server-only").pipe(
+      Flag.withDefault(false),
+      Flag.withDescription("Build the API host in dist-server without any Web application."),
+    ),
     verbose: Flag.Boolean("verbose").pipe(Flag.withDefault(false)),
   },
   (config) =>
@@ -79,31 +83,38 @@ const buildCmd = Command.make(
       const repoRoot = yield* RepoRoot;
       const serverDir = path.join(repoRoot, "apps/server");
 
+      const output = config.serverOnly ? "dist-server" : "dist";
       yield* Effect.log("[cli] Running tsdown...");
       yield* runCommand(
         ChildProcess.make(process.execPath, ["--run", "build:bundle"], {
           cwd: serverDir,
+          env: { RAYLANE_SERVER_ONLY_BUILD: String(config.serverOnly) },
+          extendEnv: true,
           stdout: config.verbose ? "inherit" : "ignore",
           stderr: "inherit",
           shell: false,
         }),
       );
 
-      const webDist = path.join(repoRoot, "apps/web/dist");
-      const clientTarget = path.join(serverDir, "dist/client");
-
-      if (yield* fs.exists(webDist)) {
+      if (!config.serverOnly) {
+        const webDist = path.join(repoRoot, "apps/web/dist");
+        const remoteDist = path.join(repoRoot, "apps/remote/dist");
+        const clientTarget = path.join(serverDir, output, "client");
+        for (const root of [webDist, remoteDist]) {
+          const assetPath = path.join(root, "index.html");
+          if (!(yield* fs.exists(assetPath))) {
+            return yield* new ServerCliBuildAssetMissingError({ assetPath });
+          }
+        }
         yield* fs.copy(webDist, clientTarget);
-        yield* fs.copy(path.join(repoRoot, "apps/remote/dist"), path.join(clientTarget, "remote"));
+        yield* fs.copy(remoteDist, path.join(clientTarget, "remote"));
         yield* applyDevelopmentIconOverrides(repoRoot, serverDir);
         yield* Effect.log("[cli] Bundled web app into dist/client");
-      } else {
-        yield* Effect.logWarning("[cli] Web dist not found. Skipping client bundle.");
       }
 
       // Stage signed on-demand remote UI module sources alongside dist/ so packaged servers can serve them.
       const uiModulesSource = path.join(repoRoot, "packages/ui-modules");
-      const uiModulesTarget = path.join(serverDir, "dist/ui-modules");
+      const uiModulesTarget = path.join(serverDir, output, "ui-modules");
       for (const moduleDir of ["diff-viewer", "quick-commands", "media-viewer", "terminal-lite"]) {
         const srcEntry = path.join(uiModulesSource, moduleDir, "index.mjs");
         if (!(yield* fs.exists(srcEntry))) {
@@ -113,7 +124,7 @@ const buildCmd = Command.make(
         yield* fs.makeDirectory(dstDir, { recursive: true });
         yield* fs.copyFile(srcEntry, path.join(dstDir, "index.mjs"));
       }
-      yield* Effect.log("[cli] Staged on-demand UI modules into dist/ui-modules");
+      yield* Effect.log(`[cli] Staged on-demand UI modules into ${output}/ui-modules`);
     }),
 ).pipe(Command.withDescription("Build the server package (tsdown + bundle web client)."));
 
@@ -143,16 +154,16 @@ const buildExeCmd = Command.make(
         (yield* HostProcess.Platform) === "linux" &&
         (yield* HostProcess.Architecture) === "arm64";
       const spawnCommand = yield* resolveSpawnCommand("vp", ["pack"]);
-      const cliAssetDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-cli-asset-" });
+      const cliAssetDir = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-cli-asset-" });
       const pack = (packMode: "bundle" | "bootstrap" | "1") =>
         runCommand(
           ChildProcess.make(spawnCommand.command, spawnCommand.args, {
             cwd: serverDir,
             env: {
               ...process.env,
-              COBYTE_PACK_EXE: packMode,
-              COBYTE_CLI_ASSET_DIR: cliAssetDir,
-              COBYTE_PACK_EXE_TARGET: target ?? "",
+              RAYLANE_PACK_EXE: packMode,
+              RAYLANE_CLI_ASSET_DIR: cliAssetDir,
+              RAYLANE_PACK_EXE_TARGET: target ?? "",
             },
             stdout: config.verbose ? "inherit" : "ignore",
             stderr: "inherit",
@@ -185,13 +196,13 @@ const buildExeCmd = Command.make(
         yield* injectLinuxArm64Sea({
           bundlePath: bootstrapPath,
           cliAssetPath: cliMainPath,
-          outputPath: path.join(serverDir, "dist-exe/cobyte"),
+          outputPath: path.join(serverDir, "dist-exe/raylane"),
           nodeVersion: rootPackageJson.engines.node,
           verbose: config.verbose,
         });
       }
       yield* Effect.log(
-        "[cli] Built dist-exe/cobyte (expects client/, resource-monitor/, and the runtime-external node_modules beside it; scripts/build-cli-archive.ts assembles that tree)",
+        "[cli] Built dist-exe/raylane (expects client/, resource-monitor/, and the runtime-external node_modules beside it; scripts/build-cli-archive.ts assembles that tree)",
       );
     }),
 ).pipe(
@@ -218,7 +229,7 @@ const publishCmd = Command.make(
       const path = yield* Path.Path;
       const fs = yield* FileSystem.FileSystem;
       const packagesDir = path.resolve(config.packagesDir);
-      const launcherTarball = path.join(packagesDir, "t3.tgz");
+      const launcherTarball = path.join(packagesDir, "raylane.tgz");
       if (!(yield* fs.exists(launcherTarball))) {
         return yield* new ServerCliBuildAssetMissingError({ assetPath: launcherTarball });
       }
@@ -227,7 +238,7 @@ const publishCmd = Command.make(
       if (config.provenance) args.push("--provenance");
       if (config.dryRun) args.push("--dry-run");
       const spawnCommand = yield* resolveSpawnCommand("npm", [...args, launcherTarball]);
-      yield* Effect.log(`[cli] npm ${args.join(" ")} t3.tgz`);
+      yield* Effect.log(`[cli] npm ${args.join(" ")} raylane.tgz`);
       yield* runCommand(
         ChildProcess.make(spawnCommand.command, spawnCommand.args, {
           cwd: packagesDir,
@@ -237,10 +248,10 @@ const publishCmd = Command.make(
         }),
       );
     }),
-).pipe(Command.withDescription("Publish the t3 launcher to npm."));
+).pipe(Command.withDescription("Publish the raylane launcher to npm."));
 
 const cli = Command.make("cli").pipe(
-  Command.withDescription("CoByte server build & publish CLI."),
+  Command.withDescription("Raylane server build & publish CLI."),
   Command.withSubcommands([buildCmd, buildExeCmd, publishCmd]),
 );
 

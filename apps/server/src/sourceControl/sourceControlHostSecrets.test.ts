@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest";
-import { DeviceHostId, SecretProviderId, UsageLimitSourceId } from "@cobyte/contracts";
-import * as SecretResolver from "@cobyte/secret-provider-core/server/SecretResolver";
+import { DeviceHostId, SecretProviderId, UsageLimitSourceId } from "@raylane/contracts";
+import * as SecretResolver from "@raylane/secret-provider-core/server/SecretResolver";
 import * as Effect from "effect/Effect";
 
 import {

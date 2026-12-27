@@ -1,6 +1,6 @@
-import { builtInSourceControlDefinitions } from "@cobyte/source-control-definitions/registry";
-import * as GitHubDriver from "@cobyte/source-control-github/server/driver";
-import * as GitLabDriver from "@cobyte/source-control-gitlab/server/driver";
+import { builtInSourceControlDefinitions } from "@raylane/source-control-definitions/registry";
+import * as GitHubDriver from "@raylane/source-control-github/server/driver";
+import * as GitLabDriver from "@raylane/source-control-gitlab/server/driver";
 
 /**
  * Default-bundled official SCM drivers (GitHub & GitLab). Additional forges

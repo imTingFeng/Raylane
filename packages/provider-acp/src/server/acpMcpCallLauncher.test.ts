@@ -36,12 +36,12 @@ function runScript(input: {
 }
 
 describe("acpMcpCallLauncher", () => {
-  it("prefers standalone node.exe and falls back to COBYTE_ACP_MCP_NODE in the Windows batch launcher", () => {
-    expect(ACP_MCP_CALL_LAUNCHER).toContain('node.exe "%COBYTE_CALL_SCRIPT%" %*');
+  it("prefers standalone node.exe and falls back to RAYLANE_ACP_MCP_NODE in the Windows batch launcher", () => {
+    expect(ACP_MCP_CALL_LAUNCHER).toContain('node.exe "%RAYLANE_CALL_SCRIPT%" %*');
     expect(ACP_MCP_CALL_LAUNCHER).toContain('if not "%errorlevel%"=="125" exit /b %errorlevel%');
     expect(ACP_MCP_CALL_LAUNCHER).toContain('set "ELECTRON_RUN_AS_NODE=1"');
     expect(ACP_MCP_CALL_LAUNCHER).toContain(
-      '"%COBYTE_ACP_MCP_NODE%" "%COBYTE_ACP_MCP_ENTRYPOINT%" acp-mcp-call %*',
+      '"%RAYLANE_ACP_MCP_NODE%" "%RAYLANE_ACP_MCP_ENTRYPOINT%" acp-mcp-call %*',
     );
   });
 
@@ -115,8 +115,8 @@ describe("acpMcpCallLauncher", () => {
       await NodeFSP.writeFile(scriptPath, ACP_MCP_CALL_STANDALONE_SCRIPT, "utf8");
       const env = {
         ...process.env,
-        COBYTE_ACP_MCP_ENDPOINT: `http://127.0.0.1:${address.port}/mcp`,
-        COBYTE_ACP_MCP_AUTHORIZATION: "Bearer standalone-test",
+        RAYLANE_ACP_MCP_ENDPOINT: `http://127.0.0.1:${address.port}/mcp`,
+        RAYLANE_ACP_MCP_AUTHORIZATION: "Bearer standalone-test",
       };
 
       const ok = await runScript({

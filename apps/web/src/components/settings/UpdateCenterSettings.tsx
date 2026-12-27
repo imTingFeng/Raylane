@@ -3,12 +3,12 @@ import {
   WS_METHODS,
   type EnvironmentId,
   type QuickLocalUpdateBridgeStatus,
-} from "@cobyte/contracts";
-import { errorDisplayMessage } from "@cobyte/client-runtime/errors";
+} from "@raylane/contracts";
+import { errorDisplayMessage } from "@raylane/client-runtime/errors";
 import {
   createEnvironmentRpcCommand,
   squashAtomCommandFailure,
-} from "@cobyte/client-runtime/state/runtime";
+} from "@raylane/client-runtime/state/runtime";
 import { AsyncResult } from "effect/reactivity";
 import { T, useGT, Var } from "gt-react";
 import { BotIcon, DownloadIcon, RefreshCwIcon } from "lucide-react";
@@ -34,7 +34,7 @@ import { useSearchableSetting } from "./settingsSearch";
 const CONTROL_PLANE_PLUGIN_ID = "builtin.control-plane";
 
 const remoteQuickUpdateCommand = createEnvironmentRpcCommand(connectionAtomRuntime, {
-  label: "cobyte:remote-quick-update:invoke",
+  label: "raylane:remote-quick-update:invoke",
   tag: WS_METHODS.pluginsInvoke,
 });
 

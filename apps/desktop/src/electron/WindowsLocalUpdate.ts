@@ -23,7 +23,7 @@ export const LocalUpdateRequest = Schema.Struct({
   stagedDirectory: Schema.optionalKey(Schema.String),
   /** PID of the desktop main process that initiated this update. */
   parentPid: Schema.optionalKey(Schema.Int),
-  /** Marker file created once CoByte finishes stopping its backend and flushing history. */
+  /** Marker file created once Raylane finishes stopping its backend and flushing history. */
   shutdownReadyPath: Schema.optionalKey(Schema.String),
 });
 

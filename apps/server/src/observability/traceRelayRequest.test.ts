@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Tracer from "effect/Tracer";
 import { HttpServerRequest } from "effect/http";
-import { RelayClientTracer } from "@cobyte/shared/relayTracing";
+import { RelayClientTracer } from "@raylane/shared/relayTracing";
 
 import {
   traceAuthenticatedRelayRequest,
@@ -46,7 +46,7 @@ describe("relay request tracing", () => {
 });
 
 describe("relay request tracing boundary", () => {
-  it.effect("exports a CoByte Connect handler span but not its local work", () =>
+  it.effect("exports a Raylane Connect handler span but not its local work", () =>
     Effect.gen(function* () {
       const productSpans: Array<string> = [];
       const localSpans: Array<string> = [];

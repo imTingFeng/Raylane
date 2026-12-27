@@ -24,8 +24,8 @@ import type {
   IssueTrackerScope,
   IssueViewerPermissions,
   StandaloneIssueTrackerDescriptor,
-} from "@cobyte/contracts";
-import { IssueTrackerKind as IssueTrackerKindSchema } from "@cobyte/contracts";
+} from "@raylane/contracts";
+import { IssueTrackerKind as IssueTrackerKindSchema } from "@raylane/contracts";
 import type { IssueLink } from "../shared/definition.ts";
 
 /**

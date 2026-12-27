@@ -1,4 +1,4 @@
-const STORAGE_KEY = "cobyte:snap-shot-setup-resume:v1";
+const STORAGE_KEY = "raylane:snap-shot-setup-resume:v1";
 let startupChecked = false;
 
 export function readSnapShotSetupResume(): { wasEnabled: boolean } | null {

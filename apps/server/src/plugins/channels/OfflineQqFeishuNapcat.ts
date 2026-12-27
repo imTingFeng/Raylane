@@ -33,14 +33,15 @@ export function makeOfflineQqFeishuNapcat(
   const slot = (pluginId: string, namespace: string, initialRef: string) =>
     createSecretSlot({ pluginId, namespace, initialRef, secretStore: deps.secretStore });
   const qqSecret = () =>
-    slot(QQ_OFFICIAL_PLUGIN_ID, "cobyte.qq_official", qqConfig().clientSecretRef);
-  const napcatSecret = () => slot(NAPCAT_PLUGIN_ID, "cobyte.napcat", napcatConfig().tokenSecretRef);
+    slot(QQ_OFFICIAL_PLUGIN_ID, "raylane.qq_official", qqConfig().clientSecretRef);
+  const napcatSecret = () =>
+    slot(NAPCAT_PLUGIN_ID, "raylane.napcat", napcatConfig().tokenSecretRef);
   const feishuSecrets = () => {
     const config = feishuConfig();
     return {
-      app: slot(FEISHU_PLUGIN_ID, "cobyte.feishu", config.appSecretRef),
-      token: slot(FEISHU_PLUGIN_ID, "cobyte.feishu", config.verificationTokenRef),
-      key: slot(FEISHU_PLUGIN_ID, "cobyte.feishu", config.encryptKeyRef),
+      app: slot(FEISHU_PLUGIN_ID, "raylane.feishu", config.appSecretRef),
+      token: slot(FEISHU_PLUGIN_ID, "raylane.feishu", config.verificationTokenRef),
+      key: slot(FEISHU_PLUGIN_ID, "raylane.feishu", config.encryptKeyRef),
     };
   };
 

@@ -38,7 +38,9 @@ export async function runManagedChatGptTokenCli(args: ReadonlyArray<string>): Pr
   }).pipe(Effect.scoped);
   const result = await Effect.runPromiseExit(program);
   if (Exit.isFailure(result)) {
-    process.stderr.write("Could not access the managed ChatGPT connection. Reconnect in CoByte.\n");
+    process.stderr.write(
+      "Could not access the managed ChatGPT connection. Reconnect in Raylane.\n",
+    );
     process.exitCode = 1;
     return;
   }

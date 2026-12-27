@@ -5,8 +5,8 @@ import { revertCodexThread } from "../src/provider/CodexThreadRevert.ts";
 import { buildCodexInitializeParams } from "../src/provider/CodexProvider.ts";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as HostProcess from "@cobyte/shared/HostProcess";
-import { resolveSpawnCommand } from "@cobyte/shared/shell";
+import * as HostProcess from "@raylane/shared/HostProcess";
+import { resolveSpawnCommand } from "@raylane/shared/shell";
 import * as Console from "effect/Console";
 import * as Deferred from "effect/Deferred";
 import * as FileSystem from "effect/FileSystem";
@@ -58,7 +58,7 @@ import { codexReplayRecordingOutputRecords } from "./codexReplayRecordingRecords
 import { makeReplayRecorderDeferredRegistry } from "./replayRecorderDeferredRegistry.ts";
 
 const CODEX_REPLAY_PLAN_MODE_DEVELOPER_INSTRUCTIONS =
-  process.env.COBYTE_CODEX_REPLAY_PLAN_DEVELOPER_INSTRUCTIONS ??
+  process.env.RAYLANE_CODEX_REPLAY_PLAN_DEVELOPER_INSTRUCTIONS ??
   "You are in Plan mode. Prefer request_user_input for clarifying questions. When presenting a complete plan, wrap it in <proposed_plan> and </proposed_plan>.";
 // Match V2 adapter frames so recordings replay unchanged.
 const CODEX_CLIENT_CAPABILITIES = {
@@ -68,7 +68,7 @@ const CODEX_CLIENT_CAPABILITIES = {
 } as const;
 const CODEX_REPLAY_DEFAULT_MODEL = "gpt-6-luna";
 const CODEX_REPLAY_MODEL_OVERRIDE =
-  readArgValue("--model") ?? process.env.COBYTE_CODEX_REPLAY_MODEL;
+  readArgValue("--model") ?? process.env.RAYLANE_CODEX_REPLAY_MODEL;
 
 const SCENARIO_NAMES = [
   "simple",
@@ -199,8 +199,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function parseScenarios(): ReadonlyArray<ScenarioName> {
   const rawValues = [
     ...readArgValues("--scenario"),
-    ...(process.env.COBYTE_CODEX_REPLAY_SCENARIOS
-      ? [process.env.COBYTE_CODEX_REPLAY_SCENARIOS]
+    ...(process.env.RAYLANE_CODEX_REPLAY_SCENARIOS
+      ? [process.env.RAYLANE_CODEX_REPLAY_SCENARIOS]
       : []),
   ];
   const requested = rawValues.length > 0 ? rawValues : ["simple"];
@@ -1089,7 +1089,7 @@ function layerCodex({ recorder }: { readonly recorder: Recorder }) {
       const { VP_TOOL_RECURSION: _vpToolRecursion, ...environment } =
         yield* HostProcess.Environment;
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-      const commandName = environment.COBYTE_CODEX_BIN ?? environment.CODEX_BIN ?? "codex";
+      const commandName = environment.RAYLANE_CODEX_BIN ?? environment.CODEX_BIN ?? "codex";
       const spawnCommand = yield* resolveSpawnCommand(commandName, ["app-server"], {
         env: environment,
       });
@@ -1492,11 +1492,11 @@ const runScenario = Effect.fn("record-codex-app-server-replay-fixture.runScenari
 });
 
 const RecorderEnv = Config.all({
-  COBYTE_CODEX_REPLAY_OUT_DIR: Config.String("COBYTE_CODEX_REPLAY_OUT_DIR").pipe(
+  RAYLANE_CODEX_REPLAY_OUT_DIR: Config.String("RAYLANE_CODEX_REPLAY_OUT_DIR").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  COBYTE_CODEX_REPLAY_OUT: Config.String("COBYTE_CODEX_REPLAY_OUT").pipe(
+  RAYLANE_CODEX_REPLAY_OUT: Config.String("RAYLANE_CODEX_REPLAY_OUT").pipe(
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
@@ -1507,8 +1507,8 @@ const program = Effect.gen(function* () {
   const path = yield* Path.Path;
   const requestedScenarios = parseScenarios();
   const allScenarios = scenarios();
-  const outDir = readArgValue("--out-dir") ?? recorderEnv.COBYTE_CODEX_REPLAY_OUT_DIR;
-  const singleOutPath = readArgValue("--out") ?? recorderEnv.COBYTE_CODEX_REPLAY_OUT;
+  const outDir = readArgValue("--out-dir") ?? recorderEnv.RAYLANE_CODEX_REPLAY_OUT_DIR;
+  const singleOutPath = readArgValue("--out") ?? recorderEnv.RAYLANE_CODEX_REPLAY_OUT;
   const selected = allScenarios.filter((scenario) => requestedScenarios.includes(scenario.name));
 
   if (selected.length === 0) {
@@ -1516,7 +1516,7 @@ const program = Effect.gen(function* () {
   }
   if (singleOutPath && selected.length !== 1) {
     throw new Error(
-      "--out / COBYTE_CODEX_REPLAY_OUT can only be used with exactly one --scenario.",
+      "--out / RAYLANE_CODEX_REPLAY_OUT can only be used with exactly one --scenario.",
     );
   }
 

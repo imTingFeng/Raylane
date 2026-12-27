@@ -1,8 +1,8 @@
-import { isProviderSkillUserInvocable } from "@cobyte/client-runtime/providerSkills";
-import type { ServerProviderSkill } from "@cobyte/contracts";
-import { assistantCitationLabel } from "@cobyte/shared/assistantCitations";
-import { formatProviderSkillDisplayName } from "@cobyte/shared/inlineSkills";
-import { fileDisplayName } from "@cobyte/shared/path";
+import { isProviderSkillUserInvocable } from "@raylane/client-runtime/providerSkills";
+import type { ServerProviderSkill } from "@raylane/contracts";
+import { assistantCitationLabel } from "@raylane/shared/assistantCitations";
+import { formatProviderSkillDisplayName } from "@raylane/shared/inlineSkills";
+import { fileDisplayName } from "@raylane/shared/path";
 import {
   CircleDashedIcon,
   ImageIcon,

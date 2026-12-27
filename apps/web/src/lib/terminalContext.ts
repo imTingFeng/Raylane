@@ -1,8 +1,8 @@
-import type { ThreadId } from "@cobyte/contracts";
+import type { ThreadId } from "@raylane/contracts";
 import {
   formatComposerContextReference,
   toKindScopedComposerContextId,
-} from "@cobyte/shared/composerContextReferences";
+} from "@raylane/shared/composerContextReferences";
 
 export interface TerminalContextSelection {
   terminalId: string;

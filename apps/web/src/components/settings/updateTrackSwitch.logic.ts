@@ -1,12 +1,12 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
 import {
   type DesktopBridge,
   type DesktopUpdateChannel,
   type DesktopUpdateState,
   desktopUpdaterChannel,
-} from "@cobyte/contracts";
-import { acceptsTrackSwitchRelease } from "@cobyte/shared/cliRelease";
-import { compareSemverVersions } from "@cobyte/shared/semver";
+} from "@raylane/contracts";
+import { acceptsTrackSwitchRelease } from "@raylane/shared/cliRelease";
+import { compareSemverVersions } from "@raylane/shared/semver";
 import { msg } from "gt-react";
 
 import { m, type MessageResolver } from "../../i18n/messages";

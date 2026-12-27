@@ -4,7 +4,7 @@ import type {
   PullRequestFilterOptions,
   PullRequestReferenceCandidate,
   PullRequestReferenceSigil,
-} from "@cobyte/contracts";
+} from "@raylane/contracts";
 
 import { replaceTextRange } from "./composerTrigger.ts";
 

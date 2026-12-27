@@ -1,4 +1,4 @@
-import { TextGenerationError } from "@cobyte/contracts";
+import { TextGenerationError } from "@raylane/contracts";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 

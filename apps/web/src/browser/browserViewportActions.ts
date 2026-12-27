@@ -1,6 +1,6 @@
-import { thrownErrorMessage } from "@cobyte/client-runtime/errors";
-import { runAtomCommand, squashAtomCommandFailure } from "@cobyte/client-runtime/state/runtime";
-import type { PreviewViewportSetting, ScopedThreadRef } from "@cobyte/contracts";
+import { thrownErrorMessage } from "@raylane/client-runtime/errors";
+import { runAtomCommand, squashAtomCommandFailure } from "@raylane/client-runtime/state/runtime";
+import type { PreviewViewportSetting, ScopedThreadRef } from "@raylane/contracts";
 import * as Schema from "effect/Schema";
 import { msg } from "gt-react";
 
