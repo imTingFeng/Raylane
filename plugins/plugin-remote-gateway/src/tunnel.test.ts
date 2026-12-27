@@ -2,7 +2,7 @@
 import * as NodeCrypto from "node:crypto";
 import * as NodeHttp from "node:http";
 import * as NodeNet from "node:net";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { RelayClientConnector } from "@raylane/surface-bridge/client";
 import { createNodeRtcPeer } from "@raylane/surface-bridge/rtc-node";
 import { decodeRemoteBody, encodeRemoteReply } from "@raylane/surface-bridge/transport";
@@ -135,6 +135,79 @@ describe("RemoteTunnelManager & RelayClientConnector E2EE tunnel", () => {
     }
   });
 
+  it.each(["drain", "close"] as const)(
+    "holds a stalled upload and its retry until socket %s without writing twice",
+    async (event) => {
+      const socket = new NodeNet.Socket();
+      const attempted = Promise.withResolvers<void>();
+      const write = vi.spyOn(socket, "write").mockImplementation(() => {
+        attempted.resolve();
+        return false;
+      });
+      const manager = new RemoteTunnelManager({ dial: async () => socket });
+      cleanups.push(() => manager.closeAll());
+      const tunnelSessionId = "session_0123456789abcdef";
+      await manager.push("device", {
+        tunnelSessionId,
+        pushSeq: 1,
+        ackSeq: 0,
+        frames: [{ op: "open", streamId: 1 }],
+      });
+      const batch = {
+        tunnelSessionId,
+        pushSeq: 2,
+        ackSeq: 0,
+        frames: [{ op: "data", streamId: 1, b64: bytesToBase64(new Uint8Array(1024)) }],
+      };
+      const acknowledged = vi.fn();
+      const first = manager.push("device", batch);
+      const retry = manager.push("device", batch);
+      void first.then(acknowledged);
+      void retry.then(acknowledged);
+      await attempted.promise;
+      expect(write).toHaveBeenCalledTimes(1);
+      expect(acknowledged).not.toHaveBeenCalled();
+
+      if (event === "close") socket.destroy();
+      else socket.emit("drain");
+      expect(await first).toEqual({ ok: true, appliedPushSeq: 2 });
+      expect(await retry).toEqual({ ok: true, duplicate: true, appliedPushSeq: 2 });
+      expect(write).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("closes an overfull connected stream before accepting more bytes", async () => {
+    const socket = new NodeNet.Socket();
+    const write = vi.spyOn(socket, "write").mockReturnValue(false);
+    const manager = new RemoteTunnelManager({ dial: async () => socket });
+    cleanups.push(() => manager.closeAll());
+    const tunnelSessionId = "session_0123456789abcdef";
+    await manager.push("device", {
+      tunnelSessionId,
+      pushSeq: 1,
+      ackSeq: 0,
+      frames: [{ op: "open", streamId: 1 }],
+    });
+    vi.spyOn(socket, "writableLength", "get").mockReturnValue(1024 * 1024);
+    await manager.push("device", {
+      tunnelSessionId,
+      pushSeq: 2,
+      ackSeq: 0,
+      frames: [{ op: "data", streamId: 1, b64: bytesToBase64(new Uint8Array(1)) }],
+    });
+    expect(write).not.toHaveBeenCalled();
+    expect(socket.destroyed).toBe(true);
+    expect(manager.activeStreamCount).toBe(0);
+    const reader = manager.openStream("device", { tunnelSessionId }, new AbortController().signal);
+    expect((await reader.next()).value).toMatchObject({ kind: "ready" });
+    expect((await reader.next()).value).toMatchObject({
+      kind: "close",
+      streamId: 1,
+      reason: "buffer_overflow",
+    });
+    await reader.return();
+  });
+
   it("keeps replay contiguous when a push acknowledges a suspended reader", async () => {
     const manager = new RemoteTunnelManager({
       maxStreams: 1,
@@ -143,7 +216,7 @@ describe("RemoteTunnelManager & RelayClientConnector E2EE tunnel", () => {
     cleanups.push(() => manager.closeAll());
     const tunnelSessionId = "session_0123456789abcdef";
     // The first open occupies the only slot. The next three queue synchronous close frames.
-    manager.push("device", {
+    await manager.push("device", {
       tunnelSessionId,
       pushSeq: 1,
       ackSeq: 0,
@@ -152,7 +225,7 @@ describe("RemoteTunnelManager & RelayClientConnector E2EE tunnel", () => {
     const reader = manager.openStream("device", { tunnelSessionId }, new AbortController().signal);
     expect((await reader.next()).value).toMatchObject({ kind: "ready" });
     expect((await reader.next()).value).toMatchObject({ seq: 1, streamId: 2 });
-    manager.push("device", { tunnelSessionId, pushSeq: 2, ackSeq: 1, frames: [] });
+    await manager.push("device", { tunnelSessionId, pushSeq: 2, ackSeq: 1, frames: [] });
     expect((await reader.next()).value).toMatchObject({ seq: 2, streamId: 3 });
     expect((await reader.next()).value).toMatchObject({ seq: 3, streamId: 4 });
     await reader.return();
@@ -174,7 +247,7 @@ describe("RemoteTunnelManager & RelayClientConnector E2EE tunnel", () => {
         ackSeq: 0,
         frames: Array.from({ length: count }, () => ({ op: "open", streamId: ++streamId })),
       });
-    open(2);
+    await open(2);
     const reader = manager.openStream("device", { tunnelSessionId }, new AbortController().signal);
     expect((await reader.next()).value).toMatchObject({ kind: "ready" });
     expect((await reader.next()).value).toMatchObject({ seq: 1 });
@@ -184,14 +257,14 @@ describe("RemoteTunnelManager & RelayClientConnector E2EE tunnel", () => {
       remaining > 0;
       remaining -= TUNNEL_MAX_BATCH_FRAMES
     ) {
-      open(Math.min(remaining, TUNNEL_MAX_BATCH_FRAMES));
+      await open(Math.min(remaining, TUNNEL_MAX_BATCH_FRAMES));
     }
     expect((await reader.next()).value).toEqual({ seq: 0, kind: "reset", reason: "replay_gap" });
     expect((await reader.next()).done).toBe(true);
     expect(manager.activeSessionCount).toBe(0);
   });
 
-  it("applies the decoded byte limits to padded frames and batches", () => {
+  it("applies the decoded byte limits to padded frames and batches", async () => {
     const manager = new RemoteTunnelManager({ dial: async () => new NodeNet.Socket() });
     cleanups.push(() => manager.closeAll());
     const data = (size: number) => ({
@@ -209,9 +282,9 @@ describe("RemoteTunnelManager & RelayClientConnector E2EE tunnel", () => {
     const full = Array.from({ length: TUNNEL_MAX_BATCH_BYTES / TUNNEL_MAX_FRAME_BYTES }, () =>
       data(TUNNEL_MAX_FRAME_BYTES),
     );
-    expect(() => push([data(TUNNEL_MAX_FRAME_BYTES + 1)])).toThrow(/frame exceeds limit/u);
-    expect(() => push([...full, data(1)])).toThrow(/batch exceeds byte limit/u);
-    expect(push(full)).toMatchObject({ appliedPushSeq: 1 });
+    await expect(push([data(TUNNEL_MAX_FRAME_BYTES + 1)])).rejects.toThrow(/frame exceeds limit/u);
+    await expect(push([...full, data(1)])).rejects.toThrow(/batch exceeds byte limit/u);
+    expect(await push(full)).toMatchObject({ appliedPushSeq: 1 });
   });
 
   async function createHarness(options?: {

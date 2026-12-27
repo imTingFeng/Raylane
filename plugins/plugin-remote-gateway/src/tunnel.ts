@@ -46,10 +46,16 @@ interface HostStream {
   readonly streamId: number;
   socket: NodeNet.Socket | null;
   pendingWrites: Array<Uint8Array | "eof">;
+  writeReady: PromiseWithResolvers<void> | null;
   credit: number;
   paused: boolean;
   eofEmitted: boolean;
   closed: boolean;
+}
+
+function releaseHostWrites(stream: HostStream): void {
+  stream.writeReady?.resolve();
+  stream.writeReady = null;
 }
 
 interface DeviceTunnelSession {
@@ -250,13 +256,9 @@ export class RemoteTunnelManager {
       session.idleTimer = undefined;
     }
     session.abort.abort();
-    for (const stream of session.streams.values()) {
-      stream.closed = true;
-      stream.pendingWrites.length = 0;
-      stream.socket?.destroy();
-      stream.socket = null;
+    for (const streamId of session.streams.keys()) {
+      this.closeHostStream(session, streamId);
     }
-    session.streams.clear();
     session.replay.length = 0;
     session.replayBytes = 0;
     this.wakeReader(session);
@@ -344,6 +346,7 @@ export class RemoteTunnelManager {
       streamId,
       socket: null,
       pendingWrites: [],
+      writeReady: null,
       credit: this.initialStreamWindow,
       paused: false,
       eofEmitted: false,
@@ -359,14 +362,15 @@ export class RemoteTunnelManager {
         }
         stream.socket = socket;
         socket.setNoDelay(true);
-        const queued = stream.pendingWrites.splice(0);
-        for (const item of queued) {
-          if (item === "eof") {
-            socket.end();
-          } else {
-            socket.write(item);
-          }
+        const writable = () => releaseHostWrites(stream);
+        socket.on("drain", writable);
+        socket.on("finish", writable);
+        let blocked = false;
+        for (const item of stream.pendingWrites.splice(0)) {
+          if (item === "eof") socket.end();
+          else if (!socket.write(item)) blocked = true;
         }
+        if (!blocked) writable();
         socket.on("data", (chunk: Buffer) => {
           if (session.destroyed || stream.closed) return;
           for (let offset = 0; offset < chunk.byteLength; offset += TUNNEL_MAX_FRAME_BYTES) {
@@ -393,6 +397,7 @@ export class RemoteTunnelManager {
           this.enqueueDownFrame(session, (seq) => ({ seq, kind: "eof", streamId }), 48);
         });
         socket.on("error", () => {
+          writable();
           if (session.destroyed || stream.closed) return;
           stream.closed = true;
           session.streams.delete(streamId);
@@ -403,6 +408,7 @@ export class RemoteTunnelManager {
           );
         });
         socket.on("close", () => {
+          writable();
           if (session.destroyed || stream.closed) return;
           stream.closed = true;
           session.streams.delete(streamId);
@@ -410,6 +416,7 @@ export class RemoteTunnelManager {
         });
       })
       .catch(() => {
+        releaseHostWrites(stream);
         if (session.destroyed || stream.closed) return;
         stream.closed = true;
         session.streams.delete(streamId);
@@ -426,18 +433,12 @@ export class RemoteTunnelManager {
     if (!stream || stream.closed) return;
     const bytes = base64ToBytes(b64);
     if (bytes.byteLength === 0) return;
-    if (stream.socket) {
-      stream.socket.write(bytes);
-      return;
-    }
-    let buffered = 0;
+    let buffered = stream.socket?.writableLength ?? 0;
     for (const item of stream.pendingWrites) {
       if (item !== "eof") buffered += item.byteLength;
     }
     if (buffered + bytes.byteLength > MAX_PENDING_WRITE_BYTES) {
-      stream.closed = true;
-      stream.pendingWrites.length = 0;
-      session.streams.delete(streamId);
+      this.closeHostStream(session, streamId);
       this.enqueueDownFrame(
         session,
         (seq) => ({ seq, kind: "close", streamId, reason: "buffer_overflow" }),
@@ -445,7 +446,12 @@ export class RemoteTunnelManager {
       );
       return;
     }
-    stream.pendingWrites.push(bytes);
+    if (stream.socket) {
+      if (stream.socket.write(bytes)) return;
+    } else {
+      stream.pendingWrites.push(bytes);
+    }
+    stream.writeReady ??= Promise.withResolvers<void>();
   }
 
   private endHostStream(session: DeviceTunnelSession, streamId: number): void {
@@ -462,16 +468,27 @@ export class RemoteTunnelManager {
     const stream = session.streams.get(streamId);
     if (!stream) return;
     stream.closed = true;
+    releaseHostWrites(stream);
     stream.pendingWrites.length = 0;
     session.streams.delete(streamId);
     stream.socket?.destroy();
     stream.socket = null;
   }
 
-  push(deviceId: string, rawParams: unknown): TunnelPushReply {
+  async push(deviceId: string, rawParams: unknown): Promise<TunnelPushReply> {
     const params = parsePushParams(rawParams);
     const session = this.getOrCreateSession(deviceId, params.tunnelSessionId);
-    this.applyAckAndCredits(session, params.ackSeq, params.credits);
+    // Apply the bounded batch synchronously so retries share the wait without replaying writes.
+    const reply = this.applyPush(session, params);
+    const writes: Promise<void>[] = [];
+    for (const stream of session.streams.values()) {
+      if (stream.writeReady) writes.push(stream.writeReady.promise);
+    }
+    if (writes.length) await Promise.all(writes);
+    return reply;
+  }
+
+  private applyPush(session: DeviceTunnelSession, params: TunnelPushParams): TunnelPushReply {
     if (params.pushSeq <= session.lastAppliedPushSeq) {
       return {
         ok: true,
@@ -482,6 +499,7 @@ export class RemoteTunnelManager {
     if (params.pushSeq !== session.lastAppliedPushSeq + 1) {
       throw new TunnelProtocolError(409, "Out-of-order tunnel push sequence.");
     }
+    this.applyAckAndCredits(session, params.ackSeq, params.credits);
     for (const frame of params.frames) {
       switch (frame.op) {
         case "open":

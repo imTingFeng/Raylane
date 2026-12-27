@@ -9,7 +9,9 @@ import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { AppRoot } from "~/AppRoot";
+// Load the split route's chat and dock modules before timing the selection workflow.
 import "~/components/ChatView";
+import "~/raylane/RaylaneShell";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { getRouter } from "~/router";

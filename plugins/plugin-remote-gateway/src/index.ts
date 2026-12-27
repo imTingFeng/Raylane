@@ -1583,7 +1583,7 @@ export class RemoteGateway {
         throw new RemoteError(503, "Remote tunnel is not enabled on this host.");
       }
       try {
-        result = this.tunnelManager.push(wire.deviceId, params);
+        result = await this.tunnelManager.push(wire.deviceId, params);
       } catch (error) {
         if (error instanceof TunnelProtocolError) {
           throw new RemoteError(error.status, error.message);
