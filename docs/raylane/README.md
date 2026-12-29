@@ -4,6 +4,10 @@ This directory tracks **Raylane**'s architecture, plugin microkernel specificati
 
 > **Source-of-Truth Precedence**: Where early planning blueprints diverge from the current implementation, the **current codebase**, [seam-ledger.json](../../seam-ledger.json), [openspec/specs/](../../openspec/specs/), and [DEVELOPMENT_STATUS.md](./DEVELOPMENT_STATUS.md) are authoritative.
 
+## Latest architecture decision · 2026-12-28
+
+Read [Raylane clients, Raylane Server and the official T3 Server](./2026-12-28-raylane-t3-architecture.md) ([简体中文](./2026-12-28-raylane-t3-architecture.zh-CN.md)) for the next architecture. The maintainer selected **Option D**. A versioned Raylane API covers common workflows. A T3 adapter on the host handles protocol changes and separates specialized traffic where possible. The cutover and cross-platform validation are still pending.
+
 ## Primary English Documentation
 
 Read the [phase-one decisions and acceptance checklist](./phase-one-decisions.md) ([简体中文](./phase-one-decisions.zh-CN.md)) for the branch review, migration safeguards, reporting channels and outstanding verification.
