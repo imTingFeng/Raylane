@@ -14,8 +14,8 @@ const env = {
   VP_REMOTE_CACHE: "read-write",
   VP_REMOTE_CACHE_URL: undefined,
 };
-const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "t3-cache-probe-"));
-const name = `t3-cache-probe-${NodeCrypto.randomUUID()}`;
+const root = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "raylane-cache-probe-"));
+const name = `raylane-cache-probe-${NodeCrypto.randomUUID()}`;
 
 async function run(directory: string, home = NodeOS.homedir()) {
   return new Promise<string>((resolve, reject) => {

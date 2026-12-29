@@ -15,7 +15,7 @@ class DesktopCliCommandUnavailableError extends Schema.TaggedError<DesktopCliCom
   {},
 ) {
   override get message(): string {
-    return m(msg("The t3 command is unavailable."));
+    return m(msg("The raylane command is unavailable."));
   }
 }
 

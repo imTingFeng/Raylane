@@ -172,8 +172,14 @@ const localRemoteShellLayer = (home: string) =>
     }),
   );
 
+const windowsHost = HostProcess.Platform.defaultValue() === "win32";
+
+// These fixtures execute the remote shell locally and rely on POSIX permissions and paths.
+const shellTest = it.skipIf(windowsHost);
+const liveShellTest = it.live.skipIf(windowsHost);
+
 describe("ssh tunnel scripts", () => {
-  it.live("distinguishes an incompatible remote Node from a missing executable", () =>
+  liveShellTest("distinguishes an incompatible remote Node from a missing executable", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const home = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-ssh-node-" });
@@ -223,7 +229,7 @@ describe("ssh tunnel scripts", () => {
     }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
 
-  it.live("reports only the failed launch's own output, not an earlier launch's log", () =>
+  liveShellTest("reports only the failed launch's own output, not an earlier launch's log", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const home = yield* fs.makeTempDirectoryScoped({ prefix: "raylane-ssh-launch-log-" });
@@ -305,7 +311,7 @@ describe("ssh tunnel scripts", () => {
     );
   });
 
-  it.each([
+  shellTest.each([
     { host: "Darwin x86_64", system: "Darwin", machine: "x86_64", downloads: false },
     { host: "Darwin arm64", system: "Darwin", machine: "arm64", downloads: true },
   ])(
@@ -348,7 +354,7 @@ describe("ssh tunnel scripts", () => {
     },
   );
 
-  it.each([
+  shellTest.each([
     { installed: ARCHIVE.archiveVersion, status: 0, reuses: true },
     { installed: ARCHIVE.archiveVersion, status: 1, reuses: false },
     { installed: "9.9.9", status: 0, reuses: false },
@@ -392,10 +398,11 @@ describe("ssh tunnel scripts", () => {
 
   // sha256sum and shasum escape a newline in a file name they print, so the home path has one.
   const checksumTools =
+    !windowsHost &&
     NodeChildProcess.spawnSync("sh", ["-c", 'command -v "$1"', "sh", "shasum"]).status === 0
       ? ["sha256sum", "shasum"]
       : ["sha256sum"];
-  it.each(checksumTools)("names missing gzip after verifying with %s", (checksum) => {
+  shellTest.each(checksumTools)("names missing gzip after verifying with %s", (checksum) => {
     const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-ssh-runner-"));
     try {
       const bin = NodePath.join(root, "bin");
@@ -455,7 +462,7 @@ describe("ssh tunnel scripts", () => {
     }
   });
 
-  it("names missing tar before downloading the release archive", () => {
+  shellTest("names missing tar before downloading the release archive", () => {
     const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "raylane-ssh-runner-"));
     try {
       const bin = NodePath.join(root, "bin");
@@ -516,7 +523,7 @@ describe("ssh tunnel scripts", () => {
     }).pipe(Effect.provide(layerProcess));
   });
 
-  it.effect.skipIf(HostProcess.Platform.defaultValue() === "win32")(
+  it.effect.skipIf(windowsHost)(
     "loads login settings without changing the POSIX bootstrap or its state key",
     () =>
       Effect.gen(function* () {
@@ -1287,7 +1294,7 @@ describe("ssh tunnel scripts", () => {
     }),
   );
 
-  it.live("concurrent launches on one remote home record the server that owns it", () =>
+  liveShellTest("concurrent launches on one remote home record the server that owns it", () =>
     // The second row's server never publishes server-runtime.json.
     Effect.forEach([1_500, null, "wrapper"] as const, (variant) =>
       Effect.gen(function* () {
@@ -1702,7 +1709,6 @@ server.listen(Number(flag("--port") ?? 0), "127.0.0.1", () => {
 // a temporary HOME. Each archive version gets a pre-installed fake runtime
 // whose server writes the default runtime file the way `raylane serve` does.
 describe("archive launch script", () => {
-  const windowsHost = HostProcess.Platform.defaultValue() === "win32";
   const FAKE_T3 = `const fs = require("node:fs");
 const http = require("node:http");
 const net = require("node:net");
@@ -1917,7 +1923,7 @@ const canBind = (port) =>
   );
 });
 
-describe("SSH launch during desktop update", () => {
+describe.skipIf(windowsHost)("SSH launch during desktop update", () => {
   it.effect("archive launcher reuses the replacement without host Node", () =>
     Effect.gen(function* () {
       const script = yield* captureLauncherFor({ archiveVersion: "1.2.3" });

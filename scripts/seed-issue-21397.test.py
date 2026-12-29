@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import pathlib
+import shlex
 import sqlite3
 import subprocess
 import sys
@@ -47,7 +48,7 @@ class SeederTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.tmp = pathlib.Path(temp.name)
         self.fake_home = self.tmp / 'user'
-        (self.fake_home / '.t3/userdata').mkdir(parents=True)
+        (self.fake_home / '.raylane/userdata').mkdir(parents=True)
         self.source_home = self.tmp / 'worktree/.raylane/userdata'
         self.source_home.mkdir(parents=True)
         self.source = self.source_home / 'statev2.sqlite'
@@ -69,7 +70,7 @@ class SeederTest(unittest.TestCase):
         self.before = snapshot(self.source_home)
 
     def run_seeder(self, *args, probe=()):
-        env = {**os.environ, 'HOME': str(self.fake_home)}
+        env = {**os.environ, 'HOME': str(self.fake_home), 'USERPROFILE': str(self.fake_home)}
         return subprocess.run([sys.executable, '-I', *probe, str(SCRIPT), '--source', str(self.source), *args],
                               env=env, capture_output=True, text=True)
 
@@ -99,23 +100,26 @@ class SeederTest(unittest.TestCase):
                     home = self.tmp / 'fixtures' / f'{mode}-{len(clock_args)}'
                     started = datetime.datetime.now(datetime.timezone.utc)
                     result = self.run_seeder('--home', str(home), mode, *clock_args)
+                    finished = datetime.datetime.now(datetime.timezone.utc)
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertSourceUnchanged()
-                    if delta is None:
-                        delta = started.replace(microsecond=0) - datetime.datetime(
-                            2026, 10, 22, 19, tzinfo=datetime.timezone.utc)
-                        logged = None
                     if logged:
                         self.assertIn(f'(limit hit at {logged})', result.stdout)
-                    self.assertIn(f'Run: vp run dev --home-dir {home}', result.stdout)
+                    self.assertIn(f'Run: vp run dev --home-dir {shlex.quote(str(home))}', result.stdout)
                     expected = {'matching': snooze, 'absent': None, 'unrelated': '2026-10-24T08:50:00.000Z'}[mode]
                     actual = self.thread_payload(home)['snoozedUntil']
                     if expected is None:
                         self.assertIsNone(actual)
                     else:
-                        moved = datetime.datetime.fromisoformat(actual.replace('Z', '+00:00')) - delta
+                        moved = datetime.datetime.fromisoformat(actual.replace('Z', '+00:00'))
                         original = datetime.datetime.fromisoformat(expected.replace('Z', '+00:00'))
-                        self.assertLess(abs(moved - original), datetime.timedelta(seconds=2))
+                        if delta is None:
+                            hit = datetime.datetime(2026, 10, 22, 19, tzinfo=datetime.timezone.utc)
+                            seeded = hit + (moved - original)
+                            self.assertLessEqual(started - datetime.timedelta(milliseconds=1), seeded)
+                            self.assertLessEqual(seeded, finished)
+                        else:
+                            self.assertEqual(moved, original + delta)
                     self.assertEqual(json.loads((home / 'userdata/settings.json').read_text()),
                                      {'snoozeLimitedThreads': False, 'autoResumeLimitedThreads': False})
 
@@ -138,7 +142,7 @@ class SeederTest(unittest.TestCase):
             'dangling symlink': dangling,
             'source home': self.source_home.parent,
             'live home': self.fake_home / '.raylane',
-            'inside live home': self.fake_home / '.t3/fixture',
+            'inside live home': self.fake_home / '.raylane/fixture',
             'through symlink into live home': live_link / 'fixture',
         }
         for name, home in cases.items():
@@ -157,7 +161,7 @@ class SeederTest(unittest.TestCase):
         link.symlink_to(self.source)
         for source in (self.tmp / 'absent.sqlite', link):
             with self.subTest(str(source)):
-                env = {**os.environ, 'HOME': str(self.fake_home)}
+                env = {**os.environ, 'HOME': str(self.fake_home), 'USERPROFILE': str(self.fake_home)}
                 result = subprocess.run([sys.executable, '-I', str(SCRIPT), '--source', str(source),
                                          '--home', str(self.tmp / 'new')], env=env, capture_output=True, text=True)
                 self.assertNotEqual(result.returncode, 0)

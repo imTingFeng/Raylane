@@ -205,9 +205,9 @@ export function antigravitySessionMode(
   return modeId === "yolo" || modeId === "auto_edit" ? "default" : modeId;
 }
 
-// Only calls that name T3's server: before agy 1.5.8 "Running <tool>" names no server, so another
+// Only calls that name Raylane's server: before agy 1.5.8 "Running <tool>" names no server, so another
 // MCP server's tool of the same name would pass.
-const ANTIGRAVITY_T3_MCP_TITLE = /^Run mcp_raylane_(?<tool>[A-Za-z0-9_]+)\??$/;
+const ANTIGRAVITY_RAYLANE_MCP_TITLE = /^Run mcp_raylane_(?<tool>[A-Za-z0-9_]+)\??$/;
 
 // call_mcp_tool is the one call whose rawInput names a server and tool; in every other call
 // rawInput is the tool's own arguments.
@@ -227,7 +227,7 @@ function isAntigravityRaylaneMcpRequest(
     );
   }
   if (typeof rawInput?.CommandLine === "string") return false;
-  const tool = ANTIGRAVITY_T3_MCP_TITLE.exec(title)?.groups?.tool;
+  const tool = ANTIGRAVITY_RAYLANE_MCP_TITLE.exec(title)?.groups?.tool;
   return tool !== undefined && RAYLANE_MCP_TOOL_NAMES.has(tool);
 }
 
@@ -237,7 +237,7 @@ export function antigravityPermissionDisposition(
 ) {
   const disposition = acpPermissionDisposition(policy, request);
   if (disposition === "deny") return "deny";
-  // T3 authorizes its own MCP server, so Auto and Auto-accept edits run it unasked, as Claude does.
+  // Raylane authorizes its own MCP server, so Auto and Auto-accept edits run it unasked, as Claude does.
   if (
     (policy.runtimeMode === "auto" || policy.runtimeMode === "auto-accept-edits") &&
     (policy.approvalPolicy === undefined || policy.approvalPolicy === "never") &&

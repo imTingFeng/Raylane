@@ -77,6 +77,8 @@
 
 2026-12-25 Windows · [品牌审计报告](./brand-cleanup-audit.md)记录了从 `develop` 的 `25274c87` 创建的 `chore/raylane-brand-cleanup` 分支。已勾选项限源码与配置审查。Windows 打包脚本及安装器配置测试已通过，安装后的快捷方式、注册表、卸载和版本资源仍待实机核对。外部服务、签名及迁移恢复仍待验收。
 
+2026-12-26 · [集成与跨平台验证记录](./brand-integration.md)基于 `4f4896ed`，保留显式迁移审核，已从 Zig 源码重建终端回调模块。完整分支检查、安装后验收与真实迁移恢复仍待完成。
+
 ## P1 · Client 初版验收
 
 对照[工作区设计](./raylane-workspace-design.zh-CN.md)逐项检查实际 Client，区分尚未实现与已有实现待验收。

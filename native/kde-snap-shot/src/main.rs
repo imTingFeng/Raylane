@@ -120,7 +120,7 @@ fn script(connection: &Connection, directory: &Path, body: &str) -> Result<Strin
         .interface::<_, ScriptReply>(REPLY)?;
     reply.get_mut().0 = Some((owner, send));
     let path = directory.join("window.js");
-    let name = format!("t3-capture-{}", std::process::id());
+    let name = format!("raylane-capture-{}", std::process::id());
     let destination = serde_json::to_string(
         connection
             .unique_name()

@@ -377,7 +377,7 @@ export function collectChannelSwitchTargets(
       skip(
         resolve(
           msg("run `{command}` there", {
-            command: "t3 update --channel stable --allow-downgrade",
+            command: "raylane update --channel stable --allow-downgrade",
           }),
         ),
       );

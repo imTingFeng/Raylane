@@ -76,7 +76,7 @@ export const resolveNodeExecutable = Effect.fn("nodeRuntime.resolveNodeExecutabl
   const resolvedNodePath = yield* resolveCommandPath(platform === "win32" ? "node.exe" : "node", {
     env: platform === "win32" ? { ...env, PATHEXT: ".EXE" } : env,
   }).pipe(Effect.provideService(CommandResolutionCache, new Map()));
-  // A desktop host can still run the helper with ELECTRON_RUN_AS_NODE. A standalone T3 CLI cannot.
+  // A desktop host can still run the helper with ELECTRON_RUN_AS_NODE. A standalone Raylane CLI cannot.
   const withoutExternalNode = packagedExecutable
     ? Effect.fail(new NodeRuntimeUnavailableError({ feature }))
     : Effect.succeed(executablePath);

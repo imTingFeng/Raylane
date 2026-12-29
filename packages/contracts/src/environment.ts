@@ -71,9 +71,11 @@ const InstalledPath = Schema.String.check(Schema.isNonEmpty());
 export const ServerInstallation = Schema.Union([
   Schema.Struct({ kind: Schema.Literals(["npx", "pnpm-dlx", "bunx"]) }),
   Schema.Struct({ kind: Schema.Literal("npm-global"), prefix: TrimmedNonEmptyString }),
-  // A launcher (script, or a legacy symlink) into a downloaded runtime, as the install script and `t3 update` leave.
+  // cobyte-idea-sync:raylane-launcher
+  // A launcher (script, or a legacy symlink) into a downloaded runtime, as the install script and `raylane update` leave.
   Schema.Struct({
-    kind: Schema.Literal("t3-launcher"),
+    kind: Schema.Literal("raylane-launcher"),
+    // end-cobyte-idea-sync:raylane-launcher
     launcher: InstalledPath,
     baseDir: InstalledPath,
   }),

@@ -216,7 +216,7 @@ export class GhosttyRuntime {
     const result = await WebAssembly.instantiate(await response.arrayBuffer(), {
       env: {
         // This import name is part of the vendored Ghostty WASM ABI.
-        cobyte_write_pty: (
+        raylane_write_pty: (
           _terminal: number,
           userdata: number,
           pointer: number,

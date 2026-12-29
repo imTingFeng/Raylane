@@ -3870,7 +3870,7 @@ const make = Effect.fn("ExternalTunnelService.make")(function* (
                   frpToken: input.frpToken.trim(),
                   remotePort,
                   localPort,
-                  proxyName: `t3-${remotePort}`,
+                  proxyName: `raylane-${remotePort}`,
                 }),
                 "utf8",
               );
@@ -4065,7 +4065,7 @@ const make = Effect.fn("ExternalTunnelService.make")(function* (
     const hy2Auth = parseSimpleConfigValue(hy2Text, /^auth:\s*(.+)$/m);
     const frpToken = parseSimpleConfigValue(frpText, /^auth\.token\s*=\s*"([^"]+)"/m);
 
-    const subdomain = input.subdomain?.trim() || `t3-${hostSlug}.${sni.replace(/^www\./, "")}`;
+    const subdomain = input.subdomain?.trim() || `raylane-${hostSlug}.${sni.replace(/^www\./, "")}`;
     const includeCreds = input.includeCredentials === true;
 
     const bundle: PortableTunnelBundle = {

@@ -112,7 +112,7 @@ export const ACP_MCP_CALL_STANDALONE_SCRIPT = [
   "  };",
   "",
   "  const request = async (method, params) => {",
-  "    const id = `t3-cli-${nextId++}`;",
+  "    const id = `raylane-cli-${nextId++}`;",
   '    const responses = await send({ jsonrpc: "2.0", id, method, params });',
   '    const envelope = responses.find((entry) => entry && typeof entry === "object" && entry.id === id) ?? null;',
   "    if (envelope === null || envelope.error !== undefined) {",

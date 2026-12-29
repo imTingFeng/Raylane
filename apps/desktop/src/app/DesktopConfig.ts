@@ -65,7 +65,7 @@ export const DesktopConfig = Config.all({
         : trimmedString("RAYLANE_DESKTOP_APP_USER_MODEL_ID"),
     ),
   ),
-  devRemoteRaylaneServerEntryPath: trimmedString("RAYLANE_DEV_REMOTE_T3_SERVER_ENTRY_PATH"),
+  devRemoteRaylaneServerEntryPath: trimmedString("RAYLANE_DEV_REMOTE_SERVER_ENTRY_PATH"),
   configuredBackendPort: localOption(Config.Port("RAYLANE_PORT")),
   commitHashOverride: trimmedString("RAYLANE_COMMIT_HASH"),
   desktopLanHostOverride: trimmedString("RAYLANE_DESKTOP_LAN_HOST"),

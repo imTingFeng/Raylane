@@ -77,6 +77,8 @@ Retain the baseline and retry reports privately. Share only sanitized case names
 
 2026-12-25 Windows · [Brand audit](./brand-cleanup-audit.md) on `chore/raylane-brand-cleanup` from `develop` at `25274c87`. The checkmarks cover source and configuration review. Windows packaging and installer tests passed. Installed shortcuts, registry, uninstall and version resources still need an installed build. Hosted services, signing and migration recovery remain open.
 
+2026-12-26 · [Integration and platform checks](./brand-integration.md) cover the newer `4f4896ed` baseline. Explicit migration review is retained. The PTY callback was rebuilt from Zig. The working tree still needs a full branch check and installed-client acceptance.
+
 ## P1 · First Client release
 
 Compare the [workspace design](./raylane-workspace-design.md) with the running Client. Separate missing behavior from implemented behavior awaiting acceptance.

@@ -250,7 +250,7 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Back to providers": "返回服务商",
   "Open sign-in page": "打开登录页面",
   "Sign in with": "登录方式",
-  "T3 Account": "T3 账号",
+  "Raylane Account": "Raylane 账号",
   Name: "名称",
   Value: "值",
   Model: "模型",
@@ -714,8 +714,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Save the task to get its webhook URL.": "保存任务后即可获取 Webhook 地址。",
   "Saved comments are private until you submit your review.":
     "提交审查之前，已保存的评论仅自己可见。",
-  "Scan the code from t3 pair or desktop Connections settings":
-    "扫描 t3 pair 或桌面连接设置生成的二维码",
+  "Scan the code from raylane pair or desktop Connections settings":
+    "扫描 raylane pair 或桌面连接设置生成的二维码",
   "Scanning provider transcripts…": "正在扫描服务商的会话记录…",
   "Scheduled tasks": "计划任务",
   "Scroll to end": "滚动到底部",
@@ -754,7 +754,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Side chats": "分支会话",
   Sidebar: "侧栏",
   "Sign in to Raylane Connect": "登录 Raylane Connect",
-  "Sign in to your T3 account to set up Raylane Connect.": "登录 T3 账号以设置 Raylane Connect。",
+  "Sign in to your Raylane account to set up Raylane Connect.":
+    "登录 Raylane 账号以设置 Raylane Connect。",
   "Signature check configured on desktop/web.": "签名检查需在桌面端或网页端配置。",
   Skill: "技能",
   "Snooze mode": "稍后提醒模式",
@@ -858,8 +859,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Updates from your active threads": "活跃会话的更新",
   "Usage limits": "用量额度",
   "Use environment defaults for this project": "为此项目使用环境默认设置",
-  "Use t3 or t3/ for t3/add-search. Leave empty for no prefix.":
-    "输入 t3 或 t3/ 可得到 t3/add-search；留空则不添加前缀。",
+  "Use raylane or raylane/ for raylane/add-search. Leave empty for no prefix.":
+    "输入 raylane 或 raylane/ 可得到 raylane/add-search；留空则不添加前缀。",
   "Use template": "使用模板",
   "User input needed": "需要用户输入",
   "Using ChatGPT plan": "使用 ChatGPT 套餐",
@@ -1133,8 +1134,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "One tab open": "已打开一个标签",
   "Ongoing Agent Activity": "进行中的代理活动",
   "Open Settings": "打开设置",
-  "Open T3": "打开 T3",
-  "Open T3 to refresh": "打开 T3 以刷新",
+  "Open Raylane": "打开 Raylane",
+  "Open Raylane to refresh": "打开 Raylane 以刷新",
   "Open microphone settings": "打开麦克风设置",
   "Open or share attachment": "打开或分享附件",
   "Opening attachment…": "正在打开附件…",
@@ -1226,7 +1227,7 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Tab customization becomes available when there are six sections, including Settings.":
     "包含设置在内达到六个分区时，可自定义标签。",
   "Take control": "接管控制",
-  "Tap to connect in T3": "点击在 T3 中连接",
+  "Tap to connect in Raylane": "点击在 Raylane 中连接",
   "Tap to edit": "点击编辑",
   "Tap to manage key": "点击管理密钥",
   "Terminal access unavailable": "终端访问不可用",
@@ -1335,7 +1336,7 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "isn't installed on": "尚未安装，所在机器：",
   left: "剩余",
   linked: "已关联",
-  "more in T3": "在 T3 中查看更多",
+  "more in Raylane": "在 Raylane 中查看更多",
   "no known rates": "暂无已知费率",
   none: "无",
   "on the sign-in page.": "，在登录页面。",
@@ -1456,8 +1457,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Choose how new worktree branches are named from your first message.":
     "选择如何根据首条消息命名新工作树分支。",
   "branch naming": "分支命名",
-  "For example, t3 or t3/ produces t3/add-search. Leave empty for no prefix.":
-    "例如，t3 或 t3/ 会生成 t3/add-search。留空则不添加前缀。",
+  "For example, raylane or raylane/ produces raylane/add-search. Leave empty for no prefix.":
+    "例如，raylane 或 raylane/ 会生成 raylane/add-search。留空则不添加前缀。",
   "branch prefix": "分支前缀",
   "Appended to the naming prompt. The model returns the complete branch name; no prefix or suffix is added.":
     "追加到命名提示词。模型返回完整的分支名称，不再添加前缀或后缀。",
@@ -1544,7 +1545,7 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Paste the URL from the sign-in tab": "粘贴登录标签页中的链接",
   "Try sign-in in your browser": "尝试在浏览器中登录",
   "Other ways to connect": "其他连接方式",
-  "Use T3 desktop for automatic return": "使用 T3 桌面版可自动返回",
+  "Use Raylane desktop for automatic return": "使用 Raylane 桌面版可自动返回",
   "Having trouble signing in?": "登录遇到问题？",
   "Codex setup": "Codex 设置",
   "Update Codex": "更新 Codex",
@@ -1669,7 +1670,7 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Resource History": "资源历史",
   "Refresh resource history": "刷新资源历史",
   "Approximate active CPU time for the Raylane server root process and its descendants during the selected window. It grows only while sampled processes use CPU and older samples leave as the window moves.":
-    "所选时段内 T3 服务器主进程及其子进程使用的近似 CPU 时间。仅在采样进程使用 CPU 时增加；时间窗口移动时，旧样本会被移除。",
+    "所选时段内 Raylane 服务器主进程及其子进程使用的近似 CPU 时间。仅在采样进程使用 CPU 时增加；时间窗口移动时，旧样本会被移除。",
   Samples: "样本",
   "In-memory process samples retained by the server. The server samples only while diagnostics is open, and this resets when the server restarts.":
     "服务器保存在内存中的进程样本。仅在诊断页打开时采样，服务器重启后清零。",
@@ -1762,8 +1763,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   ". An alpha that may change or break. Raylane never installs Simlock.":
     "。这是可能变更或失效的早期测试功能。Raylane 不会安装 Simlock。",
   "Simlock device hosts": "Simlock 设备主机",
-  "On a Mac, clone new worktrees from a checkout cached in the T3 home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.":
-    "在 Mac 上，从 T3 主目录中的缓存检出复制新工作树，避免逐个写入文件。不可用时使用常规 Git 检出。关闭后会删除缓存。",
+  "On a Mac, clone new worktrees from a checkout cached in the Raylane home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.":
+    "在 Mac 上，从 Raylane 主目录中的缓存检出复制新工作树，避免逐个写入文件。不可用时使用常规 Git 检出。关闭后会删除缓存。",
   "Fast worktree checkout": "快速检出工作树",
   "An agent never gets more access there than its own mode here. Below full access, it can change only threads this link started, not that machine's own threads, projects or settings.":
     "代理在目标环境的权限不会超过其在此处的模式。未获得完全访问权限时，只能修改此关联创建的会话，不能修改目标机器原有的会话、项目或设置。",
@@ -1940,7 +1941,7 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   Native: "原生",
   "Refresh resource telemetry": "刷新资源遥测",
   "Refresh telemetry snapshot": "刷新遥测快照",
-  "T3 system footprint": "T3 系统占用",
+  "Raylane system footprint": "Raylane 系统占用",
   "Live native counters for the server, providers, terminals, desktop processes, and the monitor itself.":
     "服务器、服务商、终端、桌面进程及监控器自身的原生实时指标。",
   "Sampling every": "采样间隔",
@@ -1979,8 +1980,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "PID + start time": "进程标识与启动时间",
   "Instrumented application I/O": "应用输入输出监测",
   "Logical bytes by operation": "按操作统计逻辑字节数",
-  "Native counters identify which process is reading or writing. These application-level counters identify known T3 operations so process spikes can be correlated with specific persistence and logging paths.":
-    "原生指标用于识别正在读写的进程。应用级指标用于识别具体 T3 操作，便于将进程占用峰值与数据持久化、日志操作关联。",
+  "Native counters identify which process is reading or writing. These application-level counters identify known Raylane operations so process spikes can be correlated with specific persistence and logging paths.":
+    "原生指标用于识别正在读写的进程。应用级指标用于识别具体 Raylane 操作，便于将进程占用峰值与数据持久化、日志操作关联。",
   "Approval for new devices is off, so a revoked device signed in to your Raylane Connect account can connect again on its own.":
     "新设备审批已关闭，因此被撤销授权的设备只要登录你的 Raylane Connect 账号，就能自行重新连接。",
   "Require approval for new devices": "新设备需要批准",
@@ -1990,10 +1991,10 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
   "Copy MCP URL": "复制 MCP 地址",
   "Get more tunnels": "获取更多隧道",
   "Manage tunnels": "管理隧道",
-  "This environment was removed from Raylane Connect. Run `t3 connect link` on the host to link it again.":
-    "此环境已从 Raylane Connect 移除。请在主机上运行 `t3 connect link` 重新关联。",
-  "Run `t3 connect link` on the host, then restart Raylane there.":
-    "请在主机上运行 `t3 connect link`，然后重启该机器上的 Raylane。",
+  "This environment was removed from Raylane Connect. Run `raylane connect link` on the host to link it again.":
+    "此环境已从 Raylane Connect 移除。请在主机上运行 `raylane connect link` 重新关联。",
+  "Run `raylane connect link` on the host, then restart Raylane there.":
+    "请在主机上运行 `raylane connect link`，然后重启该机器上的 Raylane。",
   "Keep webhook requests for up to 24 hours while this environment is offline, then deliver them. Off: Raylane Connect only forwards requests and stores nothing.":
     "环境离线时将网络钩子请求保留最多 24 小时，待上线后投递。关闭时 Raylane Connect 仅转发请求，不保存内容。",
   "Devices that sign in to your Raylane Connect account wait until someone already connected here approves them.":
@@ -2660,7 +2661,7 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
     "此连接可以查看快捷键，但无权更改。",
   "Sharing & access": "共享与访问",
   "Forgetting…": "正在移除记录…",
-  "From Sharing & access there, or t3 pair": "从目标环境的“共享与访问”或 t3 pair 获取",
+  "From Sharing & access there, or raylane pair": "从目标环境的“共享与访问”或 raylane pair 获取",
   "{value0} load preference": "{value0} 负载偏好",
   "Run agents on this computer. Turn off to use Raylane only with remote environments.":
     "在此电脑上运行代理。关闭后 Raylane 仅使用远程环境。",
@@ -2907,8 +2908,8 @@ export const interfaceCopy: Readonly<Record<string, string>> = {
     "先展示服务接口，再展示实现。除非影响行为，否则跳过测试文件。摘要不超过两句话。",
   "not benchmarked": "未进行基准测试",
   "update server": "请更新服务器",
-  "Folder where new worktrees are created, on any drive, such as D:\\worktrees or ~/worktrees. Existing worktrees stay where they are. Leave empty to use the T3 home folder.":
-    "新工作树创建位置，可位于任意磁盘，例如 D:\\worktrees 或 ~/worktrees。现有工作树保持原位。留空则使用 T3 主目录。",
+  "Folder where new worktrees are created, on any drive, such as D:\\worktrees or ~/worktrees. Existing worktrees stay where they are. Leave empty to use the Raylane home folder.":
+    "新工作树创建位置，可位于任意磁盘，例如 D:\\worktrees 或 ~/worktrees。现有工作树保持原位。留空则使用 Raylane 主目录。",
   "{value0} in days": "{value0}，单位为天",
   "Turn on a cleanup rule to use this.": "启用一条清理规则后可使用此设置。",
   "Deleting…": "正在删除…",

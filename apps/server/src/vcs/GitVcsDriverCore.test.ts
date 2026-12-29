@@ -196,8 +196,9 @@ it.effect("runs background Git in its own lane so user commands never queue behi
       concurrency: "unbounded",
     }).pipe(Effect.forkChild);
 
+    const started = yield* Queue.takeN(starts, 6);
     yield* TestClock.adjust("2 seconds");
-    const started = yield* Queue.takeAll(starts);
+    assert.equal(yield* Queue.size(starts), 0);
     assert.deepStrictEqual([...started].toSorted(), [
       "background",
       "background",
@@ -7152,6 +7153,8 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
   });
 
   describe("worktree operations", () => {
+    const listedPath = (path: string) => path.split(NodePath.sep).join("/");
+
     it.effect.each(["current", "legacy"] as const)(
       "preserves another creator's worktree on its new branch at the same path (%s)",
       (version) =>
@@ -7199,7 +7202,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
           yield* git(cwd, ["worktree", "add", "--", path, "contested"]);
           yield* writeTextFile(path, "owned-by-B.txt", "keep this work\n");
           yield* Fiber.interrupt(creator);
-          assert.include(yield* git(cwd, ["worktree", "list", "--porcelain"]), path);
+          assert.include(yield* git(cwd, ["worktree", "list", "--porcelain"]), listedPath(path));
           assert.equal(yield* git(path, ["branch", "--show-current"]), "contested");
           assert.equal(
             yield* (yield* FileSystem.FileSystem).readFileString(
@@ -7238,11 +7241,16 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
           const worktreePath = path.join(yield* makeTmpDir("git-worktrees-"), "cancelled ü");
           const hookPath = path.join(repo, ".git/hooks/post-checkout");
           const connected = Promise.withResolvers<void>();
+          let interrupting = false;
           const sockets = new Set<NodeNet.Socket>();
           const server = yield* Effect.acquireRelease(
             Effect.sync(() =>
               NodeNet.createServer((socket) => {
                 sockets.add(socket);
+                // Stopping a Windows checkout hook can reset the gate socket instead of sending FIN.
+                socket.on("error", (error: NodeJS.ErrnoException) => {
+                  if (!interrupting || error.code !== "ECONNRESET") throw error;
+                });
                 connected.resolve();
               }),
             ),
@@ -7281,7 +7289,13 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
             refName: initialBranch,
             newRefName: "raylane/cancel",
           };
-          const worktrees = git(cwd, ["worktree", "list", "--porcelain"]);
+          const worktrees = git(cwd, [
+            "-c",
+            "core.quotePath=false",
+            "worktree",
+            "list",
+            "--porcelain",
+          ]);
 
           const cancelled = yield* driver
             .createWorktree(input, {
@@ -7294,11 +7308,12 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
             .pipe(Effect.forkChild);
           yield* Deferred.await(hookStarted);
           yield* Effect.promise(() => connected.promise);
-          assert.include(yield* worktrees, worktreePath);
+          assert.include(yield* worktrees, listedPath(worktreePath));
+          interrupting = true;
           yield* Fiber.interrupt(cancelled);
 
           assert.equal(claims, 0);
-          assert.notInclude(yield* worktrees, worktreePath);
+          assert.notInclude(yield* worktrees, listedPath(worktreePath));
           assert.equal(yield* git(cwd, ["branch", "--list", "raylane/cancel"]), "");
           assert.isFalse(yield* fs.exists(worktreePath));
 
@@ -7312,7 +7327,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
             .pipe(Effect.forkChild);
           yield* Deferred.await(claimed);
           yield* Fiber.interrupt(retry);
-          assert.include(yield* worktrees, worktreePath);
+          assert.include(yield* worktrees, listedPath(worktreePath));
           assert.notInclude(yield* worktrees, "locked");
           assert.equal(yield* git(worktreePath, ["branch", "--show-current"]), "raylane/cancel");
         }),
@@ -8164,7 +8179,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
           assert.equal(yield* git(created.worktree.path, ["branch", "--show-current"]), branch);
           assert.include(
             yield* git(cwd, ["-c", "core.quotePath=false", "worktree", "list", "--porcelain"]),
-            `worktree ${created.worktree.path}`,
+            `worktree ${listedPath(created.worktree.path)}`,
           );
           folders.add(folder);
         }
@@ -8351,7 +8366,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
 
             assert.include(error.detail, patternsPath);
             assert.isFalse(yield* fileSystem.exists(worktreePath));
-            assert.notInclude(yield* git(cwd, ["worktree", "list"]), worktreePath);
+            assert.notInclude(yield* git(cwd, ["worktree", "list"]), listedPath(worktreePath));
             assert.equal(yield* git(cwd, ["branch", "--list", `feature/${patternsPath}`]), "");
           }
         }),

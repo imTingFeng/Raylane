@@ -105,10 +105,12 @@ function writeExecutable(path: string) {
   NodeFS.chmodSync(path, 0o755);
 }
 
+const commandName = (name: string) => (windowsHost ? `${name}.cmd` : name);
+
 function linkIntoPackage(tempDir: string, name: string, packageSegments: ReadonlyArray<string>) {
   const target = NodePath.join(tempDir, ...packageSegments, "bin", `${name}.js`);
   writeExecutable(target);
-  const link = NodePath.join(tempDir, "bin", name);
+  const link = NodePath.join(tempDir, "bin", commandName(name));
   NodeFS.mkdirSync(NodePath.dirname(link), { recursive: true });
   NodeFS.symlinkSync(target, link);
   return link;
@@ -689,6 +691,7 @@ it.layer(
         // A version manager's Node, which only the provider's settings put on PATH.
         const providerEnv = { PATH: NodePath.join(tempDir, "bin") };
 
+        const prefix = tempDir.split(NodePath.sep).join("/");
         const capabilities = yield* resolveProviderMaintenanceCapabilitiesEffect(
           packageToolUpdate,
           {
@@ -704,13 +707,13 @@ it.layer(
           lookupLatestVersion: expect.anything(),
           latestVersionCacheKey: expect.any(String),
           update: {
-            command: `npm install -g --prefix ${tempDir} --allow-scripts=@example/package-tool @example/package-tool@latest`,
+            command: `npm install -g --prefix ${prefix} --allow-scripts=@example/package-tool @example/package-tool@latest`,
             executable: "npm",
             args: [
               "install",
               "-g",
               "--prefix",
-              tempDir,
+              prefix,
               "--allow-scripts=@example/package-tool",
               "@example/package-tool@latest",
             ],
@@ -1178,7 +1181,8 @@ it.layer(
           JSON.stringify({ shimMode }),
         );
       }
-      const shim = NodePath.join(vpHome, "bin", "package-tool");
+      const platform = HostProcess.Platform.defaultValue();
+      const shim = NodePath.join(vpHome, "bin", commandName("package-tool"));
       writeExecutable(shim);
       const otherInstall = linkIntoPackage(NodePath.join(tempDir, "npm"), "package-tool", [
         "lib",
@@ -1194,12 +1198,12 @@ it.layer(
           realCommandPath: NodePath.join(vpHome, "current", "bin", "vp"),
           env: {
             ...(fixture.setVpHome ? { VP_HOME: vpHome } : {}),
-            PATH: [NodePath.dirname(shim), NodePath.dirname(otherInstall)].join(":"),
+            PATH: [NodePath.dirname(shim), NodePath.dirname(otherInstall)].join(NodePath.delimiter),
           },
-          platform: "linux",
+          platform,
         })
         .pipe(
-          Effect.provideService(HostProcess.Platform, "linux"),
+          Effect.provideService(HostProcess.Platform, platform),
           Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, noSpawn),
           Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
         );
@@ -1860,7 +1864,7 @@ it.layer(
           "package-tool.js",
         );
         writeExecutable(target);
-        const link = NodePath.join(tempDir, "bin", "package-tool");
+        const link = NodePath.join(tempDir, "bin", commandName("package-tool"));
         NodeFS.mkdirSync(NodePath.dirname(link), { recursive: true });
         NodeFS.symlinkSync(target, link);
 
@@ -1874,7 +1878,7 @@ it.layer(
 
         expect(capabilities.update).toMatchObject({
           executable: "npm",
-          args: expect.arrayContaining(["--prefix", keg]),
+          args: expect.arrayContaining(["--prefix", keg.split(NodePath.sep).join("/")]),
           lockKey: `npm-global:${normalizeCommandPath(keg)}`,
         });
       }),
@@ -2619,7 +2623,7 @@ it.layer(
         const voltaHome = NodePath.join(yield* makeTempDir("t3-volta-capabilities"), ".volta");
         const shim = NodePath.join(voltaHome, "bin", "volta-shim");
         writeExecutable(shim);
-        const link = NodePath.join(voltaHome, "bin", "package-tool");
+        const link = NodePath.join(voltaHome, "bin", commandName("package-tool"));
         NodeFS.symlinkSync(shim, link);
         const resolve = resolveProviderMaintenanceCapabilitiesEffect(packageToolUpdate, {
           binaryPath: link,

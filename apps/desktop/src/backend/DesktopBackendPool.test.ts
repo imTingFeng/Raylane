@@ -102,7 +102,7 @@ const runningConfig = {
     mode: "desktop",
     noBrowser: true,
     port: 3774,
-    raylaneHome: "/tmp/t3",
+    raylaneHome: "/tmp/raylane",
     host: "127.0.0.1",
     desktopBootstrapToken: "token",
     tailscaleServeEnabled: false,

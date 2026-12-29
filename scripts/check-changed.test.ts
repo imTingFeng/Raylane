@@ -17,6 +17,7 @@ import * as TestClock from "effect/testing/TestClock";
 
 import {
   batchPaths,
+  testBatches,
   comparisonBase,
   defaultConcurrency,
   docReaderTests,
@@ -120,6 +121,22 @@ describe("check:changed", () => {
         });
         assert.strictEqual(maxSerial, 1);
       }),
+  );
+
+  it.effect("honors explicit timeouts even for slow integration suites", () =>
+    Effect.gen(function* () {
+      const step = { name: "slow", defaultTimeoutSeconds: 2700, run: Effect.never };
+      for (const timeoutSeconds of [undefined, 10]) {
+        const fiber = yield* runSteps([step], { concurrency: 1, timeoutSeconds }).pipe(
+          Effect.forkChild,
+        );
+        const expected = timeoutSeconds ?? 2700;
+        yield* TestClock.adjust(`${expected} seconds`);
+        const [result] = yield* Fiber.join(fiber);
+        assert.equal(result?.outcome, "TIMEOUT");
+        assert.equal(result?.time, `killed after ${expected}s`);
+      }
+    }),
   );
 
   it.effect("interrupts a step at its timeout and reports TIMEOUT, apart from FAIL", () =>
@@ -542,6 +559,40 @@ it.each(["install", "lint"])("reports a failing %s step with its output", (step)
   expect(
     NodeFS.existsSync(NodePath.join(project.root, "node_modules/.cache/check-changed.json")),
   ).toBe(false);
+});
+
+it("bounds Windows test batches and isolates Git and Chromium suites", () => {
+  const units = Array.from({ length: 105 }, (_, i) => `apps/server/src/unit-${i}.test.ts`);
+  const chromium = ["ServerBrowser", "ServerBrowserPage"].map(
+    (name) => `apps/server/src/preview/${name}.test.ts`,
+  );
+  const browser = ["apps/web/src/shell.browser.test.tsx"];
+  const git = [
+    "apps/server/src/git/GitManager.test.ts",
+    "apps/server/src/vcs/GitVcsDriver.test.ts",
+    "apps/server/src/vcs/GitVcsDriverCore.test.ts",
+    "apps/server/src/storageCleanup.test.ts",
+  ];
+  const files = [...units, ...git, ...chromium, ...browser];
+  const batches = testBatches(files, "win32");
+  expect(batches.flatMap((batch) => batch.files)).toEqual(files);
+  expect(
+    batches.filter((batch) => batch.defaultTimeoutSeconds > 900).flatMap((batch) => batch.files),
+  ).toEqual(git);
+  expect(batches.slice(0, 7).map((batch) => batch.files.length)).toEqual([
+    16, 16, 16, 16, 16, 16, 9,
+  ]);
+  expect(batches.slice(7).map((batch) => batch.files)).toEqual([
+    ...git.map((file) => [file]),
+    ...chromium.map((file) => [file]),
+    browser,
+  ]);
+  expect(new Set(batches.map((batch) => batch.name)).size).toBe(batches.length);
+  expect(testBatches(files, "linux").map((batch) => batch.files)).toEqual([
+    [...units, ...git, ...chromium],
+    browser,
+  ]);
+  expect(testBatches([], "win32")).toEqual([]);
 });
 
 it("keeps every Windows path in order across command line batches", () => {
